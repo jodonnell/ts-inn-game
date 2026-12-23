@@ -17,6 +17,7 @@ import {
   overManager,
   overMark,
   overPerson,
+  overPlace,
   overPhone,
   placeBy,
   sideAwayFrom,
@@ -115,6 +116,13 @@ describe("what things are put over", () => {
     expect(overPerson(sally)(there)).toEqual(head)
     expect(overMark(sally)(there)).toEqual(head)
     expect(overPerson(sally)(pictureOf(state))).toBeNull()
+  })
+
+  it("is over a place as over the head of who stands there", () => {
+    const still = pictureOf(now)
+    const bob = overPerson({ kind: "player", id: "bob" })(still)
+    expect(bob).not.toBeNull()
+    expect(overPlace(moved)(still)).toEqual(bob)
   })
 
   it("is the head of the manager in bed, wherever it is as they sit up", () => {

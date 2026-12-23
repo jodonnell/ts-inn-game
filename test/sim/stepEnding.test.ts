@@ -13,7 +13,9 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedOf, pageOf } from "@/src/sim/report"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
-import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
+import { frontDoorOf, saidByVisitor, visitorAt } from "@/src/sim/visitor"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { isSaidBy } from "@/src/sim/talking"
 import { roomAt } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
@@ -166,6 +168,44 @@ describe("the one who has reserved a room", () => {
           y < thing.y + thing.height,
       )
       expect(isIn).toBe(false)
+    })
+  })
+})
+
+describe("what they say", () => {
+  const linesIn = (start: GameState) =>
+    toTheEnd(start)
+      .map((state) => ({ state, says: saidByVisitor(inn, state, CONFIG) }))
+      .filter(
+        ({ says }, i, all) => says && says.line !== all[i - 1]?.says?.line,
+      )
+      .map(({ state, says }) => {
+        // Each from the step it is first seen
+        expect(says!.since).toBe(state.step)
+        return says!.line
+      })
+  const ready = before("headlights", [BOB])
+  const bed = Object.keys(inn.guestRooms).indexOf(MASTER_BEDROOM) + 1
+  const unmade: GameState = {
+    ...ready,
+    fixtures: { ...ready.fixtures, [`bed-${bed}`]: { done: false, work: 0 } },
+  }
+
+  it("is whether their room is ready, and that they get the kids", () => {
+    expect(linesIn(ready)).toEqual(["roomReady", "getsTheKids"])
+  })
+
+  it("is also that they won't mind, if it isn't made up", () => {
+    expect(linesIn(unmade)).toEqual(["roomReady", "wontMind", "getsTheKids"])
+  })
+
+  it("is said to its end before the next, and before they go", () => {
+    const states = toTheEnd(unmade)
+    states.forEach((state, i) => {
+      const says = saidByVisitor(inn, state, CONFIG)
+      const next = states[i + 1] && saidByVisitor(inn, states[i + 1], CONFIG)
+      if (says && next?.line !== says.line)
+        expect(isSaidBy(says, state.step + 1, CONFIG)).toBe(true)
     })
   })
 })

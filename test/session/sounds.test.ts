@@ -5,6 +5,7 @@ import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
+import { endingStartOf } from "@/src/sim/ending"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   at as inRoomAt,
@@ -145,6 +146,14 @@ describe("the bell", () => {
     expect(heardBy("dan", states)).toEqual([[], ["bell"]])
     expect(heardBy("bob", states)).toEqual([[], []])
     expect(heardBy("cid", states)).toEqual([[], []])
+  })
+
+  it("rings as somebody asks for the room they have reserved", () => {
+    const asks = endingStartOf("asks")
+    const states = [-2, -1, 0, 1].map((by) =>
+      gameWith({ ann: { place: IN_MANAGER_ROOM } }, { step: asks + by }),
+    )
+    expect(heardBy("ann", states)).toEqual([[], [], ["bell"], []])
   })
 
   describe("as a guest checks out", () => {

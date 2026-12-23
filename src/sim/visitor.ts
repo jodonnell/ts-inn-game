@@ -1,5 +1,7 @@
 import type { Config } from "./config"
-import { endingAt, type EndingPart } from "./ending"
+import { MASTER_BEDROOM, type LineId } from "./dialogue"
+import { endingAt, endingStartOf, type EndingPart } from "./ending"
+import { wrongIn } from "./faults"
 import type { GameState } from "./state"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type InnDoor, type Place, type World } from "./world"
@@ -8,6 +10,9 @@ import { roomAt, type InnDoor, type Place, type World } from "./world"
  * Who has reserved the master bedroom, in the ending of the first day: see ending.ts.
  * They are no guest: nobody can talk to them, and where they are follows from the step.
  */
+
+/** What they are called where people have ids. No player or guest has it. */
+export const VISITOR = "visitor"
 
 /** Where they are. */
 export type Visitor = Readonly<{
@@ -27,13 +32,13 @@ const lengthOf = (from: Place, to: Place) =>
   Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
 
 /** The way from the front door to the end of the desk, straight along the carpet. */
-const wayIn = (world: World, { guestSize }: Config): readonly Place[] => {
+const wayIn = (world: World): readonly Place[] => {
   const door = frontDoorOf(world)
   const inside = insideFrontDoor(world)
   if (!door || !inside || !world.counter) return []
-  const { front } = world.counter
-  // Clear of the guests, who wait in a row from the other end
-  const atDesk = { x: front.x + front.width - guestSize / 2, y: world.desk.y }
+  const { behind } = world.counter
+  // At its end, clear of the guests, who wait in a row from the bell
+  const atDesk = { x: behind.x + behind.width, y: world.desk.y }
   return [
     { x: inside.x, y: door.y },
     inside,
@@ -81,9 +86,30 @@ export const visitorAt = (
 ): Visitor | null => {
   const now = endingAt(state, 0, config)
   const shareOf = now && SHARES[now.part]
-  const way = shareOf ? wayIn(world, config) : []
+  const way = shareOf ? wayIn(world) : []
   if (!now || !shareOf || way.length === 0) return null
   const { place, far } = along(way, shareOf(now.share))
   // From the threshold to right inside
   return { place, isAtDoor: far < lengthOf(way[0], way[1]) }
+}
+
+/**
+ * What they say, since the step it began, or null for nothing. They look whether their
+ * room is ready by the state as it is.
+ */
+export const saidByVisitor = (
+  world: World,
+  state: GameState,
+  config: Config,
+): Readonly<{ line: LineId; since: number }> | null => {
+  const part = endingAt(state, 0, config)?.part
+  const since = (from: EndingPart) =>
+    state.playFrom! + endingStartOf(from, config)
+  const isReady = wrongIn(world, state, MASTER_BEDROOM) === null
+  if (part === "asks") return { line: "roomReady", since: since("asks") }
+  if (part === "looks" && !isReady)
+    return { line: "wontMind", since: since("looks") }
+  if (part === "looks" || part === "getsKids")
+    return { line: "getsTheKids", since: since(isReady ? "looks" : "getsKids") }
+  return null
 }

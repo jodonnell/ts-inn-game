@@ -53,6 +53,8 @@ describe("the dialogue", () => {
       ...DOOR_REMARKS,
       // By Sally, the maid
       ...Object.values(GRUMBLES).flat(),
+      // By who has reserved a room: see stepEnding.test.ts
+      ...["roomReady", "wontMind", "getsTheKids"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

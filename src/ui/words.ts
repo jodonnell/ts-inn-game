@@ -532,6 +532,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       onlyWantedOne: ["All I wanted was a cup of coffee…"],
       smellsGood: ["Mmm, that smells good."],
       justWhatINeeded: ["Ah, just what I needed."],
+      roomReady: ["Hi! Is my room ready?"],
+      wontMind: ["Oh, they won't mind."],
+      getsTheKids: ["Great, let me just get the kids."],
     },
     complaint: {
       bed: [
@@ -1185,6 +1188,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       onlyWantedOne: ["Yo solo quería una taza de café…"],
       smellsGood: ["Mmm, qué bien huele."],
       justWhatINeeded: ["Ah, justo lo que necesitaba."],
+      roomReady: ["¡Hola! ¿Está lista mi habitación?"],
+      wontMind: ["Ah, no les importará."],
+      getsTheKids: ["¡Genial! Voy a buscar a los niños."],
     },
     complaint: {
       bed: [

@@ -28,6 +28,7 @@ import {
   type Told,
 } from "@/src/sim/talking"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
+import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import {
   middleOf,
   roomAt,
@@ -53,6 +54,8 @@ export type Person = Readonly<{
 }>
 
 const SALLY_THERE = { kind: "maid", id: SALLY } as const
+/** Who has reserved a room: see visitor.ts. */
+const VISITOR_THERE = { kind: "visitor", id: VISITOR } as const
 
 /** Where someone is, or nowhere if they aren't in the game or at the inn. */
 export const placeOf = (
@@ -153,8 +156,10 @@ const phoneOf = ({ phone }: World, line: LineId) =>
  * guest, or the answer a player gave, or something kind they said.
  */
 export type SaidHud = Readonly<{
-  by: Person
+  by: Person | typeof VISITOR_THERE
   since: number
+  /** Where they stand who say it, if they are nobody of the inn. */
+  at?: Place
   /** The shut door that it is heard through, if it is shouted behind one. */
   door?: Rect
   /** The phone that it comes out of, if who says it is on the phone. */
@@ -285,6 +290,22 @@ const grumbledBy = (
   const about = { bill: 0, wrong: null, room: "" }
   return inView.includes(roomAt(world, place))
     ? [{ by: SALLY_THERE, ...says, about }]
+    : []
+}
+
+/** What the one says who has reserved a room, for whoever is in a room in view. */
+const askedFor = (
+  world: World,
+  state: GameState,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const at = visitorAt(world, state, config)?.place
+  const says = saidByVisitor(world, state, config)
+  if (!at || !says || isSaidBy(says, state.step, config)) return []
+  const about = { bill: 0, wrong: null, room: "" }
+  return inView.includes(roomAt(world, at))
+    ? [{ by: VISITOR_THERE, ...says, at, about }]
     : []
 }
 
@@ -796,6 +817,7 @@ export const hudOf = (
         calledBy(world, current, each, player, inView, config),
       ),
       ...grumbledBy(world, current, inView, config),
+      ...askedFor(world, current, inView, config),
     ],
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>

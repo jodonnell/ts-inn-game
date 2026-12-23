@@ -60,6 +60,13 @@ it("gives Sally a voice lower than anyone's, from all that smoking", () => {
   expect(hers).toBeLessThan(Math.min(...others))
 })
 
+it("gives the one who has reserved a room a voice among those of guests", () => {
+  const theirs = pitchOf({ kind: "visitor", id: "visitor" })
+  expect(theirs).toBeGreaterThan(
+    Math.max(...pitchesOf("player", Object.values(PLAYERS))),
+  )
+})
+
 describe("the blips of a sentence", () => {
   const letters = "abcdefghijklmnopqrstuvwxyz"
 

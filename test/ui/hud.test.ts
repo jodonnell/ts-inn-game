@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
+import { endingStartOf } from "@/src/sim/ending"
+import { VISITOR, visitorAt } from "@/src/sim/visitor"
 import { stepsIn } from "@/src/sim/clock"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
@@ -950,6 +952,27 @@ describe("Sally, beside a player", () => {
     expect(hudFor(sayingSince(6))?.saying).toEqual([])
     const said = { ...sayingSince(5), step: 5 + lineSteps("ohMyBack", CONFIG) }
     expect(hudFor(said)?.saying).toEqual([])
+  })
+})
+
+describe("the one who has reserved a room", () => {
+  const players = { ann: { place: IN_LOBBY }, bob: { place: IN_HALLWAY } }
+  const since = endingStartOf("asks")
+  const asks = gameWith(players, { guests: [], step: since + 1 })
+  const by = { kind: "visitor", id: VISITOR } as const
+
+  it("has what they ask over their head, for who is there", () => {
+    expect(hudFor(asks)?.saying).toMatchObject([
+      {
+        by,
+        line: "roomReady",
+        since,
+        at: visitorAt(innWorld, asks, CONFIG)?.place,
+      },
+    ])
+    expect(hudFor(asks, "bob")?.saying).toEqual([])
+    const said = since + lineSteps("roomReady", CONFIG)
+    expect(hudFor({ ...asks, step: said })?.saying).toEqual([])
   })
 })
 
