@@ -4,56 +4,20 @@ import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { Web } from "@/src/sim/disrepair"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn } from "@/src/sim/jobs"
 import { isInReach } from "@/src/sim/reach"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { isStuck } from "@/src/sim/walking"
-import { findRoom, roomAt, type Place } from "@/src/sim/world"
+import type { GameState, Guest } from "@/src/sim/state"
+import { roomAt, type Place } from "@/src/sim/world"
+import { dusted } from "../dusted"
 import { quietInn as world } from "../quietInn"
-import { frozenTick } from "./frozen"
-import { at, HOUR } from "./saturday"
+import { holdAt, innWith, NOW, run, spotsIn, start, workAt } from "./chores"
+import { at } from "./saturday"
 
-const { unitsPerTile: TILE } = CONFIG
 const { workSteps, comesBack } = CONFIG.cobweb
-const NOW = 12 * HOUR
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-const HOLD: PlayerInput = { ...NO_INPUT, interactHeld: true }
-const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
-
-/** Everywhere in a room where somebody can stand. */
-const spotsIn = (name: string): Place[] => {
-  const room = world.rooms[name]
-  const all: Place[] = []
-  for (let x = room.x; x <= room.x + room.width; x += TILE / 4)
-    for (let y = room.y; y <= room.y + room.height; y += TILE / 4)
-      if (
-        findRoom(world, { x, y }) === name &&
-        !isStuck({ x, y }, room, CONFIG)
-      )
-        all.push({ x, y })
-  return all
-}
+const { boards } = dusted(world)
 const tidy = (places: Record<string, Place>, change: Partial<GameState> = {}) =>
-  at(
-    {
-      ...{ ...start, mud: [], guests: [] },
-      phone: { ...start.phone, day: 0 },
-      litter: Object.fromEntries(
-        Object.keys(start.litter).map((id) => [id, { kind: "putAway" }]),
-      ),
-      players: Object.entries(places).map(([id, place]) => ({ id, place })),
-      ...change,
-    },
-    NOW,
-  )
-const holdAt = (state: GameState, player = state.players[0]) =>
-  interactionsOf(world, state, player, CONFIG).hold
+  innWith(places, { boards, ...change })
 /** Where holding E sweeps this one. */
 const spotFor = (name: string, { id }: Web) =>
   spotsIn(name).find((place) => holdAt(tidy({ ann: place }))?.id === id)!
@@ -64,22 +28,13 @@ const BY_WEB = spotFor(ROOM, web)
 const ELSEWHERE = world.desk
 const hangs = (state: GameState, { id }: Web = web) =>
   jobsIn(world, state, ROOM, CONFIG).some((job) => job.id === id)
-const run = (from: GameState, steps: number, inputs: (i: number) => Inputs) => {
-  let state = from
-  for (let i = 0; i < steps; i += 1) state = frozenTick(world, state, inputs(i))
-  return state
-}
-const sweep = (from: GameState, ids: readonly string[], steps: number) =>
-  run(from, steps, (i) =>
-    Object.fromEntries(ids.map((id) => [id, i === 0 ? PRESS : HOLD])),
-  )
 
 describe("a cobweb", () => {
   it("is swept away by who holds E long enough, and no other is", () => {
     const from = tidy({ ann: BY_WEB })
     expect(holdAt(from)).toMatchObject({ id: web.id, type: "web" })
-    expect(hangs(sweep(from, ["ann"], workSteps - 1))).toBe(true)
-    const swept = sweep(from, ["ann"], workSteps)
+    expect(hangs(workAt(from, ["ann"], workSteps - 1))).toBe(true)
+    const swept = workAt(from, ["ann"], workSteps)
     expect(hangs(swept)).toBe(false)
     expect(holdAt(swept)?.id).not.toBe(web.id)
     const others = world.rooms[ROOM].webs!.filter(({ id }) => id !== web.id)
@@ -89,10 +44,10 @@ describe("a cobweb", () => {
   it("takes two half as long, and is as it was once it is left", () => {
     const both = tidy({ ann: BY_WEB, bob: BY_WEB })
     const steps = Math.ceil(workSteps / 2)
-    expect(hangs(sweep(both, ["ann", "bob"], steps - 1))).toBe(true)
-    expect(hangs(sweep(both, ["ann", "bob"], steps))).toBe(false)
+    expect(hangs(workAt(both, ["ann", "bob"], steps - 1))).toBe(true)
+    expect(hangs(workAt(both, ["ann", "bob"], steps))).toBe(false)
     const from = tidy({ ann: BY_WEB })
-    const begun = sweep(from, ["ann"], 5)
+    const begun = workAt(from, ["ann"], 5)
     expect(begun.webs).toEqual({ [web.id]: { work: 5 } })
     expect(run(begun, 5, () => ({})).webs).toEqual({})
   })
@@ -108,11 +63,9 @@ describe("a cobweb", () => {
             .webs!.filter(({ id }) => id !== each.id)
             .map(({ id }) => [id, { backAt: 2 * NOW }]),
         )
-        const boards = {}
         const near = places.filter((place) => isInReach(place, each, CONFIG))
         return !near.some(
-          (place) =>
-            holdAt(tidy({ ann: place }, { webs, ...boards }))?.id === each.id,
+          (place) => holdAt(tidy({ ann: place }, { webs }))?.id === each.id,
         )
       })
       expect(left).toEqual([])
@@ -121,7 +74,7 @@ describe("a cobweb", () => {
 })
 
 describe("a cobweb that was swept", () => {
-  const swept = sweep(tidy({ ann: BY_WEB }), ["ann"], workSteps)
+  const swept = workAt(tidy({ ann: BY_WEB }), ["ann"], workSteps)
   const goneOf = (state: GameState) => {
     const gone = state.webs[web.id]
     if (!("backAt" in gone)) throw new Error("It isn't gone")
@@ -134,7 +87,7 @@ describe("a cobweb that was swept", () => {
     expect(comesBack.to).toBeLessThanOrEqual(2 * MINUTES_PER_DAY)
     const waits = Array.from({ length: 30 }, (_, random) => {
       const from = { ...tidy({ ann: BY_WEB }), random }
-      return goneOf(sweep(from, ["ann"], workSteps)) - NOW
+      return goneOf(workAt(from, ["ann"], workSteps)) - NOW
     })
     expect(new Set(waits).size).toBeGreaterThan(20)
     for (const wait of waits) {
@@ -160,7 +113,7 @@ describe("a cobweb that was swept", () => {
   })
 
   it("is so in a save, and so is one that is being swept", () => {
-    const begun = sweep(tidy({ ann: BY_WEB }), ["ann"], 5)
+    const begun = workAt(tidy({ ann: BY_WEB }), ["ann"], 5)
     for (const state of [swept, begun]) {
       const read = readSave(writeSave(state))
       expect(read.ok && read.state.webs).toEqual(state.webs)
@@ -211,7 +164,7 @@ describe("sweeping", () => {
     })
     expect(both.length).toBeGreaterThan(0)
     const from = tidy({ ann: both[0].place }, { doors })
-    const pressed = sweep(from, ["ann"], 2)
+    const pressed = workAt(from, ["ann"], 2)
     expect(pressed.doors).not.toEqual(doors)
     expect(Object.values(pressed.webs)).toEqual([{ work: 1 }])
   })

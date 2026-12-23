@@ -4,6 +4,7 @@ import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
 import { minutesAt, playStepAt } from "./clock"
+import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
@@ -451,7 +452,8 @@ const stepPlay = (
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
   const swept = stepWebs(world, rested, worked, minutes, config)
-  return wakeUp({ ...rested, ...swept, guests: about }, config)
+  const boards = stepBoards(world, rested, worked, config)
+  return wakeUp({ ...rested, ...swept, boards, guests: about }, config)
 }
 
 /**

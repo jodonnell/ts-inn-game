@@ -887,7 +887,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   ]
   const worn = mapValues(rooms, (room, name): RoomMap => {
     const webs = websIn(name, room, hooksIn(name), config)
-    const boards = boardsIn(name, room, config)
+    const boards = boardsIn(name, room, hooksIn(name), config)
     return {
       ...room,
       ...(webs.length > 0 && { webs }),

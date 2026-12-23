@@ -73,8 +73,8 @@ import type { Quality } from "./quality"
 import {
   buildRoom,
   patternAt,
+  showDisrepair,
   showDoors,
-  showWebs,
   standingDoors,
 } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
@@ -1174,7 +1174,7 @@ export const createInnScene = (
           return ownDoors.includes(id) ? "beyond" : "apart"
         }
         showDoors(rooms.get(name)!, current.doors, sideOf, openOf)
-        showWebs(rooms.get(name)!, current.webs)
+        showDisrepair(rooms.get(name)!, current)
       }
       seeThrough.show(
         spotsToSee(current, CHEST),

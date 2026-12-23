@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { SAVE_VERSION, writeSave } from "@/src/save/format"
 import { isRising, isUpset } from "@/src/sim/beds"
+import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
@@ -75,7 +76,7 @@ const numbers = () => {
   const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
     CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
-  const { restless, fire, arrivals, linen, cobweb } = CONFIG
+  const { restless, fire, arrivals, linen, cobweb, board } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -103,6 +104,7 @@ const numbers = () => {
     toiletWorkSteps: toilet.workSteps,
     fireWorkSteps: fire.workSteps,
     cobwebWorkSteps: cobweb.workSteps,
+    boardWorkSteps: board.workSteps,
     mindsSteps: minds.steps,
     linenSize: linen.size,
     newGuests: {
@@ -135,6 +137,9 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.y: number",
   "bins.room-1: number",
   "bins.room-5: number",
+  "boards.board-hallway-0: string",
+  "boards.board-hallway-1.work: number",
+  "boards.board-lobby-9.work: number",
   "cans.supply-closet: number",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -643,11 +648,13 @@ it("has a new version whenever older saves may not fit any more", () => {
   const linens = [held, { ...lying, is: "used" } as const].map((each) => ({
     ...{ ...known, linen: { "linen-room-1-1": each } },
   }))
-  // One cobweb is gone, and another is being swept.
+  // One cobweb is gone, and another is being swept, and so it is with floorboards.
   const [gone, begun] = innWorld.rooms.hallway.webs!
+  const [good, loose] = innWorld.rooms.hallway.boards!.filter(isBroken)
   const dusted = {
     ...known,
     webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
+    boards: { [good.id]: "mended" as const, [loose.id]: { work: 1 } },
   }
   const states = [
     dusted,
@@ -689,7 +696,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 62,
+    version: 63,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -871,6 +878,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ wishLateAfter: 120, toiletWorkSteps: 80 },
       fireWorkSteps: 60,
       cobwebWorkSteps: 30,
+      boardWorkSteps: 60,
       unitsPerTile: 3200,
     },
     plans: [

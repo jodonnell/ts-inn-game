@@ -8,6 +8,7 @@ import {
   isRising as getsUp,
   wayToDesk,
 } from "./beds"
+import { brokenIn } from "./boards"
 import { longestCeremony } from "./ceremony"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import { newGuestId } from "./arrivals"
@@ -59,6 +60,7 @@ import type {
   Upset,
   Want,
   WebState,
+  BoardState,
   Whereabouts,
   Wish,
   Wrong,
@@ -763,6 +765,12 @@ export const stateOf = (
   const isWeb: Is<WebState> = (data): data is WebState =>
     isSwept(data) || isGone(data)
 
+  const isBegun = recordOf<Exclude<BoardState, string>>({
+    work: whole(1, config.board.workSteps - 1),
+  })
+  const isBoard: Is<BoardState> = (data): data is BoardState =>
+    data === "mended" || isBegun(data)
+
   const isPerson = recordOf<Exclude<KeyHolder, "rack">>({
     kind: keyOf({ player: 0, guest: 0 }),
     id: isId,
@@ -853,6 +861,7 @@ export const stateOf = (
       work: whole(0, config.fire.workSteps - 1),
     }),
     webs: areOf(websOfInn, isWeb),
+    boards: areOf(brokenIn(world), isBoard),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),

@@ -21,15 +21,16 @@ import {
 import { furnitureShapes } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { PATTERNS } from "@/src/render/patterns"
-import { buildRoom, showWebs } from "@/src/render/room"
+import { buildRoom, showDisrepair } from "@/src/render/room"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { barePatchesIn } from "@/src/render/barePatches"
 import { hangingShapes } from "@/src/render/hangings"
 import { MOULDING } from "@/src/render/panelling"
 import { doorPlaces, isOutside, RAIL, wallFaces } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
-import type { Web } from "@/src/sim/disrepair"
+import { isBroken, type LooseBoard, type Web } from "@/src/sim/disrepair"
 import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
 import type { RoomMap } from "@/src/sim/world"
 
 const rooms = Object.entries(innWorld.rooms)
@@ -68,7 +69,7 @@ describe("how each part of a room is kept", () => {
   })
 
   it.each(rooms)(
-    "is drawn both ways in %s, in as many meshes but for cobwebs",
+    "is drawn both ways in %s, in as many meshes but for what is repaired",
     (_, room) => {
       const [worn, good] = [WORN, GOOD].map((each) =>
         shapesOf(build(room, each)),
@@ -76,9 +77,9 @@ describe("how each part of a room is kept", () => {
       expect(shapesOf(build(room))).toEqual(good)
       for (const shape of [...worn.values()].flat())
         if (!Number.isFinite(shape)) throw new Error("It has a spot nowhere")
-      // Cobwebs come and go, so they are apart from the walls they hang on.
+      // Cobwebs and broken boards come and go, so they are apart from walls and floors.
       const lasting = [...worn.keys()].filter(
-        (name) => !name.endsWith("/cobwebs"),
+        (name) => !/\/(cobwebs|boards)$/.test(name),
       )
       expect(lasting).toEqual([...good.keys()])
     },
@@ -111,11 +112,44 @@ describe("how each part of a room is kept", () => {
 describe("the loose boards of a floor", () => {
   it("are low enough to walk over", () => {
     for (const [name, room] of rooms) {
-      const floor = build(room, WORN).getObjectByName("floor") as Mesh
-      const { max } = new Box3().setFromObject(floor)
+      if (!room.boards?.some(isBroken)) continue
+      const boards = build(room, WORN).getObjectByName("boards") as Mesh
+      const { max } = new Box3().setFromObject(boards)
       expect(max.y, name).toBeLessThan(0.1)
       expect(max.y, name).toBeGreaterThan(RUG_HEIGHT)
     }
+  })
+
+  it("are flat new ones once they are repaired, and only then", () => {
+    const { hallway } = innWorld.rooms
+    const built = build(hallway, WORN)
+    const [first, second] = hallway.boards!.filter(isBroken)
+    /** Every corner drawn within a board. */
+    const drawnAt = (board: LooseBoard) => {
+      const { position } = (built.getObjectByName("boards") as Mesh).geometry
+        .attributes
+      const { x, z, width, depth } = areaOf(board, CONFIG)
+      const inside = new Box3(
+        new Vector3(x - 0.02, -1, z - 0.02),
+        new Vector3(x + width + 0.02, 1, z + depth + 0.02),
+      )
+      const corners = Array.from({ length: position.count }, (_, i) =>
+        new Vector3().fromBufferAttribute(position, i),
+      ).filter((corner) => inside.containsPoint(corner))
+      return new Set(corners.map((corner) => corner.toArray().join()))
+    }
+    const show = (boards: GameState["boards"]) =>
+      showDisrepair(built, { webs: {}, boards })
+    const highest = (corners: ReadonlySet<string>) =>
+      Math.max(...[...corners].map((corner) => Number(corner.split(",")[1])))
+    show({})
+    const [broken, other] = [drawnAt(first), drawnAt(second)]
+    show({ [first.id]: "mended", [second.id]: { work: 3 } })
+    expect(drawnAt(first)).not.toEqual(broken)
+    expect(highest(drawnAt(first))).toBeLessThan(RUG_HEIGHT)
+    expect(drawnAt(second)).toEqual(other)
+    show({})
+    expect(drawnAt(first)).toEqual(broken)
   })
 })
 
@@ -328,9 +362,12 @@ describe("cobwebs", () => {
     const drawn = () => alone.filter(isDrawn).map(({ id }) => id)
     const all = alone.map(({ id }) => id)
     expect(drawn()).toEqual(all)
-    showWebs(built, { [swept.id]: { backAt: 9 }, [others[0].id]: { work: 3 } })
+    showDisrepair(built, {
+      webs: { [swept.id]: { backAt: 9 }, [others[0].id]: { work: 3 } },
+      boards: {},
+    })
     expect(drawn()).toEqual(all.filter((id) => id !== swept.id))
-    showWebs(built, {})
+    showDisrepair(built, { webs: {}, boards: {} })
     expect(drawn()).toEqual(all)
   })
 

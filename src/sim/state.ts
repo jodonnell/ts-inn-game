@@ -117,6 +117,9 @@ export type LeakState = "notYet" | Readonly<{ work: number }> | "fixed"
  */
 export type WebState = Readonly<{ work: number }> | Readonly<{ backAt: number }>
 
+/** A broken floorboard that is being repaired, with how many steps of work it has had. */
+export type BoardState = Readonly<{ work: number }> | "mended"
+
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
@@ -675,6 +678,8 @@ export type GameState = Readonly<{
    * at first.
    */
   webs: Readonly<Record<string, WebState>>
+  /** The broken floorboards that aren't simply broken any more, by their ids. */
+  boards: Readonly<Record<string, BoardState>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -761,6 +766,7 @@ export const createGame = (
     linen: {},
     fire: { fed: CONFIG.startMinute, work: 0 },
     webs: {},
+    boards: {},
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),

@@ -12,7 +12,7 @@ import { shownIn } from "./looking"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
 const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
-const all = dusted(world).webs
+const { webs: all, boards } = dusted(world)
 /** How far its tufts go from the middle of a duster, in tiles. */
 const DUSTER = 0.15
 
@@ -21,7 +21,7 @@ const working = ({ id }: Web, places: readonly Place[]): GameState => {
   const { [id]: _, ...webs } = all
   void _
   return {
-    ...{ ...start, webs, mud: [], guests: [] },
+    ...{ ...start, webs, boards, mud: [], guests: [] },
     players: places.map((place, i) => ({
       ...start.players[i],
       place,

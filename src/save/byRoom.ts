@@ -1,3 +1,4 @@
+import { brokenIn } from "@/src/sim/boards"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -371,6 +372,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
   webs: orNothing(state.webs),
+  boards: orNothing(state.boards),
   // Mostly there are none.
   cans: orNothing(butUsual(state.cans, emptyCans(world))),
   bags: orNothing(
@@ -537,6 +539,11 @@ export const placedInInn =
       webs: Object.fromEntries(
         Object.entries((state.webs ?? {}) as object).filter(([id]) =>
           hasWeb(world, id),
+        ),
+      ),
+      boards: Object.fromEntries(
+        Object.entries((state.boards ?? {}) as object).filter(([id]) =>
+          brokenIn(world).has(id),
         ),
       ),
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },

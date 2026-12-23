@@ -185,7 +185,7 @@ const spotOf = (scene: Scene, name: string) => {
 const ROOM_PARTS = [
   ...["door hallway/room-3", "leaf"],
   ...["floor", "furniture", "walls"],
-  "cobwebs",
+  ...["cobwebs", "boards"],
   // The wall it shares with the hallway, and what is on it
   ...["side hallway/room-3", "wall hallway/room-3", "walls"],
   // The frame of the door in it, which stands taller than that wall
@@ -217,7 +217,7 @@ describe("the inn's scene", () => {
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
         "coffee-machine: empty",
         // On its own walls, and on two that it shares
-        ...["cobwebs", "cobwebs", "cobwebs"],
+        ...["cobwebs", "cobwebs", "cobwebs", "boards"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
@@ -641,8 +641,8 @@ describe("the inn's scene", () => {
     for (const x of [11, 12, 13, 14]) {
       const spot = { x: cornerOf("room-3").x + x, y: 0, z: y / 3200 - 0.8 }
       show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
-      // Also where a board of it is loose
-      expect(seenAt(scene, spot), `${x}`).toBe("floor")
+      // Or a loose board of it
+      expect(["floor", "boards"], `${x}`).toContain(seenAt(scene, spot))
     }
   })
 

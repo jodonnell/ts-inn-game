@@ -726,6 +726,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       toilet: "Unblock the toilet",
       fire: "Put wood on the fire",
       web: "Sweep away the cobweb",
+      board: "Repair the floorboard",
     },
     working: {
       mud: "Cleaning up",
@@ -735,6 +736,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       toilet: "Unblocking the toilet",
       fire: "Putting wood on the fire",
       web: "Sweeping",
+      board: "Repairing",
     },
     weekday: {
       friday: "Friday",
@@ -1349,6 +1351,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       toilet: "Desatascar el váter",
       fire: "Echar leña al fuego",
       web: "Quitar la telaraña",
+      board: "Reparar la tabla",
     },
     working: {
       mud: "Limpiando",
@@ -1358,6 +1361,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       toilet: "Desatascando el váter",
       fire: "Echando leña al fuego",
       web: "Quitando la telaraña",
+      board: "Reparando la tabla",
     },
     weekday: {
       friday: "Viernes",

@@ -8,10 +8,19 @@ const NEVER = 1_000_000
  * The state of an inn in which nothing is left to do of what is run down about it, as it is
  * nearly everywhere: for tests of what else there is to do somewhere.
  */
-export const dusted = ({ rooms }: World): Pick<GameState, "webs"> => ({
+export const dusted = ({
+  rooms,
+}: World): Pick<GameState, "webs" | "boards"> => ({
   webs: Object.fromEntries(
     Object.values(rooms).flatMap(({ webs = [] }) =>
       webs.map(({ id }) => [id, { backAt: NEVER }]),
+    ),
+  ),
+  boards: Object.fromEntries(
+    Object.values(rooms).flatMap(({ boards = [] }) =>
+      boards
+        .filter(({ kind }) => kind !== "mended")
+        .map(({ id }) => [id, "mended" as const]),
     ),
   ),
 })

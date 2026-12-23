@@ -61,6 +61,15 @@ const doorsOf = ({ doors }: RoomMap, { unitsPerTile }: Config) =>
 const WEB = { end: 0.4, along: 0.5 }
 /** Along a wall there is one for about so many tiles. */
 const WEB_EACH = 5
+/** What there always is to tap in a room, or to work on. */
+const tapsIn = (
+  { doors, fixtures, furniture }: RoomMap,
+  hooks: readonly Rect[],
+): readonly Rect[] => [
+  ...[doors, fixtures, hooks].flat(),
+  ...furniture.filter(({ kind }) => kind === "linens" || kind === "can"),
+]
+
 /**
  * How far off one can be swept, in tiles: from as near as one can stand with nothing there
  * that a tap is for, so that no web is ever in the way of a door.
@@ -150,10 +159,7 @@ export const websIn = (
         : []),
     ].map((web) => ({ ...web, facing, wall }))
   })
-  const toTap: readonly Rect[] = [
-    ...[room.doors, room.fixtures, hooks].flat(),
-    ...room.furniture.filter(({ kind }) => kind === "linens" || kind === "can"),
-  ]
+  const toTap = tapsIn(room, hooks)
   return found
     .flatMap(({ kind, facing, wall, at }): Omit<Web, "id">[] => {
       /** The floor so many tiles out from it, and from its corner if it is in one. */
@@ -177,6 +183,9 @@ export const websIn = (
     })
     .map((web, index) => ({ ...web, id: `web-${name}-${index}` }))
 }
+
+/** Whether it takes work: one that somebody mended long ago is as good as new. */
+export const isBroken = ({ kind }: LooseBoard) => kind !== "mended"
 
 /** One for so many square tiles of floor, and so far apart, in tiles. */
 const BOARD_EACH = 9
@@ -220,10 +229,14 @@ const wholeBoardsOf = (
     )
 }
 
-/** The broken boards of a room, in the open and apart from each other. */
+/**
+ * The broken boards of a room, in the open and apart from each other. Each can be reached
+ * from somewhere with nothing else to tap, as webs can.
+ */
 export const boardsIn = (
   name: string,
   room: RoomMap,
+  hooks: readonly Rect[],
   config: Config,
 ): readonly LooseBoard[] => {
   const { unitsPerTile: tile } = config
@@ -241,6 +254,7 @@ export const boardsIn = (
         : { x: off, y: from, width: tile, height: long }
     }),
   ]
+  const toTap = tapsIn(room, hooks)
   const floors = room.floors.filter(isOfBoards)
   const random = randomFrom(Math.round((room.x * 3 + room.y * 17) / tile) + 1)
   random()
@@ -266,7 +280,7 @@ export const boardsIn = (
       const far = (there.x - x) ** 2 + (there.y - y) ** 2
       return isApart(board, other, 0.3 * tile) && far > (APART * tile) ** 2
     })
-    if (!isFree || !canReach(room, board, config)) return chosen
+    if (!isFree || !canReach(room, board, config, toTap)) return chosen
     const { length } = chosen
     const kind = BROKEN[(first + length) % BROKEN.length]
     return [...chosen, { ...board, id: `board-${name}-${length}`, kind }]

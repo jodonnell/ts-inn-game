@@ -1,5 +1,4 @@
 import type { GameState } from "@/src/sim/state"
-import type { Web } from "@/src/sim/disrepair"
 import {
   Group,
   Mesh,
@@ -9,6 +8,7 @@ import {
 } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
+import { isBroken, type LooseBoard, type Web } from "@/src/sim/disrepair"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
 import { webShape } from "./cobwebs"
@@ -78,10 +78,25 @@ const floorShape = (floor: Floor, config: Config, condition: Condition) => {
   return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 0.95)
 }
 
-/** The boards that are loose, or gone, as light as where people walk. */
-const brokenFloor = ({ boards = [], floors }: RoomMap, config: Config) => {
+/** What a board that was repaired goes by among the pieces that are drawn. */
+const mendedIdOf = (id: string) => `mended ${id}`
+
+/**
+ * The boards that are loose, or gone, as light as where people walk, and each of them as
+ * it is once it is repaired.
+ */
+const boardPieces = ({ boards = [], floors }: RoomMap, config: Config) => {
   const color = mixed(worn(FLOORS[floors[0].kind].color), 0xffffff, 0.08)
-  return boards.flatMap((board) => [...looseBoardShapes(board, color, config)])
+  const shapeOf = (board: LooseBoard) =>
+    facingCamera(join([...looseBoardShapes(board, color, config)]))
+  return boards.flatMap((board) => {
+    const { id } = board
+    const mended = { ...board, kind: "mended" } as const
+    return [
+      ...(isBroken(board) ? [{ id, shape: shapeOf(board) }] : []),
+      { id: mendedIdOf(id), shape: shapeOf(mended) },
+    ]
+  })
 }
 
 /** A low sill where a door is, or where one kind of floor meets another. */
@@ -299,17 +314,36 @@ type SharedParts = Readonly<{
 const partsOf = new WeakMap<Group, readonly SharedParts[]>()
 
 type Patchwork = ReturnType<typeof createPatchwork>
-/** The cobwebs of each room that is built. */
-const websOf = new WeakMap<Group, readonly Patchwork[]>()
+/** What comes and goes in each room that is built: its cobwebs, and its broken boards. */
+const disrepairOf = new WeakMap<
+  Group,
+  Readonly<{ cobwebs: Patchwork[]; boards: Patchwork | null; old: string[] }>
+>()
 
-/** Shows the cobwebs that hang in a room that was built, and none that is swept away. */
-export const showWebs = (room: Group, webs: GameState["webs"]) => {
-  for (const each of websOf.get(room) ?? [])
+/**
+ * Shows the cobwebs that hang in a room that was built, and none that is swept away, and
+ * its boards broken or repaired.
+ */
+export const showDisrepair = (
+  room: Group,
+  { webs, boards }: Pick<GameState, "webs" | "boards">,
+) => {
+  const has = disrepairOf.get(room)
+  if (!has) return
+  for (const each of has.cobwebs)
     each.show((id) => !Object.hasOwn(webs, id) || !("backAt" in webs[id]))
+  const drawn = new Set([
+    ...has.old,
+    ...Object.keys(boards).filter((id) => boards[id] === "mended"),
+  ])
+  const mended = new Set([...drawn].map(mendedIdOf))
+  has.boards?.show((id) =>
+    id.startsWith(mendedIdOf("")) ? mended.has(id) : !drawn.has(id),
+  )
 }
 
 /** What lies or hangs so flat that its shadow would hardly be seen. */
-const SHADOWLESS = ["floor", "rugs", "hangings"]
+const SHADOWLESS = ["floor", "boards", "rugs", "hangings"]
 
 /**
  * Under a doorway, between the sills of its two rooms and a little lower, for
@@ -379,7 +413,6 @@ export const buildRoom = (
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
     floor: [
-      ...(condition.floor === "worn" ? brokenFloor(room, config) : []),
       ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
       ...sillShapes(room, config),
     ],
@@ -420,8 +453,14 @@ export const buildRoom = (
     cobwebs.push(webs)
     addMesh(to, "cobwebs", webs.shape)
   }
-  websOf.set(group, cobwebs)
   addParts(group, parts)
+  const pieces = condition.floor === "worn" ? boardPieces(room, config) : []
+  const boards = pieces.length > 0 ? createPatchwork(pieces) : null
+  if (boards) addMesh(group, "boards", boards.shape)
+  const old = (room.boards ?? []).filter((board) => !isBroken(board))
+  disrepairOf.set(group, { cobwebs, boards, old: old.map(({ id }) => id) })
+  // Whoever builds one without a game sees it as it is at first.
+  showDisrepair(group, { webs: {}, boards: {} })
   addWebs(group)
   const others = [...walls.plain, ...Object.values(walls.thin).flat()]
   const sharedParts: SharedParts[] = []

@@ -358,8 +358,8 @@ describe("stateOf", () => {
     expect(read({ ...state, [field]: undefined })).toBeNull()
     expect(read({ ...state, [field]: "x" })).toBeNull()
     // No bag has been taken out of a bin yet, and no towel out of the
-    // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept.
-    if (!["bags", "towels", "cups", "linen", "webs"].includes(field))
+    // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired.
+    if (!["bags", "towels", "cups", "linen", "webs", "boards"].includes(field))
       expect(read({ ...state, [field]: {} })).toBeNull()
   })
 

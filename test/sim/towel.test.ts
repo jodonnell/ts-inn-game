@@ -20,6 +20,7 @@ import { Person, type Script, type Target } from "./play"
 import { at, DAY, HOUR } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
+import { dusted } from "../dusted"
 
 const { playerHalfSize: half } = CONFIG
 const PRESS: PlayerInput = {
@@ -69,7 +70,7 @@ const wanting = (...somebody: Somebody[]): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state = at(
     {
-      ...{ ...game, mud: [], leaks: { [ROOM]: "fixed" } },
+      ...{ ...game, mud: [], leaks: { [ROOM]: "fixed" }, ...dusted(world) },
       phone: { ...game.phone, day: 0 },
       fixtures: Object.fromEntries(
         Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),

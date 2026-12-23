@@ -5,6 +5,7 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { dusted } from "../dusted"
 
 /*
  * Moments of a game in the real inn, for what is shown over it.
@@ -56,6 +57,7 @@ export const gameWith = (
   ...createGame(innWorld, { seed: 1, players: [] }),
   players: Object.entries(players).map(([id, player]) => ({ id, ...player })),
   mud: [],
+  ...dusted(innWorld),
   ...change,
 })
 
