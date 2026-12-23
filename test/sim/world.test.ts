@@ -453,22 +453,14 @@ describe("buildWorld", () => {
     ])
   })
 
-  it("puts a leak in its guest room, and reports one that can't be", () => {
+  it("puts a mouse in its guest room, and reports one that can't be", () => {
     const inn = smallInn()
-    expect(buildWorld(inn).guestRooms.den).not.toHaveProperty("leak")
-    inn.guestRooms.den.leak = { puddle: box(3, 3, 2, 1), before: "den" }
-    expect(buildWorld(inn).guestRooms.den.leak).toEqual({
-      puddle: { x: DEN + 9600, y: 9600, width: 6400, height: 3200 },
-      before: "den",
-    })
-    inn.guestRooms.den.leak = { puddle: box(9, 3, 2, 1), before: "hall" }
+    expect(buildWorld(inn).guestRooms.den).not.toHaveProperty("mouse")
+    inn.guestRooms.den.mouse = { before: "den" }
+    expect(buildWorld(inn).guestRooms.den.mouse).toEqual({ before: "den" })
+    inn.guestRooms.den.mouse = { before: "hall" }
     expect(problemsOf(inn)).toEqual([
-      'Guest room "den", leak: it is outside the room',
-      'Guest room "den", leak: there is no guest room "hall"',
-    ])
-    inn.guestRooms.den.leak = { puddle: box(3, 3, 0, 1), before: "den" }
-    expect(problemsOf(inn)).toEqual([
-      'Guest room "den", leak: its size must be above zero',
+      'Guest room "den", mouse: there is no guest room "hall"',
     ])
   })
 

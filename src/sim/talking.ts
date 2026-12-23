@@ -8,7 +8,6 @@ import {
   type Condition,
   type Line,
   type LineId,
-  type PromiseId,
   type SaidId,
 } from "./dialogue"
 import { roomsInView, shutDoorBetween, shutDoorsBetween } from "./doors"
@@ -37,14 +36,12 @@ export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
 /**
  * What ending a conversation can do to its guest, and what answering them
  * does: they have been answered, told that the player will be right with them,
- * or were left with no answer. Or they were promised something about their leak.
+ * or were left with no answer.
  */
-export type Outcome =
-  | Readonly<{
-      kind: NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered"
-      guest: string
-    }>
-  | Readonly<{ kind: "promised"; guest: string; fix: PromiseId }>
+export type Outcome = Readonly<{
+  kind: NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered"
+  guest: string
+}>
 
 /** What a guest can be reached by: a square standing on their feet. */
 export const bodyOf = (
@@ -203,16 +200,6 @@ export const isBehindCounter = (world: World, place: Place) =>
 const isAcross = (world: World, from: Place, guest: Guest) =>
   counterOf(world, guest) !== null && isBehindCounter(world, from)
 
-/**
- * Whether a guest has shouted that their room leaks, and waits for somebody to
- * say when they will fix it: until one has, or it is fixed.
- */
-const isToBePromised = ({ doing, leaked, promised, helpedAt }: Guest) =>
-  (doing === "atDoor" || doing === "standsBy") &&
-  leaked !== undefined &&
-  promised === undefined &&
-  helpedAt === undefined
-
 /** Whether someone could talk to a guest in the same room: beside them, or across the counter. */
 export const isInTalkingReach = (
   world: World,
@@ -243,11 +230,11 @@ const TALKS: readonly Guest["plan"][] = [
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
- * have nothing more to say, but of a leak.
+ * have nothing more to say.
  */
 export const canTalk = (guest: Guest) => {
   const { plan, doing } = guest
-  return isToBePromised(guest) || (doing === undefined && TALKS.includes(plan))
+  return doing === undefined && TALKS.includes(plan)
 }
 
 /**
@@ -285,7 +272,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
-  if (isToBePromised(guest)) return "tellsOfLeak"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
@@ -613,20 +599,6 @@ export const turnAway = <T extends Pick<GameState, "guests">>(
   ),
 })
 
-/** A guest whose leak a player has promised to fix, unless one has already. */
-export const promise = <T extends Pick<GameState, "guests">>(
-  state: T,
-  guestId: string,
-  fix: PromiseId,
-): T => ({
-  ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId && isToBePromised(guest)
-      ? { ...guest, promised: { fix, at: guest.leaked ?? 0 } }
-      : guest,
-  ),
-})
-
 /** A guest who could choose their room is one who was asked from then on. */
 export const letChoose = <T extends Pick<GameState, "guests">>(
   state: T,
@@ -758,9 +730,6 @@ const isOffCord = (
  * "I'll be right with you", while answers wait, ends it too, even as they walk
  * out of earshot: it is said over their head, and the guest is told.
  *
- * A promise about a leak ends it at once, and nobody is told to wait or ignored
- * in a talk about that.
- *
  * On the phone it goes by how far they are from that. The guest isn't at the desk,
  * so nothing comes of it for them there, and they can't be told to wait: what they
  * have asked for is seen to in phone.ts.
@@ -776,7 +745,7 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { isByPhone, asksPromise } = DIALOGUE[talk.line]
+  const { isByPhone } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
@@ -785,9 +754,7 @@ export const stepTalk = (
   const guest = state.guests.find(({ id }) => id === talk.guest)
   if (guest?.plan === "leave" && choices.length > 0) return ended
   if (isByPhone && isOffCord(world, player.place, config)) return ended
-  // Somebody has fixed it meanwhile.
-  if (asksPromise && guest && !isToBePromised(guest)) return ended
-  const canPutOff = !isByPhone && !asksPromise && choices.length > 0
+  const canPutOff = !isByPhone && choices.length > 0
   if (choice === "rightWithYou" && canPutOff) {
     const said = { choice, since: state.step + 1 } as const
     const told = { kind: "told", guest: talk.guest } as const
@@ -798,9 +765,8 @@ export const stepTalk = (
     guest !== undefined &&
     heardAt(world, state.doors, player.place, guest.place, config) === 0
   if (isGone) {
-    // An answer was given: what comes of it does, as at a press. And who has a leak
-    // is as they were before the talk.
-    if (choices.length === 0 || asksPromise) return ended
+    // An answer was given: what comes of it does, as at a press.
+    if (choices.length === 0) return ended
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
@@ -816,12 +782,6 @@ export const stepTalk = (
     }
     const room = OFFERS[picked.id]?.(world, state)
     const said = { choice: picked.id, since, ...(room && { room }) }
-    // The player is free at once, and the guest replies by themselves: see leaks.ts.
-    if (picked.id === "rightAway" || picked.id === "shortly") {
-      const { guest } = talk
-      const outcome = { kind: "promised", guest, fix: picked.id } as const
-      return { player: { ...withoutTalk(player), said }, outcome }
-    }
     const answered = { kind: "answered", guest: talk.guest } as const
     return {
       player: { ...player, talk: next, said },

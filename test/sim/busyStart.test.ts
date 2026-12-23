@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest"
 import { isAsleep } from "@/src/sim/beds"
 import { minutesAt } from "@/src/sim/clock"
 import { CONFIG, type PurposeId } from "@/src/sim/config"
-import type { PromiseId } from "@/src/sim/dialogue"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
-import { isDripping } from "@/src/sim/leaks"
+import { isLoose } from "@/src/sim/mice"
 import { carriedBy, litterIn, outOfPlaceIn } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { middleOf, roomAt, type Point, type Rect } from "@/src/sim/world"
@@ -14,14 +13,7 @@ import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { insideFrontDoor } from "@/src/sim/ways"
-import {
-  doorTo,
-  hookOf,
-  Story,
-  type Person,
-  type Script,
-  type Target,
-} from "./play"
+import { doorTo, hookOf, Story, type Person, type Script } from "./play"
 
 const { guestRooms, rooms } = innWorld
 const start = createGame(innWorld, { seed: 1, players: ["ann"] })
@@ -55,7 +47,7 @@ describe("the inn as a game starts", () => {
     expect(start.guests).toHaveLength(OTHERS.length + 1)
   })
 
-  it("has two of them check out that day, and none whose room is to leak", () => {
+  it("has two of them check out that day, and none whose room is to have a mouse", () => {
     const today = Math.floor(minutesAt(0, CONFIG) / (24 * 60))
     const sleepers = OTHERS.flatMap((room) => sleepersOf(start, room))
     const [goers, stayers] = [
@@ -64,7 +56,7 @@ describe("the inn as a game starts", () => {
     ]
     expect(goers).toHaveLength(2)
     expect(stayers).toHaveLength(OTHERS.length - 2)
-    expect(goers.some(({ room }) => guestRooms[room!].leak)).toBe(false)
+    expect(goers.some(({ room }) => guestRooms[room!].mouse)).toBe(false)
     // One of them has been there for longer than the other.
     const nights = goers.map(({ cameOn, checksOut }) => checksOut - cameOn)
     expect(nights.toSorted()).toEqual([1, 2])
@@ -195,26 +187,14 @@ function* giveTheKey(me: Person): Script {
   yield* me.meetTheGuest()
   yield* me.hearOut("assigned")
 }
-/** The one that leaks as somebody is about to go into the last. */
-const LEAKING = Object.keys(guestRooms).find((room) => guestRooms[room].leak)!
-const isShoutedAbout = ({ leaks }: GameState) => isDripping(leaks[LEAKING])
-/** Goes to the door of the last room, where they hear of the leak, and fixes it. */
-function* seeToTheLeak(me: Person): Script {
+/** The one with a mouse, which comes as somebody passes on the way to the last. */
+const MOUSY = Object.keys(guestRooms).find((room) => guestRooms[room].mouse)!
+const isLooseThere = ({ mice }: GameState) => isLoose(mice[MOUSY])
+/** Goes to the door of the last room, past the other, and chases the mouse out there. */
+function* seeToTheMouse(me: Person): Script {
   yield* me.goTo(doorTo(LAST))
-  yield* me.waitUntil("there is a leak", isShoutedAbout)
-  yield* me.fixLeak()
-}
-const theOneWithTheLeak: Target = {
-  name: "the guest whose room leaks",
-  isIt: ({ tap }) => tap?.kind === "talk",
-  maps: () => ["hallway"],
-}
-/** Hears of the leak at the last door, and promises its guest to fix it. */
-function* promiseToFixIt(me: Person, how: PromiseId): Script {
-  yield* me.goTo(doorTo(LAST))
-  yield* me.waitUntil("there is a leak", isShoutedAbout)
-  yield* me.goAndTap(theOneWithTheLeak)
-  yield* me.answer(how)
+  yield* me.waitUntil("there is a mouse", isLooseThere)
+  yield* me.chaseMouseOut()
 }
 const isIn =
   (plan: string) =>
@@ -229,12 +209,12 @@ describe("the first guest", () => {
     expect(told.choices).toEqual(["offerRoom5", "noRoomTonight"])
   })
 
-  it("settles in once one player has cleaned it, without a long wait, and fixed the leak first", () => {
+  it("settles in once one player has cleaned it, without a long wait, and chased the mouse out first", () => {
     const story = new Story(["ann"], innWorld)
     story.play({
       *ann(me) {
         yield* promise(me)
-        yield* seeToTheLeak(me)
+        yield* seeToTheMouse(me)
         yield* me.goThroughDoorTo(LAST)
         yield* me.makeUpRoom()
         yield* giveTheKey(me)
@@ -253,7 +233,12 @@ describe("the first guest", () => {
       for (const each of guests) {
         if (each.plan === "stay")
           expect(roomAt(innWorld, each.place)).toBe(room)
-        expect(stayOf(each)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
+        const { ready, mouseGoneAtOnce } = CONFIG.stars
+        expect(stayOf(each)).toEqual(
+          room === MOUSY
+            ? { stars: ready + mouseGoneAtOnce, reasons: ["mouseGoneAtOnce"] }
+            : { stars: ready, reasons: [] },
+        )
       }
     }
   })
@@ -269,7 +254,7 @@ describe("the first guest", () => {
         yield* think()
         yield* me.goThroughDoorTo("hallway")
         yield* think()
-        yield* seeToTheLeak(me)
+        yield* seeToTheMouse(me)
         yield* think()
         yield* me.goThroughDoorTo(LAST)
         yield* think()
@@ -287,37 +272,36 @@ describe("the first guest", () => {
       },
     })
     expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
-    const [guest] = sleepersIn(story.state, LEAKING)
-    expect(stayOf(guest)?.reasons).toEqual([])
+    const [guest] = sleepersIn(story.state, MOUSY)
+    expect(stayOf(guest)?.reasons).not.toContain("mouse")
   })
 
-  it("leaves time to keep either promise about the leak: at once, or after the last room", () => {
-    const { ready, leakFixedAtOnce } = CONFIG.stars
+  it("leaves time for the mouse, which pleases its guest at once, and costs a star later", () => {
+    const { ready, mouse, mouseGoneAtOnce } = CONFIG.stars
     const endings = [
-      { how: "rightAway", stars: ready + leakFixedAtOnce },
-      { how: "shortly", stars: ready },
-    ] as const
-    for (const { how, stars } of endings) {
+      { isFirst: true, stars: ready + mouseGoneAtOnce },
+      { isFirst: false, stars: ready + mouse },
+    ]
+    for (const { isFirst, stars } of endings) {
       const story = new Story(["ann"], innWorld)
       story.play({
         *ann(me) {
           yield* promise(me)
-          yield* promiseToFixIt(me, how)
-          if (how === "rightAway") yield* me.fixLeak()
+          if (isFirst) yield* seeToTheMouse(me)
           yield* me.goThroughDoorTo(LAST)
           yield* me.makeUpRoom()
-          if (how === "shortly") yield* me.fixLeak()
+          if (!isFirst) yield* me.chaseMouseOut()
           yield* giveTheKey(me)
           yield* me.waitUntil("the guest has settled in", isIn("stay"))
         },
       })
       expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
-      const [guest] = sleepersIn(story.state, LEAKING)
+      const [guest] = sleepersIn(story.state, MOUSY)
       expect(stayOf(guest)?.stars).toBe(stars)
     }
   })
 
-  it("settles in while a friend sees to the leak in another room", () => {
+  it("settles in while a friend sees to the mouse in another room", () => {
     const story = new Story(["ann", "bob"], innWorld)
     story.play({
       *ann(me) {
@@ -328,42 +312,40 @@ describe("the first guest", () => {
         yield* me.waitUntil("the guest has settled in", isIn("stay"))
       },
       *bob(me) {
-        yield* me.waitUntil("there is a leak", isShoutedAbout)
-        yield* me.fixLeak()
+        yield* me.waitUntil("there is a mouse", isLooseThere)
+        yield* me.chaseMouseOut()
       },
     })
     // They were at it at the same time, each in their room.
     const isApart = ({ players: [ann, bob] }: GameState) =>
       roomAt(innWorld, ann.place) === LAST &&
-      roomAt(innWorld, bob.place) === LEAKING &&
-      bob.workIn !== undefined
+      roomAt(innWorld, bob.place) === MOUSY
     expect(story.history.some(isApart)).toBe(true)
     expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
-    const [guest] = sleepersIn(story.state, LEAKING)
-    expect(guest.leaked).toBeGreaterThan(0)
-    expect(stayOf(guest)?.reasons).toEqual([])
-    expect(story.state.leaks[LEAKING]).toBe("fixed")
+    const [guest] = sleepersIn(story.state, MOUSY)
+    expect(guest.mouseSteps).toBeGreaterThan(0)
+    expect(stayOf(guest)?.reasons).not.toContain("mouse")
   })
 
   it.each(Object.keys(CONFIG.purposes) as PurposeId[])(
     "has a first morning in which all gets done, whoever is there: %s",
     (purpose) => {
-      // Here for this is the one whose room leaks, or the walk-in.
-      for (const isLeaking of [true, false]) {
+      // Here for this is the one with the mouse, or the walk-in.
+      for (const isMousy of [true, false]) {
         const story = new Story(["ann"], innWorld)
         const seed = Array.from({ length: 80 }, (_, each) => each).find(
           (each) =>
             createGame(innWorld, { seed: each, players: ["ann"] }).guests.some(
               (guest) =>
                 guest.purpose === purpose &&
-                guest.room === (isLeaking ? LEAKING : null),
+                guest.room === (isMousy ? MOUSY : null),
             ),
         )!
         story.state = createGame(innWorld, { seed, players: ["ann"] })
         story.play({
           *ann(me) {
             yield* promise(me)
-            yield* seeToTheLeak(me)
+            yield* seeToTheMouse(me)
             yield* me.goThroughDoorTo(LAST)
             yield* me.makeUpRoom()
             yield* giveTheKey(me)

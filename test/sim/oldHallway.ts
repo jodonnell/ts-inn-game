@@ -76,10 +76,10 @@ const asThen = (room: RoomMap): RoomMap =>
 const bedroom = asThen(innWorld.rooms["room-3"])
 const messyRoom = asThen(innWorld.rooms["room-1"])
 const manager = innWorld.rooms["manager-room"]
-const { "room-3": leaking, "room-1": two } = innWorld.guestRooms
-// It leaks as somebody goes to a room that isn't here.
-const { leak: _leak, ...one } = leaking
-void _leak
+const { "room-3": mousy, "room-1": two } = innWorld.guestRooms
+// Its mouse comes as somebody goes to a room that isn't here.
+const { mouse: _mouse, ...one } = mousy
+void _mouse
 
 const roomWith = (room: typeof one, door: string, hook: number) => ({
   ...room,

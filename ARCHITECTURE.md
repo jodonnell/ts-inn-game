@@ -75,13 +75,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
   one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
   The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
-  and still have their room and key. Nobody goes while their room leaks, or is
-  still to leak: they go late then, or not at all, as does who sleeps past it.
+  and still have their room and key. Nobody goes while a mouse is in their room, or is
+  still to come: they go late then, or not at all, as does who sleeps past it.
   As they shut their door behind them, but for the evening, with nobody else of the room in it, they leave it to be made up
   (`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
   what is put away can land there again. Coming back they look at it: a room that is fully clean pleases them
   (`madeUp`), a bed that isn't made bothers them (`notMadeUp`), each once a stay. They can sleep in a bed that isn't
-  made, which is no job while somebody lies in it. What they may have left sets off no leak, and the report doesn't
+  made, which is no job while somebody lies in it. What they may have left brings no mouse, and the report doesn't
   tell of it (`isLeftUndone` in `faults.ts`), nor of their bin. While a player is in the room or its bathroom, all of that waits
   (`leavesMess`) until they have gone. If they never do, the guest finds the room as it was, and thinks nothing of it.
   A guest room is fully clean (`isFullyClean` in `faults.ts`) once its bed is made, its things are where they belong,
@@ -96,7 +96,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the world are worked out from the lobby's furniture (`seats.ts`), each with a place to stand beside it; one that nobody
   can stand beside is none. A guest has their `seat` from when they are about to set off until they have got up from it,
   so no two go to the same. They go only if they are back well before their evening or an outing, and not with a
-  hangover, a towel to come, a leak in their room, or on the day they check out: so nothing comes due while they are
+  hangover, a towel to come, a mouse in their room, or on the day they check out: so nothing comes due while they are
   down. It is no outing, and leaves nothing to be made up. Whether they read their phone there or look round is only in
   how they are drawn.
   Some of those here for work do it from the lobby (`worksHere`, drawn once for the stay) rather than go out. As they get
@@ -135,17 +135,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   One who is awake as a player comes in from outside their room gets a start and shouts at them (`intruding.ts`), each
   time. They drop what they do, which their `doing` keeps as `then`, until a while after everyone has left. Whatever
   comes due meanwhile, such as checking out, comes first. It costs them happiness only once (`disturbed`). Who brings a
-  towel they want doesn't anger them, nor does anyone while a player talks to them, or while their room leaks and a
-  little after it was fixed: none of that costs anything either.
-  A shout carries further than what is said, one about a leak furthest, and softly through a shut door into the
+  towel they want doesn't anger them, nor does anyone while a player talks to them, or while a mouse is in their room and a
+  little after it is gone: none of that costs anything either.
+  A shout carries further than what is said, one about a mouse furthest, and softly through a shut door into the
   room behind it, where its words are over the door.
-  A guest room can have a leak in its ceiling, listed with it in `rooms.ts` along with the room whose making up sets
-  it off, once a game (`leaks.ts`). As a player comes near that other room, the guest gets up unseen, opens their
-  door and shouts. If the player turns back before that, so does the guest, until the next time. After the shout they
-  go back in with whoever comes, or after a while, and stand by until it is fixed, which is a job like any other.
-  Any player can talk to them until then and promise once to fix it, right away or shortly, which the guest keeps as
-  `promised` (`promises.ts`): it sets how soon the leak costs them happiness, and right away pleases them if it is kept.
-  That ends the talk at once, for the player to be free, and the guest replies by themselves.
+  A guest room can have a mouse, listed with it in `rooms.ts` along with the room whose making up brings it, once a
+  game (`panic.ts`, and `mice.ts` for what others ask about it). While that other room isn't ready and a player is
+  upstairs, the guest gets up unseen and waits behind their door. In the step in which a player passes it, they burst
+  out screaming. They run about in the hallway for as long as the mouse is in their room, and after a while stand there
+  and tremble. How long the mouse stays costs them happiness, and to be rid of it in no time pleases them. The mouse
+  (`scurrying.ts`) runs from players along ways on the grid of `ways.ts`, and through open doors only. Once it is out
+  of the room the guest runs home, away from it for as long as they dare, shuts the door behind them and goes on
+  with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
   Until then no noise wakes them and nobody disturbs them.
   Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
   seconds after a player opened it or went out of the room, with no player in there or near enough to close it by
@@ -184,7 +185,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
   money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
   steps of the night, by the same rules, until they get up at 6 AM.
-- **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
+- **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
   on the floor, bins, the big can, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old

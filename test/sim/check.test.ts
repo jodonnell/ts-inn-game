@@ -12,7 +12,7 @@ import {
   createGame,
   type GameState,
   type Guest,
-  type LeakState,
+  type MouseState,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, middleOf } from "@/src/sim/world"
@@ -40,7 +40,7 @@ const MUD = {
 /** By somebody who has left since. */
 const payment = {
   ...{ guest: "someone", room: "room-3", amount: 50 },
-  ...{ stars: 4, paidAt: 80, reasons: ["leak", "longWait"] as const },
+  ...{ stars: 4, paidAt: 80, reasons: ["mouse", "longWait"] as const },
 }
 
 /** A state with something in every field. */
@@ -505,7 +505,7 @@ describe("stateOf", () => {
     [
       "a fixture of an older game",
       {
-        fixtures: { ...state.fixtures, "leak-1": { done: true, work: 0 } },
+        fixtures: { ...state.fixtures, "bed-none": { done: true, work: 0 } },
       },
     ],
     ["litter missing", { litter: { "tray-1": state.litter["tray-1"] } }],
@@ -725,7 +725,7 @@ describe("stateOf", () => {
       "a guest who is busy until no whole minute",
       withGuest({ busyUntil: 0.5 }),
     ],
-    ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],
+    ["a room that is wrong in no known way", withGuest({ wrong: "mouse" })],
     ["a guest who complains of nothing", withGuest({ plan: "complain" })],
     ["a guest who comes back for nothing", withGuest({ plan: "return" })],
     [
@@ -818,7 +818,10 @@ describe("stateOf", () => {
     ["a payment of more than there is", withPaid({ amount: 1_000_001 })],
     ["a payment with no stars", withPaid({ stars: 0 })],
     ["a payment for a reason nobody has", withPaid({ reasons: ["smell"] })],
-    ["a payment for one reason twice", withPaid({ reasons: ["leak", "leak"] })],
+    [
+      "a payment for one reason twice",
+      withPaid({ reasons: ["mouse", "mouse"] }),
+    ],
     ["a payment made at a later step", withPaid({ paidAt: 91 })],
     [
       "a guest who has paid, and doesn't leave",
@@ -882,8 +885,9 @@ describe("stateOf", () => {
 
 describe("a guest up and about in their room", () => {
   const start = createGame(realInn, { seed: 1, players: ["ann"] })
-  const [room, { leak, atDesk, interiorEntrance, hallwayEntrance }] =
-    Object.entries(realInn.guestRooms).find(([, each]) => each.leak)!
+  const [room, { mouse, atDesk, interiorEntrance, hallwayEntrance }] =
+    Object.entries(realInn.guestRooms).find(([, each]) => each.mouse)!
+  const LOOSE = { place: interiorEntrance, random: 1, sits: 1 }
   const staying = start.guests.find((each) => each.room === room)!
   const withThem = (change: Partial<Guest>, more: Partial<GameState> = {}) => ({
     ...{ ...start, ...more },
@@ -899,35 +903,49 @@ describe("a guest up and about in their room", () => {
   const rising = { rises: 1, from: "desk", then: "toBed" } as const
   const DOINGS = [
     ...(["sleeping", "reading", "working", "toBed", "toDesk"] as const),
-    ...(["toDoor", "atDoor", "standsBy"] as const),
-    ...[{ upset: 0 }, rising, { ...rising, from: "bed" as const }],
+    ...(["toDoor", "panics", "trembles", "calmsDown"] as const),
+    ...[
+      { flees: 1 },
+      { upset: 0 },
+      rising,
+      { ...rising, from: "bed" as const },
+    ],
     ...(["reading", "working", "toBed", "toDesk", rising] as const).map(
       (then) => ({ upset: 1, then }),
     ),
   ]
 
-  it("is in that room, or in its doorway because of a leak", () => {
+  /** Those with which they may be out in the hallway. */
+  const isOut = (doing: Guest["doing"]) =>
+    doing === "panics" ||
+    doing === "trembles" ||
+    (typeof doing === "object" && "flees" in doing)
+
+  it("is in that room, or in the hallway for a mouse", () => {
     const inDoorway = middleOf(doorway!)
-    const leaks = { [room]: { work: 0 } }
     const isTaken = (data: GameState) =>
-      stateOf(copy({ ...data, leaks }), realInn) !== null
+      stateOf(copy({ ...data, mice: { [room]: LOOSE } }), realInn) !== null
     for (const doing of DOINGS) {
-      const isForLeak = doing === "atDoor" || doing === "standsBy"
-      expect(isTaken(withThem({ doing, place: interiorEntrance }))).toBe(true)
-      expect(isTaken(withThem({ doing, place: hallwayEntrance }))).toBe(false)
-      expect(isTaken(withThem({ doing, place: inDoorway }))).toBe(isForLeak)
+      const change = { doing, mouseSteps: 1 }
+      expect(isTaken(withThem({ ...change, place: interiorEntrance }))).toBe(
+        true,
+      )
+      for (const place of [hallwayEntrance, inDoorway])
+        expect(isTaken(withThem({ ...change, place }))).toBe(isOut(doing))
       const elsewhere = realInn.guestRooms["room-1"].interiorEntrance
-      expect(isTaken(withThem({ doing, place: elsewhere }))).toBe(false)
+      expect(isTaken(withThem({ ...change, place: elsewhere }))).toBe(false)
     }
   })
 
-  it("is out for a leak only once it has begun", () => {
-    for (const doing of ["atDoor", "standsBy"] as const) {
-      const out = withThem({ doing, place: interiorEntrance })
-      const isTakenWith = (state: LeakState) =>
-        isTaken({ ...out, leaks: { [room]: state } })
+  it("is out for a mouse only once it has come, and frightened them", () => {
+    for (const doing of ["panics", "trembles", { flees: 0 }] as const) {
+      const out = withThem({ doing, mouseSteps: 1, place: hallwayEntrance })
+      const isTakenWith = (mouse: MouseState) =>
+        isTaken({ ...out, mice: { [room]: mouse } })
       expect(isTakenWith("notYet")).toBe(false)
-      expect(isTakenWith({ work: 0 })).toBe(true)
+      expect(isTakenWith(LOOSE)).toBe(true)
+      const calm = withThem({ doing, place: hallwayEntrance })
+      expect(isTaken({ ...calm, mice: { [room]: LOOSE } })).toBe(false)
     }
     const behind = withThem({ doing: "toDoor", place: interiorEntrance })
     expect(isTaken(behind)).toBe(true)
@@ -935,7 +953,7 @@ describe("a guest up and about in their room", () => {
 
   it("goes back to nothing that they can't have been walked in on at", () => {
     const toDoor = { rises: 1, from: "bed", then: "toDoor" } as const
-    for (const then of ["sleeping", "standsBy", toDoor, { upset: 0 }]) {
+    for (const then of ["sleeping", "panics", toDoor, { upset: 0 }]) {
       const doing = { upset: 0, then } as Guest["doing"]
       expect(isTaken(withThem({ doing, place: interiorEntrance }))).toBe(false)
     }
@@ -958,14 +976,14 @@ describe("a guest up and about in their room", () => {
     }
   })
 
-  it("is up for a leak only in a room that has one", () => {
+  it("is up for a mouse only in a room that gets one", () => {
     const other = start.guests.find(
       (each) => each.wasHere && each.room !== room,
     )!
     const { interiorEntrance: place } = realInn.guestRooms[other.room!]
     const toDoor = { rises: 1, from: "bed", then: "toDoor" } as const
-    for (const doing of ["toDoor", "atDoor", "standsBy", toDoor] as const) {
-      const guests = [fitting({ ...other, doing, place })]
+    for (const doing of ["toDoor", "panics", "trembles", toDoor] as const) {
+      const guests = [fitting({ ...other, doing, place, mouseSteps: 1 })]
       expect(isTaken({ ...start, guests, keys: noKeys })).toBe(false)
     }
     const guests = [fitting({ ...other, doing: "toBed", place })]
@@ -975,107 +993,39 @@ describe("a guest up and about in their room", () => {
     Object.keys(start.keys).map((each) => [each, "rack"] as const),
   )
 
-  it("can have a leak of the inn, dripping or not, and no other", () => {
-    expect(leak).toBeDefined()
-    const { workSteps, costsMoreAfter } = CONFIG.leak
-    const leaking = (state: unknown, name = room) =>
-      ({ ...start, leaks: { [name]: state } }) as GameState
+  it("can have a mouse of the inn, about or not, and no other", () => {
+    expect(mouse).toBeDefined()
+    const { sits } = CONFIG.mouse
+    const withMouse = (state: unknown, name = room) =>
+      ({ ...start, mice: { [name]: state } }) as GameState
+    const way = [hallwayEntrance]
     for (const state of [
-      "notYet",
-      "fixed",
-      { work: 0 },
-      { work: workSteps - 1 },
+      ...["notYet", "gone", LOOSE],
+      ...[
+        { ...LOOSE, way },
+        { ...LOOSE, way, flees: true },
+      ],
     ])
-      expect(isTaken(leaking(state))).toBe(true)
-    for (const state of ["dry", null, {}, { work: workSteps }, { work: -1 }])
-      expect(isTaken(leaking(state))).toBe(false)
-    expect(isTaken(leaking("notYet", "room-1"))).toBe(false)
-    expect(isTaken({ ...start, leaks: {} })).toBe(false)
-    const mud = [{ ...MUD, id: `leak-${room}` }]
-    expect(isTaken({ ...start, mud })).toBe(false)
-    const steps = stepsIn(costsMoreAfter, CONFIG)
-    expect(isTaken(withThem({ leaked: steps }))).toBe(true)
-    expect(isTaken(withThem({ leaked: steps + 1 }))).toBe(false)
-  })
-})
-
-describe("a promise about a leak, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann"] })
-  const [room, { interiorEntrance: place }] = Object.entries(
-    realInn.guestRooms,
-  ).find(([, each]) => each.leak)!
-  const { promises, costsMoreAfter } = CONFIG.leak
-  const most = stepsIn(costsMoreAfter, CONFIG)
-  const waiting = { doing: "standsBy", leaked: 90, place } as const
-  const withThem = (change: Partial<Guest>, talk = false): GameState => ({
-    ...{ ...start, step: 200, leaks: { [room]: { work: 0 } } },
-    guests: start.guests.map((each) =>
-      each.room === room ? fitting({ ...each, ...waiting, ...change }) : each,
-    ),
-    players: start.players.map((player) => ({
-      ...player,
-      ...(talk && {
-        talk: {
-          guest: start.guests.find((each) => each.room === room)!.id,
-          ...({ line: "tellsOfLeak", since: 190 } as const),
-        },
-      }),
-    })),
-  })
-  const isTaken = (data: unknown) => stateOf(copy(data), realInn) !== null
-  const { leaked: _, ...dry } = waiting
-  void _
-
-  it("is one that the game can make", () => {
-    for (const fix of ["rightAway", "shortly"] as const) {
-      const longest = stepsIn(promises[fix].costsMoreAfter, CONFIG)
-      expect(isTaken(withThem({ promised: { fix, at: 0 } }))).toBe(true)
-      const at = 80
-      const promised = { fix, at }
-      const last = at + longest
-      expect(isTaken(withThem({ promised, leaked: last }))).toBe(true)
-      expect(isTaken(withThem({ promised, leaked: last + 1 }))).toBe(false)
-      expect(isTaken(withThem({ promised, leaked: at - 1 }))).toBe(false)
-      // They reply from their door, and then go in.
-      const atDoor = { promised, doing: "atDoor" } as const
-      expect(isTaken(withThem(atDoor))).toBe(true)
-      const replied = at + 10 * CONFIG.stepsPerSecond
-      expect(isTaken(withThem({ ...atDoor, leaked: replied }))).toBe(false)
-      const inside = { promised, leaked: replied }
-      expect(isTaken(withThem(inside))).toBe(true)
-      const late = { fix, at: most + 1 }
-      expect(isTaken(withThem({ promised: late, leaked: most + 9 }))).toBe(
-        false,
-      )
-    }
-    const other = { fix: "never", at: 0 } as unknown as Guest["promised"]
-    expect(isTaken(withThem({ promised: other }))).toBe(false)
-    expect(isTaken(withThem({ leaked: 1.5 }))).toBe(false)
-    expect(isTaken(withThem({ leaked: -1 }))).toBe(false)
-  })
-
-  it("is given only to who has a leak to tell of", () => {
-    const promised = { fix: "shortly", at: 0 } as const
-    const never = withThem({ promised })
-    const guests = never.guests.map((guest) =>
-      guest.room === room
-        ? { ...guest, ...dry, leaked: undefined, promised }
-        : guest,
-    )
-    expect(isTaken({ ...never, guests })).toBe(false)
-    const elsewhere = never.guests.map((guest) =>
-      guest.wasHere && guest.room !== room
-        ? { ...guest, leaked: 9, promised }
-        : guest,
-    )
-    expect(isTaken({ ...never, guests: elsewhere })).toBe(false)
-  })
-
-  it("is talked about only until it is given", () => {
-    expect(isTaken(withThem({}, true))).toBe(true)
-    const promised = { fix: "shortly", at: 0 } as const
-    expect(isTaken(withThem({ promised }, true))).toBe(false)
-    expect(isTaken(withThem({ leaked: undefined }, true))).toBe(false)
+      expect(isTaken(withMouse(state))).toBe(true)
+    const nowhere = { x: -1e9, y: 0 }
+    for (const state of [
+      ...["fixed", null, {}, { ...LOOSE, way: [] }],
+      ...[
+        { ...LOOSE, place: nowhere },
+        { ...LOOSE, way: [nowhere] },
+      ],
+      ...[
+        { ...LOOSE, sits: sits.to + 1 },
+        { ...LOOSE, random: -1 },
+      ],
+    ])
+      expect(isTaken(withMouse(state))).toBe(false)
+    expect(isTaken(withMouse("notYet", "room-1"))).toBe(false)
+    expect(isTaken({ ...start, mice: {} })).toBe(false)
+    const steps = stepsIn(CONFIG.panic.costsMoreAfter, CONFIG)
+    expect(isTaken(withThem({ mouseSteps: steps }))).toBe(true)
+    for (const mouseSteps of [steps + 1, 1.5, -1])
+      expect(isTaken(withThem({ mouseSteps }))).toBe(false)
   })
 })
 
@@ -1586,7 +1536,7 @@ describe("somebody who comes down to sit in the lobby", () => {
     expect(isTaken(withThem(state, change))).toBe(false)
   })
 
-  it("is refused as a second in one seat, or while their room leaks", () => {
+  it("is refused as a second in one seat, or while a mouse is still to come", () => {
     const [guest] = sits.guests
     const second = { ...guest, id: "second", room: "room-2" }
     expect(isTaken({ ...sits, guests: [guest, second] })).toBe(false)
@@ -1596,10 +1546,8 @@ describe("somebody who comes down to sit in the lobby", () => {
     const inRoom3 = withThem(sits, { room: "room-3" })
     const keys = { ...sits.keys, "room-4": "rack" as const }
     expect(isTaken({ ...inRoom3, keys })).toBe(true)
-    for (const leak of ["notYet", { work: 0 }] as const)
-      expect(isTaken({ ...inRoom3, keys, leaks: { "room-3": leak } })).toBe(
-        false,
-      )
+    const mice = { "room-3": "notYet" } as const
+    expect(isTaken({ ...inRoom3, keys, mice })).toBe(false)
   })
 })
 

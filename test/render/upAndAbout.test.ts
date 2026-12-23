@@ -15,10 +15,10 @@ import { BODY } from "@/src/render/stance"
 import { isOffFeet, isRising } from "@/src/sim/beds"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, type Sleeper } from "@/src/sim/world"
+import { calmPlan } from "../calmInn"
 import { shownIn } from "./looking"
 import { asleepSince, asleepUntil } from "../sim/tired"
 
@@ -26,9 +26,9 @@ const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
 /** One room is as its plan is, and two share the other, which is built otherwise. */
 const [ALONE, SHARED] = ["room-3", "room-2"]
 const world = buildWorld({
-  ...innPlan,
+  ...calmPlan,
   guestRooms: Object.fromEntries(
-    Object.entries(innPlan.guestRooms).map(([name, room]) => [
+    Object.entries(calmPlan.guestRooms).map(([name, room]) => [
       name,
       { ...room, sleepers: name === SHARED ? [someone, someone] : [someone] },
     ]),

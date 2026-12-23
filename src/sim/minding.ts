@@ -2,7 +2,7 @@ import { isAsleep, isUpset } from "./beds"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
-import { isUpForLeak } from "./leaks"
+import { isUpForMouse } from "./mice"
 import { litterIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -89,7 +89,7 @@ const isBusy = (
     !isSaidBy(says, step, config)) ||
   players.some(({ talk }) => talk?.guest === id) ||
   isUpset(doing) ||
-  isUpForLeak(doing)
+  isUpForMouse(doing)
 
 /** The same without what they said of it, once it has been said. */
 const hushed = (guest: Guest, step: number, config: Config): Guest => {

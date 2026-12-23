@@ -610,18 +610,7 @@ describe("mopping", () => {
     expect(mopFor("ann", [when(1, 5), when(2, 5)])).toEqual([0, 0])
   })
 
-  it("is heard of the puddle under a leak, but not of a bed that is made", () => {
-    const [room, { guestDestination }] = Object.entries(
-      innWorld.guestRooms,
-    ).find(([, { leak }]) => leak)!
-    const puddle = [0, 1].map((work) =>
-      gameWith(
-        { ann: { place: guestDestination } },
-        { step: work, leaks: { [room]: { work } } },
-      ),
-    )
-    expect(mopFor("ann", puddle)).toEqual([0, 1])
-
+  it("isn't heard of a bed that is made", () => {
     const [where, bed] = Object.entries(innWorld.rooms).flatMap(
       ([name, { fixtures }]) =>
         fixtures
@@ -707,54 +696,6 @@ describe("thunder", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(heardBy("cat", [at(111), at(112)], { config })).toEqual([[], []])
-  })
-})
-
-describe("the drip", () => {
-  const { dripSteps } = CONFIG.leak
-  const [room, { leak, guestDestination }] = Object.entries(
-    innWorld.guestRooms,
-  ).find(([, each]) => each.leak)!
-  /** Ann is in the room that leaks, and Bob in another. */
-  const leaking = (
-    step: number,
-    state: GameState["leaks"][string] = { work: 0 },
-    place = guestDestination,
-  ) =>
-    gameWith(
-      { ann: { place }, bob: { place: IN_ROOM_1 } },
-      { step, leaks: { [room]: state } },
-    )
-  const steps = Array.from({ length: 3 * dripSteps }, (_, i) => i + 1)
-
-  it("is heard each time a drop lands, only by who is in the room", () => {
-    expect(leak).toBeDefined()
-    const states = steps.map((step) => leaking(step))
-    const heard = heardBy("ann", states)
-    expect(steps.filter((_, i) => heard[i].length > 0)).toEqual([
-      ...[dripSteps, 2 * dripSteps, 3 * dripSteps],
-    ])
-    expect(heard.flat()).toEqual(["drip", "drip", "drip"])
-    expect(heardBy("bob", states).flat()).toEqual([])
-    const outside = steps.map((step) => leaking(step, { work: 0 }, IN_HALLWAY))
-    expect(heardBy("ann", outside).flat()).toEqual([])
-  })
-
-  it("is silent before the leak, and once it is fixed", () => {
-    for (const state of ["notYet", "fixed"] as const) {
-      const states = steps.map((step) => leaking(step, state))
-      expect(heardBy("ann", states).flat()).toEqual([])
-    }
-  })
-
-  it("is heard once for all the drops that land in skipped states", () => {
-    const states = [1, 5 * dripSteps + 3, 5 * dripSteps + 4]
-    expect(
-      heardBy(
-        "ann",
-        states.map((step) => leaking(step)),
-      ),
-    ).toEqual([[], ["drip"], []])
   })
 })
 

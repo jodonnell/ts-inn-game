@@ -4,7 +4,6 @@ import bell from "@/assets/sfx/bell.mp3"
 import birds from "@/assets/sfx/birds.wav"
 import buzz from "@/assets/sfx/buzz.wav"
 import crickets from "@/assets/sfx/crickets.wav"
-import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
 import mopping from "@/assets/sfx/mopping.wav"
@@ -39,8 +38,6 @@ const SOUNDS = {
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },
-  // Water that drips on and on in the room one is in
-  drip: { src: drip, volume: 0.2, patience: 250 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250 },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -328,7 +325,6 @@ export const createSounds = (): Sounds => {
     rustle: load(SOUNDS.rustle),
     unlatch: load(SOUNDS.unlatch),
     latch: load(SOUNDS.latch),
-    drip: load(SOUNDS.drip),
     birds: load(SOUNDS.birds, BIRDS_SPRITE),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
     hum: load(SOUNDS.hum, HUM_SPRITE),

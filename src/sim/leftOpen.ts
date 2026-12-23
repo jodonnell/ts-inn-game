@@ -1,7 +1,7 @@
 import type { Config } from "./config"
-import { isInDoorway } from "./doors"
+import { doorOf, isInDoorway } from "./doors"
 import { isSomebodyIn } from "./intruding"
-import { doorOf, isUpForLeak } from "./leaks"
+import { isUpForMouse } from "./mice"
 import { isNear } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
@@ -83,7 +83,7 @@ const doorLeftIn = (
 
 /** Whether a guest is in their room, and has eyes for its door. */
 const seesDoor = (world: World, { room, place, doing }: Guest) =>
-  roomAt(world, place) === room && doing !== "sleeping" && !isUpForLeak(doing)
+  roomAt(world, place) === room && doing !== "sleeping" && !isUpForMouse(doing)
 
 /** The guests at the end of a step, some of whom find their door left open. */
 export const stepLeftOpen = (

@@ -62,7 +62,7 @@ const gameWith = (
     ...at(game, minutes),
     ...{ guests: [guest], mud: [] },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
-    leaks: { ...game.leaks, [ROOM]: "fixed" },
+    mice: { ...game.mice, [ROOM]: "gone" },
     doors: { ...game.doors, [DOOR.id]: true },
     // No call comes unless a test wants one.
     phone: { ...game.phone, day: 0, calls: [] },
@@ -375,22 +375,22 @@ describe("who isn't angry as a player comes in", () => {
     expect(isQuietAs(state)).toBe(true)
   })
 
-  it("is one whose room drips, and one who was just helped with it", () => {
-    const isDripping = { work: 0 }
-    const wet = {
-      ...gameWith(places, { doing: "standsBy", leaked: 1 }),
-      leaks: { [ROOM]: isDripping },
+  it("is one with a mouse in their room, and one who was just helped with it", () => {
+    const mouse = { place: guestDestination, random: 1, sits: 1 }
+    const mousy = {
+      ...gameWith(places, { doing: "panics", mouseSteps: 1 }),
+      mice: { [ROOM]: mouse },
     }
-    expect(isQuietAs(wet)).toBe(true)
+    expect(isQuietAs(mousy)).toBe(true)
     // Someone else in that room neither
-    const [guest] = wet.guests
+    const [guest] = mousy.guests
     const other = { ...guest, ...IN_BED, id: "sam" }
-    const inside = enter({ ...wet, guests: [guest, other] })
+    const inside = enter({ ...mousy, guests: [guest, other] })
     expect(inside.guests.some(isUpset)).toBe(false)
 
-    const fixed = { ...inside, leaks: { [ROOM]: "fixed" as const } }
+    const chased = { ...inside, mice: { [ROOM]: "gone" as const } }
     const back = leave(
-      statesUntil(fixed, ({ guests }) =>
+      statesUntil(chased, ({ guests }) =>
         guests.every(({ doing }) => doing === "reading"),
       ).at(-1)!,
     )
@@ -404,7 +404,7 @@ describe("who isn't angry as a player comes in", () => {
     // But that doesn't last for good.
     const later = run(
       leave(again),
-      stepsIn(CONFIG.leak.thankfulMinutes, CONFIG),
+      stepsIn(CONFIG.panic.thankfulMinutes, CONFIG),
     )
     const { guests } = enter(later)
     expect(guests.every(isUpset)).toBe(true)
@@ -598,22 +598,21 @@ describe("what comes due while a guest is angry", () => {
     expect(guestOf(states.at(-1)!).woken).toBeUndefined()
   })
 
-  it("has a leak begin, which they get up for at once", () => {
-    const { before } = world.guestRooms[ROOM].leak!
-    const byDoor = world.guestRooms[before].hallwayEntrance
+  it("has a mouse come, which they get up for at once", () => {
+    const byDoor = world.guestRooms[ROOM].hallwayEntrance
     const unmade = { done: false, work: 0 }
     for (const change of [IN_BED, AT_DESK]) {
       const inside = angry(change)
       const state = {
         ...withPlayer(inside, "bob", { place: byDoor }),
-        leaks: { [ROOM]: "notYet" as const },
+        mice: { [ROOM]: "notYet" as const },
         fixtures: { ...inside.fixtures, "bed-5": unmade },
       }
       const states = statesUntil(
         state,
-        ({ leaks }) => typeof leaks[ROOM] === "object",
+        ({ mice }) => typeof mice[ROOM] === "object",
       )
-      expect(guestOf(states.at(-1)!).says?.line).toBe("leak")
+      expect(guestOf(states.at(-1)!).says?.line).toBe("mouse")
     }
   })
 
@@ -627,7 +626,7 @@ describe("what comes due while a guest is angry", () => {
       const kept = withGuest(start, {
         doing: { upset: 0, then: { rises, from, then } },
       })
-      const { before } = world.guestRooms[ROOM].leak!
+      const { before } = world.guestRooms[ROOM].mouse!
       const byDoor = world.guestRooms[before].hallwayEntrance
       const unmade = { done: false, work: 0 }
       const due: GameState[] = [
@@ -638,7 +637,7 @@ describe("what comes due while a guest is angry", () => {
         withGuest(kept, { checksOut: 1, checkOutAt: 12 * HOUR }),
         {
           ...withPlayer(kept, "bob", { place: byDoor }),
-          leaks: { [ROOM]: "notYet" },
+          mice: { [ROOM]: "notYet" },
           fixtures: { ...kept.fixtures, "bed-5": unmade },
         },
       ]

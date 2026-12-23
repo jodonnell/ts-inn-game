@@ -15,11 +15,11 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
 import { stepFire, stepJobs } from "./jobs"
+import { plead, type CalmTap } from "./mice"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import { stripBed, withBedsMade, type NeedsTap, type StripTap } from "./linen"
 import { tapLaundry, type LaundryTap } from "./laundry"
-import { stepLeaks } from "./leaks"
 import { stepLeftOpen } from "./leftOpen"
 import {
   dumpBag,
@@ -37,6 +37,7 @@ import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepOutings } from "./outings"
+import { stepMice } from "./panic"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
@@ -57,7 +58,6 @@ import {
   keepPromises,
   letChoose,
   outcomeOf,
-  promise,
   sendBack,
   speakUp,
   startTalk,
@@ -111,6 +111,7 @@ type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | CalmTap
   | ChatTap
   | Outcome
   | PageDeed
@@ -242,8 +243,6 @@ const settle = (
           return answer(current, did.guest, "told")
         case "unanswered":
           return ignore(answer(current, did.guest, "none"), did.guest, config)
-        case "promised":
-          return promise(current, did.guest, did.fix)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":
@@ -255,6 +254,8 @@ const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
           }
+        case "calm":
+          return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
@@ -396,7 +397,7 @@ const stepPlay = (
     world,
     {
       ...{ step, playFrom, players, phone },
-      ...{ leaks: state.leaks, ...sleepers },
+      ...{ mice: state.mice, ...sleepers },
     },
     config,
   )
@@ -406,10 +407,12 @@ const stepPlay = (
     config,
   )
   const days = stepDays(world, { step, playFrom, ...served }, config)
-  const { leaks } = jobs
-  const { guests: up, ...leaking } = stepLeaks(
+  const { guests: up, ...panic } = stepMice(
     world,
-    { ...settled, step, playFrom, fixtures, leaks, guests: days.guests },
+    {
+      ...{ ...settled, step, playFrom, fixtures },
+      ...{ mice: state.mice, guests: days.guests },
+    },
     config,
   )
   const { keys, payments, ...left } = stepCheckOuts(
@@ -419,7 +422,7 @@ const stepPlay = (
   )
   const outings = stepOutings(
     {
-      ...{ step, playFrom, leaks: leaking.leaks, guests: left.guests },
+      ...{ step, playFrom, mice: panic.mice, guests: left.guests },
       random: days.random,
     },
     config,
@@ -434,7 +437,7 @@ const stepPlay = (
     config,
   )
   const around = {
-    ...{ ...settled, ...jobs, ...leaking, ...left },
+    ...{ ...settled, ...jobs, ...panic, ...left },
     ...{ step, playFrom, guests: out },
   }
   const guests = stepGuests(world, around, config)
@@ -442,7 +445,7 @@ const stepPlay = (
     ...state,
     ...settled,
     ...jobs,
-    ...{ leaks: leaking.leaks, fixtures: left.fixtures },
+    ...{ mice: panic.mice, fixtures: left.fixtures },
     ...{ litter: left.litter, laundry: left.laundry },
     ...{ keys, payments },
     ...guests,

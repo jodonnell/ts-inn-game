@@ -1,7 +1,7 @@
 import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { isDripping } from "./leaks"
+import { isLoose } from "./mice"
 import type { GameState } from "./state"
 import { roomAt, type World } from "./world"
 
@@ -21,10 +21,10 @@ export const frenzyOf = (
 ): number | null => {
   const day = dayOf(minutesAt(playStepAt(state), config), config)
   if (state.playFrom === null || day > 0 || isNight(state)) return null
-  const { guestSeen, leaking, leakFixed } = config.frenzy
-  const leaks = Object.values(state.leaks)
-  if (leaks.some(isDripping)) return leaking
-  if (leaks.includes("fixed")) return leakFixed
+  const { guestSeen, mouseLoose, mouseGone } = config.frenzy
+  const mice = Object.values(state.mice)
+  if (mice.some(isLoose)) return mouseLoose
+  if (mice.includes("gone")) return mouseGone
   const lobby = roomAt(world, world.desk)
   const isSeen = state.players.some(
     ({ place }) => roomAt(world, place) === lobby,

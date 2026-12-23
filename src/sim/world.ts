@@ -303,11 +303,9 @@ export type Sleeper = Readonly<{
   checksOut: number
 }>
 
-/** A leak in the ceiling of a guest room, that starts during the game: see leaks.ts. */
-export type Leak = Readonly<{
-  /** The water on the floor under it, which people walk through. */
-  puddle: Rect
-  /** The guest room that a player is about to go into for it to start. */
+/** A mouse that comes into a guest room during the game: see panic.ts. */
+export type MousePlan = Readonly<{
+  /** The guest room to make up that players are on the way to as it does. */
   before: string
 }>
 
@@ -328,8 +326,7 @@ export type GuestRoomPlan = Readonly<{
   bathroom?: string
   /** Who is asleep in its bed as a game starts: up to 2 people. */
   sleepers?: readonly Sleeper[]
-  /** With its puddle in this room. */
-  leak?: Leak
+  mouse?: MousePlan
 }>
 
 export type InnPlan = Readonly<{
@@ -399,7 +396,7 @@ export type GuestRoom = Readonly<{
   keySlot: KeySlot
   bathroom?: string
   sleepers?: readonly Sleeper[]
-  leak?: Leak
+  mouse?: MousePlan
 }>
 
 export type World = Readonly<{
@@ -820,16 +817,10 @@ const findProblems = (
         )
       }
     })
-    if (room.leak) {
-      const { puddle, before } = room.leak
-      const leak = `${roomName}, leak`
-      if (checkSize(leak, puddle) && Object.hasOwn(rooms, name)) {
-        const area = moveBy(rooms[name])(rectToUnits(puddle, config))
-        if (!isInside(area, rooms[name]))
-          problems.push(`${leak}: it is outside the room`)
-      }
-      if (!Object.hasOwn(guestRooms, before))
-        problems.push(`${leak}: there is no guest room "${before}"`)
+    if (room.mouse && !Object.hasOwn(guestRooms, room.mouse.before)) {
+      problems.push(
+        `${roomName}, mouse: there is no guest room "${room.mouse.before}"`,
+      )
     }
     const bathroom = `${roomName}, bathroom`
     if (
@@ -948,9 +939,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       keySlot: { ...room.keySlot, ...inRoom(room.keySlot.room, room.keySlot) },
       ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
       ...(room.sleepers && { sleepers: room.sleepers }),
-      ...(room.leak && {
-        leak: { ...room.leak, puddle: inRoom(name, room.leak.puddle) },
-      }),
+      ...(room.mouse && { mouse: room.mouse }),
     })),
   }
 }

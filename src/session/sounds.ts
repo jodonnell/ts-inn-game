@@ -5,7 +5,6 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
-import { isDripping } from "@/src/sim/leaks"
 import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
@@ -33,7 +32,6 @@ export type Sound =
   | "rustle"
   | "unlatch"
   | "latch"
-  | "drip"
   | "birds"
   | "voice"
   | "hum"
@@ -57,7 +55,7 @@ const HEARS_DOORS_WITHIN = 4
 /** How loud the weather is inside, as a share of how loud it is in the street. */
 const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
-const MOPPED: readonly Job["type"][] = ["mud", "leak"]
+const MOPPED: readonly Job["type"][] = ["mud"]
 
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
@@ -248,11 +246,6 @@ export const createEars = ({
       const place = placeIn(state)!
       const loudness = ringHeardAt(world, state.doors, place, config)
       play("bell", { loudness })
-    }
-    const drops = ({ step }: GameState) =>
-      Math.floor(step / config.leak.dripSteps)
-    if (isDripping(state.leaks[room]) && drops(state) > drops(last)) {
-      play("drip")
     }
     const late = playStepAt(state) - mostLate
     const bird = birdBetween(

@@ -103,11 +103,9 @@ describe("what a guest does next", () => {
     const phone = { ...start.phone, rings }
     expect(nextIn({ ...start, phone })).toBe("waits")
     const room = "room-3"
-    const leaking = morning({ rooms: [room], minutes: NOON, change: wants })
-    for (const leak of ["notYet", { work: 0 }] as const)
-      expect(nextIn({ ...leaking, leaks: { [room]: leak } }, room)).toBe(
-        "waits",
-      )
+    const mousy = morning({ rooms: [room], minutes: NOON, change: wants })
+    for (const mouse of ["notYet"] as const)
+      expect(nextIn({ ...mousy, mice: { [room]: mouse } }, room)).toBe("waits")
   })
 
   it("is nothing but a coffee for who has a hangover", () => {
@@ -211,13 +209,13 @@ describe("a walk of who only rests", () => {
 })
 
 describe("a day in the inn", () => {
-  /** From 8 AM to 9 PM of the first day, with no leak, and coffee for all. */
+  /** From 8 AM to 9 PM of the first day, with no mouse, and coffee for all. */
   const dayOf = (seed: number) => {
     const game = createGame(world, { seed, players: ["ann", "bob"] })
     const start = {
       ...{ ...game, mud: [] },
-      leaks: Object.fromEntries(
-        Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
+      mice: Object.fromEntries(
+        Object.keys(game.mice).map((room) => [room, "gone" as const]),
       ),
       guests: game.guests.filter(({ wasHere }) => wasHere),
     }

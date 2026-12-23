@@ -508,6 +508,7 @@ const tapMarkOf = (
   switch (tap.kind) {
     case "putDown":
     case "greet":
+    case "calm":
       return null
     case "putBack":
     case "leaveCoffee":
@@ -703,6 +704,7 @@ const hintFor = (
     case "giveCoffee":
     case "leaveCoffee":
     case "greet":
+    case "calm":
     case "chat":
     case "hush":
     case "goToBed":

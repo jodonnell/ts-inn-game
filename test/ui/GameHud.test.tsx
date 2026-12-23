@@ -552,21 +552,6 @@ describe("what is shown over the game", () => {
     expect(filled()).toBeCloseTo(39 / 80)
   })
 
-  it("shows how far the fixing of a leak is", async () => {
-    const [room, { leak }] = Object.entries(innWorld.guestRooms).find(
-      ([, each]) => each.leak,
-    )!
-    const { x, y, width, height } = leak!.puddle
-    const place = { x: x + width / 2, y: y + height + 1700 }
-    const { workSteps } = CONFIG.leak
-    const fixing = (work: number) =>
-      gameWith({ ann: { place, workIn: 0 } }, { leaks: { [room]: { work } } })
-    await mount(fixing(0))
-    await show(fixing(workSteps / 2), fixing(workSteps / 2 - 1))
-    const bar = screen.getByRole("progressbar", { name: "Fixing the leak" })
-    expect(bar.getAttribute("aria-valuenow")).toBe("50")
-  })
-
   it("shows how far the unblocking of a toilet is", async () => {
     const [walkIn] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
     const [room, { bathroom }] = Object.entries(innWorld.guestRooms).find(
@@ -1333,15 +1318,6 @@ describe("what is shown over the game", () => {
       expect(answers.map((each) => each.textContent)).toEqual([
         "1Of course, I'll bring you one.",
         "2I'm on my way!",
-      ])
-    })
-
-    it("has no Q for a guest whose room leaks, as it would be one more promise", async () => {
-      await tell("tellsOfLeak")
-      const answers = screen.getAllByRole("button")
-      expect(answers.map((each) => each.textContent)).toEqual([
-        "1I'll get to it right away.",
-        "2I'll be with you shortly.",
       ])
     })
 

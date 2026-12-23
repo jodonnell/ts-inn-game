@@ -94,6 +94,15 @@ export const pressDoor = (
     : { ...state.doors, [door]: opens }
 }
 
+/** The door by which a guest room is entered from the hallway. */
+export const doorOf = (
+  { rooms, guestRooms }: Pick<World, "rooms" | "guestRooms">,
+  room: string,
+): InnDoor | undefined => {
+  const outside = roomAt({ rooms }, guestRooms[room].hallwayEntrance)
+  return rooms[room].doors.find(({ to }) => to.room === outside)
+}
+
 /** A way from one room to the next: where to walk, and where that leads. */
 export type Passage = Readonly<{ at: Place; beyond: Place }>
 

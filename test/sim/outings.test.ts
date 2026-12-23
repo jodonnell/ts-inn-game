@@ -6,7 +6,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type PurposeId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { isDripping } from "@/src/sim/leaks"
+import { isLoose } from "@/src/sim/mice"
 import { bedtimeOf } from "@/src/sim/meters"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -43,16 +43,16 @@ const withGuest = (
   ),
 })
 
-/** A new game with nothing to clean, and no leak to come. */
+/** A new game with nothing to clean, and no mouse to come. */
 const tidyGame = (
   seed: number,
   players: readonly string[] = ["ann"],
 ): GameState => {
   const game = createGame(world, { seed, players })
-  const leaks = Object.fromEntries(
-    Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
+  const mice = Object.fromEntries(
+    Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
-  return { ...game, leaks, mud: [] }
+  return { ...game, mice, mud: [] }
 }
 
 const ROOM = "room-3"
@@ -369,12 +369,11 @@ describe("a guest held up outside all night, on whose last day it is", () => {
   })
 })
 
-describe("the leak and a guest who goes out", () => {
-  const leaky = createGame(world, { seed: 1, players: ["ann", "bob"] })
-  const start = beforeOuting(2 * HOUR, { ...leaky, mud: [] })
+describe("the mouse and a guest who goes out", () => {
+  const mousy = createGame(world, { seed: 1, players: ["ann", "bob"] })
+  const start = beforeOuting(2 * HOUR, { ...mousy, mud: [] })
   const { id } = guestIn(start, ROOM)
-  const { before } = world.guestRooms[ROOM].leak!
-  const byDoor = world.guestRooms[before].hallwayEntrance
+  const byDoor = world.guestRooms[ROOM].hallwayEntrance
   const elsewhere = world.playerStarts[1]
   const withAnn = (state: GameState, place: Place): GameState => ({
     ...state,
@@ -395,24 +394,24 @@ describe("the leak and a guest who goes out", () => {
       true,
     )
     const late = states.find((state) => minutesOf(state) >= 12 * HOUR)!
-    until(world, withAnn(late, byDoor), ({ leaks }) => isDripping(leaks[ROOM]))
+    until(world, withAnn(late, byDoor), ({ mice }) => isLoose(mice[ROOM]))
   })
 
-  it("keeps them in until it is fixed, and then they go", () => {
+  it("keeps them in until it is gone, and then they go", () => {
     const early = at(start, 8 * HOUR)
-    const called = until(world, withAnn(early, byDoor), ({ leaks }) =>
-      isDripping(leaks[ROOM]),
+    const called = until(world, withAnn(early, byDoor), ({ mice }) =>
+      isLoose(mice[ROOM]),
     ).at(-1)!
     let state = at(called, 9 * HOUR + 30)
     for (let i = 0; i < stepsIn(HOUR, CONFIG); i += 1) {
       state = step(state)
       expect(guestOf(state, id).plan).toBe("stay")
     }
-    const fixed = {
+    const rid = {
       ...state,
-      leaks: { ...state.leaks, [ROOM]: "fixed" },
+      mice: { ...state.mice, [ROOM]: "gone" },
     } as const
-    const gone = until(world, fixed, planIs(id, "out"))
+    const gone = until(world, rid, planIs(id, "out"))
     expect(minutesOf(gone.at(-1)!)).toBeLessThan(12 * HOUR)
   })
 })

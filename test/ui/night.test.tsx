@@ -152,7 +152,7 @@ describe("the report at the end of the day", () => {
   }
   const kim = {
     ...{ guest: "kim", room: "room-2", amount: 50, stars: 2 },
-    reasons: ["longWait", "leak"] as const,
+    reasons: ["longWait", "mouse"] as const,
   }
   const partsOf = (container: HTMLElement) =>
     [...container.querySelectorAll(".report dt, .report dd")].map((each) =>
@@ -184,7 +184,7 @@ describe("the report at the end of the day", () => {
       "Room 1 $180, 4 out of 5 stars",
       "Room 2 $50, 2 out of 5 stars",
       "They waited a long time.",
-      "The ceiling of their room leaked.",
+      "There was a mouse in their room.",
     ])
     expect(container.querySelector(".report button")!.textContent).toBe(
       "Continue",
