@@ -11,7 +11,13 @@ import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
 import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
-import { FEEDS_FROM, FEEDS_IN, PLUNGES_FROM, type PoseName } from "./poses"
+import {
+  FEEDS_FROM,
+  FEEDS_IN,
+  PLUNGES_FROM,
+  PLUNGES_IN,
+  type PoseName,
+} from "./poses"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
 
@@ -86,9 +92,12 @@ type Spot = Readonly<{
 /**
  * Where there is room to plunge a toilet: a bit to the west of its front, so that
  * the camera sees past them, and beside it. Two who help each other have room there
- * for their heads.
+ * for their heads, and take turns, as there is one bowl for both plungers.
  */
-const PLUNGING: readonly Spot[] = [{ round: -0.35 }, { round: 1.5 }]
+const PLUNGING: readonly Spot[] = [
+  { round: -0.35 },
+  { round: 1.5, ahead: PLUNGES_IN / 2 },
+]
 
 /**
  * The same for the door of a stove: to both sides of it, with the hand that the camera
