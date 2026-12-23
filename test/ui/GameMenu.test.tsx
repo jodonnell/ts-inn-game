@@ -47,7 +47,9 @@ const mount = async (
     />,
   )
   await show(state)
-  return { ...view, show }
+  /** The game's next step, which takes what went down. */
+  const step = () => act(async () => void controls.takeInput(null))
+  return { ...view, show, step }
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name })
 const dialog = () => screen.queryByRole("dialog")
@@ -70,6 +72,26 @@ describe("the menu over a game", () => {
     expect(onOpen).toHaveBeenLastCalledWith(false)
     expect(document.querySelector(".hud")!.hasAttribute("inert")).toBe(false)
     expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it("opens and closes with a gamepad's button for it too", async () => {
+    const { step } = await mount()
+    down = ["menu"]
+    await step()
+    expect(dialog()).not.toBeNull()
+    down = ["menu"]
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it("stays shut for a gamepad where Escape doesn't open it", async () => {
+    const { step } = await mount(
+      {},
+      { state: gameWith({ ann: { place: IN_HALLWAY } }, { playFrom: null }) },
+    )
+    down = ["menu"]
+    await step()
+    expect(dialog()).toBeNull()
   })
 
   it("takes Escape held down as one press", async () => {

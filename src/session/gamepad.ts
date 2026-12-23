@@ -5,6 +5,8 @@ const BUTTONS: ReadonlyMap<number, Action> = new Map([
   [1, "rightWithYou"],
   // The right trigger.
   [7, "run"],
+  // Start.
+  [9, "menu"],
   [12, "answerUp"],
   [13, "answerDown"],
   [14, "left"],

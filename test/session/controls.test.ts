@@ -50,6 +50,19 @@ describe("the controls", () => {
     expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
+  it("tells of each press once, until nobody asks any more", () => {
+    const heard: Action[] = []
+    const stop = controls.watchPresses((action) => heard.push(action))
+    gamepad.press("menu")
+    controls.takeInput(null)
+    controls.takeInput(null)
+    expect(heard).toEqual(["menu"])
+    stop()
+    gamepad.press("menu")
+    controls.takeInput(null)
+    expect(heard).toEqual(["menu"])
+  })
+
   // The camera looks from the south-east: up the screen is north-west.
   it.each<[Action[], number, number]>([
     [["up"], -1, -1],
