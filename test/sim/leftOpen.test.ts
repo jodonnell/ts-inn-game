@@ -4,7 +4,7 @@ import { wayToBed } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
-import { doorOf } from "@/src/sim/leaks"
+import { doorOf } from "@/src/sim/doors"
 import { DOOR_REMARKS } from "@/src/sim/passingBy"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -65,7 +65,7 @@ const gameWith = (
     ...at(game, NOON),
     ...{ guests: [guest], mud: [] },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
-    leaks: { ...game.leaks, [ROOM]: "fixed" },
+    mice: { ...game.mice, [ROOM]: "gone" },
     doors: { ...game.doors, [DOOR.id]: isOpen },
     arrivals: { came: 0, due: [] },
     phone: { ...game.phone, day: 0, calls: [] },
@@ -334,11 +334,12 @@ describe("a guest's door that a player leaves open", () => {
     expect(sams.doorLeftOpen).toBeUndefined()
   })
 
-  it("is the least of their worries while their room leaks", () => {
-    const change = { doing: "standsBy", place: guestDestination } as const
-    const start = gameWith(INSIDE, { ...change, leaked: 0 })
-    const leaking = { ...start, leaks: { [ROOM]: { work: 0 } } }
-    const left = run(walkOut(leaking), 2 * LONG)
+  it("is the least of their worries while there is a mouse in it", () => {
+    const change = { doing: "trembles", place: hallwayEntrance } as const
+    const start = gameWith(INSIDE, { ...change, mouseSteps: 0 })
+    const mouse = { place: guestDestination, random: 1, sits: 1 }
+    const mousy = { ...start, mice: { [ROOM]: mouse } }
+    const left = run(walkOut(mousy), 2 * LONG)
     expect(guestOf(left).doorLeft).toBeDefined()
     expect(hasNoticed(left)).toBe(false)
   })

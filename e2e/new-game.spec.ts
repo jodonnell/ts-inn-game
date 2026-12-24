@@ -419,9 +419,9 @@ test.describe("in real time", () => {
   }) => {
     await page.setViewportSize({ width: 640, height: 360 })
     await listenToPage(page)
-    // Or a guest would open their door on the way, and shout.
-    const leaks = { "room-3": "fixed" } as const
-    await startAt(page, frontOf("lobby", "hallway"), { leaks })
+    // Or a guest would burst out of their door on the way, and scream.
+    const mice = { "room-3": "gone" } as const
+    await startAt(page, frontOf("lobby", "hallway"), { mice })
     // The guest asks at once, and is answered, in voices.
     await goPastGuest(page)
     const unvoiced = async () =>

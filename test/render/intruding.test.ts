@@ -53,7 +53,7 @@ const walkedInOn = (change: Partial<Guest>) => {
   }
   const start: GameState = {
     ...at(withAnn(game, hallwayEntrance), 12 * HOUR),
-    ...{ guests: [guest], mud: [], leaks: { [ROOM]: "fixed" } },
+    ...{ guests: [guest], mud: [], mice: { [ROOM]: "gone" } },
     doors: Object.fromEntries(Object.keys(game.doors).map((id) => [id, true])),
   }
   const states = [start]

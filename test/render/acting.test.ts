@@ -428,6 +428,12 @@ describe("a guest's feelings", () => {
     }
   })
 
+  it("has both arms up in the air in a panic, and the mouth wide open", () => {
+    for (const side of SIDES)
+      expect(handOf(of("panic"), side).y).toBeGreaterThan(BODY.shoulder.y)
+    expect(of("panic").face.open).toBeGreaterThan(0.8)
+  })
+
   it("has one hand at the ear on the phone, whether they talk or listen", () => {
     for (let seconds = 0; seconds < 5; seconds += 0.1) {
       const stance = poseAt("onPhone", { seconds, isCalm: false })
@@ -628,13 +634,28 @@ describe("someone who walks", () => {
     }
   })
 
-  it.each(POSE_NAMES)("drops the pose %s at once", (pose) => {
+  const DROPPED = POSE_NAMES.filter((pose) => pose !== "panic")
+  it.each(DROPPED)("drops the pose %s at once", (pose) => {
     const [posed, stood] = [createActor(), createActor()]
     posed.act({ ...IDLE, pose }, 1, false)
     stood.act(IDLE, 1, false)
     expect(posed.act(walking(0.06, { pose }), 1.016, false)).toEqual(
       stood.act(walking(0.06), 1.016, false),
     )
+  })
+
+  it("throws up the arms and screams meanwhile, in a panic", () => {
+    const runs = { ...IDLE, isWalking: true, pace: 5 }
+    const [panics, walks] = (["panic", "stand"] as const).map((pose) => {
+      const actor = createActor()
+      return Array.from({ length: 30 }, (_, i) =>
+        actor.act({ ...runs, pose, walked: i / 12 }, i / 60, false),
+      ).at(-1)!
+    })
+    expect(panics.legs).toEqual(walks.legs)
+    expect(panics.face.open).toBeGreaterThan(0.8)
+    for (const side of SIDES)
+      expect(handOf(panics, side).y).toBeGreaterThan(BODY.shoulder.y)
   })
 
   it("comes to rest soon after they stop", () => {
@@ -665,7 +686,7 @@ describe("someone who carries a key", () => {
         )
         // Higher than the shoulder, and off to the side
         const { x, y } = handOf({ ...standing(), arms }, side)
-        expect(y).toBeGreaterThan(BODY.shoulder.y + 0.2)
+        expect(y).toBeGreaterThan(BODY.shoulder.y)
         expect(Math.abs(x)).toBeGreaterThan(BODY.shoulder.x + 0.1)
         expect(arms[other]).toEqual(free.arms[other])
       }

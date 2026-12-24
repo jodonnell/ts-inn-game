@@ -26,7 +26,7 @@ describe("createGame", () => {
         "bed-4": { done: true, work: 0 },
         "coffee-machine": { done: false, work: 0 },
       },
-      leaks: { "room-3": "notYet" },
+      mice: { "room-3": "notYet" },
       litter: Object.fromEntries(
         // Only room 1 is to be made up.
         Object.entries(innWorld.rooms).flatMap(([room, { litter }]) =>

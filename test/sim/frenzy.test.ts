@@ -3,14 +3,16 @@ import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { endingStartOf, type EndingPart } from "@/src/sim/ending"
 import { frenzyOf } from "@/src/sim/frenzy"
-import type { GameState, LeakState } from "@/src/sim/state"
+import type { GameState, MouseState } from "@/src/sim/state"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
 
 /** How frantic it is with ann somewhere, and bob in bed or beside her. */
 const frenzyWith = (change: Partial<GameState> = {}, place = IN_LOBBY) =>
   frenzyOf(innWorld, gameWith({ ann: { place } }, change))
-const withLeak = (leak: LeakState) => frenzyWith({ leaks: { "room-3": leak } })
+const withMouse = (mouse: MouseState) =>
+  frenzyWith({ mice: { "room-3": mouse } })
+const LOOSE = { place: IN_LOBBY, random: 1, sits: 1 }
 
 it("is none at all until the opening scene is over", () => {
   expect(frenzyWith({ playFrom: null })).toBeNull()
@@ -29,21 +31,21 @@ it("picks up for everybody when only one of two is in the lobby", () => {
   expect(frenzyOf(innWorld, gameWith(both))).toBe(frenzyWith())
 })
 
-it("jumps as a guest shouts about a leak, and eases once it is fixed, but not back to calm", () => {
-  const [before, leaking, fixed] = [
-    withLeak("notYet"),
-    withLeak({ work: 0 }),
-    withLeak("fixed"),
+it("jumps as a guest screams about a mouse, and eases once it is gone, but not back to calm", () => {
+  const [before, loose, gone] = [
+    withMouse("notYet"),
+    withMouse(LOOSE),
+    withMouse("gone"),
   ]
   expect(before).toBe(frenzyWith())
-  expect(leaking! - before!).toBeGreaterThan(0.2)
-  expect(fixed).toBeLessThan(leaking!)
-  expect(fixed).toBeGreaterThan(before!)
+  expect(loose! - before!).toBeGreaterThan(0.2)
+  expect(gone).toBeLessThan(loose!)
+  expect(gone).toBeGreaterThan(before!)
 })
 
-it("stays as it is wherever players go once the leak has come", () => {
-  const leaks = { "room-3": "fixed" } as const
-  expect(frenzyWith({ leaks }, IN_MANAGER_ROOM)).toBe(withLeak("fixed"))
+it("stays as it is wherever players go once the mouse has gone", () => {
+  const mice = { "room-3": "gone" } as const
+  expect(frenzyWith({ mice }, IN_MANAGER_ROOM)).toBe(withMouse("gone"))
 })
 
 it("is over with the first day", () => {
@@ -69,9 +71,9 @@ it("is still before the children, at its most with them, and none under the titl
 })
 
 it("jumps as the power goes out, and eases once it is back, but not to where it was", () => {
-  const leaks = { "room-3": "fixed" } as const
+  const mice = { "room-3": "gone" } as const
   const [before, out, back] = [null, { out: 0, work: 0 }, { back: 0 }].map(
-    (power) => frenzyWith({ leaks, power })!,
+    (power) => frenzyWith({ mice, power })!,
   )
   expect(out - before).toBeGreaterThan(0.15)
   expect(back).toBeLessThan(out)

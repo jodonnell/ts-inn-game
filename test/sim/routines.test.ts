@@ -30,7 +30,7 @@ const guestFor = ({ guests }: GameState, purpose: PurposeId) =>
   guests.find((guest) => guest.purpose === purpose)!
 
 /**
- * A new game with only those who slept there, who stay for long, and no leak. Who is
+ * A new game with only those who slept there, who stay for long, and no mouse. Who is
  * here for work goes out to it: working.test.ts has those who do it in the lobby. Nobody
  * wants a coffee: coffee.test.ts has those who do.
  */
@@ -42,11 +42,11 @@ const longStay = (seed: number): GameState => {
       void [_, __]
       return { ...guest, checksOut: 9, alarm: 9 * DAY }
     })
-  const leaks = Object.fromEntries(
-    Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
+  const mice = Object.fromEntries(
+    Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
   const keys = { ...game.keys }
-  const quiet = { leaks, mud: [], ...NOBODY_COMES, ...dusted(world) }
+  const quiet = { mice, mud: [], ...NOBODY_COMES, ...dusted(world) }
   return { ...game, guests, keys, ...quiet }
 }
 /** The game with only one guest, changed so. */
@@ -494,34 +494,34 @@ describe("who wants quiet, with a hangover", () => {
   })
 })
 
-describe("who is to go out while their room is still to leak", () => {
-  const [leaking, { leak }] = Object.entries(world.guestRooms).find(
-    ([, each]) => each.leak,
+describe("who is to go out while a mouse is still to come", () => {
+  const [mousy, { mouse }] = Object.entries(world.guestRooms).find(
+    ([, each]) => each.mouse,
   )!
-  const byDoor = world.guestRooms[leak!.before].hallwayEntrance
-  const leaky = (purpose: PurposeId): GameState => {
+  const byDoor = world.guestRooms[mouse!.before].hallwayEntrance
+  const withMouse = (purpose: PurposeId): GameState => {
     const seed = Array.from({ length: 50 }, (_, each) => each).find(
-      (each) => guestFor(longStay(each), purpose).room === leaking,
+      (each) => guestFor(longStay(each), purpose).room === mousy,
     )!
     const game = only(longStay(seed), purpose)
-    return { ...game, leaks: { [leaking]: "notYet" } }
+    return { ...game, mice: { [mousy]: "notYet" } }
   }
   const planOf = ({ guests: [{ plan }] }: GameState) => plan
-  const fixed = (state: GameState): GameState => ({
+  const rid = (state: GameState): GameState => ({
     ...state,
-    leaks: { [leaking]: "fixed" },
+    mice: { [mousy]: "gone" },
   })
 
-  it("goes to work late, once it is fixed, and is back at the same time", () => {
+  it("goes to work late, once it is gone, and is back at the same time", () => {
     const late = until(
       world,
-      leaky("work"),
+      withMouse("work"),
       (state) => minutesOf(state) >= 11 * HOUR,
     )
     for (const state of late) expect(planOf(state)).toBe("stay")
     const day = until(
       world,
-      fixed(late.at(-1)!),
+      rid(late.at(-1)!),
       (state) => minutesOf(state) >= 20 * HOUR,
     )
     const went = day.find((state) => planOf(state) === "goOut")!
@@ -534,32 +534,29 @@ describe("who is to go out while their room is still to leak", () => {
   it("stays in if it is too late to be worth it", () => {
     const late = until(
       world,
-      leaky("work"),
+      withMouse("work"),
       (state) => minutesOf(state) >= purposes.work.atLatest + 20,
     ).at(-1)!
     expect(late.guests[0].outing).toBeUndefined()
     const evening = until(
       world,
-      fixed(late),
+      rid(late),
       (state) => minutesOf(state) >= 18 * HOUR,
     )
     for (const { guests } of evening) expect(isOnOuting(guests[0])).toBe(false)
   })
 
   it.each(PURPOSES)(
-    "shouts of it at their door as early as ever, here for: %s",
+    "bursts out of their door as early as ever, here for: %s",
     (purpose) => {
-      const start = at(leaky(purpose), 6 * HOUR)
+      const start = at(withMouse(purpose), 6 * HOUR)
       // Ann walks along the hallway to the room that is to be made up.
-      const away = CONFIG.leak.upTiles * CONFIG.unitsPerTile + 1
-      const players = [
-        { id: "ann", place: { x: byDoor.x + away, y: byDoor.y } },
-        start.players[1],
-      ]
+      const { x, y } = world.rooms.hallway.markers["lobby-door"]
+      const players = [{ id: "ann", place: { x, y } }, start.players[1]]
       const heard = until(
         world,
         { ...start, players },
-        ({ leaks }) => leaks[leaking] !== "notYet",
+        ({ mice }) => mice[mousy] !== "notYet",
         {
           inputs: ({ players: [{ place }] }) => ({
             ann: {
@@ -570,9 +567,7 @@ describe("who is to go out while their room is still to leak", () => {
           }),
         },
       ).at(-1)!
-      const far = (heard.players[0].place.x - byDoor.x) / CONFIG.unitsPerTile
-      expect(far).toBeGreaterThan(CONFIG.leak.shoutTiles - 1)
-      expect(heard.guests[0].says?.line).toBe("leak")
+      expect(heard.guests[0].says?.line).toBe("mouse")
     },
   )
 })

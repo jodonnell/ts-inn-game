@@ -16,7 +16,6 @@ import { isUsedCup } from "@/src/sim/cups"
 import { isFireLow } from "@/src/sim/fire"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isRunning } from "@/src/sim/laundry"
-import { isDripping } from "@/src/sim/leaks"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
 import { endingAt } from "@/src/sim/ending"
@@ -89,13 +88,7 @@ import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
 import type { Quality } from "./quality"
-import {
-  buildRoom,
-  patternAt,
-  showDisrepair,
-  showDoors,
-  standingDoors,
-} from "./room"
+import { buildRoom, showDisrepair, showDoors, standingDoors } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { join } from "./shapes"
@@ -121,6 +114,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
+import { createMice } from "./mice"
 import { flashAt, inStorm, litBy } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
@@ -128,14 +122,12 @@ import {
   doNotDisturbSign,
   doorName,
   doorSigns,
-  drop,
   KEY_COLORS,
   keyRack,
   keyShape,
   makeUpRoomSign,
   frontDoorSign,
   mudPatch,
-  puddle,
   reservedSign,
   wantsTowelSign,
   blockedToiletSign,
@@ -197,13 +189,6 @@ const HEAD = { height: 0.8, reach: 0.3 }
 const IN_QUILT = ["asleep", "sittingUp", null] as const
 type InQuilt = NonNullable<(typeof IN_QUILT)[number]>
 const quiltName = (both: readonly (InQuilt | null)[]) => both.join()
-
-/** Of a drop from a ceiling: how high it falls from and to, in tiles. */
-const FALL = { from: 2.1, to: 0.1 }
-/** It falls in this last share of the time from one to the next. */
-const FALLING = 0.35
-/** How much smaller a puddle is once it is all but dry. */
-const DRIES_BY = 0.7
 
 /** How far the middle of a laptop is ahead of the hips of who works at it. */
 const LAPTOP_AHEAD = 0.4
@@ -608,42 +593,8 @@ export const createInnScene = (
     })
   }
 
-  /** The leak of each guest room that has one, while it drips. */
-  const dropShape = drop()
-  const leaks = Object.entries(world.guestRooms).flatMap(([map, { leak }]) => {
-    if (!leak) return []
-    const { width, depth } = areaOf(leak.puddle, config)
-    const around = { x: -width / 2, z: -depth / 2, width, depth }
-    const middle = middleOf(leak.puddle)
-    const own = materialOf(map)
-    const water = meshOf(
-      puddle(around, patternAt(world.rooms[map], middle)),
-      ...([`${map}: puddle`, own] as const),
-    )
-    const falling = meshOf(dropShape, `${map}: drop`, own)
-    for (const mesh of [water, falling]) {
-      // The drop's would look like mud.
-      mesh.castShadow = false
-      mesh.position.copy(toSpace(middle, 0, config))
-      rooms.get(map)!.add(mesh)
-    }
-    return [{ map, water, falling }]
-  })
-  /** A drop lands as each `dripSteps` are over, when it is heard. */
-  const showLeaks = ({ current, alpha }: Frame, isCalm: boolean) => {
-    const { dripSteps, workSteps } = config.leak
-    const share = ((current.step + alpha) / dripSteps) % 1
-    const fallen = isCalm ? 0.7 : (share - 1 + FALLING) / FALLING
-    for (const { map, water, falling } of leaks) {
-      const state = current.leaks[map]
-      water.visible = isDripping(state)
-      falling.visible = isDripping(state) && fallen >= 0
-      if (!isDripping(state)) continue
-      const size = 1 - (DRIES_BY * state.work) / workSteps
-      water.scale.set(size, 1, size)
-      falling.position.y = FALL.from + (FALL.to - FALL.from) * fallen ** 2
-    }
-  }
+  const mice = createMice(world, config, personMaterial)
+  inn.add(mice.group)
 
   /** The phone at the front desk, and its handset. */
   const addPhone = (area: Rect) => {
@@ -1447,7 +1398,7 @@ export const createInnScene = (
       children.show(current, alpha)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
-      showLeaks(frame, reducedMotion)
+      mice.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -1490,7 +1441,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, goalMarks],
+        ...[crowd, children, mice, goalMarks],
       ]
       for (const each of all) {
         each.dispose()

@@ -3,7 +3,7 @@ import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { toiletOf } from "./jobs"
-import { isUpForLeak } from "./leaks"
+import { isUpForMouse } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
@@ -74,9 +74,9 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   }
 }
 
-/** Whether a guest is in trouble: somebody upset them, or their room leaks. */
+/** Whether a guest is in trouble: somebody upset them, or there is a mouse in their room. */
 export const isBothered = (doing: Guest["doing"]): boolean =>
-  isUpset(doing) || isUpForLeak(doing)
+  isUpset(doing) || isUpForMouse(doing)
 
 /**
  * Whether a guest can be on the phone: in their room, awake, and not in trouble.

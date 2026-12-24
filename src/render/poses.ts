@@ -753,6 +753,28 @@ const dismay = (moment: Moment): Stance => {
   }
 }
 
+/** Both arms up in the air, flailing, and screaming at the top of their voice. */
+const panic = (moment: Moment): Stance => {
+  const flail = sway(moment, 2.3)
+  const body = { lean: -0.04, twist: 0.1 * flail, roll: 0.05 * flail, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        // Clear of the head, which is as wide as arms are long
+        x: signOf(side) * 0.52,
+        y: 1.04 + 0.2 * signOf(side) * flail,
+        z: 0.2,
+      }),
+      1,
+    ),
+    body,
+    head: { turn: 0.12 * flail, nod: -0.2, tilt: 0.06 * flail },
+    face: { eyes: 1.35, brows: 1, worry: 1, smile: -1, open: 1 },
+  }
+}
+
 /** Arms crossed, chin up, tapping with a foot. */
 const cross = (moment: Moment): Stance => {
   const tap = Math.max(0, sway(moment, 2.2))
@@ -1163,7 +1185,7 @@ const POSES = {
   // After running for too long
   ...{ puff },
   // Feelings
-  ...{ shiver, relief, dismay, cross, slump, jolt, scold },
+  ...{ shiver, relief, dismay, panic, cross, slump, jolt, scold },
   // In bed, and out of it
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
   // At the desk of their room

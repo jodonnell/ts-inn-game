@@ -68,12 +68,12 @@ export const morning = ({
       ]
     }),
   )
-  const leaks = Object.fromEntries(
-    Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
+  const mice = Object.fromEntries(
+    Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
   return at(
     {
-      ...{ ...game, guests, keys, leaks, mud: [], ...dusted(world) },
+      ...{ ...game, guests, keys, mice, mud: [], ...dusted(world) },
       // No call comes unless a test wants one.
       phone: { ...game.phone, day: 0, calls: [] },
       players: game.players.map((player) => ({

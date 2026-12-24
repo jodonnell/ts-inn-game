@@ -3,6 +3,7 @@ import { CALLS } from "@/src/session/outdoors"
 import {
   createEars,
   TITLE_ROLL_SECONDS,
+  PATTER_EVERY,
   type HowHeard,
   type Sound,
 } from "@/src/session/sounds"
@@ -12,7 +13,13 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
 import { endingOverAt, endingStartOf, TITLE } from "@/src/sim/ending"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Mouse,
+} from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
   gameWith,
@@ -699,18 +706,7 @@ describe("mopping", () => {
     expect(mopFor("ann", [when(1, 5), when(2, 5)])).toEqual([0, 0])
   })
 
-  it("is heard of the puddle under a leak, but not of a bed that is made", () => {
-    const [room, { guestDestination }] = Object.entries(
-      innWorld.guestRooms,
-    ).find(([, { leak }]) => leak)!
-    const puddle = [0, 1].map((work) =>
-      gameWith(
-        { ann: { place: guestDestination } },
-        { step: work, leaks: { [room]: { work } } },
-      ),
-    )
-    expect(mopFor("ann", puddle)).toEqual([0, 1])
-
+  it("isn't heard of a bed that is made", () => {
     const [where, bed] = Object.entries(innWorld.rooms).flatMap(
       ([name, { fixtures }]) =>
         fixtures
@@ -826,51 +822,81 @@ describe("thunder", () => {
   })
 })
 
-describe("the drip", () => {
-  const { dripSteps } = CONFIG.leak
-  const [room, { leak, guestDestination }] = Object.entries(
+describe("a mouse", () => {
+  const [room, { guestDestination: IN_THERE }] = Object.entries(
     innWorld.guestRooms,
-  ).find(([, each]) => each.leak)!
-  /** Ann is in the room that leaks, and Bob in another. */
-  const leaking = (
+  ).find(([, each]) => each.mouse)!
+  const way = [{ x: IN_THERE.x + 5 * CONFIG.unitsPerTile, y: IN_THERE.y }]
+  const mousy = (
     step: number,
-    state: GameState["leaks"][string] = { work: 0 },
-    place = guestDestination,
+    mouse: Partial<Mouse> | "gone",
+    { bob = IN_THERE, ...change }: Partial<GameState> & { bob?: Place } = {},
   ) =>
     gameWith(
-      { ann: { place }, bob: { place: IN_ROOM_1 } },
-      { step, leaks: { [room]: state } },
+      { ann: { place: IN_THERE }, bob: { place: bob } },
+      {
+        step,
+        mice: {
+          [room]:
+            mouse === "gone"
+              ? mouse
+              : { ...{ place: IN_THERE, random: 1, sits: 1 }, ...mouse },
+        },
+        ...change,
+      },
     )
-  const steps = Array.from({ length: 3 * dripSteps }, (_, i) => i + 1)
+  const steps = Array.from({ length: 3 * PATTER_EVERY }, (_, i) => i + 1)
 
-  it("is heard each time a drop lands, only by who is in the room", () => {
-    expect(leak).toBeDefined()
-    const states = steps.map((step) => leaking(step))
-    const heard = heardBy("ann", states)
-    expect(steps.filter((_, i) => heard[i].length > 0)).toEqual([
-      ...[dripSteps, 2 * dripSteps, 3 * dripSteps],
-    ])
-    expect(heard.flat()).toEqual(["drip", "drip", "drip"])
-    expect(heardBy("bob", states).flat()).toEqual([])
-    const outside = steps.map((step) => leaking(step, { work: 0 }, IN_HALLWAY))
-    expect(heardBy("ann", outside).flat()).toEqual([])
+  it("squeaks once as it takes flight, and its feet patter as it runs", () => {
+    const states = [
+      mousy(0, {}),
+      ...steps.map((step) => mousy(step, { way, flees: true })),
+    ]
+    const heard = heardBy("ann", states).flat()
+    expect(heard.filter((sound) => sound === "squeak")).toHaveLength(1)
+    expect(heard.filter((sound) => sound === "patter")).toHaveLength(3)
+    const about = steps.map((step) => mousy(step, { way }))
+    expect(new Set(heardBy("ann", about).flat())).toEqual(new Set(["patter"]))
   })
 
-  it("is silent before the leak, and once it is fixed", () => {
-    for (const state of ["notYet", "fixed"] as const) {
-      const states = steps.map((step) => leaking(step, state))
-      expect(heardBy("ann", states).flat()).toEqual([])
-    }
+  it("is silent while it sits, and once it is gone", () => {
+    for (const mouse of [{}, "gone"] as const)
+      expect(
+        heardBy(
+          "ann",
+          steps.map((step) => mousy(step, mouse)),
+        ).flat(),
+      ).toEqual([])
   })
 
-  it("is heard once for all the drops that land in skipped states", () => {
-    const states = [1, 5 * dripSteps + 3, 5 * dripSteps + 4]
-    expect(
-      heardBy(
-        "ann",
-        states.map((step) => leaking(step)),
+  it("is heard only from near", () => {
+    const states = [
+      mousy(0, {}, { bob: IN_ROOM_1 }),
+      ...steps.map((step) =>
+        mousy(step, { way, flees: true }, { bob: IN_ROOM_1 }),
       ),
-    ).toEqual([[], ["drip"], []])
+    ]
+    expect(heardBy("bob", states).flat()).toEqual([])
+  })
+
+  it("has its guest slam the door behind them", () => {
+    const door = `hallway/${room}`
+    const ends = (doing: Guest["doing"]) => {
+      const isOpen = (open: boolean, step: number, now = doing) => {
+        const state = mousy(step, "gone")
+        return {
+          ...state,
+          doors: { ...state.doors, [door]: open },
+          guests: [{ ...state.guests[0], place: IN_THERE, room, doing: now }],
+        }
+      }
+      return heardBy("ann", [
+        isOpen(true, 1),
+        isOpen(false, 2, "calmsDown"),
+      ]).flat()
+    }
+    expect(ends({ flees: 1 })).toEqual(["slam"])
+    expect(ends("reading")).toEqual(["latch"])
   })
 })
 

@@ -11,7 +11,7 @@ import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { isWithin } from "@/src/sim/reach"
 import { buildWorld, roomAt, type Sleeper } from "@/src/sim/world"
-import { dryInnPlan } from "../dryInn"
+import { calmPlan } from "../calmInn"
 
 const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
   "room-1": [{ personality: "easygoing", cameOn: -1, checksOut: 1 }],
@@ -23,9 +23,9 @@ const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
 
 /** The inn with people asleep in some of its rooms, and in no others. */
 const world = buildWorld({
-  ...dryInnPlan,
+  ...calmPlan,
   guestRooms: Object.fromEntries(
-    Object.entries(dryInnPlan.guestRooms).map(([name, room]) => [
+    Object.entries(calmPlan.guestRooms).map(([name, room]) => [
       name,
       { ...room, sleepers: SLEEPERS[name] ?? [] },
     ]),

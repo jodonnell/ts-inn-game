@@ -17,7 +17,7 @@ export type Press = Readonly<{
  * A hold whose press was never seen does nothing. So after lost input, which
  * counts as letting go, it takes a new press to do anything more.
  *
- * Something kind to say, or a far door to close, never spends a press: held on,
+ * Something to say to a guest in passing, or a far door to close, never spends a press: held on,
  * it works on whatever comes in reach.
  */
 export const stepPress = (
@@ -28,7 +28,8 @@ export const stepPress = (
 ): Press => {
   if (interactPressed) {
     const isFarDoor = tap?.kind === "door" && tap.isFar
-    if ((tap?.kind === "greet" || isFarDoor) && interactHeld)
+    const isInPassing = tap?.kind === "greet" || tap?.kind === "calm"
+    if ((isInPassing || isFarDoor) && interactHeld)
       return { ...holding(0), action: "tap" }
     if (tap && !(hold && interactHeld)) return { action: "tap" }
     return interactHeld ? holding(tap ? config.tapSteps : 0) : { action: null }

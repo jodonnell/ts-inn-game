@@ -465,82 +465,43 @@ it("has a key in the hand that the body doesn't hide from the camera", () => {
   }
 })
 
-describe("someone whose room leaks", () => {
-  const [room, { leak, interiorEntrance, guestDestination }] = Object.entries(
+describe("someone with a mouse in their room", () => {
+  const [room, { hallwayEntrance, interiorEntrance }] = Object.entries(
     innWorld.guestRooms,
-  ).find(([, each]) => each.leak)!
-  const { x, y, width, height } = leak!.puddle
-  const middle = { x: x + width / 2, y: y + height / 2 }
-  const near = innWorld.guestRooms[room].hallwayEntrance
+  ).find(([, each]) => each.mouse)!
+  const near = innWorld.guestRooms["room-1"].hallwayEntrance
   const far = at("lobby", 8, 10)
-  const withGuest = (change: Partial<Guest>): GameState => ({
-    ...withPlayers(far, near),
-    guests: [
-      { ...guest, plan: "stay", room, place: interiorEntrance, ...change },
-    ],
-  })
-  const deedIn = (state: GameState) => deed(state, "guest", guest.id)
+  const deedAs = (doing: Guest["doing"], place = hallwayEntrance) =>
+    deed(
+      {
+        ...withPlayers(far, near),
+        guests: [{ ...guest, plan: "stay", room, place, doing }],
+      },
+      "guest",
+      guest.id,
+    )
 
-  it("calls whoever is nearest from their door", () => {
-    const says = { line: "leak", since: 0 } as const
-    const state = withGuest({ doing: "atDoor", says })
-    expect(deedIn(state)).toMatchObject({ pose: "dismay", towards: near })
-    // Nobody is seen there whose window is gone.
-    const [ann, bob] = state.players
-    const players = [ann, { ...bob, away: true as const }]
-    expect(deedIn({ ...state, players }).towards).toEqual(far)
-    expect(deedIn({ ...state, players: [] }).towards).toBeNull()
+  it("panics at whoever is nearest, and then shivers", () => {
+    expect(deedAs("panics")).toMatchObject({ pose: "panic", towards: near })
+    expect(deedAs({ flees: 1 }).pose).toBe("panic")
+    expect(deedAs("trembles")).toMatchObject({ pose: "shiver", towards: near })
   })
 
-  it("is cross about the water, until it is fixed", () => {
-    const standing = { doing: "standsBy", place: guestDestination } as const
-    expect(deedIn(withGuest(standing))).toMatchObject({
-      ...{ pose: "cross", towards: middle },
-    })
-    const says = { line: "leakFixed", since: 0 } as const
-    expect(deedIn(withGuest({ ...standing, says }))).toMatchObject({
-      ...{ pose: "relief", towards: near },
-    })
+  it("is relieved once they are behind their door again", () => {
+    expect(deedAs("calmsDown", interiorEntrance).pose).toBe("relief")
   })
+})
 
-  it("faces whoever is nearest with what they say as they wait", () => {
-    const standing = { doing: "standsBy", place: guestDestination } as const
-    const poses = {
-      ...{ pleaseHurry: "talk", notTooLong: "talk" },
-      ...{ saidRightAway: "scold", saidShortly: "scold" },
-      ...{ leakFixedAtOnce: "relief", leakFixedInTime: "relief" },
-    } as const
-    for (const [line, pose] of Object.entries(poses)) {
-      const says = { line: line as keyof typeof poses, since: 0 }
-      expect(deedIn(withGuest({ ...standing, says }))).toMatchObject({
-        ...{ pose, towards: near },
-      })
-    }
-  })
-
-  it("has a player sweep a cobweb, up close if there is room", () => {
-    const [web] = innWorld.rooms.lobby.webs!
-    const place = { x: web.x + web.width, y: web.y + web.height }
-    const state = {
-      ...{ ...started, guests: [], mud: [], leaks: {} },
-      players: [{ id: "ann", place, workIn: 0 }],
-    }
-    const { pose, from, job } = deed(state, "player", "ann")
-    expect(pose).toBe("sweep")
-    expect(job?.up).toBeGreaterThan(1)
-    const offOf = ({ x, y }: Point) => Math.hypot(x - web.on.x, y - web.on.y)
-    expect(offOf(from!)).toBeLessThanOrEqual(offOf(place))
-  })
-
-  it("has a player mop it up", () => {
-    const place = { x: middle.x, y: y + height + CONFIG.playerHalfSize + 100 }
-    const state = {
-      ...started,
-      leaks: { [room]: { work: 1 } },
-      players: [{ id: "ann", place, workIn: 0 }],
-    }
-    expect(deed(state, "player", "ann")).toMatchObject({
-      ...{ pose: "scrub", towards: middle, job: middle },
-    })
-  })
+it("has a player sweep a cobweb, up close if there is room", () => {
+  const [web] = innWorld.rooms.lobby.webs!
+  const place = { x: web.x + web.width, y: web.y + web.height }
+  const state = {
+    ...{ ...started, guests: [], mud: [], mice: {} },
+    players: [{ id: "ann", place, workIn: 0 }],
+  }
+  const { pose, from, job } = deed(state, "player", "ann")
+  expect(pose).toBe("sweep")
+  expect(job?.up).toBeGreaterThan(1)
+  const offOf = ({ x, y }: Point) => Math.hypot(x - web.on.x, y - web.on.y)
+  expect(offOf(from!)).toBeLessThanOrEqual(offOf(place))
 })

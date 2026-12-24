@@ -81,9 +81,6 @@ describe.each(SIZED_INNS)("the inn with %s", (_, world) => {
         ...room.furniture.filter(({ kind }) =>
           ["wardrobe", "writing-desk", "linens"].includes(kind),
         ),
-        ...(world.guestRooms[name]?.leak
-          ? [world.guestRooms[name].leak.puddle]
-          : []),
       ]
       for (const thing of things)
         expect(isInReachIn(name, thing), JSON.stringify(thing)).toBe(true)

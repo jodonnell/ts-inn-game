@@ -25,11 +25,11 @@ const isOverlapping = (one: Rect, other: Rect) =>
 /** A new game with only the walk-in in it, and their mud cleaned up. */
 const cleaned = (change: Partial<Guest>): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
-  const leaks = Object.fromEntries(
-    Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
+  const mice = Object.fromEntries(
+    Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
   const guests = [{ ...game.guests[0], ...change }]
-  return { ...game, leaks, guests, mud: [] }
+  return { ...game, mice, guests, mud: [] }
 }
 const isThere = ({ guests: [guest] }: GameState) =>
   guest.plan !== "walk" && guest.plan !== "comeBack"

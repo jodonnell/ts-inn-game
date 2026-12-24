@@ -2,7 +2,7 @@ import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
-import { isKeptByLeak } from "./leaks"
+import { isKeptByMouse } from "./mice"
 import { comingIn } from "./mud"
 import { bedtimeOf } from "./meters"
 import { isHereToParty, isWorkday, outingOn } from "./purposes"
@@ -216,13 +216,13 @@ export const goForWalk = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "guests" | "leaks" | "random"
+  "step" | "playFrom" | "guests" | "mice" | "random"
 >
 
 /** One who stays in, once it is time for them to go, if they still can. */
 const setOut = (
   guest: Guest,
-  { leaks }: Around,
+  { mice }: Around,
   now: number,
   config: Config,
 ): Guest => {
@@ -230,9 +230,9 @@ const setOut = (
   if (!outing || now < outing.at) return guest
   const day = dayOf(now, config)
   if (isTooLate(guest, now, day, config)) return stayingIn(guest, day)
-  // They have their sleep first, and stand by until a leak is fixed. Nobody goes
+  // They have their sleep first, and see to a mouse in their room. Nobody goes
   // while theirs is to come either, as players could miss it then.
-  if (guest.abed || isKeptByLeak(leaks, guest)) {
+  if (guest.abed || isKeptByMouse(mice, guest)) {
     const { again } = config.outings
     const lasts = Math.max(0, outing.lasts - again)
     return { ...guest, outing: { at: outing.at + again, lasts } }

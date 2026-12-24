@@ -2,7 +2,7 @@ import { isUpset } from "./beds"
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { isDripping, isUpForLeak } from "./leaks"
+import { isInScene, isLoose, isUpForMouse } from "./mice"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
 import { isSaidBy, isTalkedTo } from "./talking"
@@ -75,7 +75,7 @@ export const isExpecting = (
 const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
   if (doing === undefined) return "toBed"
   if (isUpset(doing)) return doing.then ?? null
-  if (isUpForLeak(doing) || doing === "sleeping") return null
+  if (isUpForMouse(doing) || doing === "sleeping") return null
   return doing as Upset["then"]
 }
 
@@ -95,21 +95,28 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "leaks"
+  "step" | "playFrom" | "players" | "guests" | "mice"
 >
 
-/** Whether a room drips, or somebody helped with that a little while ago. */
+/**
+ * Whether a room has a mouse in it, or its guest is out of there for that, or somebody
+ * chased it out a little while ago.
+ */
 const isHelped = (
-  { step, guests, leaks }: Around,
+  world: World,
+  { step, guests, mice }: Around,
   room: string,
   config: Config,
 ) => {
-  const lasts = stepsIn(config.leak.thankfulMinutes, config)
+  const lasts = stepsIn(config.panic.thankfulMinutes, config)
+  const mouse = mice[room]
   return (
-    isDripping(leaks[room]) ||
+    (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
     guests.some(
-      ({ room: theirs, helpedAt }) =>
-        theirs === room && helpedAt !== undefined && step < helpedAt + lasts,
+      ({ room: theirs, doing, helpedAt }) =>
+        theirs === room &&
+        (isInScene(doing) ||
+          (helpedAt !== undefined && step < helpedAt + lasts)),
     )
   )
 }
@@ -119,12 +126,13 @@ const isHelped = (
  * them there, so they aren't alone, or they were helped, or are about to be.
  */
 export const isAtEase = (
+  world: World,
   after: Around,
   { id, room }: Guest,
   config: Config,
 ): boolean =>
   isTalkedTo(after.players, id) ||
-  (room !== null && isHelped(after, room, config))
+  (room !== null && isHelped(world, after, room, config))
 
 /** Whether it is time for a guest to go out or down, so that they are off. */
 const isOff = (
@@ -158,7 +166,7 @@ export const startleGuests = (
       )
       if (!isWalkedInOn || isExpecting(after, guest)) return guest
       const then = goesBackTo(doing)
-      if (!then || isAtEase(after, guest, config)) return guest
+      if (!then || isAtEase(world, after, guest, config)) return guest
       if (isOff(guest, after, config)) return guest
       if (says && isOutburst(says.line) && !isSaidBy(says, step, config))
         return guest

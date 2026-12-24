@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
-import { doorOf } from "@/src/sim/leaks"
+import { doorOf } from "@/src/sim/doors"
 import { REMARKS } from "@/src/sim/passingBy"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -64,7 +64,7 @@ const settingOff = (
   const quiet = {
     ...at(game, 9 * HOUR),
     ...{ guests: [guest], mud: [] },
-    leaks: { ...game.leaks, [ROOM]: "fixed" as const },
+    mice: { ...game.mice, [ROOM]: "gone" as const },
     keys: Object.fromEntries(
       Object.keys(game.keys).map((room) => [
         room,

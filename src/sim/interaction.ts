@@ -6,6 +6,7 @@ import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
+import { calmTapOf, type CalmTap } from "./mice"
 import {
   allCarriedBy,
   canPickUp,
@@ -65,6 +66,7 @@ export type TapTarget =
   | PhoneTap
   | HushTap
   | GreetTap
+  | CalmTap
   | ChatTap
   | BedtimeTap
 
@@ -242,7 +244,8 @@ export const canAct = (
  * it does all of this too, and answers only where it has nothing else to do:
  * see `answersWithInteract`. With the report
  * open it only closes that: see report.ts. With nothing at all to tap or hold,
- * they say something kind to a guest beside them: see kindWords.ts. After that, but
+ * they say something kind to a guest beside them, see kindWords.ts, or calm one down
+ * who is in a panic, see mice.ts. After that, but
  * before what is in hand is put down, comes an open door a bit further off, to close
  * it, though not from behind the counter. During the opening scene interact only asks
  * to skip that: see scene.ts.
@@ -281,7 +284,10 @@ export const interactionsOf = (
   if (isByTheirGuest(world, state, player, config)) return { tap, hold: null }
   const hold = chore ?? null
   const greet =
-    tap || player.talk ? null : greetTapOf(world, state, player.place, config)
+    tap || player.talk
+      ? null
+      : (calmTapOf(world, state, player.place, config) ??
+        greetTapOf(world, state, player.place, config))
   const close = isBehindCounter(world, player.place)
     ? null
     : farCloseTapOf(world, state, player.place, config)

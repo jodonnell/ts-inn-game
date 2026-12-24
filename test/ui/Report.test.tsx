@@ -122,7 +122,7 @@ describe("the reveal of the report", () => {
     stars: number,
   ) => ({
     ...{ guest, room, amount, stars, paidAt: 0 },
-    reasons: ["leak"] as const,
+    reasons: ["mouse"] as const,
   })
   const payments = [paid("pat", "room-1", 90, 4), paid("kim", "room-3", 100, 2)]
   const { steps, guests, countsFrom, shownAt } = ceremonyOf(payments, CONFIG)

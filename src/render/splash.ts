@@ -5,7 +5,7 @@ import type { OwnSpot } from "./stance"
  * time alone, like the pose that goes with it, so it looks the same to everyone.
  */
 
-/** A drop in the air, and how large it is beside one of a leak. */
+/** A drop in the air, and how large it is beside others. */
 export type Drop = OwnSpot & Readonly<{ size: number }>
 
 /** Water thrown up at some time: how many drops, and how fast up and outwards. */

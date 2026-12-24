@@ -51,7 +51,7 @@ const inn = (
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state = at(
     {
-      ...{ ...game, mud: [], leaks: { [ROOM]: "fixed" } },
+      ...{ ...game, mud: [], mice: { [ROOM]: "gone" } },
       phone: { ...game.phone, day: 0 },
       guests: game.guests
         .filter(({ wasHere }) => wasHere)

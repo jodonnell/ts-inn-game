@@ -6,7 +6,7 @@ import {
   type PurposeId,
   type TraitId,
 } from "./config"
-import type { KindWordId, LineId, PromiseId, SaidId } from "./dialogue"
+import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import { arrivalsFor } from "./arrivals"
@@ -105,12 +105,21 @@ export type Mud = Rect &
 export type KeyHolder =
   "rack" | Readonly<{ kind: "player" | "guest"; id: string }>
 
-/**
- * A leak in the ceiling of a guest room: how many steps of work it has had while
- * it drips. It drips from when its guest has first shouted about it, once in a
- * game, until it is fixed for good.
- */
-export type LeakState = "notYet" | Readonly<{ work: number }> | "fixed"
+/** A mouse that is about in the inn: see scurrying.ts. */
+export type Mouse = Readonly<{
+  place: Place
+  /** Its own random number generator, so that its ways change nothing else that is drawn. */
+  random: number
+  /** The corners of the way it runs, the next one first. It is missing while it sits. */
+  way?: readonly Place[]
+  /** It runs from a player, or has, and gets its breath back. It is missing otherwise. */
+  flees?: true
+  /** For how many steps it still sits. It is 0 while it runs. */
+  sits: number
+}>
+
+/** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
+export type MouseState = "notYet" | Mouse | "gone"
 
 /**
  * A cobweb that is being swept, with how many steps of work it has had, or one that is
@@ -176,7 +185,7 @@ export type Wrong = "bed" | "floor" | "both"
 
 /**
  * Where a guest who is up is on their way to in their room. At the door they
- * wait, to shout about a leak: see leaks.ts.
+ * wait, to burst out for a mouse: see panic.ts.
  */
 export type Errand = "toBed" | "toDesk" | "toDoor"
 
@@ -202,20 +211,26 @@ export type Upset = Readonly<{
   then?: "reading" | "working" | "toBed" | "toDesk" | Rising
 }>
 
+/** One who runs home from the mouse: for how many steps they have, up to a dash. */
+export type Fleeing = Readonly<{ flees: number }>
+
 /**
  * What a guest does in their room. In bed they sleep, or read their phone. At the
  * desk they work. In the lobby they sit. Or a player has upset them, wherever they
  * are.
- * In between they get up and walk. While their room leaks they go out into its
- * open door and shout, and then back in, to stand by until it is fixed.
+ * In between they get up and walk. While there is a mouse in their room they run about
+ * the hallway in a panic, and later only tremble there. Then they run home from it, and
+ * calm down behind their door: see panic.ts.
  */
 export type Doing =
   | "sleeping"
   | "reading"
   | "working"
   | "sitting"
-  | "atDoor"
-  | "standsBy"
+  | "panics"
+  | "trembles"
+  | "calmsDown"
+  | Fleeing
   | Errand
   | Rising
   | Upset
@@ -387,8 +402,7 @@ export type Guest = Readonly<{
   seat?: string
   /**
    * Until when a guest who is awake goes on with what they do, in minutes since
-   * the game's first midnight: see days.ts. Behind their door, it is until when
-   * they wait to shout about a leak. At the coffee machine, it is until when they
+   * the game's first midnight: see days.ts. At the coffee machine, it is until when they
    * stand there. While they are out, it is until when. It is
    * missing while they sleep, and until they have been awake in bed.
    */
@@ -513,8 +527,7 @@ export type Guest = Readonly<{
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
    * says so. One who is upset shouts, until they are calm again, and so does
-   * one whose room leaks, until somebody comes or promises to fix it, and once
-   * more if that takes too long. One who passes by a player says
+   * one with a mouse in their room, until it is out. One who passes by a player says
    * how they feel. It is missing before that, and once somebody talks to them.
    */
   says?: Readonly<{ line: LineId; since: number }>
@@ -555,6 +568,8 @@ export type Guest = Readonly<{
   seesLitter?: number
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
+  /** They have seen a mouse about, other than that in their room. */
+  sawMouse?: true
   /**
    * How many times they have looked around with a cobweb near them, and with a broken
    * floorboard: see shabbiness.ts. Each is missing until they have, and once they mind.
@@ -575,19 +590,12 @@ export type Guest = Readonly<{
   /** They are still to say so to a player they pass. It is missing otherwise. */
   tellsOfDoor?: true
   /**
-   * How many steps the ceiling of their room has leaked, from their first shout
-   * about it until it was fixed, or until it costs them no more. It is missing if
-   * it hasn't.
+   * How many steps the mouse has been in their room, from their first scream on, or
+   * until it costs them no more: see mice.ts. It is missing if there was none.
    */
-  leaked?: number
+  mouseSteps?: number
   /**
-   * What a player has promised them about the leak, once and for all players, and
-   * how many steps it had leaked by then: see promises.ts. It is missing until
-   * somebody has, and stays.
-   */
-  promised?: Readonly<{ fix: PromiseId; at: number }>
-  /**
-   * The step of the first state in which it was fixed. For a while after it they
+   * The step of the first state in which it was out of there. For a while after it they
    * mind nobody who comes in. It is missing until then.
    */
   helpedAt?: number
@@ -699,8 +707,8 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
-  /** The leak of every guest room that has one, by the room's name. */
-  leaks: Readonly<Record<string, LeakState>>
+  /** The mouse of every guest room that gets one, by the room's name. */
+  mice: Readonly<Record<string, MouseState>>
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -809,9 +817,9 @@ export const createGame = (
         ]),
       ),
     ),
-    leaks: Object.fromEntries(
-      Object.entries(world.guestRooms).flatMap(([room, { leak }]) =>
-        leak ? [[room, "notYet"]] : [],
+    mice: Object.fromEntries(
+      Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
+        mouse ? [[room, "notYet"]] : [],
       ),
     ),
     litter: Object.fromEntries(

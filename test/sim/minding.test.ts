@@ -46,7 +46,7 @@ const quiet = (
       litter: Object.fromEntries(
         Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
       ),
-      leaks: { [ROOM]: "fixed" },
+      mice: { [ROOM]: "gone" },
       players: game.players.map(({ id }) => ({ id, place: FAR })),
       ...change,
     },
