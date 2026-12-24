@@ -32,18 +32,16 @@ import { cupInHand } from "./coffee"
 import type { Frame } from "./frame"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
+import { bagShape, bigBagShape } from "./bins"
 import {
-  bagShape,
-  bigBagShape,
   cleanLinen,
   foldedTowel,
-  LITTER_KINDS,
-  litterShape,
   usedLinen,
   usedTowels,
   wetLinen,
   wetTowels,
-} from "./litter"
+} from "./linen"
+import { LITTER_KINDS, litterShape } from "./litter"
 import { OUTLINE_REACH, outlineOf } from "./outline"
 import { readyMesh } from "./readyMesh"
 import { ball, join, post, type Area } from "./shapes"

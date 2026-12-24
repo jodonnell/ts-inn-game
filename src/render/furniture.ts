@@ -5,7 +5,7 @@ import { basin, bath, toilet, towelRail } from "./bathroom"
 import { ownBed } from "./beds"
 import type { Condition } from "./condition"
 import { flowers, pottedPlant } from "./foliage"
-import { bagCan, bigBin, trashCan } from "./litter"
+import { bagCan, bigBin, trashCan } from "./bins"
 import { coatStand, games, luggageCart, umbrella } from "./lobbyThings"
 import {
   armchair,

@@ -74,19 +74,16 @@ import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
 import { readyMesh, SHADED } from "./readyMesh"
 import { stockOf } from "./supplies"
 import { inDrum, inWashing, machineLamp } from "./washing"
+import { bagShape, bagsIn, bigBagShape, rubbishIn } from "./bins"
 import {
-  bagShape,
-  bagsIn,
-  bigBagShape,
   cleanLinen,
   foldedTowel,
-  litterShape,
-  rubbishIn,
   usedLinen,
   usedTowels,
   wetLinen,
   wetTowels,
-} from "./litter"
+} from "./linen"
+import { litterShape } from "./litter"
 import { createChildrenView } from "./children"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"

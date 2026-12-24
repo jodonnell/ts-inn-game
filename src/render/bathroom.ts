@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
 import { middleOf } from "./areas"
-import { CLOTH } from "./litter"
+import { CLOTH } from "./linen"
 import {
   ball,
   BRASS,

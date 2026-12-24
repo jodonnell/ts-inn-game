@@ -1,6 +1,6 @@
 import { daylightAt, type Daylight } from "@/src/render/daylight"
 import { areaOf } from "@/src/render/areas"
-import { BIN_RIM, BIN_TOP, CAN_RIM, CAN_TOP } from "@/src/render/litter"
+import { BIN_RIM, BIN_TOP, CAN_RIM, CAN_TOP } from "@/src/render/bins"
 import type { SpacePoint } from "@/src/render/space"
 import { flashAt, inStorm } from "@/src/render/storm"
 import { openingOf } from "@/src/render/wallThings"

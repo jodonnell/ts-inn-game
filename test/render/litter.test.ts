@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest"
 import { Box3, Vector3, type BufferAttribute } from "three"
 import { areaOf } from "@/src/render/areas"
 import {
-  BIN_RIM,
-  CAN_RIM,
   bagShape,
   bagsIn,
   bigBagShape,
-  litterShape,
+  BIN_RIM,
+  CAN_RIM,
   rubbishIn,
-} from "@/src/render/litter"
+} from "@/src/render/bins"
+import { litterShape } from "@/src/render/litter"
 import { FURNITURE } from "@/src/render/furniture"
 import { join } from "@/src/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"

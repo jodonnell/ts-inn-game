@@ -3,7 +3,7 @@ import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { areaOf, middleOf, overlap, withoutAll } from "@/src/render/areas"
 import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
-import { BIN_RIM, BIN_TOP } from "@/src/render/litter"
+import { BIN_RIM, BIN_TOP } from "@/src/render/bins"
 import type { Area } from "@/src/render/shapes"
 import {
   DOOR,

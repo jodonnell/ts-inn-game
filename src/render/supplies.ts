@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { CLOTH } from "./litter"
+import { CLOTH } from "./linen"
 import {
   block,
   glazed,
