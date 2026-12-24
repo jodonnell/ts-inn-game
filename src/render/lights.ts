@@ -11,7 +11,7 @@ import type { Floor, RoomMap } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
 import { areaOf, around, floorBefore, inset, middleOf } from "./areas"
 import type { Daylight } from "./daylight"
-import { replaceIn } from "./shaders"
+import { changeShader, replaceIn } from "./shaders"
 import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
 import type { SpacePoint } from "./space"
 import { lampSpots, openingOf } from "./wallThings"
@@ -180,24 +180,24 @@ export const createLights = (
     uDarkRooms: { value: darkRooms },
   }
   /** Lamps too far from a pixel to light it, or in another room, are skipped. */
-  const keepLampsIn = (material: Material) => {
-    const before = material.onBeforeCompile.bind(material)
-    const key = material.customProgramCacheKey.bind(material)
-    material.onBeforeCompile = (shader, renderer) => {
-      before(shader, renderer)
-      Object.assign(shader.uniforms, lampUniforms)
-      shader.vertexShader = replaceIn(
-        `varying vec3 vLampAt;\n${shader.vertexShader}`,
-        "#include <project_vertex>",
-        "$&\nvLampAt = (modelMatrix * vec4(transformed, 1.0)).xyz;",
-      )
-      const fragment = replaceIn(
-        shader.fragmentShader.replace(
-          "#include <lights_fragment_begin>",
-          ShaderChunk.lights_fragment_begin,
-        ),
-        "#include <common>",
-        `$&
+  const keepLampsIn = (material: Material) =>
+    changeShader(
+      material,
+      (before) => `${before} lamps`,
+      (shader) => {
+        Object.assign(shader.uniforms, lampUniforms)
+        shader.vertexShader = replaceIn(
+          `varying vec3 vLampAt;\n${shader.vertexShader}`,
+          "#include <project_vertex>",
+          "$&\nvLampAt = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+        )
+        const fragment = replaceIn(
+          shader.fragmentShader.replace(
+            "#include <lights_fragment_begin>",
+            ShaderChunk.lights_fragment_begin,
+          ),
+          "#include <common>",
+          `$&
         uniform vec4 uLampRooms[${lamps.length}];
         uniform vec4 uDarkRooms[${darkRooms.length}];
         varying vec3 vLampAt;
@@ -211,35 +211,34 @@ export const createLights = (
           }
           return false;
         }`,
-      )
-      const dimmed = replaceIn(
-        fragment,
-        "#include <opaque_fragment>",
-        `if ( isInDarkRoom() ) outgoingLight *= vec3( ${DARK.join(", ")} );\n$&`,
-      )
-      // Not even worked out for a lamp of another room. Lamps cast no shadow,
-      // so the loop needs no unrolling, and a short shader is made quicker.
-      const loop =
-        /#pragma unroll_loop_start\s*for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{\s*pointLight = pointLights\[ i \];[\s\S]*?(RE_Direct\( directLight[^;]*;)\s*\}/
-      if (!loop.test(dimmed)) throw new Error("The shader has no lamps")
-      shader.fragmentShader = dimmed
-        // In what is glossy, too
-        .replaceAll(
-          "shine += pointLights[ i ].color",
-          "if ( isInLampRoom( uLampRooms[ i ] ) ) shine += pointLights[ i ].color",
         )
-        .replace(
-          loop,
-          `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+        const dimmed = replaceIn(
+          fragment,
+          "#include <opaque_fragment>",
+          `if ( isInDarkRoom() ) outgoingLight *= vec3( ${DARK.join(", ")} );\n$&`,
+        )
+        // Not even worked out for a lamp of another room. Lamps cast no shadow,
+        // so the loop needs no unrolling, and a short shader is made quicker.
+        const loop =
+          /#pragma unroll_loop_start\s*for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{\s*pointLight = pointLights\[ i \];[\s\S]*?(RE_Direct\( directLight[^;]*;)\s*\}/
+        if (!loop.test(dimmed)) throw new Error("The shader has no lamps")
+        shader.fragmentShader = dimmed
+          // In what is glossy, too
+          .replaceAll(
+            "shine += pointLights[ i ].color",
+            "if ( isInLampRoom( uLampRooms[ i ] ) ) shine += pointLights[ i ].color",
+          )
+          .replace(
+            loop,
+            `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
           if ( !isInLampRoom( uLampRooms[ i ] ) ) continue;
           pointLight = pointLights[ i ];
           getPointLightInfo( pointLight, geometryPosition, directLight );
           $1
         }`,
-        )
-    }
-    material.customProgramCacheKey = () => `${key()} lamps`
-  }
+          )
+      },
+    )
 
   let middle = { x: 0, z: 0 }
   let reach = 1

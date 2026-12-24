@@ -22,7 +22,7 @@ import {
   type Side,
 } from "./stance"
 import type { Stance } from "./stance"
-import { replaceIn } from "./shaders"
+import { changeShader, replaceIn } from "./shaders"
 
 /*
  * People's shapes and their joints. Each is a single mesh whose corners go along
@@ -157,10 +157,8 @@ const makeJoints = () => {
  * needs materials of their own. They all have one shader.
  */
 const bendWith = <T extends Material>(material: T, joints: Float32Array): T => {
-  const own = material.onBeforeCompile.bind(material)
-  const ownKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    own(shader, renderer)
+  const keyOf = (before: string) => `joints ${before}`
+  changeShader(material, keyOf, (shader) => {
     shader.uniforms.uJoints = { value: joints }
     shader.vertexShader = replaceIn(
       shader.vertexShader,
@@ -170,8 +168,7 @@ const bendWith = <T extends Material>(material: T, joints: Float32Array): T => {
       uniform mat4 uJoints[ ${JOINTS.length} ];
       mat4 getBoneMatrix( const in float i ) { return uJoints[ int( i ) ]; }`,
     )
-  }
-  material.customProgramCacheKey = () => `joints ${ownKey}`
+  })
   return material
 }
 

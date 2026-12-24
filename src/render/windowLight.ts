@@ -1,6 +1,6 @@
 import { Color, MathUtils, Vector2, Vector4, type Material } from "three"
 import type { Daylight } from "./daylight"
-import { replaceIn } from "./shaders"
+import { changeShader, replaceIn } from "./shaders"
 import { GLASS, type Opening } from "./wallThings"
 
 /*
@@ -226,11 +226,10 @@ export const createWindowLight = (
       const own = room && (ofRooms.get(room) ?? windowsOf(perRoom))
       if (room && own) ofRooms.set(room, own)
       const count = own ? perRoom : most
-      /** What the material itself adds to its shader. */
-      const before = material.onBeforeCompile.bind(material)
-      const ownKey = material.customProgramCacheKey()
-      material.onBeforeCompile = (shader, renderer) => {
-        before(shader, renderer)
+      // Each kind is made once, and kept while the other is drawn with.
+      const keyOf = (before: string) =>
+        `${isPlain ? "plain" : `windows ${count} ${own ? "own" : "any"}`} ${before}`
+      changeShader(material, keyOf, (shader) => {
         if (isPlain) return
         Object.assign(shader.uniforms, common, own ?? anywhere)
         shader.vertexShader = replaceIn(
@@ -247,10 +246,7 @@ export const createWindowLight = (
           "#include <lights_fragment_begin>",
           lights,
         )
-      }
-      // Each kind is made once, and kept while the other is drawn with.
-      material.customProgramCacheKey = () =>
-        `${isPlain ? "plain" : `windows ${count} ${own ? "own" : "any"}`} ${ownKey}`
+      })
     },
     setPlain(plain) {
       if (plain === isPlain) return

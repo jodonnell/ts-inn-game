@@ -10,7 +10,7 @@ import {
   type Material,
   type Sphere,
 } from "three"
-import { replaceIn } from "./shaders"
+import { changeShader, replaceIn } from "./shaders"
 import { paint, type Corner3 } from "./shapes"
 
 /*
@@ -173,10 +173,8 @@ export const jointAt = (x: number, y: number, z: number, parent?: Bone) => {
  */
 const bendWith = <T extends Material>(material: T, joints: Float32Array): T => {
   const count = joints.length / 16
-  const own = material.onBeforeCompile.bind(material)
-  const ownKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    own(shader, renderer)
+  const keyOf = (before: string) => `animal ${count} joints ${before}`
+  changeShader(material, keyOf, (shader) => {
     shader.uniforms.uJoints = { value: joints }
     shader.vertexShader = replaceIn(
       shader.vertexShader,
@@ -186,8 +184,7 @@ const bendWith = <T extends Material>(material: T, joints: Float32Array): T => {
       uniform mat4 uJoints[ ${count} ];
       mat4 getBoneMatrix( const in float i ) { return uJoints[ int( i ) ]; }`,
     )
-  }
-  material.customProgramCacheKey = () => `animal ${count} joints ${ownKey}`
+  })
   return material
 }
 
