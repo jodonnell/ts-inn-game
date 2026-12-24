@@ -12,6 +12,7 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { still } from "./still"
 
 /*
  * The inn as it is drawn, for tests of what is in the picture.
@@ -54,12 +55,6 @@ export const mudAt = (id: string, place: Place): Mud => ({
   ...CONFIG.mudPatch,
   ...place,
   work: 0,
-})
-
-export const still = (state: GameState): Frame => ({
-  previous: state,
-  current: state,
-  alpha: 0,
 })
 
 export const hall = at("hallway", 10, 8)

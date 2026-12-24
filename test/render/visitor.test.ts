@@ -12,6 +12,7 @@ import { bookedInn } from "../bookedInn"
 import { quietInn as inn } from "../quietInn"
 import { at, DAY, HOUR, PILE_UP_OVER } from "../sim/saturday"
 import { shownIn } from "./looking"
+import { still } from "./still"
 
 const scene = createInnScene(inn)
 afterAll(() => scene.dispose())
@@ -23,7 +24,7 @@ const stateIn = (part: EndingPart, place = BEHIND_DESK) =>
   )
 const shownAt = (...at: Parameters<typeof stateIn>) => {
   const state = stateIn(...at)
-  scene.show({ previous: state, current: state, alpha: 0 }, "ann")
+  scene.show(still(state), "ann")
   return shownIn(scene.scene)
 }
 

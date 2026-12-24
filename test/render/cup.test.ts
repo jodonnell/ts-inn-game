@@ -1,11 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest"
-import {
-  Box3,
-  Mesh,
-  Vector3,
-  type BufferGeometry,
-  type SkinnedMesh,
-} from "three"
+import { Box3, Vector3, type SkinnedMesh } from "three"
 import { deedOf } from "@/src/render/doing"
 import { JOINTS } from "@/src/render/figures"
 import { createInnScene } from "@/src/render/innScene"
@@ -18,6 +12,7 @@ import { MACHINE, wanting } from "../sim/coffeeTime"
 import { EAGER, guestIn, NEVER, untilSo } from "../sim/downstairs"
 import { HOUR } from "../sim/saturday"
 import { shownIn } from "./looking"
+import { still, newShapesIn } from "./still"
 
 /*
  * Guests who fetch a cup of coffee and drink it, as they are drawn.
@@ -282,17 +277,10 @@ it("is held by who works on their laptop, and typed beside", () => {
 
 it("needs no shape that wasn't there as the inn was built", () => {
   const fresh = createInnScene(world)
-  const shapes = () => {
-    const found = new Set<BufferGeometry>()
-    fresh.scene.traverse((object) => {
-      if (object instanceof Mesh) found.add(object.geometry as BufferGeometry)
-    })
-    return found
-  }
-  const before = shapes()
+  const newShapes = newShapesIn(fresh.scene)
   const [state] = untilSo(start, planIs("goSit"), NEVER).slice(-1)
-  fresh.show({ previous: state, current: state, alpha: 0 }, "ann")
+  fresh.show(still(state), "ann")
   expect(shownIn(fresh.scene)).toContain(cup)
-  expect([...shapes()].filter((shape) => !before.has(shape))).toHaveLength(0)
+  expect(newShapes()).toHaveLength(0)
   fresh.dispose()
 })

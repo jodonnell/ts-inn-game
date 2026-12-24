@@ -7,6 +7,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { at } from "../sim/saturday"
+import { still } from "./still"
 
 const { comes, looks } = CONFIG.arrivals
 const start = createGame(innWorld, { seed: 1, players: ["ann"] })
@@ -27,7 +28,7 @@ describe("new guests, as they are drawn", () => {
   const inn = createInnScene(innWorld)
   afterAll(() => inn.dispose())
   const show = (state: GameState) => {
-    inn.show({ previous: state, current: state, alpha: 0 }, "ann")
+    inn.show(still(state), "ann")
     return inn.scene
   }
 

@@ -12,6 +12,7 @@ import { middleOf, roomAt } from "@/src/sim/world"
 import { DAY, HOUR } from "../sim/saturday"
 import { dayWith, emptyInn, playUntil } from "../sim/sallysDay"
 import { shownIn } from "./looking"
+import { still } from "./still"
 
 const ROOM = "room-1"
 const day = dayWith([ROOM])
@@ -75,7 +76,7 @@ describe("Sally in the picture", () => {
   const show = (state: GameState) => {
     const place = state.maid.here?.place ?? world.wayOut!
     const beside = { ...state, players: [{ ...state.players[0], place }] }
-    inn.show({ previous: beside, current: beside, alpha: 0 }, "ann")
+    inn.show(still(beside), "ann")
     return inn.scene
   }
 

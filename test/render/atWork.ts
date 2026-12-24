@@ -11,6 +11,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { GameState } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import { findRoom, type Place, type Rect, type World } from "@/src/sim/world"
+import { still } from "./still"
 
 /*
  * People at a job that they step up to, as they are drawn: for tests of how it looks.
@@ -70,7 +71,7 @@ export const createStage = (world: World) => {
       step += passed
       const now = { ...state, step }
       const [viewer] = state.players
-      inn.show({ previous: now, current: now, alpha: 0 }, viewer.id, isCalm)
+      inn.show(still(now), viewer.id, isCalm)
       inn.scene.updateMatrixWorld()
       return inn.scene
     },

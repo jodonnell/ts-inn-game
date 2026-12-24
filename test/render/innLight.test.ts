@@ -27,7 +27,6 @@ import { roomAt, type Place } from "@/src/sim/world"
 import { shownIn } from "./looking"
 import {
   game,
-  still,
   hall,
   room3,
   room1,
@@ -38,6 +37,7 @@ import {
   LENGTH,
   GET_UP,
 } from "./shownInn"
+import { still } from "./still"
 
 describe("the light", () => {
   /** The step so many hours after 5:32 AM. */

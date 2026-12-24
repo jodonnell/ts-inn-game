@@ -8,6 +8,7 @@ import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
+import { still } from "./still"
 
 const { firstDay, startMinute, toilet, stepsPerSecond } = CONFIG
 const game = createGame(inn, { seed: 1, players: ["ann"] })
@@ -44,7 +45,7 @@ const built = createInnScene(inn)
 afterAll(() => built.dispose())
 /** All water that is seen: that of a name, or the sheet on the floor of the bathroom. */
 const waterIn = (state: GameState, name = "flood", isCalm = false) => {
-  built.show({ previous: state, current: state, alpha: 0 }, "ann", isCalm)
+  built.show(still(state), "ann", isCalm)
   built.scene.updateMatrixWorld()
   const found: Object3D[] = []
   built.scene.traverseVisible((each) => {

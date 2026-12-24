@@ -22,6 +22,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { FakeRenderer } from "./fakeRenderer"
+import { still } from "./still"
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
@@ -73,7 +74,7 @@ describe("the view of the game", () => {
     })
 
   beforeEach(() => {
-    frame = { previous: state, current: state, alpha: 0 }
+    frame = still(state)
     frames = []
     reducedMotion = false
     FakeRenderer.canStart = true
@@ -173,7 +174,7 @@ describe("the view of the game", () => {
   it("is black from the first picture on while the opening scene is", () => {
     const at = (step: number, playFrom: number | null): Frame => {
       const current = { ...state, step, playFrom }
-      return { previous: current, current, alpha: 0 }
+      return still(current)
     }
     frame = at(30, null)
     create()
@@ -195,7 +196,7 @@ describe("the view of the game", () => {
   it("is black at once as the title of the ending comes", () => {
     const at = (step: number): Frame => {
       const current = { ...state, ...SERVED, step }
-      return { previous: current, current, alpha: 0 }
+      return still(current)
     }
     const black = startOf("black")
     frame = at(black - 1)
@@ -256,7 +257,7 @@ describe("the view of the game", () => {
         const x = ann.place.x + tiles * CONFIG.unitsPerTile
         const players = [{ ...ann, place: { ...ann.place, x } }, bob]
         const current = { ...state, players }
-        frame = { previous: current, current, alpha: 0 }
+        frame = still(current)
         expect(drawnAnew()).toEqual(everything)
       }
       const { shadows, glow } = drawnAnew()
@@ -405,7 +406,7 @@ describe("the view of the game", () => {
     const handsAt = (step: number) => {
       const players = [{ id: "ann", place, workIn: 0 }]
       const now = { ...state, step, players }
-      frame = { previous: now, current: now, alpha: 0 }
+      frame = still(now)
       drawFrame()
       const ann = drawScene.mock.lastCall![0].getObjectByName("ann")
       const { bones } = (ann as SkinnedMesh).skeleton
@@ -439,7 +440,7 @@ describe("the view of the game", () => {
 
   it("draws only the background while its player isn't in the game", () => {
     const without = { ...state, players: [state.players[1]] }
-    frame = { previous: without, current: without, alpha: 0 }
+    frame = still(without)
     create()
     const { drawings, setSize } = FakeRenderer.last
     expect(drawings.at(-1)).toEqual([])
@@ -487,7 +488,7 @@ describe("the view of the game", () => {
 
     // There is no place to look from without them.
     const without = { ...state, players: [] }
-    frame = { previous: without, current: without, alpha: 0 }
+    frame = still(without)
     drawFrame()
     expect(pictures).toHaveLength(3)
     expect(pictures[2]).toBeNull()

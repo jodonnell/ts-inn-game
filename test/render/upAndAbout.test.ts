@@ -3,7 +3,6 @@ import {
   Box3,
   Mesh,
   Vector3,
-  type BufferGeometry,
   type ShaderMaterial,
   type SkinnedMesh,
 } from "three"
@@ -22,6 +21,7 @@ import { calmPlan } from "../calmInn"
 import { shownIn } from "./looking"
 import { asleepSince, asleepUntil } from "../sim/tired"
 import { buildWorld } from "@/src/sim/buildWorld"
+import { still, newShapesIn } from "./still"
 
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
 /** One room is as its plan is, and two share the other, which is built otherwise. */
@@ -131,7 +131,7 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
     )
   const forget = () => {
     const state = { ...toDesk[0], guests: [] }
-    inn.show({ previous: state, current: state, alpha: 0 }, "ann")
+    inn.show(still(state), "ann")
   }
   const pictures = () => {
     forget()
@@ -250,7 +250,7 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
   it("has the lamps on, even while somebody else sleeps there", () => {
     /** The shades of lamps in the room, which are dark once all sleep. */
     const shadesOf = (state: GameState) => {
-      inn.show({ previous: state, current: state, alpha: 0 }, "ann")
+      inn.show(still(state), "ann")
       const corner = toSpace(world.rooms[room].floors[0])
       const found: unknown[] = []
       inn.scene.traverseVisible((object) => {
@@ -277,25 +277,18 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
 
 it("needs no shape for any of it that wasn't there as the inn was built", () => {
   const fresh = createInnScene(world)
-  const shapes = () => {
-    const found = new Set<BufferGeometry>()
-    fresh.scene.traverse((object) => {
-      if (object instanceof Mesh) found.add(object.geometry as BufferGeometry)
-    })
-    return found
-  }
   const start = startIn(ALONE)
   const show = (doing: Guest["doing"]) => {
     const guests = start.guests
       .filter(({ wasHere }) => wasHere)
       .map((guest) => ({ ...guest, doing }))
     const state = { ...start, guests }
-    fresh.show({ previous: state, current: state, alpha: 0 }, "ann")
+    fresh.show(still(state), "ann")
   }
   // Whoever is there has a figure of their own.
   show("sleeping")
-  const before = shapes()
+  const newShapes = newShapesIn(fresh.scene)
   for (const doing of ["toDesk", "working", "toBed"] as const) show(doing)
-  expect([...shapes()].filter((shape) => !before.has(shape))).toHaveLength(0)
+  expect(newShapes()).toHaveLength(0)
   fresh.dispose()
 })

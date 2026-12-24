@@ -25,7 +25,6 @@ import {
   game,
   guestAt,
   mudAt,
-  still,
   hall,
   lobby,
   room3,
@@ -36,6 +35,7 @@ import {
   find,
   spotOf,
 } from "./shownInn"
+import { still } from "./still"
 
 describe("the fire in the stove of the lobby", () => {
   const stove = innWorld.rooms.lobby.furniture.find(

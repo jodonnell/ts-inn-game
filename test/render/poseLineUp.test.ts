@@ -10,6 +10,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { findRoom } from "@/src/sim/world"
+import { still } from "./still"
 
 const pages = Array.from({ length: PAGES }, (_, page) =>
   planPoses(innWorld, page + 1),
@@ -48,7 +49,7 @@ describe("the line-up of every pose", () => {
       const blinked = new Set<string>()
       for (let step = 0; step < 130; step += 1) {
         const now = { ...state, step }
-        show({ previous: now, current: now, alpha: 0 }, "p1")
+        show(still(now), "p1")
         for (const { name } of posers) {
           const person = scene.getObjectByName(name) as SkinnedMesh
           const lid = person.skeleton.bones[JOINTS.indexOf("leftLid")]
@@ -88,7 +89,7 @@ describe("the line-up of every pose", () => {
       const state = createGame(innWorld, { seed: 1, players: ["p1"] })
       const aheads = Array.from({ length: 40 }, (_, step) => {
         const now = { ...state, step }
-        show({ previous: now, current: now, alpha: 0 }, "p1")
+        show(still(now), "p1")
         const person = scene.getObjectByName(shown) as SkinnedMesh
         const { bones } = person.skeleton
         const hand = bones[JOINTS.indexOf("rightForearm")].localToWorld(
@@ -123,7 +124,7 @@ describe("the line-up of every pose", () => {
   it("is seen from the hallway, wherever the player is", () => {
     const { show } = createPoseScene(innWorld, 1)
     const state = createGame(innWorld, { seed: 1, players: ["p1"] })
-    const place = show({ previous: state, current: state, alpha: 0 }, "p1")
+    const place = show(still(state), "p1")
     expect(findRoom(innWorld, place!)).toBe("hallway")
   })
 
@@ -146,7 +147,7 @@ describe("the line-up of every pose", () => {
     const state = createGame(innWorld, { seed: 1, players: ["p1"] })
     const shapeAt = (step: number) => {
       const now = { ...state, step }
-      show({ previous: now, current: now, alpha: 0 }, "p1")
+      show(still(now), "p1")
       scene.updateMatrixWorld()
       const found: number[][] = []
       let lights = 0

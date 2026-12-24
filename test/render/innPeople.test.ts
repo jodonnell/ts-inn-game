@@ -27,7 +27,6 @@ import {
   game,
   guestAt,
   mudAt,
-  still,
   hall,
   room3,
   ownRoom,
@@ -39,6 +38,7 @@ import {
   LENGTH,
   GET_UP,
 } from "./shownInn"
+import { still } from "./still"
 
 describe("people", () => {
   /** The way someone's face points, as east and south. */

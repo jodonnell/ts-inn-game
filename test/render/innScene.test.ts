@@ -34,7 +34,6 @@ import {
   game,
   guestAt,
   mudAt,
-  still,
   hall,
   lobby,
   room3,
@@ -49,6 +48,7 @@ import {
   spotOf,
   GET_UP,
 } from "./shownInn"
+import { still } from "./still"
 
 /** What a guest room is called in these tests that have one with a name */
 const NAMES: RoomNames = { "room-1": "Master bedroom" }

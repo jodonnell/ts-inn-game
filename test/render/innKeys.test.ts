@@ -21,7 +21,6 @@ import {
   ON_RACK,
   game,
   guestAt,
-  still,
   hall,
   lobby,
   room3,
@@ -32,6 +31,7 @@ import {
   find,
   spotOf,
 } from "./shownInn"
+import { still } from "./still"
 
 describe("keys", () => {
   const key = "key of room-3"
