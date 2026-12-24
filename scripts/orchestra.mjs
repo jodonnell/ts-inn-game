@@ -901,9 +901,9 @@ const PEAK = 0.89
  * heard. A layer has a `level` in decibels under the loudest, `hall` for how much of it
  * goes there, `cut` for the hertz that it has nothing under, and `rough` for how badly an
  * old sampler treats it, up to 3. One that `leads` has all after it give way to it, by up
- * to that share.
+ * to that share. With seconds in which it `rings` it is no loop, but ends once.
  */
-export const perform = (piece, only) => {
+export const perform = (piece, only, rings = 0) => {
   const { bpm, steps, phrase, hall = 1.8, layers } = piece
   const { swing = 0, sway = () => 0 } = piece
   let seed = 11
@@ -911,7 +911,7 @@ export const perform = (piece, only) => {
   /** The last note that one of the band's instruments was asked for */
   let asked = []
   const band = createBand({ bpm, bars: 1, onNote: (note) => asked.push(note) })
-  const N = Math.round(steps * band.S16 * SR)
+  const N = Math.round((steps * band.S16 + rings) * SR)
   const secondsAt = (step) =>
     (step + (Math.floor(step) % 2 ? swing : 0)) * band.S16 + sway(step)
 
