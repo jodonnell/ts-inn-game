@@ -6,8 +6,8 @@ import { endingAt, isFrom, isLookingOn, isEndingOver } from "./ending"
 import { isInDoorway } from "./doors"
 import { inputOf, type Inputs } from "./input"
 import { shared } from "./shared"
-import type { GameState, Player } from "./state"
-import { withoutTalk } from "./talking"
+import type { GameState, Guest, Player } from "./state"
+import { hushed, withoutTalk } from "./talking"
 import { helpedThemselves } from "./visit"
 import { frontDoorOf, visitorAt } from "./visitor"
 import { roomAt, type InnDoor, type World } from "./world"
@@ -68,17 +68,41 @@ const isHeldOpen = (
 export const isHeldUp = (state: GameState, config: Config) =>
   endingAt(state, 0, config)?.part === "children"
 
+/** The guest with what they wait for a step later, as nobody could see to it in this one. */
+const heldUp = (guest: Guest): Guest => {
+  const { wants, tipsy } = guest
+  if (!wants && tipsy?.hushed === undefined) return guest
+  return {
+    ...guest,
+    ...(wants && { wants: { ...wants, since: wants.since + 1 } }),
+    ...(tipsy?.hushed !== undefined && {
+      tipsy: { ...tipsy, hushed: tipsy.hushed + 1 },
+    }),
+  }
+}
+
 /**
  * A step in which the whole inn is held up, and only time goes on. Players can't do
- * anything then but drop out and come back.
+ * anything then but drop out and come back. Whatever would be over after so many steps
+ * takes one more, or the state would be one that can't be: see check.ts.
  */
-export const stepHeldUp = (state: GameState, inputs: Inputs): GameState => {
+export const stepHeldUp = (
+  state: GameState,
+  inputs: Inputs,
+  config: Config,
+): GameState => {
+  const { step, phone, guests } = state
+  const { rings } = phone
   const players = state.players.map((player) => {
     const { away } = inputOf(inputs, player.id)
-    return away ? goAway(player, away) : comeBack(player)
+    return away ? goAway(player, away) : hushed(comeBack(player), step, config)
   })
   return {
-    ...{ ...state, step: state.step + 1 },
+    ...{ ...state, step: step + 1 },
+    ...(rings && {
+      phone: { ...phone, rings: { ...rings, since: rings.since + 1 } },
+    }),
+    guests: shared(guests, guests.map(heldUp)),
     players: shared(state.players, players),
   }
 }

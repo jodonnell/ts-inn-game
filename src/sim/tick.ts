@@ -539,7 +539,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   // Who leaves for good puts down what they have, as ever.
   const played =
     isHeldUp(state, config) && !isLeaving
-      ? stepHeldUp(state, given)
+      ? stepHeldUp(state, given, config)
       : stepPlay(world, state, given, config)
   let next = stepEnding(world, stepFirstDay(world, played, config), config)
   if (!isNight(state)) return next
