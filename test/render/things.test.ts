@@ -26,6 +26,7 @@ import {
   keyRack,
   keyShape,
   mudPatch,
+  puddle,
 } from "@/src/render/things"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -323,6 +324,27 @@ describe("mud", () => {
     const sides = prints.map(({ z }) => z).sort((a, b) => a - b)
     const gaps = sides.slice(1).map((z, i) => z - sides[i])
     expect(Math.max(...gaps)).toBeGreaterThan(0.02)
+  })
+})
+
+describe("a puddle", () => {
+  it("is clear, wet and blue, and spreads further than mud", () => {
+    const { width, height } = CONFIG.mudPatch
+    const tile = CONFIG.unitsPerTile
+    const corners = cornersOf(puddle(CONFIG.mudPatch, tile))
+    for (const { r, g, b } of corners) {
+      expect(b).toBeGreaterThan(r)
+      expect(b).toBeGreaterThanOrEqual(g)
+    }
+    expect(Math.max(...corners.map(({ gloss }) => gloss))).toBeGreaterThan(1)
+    const box = boxOf(corners)
+    expect(box.max.x - box.min.x).toBeGreaterThan((1.3 * width) / tile)
+    expect(box.max.z - box.min.z).toBeGreaterThan((1.3 * height) / tile)
+    // Within the tile and a half that one stands on to mop it
+    expect(
+      Math.max(...[box.max.x, box.max.z, -box.min.x, -box.min.z]),
+    ).toBeLessThan(0.75)
+    expect(box.min.y).toBeGreaterThan(RUG_HEIGHT)
   })
 })
 

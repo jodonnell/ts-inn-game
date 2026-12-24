@@ -18,6 +18,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { isRunning } from "@/src/sim/laundry"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
+import { isWater } from "@/src/sim/pileUp"
 import { endingAt } from "@/src/sim/ending"
 import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
@@ -134,6 +135,7 @@ import {
   makeUpRoomSign,
   frontDoorSign,
   mudPatch,
+  puddle,
   reservedSign,
   wantsTowelSign,
   blockedToiletSign,
@@ -1204,6 +1206,7 @@ export const createInnScene = (
   }
 
   const mudShape = mudPatch(config.mudPatch, config.unitsPerTile)
+  const waterShape = puddle(config.mudPatch, config.unitsPerTile)
   /** They are used again and again, for whatever mud there is. */
   const patches: Mesh[] = []
   const addPatch = () => {
@@ -1217,7 +1220,8 @@ export const createInnScene = (
     const here = state.mud.filter((mud) =>
       maps.includes(roomAt(world, middleOf(mud))),
     )
-    here.forEach(({ x, y, width, height }, index) => {
+    here.forEach((patch, index) => {
+      const { x, y, width, height } = patch
       const middle: SpacePoint = toSpace(
         { x: x + width / 2, y: y + height / 2 },
         0,
@@ -1225,6 +1229,9 @@ export const createInnScene = (
       )
       const mesh = patches[index] ?? addPatch()
       mesh.position.set(middle.x, 0, middle.z)
+      const isWet = isWater(patch)
+      mesh.geometry = isWet ? waterShape : mudShape
+      mesh.name = isWet ? "water" : "mud"
     })
     patches.forEach((mesh, index) => {
       mesh.visible = index < here.length
@@ -1252,6 +1259,7 @@ export const createInnScene = (
   // Those that nothing may be using yet.
   crowd.spares.add(
     meshOf(mudShape, "spare"),
+    meshOf(waterShape, "spare"),
     ...[...linens, ...closetTowels].map(({ kind }) =>
       meshOf(kind.shape, "spare"),
     ),

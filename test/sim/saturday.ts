@@ -32,6 +32,11 @@ export const NOBODY_COMES = {
   arrivals: { came: 0, due: [] },
 } as const satisfies Partial<GameState>
 
+/** All that goes wrong late on the first day is long over: see pileUp.ts. */
+export const PILE_UP_OVER = {
+  pileUp: -DAY * CONFIG.stepsPerSecond,
+} as const satisfies Partial<GameState>
+
 type Options = Readonly<{ seed?: number; players?: readonly string[] }>
 
 /** The guest as one who doesn't check out before Saturday. */

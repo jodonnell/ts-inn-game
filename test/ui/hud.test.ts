@@ -93,6 +93,20 @@ it("has the word for a bite by whom the goose has just bitten, in view", () => {
   expect(hudFor(away)?.chomped).toEqual([])
 })
 
+it("shows a shout that is heard all over the inn at the door on the way to it", () => {
+  const upstairs: Guest = {
+    ...{ ...guest, room: "room-3", plan: "stay", doing: "reading" },
+    place: innWorld.guestRooms["room-3"].guestDestination,
+    says: { line: "toiletRunsOver", since: 0 },
+  }
+  const state = gameWith({ ann: { place: IN_LOBBY } }, { guests: [upstairs] })
+  const { doors } = innWorld.rooms.lobby
+  const { x, y } = doors.find(({ to }) => to.room === "hallway")!
+  expect(hudFor(state)?.saying).toMatchObject([
+    { line: "toiletRunsOver", door: { x, y } },
+  ])
+})
+
 describe("the hints", () => {
   it("are for what the player themself can do", () => {
     const state = gameWith({

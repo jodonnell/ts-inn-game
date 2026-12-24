@@ -41,7 +41,7 @@ import { deepFreeze, frozenTick } from "./frozen"
 import { lyingOnly } from "./lying"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
-import { NOBODY_COMES } from "./saturday"
+import { NOBODY_COMES, PILE_UP_OVER } from "./saturday"
 import { asleepSince, atEase, wornOut } from "./tired"
 
 const size = { y: 0, width: 60000, height: 60000 }
@@ -1957,6 +1957,7 @@ describe("guests and keys in random play", () => {
 
     let state: GameState = {
       ...{ ...createGame(bigInn, { seed, players: ids }), ...NOBODY_COMES },
+      ...PILE_UP_OVER,
       guests: spots.map((_, spot) => arrive(spot)),
     }
     state = {

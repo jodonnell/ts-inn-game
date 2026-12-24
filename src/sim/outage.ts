@@ -66,9 +66,9 @@ const isInRoom = (world: World, { room, place }: Guest) =>
   room !== null && roomAt(world, place) === room
 
 /** Whether a guest is in the inn and awake, and doesn't shout already. */
-const isInTheDark = (
+const canShout = (
   world: World,
-  { step, players }: Around,
+  { step, players }: Pick<GameState, "step" | "players">,
   { id, plan, place, doing, says }: Guest,
   config: Config,
 ) =>
@@ -81,6 +81,17 @@ const isInTheDark = (
   (!says ||
     isRemark(says.line) ||
     (!DIALOGUE[says.line].isShouted && isSaidBy(says, step, config)))
+
+/** Whether a guest is up or lies awake in their room, and doesn't shout already. */
+export const canShoutFromRoom = (
+  world: World,
+  state: Pick<GameState, "step" | "players">,
+  guest: Guest,
+  config: Config,
+) =>
+  guest.plan === "stay" &&
+  isInRoom(world, guest) &&
+  canShout(world, state, guest, config)
 
 /**
  * The guests at the end of a step. While the power is out they shout now and then, in
@@ -101,9 +112,7 @@ export const stepShouts = (
   const { firstShout, shoutEvery } = config.power
   const turn = (step - since - firstShout) / shoutEvery
   if (turn < 0 || !Number.isInteger(turn)) return guests
-  const awake = guests.filter((guest) =>
-    isInTheDark(world, after, guest, config),
-  )
+  const awake = guests.filter((guest) => canShout(world, after, guest, config))
   if (awake.length === 0) return guests
   const shouts = awake[turn % awake.length]
   const { inRoom, elsewhere } = TURNS[turn % TURNS.length]

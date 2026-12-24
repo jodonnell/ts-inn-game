@@ -318,10 +318,12 @@ const calledBy = (
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (inView.includes(there)) return [said]
   const { doors } = state
-  // A song comes from further away, by the first door on the way.
-  const door = DIALOGUE[says.line].sung
-    ? firstDoorTo(world, here, there)
-    : shutDoorBetween(world, doors, here, there)
+  const { sung, isShouted } = DIALOGUE[says.line]
+  // These come from further away, by the first door on the way.
+  const door =
+    sung || isShouted === "everywhere"
+      ? firstDoorTo(world, here, there)
+      : shutDoorBetween(world, doors, here, there)
   const heard = heardAt(world, doors, viewer.place, place, config, says.line)
   return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
 }

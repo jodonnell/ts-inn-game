@@ -8,6 +8,7 @@ import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
+import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
@@ -44,6 +45,7 @@ describe("the dialogue", () => {
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
       ...SHOUTS,
+      ...FLOOD_SHOUTS,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye

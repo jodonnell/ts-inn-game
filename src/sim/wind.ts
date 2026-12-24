@@ -5,7 +5,7 @@ import { withPatch } from "./mud"
 import type { GameState, Guest, Mud } from "./state"
 import { frontDoorOf } from "./visitor"
 import { insideFrontDoor } from "./ways"
-import { isOverlapping, roomAt, type World } from "./world"
+import { isOverlapping, roomAt, type Place, type World } from "./world"
 
 /*
  * The wind of the first day. It blows the front door open, with mud all over the lobby,
@@ -26,9 +26,9 @@ const BLOWN_TO = [
 ] as const
 
 /** Who it is by, as what a guest leaves is by them: a save has short words for that. */
-const BY_WIND = "-wind"
+export const WIND = "wind"
 /** Whether it was the wind that brought this mud in. */
-export const isBlownIn = ({ id }: Mud): boolean => id.endsWith(BY_WIND)
+export const isBlownIn = ({ id }: Mud): boolean => id.endsWith(`-${WIND}`)
 
 /** Whether the wind has blown the front door open by now, whether or not it is over. */
 export const hasBlown = ({ step, wind }: Pick<GameState, "step" | "wind">) =>
@@ -60,22 +60,34 @@ export const gustSince = (
   return more === 0 ? opened - gustSteps : opened + more * gustEvery
 }
 
-/** The mud that it blows in lies clear of the furniture. */
+/** Where the mud that it blows in lies, clear of the furniture. */
+export const blownTo = (
+  world: World,
+  { mudPatch, unitsPerTile }: Config,
+): readonly Place[] => {
+  const inside = insideFrontDoor(world)
+  if (!inside) return []
+  const { furniture } = world.rooms[roomAt(world, world.desk)]
+  return BLOWN_TO.map(({ x, y }) => ({
+    x: inside.x + Math.round(x * unitsPerTile) + mudPatch.x,
+    y: inside.y + Math.round(y * unitsPerTile) + mudPatch.y,
+  })).filter(
+    (place) =>
+      !furniture.some((each) => isOverlapping(each, { ...mudPatch, ...place })),
+  )
+}
+
 const mudBlownIn = (
   world: World,
   { step, mud }: Pick<GameState, "step" | "mud">,
-  { mudPatch, unitsPerTile }: Config,
+  config: Config,
 ): GameState["mud"] => {
-  const inside = insideFrontDoor(world)
-  if (!inside) return mud
-  const { furniture } = world.rooms[roomAt(world, world.desk)]
-  return BLOWN_TO.map(({ x, y }, i): Mud => ({
-    ...{ id: `mud-${step + i}${BY_WIND}`, work: 0 },
-    ...{ width: mudPatch.width, height: mudPatch.height },
-    x: inside.x + Math.round(x * unitsPerTile) + mudPatch.x,
-    y: inside.y + Math.round(y * unitsPerTile) + mudPatch.y,
-  }))
-    .filter((patch) => !furniture.some((each) => isOverlapping(each, patch)))
+  const { width, height } = config.mudPatch
+  return blownTo(world, config)
+    .map((place, i): Mud => ({
+      ...{ ...place, width, height },
+      ...{ id: `mud-${step + i}-${WIND}`, work: 0 },
+    }))
     .reduce(withPatch, mud)
 }
 

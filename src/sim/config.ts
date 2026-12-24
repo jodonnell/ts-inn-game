@@ -762,8 +762,18 @@ export type Config = Readonly<{
     powerOut: number
     /** and by now even if it isn't. */
     powerBy: number
-    /** From now on any number of things may go wrong at once, and before at most two. */
+    /**
+     * From now on any number of things may go wrong at once, and before at most two. Then
+     * all does, see pileUp.ts, as soon as somebody is in the lobby,
+     */
     pileUp: number
+    /** and by now also if nobody is. */
+    pileUpBy: number
+    /** So many steps after the goose a toilet runs over, and the mouse is back. */
+    toiletAfter: number
+    mouseAfter: number
+    /** How many steps are between two shouts about the toilet. */
+    floodShoutEvery: number
     /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
     quiet: number
   }>
@@ -1236,7 +1246,9 @@ export const CONFIG: Config = {
     ...{ gustEvery: 160, windOver: 15 * 60 },
     crowdBy: 14 * 60 + 30,
     ...{ powerOut: 15 * 60 + 30, powerBy: 16 * 60 + 15 },
-    ...{ pileUp: 17 * 60, quiet: 19 * 60 + 15 },
+    ...{ pileUp: 17 * 60, pileUpBy: 17 * 60 + 30, quiet: 19 * 60 + 15 },
+    // As the goose has bitten somebody, 5 seconds on, and then after 6 more
+    ...{ toiletAfter: 100, mouseAfter: 220, floodShoutEvery: 160 },
   },
   // 37 seconds in all, an hour of the inn's
   ending: {

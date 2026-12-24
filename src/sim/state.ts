@@ -823,6 +823,11 @@ export type GameState = Readonly<{
   /** The wind of the first day. It is null until it rises: see wind.ts. */
   wind: Wind | null
   /**
+   * The step in which all goes wrong at once on the first day. It is missing until then:
+   * see pileUp.ts.
+   */
+  pileUp?: number
+  /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.
    */

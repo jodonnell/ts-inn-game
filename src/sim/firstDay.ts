@@ -3,6 +3,7 @@ import type { Config } from "./config"
 import { mayBegin } from "./disasters"
 import { endingStartOf } from "./ending"
 import { goesOn } from "./laundry"
+import { stepPileUp } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
 import type { GameState } from "./state"
 import { stepWind } from "./wind"
@@ -55,7 +56,8 @@ export const stepFirstDay = (
   config: Config,
 ): GameState => {
   if (before.playFrom === null) return before
-  const state = holdCrowd(windIfDue(world, before, config), config)
+  const held = holdCrowd(windIfDue(world, before, config), config)
+  const state = stepPileUp(world, held, config)
   if (isPowerDue(state, config)) return cutPower(state)
   // Nobody has seen to it all evening, but the ending is to be seen.
   if (

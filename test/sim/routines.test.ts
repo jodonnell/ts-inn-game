@@ -12,7 +12,15 @@ import { happinessOf, isOnOuting, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { minutesToWalk } from "@/src/sim/ways"
 import { roomAt } from "@/src/sim/world"
-import { at, DAY, HOUR, minutesOf, NOBODY_COMES, until } from "./saturday"
+import {
+  at,
+  DAY,
+  HOUR,
+  minutesOf,
+  NOBODY_COMES,
+  PILE_UP_OVER,
+  until,
+} from "./saturday"
 import { asleepSince, asleepUntil, awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
 
@@ -402,7 +410,7 @@ const dayOfOne = (
 ): GameState[] =>
   until(
     world,
-    only(longStay(4), purpose, change),
+    { ...only(longStay(4), purpose, change), ...PILE_UP_OVER },
     (state) => minutesOf(state) >= latest,
     { latest: latest + 1 },
   )

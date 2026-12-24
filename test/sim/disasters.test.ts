@@ -31,6 +31,19 @@ const WINDY: Partial<GameState> = {
   wind: { blows: 1 },
   doors: { ...gameWith({}).doors, [frontDoorOf(innWorld)!.id]: true },
 }
+const HONKING: Partial<GameState> = {
+  goose: { place: IN_HALLWAY, does: "honks", since: 1 },
+}
+/** A toilet has run over, and its guest shouts of it: see pileUp.ts. */
+const FLOODED: Partial<GameState> = {
+  pileUp: 1,
+  guests: [
+    {
+      ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-3" },
+      wants: { what: "toilet", since: 2 },
+    },
+  ],
+}
 const DARK: Partial<GameState> = { power: { out: 1, work: 0 } }
 /** Ann on her own at a time of day, with only this going wrong. */
 const dayAt = (minute: number, wrong: Partial<GameState> = {}) =>
@@ -66,9 +79,9 @@ const haveAllCome = ({ arrivals: { due } }: GameState) => due.length === 0
 describe("what is going wrong", () => {
   it("is each thing until it has been seen to", () => {
     expect(openDisasters(dayAt(arrivals.comes.from))).toEqual([])
-    const all = { ...WINDY, ...DARK, ...MOUSY }
+    const all = { ...WINDY, ...DARK, ...MOUSY, ...HONKING, ...FLOODED }
     expect(openDisasters(dayAt(arrivals.comes.from, all))).toEqual(
-      expect.arrayContaining(["mouse", "wind", "powerCut"]),
+      expect.arrayContaining(["mouse", "wind", "powerCut", "goose", "flood"]),
     )
   })
 
@@ -169,7 +182,7 @@ describe("the quiet before the end", () => {
   })
 
   it("waits for the last thing to be seen to", () => {
-    for (const wrong of [WINDY, DARK, MOUSY])
+    for (const wrong of [WINDY, DARK, MOUSY, HONKING, FLOODED])
       expect(frenzyWith(firstDay.quiet + 1, wrong)).toBeGreaterThan(0.3)
   })
 

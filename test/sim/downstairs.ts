@@ -18,7 +18,7 @@ const QUIET: Config = {
   ...CONFIG,
   firstDay: {
     ...{ ...CONFIG.firstDay, wind: 0, windOver: 0, crowdBy: 0 },
-    ...{ powerOut: 0, powerBy: 0, pileUp: 0, quiet: 0 },
+    ...{ powerOut: 0, powerBy: 0, pileUp: 0, pileUpBy: 0, quiet: 0 },
   },
 }
 /** Everyone who can goes down as soon as they have read for long enough. */

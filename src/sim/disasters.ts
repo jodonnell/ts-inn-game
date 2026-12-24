@@ -1,5 +1,6 @@
 import { playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
+import { isGooseAbout } from "./goose"
 import { isLoose } from "./mice"
 import { isPowerOut } from "./power"
 import type { GameState } from "./state"
@@ -14,7 +15,8 @@ import { hasBlown } from "./wind"
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "mice" | "wind" | "guests" | "power"
+  | ("step" | "playFrom" | "mice" | "wind" | "guests" | "power")
+  | ("goose" | "pileUp")
 >
 
 /** Whether each is going on now, and isn't dealt with yet. One more goes here too. */
@@ -26,6 +28,11 @@ const IS_OPEN = {
   crowd: ({ guests }: Around) =>
     guests.some((guest) => isNewWithoutRoom(guest) && guest.answer !== "given"),
   powerCut: (state: Around) => isPowerOut(state),
+  goose: (state: Around) => isGooseAbout(state),
+  // The one of the pile-up: its water may lie about for longer.
+  flood: ({ pileUp, guests }: Around) =>
+    pileUp !== undefined &&
+    guests.some(({ wants }) => wants?.what === "toilet"),
 } as const satisfies Record<string, (state: Around) => boolean>
 
 export type DisasterId = keyof typeof IS_OPEN
