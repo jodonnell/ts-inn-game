@@ -4,12 +4,8 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { leavingOf, type Leaving } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
-import {
-  createMorningMood,
-  LENGTHS,
-  piecesFor,
-  type MorningMood,
-} from "@/src/ui/morningMood"
+import { LENGTHS, piecesFor } from "@/src/render/morningScore"
+import { createMorningMood, type MorningMood } from "@/src/ui/morningMood"
 import { FakeAudio, loudnessAt, type FakeSource } from "./fakeAudio"
 
 /** The morning in the real inn, as players get up. */

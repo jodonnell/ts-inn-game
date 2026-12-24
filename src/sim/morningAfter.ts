@@ -119,6 +119,11 @@ const FILE = { first: 0.6, apart: 0.16 }
 /** So many seconds before and after them a door is open. */
 const DOOR = 0.3
 
+/** So many steps apart they snore, for as long as no music does it for them, */
+export const SNORES_EVERY = 64
+/** and so long it takes them, as in assets/sfx/snore.wav. */
+export const SNORE_SECONDS = 2.3
+
 // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
 const between = (from: Place, to: Place) =>
   Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)

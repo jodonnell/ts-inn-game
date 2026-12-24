@@ -11,6 +11,8 @@
  *   the groove can go round for as long as the children sleep. What still rings at the end of
  *   the first two is in them too, for the next to begin over it.
  * - morning.json: how many seconds after each of them the next one begins
+ * - snores.json: when in each piece who snores does, and the notes come at which the
+ *   children stir, for them to be seen to: see src/render/morningScore.ts
  *
  * The last one ends at its last beat, where a door slams instead of the chord.
  */
@@ -280,19 +282,38 @@ const sleeper = (name) => {
 }
 const [big, mid, late] = ["snuffler", "honk", "whistler"].map(sleeper)
 
+/** The bars with snores: they all hold their breath after the king, but for one. */
+const SNORING = Array.from({ length: BUILD }, (_, bar) => bar).filter(
+  (bar) => bar < SCARE || bar >= SCARE + 3,
+)
+/** When the whistler snores, and nobody else does. */
+const ALONE = at(SCARE + 3) + 1.6
+/** When each of the three snores: one after the other, so that each is heard. */
+const SNORES = [
+  SNORING.filter((bar) => bar !== SCARE + 3).map((bar) => at(bar)),
+  SNORING.filter((bar) => bar > 0 && bar !== SCARE + 3).map(
+    (bar) => at(bar) + 3,
+  ),
+  SNORING.filter((bar) => bar > 0).map((bar) => at(bar) + 1.6),
+]
+/** When each note of the king is, the first time, and the second. */
+const KINGS = [at(SCARE) + 3, at(E + 2) + 5].map((from) =>
+  KING.map((_, i) => from + i),
+)
+
 const tune = (bar, notes, play) =>
   notes.forEach(([s, n, l], i) => play(at(bar) + s, n, l, i))
 const PARTS = {
   snores() {
-    for (let bar = 0; bar < BUILD; bar++) {
-      // They all hold their breath.
-      if (bar >= SCARE && bar < SCARE + 3) continue
-      const g = bar < A ? 1.25 : bar >= C ? 0.6 : 0.8
-      // One after the other, so that each is heard
-      if (bar !== SCARE + 3) big(at(bar), 0.25 * g, -0.4)
-      if (bar > 0 && bar !== SCARE + 3) mid(at(bar) + 3, 0.2 * g, 0.35)
-      if (bar > 0) late(at(bar) + 1.6, bar === SCARE + 3 ? 0.42 : 0.2 * g, 0.75)
+    const loudness = (step) => {
+      const bar = Math.floor(step / BAR)
+      return bar < A ? 1.25 : bar >= C ? 0.6 : 0.8
     }
+    const [low, middle, high] = SNORES
+    for (const step of low) big(step, 0.25 * loudness(step), -0.4)
+    for (const step of middle) mid(step, 0.2 * loudness(step), 0.35)
+    for (const step of high)
+      late(step, step === ALONE ? 0.42 : 0.2 * loudness(step), 0.75)
   },
   rhodes() {
     tune(A, TUNE, (s, n, l) => b.rhodes(s, [64 + n], l * 1.4, 2.1))
@@ -338,12 +359,12 @@ const PARTS = {
   },
   king() {
     KING.forEach((n, i) =>
-      b.pizz(at(SCARE) + 3 + i, 40 + n, 2.3 + i * 0.12, 0.1),
+      b.pizz(KINGS[0][i], 40 + n, 2.3 + i * 0.12, 0.1),
     )
     // Again, nearer, with the band looking the other way
     KING.forEach((n, i) => {
-      b.pizz(at(E + 2) + 5 + i, 52 + n, 1.5, 0.5)
-      b.pizz(at(E + 2) + 5 + i, 40 + n, 1.5, -0.3)
+      b.pizz(KINGS[1][i], 52 + n, 1.5, 0.5)
+      b.pizz(KINGS[1][i], 40 + n, 1.5, -0.3)
     })
   },
   bass() {
@@ -479,10 +500,25 @@ const write = (name, [left, right]) => {
   if (status !== 0) throw new Error(String(stderr))
 }
 
+/** When steps of a piece are, in seconds. */
+const timesIn = ({ from, until }, steps) =>
+  steps
+    .filter((step) => step >= at(from) && step < at(until))
+    .map((step) =>
+      Number(((step - at(from) + sway(step)) * EIGHTH).toFixed(3)),
+    )
+
 const seconds = {}
+const heard = {}
 for (const [name, piece] of Object.entries(PIECES)) {
   write(name, record(piece))
+  heard[name] = {
+    snores: SNORES.map((steps) => timesIn(piece, steps)),
+    alone: timesIn(piece, [ALONE]),
+    king: timesIn(piece, KINGS.flat()),
+  }
   seconds[name] = Number((at(piece.until - piece.from) * EIGHTH).toFixed(3))
 }
-writeFileSync(new URL("morning.json", folder), `${JSON.stringify(seconds)}\n`)
+for (const [name, all] of Object.entries({ morning: seconds, snores: heard }))
+  writeFileSync(new URL(`${name}.json`, folder), `${JSON.stringify(all)}\n`)
 console.log(seconds)

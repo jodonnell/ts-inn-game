@@ -421,3 +421,32 @@ describe("a soaked guest", () => {
     expect(glossOf(wet)).toBeGreaterThan(glossOf(dry))
   })
 })
+
+describe("somebody who breathes in deep", () => {
+  const figure = createFigure(shapes.guest.dry, new MeshLambertMaterial())
+  const { skeleton } = figure.mesh
+  const sizeOf = (joint: (typeof JOINTS)[number]) => {
+    figure.mesh.updateMatrixWorld(true)
+    const bone = skeleton.bones[JOINTS.indexOf(joint)]
+    return bone.getWorldScale(new Vector3()).x
+  }
+
+  it("has their chest swell, but not their head and arms", () => {
+    figure.hold(standing(), { swells: 0.2 })
+    expect(sizeOf("body")).toBeCloseTo(1.2)
+    expect(sizeOf("head")).toBeCloseTo(1)
+    expect(sizeOf("leftForearm")).toBeCloseTo(1)
+    figure.hold(standing())
+    expect(sizeOf("body")).toBeCloseTo(1)
+  })
+
+  it("can have one eye open and the other shut", () => {
+    const lid = (side: "left" | "right") =>
+      skeleton.bones[JOINTS.indexOf(`${side}Lid`)].rotation.x
+    figure.hold(standing(), { winks: 0 })
+    expect(lid("left")).not.toBeCloseTo(lid("right"))
+    figure.hold(standing())
+    expect(lid("left")).toBeCloseTo(lid("right"))
+    figure.dispose()
+  })
+})

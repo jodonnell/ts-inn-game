@@ -1,11 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three"
-import { JOINTS } from "@/src/render/figures"
+import HEARD from "@/assets/music/snores.json"
+import { piecesFor } from "@/src/render/morningScore"
+import { JOINTS, LID } from "@/src/render/figures"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { VISITOR } from "@/src/sim/visitor"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
-import { childrenLeftAt } from "@/src/sim/morningAfter"
+import { childrenLeftAt, leavingOf } from "@/src/sim/morningAfter"
 import { childrenAt } from "@/src/sim/children"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -172,6 +174,68 @@ describe("the children on the morning after, as they are drawn", () => {
     expect(quilts).toHaveLength(1)
     showAt({ ...state, players: [{ id: "ann", place: hallwayEntrance }] })
     expect(visitor()).toBeUndefined()
+  })
+
+  /** So many seconds before the front door shuts behind them. */
+  const beforeDoor = (seconds: number): GameState => {
+    const { left } = leavingOf(bookedInn, state, CONFIG)!
+    const steps = Math.round((left - seconds) * CONFIG.stepsPerSecond)
+    // With the lobby alone in view
+    return { ...state, step: state.step + steps, doors: {} }
+  }
+  /** At so many seconds into the first piece of the music. */
+  const inMusic = (seconds: number) => {
+    const { since, left } = leavingOf(bookedInn, state, CONFIG)!
+    return beforeDoor(piecesFor(since + left)[0].before - seconds)
+  }
+  const jointsOf = (mesh: Object3D, joint: (typeof JOINTS)[number]) =>
+    (mesh as SkinnedMesh).skeleton.bones[JOINTS.indexOf(joint)]
+  const bubbles = () => {
+    const seen: Object3D[] = []
+    morning.scene.traverseVisible((object) => {
+      if (object.name === "snot bubble") seen.push(object)
+    })
+    return seen
+  }
+  const [SOLO] = HEARD.asleep.alone
+
+  it("breathe as they snore in the music, and hold still with reduced motion", () => {
+    const [snore] = HEARD.asleep.snores[0].slice(3)
+    const full = (reducedMotion: boolean) =>
+      showAt(inMusic(snore + 1.2), reducedMotion).filter(
+        (mesh) => jointsOf(mesh, "body").scale.x > 1.05,
+      ).length
+    expect(full(false)).toBeGreaterThan(3)
+    expect(full(true)).toBe(0)
+  })
+
+  it("have one of them blow a bubble as the whistle is heard, and no other", () => {
+    showAt(inMusic(SOLO + 2))
+    expect(bubbles()).toHaveLength(1)
+    const [bubble] = bubbles()
+    const size = bubble.scale.x
+    showAt(inMusic(HEARD.asleep.snores[2][2] + 2))
+    // It is never as big as when nobody else makes a sound.
+    expect(bubble.scale.x).toBeLessThan(size)
+    showAt(inMusic(SOLO))
+    expect(bubbles()).toEqual([])
+  })
+
+  it("open an eye at the notes that nearly wake them, all but who whistles", () => {
+    const [note] = HEARD.asleep.king
+    const open = (seconds: number) =>
+      showAt(inMusic(seconds)).filter((mesh) =>
+        (["leftLid", "rightLid"] as const).some(
+          (lid) =>
+            Math.abs(jointsOf(mesh, lid).rotation.x) >
+            (LID.shut + LID.open) / 2,
+        ),
+      ).length
+    expect(open(note - 0.2)).toBe(0)
+    expect(open(note + 0.2)).toBe(1)
+    const all = showAt(inMusic(SOLO - 1)).length
+    expect(open(SOLO - 1)).toBe(all - 1)
+    expect(open(SOLO + 2.5)).toBe(0)
   })
 
   it("are gone again once they have left", () => {

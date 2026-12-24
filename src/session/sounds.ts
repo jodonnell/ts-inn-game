@@ -11,7 +11,7 @@ import {
   type EndingPart,
 } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
-import { childrenLeftAt, leavingOf } from "@/src/sim/morningAfter"
+import { childrenLeftAt, leavingOf, SNORES_EVERY } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
@@ -123,11 +123,8 @@ const CALL = { stormsIn: 4, hisses: 6, charges: 7 }
 const HONKS = [0, 1, 2]
 /** How loud the weather is inside, as a share of how loud it is in the street. */
 const WEATHER_INSIDE = 0.45
-/** How near who sleeps is heard, as for a mouse, and how many steps apart their snores are. */
+/** How near who sleeps is heard, as for a mouse. */
 const HEARS_SNORES = { loud: 2, silent: 9 }
-export const SNORES_EVERY = 64
-/** How long one is, as in assets/sfx/snore.wav. */
-export const SNORE_SECONDS = 2.3
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud"]
 /** What gives off sparks as it is worked on. */

@@ -190,14 +190,24 @@ const AXES = {
   z: new Vector3(0, 0, 1),
 }
 
+/** What only those who sleep do. */
+type Swelling = Readonly<{
+  /** How much bigger their chest is than ever, for a deep breath. */
+  swells?: number
+  /** How far their right eye is open, if not as far as the left one. */
+  winks?: number
+}>
+
 export type Figure = Readonly<{
   mesh: SkinnedMesh
   /** Puts the joints this way. */
-  hold: (stance: Stance) => void
+  hold: (stance: Stance, more?: Swelling) => void
   /** Where the middle of a hand is now, once the joints have been worked out. */
   handAt: (side: Side, to: Vector3) => Vector3
   /** The joints of both forearms, for what someone holds to go along with. */
   forearms: Readonly<Record<Side, Object3D>>
+  /** The joint of their neck, for what goes along with their head. */
+  head: Object3D
   /** The joint of their hips, for what goes along with their chest. */
   body: Object3D
   dispose: () => void
@@ -216,7 +226,6 @@ export const createFigure = (
   mesh.updateMatrixWorld(true)
   const skeleton = new Skeleton(all)
   mesh.bind(skeleton)
-  head.scale.setScalar(headSize)
   // three.js would do so later, and put the joints in another list then.
   skeleton.computeBoneTexture()
   const joints = skeleton.boneMatrices!.subarray(0, 16 * JOINTS.length)
@@ -268,8 +277,12 @@ export const createFigure = (
     brow: face.brows.left.position.y,
     corner: face.corners.position.y,
   }
-  const holdFace = ({ eyes, brows, worry, smile, open }: Stance["face"]) => {
+  const holdFace = (
+    { eyes: both, brows, worry, smile, open }: Stance["face"],
+    right: number,
+  ) => {
     for (const side of SIDES) {
+      const eyes = side === "right" ? right : both
       // Open, a lid is turned all the way back over the eye, into the head.
       const { socket, lid } = face.eyes[side]
       lid.rotation.x = -LID.shut - (LID.open - LID.shut) * Math.min(1, eyes)
@@ -287,13 +300,17 @@ export const createFigure = (
 
   return {
     mesh,
-    hold(stance) {
+    hold(stance, { swells = 0, winks = stance.face.eyes } = {}) {
+      const size = 1 + swells
+      body.scale.setScalar(size)
+      head.scale.setScalar(headSize / size)
+      for (const side of SIDES) arms[side].upper.scale.setScalar(1 / size)
       const { lean, twist, roll, rise } = stance.body
       body.position.y = BODY.hip.y + rise
       body.rotation.set(lean, twist, roll)
       const { turn: aside, nod, tilt } = stance.head
       head.rotation.set(nod, aside, tilt)
-      holdFace(stance.face)
+      holdFace(stance.face, winks)
       for (const side of SIDES) {
         holdArm(side, stance.arms[side])
         holdLeg(side, stance.legs[side], rise)
@@ -301,7 +318,7 @@ export const createFigure = (
     },
     handAt: (side, to) =>
       arms[side].lower.localToWorld(to.set(0, -BODY.arm.lower, 0)),
-    body,
+    ...{ body, head },
     forearms: { left: arms.left.lower, right: arms.right.lower },
     dispose() {
       for (const each of [skeleton, material, shadow]) each.dispose()

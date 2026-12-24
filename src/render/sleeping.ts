@@ -16,6 +16,17 @@ export type Lying = Readonly<{
   ahead: number
   /** How far they are tipped over onto their front, or below 0 onto their back. */
   tip: number
+  /** How much bigger their chest is than ever, and how far their right eye is open. */
+  swells: number
+  winks: number
+}>
+
+/** What a child does in their sleep. */
+export type Slumber = Readonly<{
+  /** How full of air they are, from 0 to 1. */
+  breath: number
+  /** How far they have opened one eye, and the other. */
+  stirs: readonly [one: number, other: number]
 }>
 
 /** How high it is that they sleep on, for one as tall as a grown-up. */
@@ -30,8 +41,8 @@ const MIDDLE = 0.7
 const THICK = 0.17
 /** As the head is so much thicker, it lies higher than the feet by so much. */
 const TILT = 0.2
-/** One breath takes so many seconds. */
-const BREATH = 3.4
+/** A deep breath makes a small chest so much bigger. */
+const SWELLS = 0.2
 
 const ASLEEP: Stance["face"] = {
   ...{ eyes: 0, brows: 0, worry: 0, smile: 0.3, open: 0.35 },
@@ -40,12 +51,16 @@ const ASLEEP: Stance["face"] = {
 const bothLegs = (leg: Leg) => ({ left: leg, right: leg })
 
 /** The stance, and how they are tipped, of each way to sleep. */
-const lyingBy = (sleeps: Sleeps, breath: number, which: number): Lying => {
+const lyingBy = (
+  sleeps: Sleeps,
+  breath: number,
+  which: number,
+): Omit<Lying, "swells" | "winks"> => {
   const calm = standing()
   const side = which % 2 === 0 ? 1 : -1
   const swell = 0.02 * breath
   const asleep = { ...calm, face: ASLEEP }
-  const flat = (tip: number): Lying => ({
+  const flat = (tip: number) => ({
     stance: {
       ...asleep,
       // Flung out over whatever is there
@@ -101,24 +116,34 @@ const lyingBy = (sleeps: Sleeps, breath: number, which: number): Lying => {
   }
 }
 
-/** How a child is held who sleeps, or is so far up from it. They breathe while they do. */
+/** With their head up to listen, and a grin, as something is about to happen. */
+const stirring = (stance: Stance, share: number, isOnBack: boolean): Stance => {
+  const { head, face } = stance
+  const nod = isOnBack ? head.nod + 0.4 : head.nod - 0.4
+  const listens = {
+    ...stance,
+    head: { turn: 0.4 * head.turn, nod, tilt: 0.5 * head.tilt },
+    face: { ...face, eyes: 1, brows: 0.8, smile: 1, open: 0 },
+  }
+  return mix(stance, listens, share)
+}
+
+/** How a child is held who sleeps, or is so far up from it. */
 export const lyingAt = (
   { sleeps, on, up, which }: Pick<ChildLeft, "sleeps" | "on" | "up" | "which">,
-  /** Without any with reduced motion. */
-  seconds: number | null,
+  { breath, stirs: [one, other] }: Slumber,
 ): Lying => {
-  const breath =
-    seconds === null
-      ? 0
-      : Math.sin(2 * Math.PI * (seconds / BREATH + which / 7))
   const { stance, lift, ahead, tip } = lyingBy(sleeps, breath, which)
   const down = 1 - up
+  const stirred = stirring(stance, one, tip < 0)
   return {
-    stance: mix(stance, standing(), up),
+    stance: mix(stirred, standing(), up),
     ...{
       lift: down * (lift + HEIGHT[on]),
       ahead: down * ahead,
       tip: down * tip,
+      swells: down * SWELLS * breath,
+      winks: down * other + up,
     },
   }
 }

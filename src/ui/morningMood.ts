@@ -1,7 +1,7 @@
 import asleep from "@/assets/music/asleep.mp3"
 import awake from "@/assets/music/awake.mp3"
 import groove from "@/assets/music/groove.mp3"
-import lengths from "@/assets/music/morning.json"
+import { piecesFor, type Piece } from "@/src/render/morningScore"
 import type { Leaving } from "@/src/sim/morningAfter"
 import { createLoader } from "./recordings"
 
@@ -11,14 +11,7 @@ import { createLoader } from "./recordings"
  * the last one is when the front door shuts behind the last of the children.
  */
 
-/** The pieces, by how many seconds after each of them the next one begins. */
-export const LENGTHS: Readonly<Record<PieceName, number>> = lengths
-
-type PieceName = "asleep" | "groove" | "awake"
-type Recorded = Readonly<Record<PieceName, AudioBuffer>>
-
-/** So long before the door shuts, in seconds, a piece begins. */
-type Piece = Readonly<{ name: PieceName; before: number }>
+type Recorded = Readonly<Record<Piece["name"], AudioBuffer>>
 
 /** As loud as the music of the first day when all of its band plays. */
 const LOUDNESS = 1
@@ -31,24 +24,6 @@ const COMES_IN = 0.05
 const GONE = 0.015
 /** Off by more than this, for this long, it goes on from the right place instead. */
 const OFF = { by: 0.1, for: 0.5 }
-
-/**
- * What is played in a morning of so many seconds until the door shuts. With time left
- * over, the groove goes round, and what is too short for it is quiet before it all.
- */
-export const piecesFor = (seconds: number): readonly Piece[] => {
-  const over = seconds - LENGTHS.asleep - LENGTHS.awake
-  const rounds = Math.max(0, Math.floor(over / LENGTHS.groove))
-  const names: readonly PieceName[] = [
-    "asleep",
-    ...Array<PieceName>(rounds).fill("groove"),
-    "awake",
-  ]
-  return names.map((name, i) => ({
-    name,
-    before: names.slice(i).reduce((sum, each) => sum + LENGTHS[each], 0),
-  }))
-}
 
 export const preloadMorningMood: () => Promise<Recorded> = createLoader({
   ...{ asleep, groove, awake },

@@ -1443,7 +1443,7 @@ export const createInnScene = (
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
-      children.show(current, alpha, shown, reducedMotion ? null : seconds)
+      children.show(current, alpha, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(drawn))
       mice.show(frame, shown, seconds, reducedMotion)
