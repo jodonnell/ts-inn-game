@@ -3,12 +3,14 @@ import { MASTER_BEDROOM, type LineId } from "./dialogue"
 import { endingAt, endingStartOf, type EndingPart } from "./ending"
 import { wrongIn } from "./faults"
 import type { GameState } from "./state"
+import { reassuresSince } from "./visit"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type InnDoor, type Place, type World } from "./world"
 
 /*
  * Who has reserved the master bedroom, in the ending of the first day: see ending.ts.
- * They are no guest: nobody can talk to them, and where they are follows from the step.
+ * They are no guest, and where they are follows from the step. How a player serves them
+ * is in visit.ts.
  */
 
 /** What they are called where people have ids. No player or guest has it. */
@@ -77,7 +79,7 @@ const SHARES: Partial<Record<EndingPart, (share: number) => number>> = {
   goesOut: (share) => 1 - share,
 }
 
-type When = Pick<GameState, "step" | "playFrom" | "players">
+type When = Pick<GameState, "step" | "playFrom" | "players" | "visit">
 
 export const visitorAt = (
   world: World,
@@ -94,8 +96,8 @@ export const visitorAt = (
 }
 
 /**
- * What they say, since the step it began, or null for nothing. They look whether their
- * room is ready by the state as it is.
+ * What they say with nobody talking to them, since the step it began, or null for
+ * nothing. They look whether their room is ready by the state as it is.
  */
 export const saidByVisitor = (
   world: World,
@@ -104,9 +106,16 @@ export const saidByVisitor = (
 ): Readonly<{ line: LineId; since: number }> | null => {
   const part = endingAt(state, 0, config)?.part
   const since = (from: EndingPart) =>
-    state.playFrom! + endingStartOf(from, config)
-  const isReady = wrongIn(world, state, MASTER_BEDROOM) === null
-  if (part === "asks") return { line: "roomReady", since: since("asks") }
+    state.playFrom! + endingStartOf(from, state, config)
+  if (part === "asks") {
+    const reassures = reassuresSince(state, config)
+    return reassures === null ? null : { line: "noRush", since: reassures }
+  }
+  const { visit } = state
+  const isAlone = visit !== null && "alone" in visit
+  if (part === "looks" && isAlone)
+    return { line: "helpsHimself", since: since("looks") }
+  const isReady = !isAlone && wrongIn(world, state, MASTER_BEDROOM) === null
   if (part === "looks" && !isReady)
     return { line: "wontMind", since: since("looks") }
   if (part === "looks" || part === "getsKids")

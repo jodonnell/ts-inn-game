@@ -76,7 +76,7 @@ export type Child = Readonly<{
   pace: number
 }>
 
-type When = Pick<GameState, "step" | "playFrom" | "players">
+type When = Pick<GameState, "step" | "playFrom" | "players" | "visit">
 
 // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
 const between = (from: Place, to: Place) =>

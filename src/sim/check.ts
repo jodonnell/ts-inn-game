@@ -15,6 +15,7 @@ import { newGuestId } from "./arrivals"
 import { CONFIG, type Config, type TimeRange } from "./config"
 import {
   DIALOGUE,
+  MASTER_BEDROOM,
   type HushId,
   type KindWordId,
   type MouseWordId,
@@ -70,6 +71,7 @@ import type {
   Whereabouts,
   Wish,
   Wrong,
+  Visit,
 } from "./state"
 import {
   isDownstairs,
@@ -81,6 +83,8 @@ import {
 import { cupIdsOf, usedCupIdOf } from "./cups"
 import { linenIdsOf, strippedIn } from "./linen"
 import { towelIdsOf } from "./towels"
+import { isWaiting } from "./visit"
+import { VISITOR } from "./visitor"
 import { isLate } from "./wishes"
 import {
   findRoom,
@@ -852,6 +856,15 @@ export const stateOf = (
   const isWind = recordOf<NonNullable<GameState["wind"]>>({
     blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
   })
+  const isTold = recordOf<Extract<Visit, { told: number }>>({
+    told: whole(0, MOST_STEPS),
+  })
+  const isServed = recordOf<Extract<Visit, { served: number }>>({
+    served: whole(0, MOST_STEPS),
+    alone: maybe(isTrue),
+  })
+  const isVisit: Is<Visit> = (data): data is Visit =>
+    isTold(data) || isServed(data)
   /** The step since whose state it is out, or back. */
   const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
@@ -965,6 +978,7 @@ export const stateOf = (
     }),
     power: orNull(isPower),
     wind: orNull(isWind),
+    visit: orNull(isVisit),
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),
     keys: recordOf(
@@ -1041,7 +1055,7 @@ export const stateOf = (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
       )
     })
-  const { payments, mice, arrivals } = data
+  const { payments, mice, arrivals, visit } = data
   /** Who came in during play is one of as many as have, by their number. */
   const newIds = new Set(
     Array.from({ length: arrivals.came }, (_, i) => newGuestId(i + 1)),
@@ -1073,6 +1087,7 @@ export const stateOf = (
     (data.power === null || sinceOf(data.power) <= step) &&
     (data.wind === null ||
       data.wind.blows <= step + config.firstDay.gustSteps) &&
+    (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
@@ -1085,7 +1100,9 @@ export const stateOf = (
         (guest.seat !== undefined || isDownstairs(guest)) &&
         isKeptByMouse(mice, guest),
     ) &&
-    talkedTo.every((id) => ids.guest.has(id)) &&
+    talkedTo.every(
+      (id) => ids.guest.has(id) || (id === VISITOR && isWaiting(data, config)),
+    ) &&
     guests.every(({ tired, craving, restless }) =>
       [tired, craving, restless].every((meter) => (meter?.at ?? 0) <= now),
     ) &&
@@ -1212,7 +1229,11 @@ export const stateOf = (
         holder === "rack" ||
         (holder.kind === "player"
           ? ids.player.has(holder.id)
-          : guests.some(
+          : (map === MASTER_BEDROOM &&
+              holder.id === VISITOR &&
+              visit !== null &&
+              "served" in visit) ||
+            guests.some(
               ({ id, room, plan }) =>
                 id === holder.id && room === map && plan !== "leave",
             )),

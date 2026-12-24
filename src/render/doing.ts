@@ -29,7 +29,8 @@ import {
   SWEEPS_FROM,
   type PoseName,
 } from "./poses"
-import { saidByVisitor, visitorAt } from "@/src/sim/visitor"
+import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
+import { isWaiting } from "@/src/sim/visit"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
 
@@ -246,7 +247,10 @@ const doneByPlayer = (
   }
   const job = jobOf(world, state, player, config)
   if (talk && !job) {
-    const guest = state.guests.find((each) => each.id === talk.guest)
+    const guest =
+      talk.guest === VISITOR
+        ? visitorAt(world, state, config)
+        : state.guests.find((each) => each.id === talk.guest)
     return { ...STANDING, pose: "talk", towards: guest?.place ?? null }
   }
   if (!job) {
@@ -466,6 +470,11 @@ const heldBy = (world: World, state: GameState, id: string) => {
   return held === undefined ? null : kindOf(world, state, held)
 }
 
+const holdsKeyOf = ({ keys }: GameState, kind: Who["kind"], id: string) =>
+  Object.values(keys).some(
+    (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
+  )
+
 export const deedOf = (
   world: World,
   state: GameState,
@@ -476,16 +485,20 @@ export const deedOf = (
     const { place } = visitorAt(world, state, config) ?? {}
     // Over the desk, to whoever is behind it
     const towards = place && { x: place.x, y: place.y - config.unitsPerTile }
-    const isTalking = saidByVisitor(world, state, config) !== null
-    const doing = isTalking
-      ? { ...STANDING, pose: "talk" as const, towards: towards ?? null }
-      : STANDING
-    return { ...doing, holdsKey: false, holds: null }
+    const host = state.players.find(({ talk }) => talk?.guest === id)
+    const says = saidByVisitor(world, state, config)
+    const isTalking =
+      host !== undefined ||
+      (says !== null && !isSaidBy(says, state.step, config))
+    const isAtDesk = isTalking || isWaiting(state, config)
+    return {
+      ...{ ...STANDING, pose: isTalking ? "talk" : "stand" },
+      towards: host?.place ?? (isAtDesk ? (towards ?? null) : null),
+      ...{ holdsKey: holdsKeyOf(state, "guest", id), holds: null },
+    }
   }
   const isInUproar = isAghast(world, state, { kind, id }, config)
-  const holdsKey = Object.values(state.keys).some(
-    (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
-  )
+  const holdsKey = holdsKeyOf(state, kind, id)
   if (kind === "maid") {
     const holds = heldBy(world, state, SALLY)
     return { ...doneByMaid(world, state, config), holdsKey, holds }

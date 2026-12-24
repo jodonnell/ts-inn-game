@@ -269,7 +269,9 @@ const bentBy = (share: number, stance: Stance): Stance => {
   }
 }
 
-const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
+/** Who has reserved a room has their key as a guest would. */
+const nameOf = ({ kind, id }: Who) =>
+  `${kind === "visitor" ? "guest" : kind} ${id}`
 
 export const createCrowd = (
   world: World,
@@ -531,11 +533,7 @@ export const createCrowd = (
   let passing: readonly Handing[] = []
 
   /** What someone in a room who takes or gives a key reaches for there. */
-  const reachesFor = (
-    { players, guests }: GameState,
-    who: Who,
-    room: string,
-  ) => {
+  const reachesFor = (state: GameState, who: Who, room: string) => {
     const isWho = (holder: KeyHolder) =>
       holder !== "rack" && nameOf(holder) === nameOf(who)
     const handing = passing.find(({ from, to }) => isWho(from) || isWho(to))
@@ -547,8 +545,11 @@ export const createCrowd = (
       if (keySlot.room !== room) return null
       return { since, isHook: true, at: hookOf(keySlot, config) }
     }
-    const people = other.kind === "player" ? players : guests
-    const place = people.find(({ id }) => id === other.id)?.place
+    const people = other.kind === "player" ? state.players : state.guests
+    const place =
+      other.id === VISITOR
+        ? visitorAt(world, state, config)?.place
+        : people.find(({ id }) => id === other.id)?.place
     // As high as hands are held out
     if (!place || roomAt(world, place) !== room) return null
     return { since, isHook: false, at: toSpace(place, 0.82, config) }

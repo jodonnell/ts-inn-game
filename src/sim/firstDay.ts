@@ -93,7 +93,7 @@ export const stepFirstDay = (
   if (now === stepsIn(firstDay.powerOut - startMinute, config))
     return cutPower(state)
   // Nobody has seen to it all evening, but the ending is to be seen.
-  if (now === endingStartOf("headlights", config) && isPowerOut(state))
+  if (now === endingStartOf("headlights", state, config) && isPowerOut(state))
     return { ...state, power: { back: state.step } }
   return state
 }

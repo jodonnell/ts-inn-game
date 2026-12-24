@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest"
 import { childrenAt, hallwayFlungAt, watchedAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
-import { ENDING_PARTS, endingStartOf } from "@/src/sim/ending"
+import { ENDING_PARTS } from "@/src/sim/ending"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { findRoom, roomAt, type Place } from "@/src/sim/world"
+import { SERVED, startOf } from "../ending"
 
-const game = createGame(innWorld, { seed: 1, players: ["ann"] })
-const START = endingStartOf("children")
+const game = {
+  ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+  visit: SERVED.visit,
+}
+const START = startOf("children")
 const LONG = CONFIG.ending.steps.children
 const LOBBY = roomAt(innWorld, innWorld.desk)
 const all = Array.from({ length: LONG }, (_, i) =>
@@ -22,7 +26,7 @@ describe("the children at the end of the first day", () => {
     expect(CONFIG.children.count).toBeGreaterThanOrEqual(20)
     for (const part of ENDING_PARTS) {
       if (part === "children") continue
-      const state = { ...game, step: endingStartOf(part) }
+      const state = { ...game, step: startOf(part) }
       expect(childrenAt(innWorld, state, 0, CONFIG)).toEqual([])
     }
   })
@@ -162,7 +166,7 @@ describe("the children at the end of the first day", () => {
       )
       .filter((place) => place !== null)
     expect(new Set(still.map(({ x }) => x)).size).toBe(1)
-    const after = { ...game, step: endingStartOf("black") }
+    const after = { ...game, step: startOf("black") }
     expect(watchedAt(innWorld, after, 0, false, CONFIG)).toBeNull()
   })
 

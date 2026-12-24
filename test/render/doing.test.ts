@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
-import { endingStartOf } from "@/src/sim/ending"
+import { SERVED, startOf } from "../ending"
 import { cutPower } from "@/src/sim/power"
 import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/sim/input"
@@ -58,10 +58,14 @@ describe("what someone is seen doing", () => {
   })
 
   it("is throwing their hands up at the children, looking at them", () => {
-    const step = endingStartOf("children") + 2 * CONFIG.stepsPerSecond
+    const step = startOf("children") + 2 * CONFIG.stepsPerSecond
     const beside = at("lobby", 9, 11)
     const [one] = started.guests
-    const state = { ...withPlayers(at("lobby", 5, 6.5), beside), step }
+    const state = {
+      ...withPlayers(at("lobby", 5, 6.5), beside),
+      ...SERVED,
+      step,
+    }
     const now = { ...state, guests: [{ ...one, place: beside }] }
     for (const seen of [deed(now, "player", "ann"), deed(now, "guest", one.id)])
       expect(seen).toMatchObject({

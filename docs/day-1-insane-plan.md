@@ -12,7 +12,7 @@ Day 1 builds to a busload of children at 8 PM, then the title. That is 9 minutes
 - **About 3:30 PM, 70%.** Lightning, and the power goes out. Find the fuse box in the dark, while guests shout from their rooms. *New, and the biggest of these.*
 - **About 5:30 PM, 85%.** Everything at once: a toilet overflows, the leak is back, and a goose has come in and runs from you. *The goose is new. It can be cut.*
 - **About 7:15 PM, drops to 5%.** The last thing is fixed. Quiet, and only the strings.
-- **8 PM.** Headlights sweep across the windows. A polite person walks in: "Is my room ready?" Then: "Great, let me just get the kids." Two beats of silence.
+- **8 PM.** Headlights sweep across the windows. A polite person walks in, rings the bell at the desk rather rapidly, and waits: "I have a reservation for the master bedroom. May I have the key, please?" Everybody can still walk and work. With the key: "Great, let me just get the kids." Two beats of silence.
 - **100%.** The door opens, children pour in and run everywhere, faster and faster. Black. **INN** (crash) **FUCKING** (crash) **SANE** (crash, one ding of the bell).
 - **The report on day 1,** after the title and before day 2 opens, in silence. Then the mortgage and the shop, as now.
 - **Saturday morning.** Silence, a wrecked lobby, and children asleep on everything. Then Sally comes in late, as she does now, and looks at it.

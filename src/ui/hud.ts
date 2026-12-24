@@ -22,6 +22,7 @@ import {
   heardAt,
   isNewAtDesk,
   isSaidBy,
+  keptRoomOf,
   keyToGive,
   OFFERS,
   toldTo,
@@ -36,6 +37,7 @@ import {
   TITLE,
 } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/children"
+import { hasTheirKey } from "@/src/sim/visit"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import {
   middleOf,
@@ -142,7 +144,12 @@ export type ToldHud = Told &
     other: OtherRoom | null
     /** The phone that the guest is on, unless they are there. */
     phone?: Rect
+    /** Where they stand, if they are no guest. */
+    at?: Place
   }>
+
+/** What the words of somebody say of them who has no room and no bill of their own. */
+const ABOUT_NOBODY: AboutGuest = { bill: 0, wrong: null, room: "" }
 
 /** What a guest's words say of them. */
 const aboutOf = (
@@ -197,6 +204,10 @@ const toldFor = (
   config: Config,
 ): ToldHud | null => {
   const told = toldTo(world, state, viewer.id, config)
+  if (told && viewer.talk?.guest === VISITOR) {
+    const at = visitorAt(world, state, config)?.place
+    return at ? { ...told, about: ABOUT_NOBODY, other: null, at } : null
+  }
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
@@ -226,21 +237,22 @@ const saidBy = (
   inView: readonly string[],
   config: Config,
 ): SaidHud[] => {
+  const isVisitor = talk?.guest === VISITOR
+  const at = isVisitor ? visitorAt(world, state, config)?.place : undefined
   const guest = state.guests.find((each) => each.id === talk?.guest)
-  const about = guest && aboutOf(world, guest, config)
+  const about = at ? ABOUT_NOBODY : guest && aboutOf(world, guest, config)
   const onPhone = talk && phoneOf(world, talk.line)
-  const from = onPhone?.phone ? middleOf(onPhone.phone) : guest?.place
+  const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =
     talk &&
     talk.since <= state.step &&
-    guest &&
     about &&
     from &&
     inView.includes(roomAt(world, from))
       ? [
           {
-            by: { kind: "guest", id: guest.id },
-            ...{ ...lineOf(talk), ...onPhone, about },
+            by: at ? VISITOR_THERE : { kind: "guest", id: talk.guest },
+            ...{ ...lineOf(talk), ...onPhone, ...(at && { at }), about },
           },
         ]
       : []
@@ -324,7 +336,7 @@ const grumbledBy = (
   if (!place || !says || step < says.since || isSaidBy(says, step, config))
     return []
   // She speaks of no room or bill of her own.
-  const about = { bill: 0, wrong: null, room: "" }
+  const about = ABOUT_NOBODY
   return inView.includes(roomAt(world, place))
     ? [{ by: SALLY_THERE, ...says, about }]
     : []
@@ -340,7 +352,7 @@ const askedFor = (
   const at = visitorAt(world, state, config)?.place
   const says = saidByVisitor(world, state, config)
   if (!at || !says || isSaidBy(says, state.step, config)) return []
-  const about = { bill: 0, wrong: null, room: "" }
+  const about = ABOUT_NOBODY
   return inView.includes(roomAt(world, at))
     ? [{ by: VISITOR_THERE, ...says, at, about }]
     : []
@@ -540,6 +552,8 @@ const endingFor = (state: GameState, config: Config): EndingHud | null => {
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{ kind: "guest" | "maid"; id: string }>
+  /** Who has reserved a room, and where they stand. */
+  | Readonly<{ kind: "visitor"; id: string; at: Place }>
   | Readonly<{
       kind:
         | "door"
@@ -614,7 +628,11 @@ const tapMarkOf = (
     // The light would shine through what is said.
     case "chat":
       return canChat(state, player, CONFIG) ? SALLY_THERE : null
-    case "talk":
+    case "talk": {
+      const at = visitorAt(world, state, CONFIG)?.place
+      if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
+      return { kind: "guest", id: tap.guest }
+    }
     case "hush":
     case "giveTowel":
     case "giveCoffee":
@@ -740,7 +758,12 @@ const hintFor = (
   })
   switch (tap.kind) {
     case "talk": {
-      const room = keyToGive(state, player.id, tap.guest)
+      const isTheirs =
+        tap.guest === VISITOR && hasTheirKey(state.keys, player.id)
+      const kept = keptRoomOf(world, state)
+      const room = isTheirs
+        ? MASTER_BEDROOM
+        : keyToGive(state, player.id, tap.guest, kept)
       return room === null
         ? { kind: "talk" }
         : { kind: "giveKey", ...named(room) }

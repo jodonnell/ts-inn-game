@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { endingStartOf } from "@/src/sim/ending"
 import { isFireLow } from "@/src/sim/fire"
 import { isBlownIn, stepFirstDay } from "@/src/sim/firstDay"
 import { cutPower, isPowerOut } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frontDoorOf } from "@/src/sim/visitor"
+import { startOf } from "../ending"
 import { isOverlapping, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_ROOM_1 } from "../ui/inn"
@@ -38,7 +38,7 @@ it("leaves the days after it alone", () => {
 })
 
 it("has the power back by itself as the day ends, if nobody has seen to it", () => {
-  const ends = endingStartOf("headlights")
+  const ends = startOf("headlights")
   const dark = cutPower(at(ends - 2))
   const before = tick(innWorld, dark, {})
   expect(isPowerOut(before)).toBe(true)

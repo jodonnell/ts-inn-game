@@ -1,7 +1,7 @@
 import { ceremonyOf, paidOn } from "./ceremony"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
-import { endingOverAt } from "./ending"
+import { isEndingOver } from "./ending"
 import type { Inputs, PlayerInput } from "./input"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
@@ -30,30 +30,27 @@ export const freeBedIn = (
   return world.rooms[room].furniture.find(({ kind }) => kind === BEDS[taken])
 }
 
+type Evening = Pick<GameState, "step" | "playFrom" | "visit">
+
 /**
  * The day it is to those who are up, if it is late enough in it to go to bed. On the
  * first day it isn't before the ending is over: see ending.ts.
  */
-const eveningOf = (
-  state: Pick<GameState, "step" | "playFrom">,
-  config: Config,
-): number | null => {
+const eveningOf = (state: Evening, config: Config): number | null => {
   const now = minutesAt(playStepAt(state), config)
   const day = dayOf(now, config)
-  if (playStepAt(state) < endingOverAt(config)) return null
+  if (!isEndingOver(state, config)) return null
   return now - day * MINUTES_PER_DAY >= config.bedtime.from ? day : null
 }
 
 /** Whether it is late enough to go to bed. */
-export const isBedtime = (
-  state: Pick<GameState, "step" | "playFrom">,
-  config: Config,
-): boolean => eveningOf(state, config) !== null
+export const isBedtime = (state: Evening, config: Config): boolean =>
+  eveningOf(state, config) !== null
 
 /** The tap that goes to bed, for someone in reach of one that is free. */
 export const bedtimeTapOf = (
   world: World,
-  state: Pick<GameState, "step" | "playFrom" | "players">,
+  state: Evening & Pick<GameState, "players">,
   place: Place,
   config: Config,
 ): BedtimeTap | null => {
@@ -68,7 +65,7 @@ export const bedtimeTapOf = (
  * their day open: see report.ts.
  */
 export const goToBed = (
-  state: Pick<GameState, "step" | "playFrom" | "payments">,
+  state: Evening & Pick<GameState, "payments">,
   player: Player,
   config: Config,
 ): Player => {

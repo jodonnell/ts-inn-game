@@ -2,23 +2,19 @@
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createControls } from "@/src/session/controls"
-import {
-  endingOverAt,
-  endingStartOf,
-  TITLE,
-  type EndingPart,
-} from "@/src/sim/ending"
+import { TITLE, type EndingPart } from "@/src/sim/ending"
 import type { GameState } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords, LOCALES, type Locale } from "@/src/ui/words"
+import { OVER, SERVED, startOf } from "../ending"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, BY_GUEST, gameWith, pictureOf } from "./inn"
 
 afterEach(cleanup)
 
 const stateIn = (part: EndingPart) =>
-  gameWith({ ann: { place: BEHIND_DESK } }, { step: endingStartOf(part) })
+  gameWith({ ann: { place: BEHIND_DESK } }, { ...SERVED, step: startOf(part) })
 const mount = async (state: GameState, locale: Locale = "en") => {
   const pictures = createPictures()
   const onOpen = vi.fn()
@@ -72,7 +68,7 @@ describe("the ending of the first day, over the inn", () => {
     await show(stateIn("children"))
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(container.textContent).toBe("")
-    await show({ ...stateIn("black"), step: endingOverAt() })
+    await show({ ...stateIn("black"), step: OVER })
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
@@ -98,7 +94,7 @@ describe("the ending of the first day, over the inn", () => {
   })
 
   it("has all as ever once it is over", async () => {
-    const after = { ...stateIn("black"), step: endingOverAt() }
+    const after = { ...stateIn("black"), step: OVER }
     const { container } = await mount(after)
     expect(title()).toEqual([])
     expect(container.textContent).not.toBe("")

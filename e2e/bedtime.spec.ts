@@ -1,6 +1,6 @@
 import { clockAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { endingOverAt } from "@/src/sim/ending"
+import { isEndingOver } from "@/src/sim/ending"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -14,7 +14,7 @@ const hourOf = (state: GameState) => clockAt(playStepAt(state)).hour
 /** Once the first day's own ending is over, with somebody up after all: see ending.spec.ts. */
 const evening = () => {
   let state = createGame(innWorld, { seed: 1, players: ["p1"] })
-  while (playStepAt(state) < endingOverAt()) {
+  while (!isEndingOver(state)) {
     state = tick(innWorld, state, {})
   }
   const { players: _, ...inn } = state

@@ -1,27 +1,21 @@
 import { goAway, comeBack } from "./away"
 import { goToBed } from "./bedtime"
 import { hallwayDoorOf, hallwayFlungAt } from "./children"
-import { playStepAt } from "./clock"
 import type { Config } from "./config"
-import {
-  endingAt,
-  endingOverAt,
-  endingStartOf,
-  isFrom,
-  isLookingOn,
-} from "./ending"
+import { endingAt, isFrom, isLookingOn, isEndingOver } from "./ending"
 import { isInDoorway } from "./doors"
 import { inputOf, type Inputs } from "./input"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import { withoutTalk } from "./talking"
+import { helpedThemselves } from "./visit"
 import { frontDoorOf, visitorAt } from "./visitor"
 import { roomAt, type InnDoor, type World } from "./world"
 
 /*
- * What the ending of the first day does to the inn: see ending.ts. Everybody is there
- * to see it, the front door opens and shuts for who comes in, and all players are in
- * bed after it.
+ * What the ending of the first day does to the inn: see ending.ts. The front door opens
+ * and shuts for who comes in, everybody is there to see the children, and all players
+ * are in bed after it.
  */
 
 const isInLobby = (world: World, { place }: Player) =>
@@ -115,14 +109,16 @@ const flung = (
 /** The state after a step of play, with what the ending does in it. */
 export const stepEnding = (
   world: World,
-  state: GameState,
+  before: GameState,
   config: Config,
 ): GameState => {
-  const now = playStepAt(state)
-  if (state.playFrom === null || now > endingOverAt(config)) return state
-  if (now < endingStartOf("headlights", config)) return state
   // Whoever is in bed by now had a day without it.
-  if (state.players.some(({ inBed }) => inBed !== undefined)) return state
+  if (before.players.some(({ inBed }) => inBed !== undefined)) return before
+  const state = helpedThemselves(before, config)
+  const last = { ...state, step: state.step - 1 }
+  const isOver =
+    isEndingOver(state, config) && endingAt(last, 0, config) !== null
+  if (!isOver && endingAt(state, 0, config) === null) return state
 
   const isOpen = isHeldOpen(world, state, config)
   const door = frontDoorOf(world)?.id
@@ -133,19 +129,14 @@ export const stepEnding = (
       : state.doors,
     config,
   )
-  if (now === endingOverAt(config)) {
+  if (isOver) {
     const players = state.players.map((player, i) => ({
       ...goToBed(state, lookingOn(player), config),
       place: world.playerStarts[i % world.playerStarts.length],
     }))
     return { ...state, doors, players }
   }
-  const looksOn = isLookingOn(state, config)
-  const isGathering = looksOn || now === endingStartOf("headlights", config)
-  if (!isGathering) return { ...state, doors }
-  const players = gathered(world, state.players)
-  return {
-    ...{ ...state, doors },
-    players: shared(state.players, looksOn ? players.map(lookingOn) : players),
-  }
+  if (!isLookingOn(state, config)) return { ...state, doors }
+  const players = gathered(world, state.players).map(lookingOn)
+  return { ...{ ...state, doors }, players: shared(state.players, players) }
 }

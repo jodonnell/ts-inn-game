@@ -1,22 +1,29 @@
 import { describe, expect, it } from "vitest"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
-import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import {
-  endingAt,
-  endingOverAt,
-  endingStartOf,
-  type EndingPart,
-} from "@/src/sim/ending"
+import { endingAt, isEndingOver, type EndingPart } from "@/src/sim/ending"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedOf, pageOf } from "@/src/sim/report"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
-import { frontDoorOf, saidByVisitor, visitorAt } from "@/src/sim/visitor"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type KeyHolder,
+  type Player,
+} from "@/src/sim/state"
+import {
+  frontDoorOf,
+  saidByVisitor,
+  VISITOR,
+  visitorAt,
+} from "@/src/sim/visitor"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
-import { isSaidBy } from "@/src/sim/talking"
+import { isSaidBy, lineSteps, toldTo } from "@/src/sim/talking"
 import { roomAt } from "@/src/sim/world"
+import { OVER, SERVED, startOf } from "../ending"
+import { bookedInn as booked } from "../bookedInn"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, fridayNight } from "./saturday"
@@ -34,14 +41,20 @@ const RIGHT = { ...NO_INPUT, moveX: 1 } as const
 const before = (part: EndingPart, players: readonly Player[]): GameState => {
   const night = fridayNight(inn, { players: players.map(({ id }) => id) })
   const start = at({ ...night, players }, CONFIG.startMinute)
-  return { ...start, step: start.playFrom! + endingStartOf(part) - 1 }
+  const played = startOf(part) - 1
+  const isServed = played >= SERVED.visit.served
+  const from = start.playFrom!
+  return {
+    ...{ ...start, step: from + played },
+    visit: isServed ? { served: from + SERVED.visit.served } : null,
+  }
 }
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(inn, state, inputs)
 /** Every state from one until the ending is over. */
 const toTheEnd = (start: GameState, inputs: Inputs = {}) => {
   const states = [start]
-  while (playStepAt(states.at(-1)!) < endingOverAt())
+  while (!isEndingOver(states.at(-1)!))
     states.push(step(states.at(-1)!, inputs))
   return states
 }
@@ -52,12 +65,22 @@ const ANN: Player = { id: "ann", place: IN_ROOM_3 }
 const BOB: Player = { id: "bob", place: inn.desk }
 
 describe("the ending of the first day, in the inn", () => {
-  it("is what everybody comes to the lobby for, whatever they do", () => {
+  it("holds nobody up until somebody goes to get the kids", () => {
+    const start = before("headlights", [ANN, BOB])
+    for (const state of toTheEnd(start)) {
+      if (["quiet"].includes(endingAt(state)?.part ?? "")) break
+      expect(state.players.map(({ place }) => place)).toEqual([
+        ...[ANN.place, BOB.place],
+      ])
+    }
+  })
+
+  it("is what everybody comes to the lobby for then, whatever they do", () => {
     const guest = fridayNight(inn).guests[0].id
     const line = "needsRoom" as const
     const busy: Player = { ...ANN, workIn: 0, talk: { guest, line, since: 0 } }
     const away: Player = { id: "cat", place: BY_BED, away: true }
-    const start = before("headlights", [busy, BOB, away])
+    const start = before("quiet", [busy, BOB, away])
     const begun = step(start, { cat: { ...NO_INPUT, away: "briefly" } })
     expect(roomsOf(begun)).toEqual([LOBBY, LOBBY, LOBBY])
     // Who is there already stays where they are.
@@ -211,7 +234,7 @@ describe("what they say", () => {
     toTheEnd(start)
       .map((state) => ({ state, says: saidByVisitor(inn, state, CONFIG) }))
       .filter(
-        ({ says }, i, all) => says && says.line !== all[i - 1]?.says?.line,
+        ({ says }, i, all) => says && says.since !== all[i - 1]?.says?.since,
       )
       .map(({ state, says }) => {
         // Each from the step it is first seen
@@ -220,17 +243,29 @@ describe("what they say", () => {
       })
   const ready = before("headlights", [BOB])
   const bed = Object.keys(inn.guestRooms).indexOf(MASTER_BEDROOM) + 1
+  /** The same with the key given at once as they come to the desk. */
+  const given = (start: GameState): GameState => ({
+    ...start,
+    visit: { served: start.playFrom! + startOf("asks") },
+  })
   const unmade: GameState = {
     ...ready,
     fixtures: { ...ready.fixtures, [`bed-${bed}`]: { done: false, work: 0 } },
   }
 
-  it("is whether their room is ready, and that they get the kids", () => {
-    expect(linesIn(ready)).toEqual(["roomReady", "getsTheKids"])
+  it("is that they get the kids, once they have been given the key", () => {
+    expect(linesIn(given(ready))).toEqual(["getsTheKids"])
   })
 
   it("is also that they won't mind, if it isn't made up", () => {
-    expect(linesIn(unmade)).toEqual(["roomReady", "wontMind", "getsTheKids"])
+    expect(linesIn(given(unmade))).toEqual(["wontMind", "getsTheKids"])
+  })
+
+  it("is ever so polite while they wait, and as they help themselves", () => {
+    const lines = linesIn(ready)
+    expect(lines.slice(0, -2).every((line) => line === "noRush")).toBe(true)
+    expect(lines.slice(0, -2).length).toBeGreaterThan(0)
+    expect(lines.slice(-2)).toEqual(["helpsHimself", "getsTheKids"])
   })
 
   it("is said to its end before the next, and before they go", () => {
@@ -238,7 +273,7 @@ describe("what they say", () => {
     states.forEach((state, i) => {
       const says = saidByVisitor(inn, state, CONFIG)
       const next = states[i + 1] && saidByVisitor(inn, states[i + 1], CONFIG)
-      if (says && next?.line !== says.line)
+      if (says && next?.since !== says.since)
         expect(isSaidBy(says, state.step + 1, CONFIG)).toBe(true)
     })
   })
@@ -249,11 +284,147 @@ describe("going to bed on the first day", () => {
     const tapAt = (played: number, day = 0) => {
       const start = before("headlights", [{ id: "ann", place: BY_BED }])
       const step = start.playFrom! + played + day * CONFIG.stepsPerDay
-      const state = { ...start, step }
+      const visit = { served: start.playFrom! + SERVED.visit.served }
+      const state = { ...start, step, visit }
       return interactionsOf(inn, state, state.players[0], CONFIG).tap
     }
-    expect(tapAt(endingOverAt() - 1)).toBeNull()
-    expect(tapAt(endingOverAt())).toEqual({ kind: "goToBed" })
-    expect(tapAt(endingStartOf("headlights"), 1)).toEqual({ kind: "goToBed" })
+    expect(tapAt(OVER - 1)).toBeNull()
+    expect(tapAt(OVER)).toEqual({ kind: "goToBed" })
+    expect(tapAt(startOf("headlights"), 1)).toEqual({ kind: "goToBed" })
+  })
+})
+
+describe("serving who has reserved a room", () => {
+  const player = (id: string, place = inn.desk): Player => ({ id, place })
+  const { behind } = inn.counter!
+  const BEHIND = {
+    x: behind.x + behind.width / 2,
+    y: behind.y + behind.height / 2,
+  }
+  const E = { ...NO_INPUT, interactPressed: true }
+  /** The step before they get to the desk, with these there and the room's key like so. */
+  const waiting = (
+    players: readonly Player[],
+    holder: KeyHolder = "rack",
+  ): GameState => {
+    const state = step(before("asks", players))
+    return { ...state, keys: { ...state.keys, [MASTER_BEDROOM]: holder } }
+  }
+  const tapOf = (state: GameState, id = "ann") =>
+    interactionsOf(
+      ...([inn, state] as const),
+      ...([state.players.find((each) => each.id === id)!, CONFIG] as const),
+    ).tap
+  const after = (start: GameState, count: number) => {
+    let state = start
+    for (let i = 0; i < count; i += 1) state = step(state)
+    return state
+  }
+  const holderOf = ({ keys }: GameState) => keys[MASTER_BEDROOM]
+  const HIS = { kind: "guest", id: VISITOR }
+  const ANNS = { kind: "player", id: "ann" } as const
+  const talk = { kind: "talk", guest: VISITOR }
+
+  it("begins with a tap, from behind the counter or beside them", () => {
+    const { place } = visitorAt(inn, waiting([player("ann")]), CONFIG)!
+    const beside = { ...place, x: place.x + CONFIG.unitsPerTile }
+    for (const from of [BEHIND, beside]) {
+      const start = waiting([player("ann", from)])
+      // Nobody is spoken to by them first.
+      expect(after(start, 5).players[0].talk).toBeUndefined()
+      expect(tapOf(start)).toEqual(talk)
+      const { players } = step(start, { ann: E })
+      expect(players[0].talk).toMatchObject({
+        ...{ guest: VISITOR, line: "hasReservation" },
+      })
+    }
+  })
+
+  it("has a cheerful answer, after which they wait for longer", () => {
+    const asked = after(
+      step(waiting([player("ann", BEHIND)]), { ann: E }),
+      lineSteps("hasReservation", CONFIG),
+    )
+    const { choices } = toldTo(inn, asked, "ann")!
+    expect(choices.length).toBeGreaterThan(0)
+    for (const choice of [...choices, "rightWithYou" as const]) {
+      const told = step(asked, { ann: { ...NO_INPUT, choice } })
+      expect(told.visit).toEqual({ told: told.step })
+    }
+    // They don't take it amiss if nobody answers.
+    const gone = { ...asked, players: [player("ann", IN_ROOM_3)] }
+    expect(step(gone).players[0].talk).toBeUndefined()
+  })
+
+  it("ends with the key, which either of two can give them at once", () => {
+    const start = waiting([player("ann", BEHIND), player("bob", BEHIND)], ANNS)
+    const given = step(start, { ann: E })
+    expect(holderOf(given)).toEqual(HIS)
+    expect(given.visit).toEqual({ served: given.step })
+    expect(endingAt(given)?.part).toBe("looks")
+    // Also while the other still talks to them
+    const talks = step(start, { bob: E })
+    expect(talks.players[1].talk?.guest).toBe(VISITOR)
+    const both = step(talks, { ann: E })
+    expect(both.visit).toEqual({ served: both.step })
+    expect(both.players[1].talk).toBeUndefined()
+  })
+
+  it("can be done with the key from its hook, which it is only then", () => {
+    const { x, y, width, height } = booked.guestRooms[MASTER_BEDROOM].keySlot
+    const place = { x: x + width / 2, y: y + height + CONFIG.playerHalfSize }
+    const start = waiting([player("ann", place)])
+    const tapIn = (state: GameState) =>
+      interactionsOf(booked, state, state.players[0], CONFIG).tap
+    const key = { kind: "takeKey", room: MASTER_BEDROOM }
+    expect(tapIn(start)).toEqual(key)
+    const early = {
+      ...start,
+      step: start.playFrom! + startOf("headlights") - 1,
+    }
+    expect(tapIn(early)).not.toEqual(key)
+  })
+
+  it("gives the key of a reserved room to nobody else", () => {
+    const [guest] = fridayNight(inn).guests
+    const { doing: _, abed: __, ...up } = guest
+    void [_, __]
+    const other: Guest = {
+      ...{ ...up, plan: "wait", room: null, place: inn.desk },
+      ...{ answer: "told" },
+    }
+    const start = {
+      ...waiting([player("ann", BEHIND)], ANNS),
+      ...{ guests: [other], step: 5000 },
+    }
+    const next = frozenTick(booked, start, { ann: E })
+    expect(holderOf(next)).toEqual(ANNS)
+    expect(next.players[0].talk?.guest).toBe(other.id)
+  })
+
+  it.each<[string, KeyHolder, Partial<Player>]>([
+    ["on its hook, while somebody talks to them", "rack", {}],
+    ["with who has dropped out", ANNS, { away: true }],
+    ["with who doesn't give it to them", ANNS, {}],
+  ])("is done by themselves in the end, with it %s", (_, holder, change) => {
+    const input = change.away ? { ...NO_INPUT, away: "briefly" as const } : E
+    const start = waiting([{ ...player("ann", BEHIND), ...change }])
+    const { keys: unclaimed } = createGame(inn, { seed: 1, players: [] })
+    let state: GameState = {
+      // With nobody asleep already, who can't be at this time
+      ...{ ...start, guests: [] },
+      keys: { ...unclaimed, [MASTER_BEDROOM]: holder },
+    }
+    if (holder === "rack") state = step(state, { ann: input })
+    const { unanswered, answered } = CONFIG.ending.waits
+    for (let i = 0; i <= unanswered + answered; i += 1) {
+      const next: Inputs = change.away ? { ann: input } : {}
+      state = step(state, next)
+      if (state.visit) break
+    }
+    expect(state.visit).toEqual({ served: state.step, alone: true })
+    expect(holderOf(state)).toEqual(HIS)
+    expect(state.players[0].talk).toBeUndefined()
+    expect(stateOf(state, inn)).toEqual(state)
   })
 })

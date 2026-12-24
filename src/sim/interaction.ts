@@ -26,6 +26,7 @@ import { hushTapOf, type HushTap } from "./singing"
 import {
   isBehindCounter,
   isInTalkingReach,
+  keptRoomOf,
   keyToGive,
   talkTapsFrom,
   turnsAway,
@@ -49,6 +50,8 @@ import {
   type NeedsTowelsTap,
   type TowelTap,
 } from "./towels"
+import { VISITOR } from "./visitor"
+import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
@@ -81,11 +84,19 @@ export type Interactions = Readonly<{
 }>
 
 /** The hooks in a player's room where their tap would do something, and what. */
-const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
+const hooksFor = (
+  world: World,
+  state: GameState,
+  { id, place }: Player,
+  config: Config,
+) =>
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     const isHere = keySlot.room === roomAt(world, place)
     const tap = isHere ? keyTapAt(state.keys, room, id) : null
-    const isKept = tap?.kind === "takeKey" && isReserved(world, state, room)
+    const isKept =
+      tap?.kind === "takeKey" &&
+      isReserved(world, state, room) &&
+      !isKeyWanted(state, config)
     return tap && !isKept ? [{ ...keySlot, tap }] : []
   })
 
@@ -96,18 +107,22 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
 const guestsFor = (
   world: World,
   state: GameState,
-  { id, place, talk }: Player,
+  player: Player,
   config: Config,
 ) => {
+  const { id, place, talk } = player
+  const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
   const taps = talkTapsFrom(world, { ...state, players }, place, config)
-  if (!talk) return taps
-  return taps.filter(
+  if (!talk) return [...taps, ...visitor]
+  const kept = keptRoomOf(world, state)
+  const guests = taps.filter(
     ({ tap: { guest } }) =>
       guest === talk.guest &&
       !turnsAway(talk) &&
-      keyToGive(state, id, guest) !== null,
+      keyToGive(state, id, guest, kept) !== null,
   )
+  return [...guests, ...visitor]
 }
 
 /**
@@ -116,12 +131,14 @@ const guestsFor = (
  */
 const isByTheirGuest = (
   world: World,
-  { guests }: GameState,
+  state: GameState,
   player: Player,
   config: Config,
 ) => {
   if (isOnPhone(player)) return true
-  const guest = guests.find(({ id }) => id === player.talk?.guest)
+  if (player.talk?.guest === VISITOR)
+    return canReachThem(world, state, player.place, config)
+  const guest = state.guests.find(({ id }) => id === player.talk?.guest)
   return (
     guest !== undefined && isInTalkingReach(world, player.place, guest, config)
   )
@@ -202,7 +219,11 @@ const tapTarget = (
     const back = nearestInReach(place, places, config)
     if (back) return back.tap
   }
-  const hook = nearestInReach(place, hooksFor(world, state, player), config)
+  const hook = nearestInReach(
+    place,
+    hooksFor(world, state, player, config),
+    config,
+  )
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush

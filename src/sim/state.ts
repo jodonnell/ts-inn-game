@@ -130,6 +130,13 @@ export type WebState = Readonly<{ work: number }> | Readonly<{ backAt: number }>
 /** A broken floorboard that is being repaired, with how many steps of work it has had. */
 export type BoardState = Readonly<{ work: number }> | "mended"
 
+/**
+ * Since which step whoever has reserved a room has been told that somebody sees to it, or
+ * has had the key, and whether they helped themselves to that.
+ */
+export type Visit =
+  Readonly<{ told: number }> | Readonly<{ served: number; alone?: true }>
+
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
@@ -752,6 +759,11 @@ export type GameState = Readonly<{
    */
   wind: Readonly<{ blows: number }> | null
   /**
+   * How far whoever has reserved a room has been served in the ending of the first day:
+   * see visit.ts. It is null until somebody has answered them.
+   */
+  visit: Visit | null
+  /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.
    */
@@ -853,6 +865,7 @@ export const createGame = (
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,
     wind: null,
+    visit: null,
     webs: {},
     boards: {},
     keys: Object.fromEntries(

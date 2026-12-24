@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest"
 import { childrenAt, hallwayFlungAt, passesAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
-import { endingStartOf } from "@/src/sim/ending"
 import type { Guest } from "@/src/sim/state"
 import { isInDoorway } from "@/src/sim/doors"
 import { asSeen, isAghast } from "@/src/sim/uproar"
 import { findRoom, type Place } from "@/src/sim/world"
+import { SERVED, startOf } from "../ending"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, BY_GUEST, gameWith, IN_LOBBY } from "../ui/inn"
 import { fridayNight } from "./saturday"
 
-const START = endingStartOf("children")
+const START = startOf("children")
 const LONG = CONFIG.ending.steps.children
 const [sleeper] = fridayNight(inn).guests
 const { doing: _, ...up } = sleeper
@@ -29,7 +29,10 @@ const PASSES = guestAt("passes", inn.guestRooms["room-4"].hallwayEntrance, {
   plan: "goOut",
 })
 const stateAt = (i: number, guests: readonly Guest[]) =>
-  gameWith({ ann: { place: BEHIND_DESK } }, { step: START + i, guests })
+  gameWith(
+    { ann: { place: BEHIND_DESK } },
+    { ...SERVED, step: START + i, guests },
+  )
 /** What is seen of each step of the children's part, with these guests. */
 const seenWith = (guests: readonly Guest[]) =>
   Array.from({ length: LONG }, (_, i) =>
@@ -40,7 +43,7 @@ const LAST = LONG - 1
 describe("people as the children come", () => {
   it("are seen as they are at any other time", () => {
     for (const part of ["quiet", "black"] as const) {
-      const state = { ...stateAt(0, [WAITS]), step: endingStartOf(part) }
+      const state = { ...stateAt(0, [WAITS]), step: startOf(part) }
       expect(asSeen(inn, state, CONFIG)).toBe(state)
       expect(isAghast(inn, state, { kind: "guest", id: "waits" }, CONFIG)).toBe(
         false,

@@ -14,12 +14,15 @@ import { strikesWith } from "@/src/sim/lightning"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
-import { endingOverAt, endingStartOf, TITLE } from "@/src/sim/ending"
+import { TITLE } from "@/src/sim/ending"
+import { VISITOR } from "@/src/sim/visitor"
+import { OVER, SERVED, startOf } from "../ending"
 import {
   createGame,
   type GameState,
   type Guest,
   type Mouse,
+  type Player,
 } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import {
@@ -163,12 +166,55 @@ describe("the bell", () => {
     expect(heardBy("cid", states)).toEqual([[], []])
   })
 
-  it("rings as somebody asks for the room they have reserved", () => {
-    const asks = endingStartOf("asks")
-    const states = [-2, -1, 0, 1].map((by) =>
-      gameWith({ ann: { place: IN_MANAGER_ROOM } }, { step: asks + by }),
-    )
-    expect(heardBy("ann", states)).toEqual([[], [], ["bell"], []])
+  describe("as somebody waits for the room they have reserved", () => {
+    const asks = startOf("asks")
+    const { unanswered } = CONFIG.ending.waits
+    /** The steps at which it rings, from when they get to the desk. */
+    const ringsWith = (change: Partial<GameState>, player: Partial<Player>) => {
+      const states = Array.from({ length: unanswered }, (_, i) =>
+        gameWith(
+          { ann: { place: IN_MANAGER_ROOM, ...player } },
+          { step: asks - 1 + i, ...change },
+        ),
+      )
+      return heardBy("ann", states).flatMap((heard, i) =>
+        heard.includes("bell") ? [i] : [],
+      )
+    }
+    const alone = ringsWith({}, {})
+
+    it("rings rapidly, in bursts that come sooner and get longer", () => {
+      expect(alone[0]).toBe(1)
+      const { stepsPerSecond } = CONFIG
+      const starts = alone.filter(
+        (at, i) => i === 0 || at - alone[i - 1] > stepsPerSecond,
+      )
+      const ends = starts.slice(1).map((start) => alone.indexOf(start))
+      const lengths = ends.map((end, i) => end - (ends[i - 1] ?? 0))
+      expect(starts.length).toBeGreaterThan(5)
+      expect(lengths[0]).toBeGreaterThan(2)
+      expect(lengths).toEqual(lengths.toSorted((one, other) => one - other))
+      expect(lengths.at(-1)).toBeGreaterThan(lengths[0])
+      const gaps = starts.slice(1).map((start, i) => start - starts[i])
+      expect(gaps).toEqual(gaps.toSorted((one, other) => other - one))
+      expect(gaps.at(-1)).toBeLessThan(gaps[0])
+    })
+
+    it("stops while somebody talks to them, and for a while after", () => {
+      const line = "hasReservation" as const
+      const talk = { guest: VISITOR, line, since: asks }
+      expect(ringsWith({}, { talk })).toEqual([])
+      const told = asks + 1
+      const after = ringsWith({ visit: { told } }, {})
+      expect(after[0] - 1).toBeGreaterThan(5 * CONFIG.stepsPerSecond)
+    })
+
+    it("is quiet once they have the key", () => {
+      const rings = ringsWith({ visit: { served: asks } }, {})
+      // But for the one of the title
+      const title = startOf("word3") - startOf("looks")
+      expect(rings.filter((at) => at < title)).toEqual([])
+    })
   })
 
   describe("as a guest checks out", () => {
@@ -334,9 +380,9 @@ describe("a door", () => {
 })
 
 describe("the cut to black at the end of the first day", () => {
-  const black = endingStartOf("black")
+  const black = startOf("black")
   const by = (step: number, change: Partial<GameState> = {}) =>
-    gameWith({ ann: { place: innWorld.desk } }, { step, ...change })
+    gameWith({ ann: { place: innWorld.desk } }, { ...SERVED, step, ...change })
 
   it("ends every sound, and nothing is heard until it is over", () => {
     const hush = vi.fn()
@@ -360,8 +406,8 @@ describe("the cut to black at the end of the first day", () => {
   }
 
   it("has a blow for each word of the title, and one ding of the bell with the last", () => {
-    const [first, second, last] = TITLE.map(({ part }) => endingStartOf(part))
-    const heard = heardFrom(black, endingOverAt())
+    const [first, second, last] = TITLE.map(({ part }) => startOf(part))
+    const heard = heardFrom(black, OVER)
     const at = (sound: Sound) =>
       heard.flatMap((each) => (each.sound === sound ? [each.step] : []))
     expect(at("title1")).toEqual([first])
@@ -374,12 +420,12 @@ describe("the cut to black at the end of the first day", () => {
   })
 
   it("has a bus come with the headlights, and children with the door", () => {
-    const heard = heardFrom(endingStartOf("headlights") - 1, black)
+    const heard = heardFrom(startOf("headlights") - 1, black)
     const [bus, burst, more] = ["bus", "childrenBurst", "children"].map(
       (sound) => heard.filter((each) => each.sound === sound),
     )
-    expect(bus).toEqual([{ step: endingStartOf("headlights"), sound: "bus" }])
-    const bursts = { step: endingStartOf("children"), sound: "childrenBurst" }
+    expect(bus).toEqual([{ step: startOf("headlights"), sound: "bus" }])
+    const bursts = { step: startOf("children"), sound: "childrenBurst" }
     expect(burst).toEqual([bursts])
     // It is a recording of so long, which goes on from its end until the cut.
     const steps = CHILDREN_SECONDS * CONFIG.stepsPerSecond
@@ -407,7 +453,7 @@ describe("the cut to black at the end of the first day", () => {
     expect(loud.ring).toBeGreaterThan(0)
     listen(by(black, { phone }))
     expect(loud).toEqual({ rain: 0, ring: 0 })
-    listen(by(endingOverAt(), { phone }))
+    listen(by(OVER, { phone }))
     expect(loud.rain).toBeGreaterThan(0)
   })
 })

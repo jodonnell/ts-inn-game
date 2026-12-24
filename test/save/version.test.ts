@@ -426,6 +426,10 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "visit.alone: boolean",
+  "visit.served: number",
+  "visit.told: number",
+  "visit: null",
   "webs[].backAt: number",
   "webs[].work: number",
   "wind.blows: number",
@@ -764,8 +768,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     power,
   }))
   const windy = { ...known, wind: { blows: step } }
+  const visited = [{ told: step }, { served: step, alone: true as const }].map(
+    (visit) => ({ ...known, visit }),
+  )
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy],
+    ...visited,
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
@@ -794,7 +802,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 70,
+    version: 71,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -824,6 +832,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",
+      "charmingPlace",
       "checksOut",
       "checksOutAgain",
       "choosesMaster",
@@ -859,7 +868,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goodbyeUnhappy",
       "hadToGetOut",
       "hasBusToCatch",
+      "hasReservation",
       "headHurts",
+      "helpsHimself",
       "hums",
       "humsAgain",
       "isBetter",
@@ -892,6 +903,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",
+      "noRush",
       "nobodyBeforeCoffee",
       "notTiredYet",
       "ohMyBack",
@@ -900,7 +912,6 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassigned",
       "reassignedToday",
       "regretsComing",
-      "roomReady",
       "sawMouse",
       "saysHello",
       "saysSorry",

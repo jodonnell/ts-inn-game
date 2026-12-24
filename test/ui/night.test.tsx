@@ -9,6 +9,7 @@ import { GameHud } from "@/src/ui/GameHud"
 import { hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
+import { SERVED } from "../ending"
 import { quietInn as inn } from "../quietInn"
 import { gameWith, IN_LOBBY, pictureOf } from "./inn"
 
@@ -20,9 +21,10 @@ type Someone = Omit<Player, "id">
 /** So many minutes after one can go to bed. */
 const evening = (
   players: Readonly<Record<string, Someone>>,
-  later = 60,
+  later = 120,
 ): GameState =>
   gameWith(players, {
+    visit: SERVED.visit,
     step: stepsIn(from + later - CONFIG.startMinute, CONFIG),
   })
 /** To the second evening: the first day has an ending of its own. */
@@ -90,7 +92,7 @@ describe("the night", () => {
   it("is dark for who is in bed, with only the time to be seen", async () => {
     const container = await mount(evening({ ann: inBed }))
     expect(dark(container)).toBe("true")
-    expect(container.querySelector(".in-bed")!.textContent).toBe("21:00")
+    expect(container.querySelector(".in-bed")!.textContent).toBe("22:00")
     const up = await mount(evening({ ann: { place: BY_BED } }))
     expect(dark(up)).toBe("false")
     expect(up.querySelector(".in-bed")).toBeNull()
@@ -103,13 +105,13 @@ describe("the night", () => {
         ...(await mount(waiting, locale, friend)).querySelectorAll(".in-bed p"),
       ].map((each) => each.textContent)
     expect(await said("en", "Bob")).toEqual([
-      ...["21:00", "Waiting for Bob to go to bed", "E Get up"],
+      ...["22:00", "Waiting for Bob to go to bed", "E Get up"],
     ])
     expect(await said("en")).toContain(
       "Waiting for the other player to go to bed",
     )
     expect(await said("es", "Bob")).toEqual([
-      ...["21:00", "Esperando a que Bob se acueste", "E Levantarse"],
+      ...["22:00", "Esperando a que Bob se acueste", "E Levantarse"],
     ])
   })
 

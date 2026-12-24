@@ -5,21 +5,21 @@ import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { childrenAt, watchedAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
-import { endingOverAt, endingStartOf } from "@/src/sim/ending"
 import type { GameState, Guest } from "@/src/sim/state"
 import { findRoom, roomAt } from "@/src/sim/world"
+import { OVER, SERVED, startOf } from "../ending"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, gameWith } from "../ui/inn"
 
 const scene = createInnScene(inn)
 afterAll(() => scene.dispose())
 
-const START = endingStartOf("children")
+const START = startOf("children")
 const LAST = START + CONFIG.ending.steps.children - 1
 const at = (step: number, place = BEHIND_DESK): GameState =>
   gameWith(
     { ann: { place } },
-    { step, guests: [], doors: { "hallway/lobby": true } },
+    { ...SERVED, step, guests: [], doors: { "hallway/lobby": true } },
   )
 const show = (state: GameState) =>
   scene.show({ previous: state, current: state, alpha: 0 }, "ann")
@@ -61,7 +61,7 @@ describe("the children at the end of the first day, as they are drawn", () => {
     const { x, z } = toSpace(there[0].place)
     expect(seen[0].position.x).toBeCloseTo(x)
     expect(seen[0].position.z).toBeCloseTo(z)
-    show(at(endingOverAt()))
+    show(at(OVER))
     expect(childrenSeen()).toEqual([])
   })
 

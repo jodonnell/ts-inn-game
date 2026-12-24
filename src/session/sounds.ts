@@ -3,7 +3,13 @@ import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
-import { endingAt, endingStartOf, isCutToBlack, TITLE } from "@/src/sim/ending"
+import {
+  endingAt,
+  endingStartOf,
+  isCutToBlack,
+  TITLE,
+  type EndingPart,
+} from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/children"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
@@ -269,26 +275,30 @@ export const createEars = ({
   const storm = strikesOf(config)
   const stepsOf = (seconds: number) =>
     Math.round(seconds * config.stepsPerSecond)
-  const [firstWord, secondWord, lastWord] = TITLE.map(({ part }) =>
-    endingStartOf(part, config),
-  )
-  const children = endingStartOf("children", config)
-  /** Their noise, over and over until the cut to black. */
-  const noise = Array.from(
-    {
-      length: Math.ceil(
-        (config.ending.steps.children - stepsOf(CHILDREN_AFTER_SECONDS)) /
-          stepsOf(CHILDREN_SECONDS),
-      ),
-    },
-    (_, i): Cue => ({
-      step:
-        children +
-        stepsOf(CHILDREN_AFTER_SECONDS) +
-        i * stepsOf(CHILDREN_SECONDS),
-      sound: "children",
-    }),
-  )
+  /** What comes with the ending of this game, by when they have been served. */
+  const endingCues = (state: GameState): readonly Cue[] => {
+    const startOf = (part: EndingPart) => endingStartOf(part, state, config)
+    const [firstWord, secondWord, lastWord] = TITLE.map(({ part }) =>
+      startOf(part),
+    )
+    const children = startOf("children")
+    const first = children + stepsOf(CHILDREN_AFTER_SECONDS)
+    const every = stepsOf(CHILDREN_SECONDS)
+    /** Their noise, over and over until the cut to black. */
+    const noise = Array.from(
+      { length: Math.ceil((startOf("black") - first) / every) },
+      (_, i): Cue => ({ step: first + i * every, sound: "children" }),
+    )
+    return [
+      { step: startOf("headlights"), sound: "bus" },
+      { step: children, sound: "childrenBurst" },
+      ...noise,
+      { step: firstWord, sound: "title1" },
+      { step: secondWord, sound: "title2" },
+      { step: lastWord - stepsOf(TITLE_ROLL_SECONDS), sound: "title3" },
+      { step: lastWord, sound: "bell" },
+    ]
+  }
   const cues = {
     scene: [
       ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
@@ -297,15 +307,6 @@ export const createEars = ({
       ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
     ],
     play: thunderOf(storm),
-    ending: [
-      { step: endingStartOf("headlights", config), sound: "bus" },
-      { step: children, sound: "childrenBurst" },
-      ...noise,
-      { step: firstWord, sound: "title1" },
-      { step: secondWord, sound: "title2" },
-      { step: lastWord - stepsOf(TITLE_ROLL_SECONDS), sound: "title3" },
-      { step: lastWord, sound: "bell" },
-    ] satisfies Cue[],
   }
   const mostLate = LATE_SECONDS * config.stepsPerSecond
   /** What was due after one step and by another, if it isn't too late. */
@@ -316,7 +317,7 @@ export const createEars = ({
   /** What comes with the end of the first day, if they are not in bed already. */
   const playEnding = (last: GameState, state: GameState) => {
     if (endingAt(state, 0, config) === null) return
-    const due = dueIn(cues.ending, playStepAt(last), playStepAt(state))
+    const due = dueIn(endingCues(state), playStepAt(last), playStepAt(state))
     if (due) play(due)
   }
 

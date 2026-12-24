@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { endingOverAt, endingStartOf } from "@/src/sim/ending"
+import { OVER, SERVED, startOf } from "../ending"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   WebGLRenderTarget,
@@ -194,20 +194,20 @@ describe("the view of the game", () => {
 
   it("is black at once as the title of the ending comes", () => {
     const at = (step: number): Frame => {
-      const current = { ...state, step, playFrom: 0 }
+      const current = { ...state, ...SERVED, step }
       return { previous: current, current, alpha: 0 }
     }
-    const black = endingStartOf("black")
+    const black = startOf("black")
     frame = at(black - 1)
     create()
     const { style } = FakeRenderer.last.canvas
     expect(style.filter).toBe("")
-    for (const step of [black, endingOverAt() - 1]) {
+    for (const step of [black, OVER - 1]) {
       frame = at(step)
       drawFrame()
       expect(style.filter).toBe("brightness(0)")
     }
-    frame = at(endingOverAt())
+    frame = at(OVER)
     drawFrame()
     expect(style.filter).toBe("")
   })

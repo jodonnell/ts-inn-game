@@ -62,6 +62,7 @@ import {
   hushed,
   ignore,
   keepPromises,
+  keptRoomOf,
   letChoose,
   outcomeOf,
   sendBack,
@@ -78,6 +79,8 @@ import { stepToilets } from "./toilets"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
+import { serve } from "./visit"
+import { VISITOR } from "./visitor"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
 
@@ -194,6 +197,10 @@ const stepPlayer = (
   return { player: acts, worked, did: [...did, tap] }
 }
 
+/** What was done to who has reserved a room, or null if it was to anybody or anything else. */
+const doneToVisitor = (did: Did): TalkTap | Outcome | null =>
+  "guest" in did && did.guest === VISITOR ? (did as TalkTap | Outcome) : null
+
 /** What several players can act on in the same step. */
 type Shared = Pick<
   GameState,
@@ -214,6 +221,7 @@ type Shared = Pick<
   | "payments"
   | "spent"
   | "fixtures"
+  | "visit"
 >
 
 /**
@@ -229,15 +237,25 @@ const settle = (
 ): Shared => {
   const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
   const { doors, guests, maid, phone, payments, spent, fixtures } = state
-  const { laundry } = state
+  const kept = keptRoomOf(world, state)
+  const { laundry, visit } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
   return all.reduce<Shared>(
     (current, { player, did }) => {
+      const served = doneToVisitor(did)
+      if (served) return serve(current, served, player.id, step + 1)
       switch (did.kind) {
         case "talk":
-          return startTalk(current, player.id, did.guest, step + 1, config)
+          return startTalk(
+            current,
+            player.id,
+            did.guest,
+            step + 1,
+            config,
+            kept,
+          )
         case "answerPhone":
           return takeCall(current, player.id, step + 1)
         case "answered":
@@ -338,7 +356,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cans, cups, linen, laundry, fixtures, maid, spent },
+      ...{ cans, cups, linen, laundry, fixtures, maid, spent, visit },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -374,6 +392,7 @@ const stepPlay = (
     keepPromises(world, settle(world, state, stepped, config), state),
     now,
     config,
+    keptRoomOf(world, state),
   )
   const called = callOut(world, asked, now, config)
   const minutes = minutesAt(playStepAt({ ...state, step: now }), config)

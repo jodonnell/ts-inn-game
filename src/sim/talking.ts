@@ -20,6 +20,7 @@ import { isReserved, type When } from "./reserved"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
+import { visitorAt } from "./visitor"
 import {
   findRoom,
   middleOf,
@@ -187,8 +188,10 @@ export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
 export const isNewWithoutRoom = (guest: Guest) =>
   isNewAtDesk(guest) || (guest.cameLater === true && guest.plan === "comeIn")
 
+type Standing = Pick<Guest, "plan" | "place">
+
 /** The counter that a guest waits in front of, if they do. */
-export const counterOf = (world: World, guest: Guest) => {
+export const counterOf = (world: World, guest: Standing) => {
   const { place } = guest
   const { counter } = world
   return isAtFrontDesk(guest) &&
@@ -204,14 +207,14 @@ export const isBehindCounter = (world: World, place: Place) =>
   isWithin(place, world.counter.behind)
 
 /** Whether a guest waits at the counter that someone stands behind. */
-const isAcross = (world: World, from: Place, guest: Guest) =>
+const isAcross = (world: World, from: Place, guest: Standing) =>
   counterOf(world, guest) !== null && isBehindCounter(world, from)
 
 /** Whether someone could talk to a guest in the same room: beside them, or across the counter. */
 export const isInTalkingReach = (
   world: World,
   from: Place,
-  guest: Guest,
+  guest: Standing,
   config: Config,
 ) =>
   roomAt(world, guest.place) === roomAt(world, from) &&
@@ -317,21 +320,26 @@ const setOff = (
 
 type Handover = Pick<GameState, "keys" | "guests">
 
+/** The room that is kept for somebody else now, if any. */
+export const keptRoomOf = (world: World, when: When): string | undefined =>
+  Object.keys(world.guestRooms).find((room) => isReserved(world, when, room))
+
 /**
  * The room whose key a player's tap at a guest would give them: the one the
- * player carries, if the guest wants a room and nobody has that one.
+ * player carries, if the guest wants a room and nobody has that one, nor is it kept.
  */
 export const keyToGive = (
   { keys, guests }: Pick<GameState, "keys" | "guests">,
   playerId: string,
   guestId: string,
+  kept?: string,
 ): string | null => {
   const plan = guests.find(({ id }) => id === guestId)?.plan
   const room = keyCarriedBy(keys, playerId)
   if ((plan !== "wait" && plan !== "complain") || room === undefined) {
     return null
   }
-  return isTaken(guests, room) ? null : room
+  return room === kept || isTaken(guests, room) ? null : room
 }
 
 /**
@@ -342,9 +350,10 @@ const handKey = <T extends Handover>(
   state: T,
   playerId: string,
   guest: Guest,
+  kept: string | undefined,
 ): T => {
   const { keys, guests } = state
-  const room = keyToGive(state, playerId, guest.id)
+  const room = keyToGive(state, playerId, guest.id, kept)
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
   const settled: Guest = {
@@ -375,11 +384,12 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   guestId: string,
   since: number,
   config: Config,
+  kept?: string,
 ): T => {
   const guest = state.guests.find(({ id }) => id === guestId)
   const others = state.players.filter(({ id }) => id !== playerId)
   if (!guest || isTalkedTo(others, guestId)) return state
-  const given = handKey(state, playerId, guest)
+  const given = handKey(state, playerId, guest, kept)
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
   const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
@@ -443,6 +453,7 @@ export const speakUp = <
   state: T,
   since: number,
   config: Config,
+  kept?: string,
 ): T =>
   state.guests.reduce((current, guest) => {
     if (!hasSomethingToSay(guest) || isTalkedTo(current.players, guest.id)) {
@@ -452,7 +463,7 @@ export const speakUp = <
       .filter(
         (player) =>
           isFree(player) &&
-          keyToGive(current, player.id, guest.id) === null &&
+          keyToGive(current, player.id, guest.id, kept) === null &&
           isWithinTiles(
             world,
             current.doors,
@@ -772,10 +783,11 @@ export const stepTalk = (
     const told = { kind: "told", guest: talk.guest } as const
     return { player: { ...withoutTalk(player), said }, outcome: told }
   }
+  const their = guest?.place ?? visitorAt(world, state, config)?.place
   const isGone =
     !isByPhone &&
-    guest !== undefined &&
-    heardAt(world, state.doors, player.place, guest.place, config) === 0
+    their !== undefined &&
+    heardAt(world, state.doors, player.place, their, config) === 0
   if (isGone) {
     // An answer was given: what comes of it does, as at a press.
     if (choices.length === 0) return ended

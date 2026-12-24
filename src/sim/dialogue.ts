@@ -172,8 +172,11 @@ export type LineId =
   /** And of a cup from it, now and then. */
   | "smellsGood"
   | "justWhatINeeded"
-  /** Said by who has reserved a room, in the ending of the first day: see visitor.ts. */
-  | "roomReady"
+  /** Said by who has reserved a room, in the ending of the first day: see visit.ts and visitor.ts. */
+  | "hasReservation"
+  | "charmingPlace"
+  | "noRush"
+  | "helpsHimself"
   | "wontMind"
   | "getsTheKids"
   /** Cried as those run through the inn: see uproar.ts. */
@@ -196,6 +199,9 @@ export type ChoiceId =
   | "offerOther"
   | "thankThem"
   | "wishWell"
+  /** To who has reserved a room: see visit.ts. */
+  | "rightAway"
+  | "welcomeIn"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -451,7 +457,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   onlyWantedOne: { choices: [] },
   smellsGood: { choices: [] },
   justWhatINeeded: { choices: [] },
-  roomReady: { choices: [] },
+  hasReservation: {
+    choices: [
+      { id: "rightAway", next: "noRush" },
+      { id: "welcomeIn", next: "charmingPlace" },
+    ],
+  },
+  charmingPlace: { choices: [] },
+  noRush: { choices: [] },
+  helpsHimself: { choices: [] },
   wontMind: { choices: [] },
   getsTheKids: { choices: [] },
   whatThe: { choices: [] },
@@ -594,7 +608,10 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   onlyWantedOne: [33],
   smellsGood: [22],
   justWhatINeeded: [28],
-  roomReady: [33],
+  hasReservation: [44, 27],
+  charmingPlace: [28],
+  noRush: [22],
+  helpsHimself: [26],
   wontMind: [21],
   getsTheKids: [34],
   whatThe: [11],

@@ -4,9 +4,10 @@ import type { GameState } from "./state"
 
 /*
  * The ending of the first day: somebody asks for the room they have reserved, and goes
- * to get the kids. It comes at the same time in every game, whatever players are doing,
- * and goes by the steps of play alone, so every window shows the same of it, and a
- * loaded game goes on in the middle of it. What it does to the inn is in stepEnding.ts.
+ * to get the kids. They come at the same time in every game, and wait at the desk until
+ * they have the key: see visit.ts. All else goes by the steps of play from then on, so
+ * every window shows the same of it, and a loaded game goes on in the middle of it. What
+ * it does to the inn is in stepEnding.ts.
  */
 
 /** Its parts in order. How long each takes is in `CONFIG.ending`. */
@@ -15,7 +16,7 @@ export const ENDING_PARTS = [
   "headlights",
   /** Somebody comes in by the front door, up to the desk. */
   "comesIn",
-  /** They ring the bell: "Is my room ready?" */
+  /** They wait there for their key, and ring the bell. It takes until they have it. */
   "asks",
   /** If it isn't made up, they don't mind. */
   "looks",
@@ -55,23 +56,66 @@ export type EndingMoment = Readonly<{
   share: number
 }>
 
-type When = Pick<GameState, "step" | "playFrom" | "players">
+type Served = Pick<GameState, "playFrom" | "visit">
+type When = Served & Pick<GameState, "step" | "players">
 
-/** The step of play at which a part starts, counted as `playStepAt` does. */
-export const endingStartOf = (
-  part: EndingPart,
-  config: Config = CONFIG,
-): number =>
-  ENDING_PARTS.slice(0, ENDING_PARTS.indexOf(part)).reduce(
-    (sum, each) => sum + config.ending.steps[each],
-    stepsIn(config.ending.from - config.startMinute, config),
+const WAITS = ENDING_PARTS.indexOf("asks")
+
+const isServed = ({ visit }: Served) => visit !== null && "served" in visit
+
+/** How long these parts take, none of which is the one that waits. */
+const stepsOf = (parts: readonly EndingPart[], { ending }: Config) =>
+  parts.reduce(
+    (sum, part) => sum + (part === "asks" ? 0 : ending.steps[part]),
+    0,
   )
 
-/** The step of play from which it is over. */
-export const endingOverAt = (config: Config = CONFIG): number => {
-  const last = ENDING_PARTS[ENDING_PARTS.length - 1]
-  return endingStartOf(last, config) + config.ending.steps[last]
+/**
+ * The step of play at which they have the key, or help themselves to it if nobody gives
+ * it to them.
+ */
+const servedAt = ({ playFrom, visit }: Served, config: Config): number => {
+  const { from, waits } = config.ending
+  const start = playFrom ?? 0
+  if (visit && "served" in visit) return visit.served - start
+  if (visit) return visit.told - start + waits.answered
+  const comes = stepsIn(from - config.startMinute, config)
+  const before = ENDING_PARTS.slice(0, WAITS)
+  return comes + stepsOf(before, config) + waits.unanswered
 }
+
+/**
+ * The step of play at which a part starts in this game, counted as `playStepAt` does.
+ * Those after the wait at the desk go by when that is over.
+ */
+export const endingStartOf = (
+  part: EndingPart,
+  state: Served,
+  config: Config = CONFIG,
+): number => {
+  const i = ENDING_PARTS.indexOf(part)
+  return i <= WAITS
+    ? stepsIn(config.ending.from - config.startMinute, config) +
+        stepsOf(ENDING_PARTS.slice(0, i), config)
+    : servedAt(state, config) +
+        stepsOf(ENDING_PARTS.slice(WAITS + 1, i), config)
+}
+
+/** The step of play from which it is over. */
+export const endingOverAt = (state: Served, config: Config = CONFIG): number =>
+  servedAt(state, config) + stepsOf(ENDING_PARTS.slice(WAITS + 1), config)
+
+/**
+ * Whether it is over. It is too for a game that has gone on past their wait without
+ * anybody getting the key, as there is none of it to come.
+ */
+export const isEndingOver = (
+  state: Omit<When, "players">,
+  config: Config = CONFIG,
+): boolean =>
+  state.playFrom !== null &&
+  state.step - state.playFrom >=
+    (isServed(state) ? endingOverAt(state, config) : servedAt(state, config))
 
 /**
  * The part of the ending that a state is in, or null before it and once it is over.
@@ -81,23 +125,30 @@ export const endingOverAt = (config: Config = CONFIG): number => {
  * one had players in bed by then.
  */
 export const endingAt = (
-  { step, playFrom, players }: When,
+  state: When,
   alpha = 0,
   config: Config = CONFIG,
 ): EndingMoment | null => {
+  const { step, playFrom, players } = state
   if (playFrom === null) return null
   const now = step - playFrom
   const isOn =
-    now >= endingStartOf(ENDING_PARTS[0], config) && now < endingOverAt(config)
+    now >= endingStartOf(ENDING_PARTS[0], state, config) &&
+    !isEndingOver(state, config)
   if (!isOn || players.some(({ inBed }) => inBed !== undefined)) return null
   const part = ENDING_PARTS.findLast(
-    (each) => endingStartOf(each, config) <= now,
+    (each) => endingStartOf(each, state, config) <= now,
   )!
-  const steps = now + alpha - endingStartOf(part, config)
+  const start = endingStartOf(part, state, config)
+  const steps = now + alpha - start
+  const lasts =
+    part === "asks"
+      ? servedAt(state, config) - start
+      : config.ending.steps[part]
   return {
     part,
     seconds: steps / config.stepsPerSecond,
-    share: steps / config.ending.steps[part],
+    share: steps / lasts,
   }
 }
 

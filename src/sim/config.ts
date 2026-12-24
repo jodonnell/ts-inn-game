@@ -692,8 +692,13 @@ export type Config = Readonly<{
   ending: Readonly<{
     /** When it begins, in minutes after midnight. */
     from: number
-    /** How many steps each of its parts takes. */
-    steps: Readonly<Record<EndingPart, number>>
+    /** How many steps each of its parts takes, but for the wait at the desk. */
+    steps: Readonly<Record<Exclude<EndingPart, "asks">, number>>
+    /**
+     * How many steps they wait there for their key until they help themselves to it: with
+     * no answer, and from when they have had one.
+     */
+    waits: Readonly<{ unanswered: number; answered: number }>
   }>
   /** The children in it, who are only drawn: see children.ts. */
   children: Readonly<{
@@ -1130,7 +1135,6 @@ export const CONFIG: Config = {
     steps: {
       headlights: 50,
       comesIn: 65,
-      asks: 50,
       // Also when nothing is said, as if they had a look at the key
       looks: 40,
       getsKids: 50,
@@ -1146,6 +1150,8 @@ export const CONFIG: Config = {
       // It stays for a while
       word3: 80,
     },
+    // 75 seconds, and 40 to fetch the key
+    waits: { unanswered: 1500, answered: 800 },
   },
   // All are in after 3.5 seconds. A player walks at 3.75 tiles a second, and runs faster.
   children: { count: 42, apart: 1.6, speed: 3.8, faster: 0.8 },

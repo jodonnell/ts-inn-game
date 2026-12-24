@@ -1,10 +1,11 @@
 import { expect, it } from "vitest"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { endingStartOf, type EndingPart } from "@/src/sim/ending"
+import type { EndingPart } from "@/src/sim/ending"
 import { frenzyOf } from "@/src/sim/frenzy"
 import { tick } from "@/src/sim/tick"
 import type { GameState, MouseState } from "@/src/sim/state"
+import { SERVED, startOf } from "../ending"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
 
@@ -61,10 +62,12 @@ it("is none while everybody sleeps", () => {
   expect(frenzyOf(innWorld, gameWith(abed))).toBeNull()
 })
 
-it("is still before the children, at its most with them, and none under the title", () => {
+it("is still from when they are gone for the children, at its most with them, and none under the title", () => {
   const during = (part: EndingPart) =>
-    frenzyWith({ step: endingStartOf(part) + 1 })
+    frenzyWith({ ...SERVED, step: startOf(part) + 1 })
+  expect(during("asks")).not.toBeNull()
   expect(during("getsKids")).not.toBeNull()
+  expect(during("goesOut")).toBeNull()
   expect(during("quiet")).toBeNull()
   expect(during("children")).toBe(1)
   for (const part of ["black", "word1", "word2", "word3"] as const)

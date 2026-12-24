@@ -2,7 +2,7 @@ import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isBlownIn } from "./firstDay"
-import { endingAt, isLookingOn } from "./ending"
+import { endingAt, isFrom } from "./ending"
 import { isPowerOut } from "./power"
 import { isLoose } from "./mice"
 import { isNewWithoutRoom } from "./talking"
@@ -26,8 +26,9 @@ export const frenzyOf = (
 ): number | null => {
   const day = dayOf(minutesAt(playStepAt(state), config), config)
   if (state.playFrom === null || day > 0 || isNight(state)) return null
-  if (isLookingOn(state, config))
-    return endingAt(state, 0, config)?.part === "children" ? 1 : null
+  // It stops as somebody goes to get the kids.
+  const ending = endingAt(state, 0, config)
+  if (isFrom(ending, "goesOut")) return ending?.part === "children" ? 1 : null
   const { frenzy } = config
   const mice = Object.values(state.mice)
   const lobby = roomAt(world, world.desk)
