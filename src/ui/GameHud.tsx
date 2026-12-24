@@ -63,7 +63,8 @@ export const GameHud = ({
   isLost = false,
   onMenu,
 }: GameHudProps) => {
-  const { world, playerId, pictures, controls, friend, news, menu } = playing
+  const { world, playerId, pictures, controls, news, menu } = playing
+  const friend = playing.friend ?? ""
   const getHud = useMemo(
     () => createHud(world, pictures, playerId),
     [world, pictures, playerId],
@@ -109,7 +110,7 @@ export const GameHud = ({
     const { title } = hud.ending
     return (
       <div className="hud">
-        <Night hud={hud} words={words} friend={friend ?? ""} />
+        <Night hud={hud} words={words} friend={friend} />
         {sayings}
         {title !== null && <Title come={title} />}
       </div>
@@ -117,7 +118,7 @@ export const GameHud = ({
   }
   const over = (
     <div className="hud" inert={isOpen || isReading}>
-      <Night hud={hud} words={words} friend={friend ?? ""} />
+      <Night hud={hud} words={words} friend={friend} />
       {hud.clock && !hud.inBed && (
         <Plaque
           clock={hud.clock}
@@ -140,7 +141,7 @@ export const GameHud = ({
       )}
       <News
         news={news ?? null}
-        friend={friend ?? ""}
+        friend={friend}
         checkingOut={hud.checkingOut}
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
@@ -151,7 +152,7 @@ export const GameHud = ({
         <SkipScene
           scene={hud.scene}
           words={words}
-          friend={friend ?? ""}
+          friend={friend}
           onSkip={controls.skip}
         />
       )}
