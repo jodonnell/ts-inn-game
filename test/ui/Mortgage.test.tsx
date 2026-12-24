@@ -7,6 +7,7 @@ import {
   type Controls,
 } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
+import { mortgageOn } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -91,6 +92,17 @@ describe("the mortgage over the game", () => {
     expect(screen.getByRole("button", { name: "Pay $130" })).not.toBeNull()
   })
 
+  const { climbsFrom } = CONFIG.mortgage
+  it.each([
+    ["on the first day", 0, 3 * perDay],
+    ["on the day before it climbs", climbsFrom - 1, 0],
+    ["once it climbs", climbsFrom, 20 * perDay],
+  ])("tells what tomorrow's mortgage will be %s", async (_, day, money) => {
+    await mount(game(money, { day }))
+    const tomorrow = mortgageOn(day + 1, CONFIG)
+    expect(dialog().textContent).toContain(`Tomorrow's mortgage: $${tomorrow}`)
+  })
+
   it("has who has nothing, or nothing to pay, just go on", async () => {
     const { show } = await mount(game(0))
     expect(dialog().querySelector("button")!.textContent).toBe("Continue")
@@ -138,6 +150,7 @@ describe("the mortgage over the game", () => {
     expect(dialog().querySelector("h2")!.textContent).toBe("Gastos")
     expect(dialog().textContent).toContain("Personal: Sally-$30")
     expect(dialog().textContent).toContain("De los días anteriores-$100")
+    expect(dialog().textContent).toContain("Hipoteca de mañana: $125")
     expect(screen.getByRole("button", { name: "Pagar $120" })).not.toBeNull()
   })
 })

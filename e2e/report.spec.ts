@@ -1,8 +1,10 @@
 import { writeSave } from "@/src/save/format"
 import { quietInn as innWorld } from "../test/quietInn"
+import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
+import { stepAt } from "./helpers/innView"
 import { getState, hasStarted } from "./helpers/newGame"
 
 const game = createGame(innWorld, { seed: 1, players: ["p1"] })
@@ -37,11 +39,11 @@ const goOn = async (page: Page, search = "") => {
   await page.getByRole("button", { name: /^Continu/ }).click()
   await hasStarted(page)
 }
-const openSaved = async (page: Page, search = "") => {
+const openSaved = async (page: Page, search = "", saved = SAVED) => {
   await page.goto("/?new&e2e=1")
   await page.evaluate(
     (text) => localStorage.setItem("inn-game/save/alone", text),
-    writeSave(SAVED),
+    writeSave(saved),
   )
   await goOn(page, search)
 }
@@ -74,6 +76,31 @@ test("comes back after a reload until it is closed", async ({ page }) => {
   await expect(report(page)).toBeHidden()
 })
 
+const { climbsFrom } = CONFIG.mortgage
+/** The bill with all that it can have on it, and too little money to pay it. */
+const LARGEST_BILL: GameState = {
+  ...SAVED,
+  step: stepAt(climbsFrom * 24 + 22),
+  players: SAVED.players.map((each) => ({
+    ...{ ...each, page: "mortgage", inBed: climbsFrom },
+  })),
+}
+
+/** It is all in the window, and its paper doesn't scroll, as the keys can't do that. */
+const expectToFit = async (page: Page, width: number, height: number) => {
+  for (const each of [report(page), report(page).getByRole("button")]) {
+    const box = (await each.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(8)
+    expect(box.y).toBeGreaterThanOrEqual(8)
+    expect(box.x + box.width).toBeLessThanOrEqual(width - 8)
+    expect(box.y + box.height).toBeLessThanOrEqual(height - 8)
+  }
+  const hidden = await report(page)
+    .locator(".paper")
+    .evaluate((it) => it.scrollHeight - it.clientHeight)
+  expect(hidden).toBe(0)
+}
+
 for (const [width, height] of [
   [1440, 900],
   [390, 700],
@@ -88,18 +115,19 @@ for (const [width, height] of [
     await openSaved(page, "&locale=es")
     await expect(report(page)).toContainText("La habitación principal")
     await expect(report(page)).toContainText("papelera de la habitación 3")
-    for (const each of [report(page), report(page).getByRole("button")]) {
-      const box = (await each.boundingBox())!
-      expect(box.x).toBeGreaterThanOrEqual(8)
-      expect(box.y).toBeGreaterThanOrEqual(8)
-      expect(box.x + box.width).toBeLessThanOrEqual(width - 8)
-      expect(box.y + box.height).toBeLessThanOrEqual(height - 8)
-    }
-    // The keys don't scroll it.
-    const hidden = await report(page)
-      .locator(".paper")
-      .evaluate((it) => it.scrollHeight - it.clientHeight)
-    expect(hidden).toBe(0)
+    await expectToFit(page, width, height)
+  })
+
+  test(`the largest bill fits in a window of ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.setViewportSize({ width, height })
+    await openSaved(page, "&locale=es", LARGEST_BILL)
+    await expect(report(page)).toContainText("De los días anteriores")
+    await expect(report(page)).toContainText("No tienes más")
+    await expect(report(page)).toContainText("Hipoteca de mañana")
+    await expectToFit(page, width, height)
   })
 }
 

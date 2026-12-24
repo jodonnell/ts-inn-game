@@ -1253,3 +1253,6 @@ The plan is `docs/outer-loop-plan.md`.
 - (1.1) Who brought the children gives five stars, so they pay 20% more too: 108 instead of 90. Default: so.
 - (1.1) The report tells what each guest paid more or less, with no sum for the day. Default: so.
 - (1.1) SAVE_VERSION 77, no upgrade. Default: so.
+- (1.2) The bill says what tomorrow's mortgage will be, without Sally's wage, which is the same each day from Saturday on.
+  So Friday's doesn't warn of her first. Default: so.
+- (1.2) It says so on every evening, also on Friday, when tomorrow's is still the same. Default: so.

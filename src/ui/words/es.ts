@@ -318,6 +318,7 @@ export const es: Language = {
   },
   mortgageLeft:
     "No tienes más. Los otros {{amount}} se sumarán a lo de mañana.",
+  mortgageTomorrow: "Hipoteca de mañana: {{amount}}",
   shop: { title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
   aboutItem: { runningShoes: "Te mueves un {{percentFaster}} % más rápido." },
   missing: "Te faltan {{amount}}.",

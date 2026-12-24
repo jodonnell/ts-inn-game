@@ -91,6 +91,9 @@ export const createWords = (locale: Locale) => {
     /** What is left of it once all the money there is has gone into it. */
     mortgageLeft: (amount: number) =>
       i18n.t("mortgageLeft", { amount: money(amount) }),
+    /** What it will be for the next day, which isn't due yet. */
+    mortgageTomorrow: (amount: number) =>
+      i18n.t("mortgageTomorrow", { amount: money(amount) }),
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
     item: (id: ItemId) => i18n.t(`choice.${id}`),
     aboutItem: (id: ItemId) => i18n.t(`aboutItem.${id}`, CONFIG.shop[id]),

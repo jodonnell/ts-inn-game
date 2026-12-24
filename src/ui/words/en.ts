@@ -321,6 +321,7 @@ export const en: Language = {
   },
   mortgageLeft:
     "That's all you have. The other {{amount}} will be added to tomorrow's.",
+  mortgageTomorrow: "Tomorrow's mortgage: {{amount}}",
   shop: { title: "The shop", have: "You have", yours: "Yours" },
   aboutItem: { runningShoes: "You move {{percentFaster}}% faster." },
   missing: "You need {{amount}} more.",

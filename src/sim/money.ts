@@ -39,15 +39,18 @@ export type Bill = Readonly<{
 
 type Money = Pick<GameState, "payments" | "spent">
 
-/** What is due after so many days at so much each, of which some has been paid. */
+/**
+ * What is due on a day that costs so much, and on all until then so much together, of
+ * which some has been paid.
+ */
 const billOf = (
-  days: number,
-  perDay: number,
+  ofDay: number,
+  inAll: number,
   paid: number,
   money: number,
 ): Bill => {
-  const due = Math.max(0, perDay * days - paid)
-  const today = Math.min(perDay, due)
+  const due = Math.max(0, inAll - paid)
+  const today = Math.min(ofDay, due)
   const pays = Math.min(due, money)
   return { today, before: due - today, due, pays, left: due - pays }
 }
@@ -59,15 +62,35 @@ export const wagesOf = (
   { maid: { wage, firstDay } }: Config,
 ): Bill =>
   billOf(
-    Math.max(0, day + 1 - firstDay),
-    ...([wage, state.spent.wages, moneyOf(state)] as const),
+    wage,
+    wage * Math.max(0, day + 1 - firstDay),
+    ...([state.spent.wages, moneyOf(state)] as const),
   )
+
+/** On how many days until this one, and with it, the mortgage has climbed. */
+const climbsUntil = (day: number, { mortgage: { climbsFrom } }: Config) =>
+  Math.max(0, day + 1 - climbsFrom)
+
+/** The mortgage for one day alone. */
+export const mortgageOn = (day: number, config: Config): number => {
+  const { perDay, climbs } = config.mortgage
+  return perDay + climbs * climbsUntil(day, config)
+}
+
+/** And for all days from the first one until this one. */
+const mortgageUntil = (day: number, config: Config): number => {
+  const { perDay, climbs } = config.mortgage
+  const times = climbsUntil(day, config)
+  // 1 + 2 + 3 and so on, as each climb is still there on the days after it
+  return perDay * (day + 1) + (climbs * times * (times + 1)) / 2
+}
 
 /** The mortgage on that evening, for which there is what she leaves. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    day + 1,
-    ...([config.mortgage.perDay, state.spent.mortgage] as const),
+    mortgageOn(day, config),
+    mortgageUntil(day, config),
+    state.spent.mortgage,
     moneyOf(state) - wagesOf(state, day, config).pays,
   )
 

@@ -1528,6 +1528,12 @@
   text-align: center;
 }
 
+/* Not due yet, so quieter than what is */
+.paper .tomorrow {
+  color: #6b4836;
+  text-align: center;
+}
+
 /* Something in the shop: a picture, what it is, and its price to press */
 .paper .item {
   align-items: center;

@@ -14,16 +14,23 @@ type MortgageProps = Readonly<{
 
 /** What is due for the inn and its staff on an evening, on the same sign as the report. */
 export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
-  const { money, wages, before, due, pays, left, canClose } = mortgage
+  const { money, wages, before, due, pays, left, tomorrow, canClose } = mortgage
   const sums = [
     ["today", mortgage.mortgage],
     ...(wages > 0 ? [["wages", wages] as const] : []),
     ...(before > 0 ? [["before", before] as const] : []),
   ] as const
+  const note =
+    left > 0
+      ? words.mortgageLeft(left)
+      : due === 0
+        ? words.mortgage("paid")
+        : null
+  const notes = note === null ? 1 : 2
   return (
     <Sign
       heading={words.mortgage("title")}
-      paper={HIGH.sum * sums.length + HIGH.note}
+      paper={HIGH.sum * sums.length + HIGH.note * notes}
       close={pays > 0 ? words.payMortgage(pays) : words.choice("goOn", null)}
       {...{ canClose, controls }}
     >
@@ -39,12 +46,15 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
             <dd>{words.cost(amount)}</dd>
           </div>
         ))}
-        {(left > 0 || due === 0) && (
+        {note !== null && (
           <Line
-            text={left > 0 ? words.mortgageLeft(left) : words.mortgage("paid")}
-            {...{ className: "left", size: 40, height: HIGH.note }}
+            {...{ text: note, className: "left", size: 40, height: HIGH.note }}
           />
         )}
+        <Line
+          text={words.mortgageTomorrow(tomorrow)}
+          {...{ className: "tomorrow", size: 40, height: HIGH.note }}
+        />
       </div>
     </Sign>
   )

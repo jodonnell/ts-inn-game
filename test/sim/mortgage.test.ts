@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
+import { weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import {
@@ -22,10 +23,10 @@ const { wage, firstDay } = CONFIG.maid
 const { markers } = inn.rooms["manager-room"]
 const E: PlayerInput = { ...NO_INPUT, interactPressed: true }
 
-/** The first evening, with this much money and both players by their beds. */
-const evening = (money: number, ids = ["ann"]): GameState => {
+/** The evening of a day, with this much money and both players by their beds. */
+const evening = (money: number, ids = ["ann"], day = 0): GameState => {
   const places = [markers["by-bed"], markers["by-daybed"]]
-  const night = at(fridayNight(inn, { players: ids }), DAY + 10)
+  const night = at(fridayNight(inn, { players: ids }), (day + 1) * DAY + 10)
   return {
     ...night,
     players: ids.map((id, index) => ({ id, place: places[index] })),
@@ -138,6 +139,54 @@ describe("the mortgage", () => {
     const back = step(away, NO_INPUT)
     expect(askedOf(inn, back, "ann")?.line).toBe("mortgage")
   })
+})
+
+describe("the mortgage from day to day", () => {
+  const { climbs, climbsFrom } = CONFIG.mortgage
+  const days = Array.from({ length: climbsFrom + 4 }, (_, day) => day)
+  const rich = evening(100 * perDay)
+
+  it("is the same until Sunday, and climbs by as much each day from then on", () => {
+    expect(weekdayOf(climbsFrom)).toBe("sunday")
+    const each = days.map((day) => mortgageOf(rich, day, CONFIG).today)
+    for (const [day, today] of each.entries())
+      if (day < climbsFrom) expect(today).toBe(perDay)
+      else expect(today).toBe(each[day - 1] + climbs)
+  })
+
+  it("adds up to what each day cost, for who has paid nothing", () => {
+    let before = 0
+    for (const day of days) {
+      const bill = mortgageOf(evening(0), day, CONFIG)
+      expect(bill).toMatchObject({ before, due: before + bill.today })
+      before = bill.due
+    }
+  })
+
+  it("leaves nothing due for who pays all of it each evening", () => {
+    let state = rich
+    for (const day of days) {
+      const { today } = mortgageOf(state, day, CONFIG)
+      const paid = payEvening(state, day, CONFIG)
+      expect(paid.spent.mortgage).toBe(state.spent.mortgage + today)
+      expect(mortgageOf(paid, day, CONFIG).due).toBe(0)
+      state = paid
+    }
+  })
+
+  it.each([[["ann"]], [["ann", "bob"]]])(
+    "is paid once by %j on a day on which it has climbed",
+    (ids) => {
+      const { spent } = payEvening(rich, climbsFrom - 1, CONFIG)
+      let state: GameState = {
+        ...evening(100 * perDay, ids, climbsFrom),
+        spent,
+      }
+      for (const id of ids)
+        state = pick(toMortgage(state, id), "payMortgage", id)
+      expect(state.spent.mortgage - spent.mortgage).toBe(perDay + climbs)
+    },
+  )
 })
 
 describe("what Sally is paid", () => {

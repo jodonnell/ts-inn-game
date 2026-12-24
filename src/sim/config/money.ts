@@ -3,6 +3,7 @@
 /** What the shop sells: see shop.ts. */
 export type ItemId = "runningShoes"
 
+// Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
   ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
   ...{ "room-4": 50, "room-5": 50 },
@@ -27,9 +28,12 @@ export const MONEY = {
    */
   // 0.7 seconds
   closeSteps: 14,
-  /** What there is to pay for the inn, each day: see money.ts. */
-  // Room 1 is the master bedroom
-  mortgage: { perDay: 100 },
+  /**
+   * What there is to pay for the inn on a day at first, and by how much more that is
+   * on each day from one of them on, counted from 0: see money.ts.
+   */
+  // From Sunday
+  mortgage: { perDay: 100, climbs: 25, climbsFrom: 2 },
   /** What each thing in the shop costs, and does. */
   shop: {
     /** For walking and running */

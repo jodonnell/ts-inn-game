@@ -276,6 +276,7 @@ room until it is done or its guest is back in it, also when it is time to go. Af
 and then before it is done.
 In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
 What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
+The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what the next day's will be.
 
 ### Happiness
 

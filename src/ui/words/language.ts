@@ -259,6 +259,7 @@ export type Language = Readonly<{
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
+  mortgageTomorrow: string
   shop: Texts<ShopId>
   /** What each thing in it does. */
   aboutItem: Texts<ItemId>
