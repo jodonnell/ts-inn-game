@@ -49,6 +49,10 @@ export const tapMarkOf = (
 ): Mark | null => {
   const room = roomAt(world, player.place)
   const here = world.rooms[room]
+  const pieceMark = (kind: Shelf | Machine | TidiedInto): Mark => {
+    const piece = here.furniture.find((each) => each.kind === kind)!
+    return { kind, id: room, area: areaOf(piece) }
+  }
   switch (tap.kind) {
     case "putDown":
     case "greet":
@@ -75,10 +79,8 @@ export const tapMarkOf = (
       return { kind: "can", id: room, area: areaOf(here.can!) }
     case "dump":
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
-    case "tidyAway": {
-      const piece = here.furniture.find(({ kind }) => kind === tap.into)!
-      return { kind: tap.into, id: room, area: areaOf(piece) }
-    }
+    case "tidyAway":
+      return pieceMark(tap.into)
     case "hangBack":
     case "takeUsedTowels":
     case "hangTowels":
@@ -104,19 +106,15 @@ export const tapMarkOf = (
     case "noneClean": {
       const isTowels = tap.kind === "takeTowel" || tap.kind === "returnTowel"
       const shelf = "shelf" in tap ? tap.shelf : isTowels ? "towels" : "linens"
-      const piece = here.furniture.find(({ kind }) => kind === shelf)!
-      return { kind: shelf, id: room, area: areaOf(piece) }
+      return pieceMark(shelf)
     }
     case "washLinen":
     case "swapWash":
     case "takeWash":
     case "dryLinen":
     case "swapDry":
-    case "takeDry": {
-      const { machine } = tap
-      const piece = here.furniture.find(({ kind }) => kind === machine)!
-      return { kind: machine, id: room, area: areaOf(piece) }
-    }
+    case "takeDry":
+      return pieceMark(tap.machine)
     case "pourCoffee":
     case "returnCup": {
       const id = world.coffee!.machine
