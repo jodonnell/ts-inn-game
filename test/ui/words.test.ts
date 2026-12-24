@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import {
-  DIALOGUE,
-  SENTENCE_LENGTHS,
-  type KindWordId,
-  type LineId,
-} from "@/src/sim/dialogue"
+import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
 import { OUTBURSTS } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
@@ -276,7 +271,7 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))
         expect(sentence).toMatch(/^♪ [\p{L}, -]+ ♪$/u)
-    const steps = SENTENCE_LENGTHS[id].reduce(
+    const steps = DIALOGUE[id].sentences.reduce(
       (sum, each) => sum + sentenceSteps(each, CONFIG),
       0,
     )
@@ -293,7 +288,7 @@ it("shows what is sung as notes, for as long as its phrase of the tune", () => {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))
         expect(sentence).toMatch(/^♪ .+ ♪$/u)
-    const steps = SENTENCE_LENGTHS[id].reduce(
+    const steps = DIALOGUE[id].sentences.reduce(
       (sum, each) => sum + sentenceSteps(each, CONFIG),
       0,
     )
@@ -523,17 +518,16 @@ it("has a guest who has settled in speak of no key or money", () => {
 it("has every line take as long to say as the rules say, in whichever language is slowest", () => {
   const wrongs: readonly Wrong[] = ["bed", "floor", "both"]
   /** Every way a line can be said, as words.ts says it. */
-  const aboutsOf = (key: keyof typeof SENTENCE_LENGTHS) => {
+  const aboutsOf = (key: LineId) => {
     if (key === "complaint") return wrongs.map((wrong) => ({ ...ABOUT, wrong }))
     return [50, 180].map((bill) => ({ ...ABOUT, bill }))
   }
   const stepsOf = (lengths: readonly number[]) =>
     lengths.reduce((sum, each) => sum + sentenceSteps(each, CONFIG), 0)
-  expect(Object.keys(SENTENCE_LENGTHS).toSorted()).toEqual(lineIds.toSorted())
-  for (const [key, lengths] of Object.entries(SENTENCE_LENGTHS)) {
+  for (const [key, { sentences: lengths }] of Object.entries(DIALOGUE)) {
     const line = key as LineId
     const said = LOCALES.flatMap((locale) =>
-      aboutsOf(key as keyof typeof SENTENCE_LENGTHS).map((about) =>
+      aboutsOf(key as LineId).map((about) =>
         createWords(locale)
           .sentences(line, about)
           .map(({ length }) => length),

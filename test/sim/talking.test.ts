@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { DIALOGUE, SENTENCE_LENGTHS } from "@/src/sim/dialogue"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import {
   NO_INPUT,
   type Direction,
@@ -2180,7 +2180,7 @@ describe("guests and keys in random play", () => {
     // A guest who still has something to say may start again with someone
     // near, but only so often as there are guests.
     const longest = Math.max(
-      ...Object.keys(SENTENCE_LENGTHS).map((line) => saidOut(line as Line, 0)),
+      ...Object.keys(DIALOGUE).map((line) => saidOut(line as Line, 0)),
     )
     let ended = frozenTick(bigInn, state, {})
     for (let round = 0; round <= state.guests.length; round += 1) {

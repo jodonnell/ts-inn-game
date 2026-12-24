@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { SENTENCE_LENGTHS, type LineId } from "./dialogue"
+import { type LineId, DIALOGUE } from "./dialogue"
 import type { Guest, Player } from "./state"
 
 /*
@@ -16,7 +16,7 @@ export const sentenceSteps = (length: number, { sentence }: Config) =>
 /** How many steps it takes to say a line to its end. */
 export const lineSteps = (line: LineId, config: Config): number =>
   Math.ceil(
-    SENTENCE_LENGTHS[line].reduce(
+    DIALOGUE[line].sentences.reduce(
       (sum, each) => sum + sentenceSteps(each, config),
       0,
     ),

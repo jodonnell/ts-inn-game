@@ -3,7 +3,6 @@ import {
   DIALOGUE,
   MASTER_BEDROOM,
   ROOM_5,
-  SENTENCE_LENGTHS,
   type ChoiceId,
   type Condition,
   type Line,
@@ -539,7 +538,7 @@ const isSaidOut = (talk: Talk, step: number, config: Config) =>
  * then can it be answered.
  */
 export const isAsked = (talk: Talk, step: number, config: Config) => {
-  const lengths = SENTENCE_LENGTHS[talk.line]
+  const lengths = DIALOGUE[talk.line].sentences
   const before = lengths
     .slice(0, -1)
     .reduce((sum, each) => sum + sentenceSteps(each, config), 0)

@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import { SENTENCE_LENGTHS, type LineId } from "@/src/sim/dialogue"
+import { type LineId, DIALOGUE } from "@/src/sim/dialogue"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
@@ -16,7 +16,7 @@ export const saidOut = (
   { sentence }: Config = CONFIG,
 ) => {
   const { steps, stepsPerCharacter } = sentence
-  const all = SENTENCE_LENGTHS[said].reduce(
+  const all = DIALOGUE[said].sentences.reduce(
     (sum, each) => sum + steps + stepsPerCharacter * each,
     0,
   )
@@ -34,7 +34,7 @@ export const askedAt = (
   { sentence }: Config = CONFIG,
 ) => {
   const { steps, stepsPerCharacter } = sentence
-  const lengths = SENTENCE_LENGTHS[said]
+  const lengths = DIALOGUE[said].sentences
   const before = lengths
     .slice(0, -1)
     .reduce((sum, each) => sum + steps + stepsPerCharacter * each, 0)
