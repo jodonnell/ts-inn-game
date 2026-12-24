@@ -1,7 +1,8 @@
+import type { OwnWordId } from "./dialogue"
 import { isLoose } from "./mice"
 import { distance } from "./scurrying"
 import type { GameState, MouseState } from "./state"
-import { isInStreet, type World } from "./world"
+import { isInStreet, type Place, type World } from "./world"
 
 /*
  * The best that can come of a mouse in the inn: it is chased out of the front door, and
@@ -11,6 +12,26 @@ import { isInStreet, type World } from "./world"
 
 const isOutside = (world: World, mouse: MouseState | undefined) =>
   isLoose(mouse) && isInStreet(world, mouse.place)
+
+/** The players, with that one of some who is nearest to a place calling something out. */
+export const callOut = (
+  some: GameState["players"],
+  { step, players }: Pick<GameState, "step" | "players">,
+  at: Place,
+  choice: OwnWordId,
+): GameState["players"] => {
+  const [nearest] = some
+    // What was said in a conversation is what the guest replies to.
+    .filter(({ away, inBed, talk }) => !away && inBed === undefined && !talk)
+    .toSorted(
+      (one, other) => distance(one.place, at) - distance(other.place, at),
+    )
+  return players.map((player) =>
+    player.id === nearest?.id
+      ? { ...player, said: { choice, since: step } }
+      : player,
+  )
+}
 
 /** The players at the end of a step, given where the mice were before and are now. */
 export const seeOff = (
@@ -27,16 +48,5 @@ export const seeOff = (
       : []
   })[0]
   if (!mouse) return players
-  const [nearest] = players
-    // What was said in a conversation is what the guest replies to.
-    .filter(({ away, inBed, talk }) => !away && inBed === undefined && !talk)
-    .toSorted(
-      (one, other) =>
-        distance(one.place, mouse.place) - distance(other.place, mouse.place),
-    )
-  return players.map((player) =>
-    player.id === nearest?.id
-      ? { ...player, said: { choice: "andStayOut", since: step } }
-      : player,
-  )
+  return callOut(players, { step, players }, mouse.place, "andStayOut")
 }

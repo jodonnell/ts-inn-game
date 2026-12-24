@@ -1015,6 +1015,13 @@ describe("the wind of the first day", () => {
     const wind = { blows: 100 + CONFIG.firstDay.gustSteps }
     const heard = heardBy("ann", [by(99, null), by(100, wind), by(101, wind)])
     expect(heard).toEqual([[], ["gust"], []])
+    // And again as somebody has shut the door, but no more once it is over
+    const again = { ...wind, again: 200 + CONFIG.firstDay.gustSteps }
+    const shut = heardBy("ann", [
+      ...[by(200, wind), by(201, again), by(202, { ...again, over: 202 })],
+      by(203, { ...again, over: 202 }),
+    ])
+    expect(shut).toEqual([[], ["gust"], [], []])
     expect(CONFIG.firstDay.gustSteps).toBe(GUST_SECONDS * CONFIG.stepsPerSecond)
   })
 })
