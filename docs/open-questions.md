@@ -1066,5 +1066,9 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 - At most two go on at once before 5 PM. With two still open past its time, the next waits for one of them to be dealt
   with, or until 5 PM, when everything may go wrong at once. The mouse is the one that keeps no time: it comes as players
   pass its room, also as a third. Default: so.
+- From 7:15 PM on nothing new begins, and the music sinks to the strings, with a hint of the bassoon, once nothing is
+  wrong. With something still wrong it stays loud, also as the visitor comes at 8 PM. Default: so.
+- The music comes down a little faster than before from where it is loud: from a power cut to the strings in about 25
+  seconds instead of 37, with no crash. Default: so.
 - Once somebody has left the bedroom the music stays up as they go back in there, as soon as the soaked guest has talked
   to them. Default: so.

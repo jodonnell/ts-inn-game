@@ -700,7 +700,7 @@ export type Config = Readonly<{
     powerBy: number
     /** From now on any number of things may go wrong at once, and before at most two. */
     pileUp: number
-    /** From now on nothing new goes wrong. */
+    /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
     quiet: number
   }>
   /** The ending of the first day: see ending.ts. */
@@ -742,6 +742,8 @@ export type Config = Readonly<{
     powerOut: number
     /** and once it is back. */
     powerBack: number
+    /** In the evening, once nothing is wrong any more. */
+    quiet: number
   }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
@@ -1180,6 +1182,8 @@ export const CONFIG: Config = {
     crowdGone: 0.4,
     powerOut: 0.7,
     powerBack: 0.45,
+    // The strings, and hardly more
+    quiet: 0.05,
   },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just

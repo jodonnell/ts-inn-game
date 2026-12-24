@@ -185,7 +185,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   and the reasons for them.
   What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
   going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
-  up to a time, and at most two go on at once until the late afternoon. A new one goes in its list too.
+  up to a time, and at most two go on at once until the late afternoon. A new one goes in its list too, as the quiet of
+  the evening (`frenzy.ts`) comes once that is empty.
   The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
   step alone. `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
   nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard.

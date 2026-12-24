@@ -3,6 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { openDisasters } from "@/src/sim/disasters"
+import { frenzyOf } from "@/src/sim/frenzy"
 import { isPowerOut } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -156,6 +157,22 @@ describe("the power cut", () => {
 })
 
 describe("the quiet before the end", () => {
+  const frenzyWith = (minute: number, wrong: Partial<GameState> = {}) =>
+    frenzyOf(innWorld, dayAt(minute, { power: { back: 1 }, ...wrong }))!
+
+  it("comes in the evening, once nothing is wrong", () => {
+    const before = frenzyWith(firstDay.quiet - 1)
+    const after = frenzyWith(firstDay.quiet + 1)
+    expect(before).toBeGreaterThan(0.3)
+    expect(after).toBeLessThan(0.1)
+    expect(after).toBeGreaterThan(0)
+  })
+
+  it("waits for the last thing to be seen to", () => {
+    for (const wrong of [WINDY, DARK, MOUSY])
+      expect(frenzyWith(firstDay.quiet + 1, wrong)).toBeGreaterThan(0.3)
+  })
+
   it("has nothing new go wrong in it", () => {
     const start = dayAt(firstDay.quiet)
     const states = until(start, firstDay.quiet + 20)
