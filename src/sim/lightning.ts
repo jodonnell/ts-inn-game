@@ -18,10 +18,9 @@ type Now = Pick<GameState, "step" | "playFrom" | "power">
 const APART_SECONDS = 1
 
 /** Seconds from the strike that puts the power out to the next, and between others. */
-const NEXT = { first: { from: 3, to: 4.5 }, later: { from: 5, to: 8 } }
-/** The thunder of the first, right outside, and of the rest, in seconds. */
+const NEXT = { first: { from: 5, to: 6.5 }, later: { from: 5, to: 8 } }
+/** The thunder of the rest, in seconds. That of the first, right outside, is at once. */
 const THUNDER = {
-  first: 0.6,
   near: { from: 0.6, to: 1.4 },
   far: { from: 2, to: 3.8 },
 }
@@ -47,7 +46,7 @@ export const cutStrikes = (state: Now, config: Config): readonly Strike[] => {
     // Every other one is near.
     const { near, far } = THUNDER
     const thunderAfter = isFirst
-      ? Math.round(THUNDER.first * config.stepsPerSecond)
+      ? 0
       : drawn(strikes.length % 2 === 0 ? near : far)
     strikes.push({ step, thunderAfter })
     step += drawn(isFirst ? NEXT.first : NEXT.later)

@@ -980,7 +980,13 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - Nobody has a torch: there is the faint cold light of the windows, the stove, and the lightning. **Asked for 2026-12-23.**
 - The lamp of the fuse box is green, and blinks red while the power is out, bright enough to light the hallway around it.
   With reduced motion it doesn't blink, and the lamps come back on without a flicker. Default: so.
-- Lightning puts the power out, strikes again 3 to 4.5 seconds later, and then every 5 to 8 seconds until it is back, each
+- The moment itself takes 3.5 seconds, the same for all players. Lightning strikes right outside, with its thunder at
+  once. The lamps sag twice and surge, and from 2 seconds on they go out in four steps, each with a clunk, the furthest
+  from whoever looks on first. From 2.6 seconds all is black, with no sound at all, the music neither. Then the first
+  guest shouts, the lamp of the fuse box starts to blink, and the music slams in. Default: so.
+- The light never changes more than three times in a second then. With reduced motion there is one soft flash, and the
+  lamps only fade. Default: so.
+- Lightning strikes again 5 to 6.5 seconds after the first strike, and then every 5 to 8 seconds until the power is back, each
   with its thunder, in turns near and further off. Every flash lights up all of the inn. The storm's own lightning waits
   meanwhile. Default: so.
 - Whoever only stands about jumps at a near one, but not with reduced motion. Default: so.

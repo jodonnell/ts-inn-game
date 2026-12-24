@@ -10,7 +10,7 @@ import {
 import type { Floor, Lamp, RoomMap } from "@/src/sim/world"
 import type { Daylight } from "./daylight"
 import { replaceIn } from "./shaders"
-import { LAMPLIGHT } from "./shine"
+import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
 import { toSpace, type SpacePoint } from "./space"
 import { lampSpots, openingOf } from "./wallThings"
 import { createWindowLight } from "./windowLight"
@@ -88,7 +88,8 @@ export type InnLights = Readonly<{
    * past it, nothing is shaded.
    */
   moveTo: (rooms: readonly RoomMap[]) => void
-  follow: (daylight: Daylight) => void
+  /** Lamps are only on within the circle, if there is one. */
+  follow: (daylight: Daylight, within?: Circle) => void
   /**
    * Has the lamps shine as these for as long as they are off, until this is called with
    * none. The first count most, if there are more than lamps.
@@ -258,6 +259,8 @@ export const createLights = (
   let strengths: number[] = []
   /** The room that each is in, and those that are dark. */
   let owners: RoomMap[] = []
+  /** Where each of them hangs. */
+  let spots: SpacePoint[] = []
   let dark: readonly RoomMap[] = []
   /** Puts the lamps back where they hang, after they have shone as something else. */
   let hang = () => {}
@@ -309,6 +312,7 @@ export const createLights = (
       })
       strengths = all.map(({ look }) => look.strength)
       owners = all.map(({ room }) => room)
+      spots = all.map(({ spot }) => spot)
       hang = () =>
         lamps.forEach((light, index) => {
           const shining = all[index]
@@ -331,7 +335,7 @@ export const createLights = (
         })),
       )
     },
-    follow(daylight) {
+    follow(daylight, within = EVERYWHERE) {
       const { shift, sun: shining, key: soft, sky: around } = daylight
       aim(key, KEY_SHIFT)
       aim(sun, shift)
@@ -345,7 +349,9 @@ export const createLights = (
       sky.groundColor.copy(around.ground)
       sky.intensity = around.strength
       lamps.forEach((lamp, index) => {
-        const isOff = dark.includes(owners[index])
+        const isOff =
+          dark.includes(owners[index]) ||
+          (spots[index] && !isWithin(within, spots[index]))
         lamp.intensity = isOff ? 0 : (strengths[index] ?? 0) * daylight.lamps
       })
       windows.follow(daylight)

@@ -6,6 +6,7 @@ import {
   BufferGeometry,
   Color,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   Mesh,
   PlaneGeometry,
@@ -57,6 +58,22 @@ export const fireAt = (seconds: number) =>
 
 /** How bright a fire is that has burned down, of what it was. */
 const EMBERS = 0.12
+
+/** Where lamps are on, in space. */
+export type Circle = Readonly<{ x: number; z: number; radius: number }>
+export const EVERYWHERE: Circle = { x: 0, z: 0, radius: 1e6 }
+export const isWithin = (
+  { x, z, radius }: Circle,
+  at: Readonly<{ x: number; z: number }>,
+) => Math.hypot(at.x - x, at.z - z) <= radius
+/** The same for the shaders of lamps and their halos. */
+const setCircle = (
+  { uniforms }: ShaderMaterial,
+  { x, z, radius }: Circle,
+): void => void uniforms.uWithin.value.set(x, z, radius)
+const withinUniform = () => ({
+  value: new Vector3(EVERYWHERE.x, EVERYWHERE.z, EVERYWHERE.radius),
+})
 
 const WORLD_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -153,22 +170,30 @@ const createPane = () =>
 /** Milky glass: as bright as the day around it, and shining when it is on. */
 const createBulb = () =>
   new ShaderMaterial({
-    uniforms: { uLight: { value: new Color() }, uDay: { value: new Color() } },
+    uniforms: {
+      ...{ uLight: { value: new Color() }, uDay: { value: new Color() } },
+      uWithin: withinUniform(),
+    },
     vertexShader: /* glsl */ `
       varying vec3 vFacing;
+      varying vec2 vAt;
       void main() {
         vFacing = normalize(normalMatrix * normal);
+        vAt = (modelMatrix * vec4(position, 1.0)).xz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uLight;
       uniform vec3 uDay;
+      uniform vec3 uWithin;
       varying vec3 vFacing;
+      varying vec2 vAt;
       void main() {
         float lit = 0.7 + 0.3 * dot(normalize(vFacing), vec3(-0.45, 0.75, 0.48));
+        float on = step(distance(vAt, uWithin.xy), uWithin.z);
         float body = 0.6 + 0.4 * clamp(vFacing.z, 0.0, 1.0);
-        gl_FragColor = vec4(uDay * lit + uLight * body, 1.0);
+        gl_FragColor = vec4(uDay * lit + uLight * on * body, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -202,18 +227,30 @@ const createFire = () =>
 
 const createHalo = () =>
   new ShaderMaterial({
-    uniforms: { uLight: { value: new Color() } },
+    uniforms: { uLight: { value: new Color() }, uWithin: withinUniform() },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
-    vertexShader: WORLD_VERTEX,
+    vertexShader: /* glsl */ `
+      // Where its lamp is
+      attribute vec2 lamp;
+      uniform vec3 uWithin;
+      varying vec2 vUv;
+      varying float vOn;
+      void main() {
+        vUv = uv;
+        vOn = step(distance(lamp, uWithin.xy), uWithin.z);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
     fragmentShader: /* glsl */ `
       uniform vec3 uLight;
       varying vec2 vUv;
+      varying float vOn;
       void main() {
         float away = length(vUv - 0.5) * 2.0;
         float light = pow(clamp(1.0 - away, 0.0, 1.0), 2.4);
-        gl_FragColor = vec4(uLight * light, 1.0);
+        gl_FragColor = vec4(uLight * light * vOn, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -411,11 +448,15 @@ const haloShape = (room: RoomMap) => {
   const towards = camera.position.clone().normalize()
   const discAt =
     ({ size, nearer }: typeof SMALL_HALO) =>
-    ({ x, y, z }: SpacePoint) =>
-      new PlaneGeometry(size, size)
+    ({ x, y, z }: SpacePoint) => {
+      const disc = new PlaneGeometry(size, size)
         .applyQuaternion(camera.quaternion)
         .translate(x, y, z)
         .translate(...towards.clone().multiplyScalar(nearer).toArray())
+      const { count } = disc.getAttribute("position")
+      const lamp = Array.from({ length: count }, () => [x, z]).flat()
+      return disc.setAttribute("lamp", new Float32BufferAttribute(lamp, 2))
+    }
   const discs = [
     ...lampSpots(room).map(discAt(HALO)),
     ...smallLampSpots(room).map(discAt(SMALL_HALO)),
@@ -531,8 +572,13 @@ export const createShine = () => {
         .set(WARMTH.color)
         .multiplyScalar(WARMTH.strength * level)
     },
-    /** `seconds` is how long it has rained, for the rain to fall by. */
-    follow(daylight: Daylight, seconds = 0) {
+    /**
+     * `seconds` is how long it has rained, for the rain to fall by. Lamps are only on
+     * within the circle.
+     */
+    follow(daylight: Daylight, seconds = 0, within = EVERYWHERE) {
+      setCircle(shade, within)
+      setCircle(halo, within)
       const { sky, lamps, sun, shift, rain } = daylight
       const { high, low } = daylight.pane
       pane.uniforms.uRain.value = rain

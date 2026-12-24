@@ -9,6 +9,7 @@ import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
+import lastLamp from "@/assets/sfx/last-lamp.wav"
 import latch from "@/assets/sfx/latch.wav"
 import mopping from "@/assets/sfx/mopping.wav"
 import powerOn from "@/assets/sfx/power-on.wav"
@@ -73,6 +74,7 @@ const SOUNDS = {
   // All that hums runs down, and starts again: made by scripts/make-power.mjs
   powerOut: { src: powerOut, volume: 0.8, patience: 250 },
   powerOn: { src: powerOn, volume: 0.8, patience: 250 },
+  lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
   bus: { src: bus, volume: 0.5, patience: 500 },
   // children burst in, made by scripts/make-children.mjs,
@@ -367,6 +369,7 @@ export const createSounds = (): Sounds => {
     gust: load(SOUNDS.gust),
     powerOut: load(SOUNDS.powerOut),
     powerOn: load(SOUNDS.powerOn),
+    lastLamp: load(SOUNDS.lastLamp),
     bus: load(SOUNDS.bus),
     childrenBurst: load(SOUNDS.childrenBurst),
     children: load(SOUNDS.children),

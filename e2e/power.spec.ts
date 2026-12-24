@@ -46,27 +46,32 @@ test("a power cut leaves it dark but for the fuse box, and makes no shader anew"
     page.evaluate(() => (window as unknown as { programs: number }).programs)
   await openEmptyPage(page)
   const lit = momentAt(15.5, IN_HALLWAY)
-  const look = () =>
-    lookAt(page, IN_HALLWAY, [onWall(0.6), onWall(7)]).then((all) =>
-      all.map(({ light }) => light),
-    )
+  const look = () => lookAt(page, IN_HALLWAY, [onWall(0.6), onWall(7)])
   await showInn(page, lit, ALL_LIGHT)
-  const [, farOn] = await look()
+  const farOn = (await look())[1].light
   const before = await programs()
   expect(before).toBeGreaterThan(0)
 
+  // The flash, the lamps that fail, and the black after them
+  for (const seconds of [0.1, 1.8, 2.3, 3]) {
+    const cut = { out: lit.step - seconds * stepsPerSecond, work: 0 }
+    await showInn(page, { ...lit, power: cut }, ALL_LIGHT)
+  }
+  expect((await look())[1].light).toBeLessThan(0.1 * farOn)
+
   // Between two flashes, as its lamp is on
-  const out = { out: lit.step - 2.8 * stepsPerSecond, work: 0 }
+  const out = { out: lit.step - 4.8 * stepsPerSecond, work: 0 }
   await showInn(page, { ...lit, power: out }, ALL_LIGHT)
   const [near, far] = await look()
-  expect(far).toBeLessThan(0.6 * farOn)
+  expect(far.light).toBeLessThan(0.6 * farOn)
   // Dark, but not black
-  expect(far).toBeGreaterThan(1)
-  expect(near).toBeGreaterThan(1.5 * far)
+  expect(far.light).toBeGreaterThan(1)
+  // Its lamp is the one thing that shines.
+  expect(near.r).toBeGreaterThan(2 * far.r)
 
   const back = { back: out.out }
   await showInn(page, { ...lit, power: back }, ALL_LIGHT)
-  expect((await look())[1]).toBeCloseTo(farOn, 0)
+  expect((await look())[1].light).toBeCloseTo(farOn, 0)
   expect(await programs()).toBe(before)
 })
 
