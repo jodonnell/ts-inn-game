@@ -992,7 +992,7 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - The lamp of the fuse box is green, and blinks red while the power is out, bright enough to light the hallway around it.
   With reduced motion it doesn't blink, and the lamps come back on without a flicker. Default: so.
 - The moment itself takes 3.5 seconds, the same for all players. Lightning strikes right outside, with its thunder at
-  once. The lamps sag twice and surge, and from 2 seconds on they go out in four steps, each with a clunk, the furthest
+  once, and the picture shakes, but not with reduced motion. The lamps sag twice and surge, and from 2 seconds on they go out in four steps, each with a clunk, the furthest
   from whoever looks on first. From 2.6 seconds all is black, with no sound at all, the music neither. Then the first
   guest shouts, the lamp of the fuse box starts to blink, and the music slams in. A second and a half later every player
   says "The lights! …The fuse box!". Default: so.

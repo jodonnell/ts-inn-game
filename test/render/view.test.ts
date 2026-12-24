@@ -5,6 +5,7 @@ import {
   createGlide,
   createZoomEase,
   GLIDE_SECONDS,
+  bangedAt,
   shakeAt,
   viewFrom,
   WALL_HEIGHT,
@@ -398,6 +399,16 @@ describe("the shake of the picture", () => {
     expect(most(0)).toBeGreaterThan(0.05)
     expect(most(0.25)).toBeLessThan(most(0))
     expect(most(1)).toBe(0)
+  })
+
+  it("is for the wind at the front door, and the lightning that puts the power out", () => {
+    const none = { step: 100, wind: null, power: null }
+    expect(bangedAt(none)).toBeNull()
+    expect(bangedAt({ ...none, wind: { blows: 90 } })).toBe(90)
+    const cut = { ...none, power: { out: 95, work: 0 } }
+    expect(bangedAt(cut)).toBe(95)
+    expect(bangedAt({ ...cut, wind: { blows: 90 } })).toBe(95)
+    expect(bangedAt({ ...none, power: { back: 98 } })).toBeNull()
   })
 
   it("isn't there before the bang", () => {
