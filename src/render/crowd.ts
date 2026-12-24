@@ -2,8 +2,6 @@ import {
   Group,
   MathUtils,
   Vector3,
-  type BufferGeometry,
-  type Material,
   type Object3D,
   type SkinnedMesh,
 } from "three"
@@ -44,7 +42,8 @@ import {
   type Who,
 } from "./doing"
 import { nearing, smooth } from "./easing"
-import { createFigure, type Figure } from "./figures"
+import { createFigurePool, type Equipped, type MakeProps } from "./figurePool"
+import type { Figure } from "./figures"
 import { secondsOf, type Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
 import {
@@ -70,8 +69,6 @@ import {
   type Lying,
 } from "./inBed"
 import { createLife, isReadingAt, rhythmOf } from "./life"
-import { shadeWindowLight } from "./lights"
-import { makePeopleShapes } from "./people"
 import {
   CARRYING,
   CUP_AT,
@@ -82,9 +79,6 @@ import {
   TURN_SECONDS,
   withCup,
 } from "./poses"
-import { putInHand } from "./phone"
-import { placeLaptop, type Laptop } from "./laptop"
-import { makeReady, SHADED } from "./readyMesh"
 import {
   distance,
   goRound,
@@ -97,8 +91,6 @@ import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
 import { SALLY } from "@/src/sim/housework"
 import { VISITOR, visitorAt } from "@/src/sim/visitor"
-import type { Cigarette } from "./cigarette"
-import { createTools, type MakeTools, type Tools } from "./tools"
 
 /*
  * Everyone in the inn, as they are drawn: where they are, which way they face,
@@ -146,7 +138,7 @@ const GLANCE = { most: 1.5, speed: 12 }
 type Member = {
   /** Which figures theirs is one of: those of a player's look, or the guests'. */
   look: number
-  figure: Figure
+  figure: Equipped
   actor: ReturnType<typeof createActor>
   /** How far they had walked when last drawn, in sight or not, and the room. */
   /** Where they were drawn last, and in which room. */
@@ -198,8 +190,6 @@ type Member = {
   /** Where they were by the rules when last drawn, and where they were drawn. */
   own: Point
   at: Point
-  /** What they can have in their hands, if they are to work. */
-  tools: Tools | undefined
   /** How far one who is old walks bent over, from 0 to 1. */
   bends: number
   live: ReturnType<typeof createLife>
@@ -275,133 +265,18 @@ const nameOf = ({ kind, id }: Who) =>
 
 export const createCrowd = (
   world: World,
-  make: Readonly<{
-    /** The material that one of them is drawn with. */
-    material: () => Material
-    tools: MakeTools
-    /** A phone, from its middle, with its screen ahead. */
-    phone: () => Object3D
-    /** A laptop for who works in the lobby, open and shut. */
-    laptop: () => Laptop
-    /** A cup of coffee, from the middle of its underside. */
-    cup: () => Object3D
-    /** A cigarette and its smoke, for who smokes. */
-    cigarette: () => Cigarette
-  }>,
+  make: MakeProps,
   config: Config,
 ): Crowd => {
-  const shapes = makePeopleShapes()
-  /** After those of the managers: guests share their figures, which change clothes. */
-  const guestLook = shapes.managers.length
-  /** And then that of the maid, of whom there is one. */
-  const maidLook = guestLook + 1
-  /** And that of who has reserved a room. */
-  const visitorLook = maidLook + 1
-  const figures: Figure[] = []
-  const toolsOf = new Map<Figure, Tools>()
-  /** The phone of each guest, seen only while they read. */
-  const phoneOf = new Map<Figure, Object3D>()
-  /** The laptop of each, seen only while they are down for work. */
-  const laptopOf = new Map<Figure, Laptop>()
-  /** The cup of each, seen only while there is coffee in it. */
-  const cupOf = new Map<Figure, Object3D>()
-  const cigaretteOf = new Map<Figure, Cigarette>()
-  const unused: Figure[][] = [...shapes.managers, null, null, null].map(
-    () => [],
-  )
   const group = new Group()
-  const spares = new Group()
+  const pool = createFigurePool(make)
   const members = new Map<string, Member>()
 
-  const makeFigure = (shape: BufferGeometry) => {
-    const figure = createFigure(shape, make.material())
-    const { mesh } = figure
-    makeReady(mesh, "spare", SHADED)
-    shadeWindowLight(mesh)
-    figures.push(figure)
-    return figure
-  }
-  const putAway = (look: number, figure: Figure) => {
-    figure.mesh.name = "spare"
-    spares.add(figure.mesh)
-    unused[look].push(figure)
-  }
-  const makeGuest = (shape: BufferGeometry) => {
-    const figure = makeFigure(shape)
-    const phone = make.phone()
-    putInHand(figure, phone)
-    phoneOf.set(figure, phone)
-    const laptop = make.laptop()
-    placeLaptop(figure, laptop)
-    laptopOf.set(figure, laptop)
-    const cup = make.cup()
-    figure.mesh.add(cup)
-    cupOf.set(figure, cup)
-    return figure
-  }
-  /** Someone who looks like this, and for a player all they work with too. */
-  const makeFor = (look: number) => {
-    if (look === guestLook) return makeGuest(shapes.guest.wet)
-    if (look === visitorLook) return makeFigure(shapes.visitor)
-    const isMaid = look === maidLook
-    const figure = makeFigure(isMaid ? shapes.maid : shapes.managers[look])
-    if (isMaid) {
-      const cigarette = make.cigarette()
-      figure.mesh.add(cigarette.group)
-      cigaretteOf.set(figure, cigarette)
-    }
-    const tools = createTools(make.tools)
-    figure.mesh.add(tools.group)
-    toolsOf.set(figure, tools)
-    return figure
-  }
-  shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
-  putAway(maidLook, makeFor(maidLook))
-  putAway(visitorLook, makeFor(visitorLook))
-  // One of each, for the graphics card to take in: more than there are guests at
-  // once, so that none is made during play. The last is used first.
-  const { inBed, dry, wet } = shapes.guest
-  for (const shape of [...shapes.sleepers, inBed, dry, wet])
-    putAway(guestLook, makeGuest(shape))
-  // They get dressed during play: the graphics card is to have these by then.
-  for (const shape of shapes.dressed) spares.add(makeFigure(shape).mesh)
-
-  /**
-   * The look for a player who comes into the game, which they keep: the first
-   * that nobody has, or the fewest do. What guests look like is in the state, so
-   * that every window shows the same.
-   */
-  const pickLook = ({ kind, id }: Who) => {
-    // Also while they are in bed, as a guest is
-    if (id === VISITOR) return visitorLook
-    if (kind === "guest") return guestLook
-    if (kind === "maid") return maidLook
-    const taken = [...members.values()].map(({ look }) => look)
-    const wearers = (look: number) =>
-      taken.filter((each) => each === look).length
-    return shapes.managers
-      .map((_, look) => look)
-      .toSorted((a, b) => wearers(a) - wearers(b))[0]
-  }
-
   const join = (who: Who, seen: Member["seen"]): Member => {
-    const look = pickLook(who)
-    const figure = unused[look].pop() ?? makeFor(look)
-    figure.mesh.name = who.id
+    const taken = [...members.values()].map(({ look }) => look)
+    const look = pool.lookFor(who, taken)
+    const figure = pool.take(look, who.id)
     group.add(figure.mesh)
-    const tools = toolsOf.get(figure)
-    tools?.nameAfter(who.id)
-    const phone = phoneOf.get(figure)
-    if (phone) phone.name = `${who.id}: phone`
-    const laptop = laptopOf.get(figure)
-    if (laptop) {
-      laptop.open.name = `${who.id}: laptop, open`
-      laptop.shut.name = `${who.id}: laptop, shut`
-    }
-    const cup = cupOf.get(figure)
-    if (cup) cup.name = `${who.id}: cup`
-    const cigarette = cigaretteOf.get(figure)
-    if (cigarette) cigarette.group.name = `${who.id}: cigarette`
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
       ...{ isWalking: false, isLying: false, isKeyOut: false },
@@ -420,7 +295,7 @@ export const createCrowd = (
         shock: 0,
       },
       bends: 0,
-      ...{ tools, live: createLife(rhythmOf(who.id)) },
+      live: createLife(rhythmOf(who.id)),
       sitsWithCup: undefined,
       ...{ own: seen, at: seen },
       ...{ stood: undefined, goesDown: undefined, lay: 0 },
@@ -850,10 +725,9 @@ export const createCrowd = (
     const isDown = share >= 1 && !isRising(beforeUpset(guest?.doing))
     member.isSeated = seat !== undefined && isDown
     member.isWorking = isDesk && isDown
-    const phone = phoneOf.get(figure)
+    const { phone, laptop, cup, cigarette, tools } = figure
     if (phone) phone.visible = isPhoneSeen(member)
     const hasLaptop = guest !== null && isAtWork(guest)
-    const laptop = laptopOf.get(figure)
     if (laptop) {
       laptop.open.visible = hasLaptop && member.isSeated
       laptop.shut.visible = hasLaptop && !member.isSeated
@@ -893,12 +767,10 @@ export const createCrowd = (
       !reducedMotion
     const held = isSinging ? singing(steady, seconds) : steady
     figure.hold(member.live(held, isAtRest, seconds, reducedMotion))
-    const cup = cupOf.get(figure)
     if (cup) {
       cup.visible = hasCup
       if (hasCup) placeCup(figure, cup, sip)
     }
-    const cigarette = cigaretteOf.get(figure)
     if (cigarette) {
       cigarette.group.visible = pose === "smoke" && !isOnFoot
       if (cigarette.group.visible)
@@ -908,7 +780,7 @@ export const createCrowd = (
       ...{ seconds: seconds + beat, isCalm: reducedMotion, job },
       hand: deed.hand,
     }
-    member.tools?.show(isOnFoot ? null : toolAt(pose, moment))
+    tools?.show(isOnFoot ? null : toolAt(pose, moment))
     return mesh
   }
 
@@ -945,7 +817,7 @@ export const createCrowd = (
   const inHand = { left: new Vector3(), right: new Vector3() }
 
   return {
-    ...{ group, spares },
+    ...{ group, spares: pool.spares },
     show(frame, playerId, maps, reducedMotion) {
       const { previous, current, alpha, ownAlpha = alpha, ownWay } = frame
       const { stepsPerSecond } = config
@@ -959,7 +831,7 @@ export const createCrowd = (
       // Before anyone comes in, who may then have their look.
       for (const [name, { look, figure }] of members) {
         if (here.has(name)) continue
-        putAway(look, figure)
+        pool.putAway(look, figure)
         members.delete(name)
       }
       const places = new Map(
@@ -997,15 +869,8 @@ export const createCrowd = (
             reducedMotion,
           ] as const),
         )
-        if (!("wet" in person) || person.id === VISITOR) continue
-        // In bed they are in their pyjamas, and else dressed.
-        if (person.look > 0) {
-          const worn = isInBed(person) ? shapes.sleepers : shapes.dressed
-          mesh.geometry = worn[person.look - 1]
-        } else {
-          const { wet, dry, inBed } = shapes.guest
-          mesh.geometry = isInBed(person) ? inBed : person.wet ? wet : dry
-        }
+        if ("wet" in person && person.id !== VISITOR)
+          mesh.geometry = pool.clothesOf(person)
       }
     },
     passingOf(room) {
@@ -1049,18 +914,6 @@ export const createCrowd = (
     },
     isWorking: (id) =>
       Boolean(members.get(nameOf({ kind: "guest", id }))?.isWorking),
-    dispose() {
-      const all = [
-        ...shapes.managers,
-        shapes.maid,
-        shapes.visitor,
-        ...Object.values(shapes.guest),
-        ...shapes.sleepers,
-        ...shapes.dressed,
-      ]
-      for (const each of [...all, ...figures]) {
-        each.dispose()
-      }
-    },
+    dispose: pool.dispose,
   }
 }
