@@ -9,7 +9,6 @@ import {
   type Scene,
   Line3,
 } from "three"
-import { TURN_SECONDS } from "@/src/render/poses"
 import { JOINTS, LID } from "@/src/render/figures"
 import { BODY } from "@/src/render/stance"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
@@ -39,6 +38,7 @@ import {
   GET_UP,
 } from "./shownInn"
 import { still } from "./still"
+import { TURN_SECONDS } from "@/src/render/feelings"
 
 describe("people", () => {
   /** The way someone's face points, as east and south. */

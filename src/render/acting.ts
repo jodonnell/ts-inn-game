@@ -1,15 +1,8 @@
 import { nearing, smooth } from "./easing"
 import { SIDES, standing, type OwnSpot, type Side } from "./stance"
 import type { Stance } from "./stance"
-import {
-  armTo,
-  armTowards,
-  mixParts,
-  mixSides,
-  poseAt,
-  type Moment,
-  type PoseName,
-} from "./poses"
+import { armTo, armTowards, mixParts, mixSides, type Moment } from "./limbs"
+import { poseAt, type PoseName } from "./poses"
 import { strideOf, walkAt } from "./stride"
 
 /*

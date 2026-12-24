@@ -36,8 +36,8 @@ import {
   PLUNGES_FROM,
   PLUNGES_IN,
   SWEEPS_FROM,
-  type PoseName,
-} from "./poses"
+} from "./jobPoses"
+import type { PoseName } from "./poses"
 import { SIGH, sighOf } from "@/src/sim/morningAfter"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import { isWaiting } from "@/src/sim/visit"

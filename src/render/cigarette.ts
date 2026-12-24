@@ -1,6 +1,6 @@
 import { Group, type Mesh } from "three"
 import { ball, join, rod } from "./shapes"
-import { CIGARETTE_AT } from "./poses"
+import { CIGARETTE_AT } from "./feelings"
 import type { Figure } from "./figures"
 
 /*

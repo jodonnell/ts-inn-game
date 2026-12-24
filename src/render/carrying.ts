@@ -2,14 +2,8 @@ import type { Guest } from "@/src/sim/state"
 import { isAtWork } from "@/src/sim/stays"
 import { nearing, smooth } from "./easing"
 import type { Equipped } from "./figurePool"
-import {
-  CARRYING,
-  CUP_AT,
-  isSippingAt,
-  LIFT_CUP,
-  mixParts,
-  withCup,
-} from "./poses"
+import { CARRYING, CUP_AT, isSippingAt, LIFT_CUP, withCup } from "./holding"
+import { mixParts } from "./limbs"
 import type { Stance } from "./stance"
 
 /*
