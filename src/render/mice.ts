@@ -1,5 +1,6 @@
 import { Group, type Material } from "three"
 import type { Config } from "@/src/sim/config"
+import { roomsInView } from "@/src/sim/doors"
 import { isLoose } from "@/src/sim/mice"
 import type { GameState, Mouse as LooseMouse } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
@@ -48,13 +49,17 @@ export const createMice = (
     const mouse = mice[room]
     return isLoose(mouse) ? mouse : undefined
   }
-  /** How far to its left the nearest player is, if one is near. */
+  /** How far to its left the nearest player that it can see is, if one is near. */
   const towardsPlayer = (
-    { players }: GameState,
+    { players, doors }: GameState,
     place: Place,
     heading: number,
   ): number | null => {
+    const seen = roomsInView(world, doors, roomAt(world, place))
     const [nearest] = players
+      .filter(
+        (player) => !player.away && seen.includes(roomAt(world, player.place)),
+      )
       .map((player) => player.place)
       .toSorted((one, other) => distance(place, one) - distance(place, other))
     if (!nearest) return null

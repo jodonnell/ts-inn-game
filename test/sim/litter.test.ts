@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { bigBagIdOf, dumpBag, litterIn } from "@/src/sim/litter"
+import {
+  bagIdOf,
+  bigBagIdOf,
+  dumpBag,
+  litterIn,
+  takeOut,
+} from "@/src/sim/litter"
 import { isInReach } from "@/src/sim/reach"
 import { isStuck } from "@/src/sim/walking"
 import { quietInn as innWorld } from "../quietInn"
@@ -562,6 +568,14 @@ describe("bags", () => {
       expect(both).toEqual(frozenTick(innWorld, start, pressing(first)))
       expect(Object.values(both.bags)).toEqual([carriedBy(first)])
     }
+  })
+
+  it("isn't lost if another is taken out of the bin in the same step", () => {
+    const bags = { [bagIdOf("room-1", 7)]: carriedBy("ann") }
+    // Somebody has thrown something in since, and Sally is done with the bin.
+    const refilled = { bins: { "room-1": 1 }, bags }
+    const tap = { kind: "takeOut", room: "room-1" } as const
+    expect(takeOut(refilled, tap, "sally", 7)).toEqual(refilled)
   })
 
   it("is taken out of two bins in two rooms at once, as two", () => {

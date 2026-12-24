@@ -448,7 +448,8 @@ export const bagIdOf = (room: string, step: number) => `bag-${room}-${step}`
 
 /**
  * The bins and bags after a player takes out a bag in this step. It changes
- * nothing if someone whose tap was settled before it has emptied the bin.
+ * nothing if someone whose tap was settled before it has emptied the bin, also if
+ * something was thrown in since: two bags of one step would have the same id.
  */
 export const takeOut = (
   { bins, bags }: Pick<GameState, "bins" | "bags">,
@@ -456,10 +457,11 @@ export const takeOut = (
   playerId: string,
   step: number,
 ): Pick<GameState, "bins" | "bags"> => {
-  if (bins[room] === 0) return { bins, bags }
+  const id = bagIdOf(room, step)
+  if (bins[room] === 0 || Object.hasOwn(bags, id)) return { bins, bags }
   return {
     bins: { ...bins, [room]: 0 },
-    bags: { ...bags, [bagIdOf(room, step)]: { kind: "carried", by: playerId } },
+    bags: { ...bags, [id]: { kind: "carried", by: playerId } },
   }
 }
 
