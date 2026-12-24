@@ -13,18 +13,13 @@ import { at, HOUR, until } from "./saturday"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
 import { heardAt } from "@/src/sim/hearing"
+import { withGuest } from "./states"
 
 const ROOM = "room-3"
 const ID = "pat"
 type Says = NonNullable<Guest["says"]>
 
 const guestOf = ({ guests }: GameState) => guests.find(({ id }) => id === ID)
-const withGuest = (state: GameState, change: Partial<Guest>): GameState => ({
-  ...state,
-  guests: state.guests.map((each) =>
-    each.id === ID ? { ...each, ...change } : each,
-  ),
-})
 /** The same with players at these places, by their ids. */
 const withPlayers = (
   state: GameState,
@@ -333,14 +328,14 @@ describe("a guest who passes by a player", () => {
     const says = { line: "leavesKey", since: start.step } as const
     const door = world.guestRooms[ROOM].hallwayEntrance
     const states = walkFrom(
-      withPlayers(withGuest(start, { says }), { ann: door }),
+      withPlayers(withGuest(start, ID, { says }), { ann: door }),
     )
     const passes = states.find((state) => isNear(guestOf(state)!.place, door))!
     expect(isSaidBy(says, passes.step, CONFIG)).toBe(false)
     expect(remarksIn(states)).toEqual([says])
     // It doesn't keep them from it for good.
     const later = walkFrom(
-      withPlayers(withGuest(start, { says }), { ann: IN_LOBBY }),
+      withPlayers(withGuest(start, ID, { says }), { ann: IN_LOBBY }),
     )
     expect(remarksIn(later)).toHaveLength(2)
   })
@@ -440,7 +435,7 @@ describe("a guest who passes by a player", () => {
     expect(walkFrom(read.state)).toEqual(states.slice(first + 5))
     for (const state of states) expect(stateOf(state, world)).toBe(state)
     // Nobody has passed anybody who isn't on their way.
-    const staying = withGuest(midway, { plan: "stay", doing: "toBed" })
+    const staying = withGuest(midway, ID, { plan: "stay", doing: "toBed" })
     const { says: _, ...home } = guestOf(staying)!
     void _
     const inRoom = { ...home, place: world.guestRooms[ROOM].guestDestination }

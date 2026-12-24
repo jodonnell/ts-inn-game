@@ -4,7 +4,7 @@ import { stateOf } from "@/src/sim/check"
 import { dayOf, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isOnPhone, ringHeardAt } from "@/src/sim/phone"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -17,6 +17,7 @@ import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
 import { heardAt } from "@/src/sim/hearing"
+import { PRESS, guestOf, playerOf } from "./states"
 
 const { phone: rules, playerHalfSize: half } = CONFIG
 const PHONE = world.phone!
@@ -30,16 +31,6 @@ const RING_STEPS = stepsIn(rules.ringMinutes, CONFIG)
 
 const CALLER = "sleeper-room-3-1"
 const CALLS = 9 * HOUR
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-
-const guestOf = ({ guests }: GameState, id = CALLER) =>
-  guests.find((guest) => guest.id === id)!
-const playerOf = ({ players }: GameState, id = "ann") =>
-  players.find((player) => player.id === id)!
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
 /** With the caller changed, and without what is undefined in the change. */
@@ -203,9 +194,12 @@ describe("a call", () => {
     const { line, since } = playerOf(taken).talk!
     const states = after(taken, askedAt(line, since) - taken.step)
     for (const state of states.slice(0, -1))
-      expect(guestOf(state).wants).toBeUndefined()
+      expect(guestOf(state, CALLER).wants).toBeUndefined()
     const now = states.at(-1)!
-    expect(guestOf(now).wants).toEqual({ what: "towel", since: now.step })
+    expect(guestOf(now, CALLER).wants).toEqual({
+      what: "towel",
+      since: now.step,
+    })
     expect(toldTo(world, now, "ann")?.choices.length).toBeGreaterThan(0)
   })
 
@@ -220,10 +214,10 @@ describe("a call", () => {
       expect(playerOf(states.at(-1)!).talk).toBeUndefined()
       expect(states.at(-1)!.phone.calls).toEqual([])
       // Nothing else has become of them.
-      const { wants, calledAt, ...same } = guestOf(states.at(-1)!)
+      const { wants, calledAt, ...same } = guestOf(states.at(-1)!, CALLER)
       expect(wants).toBeDefined()
       expect(calledAt).toBe(Math.floor(minutesOf(asked(taken))))
-      expect(same).toEqual(guestOf(taken))
+      expect(same).toEqual(guestOf(taken, CALLER))
     }
   })
 
@@ -251,7 +245,7 @@ describe("a call", () => {
     const waits = askedAt(line, since) + stepsIn(rules.answerWithin, CONFIG)
     const states = after(going, waits - going.step - 1)
     expect(playerOf(states.at(-1)!).talk).toBeDefined()
-    expect(guestOf(states.at(-1)!).doing).toBe("working")
+    expect(guestOf(states.at(-1)!, CALLER).doing).toBe("working")
   })
 
   it("is over once they have waited for an answer for too long, and it counts", () => {
@@ -260,8 +254,8 @@ describe("a call", () => {
     expect(playerOf(states.at(-3)!).talk).toBeDefined()
     const over = states.at(-1)!
     expect(playerOf(over).talk).toBeUndefined()
-    expect(guestOf(over).wants).toEqual(guestOf(now).wants)
-    expect(guestOf(over).ignored).toBeUndefined()
+    expect(guestOf(over, CALLER).wants).toEqual(guestOf(now, CALLER).wants)
+    expect(guestOf(over, CALLER).ignored).toBeUndefined()
     expect(over.phone.calls).toEqual([])
   })
 
@@ -289,8 +283,8 @@ describe("a call", () => {
         inputs: () => ({ ann: { ...NO_INPUT, moveX: 1 } }),
       }).at(-1)!
     const early = off(taken)
-    expect(guestOf(early).wants).toBeUndefined()
-    expect(guestOf(early).ignored).toBeUndefined()
+    expect(guestOf(early, CALLER).wants).toBeUndefined()
+    expect(guestOf(early, CALLER).ignored).toBeUndefined()
     const again = until(world, early, rings).at(-1)!
     expect(again.phone.rings?.by).toBe(CALLER)
     const gone = minutesOf(again) - minutesOf(taken)
@@ -298,8 +292,8 @@ describe("a call", () => {
     expect(gone).toBeLessThan(rules.again.to + 2)
 
     const late = off(asked(taken))
-    expect(guestOf(late).wants).toBeDefined()
-    expect(guestOf(late).ignored).toBeUndefined()
+    expect(guestOf(late, CALLER).wants).toBeDefined()
+    expect(guestOf(late, CALLER).ignored).toBeUndefined()
     expect(late.phone.calls).toEqual([])
   })
 
@@ -324,7 +318,7 @@ describe("a call", () => {
     const room = world.guestRooms["room-3"].guestDestination
     let state = ringing({ ann: BEHIND, bob: room })
     state = step(state, { ann: PRESS })
-    expect(guestOf(asked(state)).wants).toBeDefined()
+    expect(guestOf(asked(state), CALLER).wants).toBeDefined()
     // They hear nothing of it there.
     expect(heardAt(world, state.doors, room, middleOf(PHONE), CONFIG)).toBe(0)
   })
@@ -348,9 +342,9 @@ describe("a call that nobody takes", () => {
       expect(apart).toBeLessThan(rules.ringMinutes + rules.again.to + 2)
     })
     // It costs them nothing.
-    const { calledAt, ...same } = guestOf(states.at(-1)!)
+    const { calledAt, ...same } = guestOf(states.at(-1)!, CALLER)
     expect(calledAt).toBeDefined()
-    expect(same).toEqual(guestOf(start))
+    expect(same).toEqual(guestOf(start, CALLER))
   })
 
   it("comes no more once it is evening, nor the next day", () => {
@@ -489,7 +483,7 @@ describe("a caller who is kept from it", () => {
     )
     const cut = step(talking)
     expect(playerOf(cut).talk).toBeUndefined()
-    expect(guestOf(cut).wants).toBeUndefined()
+    expect(guestOf(cut, CALLER).wants).toBeUndefined()
     expect(stateOf(cut, world)).toBe(cut)
   })
 
@@ -512,9 +506,9 @@ describe("a caller who is kept from it", () => {
   it("keeps their wish until they go down to check out", () => {
     const wants = { what: "towel", since: 1 } as const
     const start = withGuest(aboutToCall({ ann: APART }), { wants })
-    expect(guestOf(step(start)).wants).toEqual(wants)
+    expect(guestOf(step(start), CALLER).wants).toEqual(wants)
     const goes = withGuest(start, { doing: "toBed", checkOutAt: CALLS - 1 })
-    const going = guestOf(step(goes))
+    const going = guestOf(step(goes), CALLER)
     expect(going.plan).toBe("bringKey")
     expect(going.wants).toBeUndefined()
   })

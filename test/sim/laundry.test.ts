@@ -4,7 +4,7 @@ import { bedOf, wayToBed } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isRunning, type Machine } from "@/src/sim/laundry"
 import { withLinenUsed } from "@/src/sim/linen"
@@ -16,6 +16,7 @@ import { type Place, type Rect } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { fridayNight } from "./saturday"
 import { inHandOf, towelsOf } from "./towelsOf"
+import { PRESS } from "./states"
 
 /*
  * The washer, the dryer and the shelves of the supply closet: see laundry.ts.
@@ -43,8 +44,6 @@ const { beside: BY_BED } = wayToBed(
 )!
 /** The room's own towels. */
 const OWN = world.rooms[ROOM].litter.find(({ kind }) => kind === "towels")!.id
-const PRESS = { ...NO_INPUT, interactPressed: true, interactHeld: true }
-
 const night = fridayNight(world)
 type Laundry = GameState["laundry"]
 type Is = GameState["linen"][string]["is"]

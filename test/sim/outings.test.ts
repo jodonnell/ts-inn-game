@@ -32,26 +32,14 @@ import {
   onlyResting,
   outOfBed,
 } from "./tired"
+import { guestOf, withGuest } from "./states"
 
 /** Whoever has slept all night is up by then. */
 const MORNING = 11 * HOUR
 const STREET = roomAt(world, world.wayOut!)
 
-const guestOf = ({ guests }: GameState, id: string) =>
-  guests.find((guest) => guest.id === id)!
 const guestIn = ({ guests }: GameState, room: string) =>
   guests.find((guest) => guest.room === room)!
-const withGuest = (
-  state: GameState,
-  id: string,
-  change: Partial<Guest>,
-): GameState => ({
-  ...state,
-  guests: state.guests.map((each) =>
-    each.id === id ? { ...each, ...change } : each,
-  ),
-})
-
 /** A new game with nothing to clean, and no mouse to come. */
 const tidyGame = (
   seed: number,

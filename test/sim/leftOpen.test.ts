@@ -20,6 +20,7 @@ import {
   onlyResting,
   outOfBed,
 } from "./tired"
+import { PRESS, guestOf } from "./states"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -32,8 +33,6 @@ const DOOR = doorOf(world, ROOM)!
 const FAR = world.desk
 const LONG = CONFIG.leftOpenSteps
 const NOON = 12 * HOUR
-const PRESS = { ...NO_INPUT, interactPressed: true, interactHeld: true }
-
 const game = createGame(world, { seed: 1, players: ["ann"] })
 const BED = wayToBed(world, game.doors, ROOM, guestDestination, CONFIG)!
 const READS = { doing: "reading", place: BED.down } as const
@@ -78,7 +77,6 @@ const gameWith = (
   }
 }
 
-const guestOf = ({ guests }: GameState) => guests.find(({ id }) => id === ID)!
 const withGuest = (state: GameState, change: Partial<Guest>): GameState => ({
   ...state,
   guests: state.guests.map((each) => ({ ...each, ...change })),
@@ -120,7 +118,8 @@ const walkOut = (state: GameState, id = "ann") =>
 const press = (state: GameState, id = "ann") =>
   run(frozenTick(world, state, { [id]: PRESS }), 1)
 const isOpen = ({ doors }: GameState) => doors[DOOR.id]
-const hasNoticed = (state: GameState) => guestOf(state).doorLeftOpen === true
+const hasNoticed = (state: GameState) =>
+  guestOf(state, ID).doorLeftOpen === true
 const INSIDE = { ann: interiorEntrance }
 
 describe("a guest's door that a player leaves open", () => {
@@ -132,8 +131,10 @@ describe("a guest's door that a player leaves open", () => {
     expect(hasNoticed(later)).toBe(true)
     const cost = CONFIG.stars.doorLeftOpen
     expect(cost).toBeLessThan(0)
-    expect(happinessOf(guestOf(later))).toBe(happinessOf(guestOf(start)) + cost)
-    expect(stayOf(guestOf(later))?.reasons).toContain("doorLeftOpen")
+    expect(happinessOf(guestOf(later, ID))).toBe(
+      happinessOf(guestOf(start, ID)) + cost,
+    )
+    expect(stayOf(guestOf(later, ID))?.reasons).toContain("doorLeftOpen")
     expect(isOpen(later)).toBe(true)
   })
 
@@ -141,7 +142,7 @@ describe("a guest's door that a player leaves open", () => {
     const start = moved(cross(gameWith(INSIDE), OUT), { ann: hallwayEntrance })
     const shut = press(run(start, LONG / 2))
     expect(isOpen(shut)).toBe(false)
-    expect(guestOf(run(shut, 2 * LONG))).toEqual(
+    expect(guestOf(run(shut, 2 * LONG), ID)).toEqual(
       expect.not.objectContaining({ doorLeftOpen: true }),
     )
   })
@@ -158,10 +159,10 @@ describe("a guest's door that a player leaves open", () => {
     expect(hasNoticed(late)).toBe(false)
     const shut = press(moved(late, { ann: hallwayEntrance }))
     expect(isOpen(shut)).toBe(false)
-    const later = guestOf(run(shut, 2 * LONG))
+    const later = guestOf(run(shut, 2 * LONG), ID)
     expect(later).not.toHaveProperty("doorLeftOpen")
     expect(later).not.toHaveProperty("tellsOfDoor")
-    expect(happinessOf(later)).toBe(happinessOf(guestOf(left)))
+    expect(happinessOf(later)).toBe(happinessOf(guestOf(left, ID)))
   })
 
   it("isn't left yet while somebody is beside it", () => {
@@ -196,7 +197,7 @@ describe("a guest's door that a player leaves open", () => {
     const back = cross(soon, IN)
     const later = run(back, 2 * LONG)
     expect(hasNoticed(later)).toBe(false)
-    expect(guestOf(later)).not.toHaveProperty("doorLeft")
+    expect(guestOf(later, ID)).not.toHaveProperty("doorLeft")
   })
 
   it("counts too if a player only opens it, and walks off", () => {
@@ -224,8 +225,8 @@ describe("a guest's door that a player leaves open", () => {
     const start = gameWith({ ann: interiorEntrance, bob: interiorEntrance })
     const both = cross(start, OUT, ["ann", "bob"])
     const later = run(moved(both, { ann: FAR, bob: FAR }), LONG)
-    expect(happinessOf(guestOf(later))).toBe(
-      happinessOf(guestOf(start)) + CONFIG.stars.doorLeftOpen,
+    expect(happinessOf(guestOf(later, ID))).toBe(
+      happinessOf(guestOf(start, ID)) + CONFIG.stars.doorLeftOpen,
     )
   })
 
@@ -253,37 +254,40 @@ describe("a guest's door that a player leaves open", () => {
     const back = until(
       world,
       start,
-      (state) => guestOf(state).doing === "reading",
+      (state) => guestOf(state, ID).doing === "reading",
     )
     expect(back.some(isOpen)).toBe(true)
-    for (const state of back) expect(guestOf(state).doorLeft).toBeUndefined()
+    for (const state of back)
+      expect(guestOf(state, ID).doorLeft).toBeUndefined()
   })
 
   it("costs once a stay, and is told again only once it has been shut", () => {
     const first = run(walkOut(gameWith(INSIDE)), LONG)
-    const { tellsOfDoor: _, ...told } = guestOf(first)
+    const { tellsOfDoor: _, ...told } = guestOf(first, ID)
     void _
     const quiet: GameState = { ...first, guests: [told] }
     const again = (state: GameState) => run(walkOut(moved(state, INSIDE)), LONG)
     const still = again(quiet)
-    expect(guestOf(still).tellsOfDoor).toBeUndefined()
+    expect(guestOf(still, ID).tellsOfDoor).toBeUndefined()
     const shut = { ...quiet, doors: { ...quiet.doors, [DOOR.id]: false } }
     const open = run(shut, 1)
     const second = again({ ...open, doors: quiet.doors })
-    expect(guestOf(second).tellsOfDoor).toBe(true)
-    expect(happinessOf(guestOf(second))).toBe(happinessOf(guestOf(first)))
+    expect(guestOf(second, ID).tellsOfDoor).toBe(true)
+    expect(happinessOf(guestOf(second, ID))).toBe(
+      happinessOf(guestOf(first, ID)),
+    )
   })
 
   it("is noticed by who sleeps only as they wake", () => {
     const asleep = { ...READS, ...asleepSince(NOON) }
     const night = run(walkOut(gameWith(INSIDE, asleep)), 2 * LONG)
-    expect(guestOf(night).doing).toBe("sleeping")
+    expect(guestOf(night, ID).doing).toBe("sleeping")
     expect(hasNoticed(night)).toBe(false)
     const wakes = NOON + 30
     const start = gameWith(INSIDE, { ...READS, ...asleepUntil(wakes) })
     const states = until(world, walkOut(start), hasNoticed)
-    expect(guestOf(states.at(-1)!).doing).not.toBe("sleeping")
-    expect(guestOf(states.at(-2)!).doing).toBe("sleeping")
+    expect(guestOf(states.at(-1)!, ID).doing).not.toBe("sleeping")
+    expect(guestOf(states.at(-2)!, ID).doing).toBe("sleeping")
   })
 
   it("is nothing to who sleeps if it is shut before they wake", () => {
@@ -294,7 +298,7 @@ describe("a guest's door that a player leaves open", () => {
     const up = until(
       world,
       moved(shut, { ann: FAR }),
-      (state) => guestOf(state).doing !== "sleeping",
+      (state) => guestOf(state, ID).doing !== "sleeping",
     )
     expect(hasNoticed(run(up.at(-1)!, 2 * LONG))).toBe(false)
   })
@@ -305,14 +309,18 @@ describe("a guest's door that a player leaves open", () => {
       busyUntil: NOON + 30,
     }
     const left = run(walkOut(gameWith(INSIDE, out)), 2 * LONG)
-    expect(guestOf(left).plan).toBe("out")
+    expect(guestOf(left, ID).plan).toBe("out")
     expect(hasNoticed(left)).toBe(false)
     const states = until(world, left, hasNoticed)
-    expect(roomAt(world, guestOf(states.at(-1)!).place)).toBe(ROOM)
-    expect(roomAt(world, guestOf(states.at(-2)!).place)).toBe("hallway")
+    expect(roomAt(world, guestOf(states.at(-1)!, ID).place)).toBe(ROOM)
+    expect(roomAt(world, guestOf(states.at(-2)!, ID).place)).toBe("hallway")
     // Not if somebody has shut it by then
     const shut = { ...left, doors: { ...left.doors, [DOOR.id]: false } }
-    const back = until(world, shut, (state) => guestOf(state).plan === "stay")
+    const back = until(
+      world,
+      shut,
+      (state) => guestOf(state, ID).plan === "stay",
+    )
     expect(hasNoticed(back.at(-1)!)).toBe(false)
   })
 
@@ -325,7 +333,7 @@ describe("a guest's door that a player leaves open", () => {
     const start = gameWith(INSIDE)
     const other = game.guests.find(({ room }) => room === "room-2")!
     const sam: Guest = {
-      ...{ ...guestOf(start), id: "sam", room: other.room },
+      ...{ ...guestOf(start, ID), id: "sam", room: other.room },
       place: other.place,
     }
     const both = { ...start, guests: [...start.guests, sam] }
@@ -340,7 +348,7 @@ describe("a guest's door that a player leaves open", () => {
     const mouse = { place: guestDestination, random: 1, sits: 1 }
     const mousy = { ...start, mice: { [ROOM]: mouse } }
     const left = run(walkOut(mousy), 2 * LONG)
-    expect(guestOf(left).doorLeft).toBeDefined()
+    expect(guestOf(left, ID).doorLeft).toBeDefined()
     expect(hasNoticed(left)).toBe(false)
   })
 
@@ -350,7 +358,7 @@ describe("a guest's door that a player leaves open", () => {
       const change = { plan, place: world.desk, doing: undefined }
       const start = gameWith(INSIDE, change)
       const next = frozenTick(world, walkOut(start))
-      expect(guestOf(next)).not.toHaveProperty("doorLeft")
+      expect(guestOf(next, ID)).not.toHaveProperty("doorLeft")
     },
   )
 
@@ -358,7 +366,7 @@ describe("a guest's door that a player leaves open", () => {
     const states = [walkOut(gameWith(INSIDE))]
     for (let i = 0; i < LONG; i += 1)
       states.push(frozenTick(world, states.at(-1)!))
-    expect(guestOf(states[0]).doorLeft).toBeDefined()
+    expect(guestOf(states[0], ID).doorLeft).toBeDefined()
     expect(hasNoticed(states.at(-1)!)).toBe(true)
     for (const state of [states[0], states[LONG / 2], states.at(-1)!])
       expect(readSave(writeSave(state))).toEqual({ ok: true, state })
@@ -376,7 +384,7 @@ describe("what a guest says of their door", () => {
   const setOff = (plan: Guest["plan"], change: Partial<Guest> = noticed) =>
     gameWith({ ann: HALL }, { plan, doing: undefined, ...change }, false)
   const linesOn = (start: GameState) => {
-    const plan = guestOf(start).plan
+    const plan = guestOf(start, ID).plan
     const states = until(world, start, ({ guests }) => guests[0]?.plan !== plan)
     const lines = states.flatMap(({ guests }) => guests[0]?.says?.line ?? [])
     return { lines: [...new Set(lines)], end: states.at(-1)! }
@@ -386,8 +394,8 @@ describe("what a guest says of their door", () => {
     const { lines, end } = linesOn(setOff("goOut"))
     expect(lines).toHaveLength(1)
     expect(DOOR_REMARKS).toContain(lines[0])
-    expect(guestOf(end)).not.toHaveProperty("tellsOfDoor")
-    expect(guestOf(end).doorLeftOpen).toBe(true)
+    expect(guestOf(end, ID)).not.toHaveProperty("tellsOfDoor")
+    expect(guestOf(end, ID).doorLeftOpen).toBe(true)
     const next = linesOn(setOff("goOut", { doorLeftOpen: true })).lines
     expect(next).toHaveLength(1)
     expect(DOOR_REMARKS).not.toContain(next[0])
@@ -397,7 +405,7 @@ describe("what a guest says of their door", () => {
     const start = setOff("goOut")
     const { lines, end } = linesOn({ ...start, players: [] })
     expect(lines).toEqual([])
-    expect(guestOf(end).tellsOfDoor).toBe(true)
+    expect(guestOf(end, ID).tellsOfDoor).toBe(true)
   })
 
   it("varies, and asks nothing of players once they give up the room", () => {

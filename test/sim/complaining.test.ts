@@ -10,6 +10,7 @@ import { frozenTick } from "./frozen"
 import { askedAt, heardOut } from "./heard"
 import { lyingOnly } from "./lying"
 import { asleepSince } from "./tired"
+import { TAP } from "./states"
 
 const [opening] = gameWith({}).guests
 /** Back at the desk from room 1, as nobody had made it up. */
@@ -123,8 +124,6 @@ const READY = {
   fixtures: { ...fixtures, "bed-1": { done: true, work: 0 } },
   litter: lyingOnly(litter),
 }
-const press = { ...NO_INPUT, interactPressed: true }
-
 describe("a guest who is told that their room is ready", () => {
   it("goes back to it once they have said so, with the key they have", () => {
     const told = answering(hearing("complaint", READY), "roomIsReady")
@@ -173,7 +172,7 @@ describe("a guest who was told their room will be made ready", () => {
   const askedBy = (more: Partial<GameState>) => {
     const guests = [given]
     const state = gameWith({ ann: { place: BY_GUEST } }, { guests, ...more })
-    let next = frozenTick(innWorld, state, { ann: press })
+    let next = frozenTick(innWorld, state, { ann: TAP })
     const talk = next.players[0].talk
     if (!talk) throw new Error("ann isn't talking")
     while (next.step < askedAt(talk.line, talk.since))
@@ -197,7 +196,7 @@ describe("what a guest with something to complain of says first", () => {
   const said = (change: Partial<Guest>, more: Partial<GameState> = {}) => {
     const guests = [{ ...guest, ...change }]
     const state = gameWith({ ann: { place: BY_GUEST } }, { guests, ...more })
-    return toldTo(innWorld, frozenTick(innWorld, state, { ann: press }), "ann")
+    return toldTo(innWorld, frozenTick(innWorld, state, { ann: TAP }), "ann")
   }
 
   it("is the same on the way to the desk, where they wait for an answer", () => {

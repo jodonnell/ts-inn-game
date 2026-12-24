@@ -3,15 +3,10 @@ import { bedOf, spotInBed, wayToBed, wayToDesk } from "@/src/sim/beds"
 import { readSave, writeSave } from "@/src/save/format"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
@@ -21,14 +16,9 @@ import { at, DAY, HOUR } from "./saturday"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
+import { PRESS, guestOf, playerOf, withGuest } from "./states"
 
 const { playerHalfSize: half } = CONFIG
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-
 const CLOSET = "supply-closet"
 const SHELVES = world.rooms[CLOSET].furniture.find(
   ({ kind }) => kind === "towels",
@@ -43,10 +33,6 @@ const BED = bedOf(world, ROOM)!
 const { hallwayEntrance, interiorEntrance } = world.guestRooms[ROOM]
 const DESK = wayToDesk(world, ROOM)!
 
-const guestOf = ({ guests }: GameState, id = WANTS) =>
-  guests.find((guest) => guest.id === id)!
-const playerOf = ({ players }: GameState, id = "ann") =>
-  players.find((player) => player.id === id)!
 /** Whether a player has a towel from the closet in hand. */
 const hasTowel = ({ towels }: GameState, id = "ann") =>
   Object.values(towels).some((at) => at.kind === "carried" && at.by === id)
@@ -54,13 +40,6 @@ const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
 const tapOf = (state: GameState, id = "ann") =>
   interactionsOf(world, state, playerOf(state, id), CONFIG).tap
-
-const withGuest = (state: GameState, change: Partial<Guest>): GameState => ({
-  ...state,
-  guests: state.guests.map((each) =>
-    each.id === WANTS ? { ...each, ...change } : each,
-  ),
-})
 
 /** Somebody in the inn, with a towel from the closet in hand or not. */
 type Somebody = Player & Readonly<{ hasTowel?: true }>
@@ -87,7 +66,7 @@ const wanting = (...somebody: Somebody[]): GameState => {
   const wants = { what: "towel", since: state.step } as const
   const holders = somebody.filter((each) => each.hasTowel)
   return {
-    ...withGuest(state, { wants, calledAt: 0 }),
+    ...withGuest(state, WANTS, { wants, calledAt: 0 }),
     players: somebody.map(({ id, place }) => ({ id, place })),
     towels: towelsOf(...holders.map(({ id }) => id)),
   }
@@ -115,7 +94,7 @@ describe("the shelves of the supply closet", () => {
       { id: "ann", place: BY_SHELVES },
       { id: "bob", place: BY_SHELVES },
     )
-    const { wants: _, ...content } = guestOf(start)
+    const { wants: _, ...content } = guestOf(start, WANTS)
     void _
     const state = {
       ...start,
@@ -280,77 +259,81 @@ describe("coming in to somebody who wants a towel", () => {
 
   it("doesn't disturb them with one in hand", () => {
     expect(
-      guestOf(walkedIn(withTowel(hallwayEntrance))).disturbed,
+      guestOf(walkedIn(withTowel(hallwayEntrance)), WANTS).disturbed,
     ).toBeUndefined()
   })
 
   it("doesn't without one either, alone or behind a player who has one", () => {
     const empty = { id: "bob", place: hallwayEntrance }
-    expect(guestOf(walkedIn(empty)).disturbed).toBeUndefined()
+    expect(guestOf(walkedIn(empty), WANTS).disturbed).toBeUndefined()
     const both = walkedIn(withTowel(hallwayEntrance), empty)
-    expect(guestOf(both).disturbed).toBeUndefined()
+    expect(guestOf(both, WANTS).disturbed).toBeUndefined()
   })
 })
 
 /** The clock once this much of it has gone by since they asked. */
 const LATE = stepsIn(CONFIG.phone.lateAfter, CONFIG)
 const askedAgo = (state: GameState, steps: number) =>
-  withGuest(state, { wants: { what: "towel", since: state.step - steps } })
+  withGuest(state, WANTS, {
+    wants: { what: "towel", since: state.step - steps },
+  })
 
 describe("a towel that takes too long", () => {
   it("costs the guest happiness, once, from two hours on", () => {
     const start = askedAgo(wanting(), LATE - 2)
     const inTime = step(start)
-    expect(guestOf(inTime).lateWish).toBeUndefined()
+    expect(guestOf(inTime, WANTS).lateWish).toBeUndefined()
     const late = step(inTime)
-    expect(guestOf(late).lateWish).toBe(true)
-    expect(happinessOf(guestOf(late))).toBe(
-      happinessOf(guestOf(start)) + CONFIG.stars.lateWish,
+    expect(guestOf(late, WANTS).lateWish).toBe(true)
+    expect(happinessOf(guestOf(late, WANTS))).toBe(
+      happinessOf(guestOf(start, WANTS)) + CONFIG.stars.lateWish,
     )
     expect(CONFIG.stars.lateWish).toBeLessThan(0)
-    expect(stayOf(guestOf(late))?.reasons).toContain("lateWish")
+    expect(stayOf(guestOf(late, WANTS))?.reasons).toContain("lateWish")
     // They still want it.
-    expect(guestOf(late).wants).toBeDefined()
+    expect(guestOf(late, WANTS).wants).toBeDefined()
     expect(step(late).guests).toBe(late.guests)
   })
 
   it("costs nothing if it is brought in the last moment", () => {
     const start = askedAgo(wanting(withTowel(BY_BED)), LATE - 1)
     const after = step(start, { ann: PRESS })
-    expect(guestOf(after).says?.line).toBe("getsTowel")
-    expect(guestOf(step(after)).lateWish).toBeUndefined()
+    expect(guestOf(after, WANTS).says?.line).toBe("getsTowel")
+    expect(guestOf(step(after), WANTS).lateWish).toBeUndefined()
   })
 
   it("gets a cooler thank you, and costs no more", () => {
     const late = step(askedAgo(wanting(withTowel(BY_BED)), LATE))
     const after = step(late, { ann: PRESS })
-    expect(guestOf(after).says?.line).toBe("getsTowelLate")
-    expect(guestOf(after).wants).toBeUndefined()
-    expect(happinessOf(guestOf(after))).toBe(happinessOf(guestOf(late)))
+    expect(guestOf(after, WANTS).says?.line).toBe("getsTowelLate")
+    expect(guestOf(after, WANTS).wants).toBeUndefined()
+    expect(happinessOf(guestOf(after, WANTS))).toBe(
+      happinessOf(guestOf(late, WANTS)),
+    )
   })
 
   it("also counts for one who is out, or asleep", () => {
     const asleep = asleepSince(10 * HOUR)
-    const start = withGuest(askedAgo(wanting(), LATE), asleep)
-    expect(guestOf(step(start)).lateWish).toBe(true)
-    const { doing: _, ...up } = guestOf(askedAgo(wanting(), LATE))
+    const start = withGuest(askedAgo(wanting(), LATE), WANTS, asleep)
+    expect(guestOf(step(start), WANTS).lateWish).toBe(true)
+    const { doing: _, ...up } = guestOf(askedAgo(wanting(), LATE), WANTS)
     void _
     const out = { ...up, plan: "out", place: world.wayOut! } as const
     const state = { ...start, guests: [out] }
-    expect(guestOf(step(state)).lateWish).toBe(true)
+    expect(guestOf(step(state), WANTS).lateWish).toBe(true)
   })
 
   it("is over as they go down to check out, and has cost them the same", () => {
-    const { doing: _, ...up } = guestOf(wanting())
+    const { doing: _, ...up } = guestOf(wanting(), WANTS)
     void _
     const goes = { ...up, doing: "toBed", checkOutAt: 10 * HOUR } as const
     const start = { ...wanting(), guests: [goes] }
-    const going = guestOf(step(start))
+    const going = guestOf(step(start), WANTS)
     expect(going).toMatchObject({ plan: "bringKey", lateWish: true })
     expect(going.wants).toBeUndefined()
     const { wants: __, ...content } = goes
     void __
-    const other = guestOf(step({ ...start, guests: [content] }))
+    const other = guestOf(step({ ...start, guests: [content] }), WANTS)
     expect(other.plan).toBe("bringKey")
     expect(other.lateWish).toBeUndefined()
   })
@@ -358,17 +341,17 @@ describe("a towel that takes too long", () => {
 
 it("has thanks said once, and then nothing left of them", () => {
   const given = step(wanting(withTowel(BY_BED)), { ann: PRESS })
-  const { line, since } = guestOf(given).says!
+  const { line, since } = guestOf(given, WANTS).says!
   let state = given
   while (state.step < saidOut(line, since) - 1) state = step(state)
-  expect(guestOf(state).says).toBeDefined()
-  expect(guestOf(step(state)).says).toBeUndefined()
+  expect(guestOf(state, WANTS).says).toBeDefined()
+  expect(guestOf(step(state), WANTS).says).toBeUndefined()
 })
 
 describe("bringing a towel to who asked for one", () => {
   const isBrought = (state: GameState, id = "ann") => {
     const after = step(state, { [id]: PRESS })
-    expect(guestOf(after).wants).toBeUndefined()
+    expect(guestOf(after, WANTS).wants).toBeUndefined()
     expect(hasTowel(after, id)).toBe(false)
     return after
   }
@@ -377,46 +360,46 @@ describe("bringing a towel to who asked for one", () => {
     const start = wanting(withTowel(BY_BED))
     expect(tapOf(start)).toEqual({ kind: "giveTowel", guest: WANTS })
     const after = isBrought(start)
-    expect(guestOf(after).says).toEqual({
+    expect(guestOf(after, WANTS).says).toEqual({
       ...{ line: "getsTowel", since: after.step },
     })
   })
 
   it("is a press by them as they work at their desk", () => {
     const { beside: place, down } = DESK
-    const start = withGuest(wanting(withTowel(place)), {
+    const start = withGuest(wanting(withTowel(place)), WANTS, {
       ...{ doing: "working", place: down },
     })
     expect(tapOf(start)).toEqual({ kind: "giveTowel", guest: WANTS })
-    expect(guestOf(isBrought(start)).says?.line).toBe("getsTowel")
+    expect(guestOf(isBrought(start), WANTS).says?.line).toBe("getsTowel")
   })
 
   it("isn't laying it on their bed while they are up in the room", () => {
-    const start = withGuest(wanting(withTowel(BY_BED)), {
+    const start = withGuest(wanting(withTowel(BY_BED)), WANTS, {
       ...{ doing: "working", place: DESK.down },
     })
     expect(tapOf(start)?.kind).toBe("putDown")
-    expect(guestOf(step(start, { ann: PRESS })).wants).toBeDefined()
+    expect(guestOf(step(start, { ann: PRESS }), WANTS).wants).toBeDefined()
   })
 
   it("is laying it on the bed of one who sleeps, who sleeps on", () => {
-    const start = withGuest(wanting(withTowel(BY_BED)), {
+    const start = withGuest(wanting(withTowel(BY_BED)), WANTS, {
       ...asleepSince(10 * HOUR),
     })
     expect(tapOf(start)).toEqual({
       ...{ kind: "leaveTowel", guest: WANTS, bed: BED.id },
     })
     const after = isBrought(start)
-    expect(guestOf(after)).toMatchObject({ doing: "sleeping" })
-    expect(guestOf(after).says).toBeUndefined()
-    expect(guestOf(after).woken).toBeUndefined()
+    expect(guestOf(after, WANTS)).toMatchObject({ doing: "sleeping" })
+    expect(guestOf(after, WANTS).says).toBeUndefined()
+    expect(guestOf(after, WANTS).woken).toBeUndefined()
   })
 
   it.each(["goOut", "out", "comeBack"] as const)(
     "is laying it on the bed of one who is out: %s",
     (plan) => {
       const place = plan === "out" ? world.wayOut! : hallwayEntrance
-      const { doing: _, ...up } = guestOf(wanting())
+      const { doing: _, ...up } = guestOf(wanting(), WANTS)
       void _
       const start = wanting(withTowel(BY_BED))
       const state = {
@@ -426,21 +409,21 @@ describe("bringing a towel to who asked for one", () => {
         ),
       }
       expect(tapOf(state)?.kind).toBe("leaveTowel")
-      expect(guestOf(isBrought(state)).says).toBeUndefined()
+      expect(guestOf(isBrought(state), WANTS).says).toBeUndefined()
     },
   )
 
   it("is taken without a word by one who has just been woken", () => {
     const says = { line: "getOut", since: 1 } as const
-    const start = withGuest(wanting(withTowel(BY_BED)), {
+    const start = withGuest(wanting(withTowel(BY_BED)), WANTS, {
       ...{ doing: { upset: 0 }, busyUntil: 0, woken: 1, says },
     })
-    expect(guestOf(isBrought(start)).says?.line).not.toBe("getsTowel")
+    expect(guestOf(isBrought(start), WANTS).says?.line).not.toBe("getsTowel")
   })
 
   it("isn't for those who want none, nor for who brings none", () => {
     const start = wanting(withTowel(BY_BED))
-    const { wants: _, ...content } = guestOf(start)
+    const { wants: _, ...content } = guestOf(start, WANTS)
     void _
     const nobody = {
       ...start,
@@ -463,7 +446,7 @@ describe("bringing a towel to who asked for one", () => {
   it("is done by the first of two who bring one, and the other keeps theirs", () => {
     const start = wanting(withTowel(BY_BED), withTowel(BY_BED, "bob"))
     const after = step(start, { ann: PRESS, bob: PRESS })
-    expect(guestOf(after).wants).toBeUndefined()
+    expect(guestOf(after, WANTS).wants).toBeUndefined()
     expect(Object.values(after.towels)).toEqual([inHandOf("bob")])
   })
 
@@ -475,7 +458,7 @@ describe("bringing a towel to who asked for one", () => {
         ...{ room, place: spotInBed(bedOf(world, room)!, 0) },
         ...asleepSince(10 * HOUR),
       }
-      isBrought(withGuest(wanting(withTowel(beside)), guest))
+      isBrought(withGuest(wanting(withTowel(beside)), WANTS, guest))
     }
   })
 })
@@ -505,7 +488,7 @@ describe("from the ring to the thanks", () => {
     places: Readonly<Record<string, Place>>,
   ): GameState => {
     const state = wanting()
-    const { wants: _, calledAt: __, ...guest } = guestOf(state)
+    const { wants: _, calledAt: __, ...guest } = guestOf(state, WANTS)
     void [_, __]
     const calls = [{ at: 10 * HOUR + 1, by: WANTS }]
     return {
@@ -567,13 +550,13 @@ describe("from the ring to the thanks", () => {
         })(),
       }))
       const end = history.at(-1)!
-      expect(history.some((state) => guestOf(state).wants)).toBe(true)
-      expect(history.map((state) => guestOf(state).says?.line)).toContain(
-        "getsTowel",
-      )
-      expect(guestOf(end).wants).toBeUndefined()
-      expect(guestOf(end).lateWish).toBeUndefined()
-      expect(guestOf(end).disturbed).toBeUndefined()
+      expect(history.some((state) => guestOf(state, WANTS).wants)).toBe(true)
+      expect(
+        history.map((state) => guestOf(state, WANTS).says?.line),
+      ).toContain("getsTowel")
+      expect(guestOf(end, WANTS).wants).toBeUndefined()
+      expect(guestOf(end, WANTS).lateWish).toBeUndefined()
+      expect(guestOf(end, WANTS).disturbed).toBeUndefined()
     },
   )
 
@@ -590,7 +573,7 @@ describe("from the ring to the thanks", () => {
         bob: (function* () {
           yield* person("bob").waitUntil(
             "the wish is known",
-            (state) => guestOf(state).wants !== undefined,
+            (state) => guestOf(state, WANTS).wants !== undefined,
           )
           yield* bringTowel(person("bob"), ROOM)
         })(),
@@ -608,7 +591,7 @@ describe("from the ring to the thanks", () => {
     expect(saves).toBe(1)
     const end = history.at(-1)!
     expect(end.towels).toEqual({})
-    expect(guestOf(end)).toMatchObject({ says: { line: "getsTowel" } })
-    expect(guestOf(end).disturbed).toBeUndefined()
+    expect(guestOf(end, WANTS)).toMatchObject({ says: { line: "getsTowel" } })
+    expect(guestOf(end, WANTS).disturbed).toBeUndefined()
   })
 })

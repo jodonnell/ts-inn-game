@@ -14,9 +14,7 @@ import {
 import { frozenTick } from "./frozen"
 import { inRoom } from "../places"
 import { NO_SCENERY } from "@/src/sim/buildWorld"
-
-const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
-const hold = { ...NO_INPUT, interactHeld: true }
+import { HOLD, PRESS } from "./states"
 
 const fixture = (id: string, x: number, workSteps: number): Fixture => ({
   ...box(x, 20000, 2000, 2000),
@@ -100,7 +98,7 @@ const holdFor = (
     Object.fromEntries(ids.map((id) => [id, input]))
   let state = start
   for (let i = 0; i < steps; i += 1) {
-    state = frozenTick(inWorld, state, all(i === 0 ? press : hold))
+    state = frozenTick(inWorld, state, all(i === 0 ? PRESS : HOLD))
   }
   return state
 }
@@ -165,10 +163,10 @@ describe("holding E at a job", () => {
     const start = gameOf(world, {
       ann: inRoom("hall", { x: 14000, y: 21000 }, world),
     })
-    let state = frozenTick(world, start, { ann: { ...press, moveX: 1 } })
+    let state = frozenTick(world, start, { ann: { ...PRESS, moveX: 1 } })
     for (let i = 0; i < 4; i += 1) {
       expect(workIn(state)).toMatchObject({ cot: 0 })
-      state = frozenTick(world, state, { ann: { ...hold, moveX: 1 } })
+      state = frozenTick(world, state, { ann: { ...HOLD, moveX: 1 } })
     }
     // Reach starts at 16800, and five steps of 600 reach 17000.
     expect(workIn(state)).toMatchObject({ cot: 1 })
@@ -177,7 +175,7 @@ describe("holding E at a job", () => {
   it("needs the press to have been seen, and E to still be down", () => {
     const start = gameOf(world, { ann: atCot, bob: atSofa })
     const tap = { ...NO_INPUT, interactPressed: true }
-    const next = frozenTick(world, start, { ann: hold, bob: tap })
+    const next = frozenTick(world, start, { ann: HOLD, bob: tap })
     expect(next).toEqual({ ...start, step: 1 })
     expect(next.players).toBe(start.players)
     expect(next.fixtures).toBe(start.fixtures)
@@ -267,27 +265,27 @@ describe("a job nobody is working on", () => {
   })
 
   it("loses it while others are worked on, and keeps it when taken over", () => {
-    const next = frozenTick(world, start, { bob: press })
+    const next = frozenTick(world, start, { bob: PRESS })
     expect(workIn(next)).toEqual({ cot: 4, crib: 0, sofa: 2, dirt: 1 })
     expect(next.fixtures.crib).toBe(start.fixtures.crib)
-    const taken = frozenTick(world, next, { ann: press, bob: hold })
+    const taken = frozenTick(world, next, { ann: PRESS, bob: HOLD })
     expect(workIn(taken)).toEqual({ cot: 5, crib: 0, sofa: 3, dirt: 0 })
   })
 
   it("loses nothing when one lets go and the other carries on", () => {
     const both = withWork(gameOf(world, { ann: atCot, bob: atCot }), { cot: 2 })
-    const together = frozenTick(world, both, { ann: press, bob: press })
+    const together = frozenTick(world, both, { ann: PRESS, bob: PRESS })
     expect(workIn(together).cot).toBe(4)
-    const alone = frozenTick(world, together, { bob: hold })
+    const alone = frozenTick(world, together, { bob: HOLD })
     expect(workIn(alone).cot).toBe(5)
     expect(workIn(frozenTick(world, alone)).cot).toBe(4)
   })
 
   it("loses it slowly when whoever was working walks away", () => {
-    const away = { ...hold, moveY: 1 } as const
+    const away = { ...HOLD, moveY: 1 } as const
     const atReach = { ...atCot, y: 25200 }
     const working = withWork(gameOf(world, { ann: atReach }), { cot: 5 })
-    const next = frozenTick(world, working, { ann: { ...press, moveY: 1 } })
+    const next = frozenTick(world, working, { ann: { ...PRESS, moveY: 1 } })
     expect(workIn(next).cot).toBe(4)
     expect(workIn(frozenTick(world, next, { ann: away })).cot).toBe(3)
   })
@@ -303,7 +301,7 @@ describe("a job nobody is working on", () => {
   it("carries on the same from a copy sent as JSON", () => {
     const halfway = holdFor(world, start, 3, ["ann", "bob"])
     const copy = JSON.parse(JSON.stringify(halfway)) as GameState
-    const inputs = { ann: hold }
+    const inputs = { ann: HOLD }
     const next = frozenTick(world, copy, inputs)
     expect(next).toStrictEqual(frozenTick(world, halfway, inputs))
     expect(workIn(next)).toEqual({ cot: 9, crib: 0, sofa: 3, dirt: 0 })

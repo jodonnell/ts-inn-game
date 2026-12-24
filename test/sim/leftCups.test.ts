@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { usedCupIdOf } from "@/src/sim/cups"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { litterIn } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -12,14 +11,10 @@ import { isMade, wanting, withCoffee } from "./coffeeTime"
 import { EAGER, guestIn, untilSo } from "./downstairs"
 import { frozenTick } from "./frozen"
 import { HOUR } from "./saturday"
+import { PRESS } from "./states"
 
 const LOBBY = roomAt(world, world.desk)
 const { beside: BY_MACHINE } = world.coffee!
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
 /** Somebody has fetched a coffee, drunk it in the lobby, and goes back up. */
 const story = untilSo(
   wanting(),

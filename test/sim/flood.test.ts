@@ -13,6 +13,7 @@ import { isStuck } from "@/src/sim/walking"
 import { middleOf, type Place, type Rect } from "@/src/sim/world"
 import { at, NOBODY_COMES } from "./saturday"
 import { awakeSince, outOfBed } from "./tired"
+import { HOLD, PRESS } from "./states"
 
 /*
  * The flood of the first afternoon, once it is there: how the water goes down again.
@@ -25,9 +26,6 @@ const lodger = game.guests.find(
 )!
 const ROOM = lodger.room!
 const BATHROOM = inn.rooms[inn.guestRooms[ROOM].bathroom!]
-const HOLD: PlayerInput = { ...NO_INPUT, interactHeld: true }
-const PRESS: PlayerInput = { ...HOLD, interactPressed: true }
-
 const FLOOR = BATHROOM.floors[0]
 /** Everywhere that one can stand in the bathroom, half a tile apart. */
 const STANDS: readonly Place[] = Array.from(

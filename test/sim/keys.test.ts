@@ -26,6 +26,7 @@ import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
 import { NO_SCENERY } from "@/src/sim/buildWorld"
+import { PRESS } from "./states"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
@@ -199,11 +200,9 @@ describe("what a tap at the rack would do", () => {
   })
 })
 
-const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
-
 /** The players who press E together, in the order they are listed. */
 const pressing = (...ids: string[]): Inputs =>
-  Object.fromEntries(ids.map((id) => [id, press]))
+  Object.fromEntries(ids.map((id) => [id, PRESS]))
 
 describe("a tap at the rack", () => {
   it("takes the key, and the next puts it back", () => {
@@ -566,7 +565,7 @@ describe("the rack of the inn", () => {
       guests: [],
       keys: keys as Keys,
     }
-    const next = frozenTick(innWorld, state, { ann: press })
+    const next = frozenTick(innWorld, state, { ann: PRESS })
     expect(next.keys).toEqual({
       ...keys,
       [second]: { kind: "player", id: "ann" },

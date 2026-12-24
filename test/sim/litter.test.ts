@@ -16,10 +16,10 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { inRoom } from "../places"
+import { TAP } from "./states"
 
-const press = { ...NO_INPUT, interactPressed: true }
 const pressing = (...ids: string[]): Inputs =>
-  Object.fromEntries(ids.map((id) => [id, press]))
+  Object.fromEntries(ids.map((id) => [id, TAP]))
 const putAway = { kind: "putAway" } as const
 const carriedBy = (by: string) => ({ kind: "carried", by }) as const
 
@@ -64,7 +64,7 @@ const withPillow = (by: string, state: GameState): GameState => ({
 /** A press, let go of in the next step. */
 const tapOf = (state: GameState, id: string) => {
   const pressed = frozenTick(innWorld, state, {
-    [id]: { ...press, interactHeld: true },
+    [id]: { ...TAP, interactHeld: true },
   })
   return frozenTick(innWorld, pressed)
 }
@@ -118,7 +118,7 @@ describe("picking something up", () => {
     })
     const held = { ann: { ...NO_INPUT, interactHeld: true } }
     const pressed = frozenTick(innWorld, start, {
-      ann: { ...press, interactHeld: true },
+      ann: { ...TAP, interactHeld: true },
     })
     const tapped = frozenTick(innWorld, pressed)
     expect(tapped.litter["pillow-1"]).toEqual(carriedBy("ann"))
@@ -196,7 +196,7 @@ describe("carrying the pillow", () => {
     expect(tapped.fixtures).toBe(start.fixtures)
     const held = { ann: { ...NO_INPUT, interactHeld: true } }
     let state = frozenTick(innWorld, start, {
-      ann: { ...press, interactHeld: true },
+      ann: { ...TAP, interactHeld: true },
     })
     for (let i = 0; i < 100; i += 1) state = frozenTick(innWorld, state, held)
     expect(state.fixtures["bed-1"].done).toBe(true)

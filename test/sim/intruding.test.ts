@@ -23,6 +23,7 @@ import { at, HOUR, minutesOf } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
+import { guestOf, withGuest } from "./states"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -75,13 +76,6 @@ const gameWith = (
   }
 }
 
-const guestOf = ({ guests }: GameState) => guests.find(({ id }) => id === ID)!
-const withGuest = (state: GameState, change: Partial<Guest>): GameState => ({
-  ...state,
-  guests: state.guests.map((each) =>
-    each.id === ID ? { ...each, ...change } : each,
-  ),
-})
 const withPlayer = (
   state: GameState,
   id: string,
@@ -142,7 +136,7 @@ const isUpset = ({ doing }: Guest) =>
   typeof doing === "object" && "upset" in doing
 /** Whether they have begun to shout at who has come in, in just this step. */
 const burstsOut = (state: GameState) => {
-  const { says } = guestOf(state)
+  const { says } = guestOf(state, ID)
   return says?.since === state.step && OUTBURSTS.includes(says.line)
 }
 const CALM = stepsIn(CONFIG.backToSleepMinutes, CONFIG)
@@ -173,25 +167,25 @@ describe.each(PLACES)("a guest who %s as a player comes in", (_, change) => {
   const inside = enter({ ...near, guests })
 
   it("shouts at them at once, up where they were", () => {
-    const guest = guestOf(inside)
+    const guest = guestOf(inside, ID)
     expect(burstsOut(inside)).toBe(true)
     expect(DIALOGUE[guest.says!.line].isShouted).toBe(true)
     expect(isUpset(guest)).toBe(true)
-    expect(guestOf(run(inside, 3 * SECOND)).place).toEqual(guest.place)
+    expect(guestOf(run(inside, 3 * SECOND), ID).place).toEqual(guest.place)
     expect(guest.woken).toBeUndefined()
   })
 
   it("goes on with what they did soon after everyone has left", () => {
     const gone = leave(inside)
     const calm = run(gone, CALM)
-    const guest = guestOf(calm)
+    const guest = guestOf(calm, ID)
     expect(isUpset(guest)).toBe(false)
     expect(guest.says).toBeUndefined()
     const { doing } = change
     if (typeof doing === "string" && !doing.startsWith("to"))
       expect(guest.doing).toBe(doing)
     // And whoever is on the way gets there.
-    const end = guestOf(run(calm, 10 * SECOND)).doing
+    const end = guestOf(run(calm, 10 * SECOND), ID).doing
     const goes =
       typeof doing === "object" && "then" in doing ? doing.then : doing
     const isForDesk = goes === "toDesk" || goes === "working"
@@ -200,7 +194,7 @@ describe.each(PLACES)("a guest who %s as a player comes in", (_, change) => {
 
   it("makes a state that others take, and that is saved as it is", () => {
     for (const state of [inside, run(leave(inside), 10)]) {
-      expect(isUpset(guestOf(state))).toBe(true)
+      expect(isUpset(guestOf(state, ID))).toBe(true)
       expect(stateOf(state, world)).toBe(state)
       const read = readSave(writeSave(state))
       if (!read.ok) throw new Error(read.problem)
@@ -220,10 +214,10 @@ describe("a guest whom somebody walks in on", () => {
     const inBathroom = world.rooms[room].markers[marker]
     for (const place of [interiorEntrance, inBathroom]) {
       let state = withPlayer(inside, "ann", { place })
-      const shouts = [guestOf(state).says!]
+      const shouts = [guestOf(state, ID).says!]
       for (let i = 0; i < 4 * CONFIG.shoutEvery; i += 1) {
         state = tick(world, state, {})
-        const guest = guestOf(state)
+        const guest = guestOf(state, ID)
         expect(isUpset(guest)).toBe(true)
         if (guest.says !== shouts.at(-1)) shouts.push(guest.says!)
       }
@@ -243,7 +237,7 @@ describe("a guest whom somebody walks in on", () => {
     for (let i = 0; i < 6; i += 1) {
       state = enter(state)
       expect(burstsOut(state)).toBe(true)
-      lines.push(guestOf(state).says!.line)
+      lines.push(guestOf(state, ID).says!.line)
       // Once before they are calm again, and once after
       state = run(leave(state), i % 2 === 0 ? 3 * SECOND : 2 * CALM)
     }
@@ -255,30 +249,30 @@ describe("a guest whom somebody walks in on", () => {
     const { ready, disturbed } = CONFIG.stars
     const again = enter(run(leave(inside), 2 * CALM))
     for (const state of [inside, run(inside, 20 * SECOND), again])
-      expect(happinessOf(guestOf(state))).toBe(ready + disturbed)
+      expect(happinessOf(guestOf(state, ID))).toBe(ready + disturbed)
   })
 
   it("shouts once at two who come in together", () => {
     const both = enter(start, "ann", "bob")
     expect(burstsOut(both)).toBe(true)
     // Bob right behind Ann
-    const { says } = guestOf(inside)
+    const { says } = guestOf(inside, ID)
     const behind = enter(run(inside, 5), "bob")
-    expect(guestOf(behind).says).toEqual(says)
+    expect(guestOf(behind, ID).says).toEqual(says)
   })
 
   it("shouts again at a second who comes in later", () => {
-    const { says } = guestOf(inside)
+    const { says } = guestOf(inside, ID)
     const later = statesUntil(inside, ({ step }) =>
       isSaidBy(says!, step, CONFIG),
     ).at(-1)!
     const second = enter(later, "bob")
     expect(burstsOut(second)).toBe(true)
-    expect(guestOf(second).says!.line).not.toBe(says!.line)
+    expect(guestOf(second, ID).says!.line).not.toBe(says!.line)
     // They are angry until both have gone.
-    expect(isUpset(guestOf(run(leave(second), 2 * CALM)))).toBe(true)
+    expect(isUpset(guestOf(run(leave(second), 2 * CALM), ID))).toBe(true)
     const empty = leave(second, "ann", "bob")
-    expect(isUpset(guestOf(run(empty, CALM)))).toBe(false)
+    expect(isUpset(guestOf(run(empty, CALM), ID))).toBe(false)
   })
 
   it("isn't bothered by who walks into another room", () => {
@@ -290,7 +284,7 @@ describe("a guest whom somebody walks in on", () => {
     const walking = { ann: { ...NO_INPUT, moveY: IN } }
     const other = run({ ...elsewhere, doors: open }, 2 * SECOND, walking)
     expect(isIn(other, "ann", "room-1")).toBe(true)
-    expect(guestOf(other).says).toBeUndefined()
+    expect(guestOf(other, ID).says).toBeUndefined()
     expect(burstsOut(enter(other, "bob"))).toBe(true)
   })
 
@@ -355,7 +349,10 @@ describe("who isn't angry as a player comes in", () => {
     ["goes out", { plan: "goOut" }],
     ["goes down to check out", { plan: "bringKey" }],
   ])("is one who %s", (_, change) => {
-    const { doing: __, ...guest } = { ...guestOf(gameWith(places)), ...change }
+    const { doing: __, ...guest } = {
+      ...guestOf(gameWith(places), ID),
+      ...change,
+    }
     void __
     const state = { ...gameWith(places), guests: [guest] }
     // With the bed unmade, they look at it for a while.
@@ -369,9 +366,9 @@ describe("who isn't angry as a player comes in", () => {
   ])("is one who gets up to go %s", (_, change) => {
     // So near that they are still at it as somebody comes in
     const near = run(gameWith(places), 6, { ann: { ...NO_INPUT, moveY: IN } })
-    const state = enter(withGuest(near, change))
-    expect(guestOf(state).doing).toMatchObject({ from: "bed" })
-    expect(isUpset(guestOf(state))).toBe(false)
+    const state = enter(withGuest(near, ID, change))
+    expect(guestOf(state, ID).doing).toMatchObject({ from: "bed" })
+    expect(isUpset(guestOf(state, ID))).toBe(false)
     expect(isQuietAs(state)).toBe(true)
   })
 
@@ -412,15 +409,18 @@ describe("who isn't angry as a player comes in", () => {
   })
 
   it("is one with a player there as they came in themselves", () => {
-    const back = { ...guestOf(gameWith({})), plan: "comeBack" } as const
+    const back = { ...guestOf(gameWith({}), ID), plan: "comeBack" } as const
     const { doing: _, busyUntil: __, ...comes } = back
     void [_, __]
     const state = {
       ...gameWith({ ann: interiorEntrance, bob: FAR }),
       guests: [{ ...comes, place: hallwayEntrance }],
     }
-    const states = statesUntil(state, (now) => guestOf(now).doing === "reading")
-    expect(states.some((now) => isUpset(guestOf(now)))).toBe(false)
+    const states = statesUntil(
+      state,
+      (now) => guestOf(now, ID).doing === "reading",
+    )
+    expect(states.some((now) => isUpset(guestOf(now, ID)))).toBe(false)
   })
 
   it("is one with somebody who has only been in their bathroom", () => {
@@ -440,7 +440,7 @@ describe("who isn't angry as a player comes in", () => {
       ann: { ...NO_INPUT, moveX },
     })
     expect(isIn(state, "ann")).toBe(true)
-    expect(guestOf(state).says).toBeUndefined()
+    expect(guestOf(state, ID).says).toBeUndefined()
   })
 })
 
@@ -460,9 +460,9 @@ describe("a guest who has just settled in", () => {
     let state = enter(talking, "bob")
     expect(annOf(state).talk).toBeDefined()
     for (let i = 0; i < 20 * SECOND; i += 1) {
-      expect(isUpset(guestOf(state))).toBe(false)
-      expect(guestOf(state).says).toBeUndefined()
-      expect(guestOf(state).disturbed).toBeUndefined()
+      expect(isUpset(guestOf(state, ID))).toBe(false)
+      expect(guestOf(state, ID).says).toBeUndefined()
+      expect(guestOf(state, ID).disturbed).toBeUndefined()
       state = tick(world, state, {})
     }
     expect(annOf(state).talk).toBeUndefined()
@@ -473,11 +473,11 @@ describe("a guest who has just settled in", () => {
   it("can't be talked to while they are angry", () => {
     const angry = enter(start, "bob")
     expect(burstsOut(angry)).toBe(true)
-    const beside = withPlayer(angry, "ann", { place: guestOf(angry).place })
+    const beside = withPlayer(angry, "ann", { place: guestOf(angry, ID).place })
     const pressed = tick(world, beside, { ann: PRESS })
     expect(annOf(pressed).talk).toBeUndefined()
     // Their shout goes on from when it began.
-    expect(guestOf(run(pressed, 10)).says).toEqual(guestOf(angry).says)
+    expect(guestOf(run(pressed, 10), ID).says).toEqual(guestOf(angry, ID).says)
   })
 })
 
@@ -488,7 +488,7 @@ describe("a guest who wants a towel", () => {
     const state = gameWith(places, { ...change, wants, calledAt: 0 })
     const since = state.step - 1
     return {
-      ...withGuest(state, { wants: { what: "towel", since } }),
+      ...withGuest(state, ID, { wants: { what: "towel", since } }),
       towels: towelsOf("ann"),
     }
   }
@@ -504,22 +504,24 @@ describe("a guest who wants a towel", () => {
 
   it("isn't angry at who brings it, and thanks them", () => {
     const inside = enter(wanting())
-    expect(guestOf(inside).says).toBeUndefined()
+    expect(guestOf(inside, ID).says).toBeUndefined()
     const thanked = given(inside)
-    expect(guestOf(thanked).says?.line).toBe("getsTowel")
-    expect(guestOf(run(thanked, 2 * CONFIG.shoutEvery)).says).toBeUndefined()
+    expect(guestOf(thanked, ID).says?.line).toBe("getsTowel")
+    expect(
+      guestOf(run(thanked, 2 * CONFIG.shoutEvery), ID).says,
+    ).toBeUndefined()
   })
 
   it("isn't at who comes to see them without it either", () => {
     const inside = enter(wanting(), "bob")
-    expect(isUpset(guestOf(inside))).toBe(false)
-    expect(guestOf(inside).says).toBeUndefined()
-    expect(guestOf(inside).disturbed).toBeUndefined()
+    expect(isUpset(guestOf(inside, ID))).toBe(false)
+    expect(guestOf(inside, ID).says).toBeUndefined()
+    expect(guestOf(inside, ID).disturbed).toBeUndefined()
   })
 
   it("has who shares their room mind nobody who comes for it", () => {
     const state = wanting()
-    const { wants: _, calledAt: __, ...guest } = guestOf(state)
+    const { wants: _, calledAt: __, ...guest } = guestOf(state, ID)
     void [_, __]
     const other = { ...guest, ...AT_DESK, id: "sam" }
     const inside = enter({ ...state, guests: [...state.guests, other] })
@@ -540,12 +542,12 @@ describe("a guest who wants a towel", () => {
   it("thanks who brings it, if they were angry before they called", () => {
     const { guests } = enter(gameWith(places), "bob")
     const [{ doing, says }] = guests
-    const angry = withGuest(wanting(), { doing, says })
+    const angry = withGuest(wanting(), ID, { doing, says })
     const thanked = given(enter(angry, "ann"))
-    expect(guestOf(thanked)).toMatchObject({
+    expect(guestOf(thanked, ID)).toMatchObject({
       ...{ doing: "reading", says: { line: "getsTowel" } },
     })
-    expect(guestOf(thanked).wants).toBeUndefined()
+    expect(guestOf(thanked, ID).wants).toBeUndefined()
   })
 })
 
@@ -558,7 +560,7 @@ describe("what comes due while a guest is angry", () => {
       minutes,
     )
     const inside = enter(outside)
-    expect(isUpset(guestOf(inside))).toBe(true)
+    expect(isUpset(guestOf(inside, ID))).toBe(true)
     return inside
   }
 
@@ -571,12 +573,12 @@ describe("what comes due while a guest is angry", () => {
     const outing = { at: soon, lasts: 3 * HOUR }
     const goes = statesUntil(
       angry({ ...change, decided: 0, outing }),
-      (state) => guestOf(state).plan === "out",
+      (state) => guestOf(state, ID).plan === "out",
     )
     expect(minutesOf(goes.at(-1)!)).toBeLessThan(soon + HOUR)
     const leaves = statesUntil(
       angry({ ...change, checksOut: 1, checkOutAt: soon }),
-      (state) => guestOf(state).plan === "checkOut",
+      (state) => guestOf(state, ID).plan === "checkOut",
     )
     expect(minutesOf(leaves.at(-1)!)).toBeLessThan(soon + HOUR)
     for (const state of [...goes, ...leaves].filter((_, i) => i % 20 === 0))
@@ -588,14 +590,16 @@ describe("what comes due while a guest is angry", () => {
     ["at their desk", AT_DESK],
   ])("has them sleep at night once they are alone: %s", (_, change) => {
     const { tired } = awakeSince(12 * HOUR)
-    const { trait } = guestOf(gameWith({}))
+    const { trait } = guestOf(gameWith({}), ID)
     const bed = bedtimeOf({ trait, tired }, CONFIG)
     const late = angry({ ...change, tired }, bed - 10)
     const kept = run(late, stepsIn(HOUR, CONFIG))
-    expect(isUpset(guestOf(kept))).toBe(true)
-    const states = statesUntil(leave(kept), (state) => isAsleep(guestOf(state)))
+    expect(isUpset(guestOf(kept, ID))).toBe(true)
+    const states = statesUntil(leave(kept), (state) =>
+      isAsleep(guestOf(state, ID)),
+    )
     expect(states.length).toBeLessThan(CALM + 10 * SECOND)
-    expect(guestOf(states.at(-1)!).woken).toBeUndefined()
+    expect(guestOf(states.at(-1)!, ID).woken).toBeUndefined()
   })
 
   it("has a mouse come, which they get up for at once", () => {
@@ -612,7 +616,7 @@ describe("what comes due while a guest is angry", () => {
         state,
         ({ mice }) => typeof mice[ROOM] === "object",
       )
-      expect(guestOf(states.at(-1)!).says?.line).toBe("mouse")
+      expect(guestOf(states.at(-1)!, ID).says?.line).toBe("mouse")
     }
   })
 
@@ -623,18 +627,18 @@ describe("what comes due while a guest is angry", () => {
       const rises = CONFIG.riseSteps - 5
       const then = from === "bed" ? "toDesk" : "toBed"
       const start = gameWith({ ann: interiorEntrance, bob: FAR }, { place })
-      const kept = withGuest(start, {
+      const kept = withGuest(start, ID, {
         doing: { upset: 0, then: { rises, from, then } },
       })
       const { before } = world.guestRooms[ROOM].mouse!
       const byDoor = world.guestRooms[before].hallwayEntrance
       const unmade = { done: false, work: 0 }
       const due: GameState[] = [
-        withGuest(kept, {
+        withGuest(kept, ID, {
           decided: 0,
           outing: { at: 12 * HOUR, lasts: 3 * HOUR },
         }),
-        withGuest(kept, { checksOut: 1, checkOutAt: 12 * HOUR }),
+        withGuest(kept, ID, { checksOut: 1, checkOutAt: 12 * HOUR }),
         {
           ...withPlayer(kept, "bob", { place: byDoor }),
           mice: { [ROOM]: "notYet" },
@@ -642,7 +646,7 @@ describe("what comes due while a guest is angry", () => {
         },
       ]
       for (const state of due) {
-        const { doing, says } = guestOf(tick(world, state, {}))
+        const { doing, says } = guestOf(tick(world, state, {}), ID)
         expect(says).toBeUndefined()
         expect(doing).toMatchObject({ from })
         expect((doing as { rises: number }).rises).toBeGreaterThanOrEqual(rises)

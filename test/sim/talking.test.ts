@@ -54,6 +54,7 @@ import {
   annHas,
   atDesk,
 } from "./talkingWithGus"
+import { HOLD } from "./states"
 
 const atAll = inHall(28500, 23000)
 
@@ -192,8 +193,6 @@ describe("what interact would do for someone talking", () => {
   })
 })
 
-const hold = { ...NO_INPUT, interactHeld: true }
-
 describe("a tap at a guest", () => {
   it("starts a conversation, and changes nothing else", () => {
     const start = gameOf({ ann: below, bob: inside })
@@ -327,7 +326,7 @@ describe("a tap at a guest", () => {
     expect(tapped.players).toStrictEqual([
       { id: "ann", place: below, ...saying("waitsForKey", tapped.step) },
     ])
-    const held = Array.from({ length: CONFIG.tapSteps }, () => ({ ann: hold }))
+    const held = Array.from({ length: CONFIG.tapSteps }, () => ({ ann: HOLD }))
     const cleaned = run(waiting, ...held, {})
     expect(cleaned.players).toStrictEqual(start.players)
   })
@@ -348,7 +347,7 @@ describe("a player who is talking", () => {
     const cleaned = run(
       talkingAt(below, { mud: [mud] }),
       { ann: press },
-      { ann: hold },
+      { ann: HOLD },
     )
     expect(cleaned.mud[0].work).toBeGreaterThan(0)
     expect(cleaned.players[0]).toMatchObject(talk)
@@ -378,7 +377,7 @@ describe("a player who is talking", () => {
     const start = gameOf({ ann: below }, { mud: [mud], guests: [asking] })
     const spoke = run(start, { ann: press })
     expect(spoke.players[0].talk).toBeDefined()
-    const next = run(spoke, ...idle(CONFIG.tapSteps).map(() => ({ ann: hold })))
+    const next = run(spoke, ...idle(CONFIG.tapSteps).map(() => ({ ann: HOLD })))
     expect(next.mud[0].work).toBeGreaterThan(spoke.mud[0].work)
   })
 
@@ -397,7 +396,7 @@ describe("a player who is talking", () => {
 
   it("stays on a line with choices until one is picked", () => {
     const start = talking("needsRoom")
-    const next = run(start, { ann: press }, { ann: hold }, {}, { ann: press })
+    const next = run(start, { ann: press }, { ann: HOLD }, {}, { ann: press })
     expect(next.players).toBe(start.players)
   })
 
@@ -406,7 +405,7 @@ describe("a player who is talking", () => {
     ["with E", { ...press, choice: "offerRoom5" }],
   ])("gets the answer to the choice they pick, %s", (_, input) => {
     const answered = run(talking("needsRoom"), { ann: input })
-    const next = run(answered, { ann: hold })
+    const next = run(answered, { ann: HOLD })
     expect(next.players[0]).toStrictEqual({
       id: "ann",
       place: below,
@@ -469,7 +468,7 @@ describe("a player who is talking", () => {
 
   it("isn't ended by a press, on a line without answers", () => {
     const start = talking("willWait")
-    const next = run(start, { ann: press }, { ann: hold }, {}, { ann: tap })
+    const next = run(start, { ann: press }, { ann: HOLD }, {}, { ann: tap })
     expect(next.players).toStrictEqual(start.players)
   })
 
@@ -624,7 +623,7 @@ describe("a player who is talking", () => {
     const start = talking("willWait", { mud: [mud], ...lastOf("willWait") })
     const ended = run(start, { ann: press })
     expect(ended.players[0].talk).toBeUndefined()
-    const held = Array.from({ length: 10 }, () => ({ ann: hold }))
+    const held = Array.from({ length: 10 }, () => ({ ann: HOLD }))
     const later = run(ended, ...held, {})
     expect(later.players[0]).toEqual({ id: "ann", place: below })
     expect(later.mud[0].work).toBeGreaterThan(0)

@@ -11,6 +11,7 @@ import { at, DAY, HOUR } from "./saturday"
 import { aTowel, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { lineSteps } from "@/src/sim/speech"
+import { guestOf } from "./states"
 
 const { steps, tiles } = CONFIG.minds
 const { unitsPerTile: TILE } = CONFIG
@@ -56,8 +57,6 @@ const after = (count: number, start: GameState) => {
   for (let i = 0; i < count; i += 1) state = frozenTick(world, state)
   return state
 }
-const guestOf = ({ guests }: GameState, id: string) =>
-  guests.find((guest) => guest.id === id)!
 const lyingAt = ({ x, y }: Place) => ({ kind: "floor", x, y }) as const
 const towelAt = (place: Place) => ({
   towels: { "towel-1": aTowel(lyingAt(place)) },

@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isFireLow } from "@/src/sim/fire"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -11,6 +11,7 @@ import type { Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, HOUR, minutesOf } from "./saturday"
 import { dusted } from "../dusted"
+import { HOLD, PRESS } from "./states"
 
 const { lasts, workSteps } = CONFIG.fire
 const NOW = 12 * HOUR
@@ -20,13 +21,6 @@ const BY_STOVE: Place = {
   x: stove.x + stove.width / 2 + 1,
   y: stove.y + stove.height + CONFIG.playerHalfSize + 1,
 }
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-const HOLD: PlayerInput = { ...NO_INPUT, interactHeld: true }
-
 /** Nobody but players is there, and the fire was last seen to so long ago. */
 const inn = (ago: number, ids: readonly string[] = ["ann"]): GameState => {
   const game = createGame(world, { seed: 1, players: ids })

@@ -13,12 +13,10 @@ import { at, DAY, HOUR } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
+import { HOLD, PRESS, guestOf, playerOf } from "./states"
 
 const ROOM = "room-3"
 const ID = "pat"
-const HOLD = { ...NO_INPUT, interactHeld: true }
-const PRESS = { ...HOLD, interactPressed: true }
-
 type Places = Readonly<Record<string, Place>>
 
 /** A quiet morning with only this guest in the inn, and players at these places. */
@@ -58,9 +56,6 @@ const [one, other] = ["room-1", "room-3"].map(
 )
 const HERE: Place = { x: Math.round((one.x + other.x) / 2), y: one.y }
 
-const guestOf = ({ guests }: GameState) => guests.find(({ id }) => id === ID)!
-const playerOf = ({ players }: GameState, id = "ann") =>
-  players.find((player) => player.id === id)!
 const saidBy = (state: GameState, id = "ann") => playerOf(state, id).said
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
@@ -106,7 +101,7 @@ describe("E next to a guest with nothing to talk about", () => {
     expect(saidBy(next)?.since).toBe(next.step)
     expect(playerOf(next).talk).toBeUndefined()
     // It makes no difference to them.
-    expect(guestOf(next)).toEqual(guestOf(step(start)))
+    expect(guestOf(next, ID)).toEqual(guestOf(step(start), ID))
     expect(stateOf(next, world)).toBe(next)
     const read = readSave(writeSave(next), { world })
     expect(read.ok && read.state).toEqual(next)
@@ -196,7 +191,7 @@ describe("E next to a guest with nothing to talk about", () => {
 
   it("is said by two to the same guest at once, and to others in other rooms", () => {
     const start = gameWith({ ann: HERE, bob: HERE, cat: BED.beside }, {})
-    const reader = { ...guestOf(start), ...IN_BED, id: "sam" }
+    const reader = { ...guestOf(start, ID), ...IN_BED, id: "sam" }
     const both = { ...start, guests: [...start.guests, reader] }
     const next = step(both, { ann: PRESS, bob: PRESS, cat: PRESS })
     for (const id of ["ann", "bob", "cat"])
@@ -268,7 +263,7 @@ describe("all else that E does", () => {
     )
     const since = start.step - 1
     const guests = [
-      { ...guestOf(start), wants: { what: "towel", since } as const },
+      { ...guestOf(start, ID), wants: { what: "towel", since } as const },
     ]
     const next = press({ ...start, guests, towels: towelsOf("ann") })
     expect(next.towels).toEqual({})
@@ -279,13 +274,13 @@ describe("all else that E does", () => {
     const { x, y } = world.phone!
     const place = { x, y: y - CONFIG.playerHalfSize - 1 }
     const start = gameWith({ ann: place }, { ...LEAVES, place })
-    const caller = { ...guestOf(start), ...IN_BED, id: "sam" }
+    const caller = { ...guestOf(start, ID), ...IN_BED, id: "sam" }
     const since = start.step
     const phone = {
       ...{ ...start.phone, day: 0, rings: { by: "sam", since } },
       calls: [{ at: 9 * HOUR, by: "sam", what: "towel" as const }],
     }
-    const both = { ...start, guests: [guestOf(start), caller] }
+    const both = { ...start, guests: [guestOf(start, ID), caller] }
     expect(saidBy(press(both))).toBeDefined()
     const next = press({ ...both, phone })
     expect(playerOf(next).talk?.guest).toBe("sam")

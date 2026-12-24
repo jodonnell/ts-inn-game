@@ -3,7 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { minutesAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { GRUMBLES } from "@/src/sim/grumbling"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -13,9 +13,7 @@ import { frozenTick } from "./frozen"
 import { dayWith } from "./sallysDay"
 import { lineSteps } from "@/src/sim/speech"
 import { bodyOf } from "@/src/sim/standing"
-
-const HOLD = { ...NO_INPUT, interactHeld: true }
-const PRESS = { ...HOLD, interactPressed: true }
+import { PRESS } from "./states"
 
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
