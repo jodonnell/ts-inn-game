@@ -3,12 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import type { Mesh, OrthographicCamera, Scene } from "three"
 import { startGame } from "@/src/newGame"
+import { SNORES_EVERY } from "@/src/session/sounds"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { writeSave } from "@/src/save/format"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { asleepAt } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -55,6 +58,29 @@ vi.mock("@/src/ui/music", () => ({
     pause: () => void (music.isPaused = true),
     setVolume: (share: number) => void (music.volume = share),
     dispose: () => void (music.ended += 1),
+  }),
+}))
+
+/** The same of the music of the morning after. */
+const mood = vi.hoisted(() => ({
+  preloaded: 0,
+  followed: [] as (object | null)[],
+  isPaused: false,
+  isHeard: false,
+  volume: 1,
+  ended: 0,
+}))
+vi.mock("@/src/ui/morningMood", () => ({
+  preloadMorningMood: async () => void (mood.preloaded += 1),
+  createMorningMood: () => ({
+    follow(leaving: object | null) {
+      mood.isPaused = false
+      mood.followed.push(leaving)
+    },
+    isHeardWithin: () => mood.isHeard,
+    pause: () => void (mood.isPaused = true),
+    setVolume: (share: number) => void (mood.volume = share),
+    dispose: () => void (mood.ended += 1),
   }),
 }))
 
@@ -117,7 +143,9 @@ describe("startGame", () => {
     FakeRenderer.canStart = true
     resetHowler()
     localStorage.clear()
-    Object.assign(music, { preloaded: 0, followed: [], volume: 1, ended: 0 })
+    for (const each of [music, mood])
+      Object.assign(each, { preloaded: 0, followed: [], volume: 1, ended: 0 })
+    mood.isHeard = false
   })
   afterEach(async () => {
     await stop()
@@ -281,6 +309,49 @@ describe("startGame", () => {
       await stop()
       expect(music.ended).toBe(1)
     })
+
+    it("of the morning after is loaded then too, and told of a game from its start to its end", async () => {
+      await open()
+      expect(mood.preloaded).toBe(1)
+      await act(async () => playButton()!.click())
+      await skipScene()
+      await vi.waitFor(() => expect(mood.followed).toContain(null))
+      expect(mood.followed.every((leaving) => leaving === null)).toBe(true)
+      await stop()
+      expect(mood.ended).toBe(1)
+    })
+
+    it.each([true, false])(
+      "of the morning after takes over the snores while it is heard: %s",
+      async (isHeard) => {
+        window.history.replaceState(null, "", "/?new&e2e=1")
+        mood.isHeard = isHeard
+        const { stepsPerDay, startMinute } = CONFIG
+        const game = createGame(innWorld, { seed: 1, players: ["p1"] })
+        const onDesk = asleepAt(innWorld, CONFIG).find(
+          ({ on }) => on === "desk",
+        )!
+        const now = stepsPerDay + stepsIn(6.5 * 60 - startMinute, CONFIG)
+        // Right before the next one is due
+        const due = SNORES_EVERY * Math.ceil(now / SNORES_EVERY)
+        const step = due - 5
+        const [player] = game.players
+        localStorage.setItem(
+          "inn-game/save/alone",
+          writeSave({
+            ...{ ...game, step, visit: { served: 1 } },
+            players: [{ ...player, place: onDesk.place }],
+          }),
+        )
+        await open()
+        await act(async () =>
+          screen.getByRole("button", { name: /^Continue/ }).click(),
+        )
+        await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(due))
+        expect(mood.followed.at(-1)).toMatchObject({ left: expect.any(Number) })
+        expect(Howl.started.includes("snore")).toBe(!isHeard)
+      },
+    )
   })
 
   describe("the menu over the game", () => {
@@ -332,21 +403,23 @@ describe("startGame", () => {
       await skipScene()
       await escape()
       expect(music.isPaused).toBe(true)
+      expect(mood.isPaused).toBe(true)
       const press = (name: string) =>
         act(async () => screen.getByRole("button", { name }).click())
       expect(music.volume).toBe(1)
       await press("Music: on")
       expect(music.volume).toBeGreaterThan(0)
       expect(music.volume).toBeLessThan(1)
+      expect(mood.volume).toBe(music.volume)
       await press("Music: quiet")
-      expect(music.volume).toBe(0)
+      expect([music.volume, mood.volume]).toEqual([0, 0])
       await stop()
-      music.volume = 1
+      music.volume = mood.volume = 1
       await open()
       await act(async () =>
         screen.getByRole("button", { name: /^Continue/ }).click(),
       )
-      expect(music.volume).toBe(0)
+      expect([music.volume, mood.volume]).toEqual([0, 0])
       await skipScene()
       await escape()
       await press("Music: off")

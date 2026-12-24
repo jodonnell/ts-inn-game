@@ -1044,6 +1044,16 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - The front door slams behind the last of them, which is heard all over the inn. If somebody stands in the doorway just
   then, it stays open and nothing slams. Default: so.
 
+## The music of the morning after
+
+- It is worked out from its end, the slam of the front door: the sunrise takes 22 seconds, and they take only 9 from
+  waking up to the door. So the build starts about 18 seconds before they wake, the sun is up as who brought them comes out
+  of the room, and the children wake at the start of the last climb. Default: so.
+- It begins about 5 seconds after players get up, with only the snores of the game until then: that is what is left over, as
+  the groove goes on only by whole rounds of four bars. Default: so.
+- With somebody standing in the front door, the music is cut off all the same, without a slam. Default: so.
+- With the music turned down to quiet, its snores are quieter too. Default: so.
+
 ## The wind of the first day
 
 - From 11:30 AM on, once a player is in the lobby and no guest is on their way through the front door, it throws that door

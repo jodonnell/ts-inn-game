@@ -55,11 +55,16 @@ const STILL: Config = {
 const heardBy = (
   playerId: string,
   states: readonly GameState[],
-  { config = STILL, world = innWorld, hush = () => {} } = {},
+  {
+    config = STILL,
+    world = innWorld,
+    hush = () => {},
+    isMusicSnoring = (): boolean => false,
+  } = {},
 ) => {
   let heard: Sound[] = []
   const listen = createEars({
-    ...{ world, playerId, config, hush },
+    ...{ world, playerId, config, hush, isMusicSnoring },
     // Birds call all day: see below.
     play: (sound) => sound !== "birds" && heard.push(sound),
     ...{ rain() {}, ring() {}, mop() {}, spark() {}, air() {}, crickets() {} },
@@ -1297,6 +1302,7 @@ describe("the children who sleep on the morning after", () => {
     minutes: number,
     player: Partial<Player> = {},
     change: Partial<GameState> = {},
+    isMusicSnoring = (): boolean => false,
   ) => {
     const states = Array.from({ length: 30 * stepsPerSecond }, (_, i) =>
       gameWith(
@@ -1304,7 +1310,7 @@ describe("the children who sleep on the morning after", () => {
         { ...SERVED, step: at(minutes) + i, ...change },
       ),
     )
-    return heardBy("ann", states, { world: bookedInn })
+    return heardBy("ann", states, { world: bookedInn, isMusicSnoring })
       .flat()
       .filter((each) => each === "snore").length
   }
@@ -1318,6 +1324,14 @@ describe("the children who sleep on the morning after", () => {
     expect(snoresFrom(leaves + 60)).toBe(0)
     expect(snoresFrom(7 * 60, {}, { visit: null })).toBe(0)
     expect(snoresFrom(7 * 60, { inBed: 1 })).toBe(0)
+  })
+
+  it("are silent while the music has snores of its own", () => {
+    expect(snoresFrom(7 * 60, {}, {}, () => true)).toBe(0)
+    let count = 0
+    // It begins, or ends, somewhere in between.
+    const some = snoresFrom(7 * 60, {}, {}, () => (count += 1) > 3)
+    expect(some).toBe(3)
   })
 
   it("slam the front door behind the last of them, all over the inn", () => {

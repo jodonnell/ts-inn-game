@@ -15,7 +15,7 @@ Day 1 builds to a busload of children at 8 PM, then the title. That is 9 minutes
 - **8 PM.** Headlights sweep across the windows. A polite person walks in, rings the bell at the desk rather rapidly, and waits: "I have a reservation for the master bedroom. May I have the key, please?" Everybody can still walk and work. With the key: "Great, let me just get the kids." Two beats of silence.
 - **100%.** The door opens, children pour in and run everywhere, faster and faster. Black. **INN** (crash) **FUCKING** (crash) **SANE** (crash, one ding of the bell).
 - **The report on day 1,** after the title and before day 2 opens, in silence. Then the mortgage and the shop, as now.
-- **Saturday morning.** Silence, a wrecked lobby, and children asleep on everything. Then Sally comes in late, as she does now, and looks at it.
+- **Saturday morning.** A wrecked lobby, and children asleep on everything, to a hungover "Morning Mood" that the front door cuts off behind them. Silence. Then Sally comes in late, as she does now, and looks at it.
 
 ## Rules
 

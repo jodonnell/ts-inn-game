@@ -126,6 +126,8 @@ const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse, and how many steps apart their snores are. */
 const HEARS_SNORES = { loud: 2, silent: 9 }
 export const SNORES_EVERY = 64
+/** How long one is, as in assets/sfx/snore.wav. */
+export const SNORE_SECONDS = 2.3
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud"]
 /** What gives off sparks as it is worked on. */
@@ -173,6 +175,8 @@ type EarsOptions = Readonly<{
    * first day is cut to black, and as the last lamp goes out when the power does.
    */
   hush: () => void
+  /** Whether the music has snores of its own, so that no other child is to be heard. */
+  isMusicSnoring?: () => boolean
   config?: Config
 }>
 
@@ -193,6 +197,7 @@ export const createEars = ({
   air,
   crickets,
   hush,
+  isMusicSnoring = () => false,
   config = CONFIG,
 }: EarsOptions) => {
   let before: GameState | undefined
@@ -358,7 +363,7 @@ export const createEars = ({
         .filter(({ up }) => up === 0)
         .map(({ place }) => loudnessAt(state, place, HEARS_SNORES)),
     )
-    if (loudness > 0) play("snore", { loudness })
+    if (loudness > 0 && !isMusicSnoring()) play("snore", { loudness })
   }
 
   const ringIn = (state: GameState) => {

@@ -14,14 +14,17 @@ import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
-import { createEars } from "./session/sounds"
+import { createEars, SNORE_SECONDS } from "./session/sounds"
 import { createZoom } from "./session/zoom"
+import { CONFIG } from "./sim/config"
 import { frenzyOf } from "./sim/frenzy"
+import { leavingOf } from "./sim/morningAfter"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
+import { createMorningMood, preloadMorningMood } from "./ui/morningMood"
 import { createMusic, preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
 import { createSounds } from "./ui/sounds"
@@ -103,21 +106,32 @@ const showGame = (
   }
   // A game that can't be drawn doesn't run, so it loads no sounds either.
   const sounds = view && createSounds()
-  if (sounds) {
-    game.watch(createEars({ world: innWorld, playerId, ...sounds }))
-  }
   // After the sounds, as Howler only then has the context it stays with. It has
   // none in a browser without Web Audio.
   const context = sounds && (Howler.ctx as AudioContext | null)
   const music = context && createMusic({ context })
-  if (music) {
-    music.setVolume(MUSIC_VOLUMES[memory.music()])
-    game.watch((state) => music.follow(frenzyOf(innWorld, state)))
+  const mood = context && createMorningMood({ context })
+  const setVolume = (setting: MusicSetting) => {
+    music?.setVolume(MUSIC_VOLUMES[setting])
+    mood?.setVolume(MUSIC_VOLUMES[setting])
+  }
+  setVolume(memory.music())
+  game.watch((state) => {
+    music?.follow(frenzyOf(innWorld, state))
+    mood?.follow(leavingOf(innWorld, state, CONFIG))
+  })
+  if (sounds) {
+    // After the music, which has snores of its own, and none is to run on into it.
+    const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
+    game.watch(
+      createEars({ world: innWorld, playerId, isMusicSnoring, ...sounds }),
+    )
   }
   /** For a game that stands still. Its next state has the rain and the phone back. */
   const quiet = () => {
     sounds?.quiet()
     music?.pause()
+    mood?.pause()
   }
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
@@ -137,7 +151,7 @@ const showGame = (
           setting: memory.music,
           set(setting: MusicSetting) {
             memory.keepMusic(setting)
-            music.setVolume(MUSIC_VOLUMES[setting])
+            setVolume(setting)
           },
         }
       : undefined,
@@ -147,6 +161,7 @@ const showGame = (
       game.stop()
       sounds?.dispose()
       music?.dispose()
+      mood?.dispose()
       view?.dispose()
       zoom.dispose()
       delete window.__newGameTestApi
@@ -186,6 +201,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const memory = createMemory()
   // For it to be there as play begins. Without it, a game does without.
   preloadMusic().catch(() => {})
+  preloadMorningMood().catch(() => {})
   const stage = document.createElement("div")
   const root = document.createElement("div")
   document.body.append(stage, root)
