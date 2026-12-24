@@ -8,6 +8,8 @@ import type { ItemId } from "./config"
 /** Something a guest says. */
 export type LineId =
   | "needsRoom"
+  /** Said by the first guest, once told that their room is to be cleaned. */
+  | "coldAndTired"
   /** Asked in short, by a guest who was left with no answer to the above. */
   | "needsRoomAgain"
   /** The same, by one whom nobody has answered for long: see personalities.ts. */
@@ -190,6 +192,8 @@ export type LineId =
 
 /** Something a player can answer. */
 export type ChoiceId =
+  /** All that there is to say to the first guest: see firstGuest.ts. */
+  | "cleanFirst"
   | "offerRoom5"
   /** Another room, once somebody has that one: see `roomToOffer` in talking.ts. */
   | "offerRoom"
@@ -200,7 +204,6 @@ export type ChoiceId =
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
-  | "wishWell"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -252,6 +255,8 @@ export type Condition =
   | "room5IsFree"
   | "hasRoom"
   | "masterIsFree"
+  | "mustStay"
+  | "mayLeave"
 
 export type Line = Readonly<{
   /**
@@ -284,6 +289,11 @@ export type Line = Readonly<{
   sung?: Readonly<{ phrase: number; isSoft?: true }>
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
+  /**
+   * There is only one thing to say to it, so the player says that by themselves
+   * once they have heard it, with nothing to pick.
+   */
+  answersItself?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -292,11 +302,12 @@ export const ROOM_5 = "room-5"
 
 const NEEDS_ROOM: Line = {
   choices: [
+    { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
     { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
     { id: "offerRoom", next: "willWait", when: "hasRoom" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
-    { id: "noRoomTonight", next: "turnedAway" },
+    { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
   ],
 }
 
@@ -309,10 +320,8 @@ const COMPLAINT: Line = {
 }
 
 const CHECKS_OUT: Line = {
-  choices: [
-    { id: "thankThem", next: "goodbye" },
-    { id: "wishWell", next: "goodbye" },
-  ],
+  choices: [{ id: "thankThem", next: "goodbye" }],
+  answersItself: true,
 }
 
 /** Of a mouse, heard far through the hallway. */
@@ -320,6 +329,7 @@ const SCREAM = { choices: [], isShouted: "alarm", isPanicked: true } as const
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
+  coldAndTired: { choices: [] },
   needsRoomAgain: NEEDS_ROOM,
   needsRoomImpatient: NEEDS_ROOM,
   needsRoomAngry: NEEDS_ROOM,
@@ -484,6 +494,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
  */
 export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   needsRoom: [29, 14, 33, 22],
+  coldAndTired: [27, 25],
   needsRoomAgain: [27],
   needsRoomImpatient: [8, 30],
   needsRoomAngry: [8, 32, 31],

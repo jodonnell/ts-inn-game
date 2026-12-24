@@ -1,3 +1,5 @@
+import { stepsIn } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -15,8 +17,8 @@ const withRoomsLet = (state: GameState): GameState => {
       !state.guests.some(({ room, plan }) => room === each && plan !== "leave"),
   )
   if (!guest || room === undefined) return state
-  const { answer: _, ...waited } = guest
-  void _
+  const { answer: _, kept: __, ...waited } = guest
+  void [_, __]
   const goes: Guest = { ...waited, plan: "walk", room, waited: 0 }
   return {
     ...state,
@@ -25,11 +27,23 @@ const withRoomsLet = (state: GameState): GameState => {
   }
 }
 
+const LONGEST_KEPT = stepsIn(CONFIG.keptWaitingMinutes, CONFIG) - 1
+
+/** Those at the desk never have quite enough, so that the inn stays full. */
+const withAllKept = (state: GameState): GameState => ({
+  ...state,
+  guests: state.guests.map((guest) =>
+    guest.kept === undefined
+      ? guest
+      : { ...guest, kept: Math.min(guest.kept, LONGEST_KEPT - 1) },
+  ),
+})
+
 /** Every state of it, one after another. */
 export function* neglectedGame(seed: number): Generator<GameState> {
   let state = createGame(world, { seed, players: ["p1", "p2"] })
   for (;;) {
     yield state
-    state = withRoomsLet(tick(world, state, {}))
+    state = withAllKept(withRoomsLet(tick(world, state, {})))
   }
 }

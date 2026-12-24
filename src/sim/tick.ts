@@ -464,7 +464,7 @@ const stepPlay = (
   )
   const around = {
     ...{ ...settled, ...jobs, ...panic, ...left },
-    ...{ step, playFrom, guests: out },
+    ...{ step, playFrom, keys, guests: out },
   }
   const guests = stepGuests(world, around, config)
   const walked = {
@@ -473,7 +473,7 @@ const stepPlay = (
     ...jobs,
     ...{ mice: panic.mice, fixtures: left.fixtures },
     ...{ litter: left.litter, laundry: left.laundry },
-    ...{ keys, payments },
+    payments,
     ...guests,
     ...{ arrivals, random },
     cups: withCupsLeft(

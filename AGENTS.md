@@ -5,9 +5,10 @@
 - While working, run only the tests a change affects: `npm run test:changed` (those that import what is
   changed and not yet committed) or `npm run test:related -- src/sim/jobs.ts` (those that import these
   files). For browser tests, run only the specs that cover what changed: `npm run test:e2e:only -- e2e/lobby.spec.ts`.
-- Before each commit, run `npm run prettier; npm run lint; npm run typecheck; npm run test`, and make them pass.
-- Run the whole browser suite, `npm run test:e2e`, once before merging into `main`, not for a deploy or for
-  every commit. It takes one to two minutes, also while other worktrees run tests. A spec that fails now and
+- Before each commit, run `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`, and make them
+  pass. Not the whole unit suite: waiting for its turn took much of the time of every project.
+- Run both whole suites, `npm run test` and `npm run test:e2e`, once before merging into `main`, with the latest
+  `main` already merged in. Not for a deploy or for every commit. The browser suite takes one to two minutes, also while other worktrees run tests. A spec that fails now and
   then has a race in it to be fixed: don't just rerun it.
 - Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for `npm run test` and
   `npm run test:e2e`, one for the smaller runs, lint and type checks. Give them all a timeout of 10 minutes or run
@@ -27,7 +28,7 @@
   - For every behavior change or new production code, add a minimal test first.
   - Run tests immediately after adding the test and confirm the failure is expected.
   - Only then add the minimal production code to pass the test.
-  - Re-run the affected tests after each green step, and the full unit suite before committing.
+  - Re-run the affected tests after each green step, and `npm run test:changed` before committing. The full suites wait until the merge into `main`.
   - Do not introduce new files or production code without a failing test unless I explicitly approve.
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.

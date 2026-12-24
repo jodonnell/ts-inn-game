@@ -142,6 +142,11 @@ export type Config = Readonly<{
    * again. It must be longer than it takes to say.
    */
   callEvery: number
+  /**
+   * How the first guest rings the bell while nobody comes, once they are impatient:
+   * twice, `apart` steps from each other, and again after `every` steps.
+   */
+  impatientBell: Readonly<{ every: number; apart: number }>
   /** How near somebody must be for a guest to call out to them, in tiles. */
   callTiles: number
   /** How near a player a guest passes by to say something to them, in tiles. */
@@ -552,6 +557,12 @@ export type Config = Readonly<{
     runsSteps: number
     hidesSteps: number
   }>
+  /**
+   * How long a guest stands at the desk for a room they were promised, or to have
+   * a complaint settled, before they leave, in minutes of the clock. It must be
+   * longer than `longWaitSteps`.
+   */
+  keptWaitingMinutes: number
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -844,6 +855,8 @@ export const CONFIG: Config = {
   },
   // 4 seconds
   callEvery: 80,
+  // 6 seconds, so first 12 seconds into play, and 0.7
+  impatientBell: { every: 120, apart: 14 },
   // Further than they start talking from, and near enough to be made out
   callTiles: 6,
   // Near enough to be heard well, and read before they are gone
@@ -1088,6 +1101,8 @@ export const CONFIG: Config = {
   // 2 minutes. Chasing the mouse and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
   longWaitSteps: 2400,
+  // 2.5 minutes: a bit over twice those 70 seconds
+  keptWaitingMinutes: 240,
   // 60 px, so about 9 tiles in all
   mudEvery: 6000,
   mudPatches: 4,

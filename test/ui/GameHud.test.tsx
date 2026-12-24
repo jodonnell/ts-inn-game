@@ -10,6 +10,7 @@ import { bedsIn } from "@/src/render/inBed"
 import type { FriendNews } from "@/src/session/room"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
+import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -34,7 +35,8 @@ import {
   BY_DOOR,
   BY_GUEST,
   BY_BED,
-  gameWith,
+  anyGuestOf,
+  gameWith as gameOf,
   IN_HALLWAY,
   IN_LOBBY,
   IN_ROOM_1,
@@ -43,6 +45,12 @@ import {
 } from "./inn"
 import { askedAt } from "../sim/heard"
 import { lyingOnly } from "../sim/lying"
+
+/** As in the game, but with a guest at the desk who isn't the first. */
+const gameWith: typeof gameOf = (players, change = {}) => {
+  const game = gameOf(players)
+  return { ...game, guests: [anyGuestOf(game)], ...change }
+}
 
 describe("what is shown over the game", () => {
   let pictures: Pictures
@@ -93,7 +101,7 @@ describe("what is shown over the game", () => {
       {
         ann: {
           place: BY_GUEST,
-          talk: { guest: "soaked-guest", line, since: 0 },
+          talk: { guest: "gus", line, since: 0 },
         },
         bob: { place: IN_LOBBY },
       },
@@ -794,7 +802,7 @@ describe("what is shown over the game", () => {
     })
 
     describe("in their voice", () => {
-      const voice = { pitch: pitchOf({ kind: "guest", id: "soaked-guest" }) }
+      const voice = { pitch: pitchOf({ kind: "guest", id: "gus" }) }
       const blipsIn = (sentence: string) =>
         blipsOf(sentence).map(({ syllable }) => [
           "voice",
@@ -873,7 +881,7 @@ describe("what is shown over the game", () => {
           guests: state.guests.map((each) => ({ ...each, says })),
         }
       }
-      const pitch = pitchOf({ kind: "guest", id: "soaked-guest" })
+      const pitch = pitchOf({ kind: "guest", id: "gus" })
       const end = Math.ceil((TUNE_MS / 1000) * CONFIG.stepsPerSecond)
       const heardNotes = () =>
         play.mock.calls.map(([sound, how]) => [sound, how?.syllable])
@@ -921,7 +929,7 @@ describe("what is shown over the game", () => {
     })
 
     describe("when it is sung", () => {
-      const pitch = pitchOf({ kind: "guest", id: "soaked-guest" })
+      const pitch = pitchOf({ kind: "guest", id: "gus" })
       const [first, second] = MELODY
       /** The guest sings this line, so many steps in. */
       const singing = (steps: number, line: LineId) => {
@@ -945,7 +953,7 @@ describe("what is shown over the game", () => {
         for (const [sound, how] of play.mock.calls) {
           expect(sound).toBe("song")
           expect(how).toMatchObject({ pitch, loudness: 1 })
-          expect(how?.by).toBe("guest soaked-guest")
+          expect(how?.by).toBe("guest gus")
         }
         expect(typed()).toMatch(/^♪ .+ ♪$/)
       })
@@ -959,10 +967,7 @@ describe("what is shown over the game", () => {
           return guest
         })
         await show({ ...state, step: 6, guests: silent }, state)
-        expect(cut).toHaveBeenCalledExactlyOnceWith(
-          "song",
-          "guest soaked-guest",
-        )
+        expect(cut).toHaveBeenCalledExactlyOnceWith("song", "guest gus")
       })
     })
 
@@ -1180,7 +1185,7 @@ describe("what is shown over the game", () => {
     /** Ann has just answered, and the guest goes on to what comes of it. */
     const answered = (steps: number) => {
       const talk = {
-        guest: "soaked-guest",
+        guest: "gus",
         line: "willWait",
         since: 0,
       } as const
@@ -1220,9 +1225,7 @@ describe("what is shown over the game", () => {
       expect(typedOver(ann)).toEqual([answer[0]])
       await show(answered(Math.ceil(PER * answer.length)))
       expect(typedOver(ann)).toEqual([answer])
-      expect(typedOver({ kind: "guest", id: "soaked-guest" })).not.toContain(
-        answer,
-      )
+      expect(typedOver({ kind: "guest", id: "gus" })).not.toContain(answer)
     })
 
     it("is for themselves too", async () => {
@@ -1304,7 +1307,7 @@ describe("what is shown over the game", () => {
       // over theirs, and no higher than those end. Over the head is for what the player says.
       const picture = pictureOf(telling("needsRoom"), "ann")
       const head = overPerson({ kind: "player", id: "ann" })(picture)!
-      const guest = overPerson({ kind: "guest", id: "soaked-guest" })(picture)!
+      const guest = overPerson({ kind: "guest", id: "gus" })(picture)!
       const side = sideAwayFrom(head, guest)
       const none = { width: 0, height: 0 }
       const { x, y } = placeBy(side, head, none, picture.view, guest.y)
@@ -1323,7 +1326,7 @@ describe("what is shown over the game", () => {
       const picture = pictureOf(state, "ann")
       const over = (kind: "player" | "guest", id: string) =>
         overPerson({ kind, id })(picture)!
-      const theirs = over("guest", "soaked-guest").y
+      const theirs = over("guest", "gus").y
       expect(over("player", "ann").y).toBeLessThan(theirs)
       const answers = screen.getByRole("list").closest<HTMLElement>(".floating")
       const y = Number(/, (.*)px\)/.exec(answers!.style.transform)![1])
@@ -1387,10 +1390,22 @@ describe("what is shown over the game", () => {
       expect(controls.takeInput(told("needsRoom")).choice).toBe("rightWithYou")
     })
 
+    it("has one answer to the first guest, and no Q", async () => {
+      const start = telling("needsRoom")
+      const [ann, ...others] = start.players
+      const talk = { ...ann.talk!, guest: FIRST_GUEST }
+      const guests = [{ ...start.guests[0], id: FIRST_GUEST }]
+      await show({ ...start, guests, players: [{ ...ann, talk }, ...others] })
+      const answers = screen.getAllByRole("button")
+      expect(answers.map((each) => each.textContent)).toEqual([
+        "1Yes, I just need to go clean the room real quick.",
+      ])
+    })
+
     it("has no Q on the phone, whose caller can't be told to wait", async () => {
       const phone = innWorld.phone!
       const place = { x: phone.x, y: phone.y - 2000 }
-      const talk = { guest: "soaked-guest", line: "asksForTowel", since: 0 }
+      const talk = { guest: "gus", line: "asksForTowel", since: 0 }
       await show(
         gameWith(
           { ann: { place, talk } as const } as Parameters<typeof gameWith>[0],

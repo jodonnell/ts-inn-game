@@ -28,7 +28,8 @@ import {
   BY_HOOK_1,
   BY_BED,
   BY_MANAGER_DOOR,
-  gameWith,
+  anyGuestOf,
+  gameWith as gameOf,
   IN_HALLWAY,
   IN_LOBBY,
   IN_ROOM_1,
@@ -37,6 +38,12 @@ import {
 } from "./inn"
 import { inFrontOf, inRoom } from "../places"
 import { aTowel, towelsOf } from "../sim/towelsOf"
+
+/** As in the game, but with a guest at the desk who isn't the first. */
+const gameWith: typeof gameOf = (players, change = {}) => {
+  const game = gameOf(players)
+  return { ...game, guests: [anyGuestOf(game)], ...change }
+}
 
 const hudFor = (
   current: GameState,
@@ -658,7 +665,7 @@ describe("jobs under way", () => {
 })
 
 describe("a conversation", () => {
-  const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
+  const talk = { guest: "gus", line: "needsRoom", since: 0 } as const
   // The guest has just asked.
   const state = gameWith(
     {
@@ -734,7 +741,7 @@ describe("a conversation", () => {
 
   it("has what the guest says heard by all in the room, from when it began", () => {
     const said = {
-      by: { kind: "guest", id: "soaked-guest" },
+      by: { kind: "guest", id: "gus" },
       line: "needsRoom",
       since: talk.since,
       about: { bill: 0, wrong: null, room: "" },

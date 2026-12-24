@@ -103,6 +103,7 @@ const numbers = () => {
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch, mudPatches },
     hallMudAlong: hallMud.along,
     ...{ closeSteps, answerSteps, replySteps },
+    keptWaitingMinutes: CONFIG.keptWaitingMinutes,
     ...{ backToSleepMinutes, riseSteps },
     ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
     wantsOut: [restless.full, restless.rises],
@@ -242,6 +243,7 @@ const SHAPE = [
   "guests[][12].heardSinging: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
+  "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
@@ -343,9 +345,9 @@ const SHAPE = [
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
   "litter.room-1-towels.y: number",
-  "litter.room-3-bottle.room: string",
-  "litter.room-3-bottle.x: number",
-  "litter.room-3-bottle.y: number",
+  "litter.room-3-cards.room: string",
+  "litter.room-3-cards.x: number",
+  "litter.room-3-cards.y: number",
   "litter.room-3-shoe.room: string",
   "litter.room-3-shoe.x: number",
   "litter.room-3-shoe.y: number",
@@ -674,6 +676,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       players: [{ ...owing, page: "shop", owns: ["runningShoes"] }],
     },
   }
+  // Another guest than the first is kept waiting for a key.
+  const waits = { id: "gus", answer: "given", waited: 1, kept: 1 } as const
+  const kept = { ...first, guests: [{ ...first.guests[0], ...waits }] }
   // The big can has bags in it, and a big one lies by it.
   const withBags: GameState = {
     ...first,
@@ -783,6 +788,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const [good, loose] = innWorld.rooms.hallway.boards!.filter(isBroken)
   const dusted = {
     ...known,
+    // Somebody has seen those.
+    guests: known.guests.map((each) => ({
+      ...each,
+      sawCobwebs: true as const,
+    })),
     webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
     boards: { [good.id]: "mended" as const, [loose.id]: { work: 1 } },
   }
@@ -820,7 +830,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
-    ...[askedToSkip(), ...playTogether().history, inBed, shops],
+    ...[askedToSkip(), ...playTogether().history, inBed, shops, kept],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!, withBags],
   ]
@@ -845,7 +855,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 71,
+    version: 72,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -878,6 +888,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "checksOut",
       "checksOutAgain",
       "choosesMaster",
+      "coldAndTired",
       "comeBackLater",
       "complaint",
       "complaintAgain",
@@ -1024,6 +1035,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ],
       ...{ dashSteps: 140, mouseCostsMore: 150, yelpSteps: 24 },
       longWaitSteps: 2400,
+      keptWaitingMinutes: 240,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
       ...{

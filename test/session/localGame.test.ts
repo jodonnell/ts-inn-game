@@ -8,7 +8,6 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
 import { askedAt } from "../sim/heard"
-import { told } from "./told"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -223,7 +222,7 @@ describe("a game on this computer", () => {
       frame(STEP_MS)
     frame(STEP_MS)
     expect(ana.takeInput).toHaveBeenLastCalledWith(
-      expect.objectContaining(told("needsRoom")),
+      expect.objectContaining({ line: "needsRoom", choices: ["cleanFirst"] }),
     )
     expect(ben.takeInput).toHaveBeenLastCalledWith(null)
   })
