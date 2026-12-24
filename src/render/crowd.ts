@@ -661,11 +661,15 @@ export const createCrowd = (
     const first = { ...way.previous, room: roomAt(world, before ?? place) }
     const member = members.get(nameOf(who)) ?? join(who, first)
     const { seen, figure } = member
+    // Who has reserved a room lies in bed as a guest, and gets up as themselves.
+    const isUp =
+      who.kind === "visitor" ||
+      (who.kind === "guest" && !isOffFeet(person as Guest))
     const face = ({ x, y }: Point, from: Point = place) => {
       if (x === from.x && y === from.y) return
       member.wanted = Math.atan2(x - from.x, y - from.y)
     }
-    if (who.kind === "guest" && member.isLying && !isOffFeet(person as Guest)) {
+    if (isUp && member.isLying) {
       // They have just got up, and go on from how they stand.
       member.heading = member.wanted = member.lay
     } else if (seen.room !== here) {
@@ -787,7 +791,6 @@ export const createCrowd = (
     const speed = isStepping
       ? config.playerSpeed
       : speedOf(who, person, (step * config.unitsPerTile) / steps)
-    const isUp = who.kind === "guest" && !isOffFeet(person as Guest)
     const gotUpFrom = isUp ? member.lying : undefined
     // The two who talk take turns, and so may two at the same job.
     const beat = deed.ahead ?? (who.kind === "guest" ? TURN_SECONDS / 2 : 0)
@@ -974,20 +977,20 @@ export const createCrowd = (
           person.place,
         ]),
       )
-      const down = new Set(
-        previous.guests.filter(isOffFeet).map(({ id }) => id),
-      )
-      const justUp = new Set(
-        current.guests
-          .filter((guest) => down.has(guest.id) && !isOffFeet(guest))
-          .map(({ id }) => nameOf({ kind: "guest", id })),
+      const [wereDown, areDown] = [previous, current].map(
+        ({ guests }) =>
+          new Set(
+            guests
+              .filter(isOffFeet)
+              .map(({ id }) => nameOf({ kind: "guest", id })),
+          ),
       )
       for (const { kind, person } of everyone) {
         const who = { kind, id: person.id }
         // Who has just got up was drawn standing where they are now.
-        const before = justUp.has(nameOf(who))
-          ? undefined
-          : places.get(nameOf(who))
+        const name = nameOf(who)
+        const isJustUp = wereDown.has(name) && !areDown.has(name)
+        const before = isJustUp ? undefined : places.get(name)
         const isOwn = kind === "player" && person.id === playerId
         const along = isOwn ? ownAlpha : alpha
         const way = isOwn ? ownWay : undefined
