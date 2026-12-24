@@ -552,6 +552,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       askedForQuiet: ["I asked for a QUIET room!"],
       thereAreMore: ["There are MORE?!"],
       looksOut: ["Nope."],
+      looksOutToo: ["What the FUCK?!"],
+      looksOutLast: ["Oh god."],
     },
     complaint: {
       bed: [
@@ -1227,6 +1229,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       looksOut: ["Ni hablar."],
     },
     complaint: {
+      looksOutToo: ["¿¡Pero qué COÑO!?"],
+      looksOutLast: ["Ay, Dios mío."],
       bed: [
         "Disculpe, pero la cama estaba sin hacer.",
         "Así no puedo dormir ahí.",

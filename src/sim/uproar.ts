@@ -21,6 +21,11 @@ export const CRIES = [
   ...(["whatThe", "whoseAreThese", "askedForQuiet", "thereAreMore"] as const),
 ] as const satisfies readonly LineId[]
 
+/** What guests say who look out of their rooms, one after the other. */
+export const LOOKS_AT_THEM = [
+  ...(["looksOut", "looksOutToo", "looksOutLast"] as const),
+] as const satisfies readonly LineId[]
+
 /** How many seconds it takes people to see what comes. */
 const NOTICES = 0.3
 /** Guests back away so fast, in tiles a second, but take so long at least. */
@@ -168,6 +173,7 @@ const lookingOut = (
   world: World,
   { guests, doors }: Seen,
   guest: Guest,
+  line: LineId,
   now: Now,
 ): Seen => {
   const { room } = guest
@@ -183,7 +189,7 @@ const lookingOut = (
   const there: Guest = {
     ...up,
     place: world.guestRooms[room].interiorEntrance,
-    ...saysNow("looksOut", from + SAYS_AFTER, now),
+    ...saysNow(line, from + SAYS_AFTER, now),
   }
   const isOpen = seconds >= from && seconds < until
   return {
@@ -201,11 +207,20 @@ const seenIn = (world: World, state: GameState, now: Now): GameState => {
       ? inTheWay(world, silent, which, now)
       : silent
   })
-  const seen = guests.reduce<Seen>(
-    (before, guest) =>
-      !isOut(guest) && !isInTheWay(world, guest.place)
-        ? lookingOut(world, before, guest, now)
-        : before,
+  const looking = guests
+    .filter((guest) => !isOut(guest) && !isInTheWay(world, guest.place))
+    .flatMap(({ id, room }) => {
+      const door = room === null ? undefined : doorOut(world, room)
+      if (room === null || !door || state.doors[door.id]) return []
+      return [{ id, from: looksOutAt(world, room, now.config).from }]
+    })
+    .toSorted((one, other) => one.from - other.from)
+  const seen = looking.reduce<Seen>(
+    (before, { id }, nth) => {
+      const guest = guests.find((each) => each.id === id)!
+      const line = LOOKS_AT_THEM[nth % LOOKS_AT_THEM.length]
+      return lookingOut(world, before, guest, line, now)
+    },
     { guests, doors: state.doors },
   )
   return { ...state, ...seen }

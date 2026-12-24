@@ -876,6 +876,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "looksOut",
       "lovesMornings",
       "machineIsEmpty",
+      "looksOutLast",
+      "looksOutToo",
       "mouse",
       "mouseComes",
       "mouseIsHuge",

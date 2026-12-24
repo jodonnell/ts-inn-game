@@ -183,6 +183,8 @@ export type LineId =
   | "thereAreMore"
   | "looksOut"
 
+  | "looksOutToo"
+  | "looksOutLast"
 /** Something a player can answer. */
 export type ChoiceId =
   | "offerRoom5"
@@ -460,6 +462,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   thereAreMore: { choices: [] },
   looksOut: { choices: [] },
 }
+  looksOutToo: { choices: [] },
+  looksOutLast: { choices: [] },
 
 /**
  * How long each sentence of a line is, in characters, in the language whose
@@ -603,3 +607,5 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   thereAreMore: [16],
   looksOut: [10],
 }
+  looksOutToo: [17],
+  looksOutLast: [13],
