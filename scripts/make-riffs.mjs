@@ -28,7 +28,12 @@ if (!folder) {
 }
 
 /** What the game plays, by src/session/records.ts, and how long each rings at its end */
-const RECORDS = ["longwinter", "rainrecord", "cellar", "corridor"]
+const RECORDS = [
+  ...["longwinter", "rainrecord", "cellar", "corridor"],
+  ...["nocturne", "funeral", "dustsheets", "lake", "remember", "caprice"],
+  ...["folly", "serenade", "stairs", "laundry", "everybody", "bucket"],
+  ...["latecheckout", "wayhome", "lullaby", "disturb"],
+]
 const RINGS = 4
 const MUSIC = new URL("../assets/music/", import.meta.url)
 /** Makes one of them, and says how long it is. */

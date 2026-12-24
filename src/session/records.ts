@@ -21,9 +21,34 @@ export type RecordName = keyof typeof lengths
 /** How many seconds each takes, until it has rung out. */
 export const RECORDS: Readonly<Record<RecordName, number>> = lengths
 
-/** Those for the day come in turns, and the last one is for the night. */
-const BY_DAY: readonly RecordName[] = ["longwinter", "rainrecord", "cellar"]
-const BY_NIGHT: RecordName = "corridor"
+/** Those for the day come in turns, three on each, with the bright ones spread out. */
+const BY_DAY: readonly RecordName[] = [
+  "longwinter",
+  "nocturne",
+  "caprice",
+  "rainrecord",
+  "dustsheets",
+  "lake",
+  "cellar",
+  "latecheckout",
+  "funeral",
+  "stairs",
+  "serenade",
+  "laundry",
+  "remember",
+  "folly",
+  "bucket",
+  "everybody",
+]
+/** Those for the night are quieter, and there is one on each. */
+const BY_NIGHT: readonly RecordName[] = [
+  "corridor",
+  "wayhome",
+  "lullaby",
+  "disturb",
+]
+/** The first day with music of these */
+const FIRST_DAY = 1
 /** When they begin, in minutes after midnight: with a while of quiet after each. */
 const BEGIN = {
   day: [6 * 60 + 45, 12 * 60 + 50, 18 * 60],
@@ -37,16 +62,17 @@ export type Playing = Readonly<{ name: RecordName; since: number }>
 
 /** The pieces of a day, in order. */
 const recordsOn = (day: number) => {
+  if (day < FIRST_DAY) return []
+  const count = day - FIRST_DAY
   const all = [
     ...BEGIN.day.map((minute, i) => ({
-      name: BY_DAY[(day + i + 1) % BY_DAY.length],
+      name: BY_DAY[(count * BEGIN.day.length + i) % BY_DAY.length],
       minute,
     })),
-    { name: BY_NIGHT, minute: BEGIN.night },
+    { name: BY_NIGHT[count % BY_NIGHT.length], minute: BEGIN.night },
   ]
-  if (day === 0) return []
   // The first morning after belongs to the children, and to the silence after them.
-  return day === 1 ? all.slice(1) : all
+  return day === FIRST_DAY ? all.slice(1) : all
 }
 
 /** What is played, or null for silence: while players sleep, too. */

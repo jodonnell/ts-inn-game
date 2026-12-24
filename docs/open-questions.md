@@ -1227,8 +1227,10 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 
 ## The music of later days
 
-- From the second day on three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. They
-  come in turns, so each day begins with another one. A fourth plays at 11 PM for who is still up. Default: so.
+- From the second day on three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. A
+  fourth plays at 11 PM for who is still up. Default: so.
+- There are sixteen for the day and four quieter ones for the night, always in the same order. One by day comes again
+  after five days or so, and one at night after four. Default: so.
 - They go by the clock and not by what goes on in the inn. Default: so.
 - The first morning after has none before 12:50 PM, for the children and the silence after them. Default: so.
 - They stop as all players are in bed. Default: so.

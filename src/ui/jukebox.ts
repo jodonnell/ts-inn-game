@@ -1,7 +1,23 @@
+import bucket from "@/assets/music/bucket.mp3"
+import caprice from "@/assets/music/caprice.mp3"
 import cellar from "@/assets/music/cellar.mp3"
 import corridor from "@/assets/music/corridor.mp3"
+import disturb from "@/assets/music/disturb.mp3"
+import dustsheets from "@/assets/music/dustsheets.mp3"
+import everybody from "@/assets/music/everybody.mp3"
+import folly from "@/assets/music/folly.mp3"
+import funeral from "@/assets/music/funeral.mp3"
+import lake from "@/assets/music/lake.mp3"
+import latecheckout from "@/assets/music/latecheckout.mp3"
+import laundry from "@/assets/music/laundry.mp3"
 import longwinter from "@/assets/music/longwinter.mp3"
+import lullaby from "@/assets/music/lullaby.mp3"
+import nocturne from "@/assets/music/nocturne.mp3"
 import rainrecord from "@/assets/music/rainrecord.mp3"
+import remember from "@/assets/music/remember.mp3"
+import serenade from "@/assets/music/serenade.mp3"
+import stairs from "@/assets/music/stairs.mp3"
+import wayhome from "@/assets/music/wayhome.mp3"
 import type { Playing, RecordName } from "@/src/session/records"
 import { createLoader } from "./recordings"
 
@@ -10,7 +26,28 @@ import { createLoader } from "./recordings"
  */
 
 const FILES: Readonly<Record<RecordName, string>> = {
-  ...{ cellar, corridor, longwinter, rainrecord },
+  ...{
+    bucket,
+    caprice,
+    cellar,
+    corridor,
+    disturb,
+    dustsheets,
+    everybody,
+    folly,
+    funeral,
+    lake,
+    latecheckout,
+    laundry,
+    longwinter,
+    lullaby,
+    nocturne,
+    rainrecord,
+    remember,
+    serenade,
+    stairs,
+    wayhome,
+  },
 }
 /** One at a time, and none is kept here: each is some 60 MB once it is decoded. */
 const loadRecord = async (name: RecordName): Promise<AudioBuffer> =>
