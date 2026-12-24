@@ -5,6 +5,7 @@ import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
 import { isFreeOf } from "@/src/sim/children"
 import {
+  haveLeft,
   asleepAt,
   childrenLeftAt,
   isMorningAfter,
@@ -174,9 +175,10 @@ describe("how long it is until the children have left", () => {
     expect(end).toBeGreaterThan(0)
     const door = frontDoorOf(inn)!.id
     expect(leaving[end - 1].doors[door]).toBe(true)
-    // Nobody goes through it any more.
+    // None of them goes through it any more, but only Sally, who comes in.
     for (const state of leaving.slice(end)) {
-      expect(state.doors[door]).toBe(false)
+      const isSallys = state.maid.here?.through !== undefined
+      if (!isSallys) expect(state.doors[door]).toBe(false)
       expect(leavingIn(state)).toBeNull()
       for (const { place } of childrenIn(state))
         expect(findRoom(inn, place)).toBe(roomAt(inn, inn.wayOut!))
@@ -315,7 +317,8 @@ describe("how the children leave", () => {
     const doors = [frontDoorOf(inn)!.id, doorOf(inn, MASTER_BEDROOM)!.id]
     for (const door of doors) {
       expect(leaving.some((state) => state.doors[door])).toBe(true)
-      expect(leaving.at(-1)!.doors[door]).toBe(false)
+      const left = leaving.find((state) => haveLeft(inn, state, CONFIG))!
+      expect(left.doors[door]).toBe(false)
     }
     // Nobody walks through a shut one.
     for (const state of leaving)
@@ -476,6 +479,29 @@ describe("the sigh once they are gone", () => {
     const { since, says } = sighOf(inn, after(2), CONFIG)!
     expect(steps).toBe(says + CONFIG.answerSteps - since)
     expect(state.visit).toBeNull()
+  })
+
+  it("is followed by Sally, who comes in and doesn't care what she has missed", () => {
+    let state = morning
+    const saysIt = () => state.maid.here?.says?.line === "whatDidIMiss"
+    const { says } = sighOf(inn, after(2), CONFIG)!
+    for (let i = 0; i < 90 * CONFIG.stepsPerSecond && !saysIt(); i += 1)
+      state = frozenTick(inn, state)
+    expect(saysIt()).toBe(true)
+    // Not into their word, and before anybody has turned to something else
+    expect(state.step).toBeGreaterThan(says + CONFIG.answerSteps / 2)
+    expect(state.step).toBeLessThan(after(12).step)
+    expect(roomAt(inn, state.maid.here!.place)).toBe(LOBBY)
+    expect(stateOf(state, inn)).toBe(state)
+    // And then she goes out again for a smoke, until she is due.
+    const { from } = state.maid.shift!
+    let hasSmoked = false
+    while (minutesOf(state) < from - 1) {
+      state = frozenTick(inn, state)
+      expect(state.maid.here!.busy).toBeUndefined()
+      hasSmoked ||= typeof state.maid.here!.smokes === "number"
+    }
+    expect(hasSmoked).toBe(true)
   })
 
   it("has a word to it, once most of the air is out", () => {

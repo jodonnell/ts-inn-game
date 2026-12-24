@@ -372,7 +372,7 @@ describe("the lobby after a night with children in it", () => {
     return playUntil(late, DAY + 12 * HOUR)
   }
   const start = { ...emptyInn(1, CONFIG.newDay - 1), visit }
-  const line = "wontAsk"
+  const line = "whatDidIMiss"
   const saysIt = ({ maid }: GameState) => maid.here?.says?.line === line
 
   it("has her stop and look at it as she comes in, once", () => {

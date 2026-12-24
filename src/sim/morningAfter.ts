@@ -7,6 +7,7 @@ import { passageTowards } from "./doors"
 import type { GameState } from "./state"
 import { deal, seedRandom } from "./random"
 import { lineSteps } from "./talking"
+import { VISITOR } from "./visitor"
 import { insideFrontDoor, roundThings, widerBy } from "./ways"
 import {
   findRoom,
@@ -743,6 +744,29 @@ const sighIn = (
   return { since, says, until: says + config.answerSteps }
 }
 
+/** Whether who brought the children has paid on this day, as they do on their way out. */
+export const haveJustPaid = (
+  state: Pick<GameState, "step" | "playFrom" | "payments">,
+  config: Config,
+): boolean => {
+  const { playFrom, payments } = state
+  const dayAt = (step: number) =>
+    dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
+  return payments.some(
+    ({ guest, paidAt }) =>
+      guest === VISITOR && dayAt(paidAt) === dayAt(state.step),
+  )
+}
+
+/** Whether the last of the children are out of the door, on that same morning. */
+export const haveLeft = (world: World, when: When, config: Config): boolean => {
+  const sigh = sighIn(world, when, config)
+  return (
+    sigh !== null &&
+    when.step >= sigh.since - Math.ceil(SIGH.after * config.stepsPerSecond)
+  )
+}
+
 /** The step since which players sigh, and that from which they say so, or null. */
 export const sighOf = (
   world: World,
@@ -821,17 +845,15 @@ const offPerson = (
 /** Every child who is there `alpha` steps after a state, round everybody in it. */
 export const childrenLeftAt = (
   world: World,
-  state: When & Pick<GameState, "players" | "guests" | "maid">,
+  state: When & Pick<GameState, "players" | "guests">,
   alpha: number,
   config: Config,
 ): readonly ChildLeft[] => {
   const now = nowIn(world, state, alpha, config)
   if (!now) return []
   const { plan, seconds } = now
-  const people = [
-    ...[...state.players, ...state.guests],
-    ...(state.maid.here ? [state.maid.here] : []),
-  ].map(({ place }) => place)
+  // Sally only comes once they are out.
+  const people = [...state.players, ...state.guests].map(({ place }) => place)
   const clear = (place: Place) =>
     people.reduce((at, person) => offPerson(world, at, person, config), place)
   return plan.sleepers.flatMap((sleeper, which): ChildLeft[] => {

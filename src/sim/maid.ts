@@ -13,7 +13,7 @@ import {
 } from "./housework"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
-import { isMessLeft } from "./morningAfter"
+import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
 import { isSaidBy } from "./talking"
@@ -23,6 +23,9 @@ import { roomAt, type Place, type World } from "./world"
  * Sally, the old maid whom the inn employs. She misses the first day. On every other
  * she comes in later than she should and leaves earlier, by times that are drawn for
  * each day, and is slow at everything. What she is paid is in money.ts.
+ *
+ * On the morning after the first day she turns up as soon as the children have gone, says
+ * how little she cares, and goes out to smoke until she is due.
  *
  * She turns over one room after another, by herself: see housework.ts. After each she
  * smokes out front, and now and then before it is done, but never with anything in
@@ -95,7 +98,9 @@ const smoke = (
     return walk(world, state, here, spot, config)
   if (smokes === "onWay") {
     const { value, random } = numberIn(config.maid.smokes, state.maid.random)
-    const until = Math.floor(now) + value
+    // If she isn't due yet, she makes the most of it.
+    const from = state.maid.shift?.from ?? 0
+    const until = Math.max(from, Math.floor(now) + value)
     const maid = { ...state.maid, random, here: { ...here, smokes: until } }
     return { ...state, maid }
   }
@@ -209,7 +214,7 @@ const stepHere = (
     : putDown(world, state, here, config)
 }
 
-const SEES_IT = "wontAsk" satisfies LineId
+const SEES_IT = "whatDidIMiss" satisfies LineId
 
 /** Whether she stands there and looks at the lobby still. */
 const isLooking = (state: GameState, { says }: Here, config: Config) =>
@@ -233,9 +238,18 @@ const lookingAround = (
     here.through === undefined &&
     world.wayOut !== undefined &&
     through.from === roomAt(world, world.wayOut)
-  return hasComeIn && isMessLeft(world, state, config)
-    ? withHer(state, { ...here, says: { line: SEES_IT, since: state.step } })
-    : state
+  const isAfterThem =
+    haveJustPaid(state, config) || isMessLeft(world, state, config)
+  // Once is enough, for all the times she has been out to smoke.
+  if (!hasComeIn || !isAfterThem || here.says) return state
+  const says = { line: SEES_IT, since: state.step } as const
+  const now = minutesAt(playStepAt(state), config)
+  if (now >= (state.maid.shift?.from ?? 0))
+    return withHer(state, { ...here, says })
+  // She turns round again, as nobody pays her for this.
+  const { room: _, ...idle } = here
+  void _
+  return withHer(state, { ...idle, says, smokes: "onWay" })
 }
 
 /** The state after a step of Sally's, once everybody else has done theirs. */
@@ -251,7 +265,9 @@ export const stepMaid = (
   const { here, shift } = maid
   if (!shift || !wayOut || !spot) return state
   if (!here)
-    return now >= shift.from && now < shift.until
+    // She is in time for once, to have just missed it all.
+    return (now >= shift.from || haveLeft(world, state, config)) &&
+      now < shift.until
       ? withHer(state, { place: wayOut })
       : state
   const { until } = shift
