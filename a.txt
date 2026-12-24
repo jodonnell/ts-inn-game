@@ -1,0 +1,1944 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+...(["gone", "givenUp", "left", "back", "came"] as const),
+...(["isHere", "isReady", "waitingFor", "hasGone"] as const),
+...(["newer", "older", "damaged", "notASave", "tooLong"] as const),
+...(["notACode", "damaged", "newer", "older"] as const),
+...(["unsupported", "notKept"] as const),
+...{ room, price: money(price) },
+...hint,
+"♪ …and my hat, my hat… ♪",
+"♪ and the floor goes round too ♪",
+"♪ …ay, la luna… en mi zapato… ♪",
+"♪ …buenas noches, puertecita… ♪",
+"♪ Buenas noches, puertecita ♪",
+"♪ ¿cuál de todas tú serás? ♪",
+"♪ …good night, good night… ♪",
+"♪ …la luna, la luna… ♪",
+"♪ …noches, noches… ♪",
+"♪ now which of you is you? ♪",
+"♪ …oh, the moon… in my shoe… ♪",
+"♪ Oh, the stars all go round ♪",
+"♪ …so good night, little door… ♪",
+"♪ So good night, little door ♪",
+"A code holds this game as it is now. On the other computer, press “Bring in a game from another computer” in the menu, and paste it there. The game stays saved here too.",
+"¡AAAY! ¡MI TRASERO!",
+"aboutCode",
+"act",
+"Ahora estás jugando en otra ventana. Sigue allí y cierra esta.",
+"Ahora solo quiero dormir.",
+"Alguien ha venido con otra versión del juego. Recargad las dos páginas y comparte el código nuevo.",
+"All right.",
+"and haven't slept all night.",
+"and hope somewhere else has space.",
+"and there was still stuff on the floor.",
+"Aquí estaré muy a gusto.",
+"Aquí tiene la llave anterior",
+"Aquí tiene la llave anterior",
+"Aquí tiene la llave y {{bill}} por la estancia.",
+"arrows",
+"Así está mucho mejor.",
+"Así no puedo dormir ahí.",
+"Así no puedo dormir ahí.",
+"Así no puedo dormir ahí.",
+"back",
+"badCode",
+"bringIn",
+"bringItIn",
+"bringThisIn",
+"but please don't take too long.",
+"but there was still stuff on the floor.",
+"cannotReach",
+"cleaning",
+"cleanRoom",
+"click",
+"code",
+"codeCopied",
+"codeTaken",
+"codeTakesPlace",
+"comingBack",
+"Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, un zapato o un calcetín al armario, un libro o unas cartas al escritorio, la basura a la papelera de la habitación. Una habitación solo está limpia si su papelera también está vacía: la bolsa sale por la puerta de la calle, al contenedor. En el cubo de basura del cuarto de suministros caben 8 bolsas, y salen de él como una sola, grande. Cuando un huésped se ha ido, cambia las sábanas y las toallas, que puedes llevar juntas: deshaz la cama, toma las toallas usadas del toallero del baño y mete todo en la lavadora del cuarto de suministros, luego en la secadora y luego en los estantes. Haz la cama con sábanas limpias de allí y cuelga toallas limpias. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
+"connecting",
+"Consigue el código en el otro ordenador, con «Llevar tu partida a otro ordenador». Luego pégalo aquí.",
+"continue",
+"copied",
+"copy",
+"copyCode",
+"Could I get an extra towel?",
+"Could you bring me up a coffee?",
+"Dejo la llave y el dinero en el mostrador.",
+"Después has jugado en otra ventana, así que la partida ha terminado aquí.",
+"Disculpe, pero la cama estaba sin hacer.",
+"Disculpe, pero la cama estaba sin hacer",
+"Disculpe,",
+"Do you have a room?",
+"El código es correcto, pero en este navegador no se puede guardar la partida.",
+"El huésped de la habitación {{room}} espera en recepción para irse",
+"El jugador {{seat}} ya está jugando en otra ventana. Sigue allí, o cierra esa ventana y recarga esta.",
+"endGame",
+"endsForBoth",
+"enterCode",
+"Entiendo.",
+"Entonces la partida se detiene para los dos. En este navegador no se puede guardar: solo la otra persona puede tenerla guardada.",
+"Entonces me encantaría",
+"Eso no es un código de partida. Empieza por INN1 y tiene cientos de letras y números.",
+"Eso no puede ser un código. Tiene 6 letras y números, como ABC234, y nunca 0, 1, I, L ni O.",
+"Esperando al jugador {{seat}}. Abre esta dirección en otra ventana, con seat={{seat}} en vez de seat={{own}}, y deja las dos a la vista, una al lado de la otra.",
+"Esperaré aquí,",
+"Esperaré la llave aquí.",
+"Esperaré la llave aquí.",
+"Está bien.",
+"Este código es de una versión anterior del juego, que ya no lo puede abrir. Empieza una partida nueva.",
+"Este código es de una versión más nueva del juego. Recarga la página para tener esa versión y pégalo otra vez.",
+"Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
+"Este juego necesita gráficos 3D (WebGL) y tu navegador no puede iniciarlos. Prueba a actualizarlo, a activar la aceleración por hardware en sus ajustes o a usar otro navegador.",
+"Este navegador no puede conectar con otro jugador. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
+"Este navegador no puede crear ni leer códigos de partida. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
+"Estoy empapado",
+"Estupendo, pero dese prisa.",
+"Excuse me, but the bed wasn't made,",
+"Excuse me, but the bed wasn't made.",
+"Excuse me,",
+"failed",
+"Finally!",
+"full",
+"fullScreen",
+"gameLost",
+"gameOver",
+"Gamepad: walk with the left stick and run with RT. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
+"gamepad",
+"Get the code on the other computer, with “Take your game to another computer”. Then paste it here.",
+"goesOn",
+"Gracias por la llave.",
+"Gracias por la llave.",
+"Gracias por la otra habitación.",
+"Gracias por la otra habitación.",
+"Gracias por prepararla.",
+"Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
+"hasChanged",
+"¿Hay una habitación o no?",
+"Hello, I'm in Room {{room}}.",
+"Hello, I'm in Room {{room}}.",
+"Hello, I'm in Room {{room}}.",
+"Here is the old key for the rack.",
+"Here is the old key for the rack.",
+"Here's my key, and {{bill}} for the room.",
+"Hola, llamo de la habitación {{room}}.",
+"Hola, llamo de la habitación {{room}}.",
+"Hola, llamo de la habitación {{room}}.",
+"host",
+"hostNew",
+"How kind of you to ask!",
+"howTo",
+"I can finally get some rest.",
+"I can't sleep in there like that.",
+"I can't sleep in there like that.",
+"I can't sleep in there like that.",
+"I can't wait any longer.",
+"I have a reservation for the master bedroom.",
+"I understand.",
+"I want the master bedroom!",
+"I'll go and have a look.",
+"I'll keep walking",
+"I'll leave the key and the money here.",
+"I'll pay when I check out.",
+"I'll pay when I check out.",
+"I'll wait here for the key.",
+"I'll wait here for the key.",
+"I'll wait here,",
+"I'm afraid the toilet is blocked.",
+"I'm checking out.",
+"I'm glad I can finally rest.",
+"I'm just glad to be out of that storm.",
+"I'm soaked through",
+"I'm soaked to my underwear.",
+"I've been standing here forever.",
+"inCode",
+"Is there a room or isn't there?",
+"It takes the place of the game with a friend that you have saved.",
+"join",
+"joinTheirs",
+"keepPlaying",
+"¡La carretera está inundada!",
+"La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
+"La habitación principal está sin hacer. Por ella se pagan {{price}}.",
+"¿La habitación principal?",
+"la habitación principal.",
+"La otra persona no puede seguir sin ti. Está guardada: puedes volver a crearla en otro momento.",
+"La otra persona se ha ido, así que la partida se ha parado. En este navegador no se ha podido guardar. Pero si está guardada en el suyo, la otra persona puede volver a crearla.",
+"La otra persona se ha ido, así que la partida se ha parado. Está guardada: cualquiera de los dos puede volver a crearla.",
+"La partida está en pausa. En este navegador no se puede guardar: si sales, se acaba.",
+"La partida está en pausa. Está guardada: puedes salir y seguir en otro momento.",
+"La sala existe, pero vuestras dos redes no dejan pasar la conexión. Otra red puede ayudar, como la de un móvil.",
+"La tormenta inundó el camino.",
+"leave",
+"leaveFullScreen",
+"leaveGame",
+"left",
+"link",
+"Llevo aquí una eternidad.",
+"Lo que hay guardado aquí ha cambiado mientras tanto, así que se te pregunta otra vez.",
+"Lo que se guardó aquí es demasiado largo para ser una partida, y no se puede abrir.",
+"Lo que se guardó aquí no es una partida, o solo una parte, y no se puede abrir.",
+"lost",
+"Mando: camina con el stick izquierdo y corre con RT. A hace de E, B vuelve atrás, LB y RB cambian el zoom y Start abre el menú.",
+"May I have the key, please?",
+"Me alegro de estar a salvo de esa tormenta.",
+"¿Me da la llave, por favor?",
+"¿Me podría subir un café?",
+"Me temo que el váter está atascado.",
+"menu",
+"move",
+"musicOff",
+"musicOn",
+"musicQuiet",
+"newGame",
+"No hay ninguna sala con este código. Comprueba el código, y que la otra persona siga en la sala.",
+"No puedo esperar más.",
+"No se puede llegar al servicio que conecta a los jugadores. Comprueba tu conexión a internet e inténtalo de nuevo.",
+"No tienes más. Los otros {{amount}} se sumarán a lo de mañana.",
+"nobodyThere",
+"noNetwork",
+"notCopied",
+"notFindable",
+"notReady",
+"Now all I want is to sleep.",
+"Now I can finally rest.",
+"Ocupará el lugar de la partida con alguien que tienes guardada.",
+"One of you has an older version of the game. Reload both windows to play together.",
+"opening",
+"openMenu",
+"optional",
+"or",
+"other",
+"otherVersion",
+"otherVersion",
+"Out of touch with the service that connects players. Nobody can come in until it's back.",
+"over",
+"Pagaré cuando me vaya.",
+"Pagaré cuando me vaya.",
+"para el tablero.",
+"para el tablero.",
+"paused",
+"pausedUnsaved",
+"pero había cosas tiradas por el suelo.",
+"pero no tarde demasiado, por favor.",
+"Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, a lost shoe or sock in the wardrobe, a book or cards on the desk, rubbish in the room's bin. A room is only clean once its bin is empty too: its bag goes out of the front door, to the big bin on the street. The trash can in the supply closet holds 8 bags, and they come out of it as one big bag. When a guest has checked out, replace the sheets and the towels, which you can carry together: strip the bed, take the used towels off the rail in the bathroom, and put both in the washer in the supply closet, then in the dryer, then back on the shelves. Make the bed with clean sheets from there, and hang up clean towels. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
+"playAlone",
+"Player {{seat}} is already playing in another window. Go on there, or close that window and reload this one.",
+"¿Podría traerme otra toalla?",
+"Por fin podré descansar.",
+"Por fin podré descansar.",
+"Por fin podré descansar.",
+"¡Por fin!",
+"Primero desharé la maleta.",
+"¡Qué amable de su parte preguntarme!",
+"¡Quiero la habitación principal!",
+"ready",
+"reload",
+"replaced",
+"room",
+"run",
+"¡Sáquelo por la puerta de la calle!",
+"saveCode",
+"savedHere",
+"Se ha perdido la conexión con la otra persona, y no ha vuelto. Si sigue jugando, inténtalo de nuevo: seguirás donde estabas. Si ha cerrado el juego, en este navegador no se ha podido guardar la partida. Pero si está guardada en el suyo, la otra persona puede volver a crearla.",
+"Se ha perdido la conexión con la otra persona, y no ha vuelto. Si sigue jugando, inténtalo de nuevo: seguirás donde estabas. Si ha cerrado el juego, la partida está guardada: cualquiera de los dos puede volver a crearla.",
+"Se ha perdido la conexión con la otra persona, y no ha vuelto. Si sigue jugando, inténtalo de nuevo.",
+"Se ha perdido la conexión. Intentando volver, durante dos minutos como mucho…",
+"Seguiré caminando",
+"share",
+"Sin contacto con el servicio que conecta a los jugadores. Nadie puede entrar hasta que vuelva.",
+"Somebody came with another version of the game. Reload this page and theirs, and share the new code.",
+"someone",
+"startAnew",
+"stopsForBoth",
+"Suena de maravilla.",
+"takeAway",
+"takesPlace",
+"Tenéis versiones distintas del juego. Recargad las dos páginas y entra con el código nuevo.",
+"Tengo mojada hasta la ropa interior.",
+"Tengo mucho frío y sueño.",
+"Tengo reservada la habitación principal.",
+"Thank you for making it up.",
+"Thank you for the key.",
+"Thank you for the key.",
+"Thank you for the other room.",
+"Thank you for the other room.",
+"That can't be a room code. It has 6 letters and digits, like ABC234, and never 0, 1, I, L or O.",
+"That is no save code. One starts with INN1, and is some hundred letters and digits long.",
+"That sounds lovely.",
+"That storm flooded the road.",
+"That's all you have. The other {{amount}} will be added to tomorrow's.",
+"That's much better.",
+"The connection to your friend was lost, and didn't come back. If they still play, try again: you go on from where you were. If they closed the game, it couldn't be saved in this browser. But if it was saved in theirs, your friend can host it again.",
+"The connection to your friend was lost, and didn't come back. If they still play, try again: you go on from where you were. If they closed the game, it is saved, and either of you can host it again.",
+"The connection to your friend was lost, and didn't come back. If they still play, try again.",
+"The connection was lost. Trying to get back, for two minutes at most…",
+"The game is paused. It can't be saved in this browser, so leaving ends it.",
+"The game is paused. It's saved, so you can leave and go on another time.",
+"The guest in Room {{room}} is at the front desk, to check out",
+"The master bedroom?",
+"The road's under water!",
+"The service that connects players can't be reached. Check your internet connection, and try again.",
+"theirs",
+"theirsTakesPlace",
+"Then I'd love the master bedroom.",
+"Then the game stops for both of you. It can't be saved in this browser, so only your friend may have it saved.",
+"There is no room with this code. Check the code, and that your friend still has the room open.",
+"This browser can't connect to another player. Try a recent Chrome, Edge, Firefox or Safari.",
+"This browser can't make or read save codes. Try a recent Chrome, Edge, Firefox or Safari.",
+"This code is cut short or damaged. Copy all of it again, and paste it here.",
+"This code was made by a newer version of the game. Refresh the page to get that version, and then paste it again.",
+"This code was made by an older version of the game, which can't open it any more. Start a new game instead.",
+"This game needs 3D graphics (WebGL), and your browser can't start them. Try updating it, turning on hardware acceleration in its settings, or using another browser.",
+"¿Tiene una habitación?",
+"title" | "due" | "have" | "today" | "wages" | "before" | "paid"
+"title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
+"toMain",
+"tryAgain",
+"Tu partida guardada es de una versión anterior del juego, que ya no se puede abrir. Empieza una nueva.",
+"Tu partida guardada es de una versión más nueva del juego. Recarga la página para tener esa versión y podrás seguir.",
+"Tú también tienes guardada esta partida, y la tuya está más avanzada. Si te unes, la de la otra persona ocupará su lugar. Para seguir desde la tuya, vuelve y créala tú.",
+"Un código contiene esta partida tal como está ahora. En el otro ordenador, pulsa «Traer una partida de otro ordenador» en el menú y pégalo allí. Aquí también sigue guardada.",
+"Uno de los dos tiene una versión más antigua del juego. Recargad las dos ventanas para jugar juntos.",
+"unsupported",
+"Vengo a dejar la habitación.",
+"Voy a ver la habitación.",
+"Waiting for player {{seat}}. Open this address in another window, with seat={{seat}} instead of seat={{own}}, and keep both windows in view, side by side.",
+"waiting",
+"wentOn",
+"What is saved here has changed in the meantime, so you are asked again.",
+"What was saved here is far too long for a game, and can't be opened.",
+"What was saved here is no game, or only part of one, and can't be opened.",
+"whereFrom",
+"withFriend",
+"work",
+"y espero que haya sitio en otro lugar.",
+"y había cosas tiradas por el suelo.",
+"y no he dormido en toda la noche.",
+"You are playing in another window now. Go on there, and close this one.",
+"You have since played in another window, so the game has ended here.",
+"You have this game saved too, and yours is further on. If you join, your friend's takes its place. To go on from yours, go back and host it.",
+"You two have different versions of the game. Reload both pages, and join with the new code.",
+"you",
+"Your friend can't play on without you. It's saved, so you can host it again another time.",
+"Your friend has left, so the game has stopped. It couldn't be saved in this browser. But if it was saved in theirs, your friend can host it again.",
+"Your friend has left, so the game has stopped. It's saved, so either of you can host it again.",
+"Your friend's room is there, but your two networks let no connection through. Another network may help, such as a phone's.",
+"Your saved game is from a newer version of the game. Refresh the page to get that version, and then you can go on.",
+"Your saved game is from an older version of the game, which can't be opened any more. Start a new one.",
+"yourFriend",
+"yourName",
+"yours",
+"yoursIsFurther",
+"zoom",
+] as const
+] as const
+] as const satisfies readonly BringInProblem[]
+] as const satisfies readonly RoomProblem[]
+] as const satisfies readonly SaveProblem[]
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+],
+}
+}
+}
+}
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+},
+})
+})
+}),
+}),
+}),
+}),
+}),
+}>
+}>
+}>
+}>
+}>
+}>
+}>
+* line over their head.
+* the key of a reserved room.
+* The most letters in a sentence that a guest says, so that it fits on one
+* What the signs on the doors of guest rooms say, a word to a line, and the one at
+*/
+*/
+/**
+/**
+/** `isSaved` is of the game that it ended, for who was in one. */
+/** A guest room that isn't made up, and what it pays. */
+/** A guest who has just checked out: their room, what they paid and its stars. */
+/** A job with some work done that nobody is working on. */
+/** A room that a guest is offered. */
+/** All that a guest says at once, as the box shows it. */
+/** And with it in hand where it belongs. */
+/** And with rubbish in hand at a bin. */
+/** And with something in hand, with nothing else to act on. */
+/** Another player hasn't asked to skip it yet, or has when this one hasn't. */
+/** Another window plays as this one's player. */
+/** As the goose bites somebody */
+/** Every word in one language. Leaving any of it out is a type error. */
+/** For screen readers: on screen they are drawn. */
+/** Goes before the key that is held. */
+/** How much more money something in the shop takes. */
+/** Its number. */
+/** Its number. */
+/** Its number. */
+/** Like 05:32, in every language. */
+/** Money that is to be spent. */
+/** Nothing has come from the window that runs the game for a while. */
+/** Of a game that couldn't be saved in this browser. */
+/** On the doors of guest rooms. */
+/** Over a player who is in bed. */
+/** Over a player whose window is gone. */
+/** Said to who is in bed, while the other player is still up. */
+/** Says it of "your friend" if they gave no name. */
+/** Skips the opening scene. */
+/** That it is late enough to go to bed. */
+/** The language to use for one like "es-MX": Spanish, or English for the rest. */
+/** The number of theirs, or nothing without one. */
+/** The same for the master bedroom, by its number and as such. */
+/** The same where it is saved. */
+/** The same with something that a guest forgot. */
+/** The two windows have different versions of the game. */
+/** The window of the player in the other seat isn't there. */
+/** The words for what is in the game's state, in one language. */
+/** These say nothing of saving. */
+/** What a game can end by that is saved. */
+/** What a guest asks for is the last sentence, to be seen when they stop. */
+/** What a guest can speak of. */
+/** What a guest complains of. */
+/** What a guest room is called. */
+/** What a guest says, a sentence at a time. */
+/** What a guest says, a sentence at a time. A longer one is split. */
+/** What a night in it costs. */
+/** What a tap would do with a guest room's key. */
+/** What a tap would do with a thing, which it names. */
+/** What a tap would do with something on the floor. */
+/** What a tap would do, with the number of the room it is about. */
+/** What each thing in it does. */
+/** What holding interact would do. */
+/** What is left of it once all the money there is has gone into it. */
+/** What is said in the shop besides its things. */
+/** What is said of a friend by name: in the lobby, and then in the game. */
+/** What is said of what a day costs besides numbers. */
+/** What one of the staff texts them then. */
+/** What someone is doing who holds it. */
+/** What the manager shouts at the bell, from bed. */
+/** What the menu says, and the lobby. */
+/** What the report says besides numbers and reasons: its headings come first. */
+/** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
+/** What they had to complain of. */
+/** What they pay for all their nights, or 0 without a room. */
+/** When this version of the game was made, on the player's own clock. */
+/** Whether it is the master bedroom: the number alone doesn't say so. */
+/** Whose stay it was, in the report on the day. */
+/** Why a guest's stay has its stars. */
+/** Why a room is over, or never opened. */
+/** Why a saved game can't be gone on with. */
+/** Why there is no code of a game, or no game in what was entered as one. */
+`${twoDigits(hour)}:${twoDigits(minute)}`,
+`${weekday(clock)}, ${dayOfSeason(clock)}`,
+| "answerPhone"
+| "binFull"
+| "calm"
+| "canFull"
+| "chat"
+| "closeDoor"
+| "dump"
+| "emptyCan"
+| "goToBed"
+| "greet"
+| "hangBack"
+| "hush"
+| "openDoor"
+| "putInCan"
+| "takeOut"
+| "talk"
+| CupTap["kind"]
+| LaundryTap["kind"]
+| NeedsTap["kind"]
+| NeedsTowelsTap["kind"]
+| Readonly<{
+| Readonly<{
+| Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
+| Readonly<{ kind: "putBack"; thing: "pillow" }>
+| Readonly<{ kind: "putDown"; thing: Carried | "linenAndTowels" }>
+| Readonly<{ kind: "throwAway"; thing: Rubbish }>
+| Readonly<{ kind: "tidyAway"; thing: Forgotten }>
+| StripTap["kind"]
+| TowelTap["kind"]
+aboutCode:
+aboutCode:
+aboutItem: (id: ItemId) => i18n.t(`aboutItem.${id}`, CONFIG.shop[id]),
+aboutItem: { runningShoes: "Te mueves un {{percentFaster}} % más rápido." },
+aboutItem: { runningShoes: "You move {{percentFaster}}% faster." },
+aboutItem: Texts<ItemId>
+act: "Hablar, tomar cosas, abrir puertas",
+act: "Talk, take things, open doors",
+amount: number
+andStayOut: "And stay out!",
+andStayOut: "¡Y no vuelvas!",
+andStayShut: "And stay SHUT!",
+andStayShut: "¡Y no te abras más!",
+answerPhone: "Answer the phone",
+answerPhone: "Contestar el teléfono",
+anybodyCouldWalkIn: ["Con la puerta abierta entra cualquiera."],
+anybodyCouldWalkIn: ["With my door open, anyone can walk in."],
+arrows: "arrow keys",
+arrows: "flechas",
+askedForQuiet: ["I asked for a QUIET room!"],
+askedForQuiet: ["¡Pedí una habitación TRANQUILA!"],
+asksForCoffee: [
+asksForCoffee: [
+asksForPromised: ["What about the room you offered me?"],
+asksForPromised: ["¿Y la habitación que me ofreció?"],
+asksForTowel: [
+asksForTowel: [
+asksIfReady: ["Is my room ready yet?"],
+asksIfReady: ["¿Ya está lista mi habitación?"],
+asksTheTime: ["Do you know what time it is???"],
+asksTheTime: ["¿¿¿Sabe qué hora es???"],
+asksToPass: ["Con permiso."],
+asksToPass: ["Excuse me."],
+asksToShutDoor: ["Al salir, cierre mi puerta, por favor."],
+asksToShutDoor: ["Please shut my door when you leave."],
+asleep: "En la cama",
+asleep: "In bed",
+asleep: () => i18n.t("asleep"),
+asleep: string
+assigned: [
+assigned: [
+assignedToday: [
+assignedToday: [
+away: "Ausente",
+away: "Away",
+away: () => i18n.t("away"),
+away: string
+back: "{{name}} ha vuelto.",
+back: "{{name}} is back.",
+back: "Back",
+back: "Volver",
+badCode:
+badCode:
+bag: "Dejar la bolsa",
+bag: "Pick up the bag",
+bag: "Put down the bag",
+bag: "Recoger la bolsa",
+bang: "BANG!",
+bang: "¡PUM!",
+bang: () => i18n.t("bang"),
+bang: string
+bed: "Hacer la cama",
+bed: "Haciendo la cama",
+bed: "La cama estaba sin hacer.",
+bed: "Make the bed",
+bed: "Making the bed",
+bed: "The bed wasn't made.",
+bed: [
+bed: [
+bedtime: "It's getting late. You can go to bed in your room.",
+bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
+bedtime: () => i18n.t("bedtime"),
+bedtime: string
+bedWaiting: "Esperando a que el otro jugador se acueste",
+bedWaiting: "Waiting for the other player to go to bed",
+bedWaiting: (name: string) =>
+bedWaiting: string
+bedWaitingFor: "Esperando a que {{name}} se acueste",
+bedWaitingFor: "Waiting for {{name}} to go to bed",
+bedWaitingFor: string
+before: "De los días anteriores",
+before: "From the days before",
+bigBag: "Dejar la bolsa grande",
+bigBag: "Pick up the big bag",
+bigBag: "Put down the big bag",
+bigBag: "Recoger la bolsa grande",
+bill: number
+binFull: "La papelera está llena",
+binFull: "The bin is full",
+binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
+binLeft: "Room {{room}}'s bin wasn't emptied.",
+binLeft: ({ isMaster, room }: RoomName) =>
+binLeft: string
+board: "Repair the floorboard",
+board: "Repairing",
+board: "Reparando la tabla",
+board: "Reparar la tabla",
+book: "Dejar el libro en el escritorio",
+book: "Dejar el libro",
+book: "Pick up the book",
+book: "Put down the book",
+book: "Put the book on the desk",
+book: "Recoger el libro",
+both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
+both: "The bed wasn't made, and there was still stuff on the floor.",
+both: [
+both: [
+bottle: "Dejar la botella",
+bottle: "Echar la botella a la papelera",
+bottle: "Pick up the bottle",
+bottle: "Put down the bottle",
+bottle: "Put the bottle in the bin",
+bottle: "Recoger la botella",
+bringAMop: ["Bring a mop! Bring a BOAT!"],
+bringAMop: ["¡Una fregona! ¡O una BARCA!"],
+bringCoffee: "Claro, ahora le subo uno.",
+bringCoffee: "Of course, one coffee coming up.",
+bringIn: "Bring in a game from another computer",
+bringIn: "Traer una partida de otro ordenador",
+bringItIn: "Bring it in",
+bringItIn: "Traerla",
+bringThisIn: "Bring in this game?",
+bringThisIn: "¿Traer esta partida?",
+bringTowel: "Claro, ahora mismo le llevo una.",
+bringTowel: "Of course, I'll bring you one.",
+builtAt: "Actualizado {{when}}",
+builtAt: "Updated {{when}}",
+builtAt: (time: Date) =>
+builtAt: string
+callsOut: ["Hellooo??"],
+callsOut: ["¿Holaaaa?"],
+callsOutAngry: ["¿Es que aquí no trabaja nadie?"],
+callsOutAngry: ["Is anybody working here?!"],
+calm: "Calm them down",
+calm: "Intentar calmarle",
+came: "{{name}} is here.",
+came: "{{name}} ya está aquí.",
+canFull: "El cubo de basura está lleno",
+canFull: "The trash can is full",
+cannotReach:
+cannotReach:
+cannotSeeMyHand: ["I can't see my own hand!"],
+cannotSeeMyHand: ["¡No me veo ni la mano!"],
+cards: "Dejar las cartas en el escritorio",
+cards: "Dejar las cartas",
+cards: "Pick up the cards",
+cards: "Put down the cards",
+cards: "Put the cards on the desk",
+cards: "Recoger las cartas",
+charmingPlace: ["¡Qué posada tan encantadora!"],
+charmingPlace: ["What a charming little inn!"],
+chat: "Hablar con Sally",
+chat: "Talk to Sally",
+checkedOut:
+checkedOut: "Checked out",
+checkedOut: "Cuentas pagadas",
+checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
+checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
+checkedOut: string
+checkingOut:
+checkingOut:
+checkingOut: (room: string) => i18n.t("checkingOut", { room }),
+checkingOut: string
+checksOut: [
+checksOut: [
+checksOutAgain: ["I'd like to check out, please."],
+checksOutAgain: ["Quisiera dejar la habitación, por favor."],
+choice: (id: SaidId, other: OtherRoom | null) =>
+choice: {
+choice: {
+choice: Texts<SaidId>
+chomp: "CHOMP!",
+chomp: "¡ÑACA!",
+chomp: () => i18n.t("chomp"),
+chomp: string
+choosesMaster: [
+choosesMaster: [
+cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
+cleanFirst: "Yes, I just need to go clean the room real quick.",
+cleaning:
+cleaning:
+cleanLinen: "Dejar las sábanas limpias",
+cleanLinen: "Pick up the clean sheets",
+cleanLinen: "Put down the clean sheets",
+cleanLinen: "Recoger las sábanas limpias",
+cleanRoom: "Cleaning a room",
+cleanRoom: "Limpiar una habitación",
+click: "clic",
+click: "click",
+closeDoor: "Cerrar la puerta",
+closeDoor: "Close the door",
+code: "Código de la sala",
+code: "Room code",
+codeCopied: "Copiado. Ahora envíalo al otro ordenador.",
+codeCopied: "Copied. Now send it to your other computer.",
+codeProblem: (problem: BringInProblem) => i18n.t(`codeProblem.${problem}`),
+codeProblem: {
+codeProblem: {
+codeProblem: Texts<BringInProblem>
+codeTaken: "No free room could be found. Try again.",
+codeTaken: "No se ha encontrado ninguna sala libre. Inténtalo de nuevo.",
+codeTakesPlace: "It takes the place of your saved one.",
+codeTakesPlace: "Ocupará el lugar de la guardada.",
+coffee: "Hacer café",
+coffee: "Haciendo café",
+coffee: "Make coffee",
+coffee: "Making coffee",
+coldAndTired: [
+coldAndTired: ["Great, but please hurry.", "I'm so cold and tired."],
+comeBackLater: ["¡¡¡Está ocupado, vuelva luego!!!"],
+comeBackLater: ["I'm in here, come back later!!!"],
+comingBack:
+comingBack:
+complaint: {
+complaint: {
+complaint: Said<Wrong>
+complaintAgain: ["Mi habitación no está lista."],
+complaintAgain: ["My room isn't ready."],
+connecting: "Conectando…",
+connecting: "Connecting…",
+const dayOfSeason = ({ season, day }: Pick<Clock, "season" | "day">) =>
+const ended = SAVED_GAME_IDS.find((id) => id === problem)
+const i18n = i18next.createInstance()
+const isOfMaster = "isMaster" in hint && hint.isMaster
+const key = id === "complaint" ? `complaint.${wrong}` : `line.${id}`
+const LANGUAGES: Readonly<Record<Locale, Language>> = {
+const money = (amount: number) => `$${amount.toLocaleString(locale)}`
+const SAVED_GAME_IDS = ["gameLost", "gameOver"] as const
+const sentences = (id: LineId, { wrong, bill, room }: AboutGuest) => {
+const twoDigits = (value: number) => String(value).padStart(2, "0")
+const weekday = (clock: Pick<Clock, "weekday">) =>
+continue: "Continuar partida",
+continue: "Continue",
+copied: "Copiado. Ahora envíaselo a la otra persona.",
+copied: "Copied. Now send it to your friend.",
+copy: "Copiar enlace de invitación",
+copy: "Copy invite link",
+copyCode: "Copiar el código",
+copyCode: "Copy the code",
+cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
+couldChoose: "Pudo elegir su habitación.",
+couldChoose: "They could choose their room.",
+couldDoWithCoffee: ["I could do with a coffee."],
+couldDoWithCoffee: ["Me vendría bien un café."],
+crisps: "Dejar la bolsa de patatas",
+crisps: "Echar la bolsa de patatas a la papelera",
+crisps: "Pick up the crisp packet",
+crisps: "Put down the crisp packet",
+crisps: "Put the crisp packet in the bin",
+crisps: "Recoger la bolsa de patatas",
+cup: "Dejar la taza de café",
+cup: "Pick up the cup of coffee",
+cup: "Put down the cup of coffee",
+cup: "Recoger la taza de café",
+damaged:
+damaged:
+damaged: "Tu partida guardada está dañada y no se puede abrir.",
+damaged: "Your saved game is damaged and can't be opened.",
+date: (clock: Omit<Clock, "night">) =>
+dateStyle: "medium",
+dayOfSeason,
+dayOfSeason: "{{day}} de {{season}}",
+dayOfSeason: "{{season}} {{day}}",
+dayOfSeason: string
+didItBite: ["Did that goose just BITE somebody?!"],
+didItBite: ["¿¡Ese ganso acaba de MORDER a alguien!?"],
+disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
+disturbed: "Somebody came into their room after they had settled in.",
+doesNobodyTidy: ["¿Aquí nadie recoge nada?"],
+doesNobodyTidy: ["Does nobody tidy up here?"],
+doneForToday: ["Se acabó por hoy."],
+doneForToday: ["That's it for today."],
+doNotDisturb: "Do not disturb",
+doNotDisturb: "No molestar",
+doNotDisturb: i18n.t("doorCards.doNotDisturb"),
+dontWaitUp: ["Don't wait up for me!"],
+dontWaitUp: ["¡Hoy no me espere!"],
+dontYouKnock: ["Don't you knock???"],
+dontYouKnock: ["¿¿¿Es que no sabe llamar???"],
+doorAgain: ["NOT AGAIN! Somebody shut that door!"],
+doorAgain: ["¡OTRA VEZ NO! ¡Que alguien cierre esa puerta!"],
+doorCards: (): DoorCards => ({
+doorCards: {
+doorCards: {
+doorCards: DoorCards
+doorLeftOpen: "Dejaron abierta la puerta de su habitación.",
+doorLeftOpen: "The door of their room was left open.",
+doorWasOpen: ["Alguien dejó mi puerta abierta."],
+doorWasOpen: ["Somebody left my door open."],
+doYouMind: ["Do you mind???"],
+doYouMind: ["¿¿¿Le importa???"],
+dressedToDance: ["I've got my dancing shoes on."],
+dressedToDance: ["Llevo mis zapatos de baile."],
+dryLinen: "Meterla en la secadora",
+dryLinen: "Put it in the dryer",
+due: "A pagar",
+due: "To pay",
+dump: "Throw the bag in the big bin",
+dump: "Tirar la bolsa al contenedor",
+dutyCalls: ["Duty calls."],
+dutyCalls: ["El deber me llama."],
+emptyCan: "Sacar la bolsa grande",
+emptyCan: "Take out the big bag",
+emptyCup: "Dejar la taza vacía",
+emptyCup: "Pick up the empty cup",
+emptyCup: "Put down the empty cup",
+emptyCup: "Recoger la taza vacía",
+en: {
+endGame: "End the game",
+endGame: "Terminar la partida",
+endsForBoth:
+endsForBoth:
+enjoyYourStay: "¡Disfrute de su estancia!",
+enjoyYourStay: "Enjoy your stay!",
+enterCode: "Join with a code",
+enterCode: "Unirse con un código",
+es: {
+export const CODE_PROBLEM_IDS = [
+export const createWords = (locale: Locale) => {
+export const FRIEND_IDS = [
+export const localeOf = (language: string | null | undefined): Locale =>
+export const LOCALES = ["en", "es"] as const
+export const LONGEST_SENTENCE = 45
+export const MENU_IDS = [
+export const PROBLEM_IDS = [
+export const SAVE_PROBLEM_IDS = [
+export type AboutGuest = Readonly<{
+export type CheckedOut = Readonly<{
+export type Locale = (typeof LOCALES)[number]
+export type MenuId = (typeof MENU_IDS)[number]
+export type OtherRoom = Readonly<{
+export type RoomName = Readonly<{
+export type TapHint =
+export type TextId = "sick"
+export type Undone = RoomName & Readonly<{ price: number }>
+export type Words = ReturnType<typeof createWords>
+failed: "Not connected",
+failed: "Sin conexión",
+fall: "Fall",
+fall: "otoño",
+findsRoomMadeUp: ["¡Ay, qué bonito está todo!"],
+findsRoomMadeUp: ["Oh, how lovely!"],
+findsRoomNotMadeUp: ["Aquí no ha pasado nadie…"],
+findsRoomNotMadeUp: ["Nobody has been in here…"],
+fire: "Echando leña al fuego",
+fire: "Echar leña al fuego",
+fire: "Put wood on the fire",
+fire: "Putting wood on the fire",
+fiveMoreMinutes: ["Cinco minutitos más."],
+fiveMoreMinutes: ["Five more minutes."],
+floor: "Había cosas tiradas por el suelo.",
+floor: "There was still stuff on the floor.",
+floor: [
+floor: [
+forgetsHome: ["I haven't thought of home once."],
+forgetsHome: ["Ni me he acordado de casa."],
+friday: "Friday",
+friday: "Viernes",
+friend: (id: FriendId, name: string) =>
+friend: {
+friend: {
+friend: Texts<FriendId>
+full: "Ahora no puede entrar nadie más. Si estabas en esta partida, inténtalo otra vez en un minuto.",
+full: "Nobody else can come in now. If you were in this game, try again in a minute.",
+fullScreen: "Full screen",
+fullScreen: "Pantalla completa",
+fuses: "Arreglando los fusibles",
+fuses: "Put the power back on",
+fuses: "Seeing to the fuses",
+fuses: "Volver a dar la luz",
+gameLost:
+gameLost:
+gameLost:
+gameLost:
+gameLost:
+gameLost:
+gameOver:
+gameOver:
+gameOver:
+gameOver:
+gameOver: "La otra persona se ha ido, así que la partida se ha parado.",
+gameOver: "Your friend has left, so the game has stopped.",
+gamepad:
+gamepad:
+getItOut: ["GET IT OUT! GET IT OUT!"],
+getItOut: ["¡SÁQUELO! ¡SÁQUELO!"],
+getItReady: "I'll get it ready.",
+getItReady: "Voy a prepararla.",
+getOut: ["¡Fuera de mi habitación!"],
+getOut: ["Get out of my room!"],
+getOutAgain: ["Not again! Get out!"],
+getOutAgain: ["¿Otra vez? ¡Fuera!"],
+getOutNow: ["¡¡¡Fuera!!!"],
+getOutNow: ["Get out!!!"],
+getsCoffee: ["¡Ah, mi café!", "Me salva usted la vida."],
+getsCoffee: ["Ah, my coffee!", "You're a lifesaver."],
+getsCoffeeLate: ["Ah, el café.", "Ya está casi frío."],
+getsCoffeeLate: ["Oh, the coffee.", "It's nearly cold by now."],
+getsTheKids: ["¡Genial! Voy a buscar a los niños."],
+getsTheKids: ["Great, let me just get the kids."],
+getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
+getsTowel: ["Oh, the towel!", "Thank you so much."],
+getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
+getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
+getUp: "Get up",
+getUp: "Levantarse",
+getUp: () => i18n.t("getUp"),
+getUp: string
+giveCoffee: "Entregar el café",
+giveCoffee: "Hand over the coffee",
+giveKey: "Dar la llave de la habitación {{room}}, la principal",
+giveKey: "Dar la llave de la habitación {{room}}",
+giveKey: "Give the Room {{room}} key, for the master bedroom",
+giveKey: "Give the Room {{room}} key",
+givenUp: "{{name}} hasn't come back. Whoever has the code can come in.",
+givenUp: "{{name}} no ha vuelto. Puede entrar quien tenga el código.",
+givesUp: ["Forget it.", "I'll find somewhere else."],
+givesUp: ["Olvídelo.", "Buscaré en otro sitio."],
+giveTowel: "Entregar la toalla",
+giveTowel: "Hand over the towel",
+goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
+goesAsFastAsSheCan: ["Voy todo lo rápido que puedo, cielo."],
+goesOn: "La partida sigue mientras tanto.",
+goesOn: "The game goes on meanwhile.",
+gone: "{{name}} ha perdido la conexión. Esperando a que vuelva…",
+gone: "{{name}} lost the connection. Waiting for them…",
+goodAfternoon: "¡Buenas tardes!",
+goodAfternoon: "Good afternoon!",
+goodbye: ["Gracias.", "Adiós."],
+goodbye: ["Thank you.", "Goodbye."],
+goodbyeHappy: ["¡Qué estancia tan agradable!", "Volveré."],
+goodbyeHappy: ["What a lovely stay!", "I'll be back."],
+goodbyeUnhappy: ["He pasado noches mejores.", "Adiós."],
+goodbyeUnhappy: ["I've had better nights.", "Goodbye."],
+goodEvening: "¡Buenas noches!",
+goodEvening: "Good evening!",
+goodMorning: "¡Buenos días!",
+goodMorning: "Good morning!",
+goodNight: "Buenas noches",
+goodNight: "Goodnight",
+goOn: "Continuar",
+goOn: "Continue",
+gooseBit: "A goose bit them.",
+gooseBit: "Le mordió un ganso.",
+gooseBitMe: [
+gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
+goToBed: "Go to bed",
+goToBed: "Irse a la cama",
+greet: "Decir algo amable",
+greet: "Say something kind",
+guest: "Guest",
+guest: "Huésped",
+guest: () => i18n.t("guest"),
+guest: string
+hadToGetOut: ["I had to get out of that room."],
+hadToGetOut: ["Tenía que salir de esa habitación."],
+hangBack: "Colgar las toallas en el toallero",
+hangBack: "Hang the towels back",
+hangTowels: "Colgar toallas limpias",
+hangTowels: "Hang up clean towels",
+hasBadBack: ["¡A mí me duele la ESPALDA!"],
+hasBadBack: ["I have a bad BACK!"],
+hasBusToCatch: ["I've got a bus to catch."],
+hasBusToCatch: ["Se me va el autobús."],
+hasChanged:
+hasChanged:
+hasGone: "{{name}} has gone. The same code lets them back in.",
+hasGone: "{{name}} se ha ido. Puede volver con el mismo código.",
+hasReservation: [
+hasReservation: [
+have: "Tienes",
+have: "You have",
+haveANiceDay: "Have a nice day!",
+haveANiceDay: "¡Que tenga un buen día!",
+haveANiceEvening: "Have a nice evening!",
+haveANiceEvening: "¡Que pase una buena noche!",
+headHurts: ["Ay, mi cabeza."],
+headHurts: ["Ow, my head."],
+heardSinging: "Alguien volvió cantando y le despertó.",
+heardSinging: "Somebody came home singing, and woke them up.",
+heldDoorForYou: ["I held the DOOR for you!"],
+heldDoorForYou: ["¡Si le aguanté la PUERTA!"],
+helpsHimself: ["I'll just take it. Thanks!"],
+helpsHimself: ["Ya la cojo yo. ¡Gracias!"],
+hold: "Hold",
+hold: "Mantén",
+hold: () => i18n.t("hold"),
+hold: string
+host: "Crear una partida",
+host: "Host a game",
+hostNew: "Crear una partida nueva",
+hostNew: "Host a new game",
+howTo: "Cómo se juega",
+howTo: "How to play",
+hums: ["♪ Hm-hm-hmmm ♪", "♪ Hm-hmm, hm-hmm, hmmmm ♪"],
+hums: ["♪ Mm-mm-mmmm ♪", "♪ Mm-mmm, mm-mmm, mmmmm ♪"],
+humsAgain: ["♪ Mm-hm-hmmm ♪", "♪ Mm-hmm, mm-hmm, hmmmm ♪"],
+humsAgain: ["♪ Tu-ru-ruuu ♪", "♪ Tu-ruu, tu-ruu, ruuuu ♪"],
+hungover: "Tenía resaca y quería tranquilidad.",
+hungover: "They were hungover, and wanted quiet.",
+hush: "Ask them to keep it down",
+hush: "Pedirle que baje la voz",
+i18n.t("builtAt", {
+i18n.t("choice.payMortgage", { amount: money(amount) }),
+i18n.t("dayOfSeason", { season: i18n.t(`season.${season}`), day })
+i18n.t("mortgageLeft", { amount: money(amount) }),
+i18n.t(`choice.${id}`, { ...other }),
+i18n.t(`friend.${id}`, {
+i18n.t(`weekday.${clock.weekday}`)
+i18n.t(id === "waitingFor" ? "menu.yourFriend" : "menu.someone"),
+i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
+i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", {
+i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),
+i18n.t(name ? "skipWaitedForBy" : "skipWaitedFor", { name }),
+i18n.t(name ? "skipWaitingFor" : "skipWaiting", { name }),
+if (!ended || isSaved === undefined) return i18n.t(`problem.${problem}`)
+if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
+ignored: "Te fuiste mientras te estaba hablando.",
+ignored: "You walked off while they were talking to you.",
+import { CONFIG, type ItemId } from "@/src/sim/config"
+import i18next from "i18next"
+import type { BringInProblem } from "@/src/session/menu"
+import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
+import type { Clock, Season, Weekday } from "@/src/sim/clock"
+import type { CupTap } from "@/src/sim/cups"
+import type { DoorCards } from "@/src/render/innScene"
+import type { Job } from "@/src/sim/jobs"
+import type { LaundryTap } from "@/src/sim/laundry"
+import type { LineId, SaidId } from "@/src/sim/dialogue"
+import type { NeedsTap, StripTap } from "@/src/sim/linen"
+import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
+import type { Reason } from "@/src/sim/stays"
+import type { RoomProblem } from "@/src/session/room"
+import type { SaveProblem } from "@/src/save/format"
+import type { Seat } from "@/src/session/claimSeat"
+import type { Wrong } from "@/src/sim/state"
+inCode: "En el código",
+inCode: "In the code",
+initAsync: false,
+interpolation: { escapeValue: false },
+isBetter: [
+isBetter: [
+isBetterToday: ["Así está mucho mejor.", "Gracias por prepararla."],
+isBetterToday: ["That's much better.", "Thank you for making it up."],
+isHere: "{{name}} is here. Press Ready, both of you, to start.",
+isHere: "{{name}} ya está aquí. Pulsad «Listo» los dos para empezar.",
+isMaster: boolean
+isMaster: boolean
+isMiserable: ["Este sitio es deprimente."],
+isMiserable: ["This place is miserable."],
+isNoBother: ["Don't mind me."],
+isNoBother: ["No se preocupe por mí."],
+isOnHerBreak: ["Estoy en mi descanso, cielo."],
+isOnHerBreak: ["I'm on my break, hon."],
+isReady: "{{name}} is ready. Are you?",
+isReady: "{{name}} quiere empezar. ¿Y tú?",
+isThatAGoose: ["¿Eso es... un GANSO?"],
+isThatAGoose: ["Is that... a GOOSE?!"],
+isThatToLieThere: ["¿Eso tiene que estar ahí tirado?"],
+isThatToLieThere: ["Is that meant to be lying there?"],
+isTheDarkExtra: ["Is the dark extra?!"],
+isTheDarkExtra: ["¿¡La oscuridad se paga aparte!?"],
+isTooBright: ["¿Por qué hay tanta luz?"],
+isTooBright: ["Why is it so bright?"],
+isWettest: ["¡Aquí nadie chorrea más que yo!"],
+isWettest: ["I'm the wettest one here!"],
+item: (id: ItemId) => i18n.t(`choice.${id}`),
+itFollowsMe: "It follows me! To the front door!",
+itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
+job: (type: Job["type"]) => i18n.t(`job.${type}`),
+job: {
+job: {
+job: Texts<Job["type"]>
+join: "Join",
+join: "Unirse",
+joinTheirs: "Join your friend's game?",
+joinTheirs: "¿Unirte a la partida de la otra persona?",
+justWhatINeeded: ["Ah, just what I needed."],
+justWhatINeeded: ["Ah, justo lo que necesitaba."],
+keepItDown: "¡Chis! Hay gente durmiendo.",
+keepItDown: "Shh! People are sleeping.",
+keepPlaying: "Keep playing",
+keepPlaying: "Seguir jugando",
+kind:
+kind: AboutRoom
+language?.split("-")[0] === "es" ? "es" : "en"
+lateWish: "Lo que pidió llegó tarde o no llegó.",
+lateWish: "What they asked for came late, or not at all.",
+leafInMyMouth: ["¡Tengo una hoja en la boca!"],
+leafInMyMouth: ["There's a leaf in my mouth!"],
+leave: "Leave the room",
+leave: "Salir de la sala",
+leaveCoffee: "Dejar el café junto a la cama",
+leaveCoffee: "Leave the coffee by the bed",
+leaveFullScreen: "Leave full screen",
+leaveFullScreen: "Salir de pantalla completa",
+leaveGame: "Leave the game",
+leaveGame: "Salir de la partida",
+leaveMeAlone: ["¡¡¡Déjeme en paz!!!"],
+leaveMeAlone: ["Leave me alone!!!"],
+leavesKey: [
+leavesKey: [
+leaveTowel: "Dejar la toalla en la cama",
+leaveTowel: "Leave the towel on the bed",
+left: "{{name}} has left. Whoever has the code can come in.",
+left: "{{name}} se ha ido. Puede entrar quien tenga el código.",
+left: "La otra persona ha cerrado la sala.",
+left: "Your friend has closed the room.",
+letThemChoose: "Puede elegir usted.",
+letThemChoose: "You can choose.",
+lickedMyFoot: ["¡Algo me ha lamido el pie!"],
+lickedMyFoot: ["Something just licked my foot!"],
+lightAgain: ["LIGHT! Oh, thank God!"],
+lightAgain: ["¡LUZ! ¡Ay, gracias a Dios!"],
+line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
+line: {
+line: {
+line: Said<Exclude<LineId, "complaint">>
+linenAndTowels: "Dejar las sábanas y las toallas",
+linenAndTowels: "Put down the sheets and towels",
+link: "Enlace de invitación",
+link: "Invite link",
+lng: locale,
+longsToLeave: ["I can't wait to get out of here."],
+longsToLeave: ["Qué ganas tengo de irme de aquí."],
+longWait: "Esperó mucho tiempo.",
+longWait: "They waited a long time.",
+looksOut: ["Ni hablar."],
+looksOut: ["Nope."],
+looksOutLast: ["Ay, Dios mío."],
+looksOutLast: ["Oh god."],
+looksOutToo: ["¿¡Pero qué COÑO!?"],
+looksOutToo: ["What the FUCK?!"],
+lost: "El otro jugador no responde y el juego se ha parado. Seguirá solo en cuanto vuelva.",
+lost: "Se ha perdido la conexión con la otra persona, y no ha vuelto.",
+lost: "The connection to your friend was lost, and didn't come back.",
+lost: "The other player has gone quiet, so the game has stopped. It goes on by itself once they are back.",
+lost: () => i18n.t("lost"),
+lost: string
+lovesMornings: ["Las mañanas son lo mejor."],
+lovesMornings: ["Mornings are the best."],
+machineIsEmpty: ["Empty.", "Of course it is."],
+machineIsEmpty: ["Vacía.", "Cómo no."],
+madeUp: "Arreglaron su habitación mientras estaba fuera.",
+madeUp: "Their room was made up while they were out.",
+makeUpRoom: "Arreglar cuarto",
+makeUpRoom: "Make up room",
+makeUpRoom: i18n.t("doorCards.makeUpRoom"),
+masterBinLeft: "Falta vaciar la papelera de la habitación principal.",
+masterBinLeft: "The master bedroom's bin wasn't emptied.",
+masterBinLeft: string
+masterNotMadeUp:
+masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
+masterNotMadeUp: string
+menu: "Menu",
+menu: "Menú",
+menu: (id: MenuId) => i18n.t(`menu.${id}`),
+menu: {
+menu: {
+menu: Texts<MenuId>
+missing: "Te faltan {{amount}}.",
+missing: "You need {{amount}} more.",
+missing: (amount: number) => i18n.t("missing", { amount: money(amount) }),
+missing: string
+monday: "Lunes",
+monday: "Monday",
+money,
+mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
+mortgage: {
+mortgage: {
+mortgage: Texts<MortgageId>
+mortgageLeft:
+mortgageLeft:
+mortgageLeft: (amount: number) =>
+mortgageLeft: string
+mouse: "Había un ratón en su habitación.",
+mouse: "There was a mouse in their room.",
+mouse: ["MOUUUUUUUSE!"],
+mouse: ["¡UN RATÓÓÓÓÓN!"],
+mouseComes: ["AAAAH! IT'S AFTER ME!"],
+mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
+mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
+mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
+mouseIsHuge: ["¡ES ENOOOORME!"],
+mouseIsHuge: ["IT'S HUUUUUGE!"],
+mouseLookedAtMe: ["IT LOOKED AT ME!"],
+mouseLookedAtMe: ["¡ME HA MIRADO!"],
+mouseOnMyFoot: ["IT RAN OVER MY FOOT!"],
+mouseOnMyFoot: ["¡ME HA PISADO EL PIE!"],
+mouseOut: ["Is it gone?", "Finally. Thank you."],
+mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
+mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
+mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
+move: "Caminar",
+move: "Walk",
+muchToSee: ["So much to see, so little time."],
+muchToSee: ["Tanto que ver y tan poco tiempo."],
+mud: "Clean up the mud",
+mud: "Cleaning up",
+mud: "Limpiando",
+mud: "Limpiar el barro",
+musicOff: "Music: off",
+musicOff: "Música: no",
+musicOn: "Music: on",
+musicOn: "Música: sí",
+musicQuiet: "Music: quiet",
+musicQuiet: "Música: baja",
+mustNotBeLate: ["I'd better not be late."],
+mustNotBeLate: ["Más vale que no llegue tarde."],
+name ||
+name:
+nearlyAsleep: ["I can hardly keep my eyes open."],
+nearlyAsleep: ["Se me cierran los ojos."],
+needsLinen: "Hacen falta sábanas limpias del almacén",
+needsLinen: "It needs clean sheets from the supply closet",
+needsRoom: [
+needsRoom: [
+needsRoomAgain: ["A room, please?"],
+needsRoomAgain: ["¿Una habitación, por favor?"],
+needsRoomAngry: [
+needsRoomAngry: [
+needsRoomImpatient: ["Hellooo??", "Do you have a room or not?"],
+needsRoomImpatient: ["¿Holaaa?", "¿Tiene alguna habitación o no?"],
+needsRoomToday: [
+needsRoomToday: [
+needsTowels: "Hacen falta toallas limpias del almacén",
+needsTowels: "It needs clean towels from the supply closet",
+needsWebGL:
+needsWebGL:
+needsWebGL: () => i18n.t("needsWebGL"),
+needsWebGL: string
+neverAgain: "Never. Again.",
+neverAgain: "Nunca. Más.",
+newAtDesk: "A new guest is at the front desk",
+newAtDesk: "Hay un huésped nuevo en recepción",
+newAtDesk: () => i18n.t("newAtDesk"),
+newAtDesk: string
+newer:
+newer:
+newer:
+newer:
+newGame: "¿Empezar una partida nueva?",
+newGame: "Start a new game?",
+newspaper: "Dejar el periódico",
+newspaper: "Echar el periódico a la papelera",
+newspaper: "Pick up the newspaper",
+newspaper: "Put down the newspaper",
+newspaper: "Put the newspaper in the bin",
+newspaper: "Recoger el periódico",
+nightIsYoung: ["¡La noche es joven!"],
+nightIsYoung: ["The night is young!"],
+nobody: "Hoy, nadie.",
+nobody: "Nobody today.",
+nobodyBeforeCoffee: ["I'm nobody before my coffee."],
+nobodyBeforeCoffee: ["Sin un café no soy persona."],
+nobodyThere:
+nobodyThere:
+noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
+noCoffee: "They came for a coffee, and the machine was empty.",
+noIWas: ["¡NO, FUI YO!"],
+noIWas: ["NO, I WAS!"],
+noneClean: "No queda nada limpio",
+noneClean: "There are no clean ones left",
+noNetwork:
+noNetwork:
+noRoomTonight: "I'm sorry, we have no room.",
+noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
+noRush: ["¡No hay ninguna prisa!"],
+noRush: ["No rush at all!"],
+notACode:
+notACode:
+notASave:
+notASave:
+notClean: "Antes hay que lavarla y secarla",
+notClean: "It has to be washed and dried first",
+notCopied: "Tu navegador no ha dejado copiarlo. Aquí está:",
+notCopied: "Your browser didn't let it be copied. Here it is:",
+notFindable:
+notFindable:
+notKept:
+notKept: "The code is right, but this browser can't save the game.",
+notMadeUp:
+notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
+notMadeUp: "Nobody made up their room while they were out.",
+notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
+notMadeUp: ({ isMaster, room, price }: Undone) =>
+notMadeUp: string
+notReady: "Aún no",
+notReady: "Not yet",
+notTiredYet: ["I'm not the least bit tired."],
+notTiredYet: ["No tengo ni pizca de sueño."],
+offerMaster: "I have the master bedroom for you. 90.",
+offerMaster: "Tengo la habitación principal para usted. 90.",
+offerOther: "La habitación {{room}} ya está lista.",
+offerOther: "Room {{room}} is ready now.",
+offerRoom: "I have room {{room}} for you. {{price}}.",
+offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
+offerRoom5: "I have room 5 for you. 50.",
+offerRoom5: "Tengo la habitación 5 para usted. 50.",
+ohMyBack: ["Ay, mi espalda."],
+ohMyBack: ["Oh, my back."],
+older:
+older:
+older:
+older:
+onlyWantedOne: ["All I wanted was a cup of coffee…"],
+onlyWantedOne: ["Yo solo quería una taza de café…"],
+onMyWay: "I'm on my way!",
+onMyWay: "¡Voy enseguida!",
+openDoor: "Abrir la puerta",
+openDoor: "Open the door",
+opening: "Abriendo una sala…",
+opening: "Opening a room…",
+openMenu: "Abrir el menú",
+openMenu: "Open the menu",
+optional: "opcional",
+optional: "optional",
+or: "o",
+or: "or",
+other: "Algo ha fallado en la conexión. Inténtalo de nuevo.",
+other: "Something went wrong with the connection. Try again.",
+otherVersion:
+otherVersion:
+otherVersion:
+otherVersion:
+otherVersion:
+otherVersion:
+otherVersion: () => i18n.t("otherVersion"),
+otherVersion: string
+ouch: "¡AAAY! ¡Mi trasero!",
+ouch: "OWWW! My behind!",
+over: "La partida se ha parado",
+over: "The game has stopped",
+overDeadBody: ["Over my dead body!"],
+overDeadBody: ["¡Por encima de mi cadáver!"],
+paid: "Está todo pagado.",
+paid: "It's all paid.",
+paused:
+paused:
+pausedUnsaved:
+pausedUnsaved:
+payMortgage: "Pagar {{amount}}",
+payMortgage: "Pay {{amount}}",
+payMortgage: (amount: number) =>
+pickUp: {
+pickUp: {
+pickUp: Texts<Lying["kind"]>
+pillow: "Dejar la almohada",
+pillow: "Pick up the pillow",
+pillow: "Put down the pillow",
+pillow: "Recoger la almohada",
+playAlone: "Jugar a solas",
+playAlone: "Play alone",
+pourCoffee: "Pour a cup of coffee",
+pourCoffee: "Servir una taza de café",
+price: number
+problem: (problem: RoomProblem, isSaved?: boolean) => {
+problem: {
+problem: {
+problem: Texts<RoomProblem>
+putBack: { pillow: "Devolver la almohada a la cama" },
+putBack: { pillow: "Put the pillow back" },
+putBack: Texts<"pillow">
+putDown: {
+putDown: {
+putDown: Texts<Carried | "linenAndTowels">
+putInCan: "Echar la bolsa al cubo de basura",
+putInCan: "Put the bag in the trash can",
+putsFeetUp: ["Now to put my feet up."],
+putsFeetUp: ["Y ahora, a poner los pies en alto."],
+ready: "Listo",
+ready: "Ready",
+reason: (reason: Reason) => i18n.t(`reason.${reason}`),
+reason: {
+reason: {
+reason: Texts<Reason>
+reassigned: [
+reassigned: [
+reassignedToday: [
+reassignedToday: [
+regretsComing: ["I should've stayed somewhere else."],
+regretsComing: ["Tendría que haberme ido a otro sitio."],
+reload: "Recargar",
+reload: "Reload",
+replaced:
+replaced:
+report: (id: ReportId) => i18n.t(`report.${id}`),
+report: {
+report: {
+report: Texts<ReportId>
+reserved: "Reservada",
+reserved: "Reserved",
+reserved: i18n.t("doorCards.reserved"),
+resources: { [locale]: { translation: LANGUAGES[locale] } },
+return {
+return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {
+return i18n.t(`${isSaved ? "saved" : "unsaved"}.${ended}`)
+return i18n.t(key, { bill, room, returnObjects: true }) as Sentences
+returnCup: "Devolver la taza",
+returnCup: "Put the cup back",
+returnKey: "Devolver la llave de la habitación {{room}}, la principal",
+returnKey: "Devolver la llave de la habitación {{room}}",
+returnKey: "Put back the Room {{room}} key, for the master bedroom",
+returnKey: "Put back the Room {{room}} key",
+returnTowel: "Devolver la toalla a su sitio",
+returnTowel: "Put the towel back",
+rightAway: "¡Claro! Un momento.",
+rightAway: "Of course! One moment.",
+rightWithYou: "Enseguida estoy con usted.",
+rightWithYou: "I'll be right with you.",
+room: "Vuestra sala",
+room: "Your room",
+room: string
+room: string
+room: string
+room: string
+room: string
+roomIsReady: "Su habitación ya está lista.",
+roomIsReady: "Your room is ready now.",
+roomNumber: "Habitación {{room}}",
+roomNumber: "Room {{room}}",
+roomNumber: (room: string) => i18n.t("roomNumber", { room }),
+roomNumber: string
+run: "Correr",
+run: "Run",
+runningShoes: "Running shoes",
+runningShoes: "Zapatillas de correr",
+safeTravels: "¡Que tenga un buen viaje!",
+safeTravels: "Safe travels!",
+saturday: "Sábado",
+saturday: "Saturday",
+saveCode: "Código de la partida",
+saveCode: "Save code",
+saved: {
+saved: {
+saved: Texts<SavedGameId>
+savedHere: "Guardada aquí",
+savedHere: "Saved here",
+saveProblem: (problem: SaveProblem) => i18n.t(`saveProblem.${problem}`),
+saveProblem: {
+saveProblem: {
+saveProblem: Texts<SaveProblem>
+sawBrokenFloor: "Pasó horas entre tablas rotas.",
+sawBrokenFloor: "They were around broken floorboards for hours.",
+sawCobwebs: "Había telarañas por todas partes.",
+sawCobwebs: "There were cobwebs wherever they looked.",
+sawLitter: "They saw something left lying on the floor.",
+sawLitter: "Vio algo tirado por el suelo.",
+sawMouse: "They saw a mouse running about the inn.",
+sawMouse: "Vio un ratón suelto por la posada.",
+sawMouse: ["¡AAAH! ¡UN RATÓN!"],
+sawMouse: ["EEEEEK! A MOUSE!"],
+saysHello: ["Hello there."],
+saysHello: ["Hola, ¿qué tal?"],
+saysSorry: ["Shhh… ¡perdón!"],
+saysSorry: ["Shhh… sorry!"],
+saysToiletBlocked: [
+saysToiletBlocked: [
+season: {
+season: {
+season: Texts<Season>
+seeToIt: "Oh dear. I'll see to it.",
+seeToIt: "Vaya. Ahora lo arreglo.",
+sentences,
+settledIn: [
+settledIn: [
+settledInToday: [
+settledInToday: ["This will do nicely.", "I'll unpack my things first."],
+share: "La otra persona entra con este código o con un enlace.",
+share: "Your friend comes in with this code, or with a link.",
+shelveLinen: "Devolver las sábanas limpias a su sitio",
+shelveLinen: "Put the clean sheets back",
+shoe: "Dejar el zapato",
+shoe: "Guardar el zapato en el armario",
+shoe: "Pick up the shoe",
+shoe: "Put down the shoe",
+shoe: "Put the shoe in the wardrobe",
+shoe: "Recoger el zapato",
+shop: (id: ShopId) => i18n.t(`shop.${id}`),
+shop: { title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
+shop: { title: "The shop", have: "You have", yours: "Yours" },
+shop: Texts<ShopId>
+shout: "One minute!",
+shout: "¡Un momento!",
+shout: () => i18n.t("shout"),
+shout: string
+shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+shutTheDoor: "It's out! Quick, shut the door!",
+sick: "Hoy no voy, cielo. La espalda. Tampoco limpié la habitación libre: la 5, al final del pasillo.",
+sick: "Not coming in today, hon. My back. Didn't get to the open room either: Room 5, end of the hall.",
+sings: ["♪ Ay, la luna en mi zapato ♪", "♪ y el sombrero en un rincón ♪"],
+sings: ["♪ Oh, the moon's in my shoe ♪", "♪ and my hat's on the stair ♪"],
+singsGoodNight: [
+singsGoodNight: [
+singsMore: [
+singsMore: ["♪ Giran todas las estrellas ♪", "♪ y este suelo gira más ♪"],
+singsOn: ["♪ and I danced with a lamp ♪", "♪ but it didn't much care ♪"],
+singsOn: ["♪ Con un poste bailé un rato ♪", "♪ y me dio su corazón ♪"],
+singsSoftly: [
+singsSoftly: [
+singsSoftlyOn: [
+singsSoftlyOn: [
+skip: "Saltar",
+skip: "Skip",
+skip: () => i18n.t("skip"),
+skip: string
+skipWaitedFor: "El otro jugador quiere saltar",
+skipWaitedFor: "The other player wants to skip",
+skipWaitedFor: (name: string) =>
+skipWaitedFor: string
+skipWaitedForBy: "{{name}} quiere saltar",
+skipWaitedForBy: "{{name}} wants to skip",
+skipWaitedForBy: string
+skipWaiting: "Esperando al otro jugador",
+skipWaiting: "Waiting for the other player",
+skipWaiting: (name: string) =>
+skipWaiting: string
+skipWaitingFor: "Esperando a {{name}}",
+skipWaitingFor: "Waiting for {{name}}",
+skipWaitingFor: string
+sleepWell: "¡Que descanse!",
+sleepWell: "Sleep well!",
+sleptWell: ["¡Qué posada tan tranquila!", "Dormimos como bebés."],
+sleptWell: ["What a lovely, quiet inn!", "We slept like babies."],
+smellsGood: ["Mmm, qué bien huele."],
+smellsGood: ["Mmm, that smells good."],
+sock: "Dejar el calcetín",
+sock: "Guardar el calcetín en el armario",
+sock: "Pick up the sock",
+sock: "Put down the sock",
+sock: "Put the sock in the wardrobe",
+sock: "Recoger el calcetín",
+somebodyCouldTrip: ["Alguien podría tropezar con eso."],
+somebodyCouldTrip: ["Somebody could trip over that."],
+someone: "La otra persona",
+someone: "Your friend",
+spring: "primavera",
+spring: "Spring",
+stars: "{{stars}} de 5 estrellas",
+stars: "{{stars}} out of 5 stars",
+stars: (stars: number) => i18n.t("stars", { stars }),
+stars: number
+stars: string
+startAnew: "Empezar de nuevo",
+startAnew: "Start anew",
+stillThere: ["¡He dicho que fuera!"],
+stillThere: ["I said, get out!"],
+stopsForBoth:
+stopsForBoth:
+stopShoving: ["¡Deje de EMPUJARME!"],
+stopShoving: ["Stop SHOVING me!"],
+stretchesLegs: ["Time to stretch my legs."],
+stretchesLegs: ["Voy a estirar las piernas."],
+stripBed: "Deshacer la cama",
+stripBed: "Strip the bed",
+stubbedMyToe: ["¡Ay, mi pie! ¿¡Quién puso aquí una cama!?"],
+stubbedMyToe: ["Ow! My toe! Who put a bed here?!"],
+summer: "Summer",
+summer: "verano",
+sunday: "Domingo",
+sunday: "Sunday",
+swapDry: "Cambiarla por la ropa seca",
+swapDry: "Swap it for the dry laundry",
+swapWash: "Cambiarla por la ropa lavada",
+swapWash: "Swap it for the washed laundry",
+takeaway: "Dejar la caja de comida",
+takeaway: "Echar la caja de comida a la papelera",
+takeAway: "Llevar tu partida a otro ordenador",
+takeaway: "Pick up the takeaway box",
+takeaway: "Put down the takeaway box",
+takeaway: "Put the takeaway box in the bin",
+takeaway: "Recoger la caja de comida",
+takeAway: "Take your game to another computer",
+takeDry: "Sacar la ropa limpia de la secadora",
+takeDry: "Take the clean laundry out of the dryer",
+takeKey: "Take the Room {{room}} key, for the master bedroom",
+takeKey: "Take the Room {{room}} key",
+takeKey: "Tomar la llave de la habitación {{room}}, la principal",
+takeKey: "Tomar la llave de la habitación {{room}}",
+takeLinen: "Take clean sheets",
+takeLinen: "Tomar sábanas limpias",
+taken:
+taken:
+taken: "Ingresos de hoy",
+taken: "Taken in today",
+taken: (seat: Seat) => i18n.t("taken", { seat }),
+taken: string
+takenInAll: "En total hasta ahora",
+takenInAll: "In all so far",
+takeOut: "Sacar la bolsa",
+takeOut: "Take out the bag",
+takesPlace: "A new game takes the place of your saved one.",
+takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
+takeTowel: "Take a towel",
+takeTowel: "Tomar una toalla",
+takeUsedTowels: "Take the used towels",
+takeUsedTowels: "Tomar las toallas usadas",
+takeWash: "Sacar la ropa mojada de la lavadora",
+takeWash: "Take the wet laundry out of the washer",
+talk: "Hablar",
+talk: "Talk",
+talking: "Hablando",
+talking: "Talking",
+talking: () => i18n.t("talking"),
+talking: string
+tap: (hint: TapHint) => {
+tap: {
+tap: {
+tap: Texts<Exclude<TapHint["kind"], OfThing>>
+tapMaster: {
+tapMaster: {
+tapMaster: Texts<AboutRoom>
+text: (id: TextId) => i18n.t(`text.${id}`),
+text: {
+text: {
+text: Texts<TextId>
+thanksOnPhone: ["¡Muchas gracias!", "Hasta luego."],
+thanksOnPhone: ["Thank you!", "Bye."],
+thankThem: "Gracias por alojarse con nosotros.",
+thankThem: "Thank you for staying with us.",
+theDoor: "¡LA PUERTA!",
+theDoor: "THE DOOR!",
+theirs: "La de la otra persona",
+theirs: "Your friend's",
+theirsTakesPlace:
+theirsTakesPlace:
+theLights: "¡La luz! …¡Los fusibles!",
+theLights: "The lights! …The fuse box!",
+thereAreMore: ["¡¿HAY MÁS?!"],
+thereAreMore: ["There are MORE?!"],
+throwAway: {
+throwAway: {
+throwAway: Texts<Rubbish>
+thursday: "Jueves",
+thursday: "Thursday",
+tidyAway: {
+tidyAway: {
+tidyAway: Texts<Forgotten>
+time: ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
+timeStyle: "short",
+tin: "Dejar la lata vacía",
+tin: "Echar la lata vacía a la papelera",
+tin: "Pick up the empty can",
+tin: "Put down the empty can",
+tin: "Put the empty can in the bin",
+tin: "Recoger la lata vacía",
+title: "End of the day",
+title: "Expenses",
+title: "Fin del día",
+title: "Gastos",
+toBackOfLine: ["Get to the back of the line!"],
+toBackOfLine: ["¡Póngase a la COLA!"],
+today: "Hipoteca",
+today: "Mortgage",
+toilet: "Desatascando el váter",
+toilet: "Desatascar el váter",
+toilet: "Unblock the toilet",
+toilet: "Unblocking the toilet",
+toiletRunsOver: ["¡EL VÁTER! ¡SE DESBORDA!"],
+toiletRunsOver: ["THE TOILET! IT'S RUNNING OVER!"],
+toiletWorks: ["¡Ah, ya funciona!", "Muchísimas gracias."],
+toiletWorks: ["Oh, it works again!", "Thank you so much."],
+toiletWorksLate: ["Ah, ya funciona.", "Pues ha tardado lo suyo."],
+toiletWorksLate: ["Oh, it works again.", "That took a while."],
+toMain: "Back to the menu",
+toMain: "Volver al menú",
+tooLong:
+tooLong:
+towel: "Dejar la toalla",
+towel: "Pick up the towel",
+towel: "Put down the towel",
+towel: "Recoger la toalla",
+towels: "Dejar las toallas",
+towels: "Pick up the towels",
+towels: "Put down the towels",
+towels: "Recoger las toallas",
+tray: "Dejar la bandeja",
+tray: "Echar la bandeja a la papelera",
+tray: "Pick up the tray",
+tray: "Put down the tray",
+tray: "Put the tray in the bin",
+tray: "Recoger la bandeja",
+triesToSleep: ["¡¡¡Hay gente que quiere dormir!!!"],
+triesToSleep: ["Some of us are trying to sleep!!!"],
+tryAgain: "Intentar de nuevo",
+tryAgain: "Try again",
+tryTheFuseBox: ["¿¡Alguien ha mirado los fusibles!?"],
+tryTheFuseBox: ["Has anybody tried the fuse box?!"],
+tuesday: "Martes",
+tuesday: "Tuesday",
+turnedAway: [
+turnedAway: [
+turnedAwayFull: ["All full?", "What a pity."],
+turnedAwayFull: ["¿Todo ocupado?", "Qué lástima."],
+turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
+turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
+type AboutRoom = "giveKey" | "takeKey" | "returnKey"
+type FriendId = (typeof FRIEND_IDS)[number]
+type Language = Readonly<{
+type MortgageId =
+type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
+type ReportId =
+type Said<Id extends string> = Readonly<Record<Id, Sentences>>
+type SavedGameId = (typeof SAVED_GAME_IDS)[number]
+type Sentences = readonly string[]
+type ShopId = "title" | "have" | "yours"
+type Texts<Id extends string> = Readonly<Record<Id, string>>
+undone: "Left undone",
+undone: "Quedó pendiente",
+unfinished: "Sin terminar",
+unfinished: "Unfinished",
+unfinished: () => i18n.t("unfinished"),
+unfinished: string
+unsaved: {
+unsaved: {
+unsaved: Texts<SavedGameId>
+unsupported:
+unsupported:
+unsupported:
+unsupported:
+upForHours: ["I've been up for hours."],
+upForHours: ["Llevo horas en pie."],
+usedLinen: "Dejar las sábanas usadas",
+usedLinen: "Pick up the used sheets",
+usedLinen: "Put down the used sheets",
+usedLinen: "Recoger las sábanas usadas",
+usedTowels: "Dejar las toallas usadas",
+usedTowels: "Pick up the used towels",
+usedTowels: "Put down the used towels",
+usedTowels: "Recoger las toallas usadas",
+void i18n.init({
+wages: "Personal: Sally",
+wages: "Staff: Sally",
+waiting: "Esperando a que entre la otra persona…",
+waiting: "Waiting for your friend to come in…",
+waitingFor:
+waitingFor:
+waitingFor: "Esperando a {{name}}…",
+waitingFor: "Waiting for {{name}} to be ready…",
+waitingFor: (seat: Seat) => i18n.t("waitingFor", { seat, own: 3 - seat }),
+waitingFor: string
+waitsForKey: ["Esperaré mi llave aquí."],
+waitsForKey: ["I'll wait here for my key."],
+wantsMaster: ["I WANT THE MASTER BEDROOM!"],
+wantsMaster: ["¡QUIERO LA HABITACIÓN PRINCIPAL!"],
+wasHereFirst: ["I WAS HERE FIRST!"],
+wasHereFirst: ["¡YO LLEGUÉ PRIMERO!"],
+washLinen: "Meterla en la lavadora",
+washLinen: "Put it in the washer",
+wasNotMyCoffee: ["¡Ese no era mi café!"],
+wasNotMyCoffee: ["That was not my coffee!"],
+wasOnLastPage: ["I was on the very last page!"],
+wasOnLastPage: ["¡Iba por la última página!"],
+waterEverywhere: ["¡AGUA! ¡HAY AGUA POR TODAS PARTES!"],
+waterEverywhere: ["WATER! THERE'S WATER EVERYWHERE!"],
+web: "Quitando la telaraña",
+web: "Quitar la telaraña",
+web: "Sweep away the cobweb",
+web: "Sweeping",
+wednesday: "Miércoles",
+wednesday: "Wednesday",
+weekday,
+weekday: {
+weekday: {
+weekday: Texts<Weekday>
+welcomeIn: "¡Bienvenido! Qué noche, ¿eh?",
+welcomeIn: "Welcome! What a night, eh?",
+wentOn:
+wentOn:
+wetLinen: "Dejar las sábanas mojadas",
+wetLinen: "Pick up the wet sheets",
+wetLinen: "Put down the wet sheets",
+wetLinen: "Recoger las sábanas mojadas",
+wetTowels: "Dejar las toallas mojadas",
+wetTowels: "Pick up the wet towels",
+wetTowels: "Put down the wet towels",
+wetTowels: "Recoger las toallas mojadas",
+whatAreYouDoing: ["¿¿¿Qué hace aquí???"],
+whatAreYouDoing: ["What are you doing in here???"],
+whatDidIMiss: ["¿Qué me he perdido?", "En realidad, me da igual."],
+whatDidIMiss: ["What did I miss?", "Actually, I don't care."],
+whatKindOfInn: ["No coffee?", "What kind of inn is this?"],
+whatKindOfInn: ["¿No hay café?", "¿Qué clase de posada es esta?"],
+whatThe: ["¿Pero qué…?"],
+whatThe: ["What the—"],
+whatWasThat: ["¿¡QUÉ DEMONIOS HA SIDO ESO!?"],
+whatWasThat: ["WHAT THE HELL WAS THAT?!"],
+when: time.toLocaleString(locale, {
+whereFrom:
+whereFrom:
+whoIsBreathingOnMe: ["¿¡Quién me respira en la nuca!?"],
+whoIsBreathingOnMe: ["Who is breathing on me?!"],
+whoseAreThese: ["¡¿DE QUIÉN SON?!"],
+whoseAreThese: ["WHOSE ARE THESE?!"],
+whoseHandIsThis: ["¿¡De quién es esta mano!?"],
+whoseHandIsThis: ["Whose hand is this?!"],
+whoTurnedOffTheLights: ["¿¡Quién ha apagado la luz!?"],
+whoTurnedOffTheLights: ["Who turned off the lights?!"],
+whyStillHere: ["¿¿¿Por qué sigue aquí???"],
+whyStillHere: ["Why are you still here???"],
+willBeDirtyTomorrow: ["It'll still be dirty tomorrow, hon."],
+willBeDirtyTomorrow: ["Mañana seguirá sucio, cielo."],
+willLookAgain: ["Gracias.", "Entonces iré a verla otra vez."],
+willLookAgain: ["Thank you.", "Then I'll go and have another look."],
+willWait: ["Gracias.", "Esperaré la llave aquí."],
+willWait: ["Thank you.", "I'll wait here for the key."],
+willWaitLonger: [
+willWaitLonger: [
+willWaitUntilReady: [
+willWaitUntilReady: [
+winter: "invierno",
+winter: "Winter",
+withFriend: "Jugar con alguien",
+withFriend: "Play with a friend",
+woken: "Le despertó el ruido en su habitación.",
+woken: "Noise in their room woke them up.",
+wontMind: ["Ah, no les importará."],
+wontMind: ["Oh, they won't mind."],
+work: "Clean and fix",
+work: "Limpiar y arreglar",
+working: (type: Job["type"]) => i18n.t(`working.${type}`),
+working: {
+working: {
+working: Texts<Job["type"]>
+wrong: Wrong | null
+yawns: ["Haaah... I need my bed."],
+yawns: ["Uaaah... Necesito mi cama."],
+you: "tú",
+you: "you",
+yourFriend: "la otra persona",
+yourFriend: "your friend",
+yourName: "Tu nombre",
+yourName: "Your name",
+yours: "La tuya",
+yours: "Yours",
+yoursIsFurther:
+yoursIsFurther:
+youShouldSeeWhatTheyLeave: ["Si vieras cómo lo dejan todo."],
+youShouldSeeWhatTheyLeave: ["You should see what they leave behind."],
+zoom: "Zoom (o rueda del ratón)",
+zoom: "Zoom (or mouse wheel)",
