@@ -618,6 +618,18 @@ describe("what is shown over the game", () => {
     expect(container.querySelector(".chomp")?.textContent).toBe(word)
   })
 
+  it.each([
+    ["en", "BANG!"],
+    ["es", "¡PUM!"],
+  ] as const)("shouts of the front door in %s: %s", async (locale, word) => {
+    const state = gameWith({ ann: { place: BY_GUEST } })
+    const container = await mount(
+      { ...state, wind: { blows: state.step } },
+      locale,
+    )
+    expect(container.querySelector(".chomp")?.textContent).toBe(word)
+  })
+
   it("shows that others listen to a guest, and what the guest says", async () => {
     await mount(telling("needsRoom"), "en", "bob")
     expect(screen.getAllByRole("img", { name: "Talking" })).toHaveLength(1)

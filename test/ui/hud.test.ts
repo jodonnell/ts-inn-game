@@ -1,3 +1,4 @@
+import { frontDoorOf } from "@/src/sim/visitor"
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
 import { endingStartOf } from "@/src/sim/ending"
@@ -51,6 +52,19 @@ const annHas = { kind: "player", id: "ann" } as const
 const ON_RACK = gameWith({}).keys
 const [guest] = gameWith({}).guests
 const [MANAGERS_FLOOR] = innWorld.rooms["manager-room"].floors
+
+it("has the bang at the front door as the wind throws it open, for who sees it", () => {
+  const state = gameWith({ ann: { place: BY_GUEST } }, { step: 1000 })
+  const blown = (blows: number, again?: number) =>
+    hudFor({ ...state, wind: { blows, ...(again && { again }) } })?.banged
+  const { x, y } = frontDoorOf(innWorld)!
+  expect(blown(1000)).toMatchObject({ x, y })
+  expect(blown(500, 995)).toMatchObject({ x, y })
+  expect(blown(1001)).toBeNull()
+  expect(blown(900)).toBeNull()
+  const away = gameWith({ ann: { place: IN_ROOM_1 } }, { step: 1000 })
+  expect(hudFor({ ...away, wind: { blows: 1000 } })?.banged).toBeNull()
+})
 
 it("has the word for a bite by whom the goose has just bitten, in view", () => {
   const bitten = { left: CONFIG.goose.yelpSteps, moveX: 0, moveY: 0 } as const
