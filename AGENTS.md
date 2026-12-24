@@ -5,8 +5,12 @@
 - While working, run only the tests a change affects: `npm run test:changed` (those that import what is
   changed and not yet committed) or `npm run test:related -- src/sim/jobs.ts` (those that import these
   files). For browser tests, run only the specs that cover what changed: `npm run test:e2e:only -- e2e/lobby.spec.ts`.
-- Before each commit, run `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`, and make them
-  pass. Not the whole unit suite: waiting for its turn took much of the time of every project.
+- How often to check is up to your judgement. The point is that a regression doesn't go unnoticed for long, and is
+  easy to trace to the commit that brought it in. Usually that means this before each commit:
+  `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`. Where that costs more than it tells, as
+  with a row of commits that only move code, check a few commits together: `npm run test:changed -- <commit>` runs the
+  tests of all that changed since that one. Check more often where a change is risky, and say in your report what
+  wasn't checked.
 - Run both whole suites, `npm run test` and `npm run test:e2e`, once before merging into `main`, with the latest
   `main` already merged in. Not for a deploy or for every commit. The browser suite takes one to two minutes, also while other worktrees run tests. A spec that fails now and
   then has a race in it to be fixed: don't just rerun it.
@@ -28,7 +32,7 @@
   - For every behavior change or new production code, add a minimal test first.
   - Run tests immediately after adding the test and confirm the failure is expected.
   - Only then add the minimal production code to pass the test.
-  - Re-run the affected tests after each green step, and `npm run test:changed` before committing. The full suites wait until the merge into `main`.
+  - Re-run the affected tests after each green step, and before committing as said above. The full suites wait until the merge into `main`.
   - Do not introduce new files or production code without a failing test unless I explicitly approve.
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.
