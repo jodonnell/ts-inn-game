@@ -142,6 +142,15 @@ describe("the late afternoon of the first day", () => {
     ).toBe(false)
   })
 
+  it("isn't on its guest's lips any more once the pile-up is over", () => {
+    const { pileUp: _, ...over } = states.find(isFlooded)!
+    void _
+    const later = { ...over, step: over.step + CONFIG.stepsPerDay / 2 }
+    const said = play(later, 2).at(-1)!
+    for (const { says } of said.guests)
+      expect(FLOOD_SHOUTS).not.toContain(says?.line)
+  })
+
   it("has one shout who was about to ring the desk, who rings no more", () => {
     const [guest] = [guestIn(other)]
     const start = play(before(FROM, { guests: [guest] }), toiletAfter).at(-1)!
