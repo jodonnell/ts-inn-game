@@ -2,7 +2,7 @@ import { Mesh, Vector3, type BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
-import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
+import { bagKindOf } from "@/src/sim/litter"
 import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf } from "./areas"
@@ -198,67 +198,58 @@ export const createLooseThings = (
     }
   }
 
+  /** All that there can be several of, and is now. */
+  const looseIn = (state: GameState): readonly LooseThings[] => [
+    {
+      ...{ loose: state.bags, meshes: bags },
+      kindOf: (id) => (isBig(id) ? bigBagKind : bagKind),
+    },
+    {
+      ...{ loose: state.cups, meshes: cups },
+      kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
+    },
+    ...(
+      [
+        [linens, state.linen],
+        [closetTowels, state.towels],
+      ] as const
+    ).flatMap(([kinds, all]) =>
+      kinds.map(({ is, meshes, kind }) => ({
+        loose: Object.fromEntries(
+          Object.entries<Linen>(all).filter(([, at]) => at.is === is),
+        ),
+        ...{ meshes, kindOf: () => kind },
+      })),
+    ),
+  ]
+
   /**
    * Everything that lay on a floor at first, every bag, and every towel from the
    * closet, where they are.
    */
-  const showThings = (
-    state: GameState,
-    maps: readonly string[],
-    own: string,
-  ) => {
+  const show = (state: GameState, maps: readonly string[], own: string) => {
     for (const { thing, mesh } of things) {
       showThing(mesh, state.litter[thing.id], thing, maps, own)
     }
-    const all: readonly LooseThings[] = [
-      {
-        ...{ loose: state.bags, meshes: bags },
-        kindOf: (id) => (isBig(id) ? bigBagKind : bagKind),
-      },
-      {
-        ...{ loose: state.cups, meshes: cups },
-        kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
-      },
-      ...(
-        [
-          [linens, state.linen],
-          [closetTowels, state.towels],
-        ] as const
-      ).flatMap(([kinds, all]) =>
-        kinds.map(({ is, meshes, kind }) => ({
-          loose: Object.fromEntries(
-            Object.entries<Linen>(all).filter(([, at]) => at.is === is),
-          ),
-          ...{ meshes, kindOf: () => kind },
-        })),
-      ),
-    ]
-    for (const each of all) showLoose(each, maps, own)
+    for (const each of looseIn(state)) showLoose(each, maps, own)
   }
 
   /** Everything of these that lies on a floor. */
-  const spotsOnFloors = (state: GameState): Spot[] => [
-    ...things.flatMap(({ thing }) => {
-      const at = state.litter[thing.id]
-      return at.kind === "floor" ? [spotOn(at, thing, config)] : []
-    }),
-    ...Object.entries(state.bags).flatMap(([id, bag]) =>
-      bag.kind === "floor" ? [spotOn(bag, bagSizeOf(id, config), config)] : [],
-    ),
-    ...Object.values(state.towels).flatMap((towel) =>
-      towel.kind === "floor" ? [spotOn(towel, config.towel.size, config)] : [],
-    ),
-    ...Object.values(state.cups).flatMap((cup) =>
-      cup.kind === "floor" ? [spotOn(cup, config.coffee.cupSize, config)] : [],
-    ),
-    ...Object.values(state.linen).flatMap((linen) =>
-      linen.kind === "floor" ? [spotOn(linen, config.linen.size, config)] : [],
-    ),
-  ]
+  const spotsOnFloors = (state: GameState): Spot[] => {
+    const spotOf = (at: Whereabouts, size: Size) =>
+      at.kind === "floor" ? [spotOn(at, size, config)] : []
+    return [
+      ...things.flatMap(({ thing }) => spotOf(state.litter[thing.id], thing)),
+      ...looseIn(state).flatMap(({ loose, kindOf }) =>
+        Object.entries(loose).flatMap(([id, at]) =>
+          spotOf(at, kindOf(id).size),
+        ),
+      ),
+    ]
+  }
 
   return {
-    show: showThings,
-    spotsOnFloors,
+    ...{ show, spotsOnFloors },
     /** What there may be none of as play starts. */
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapes.emptyCup],
