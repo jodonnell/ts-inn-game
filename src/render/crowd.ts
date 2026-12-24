@@ -27,9 +27,9 @@ import { createMoving, face, startingAt, type Moving } from "./moving"
 import { createRest, isPhoneSeen, onFeet, type OffFeet } from "./offFeet"
 import { toolAt, TURN_SECONDS } from "./poses"
 import { placeBetween } from "./smoothing"
-import { toSpace } from "./space"
+import { toSpace, type SpacePoint } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
-import { singing, swayAt, swayed } from "./swaying"
+import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { SALLY } from "@/src/sim/housework"
 import { VISITOR, visitorAt } from "@/src/sim/visitor"
 
@@ -124,6 +124,58 @@ const bentBy = (share: number, stance: Stance): Stance => {
   }
 }
 
+type Spot = Readonly<{ x: number; z: number }>
+/** Where spots of the room are in the own space of who stands here and faces this way. */
+const ownSpaceOf = ({ x, z }: Spot, heading: number) => {
+  const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
+  return (spot: Spot): Spot => {
+    const [east, south] = [spot.x - x, spot.z - z]
+    return { x: east * cos - south * sin, z: east * sin + south * cos }
+  }
+}
+
+/** What someone who takes or gives a key reaches for: since when, and where that is. */
+type Reaching = Readonly<{ since: number; isHook: boolean; at: SpacePoint }>
+/** How they do so with this hand. */
+const reachWith = (
+  side: Side,
+  { since, isHook, at }: Reaching,
+  ownSpot: (spot: Spot) => Spot,
+  seconds: number,
+): Reach => {
+  const { x, z } = ownSpot(at)
+  return {
+    side,
+    share: reachedOut(seconds - since),
+    // Two meet halfway.
+    spot: isHook
+      ? { x, y: at.y, z }
+      : { x: x / 2 + 0.06 * signOf(side), y: at.y, z: z / 2 },
+  }
+}
+
+const isSinging = ({ says }: Guest) =>
+  says !== undefined && DIALOGUE[says.line].sung !== undefined
+
+/**
+ * Someone who holds themselves like this, with all that goes on top of whatever they do.
+ * Each goes by what the ones before it made of them.
+ */
+const withHabits = (
+  { bends, carrying }: Member,
+  stance: Stance,
+  {
+    sway,
+    isSinging,
+    seconds,
+  }: Readonly<{ sway: Sway | null; isSinging: boolean; seconds: number }>,
+): Stance => {
+  const bent = bentBy(smooth(bends), stance)
+  const laden = withCarried(bent, carrying)
+  const swaying = sway ? swayed(laden, sway) : laden
+  return isSinging ? singing(swaying, seconds) : swaying
+}
+
 /** Someone who is to be shown, and in which picture. */
 type Showing = Readonly<{
   who: Who
@@ -178,7 +230,11 @@ export const createCrowd = (
   let passing: readonly Handing[] = []
 
   /** What someone in a room who takes or gives a key reaches for there. */
-  const reachesFor = (state: GameState, who: Who, room: string) => {
+  const reachesFor = (
+    state: GameState,
+    who: Who,
+    room: string,
+  ): Reaching | null => {
     const isWho = (holder: KeyHolder) =>
       holder !== "rack" && nameOf(holder) === nameOf(who)
     const handing = passing.find(({ from, to }) => isWho(from) || isWho(to))
@@ -281,29 +337,12 @@ export const createCrowd = (
     mesh.rotation.set(0, heading + (sway?.turn ?? 0), 0)
     mesh.visible = maps.includes(here)
 
-    /** Where a spot of the room is in their own space. */
-    const ownSpot = (spot: Readonly<{ x: number; z: number }>) => {
-      const [east, south] = [spot.x - x, spot.z - z]
-      return { x: east * cos - south * sin, z: east * sin + south * cos }
-    }
-
+    const ownSpot = ownSpaceOf({ x, z }, heading)
     const job =
       deed.job && !isOnFoot
         ? { ...ownSpot(toSpace(deed.job, 0, config)), y: deed.job.up }
         : null
-    let reach: Reach | null = null
-    if (reachFor) {
-      const { at, isHook, since } = reachFor
-      const spot = ownSpot(at)
-      reach = {
-        side: hand,
-        share: reachedOut(seconds - since),
-        // Two meet halfway.
-        spot: isHook
-          ? { ...spot, y: at.y }
-          : { x: spot.x / 2 + 0.06 * signOf(hand), y: at.y, z: spot.z / 2 },
-      }
-    }
+    const reach = reachFor && reachWith(hand, reachFor, ownSpot, seconds)
 
     // The way of who is ahead of the rest is always that of one step.
     const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
@@ -346,14 +385,10 @@ export const createCrowd = (
     const isBent = who.kind === "maid" && (isOnFoot || pose === "stand")
     const bendsIn = isCalm ? 0 : BEND
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
-    const bent = bentBy(smooth(member.bends), lying?.stance ?? stance)
-    const upheld = withCarried(bent, member.carrying)
-    const steady = sway ? swayed(upheld, sway) : upheld
-    const isSinging =
-      guest?.says !== undefined &&
-      DIALOGUE[guest.says.line].sung !== undefined &&
-      !isCalm
-    const held = isSinging ? singing(steady, seconds) : steady
+    const held = withHabits(member, lying?.stance ?? stance, {
+      ...{ sway, seconds },
+      isSinging: guest !== null && isSinging(guest) && !isCalm,
+    })
     figure.hold(member.live(held, isAtRest, seconds, isCalm))
     placeCup(figure, member.carrying)
     if (cigarette) {
