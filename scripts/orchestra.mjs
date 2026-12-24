@@ -51,6 +51,7 @@ const KINDS = {
   "7b9": [0, 4, 7, 10, 13],
   sus4: [0, 5, 7],
   "7sus": [0, 5, 7, 10],
+  "7b5": [0, 4, 6, 10],
   dim7: [0, 3, 6, 9],
   m7b5: [0, 3, 6, 10],
 }
@@ -310,6 +311,13 @@ const VOICES = {
     loud: (t) => Math.exp(-t / 1.1) * (1 + 0.25 * Math.sin(TAU * 5 * t)),
     ...{ apart: [0], rise: 0.003, rings: 0.5, gain: 0.12, send: 0.5 },
   },
+  // Two saws that rub against each other, behind a door that opens and shuts
+  growl: {
+    dark: (h) => (h < 5 ? 1 / h : 1 / h ** 2.6),
+    bright: (h) => (h < 24 ? 1 / h ** 0.9 : 0),
+    blend: (t) => 0.22 + 0.2 * Math.sin(TAU * 1.4 * t - 1),
+    ...{ apart: [-17, 0, 16], rise: 0.01, rings: 0.05, gain: 0.2, send: 0.04 },
+  },
   // Pulled up too high to be a synthesizer's bass, too low to be anything else
   sub: {
     dark: (h) => ({ 1: 1, 2: 0.22, 3: 0.1 })[h] ?? 0,
@@ -493,6 +501,23 @@ const createOrchestra = ({ band, put, borrow, random }) => {
       )
     }
 
+  /** A snare drum with loose wires, that many times as high */
+  const rattle =
+    (name, high) =>
+    (step, g = 1) => {
+      const [s, own] = human(step, g)
+      put(name, s, 0.45, 0.5 * own, 0.05, 0.35, () => {
+        const f = svf(() => 2100 * high, 0.6)
+        return (t) => {
+          const { hp, bp } = f(rnd(), t)
+          const wires = (0.5 * hp + 0.8 * bp) * Math.exp(-t / 0.075)
+          const head =
+            Math.sin(TAU * 196 * high * t + 2 * (1 - Math.exp(-t / 0.01))) +
+            0.6 * Math.sin(TAU * 331 * high * t)
+          return wires + 0.7 * head * Math.exp(-t / 0.05)
+        }
+      })
+    }
   /** Those of the band take one note at a time, or many: here all take either. */
   const one =
     (name) =>
@@ -544,6 +569,39 @@ const createOrchestra = ({ band, put, borrow, random }) => {
       ...{ hertz: 4500, q: 0.5, kind: "hp", d: 0.6, gain: 0.25 },
       ...{ pan: -0.25, send: 0.4 },
     }),
+    // A drummer in a small room, a long time ago
+    oldKick: skin({ hertz: 58, d: 0.1, gain: 0.95, falls: 1.1, slap: 0.3 }),
+    oldSnare: rattle("oldSnare", 1),
+    highSnare: rattle("highSnare", 1.28),
+    oldHat: hiss({ hertz: 7200, d: 0.028, gain: 0.42, pan: 0.15 }),
+    ride: hiss({ hertz: 5600, q: 2.5, d: 0.16, gain: 0.34, pan: 0.25 }),
+    /** The needle on a record, for so many steps */
+    crackle(s, steps, g = 1) {
+      const secs = steps * S16
+      put(`crackle ${steps}`, s, secs, 0.2 * g, 0.1, 0, () => {
+        const f = svf(() => 2600, 1.5)
+        return (t) => {
+          const pop = random() < 11 / SR ? 9 * rnd() : 0
+          const speck = random() < 60 / SR ? 2 * rnd() : 0
+          return f(pop + speck + 0.012 * rnd(), t).bp
+        }
+      })
+    },
+    /** A hand on that record, back and forth so many times */
+    scratch(s, steps, times = 2, g = 1) {
+      const secs = steps * S16
+      put(`scratch ${steps} ${times}`, s, secs, 0.35 * g, -0.3, 0.2, () => {
+        const speed = (t) => Math.abs(Math.sin((Math.PI * times * t) / secs))
+        const [a, b] = [
+          svf((t) => 350 + 2300 * speed(t), 4),
+          svf((t) => 900 + 3800 * speed(t), 5),
+        ]
+        return (t) => {
+          const x = rnd()
+          return (a(x, t).bp + 0.6 * b(x, t).bp) * speed(t) ** 0.7
+        }
+      })
+    },
     /** It gets louder until the step that it is given. */
     swell(s, steps, g = 1) {
       const secs = steps * S16
@@ -683,6 +741,63 @@ export const createKit = (play) => ({
   },
 })
 
+/**
+ * What a drummer plays in each bar, as `beat` has it: the first two are the same, and then
+ * they lose their place on purpose.
+ */
+const BREAK = [
+  ["x.x.......xx....", "....x..-.-..x..-"],
+  ["x.x.......xx....", "....x..-.-..x..-"],
+  ["x.x.......x.....", "....x..-.-....x."],
+  ["..xx......x.....", ".-..x..-.-....x."],
+]
+/** Such a break for so many bars, with a hurried end if it `rushes` */
+export const playBreak = ({ play, beat }, o, bars, how = {}) => {
+  const { cymbal = "oldHat", rushes = true, g = 1 } = how
+  for (let bar = 0; bar < bars; bar++) {
+    const from = o + bar * 16
+    const [kick, snare] = BREAK[bar % 4]
+    const isLast = rushes && bar === bars - 1
+    const steps = isLast ? 8 : 16
+    beat("oldKick", from, steps, kick, g)
+    beat("oldSnare", from, steps, snare, g)
+    beat(cymbal, from, 16, "x.o.x.o-", 0.8 * g)
+    if (!isLast) continue
+    // The sampler gets stuck on the snare, and lets go higher up.
+    for (let i = 0; i < 4; i++) play.oldSnare(from + 8 + i, g * (0.5 + i * 0.1))
+    for (let i = 0; i < 8; i++)
+      play.highSnare(from + 12 + i / 2, g * (0.4 + i * 0.07))
+  }
+}
+
+/** What an old sampler does to a sound: louder than it can take, and too few samples */
+const roughen = (x, much) => {
+  const loud = x.reduce((most, v) => Math.max(most, Math.abs(v)), 0)
+  const every = 1 + much
+  let [kept, next] = [0, 0]
+  for (let i = 0; i < x.length; i++) {
+    if (i >= next) {
+      kept = Math.round(Math.tanh((x[i] / loud) * (1 + 3 * much)) * 512) / 512
+      next += every
+    }
+    x[i] = kept * loud
+  }
+}
+
+/** How loud others are while this is heard: less at each hit, and back at once after it */
+const roomFor = ([left, right], share) => {
+  const back = Math.exp(-1 / (0.07 * SR))
+  const soft = 1 - Math.exp(-1 / (0.003 * SR))
+  let [held, eased, most] = [0, 0, 0]
+  const room = left.map((l, i) => {
+    held = Math.max(Math.abs(l + right[i]), held * back)
+    eased += soft * (held - eased)
+    most = Math.max(most, eased)
+    return eased
+  })
+  return room.map((v) => 1 - share * Math.min(1, (1.6 * v) / most))
+}
+
 /* The mixer */
 
 /** How loud each tenth of a second is to an ear: ITU-R BS.1770 */
@@ -784,7 +899,9 @@ const PEAK = 0.89
 /**
  * Plays a piece, as left and right, and tells in which phrases each of its layers is
  * heard. A layer has a `level` in decibels under the loudest, `hall` for how much of it
- * goes there, and `cut` for the hertz that it has nothing under.
+ * goes there, `cut` for the hertz that it has nothing under, and `rough` for how badly an
+ * old sampler treats it, up to 3. One that `leads` has all after it give way to it, by up
+ * to that share.
  */
 export const perform = (piece, only) => {
   const { bpm, steps, phrase, hall = 1.8, layers } = piece
@@ -849,22 +966,27 @@ export const perform = (piece, only) => {
   const mix = [new Float64Array(N), new Float64Array(N)]
   const sent = new Float64Array(N)
   const score = []
+  /** What is left of the others at each moment, once a layer leads */
+  let room = null
   for (const [name, layer] of Object.entries(layers(kit))) {
     if (only && !only.includes(name)) continue
-    const { level, hall: share = 0.25, cut = 140, play } = layer
+    const { level, hall: share = 0.25, cut = 140, rough, leads, play } = layer
     dry = [new Float64Array(N), new Float64Array(N)]
     wet = new Float64Array(N)
     heard = new Set()
     play()
     made.clear()
     if (cut) for (const x of [...dry, wet]) cutUnder(x, cut)
+    if (rough) for (const x of dry) roughen(x, rough)
     const gain = 10 ** ((-20 + level - loudnessOf(dry)) / 20)
     if (!Number.isFinite(gain)) throw new Error(`Nothing is heard of ${name}`)
     for (let i = 0; i < N; i++) {
-      mix[0][i] += dry[0][i] * gain
-      mix[1][i] += dry[1][i] * gain
-      sent[i] += wet[i] * gain * 3 * share
+      const loud = room ? gain * room[i] : gain
+      mix[0][i] += dry[0][i] * loud
+      mix[1][i] += dry[1][i] * loud
+      sent[i] += wet[i] * loud * 3 * share
     }
+    if (leads) room = roomFor(dry, leads)
     score.push({ name, phrases: [...heard].sort((a, b) => a - b) })
   }
   const echo = hallOf(sent, hall)
