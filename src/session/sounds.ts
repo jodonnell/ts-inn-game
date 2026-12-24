@@ -78,6 +78,8 @@ export const PATTER_EVERY = 6
 const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud"]
+/** What gives off sparks as it is worked on. */
+const SPARKING: readonly Job["type"][] = ["fuses"]
 
 /** How long the wind rises in assets/sfx/gust.wav before the door bangs. */
 export const GUST_SECONDS = 1.6
@@ -109,6 +111,8 @@ type EarsOptions = Readonly<{
   ring: (loudness: number) => void
   /** The same for a mop, which is 0 while nobody in the room mops. */
   mop: (loudness: number) => void
+  /** The same for the fuse box, which is 0 while nobody in the room is at it. */
+  spark: (loudness: number) => void
   /** The same for the air outdoors when it doesn't rain, */
   air: (loudness: number) => void
   /** and for the crickets on such a night. */
@@ -135,6 +139,7 @@ export const createEars = ({
   rain,
   ring,
   mop,
+  spark,
   air,
   crickets,
   hush,
@@ -225,14 +230,17 @@ export const createEars = ({
       : 0
   }
 
-  /** Whether more of a floor in their room is mopped than was in the state before. */
-  const isMopped = (last: GameState, state: GameState) => {
+  /** Whether more of such a job in their room is done than was in the state before. */
+  const isWorkedOn = (
+    types: readonly Job["type"][],
+    last: GameState,
+    state: GameState,
+  ) => {
     const room = roomIn(state)
     return (
       room !== undefined &&
       jobsIn(world, state, room, config).some(
-        ({ id, type, work }) =>
-          MOPPED.includes(type) && work > workOn(last, id),
+        ({ id, type, work }) => types.includes(type) && work > workOn(last, id),
       )
     )
   }
@@ -330,7 +338,8 @@ export const createEars = ({
     air(weather * outdoors.air)
     crickets(weather * outdoors.crickets)
     ring(isBlack ? 0 : ringIn(state))
-    mop(last && isMopped(last, state) ? 1 : 0)
+    mop(last && isWorkedOn(MOPPED, last, state) ? 1 : 0)
+    spark(last && isWorkedOn(SPARKING, last, state) ? 1 : 0)
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()

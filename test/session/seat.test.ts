@@ -103,7 +103,14 @@ const openWindow = async (
         world: innWorld,
         playerId: `p${seat}`,
         play: (sound) => heard.push(sound),
-        ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
+        ...{
+          rain() {},
+          ring() {},
+          mop() {},
+          spark() {},
+          air() {},
+          crickets() {},
+        },
         hush: () => heard.push("hush"),
       })
       shown.watch(ears)

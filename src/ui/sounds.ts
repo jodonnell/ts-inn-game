@@ -21,6 +21,7 @@ import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import slam from "@/assets/sfx/slam.wav"
 import song from "@/assets/sfx/song.wav"
+import sparks from "@/assets/sfx/sparks.wav"
 import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import title1 from "@/assets/sfx/title-1.wav"
@@ -167,6 +168,8 @@ const RAIN = { src: rain, volume: 0.35, fadeMs: 800 }
 const RING = { src: ring, volume: 0.5, fadeMs: 0 }
 /** A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops. */
 const MOPPING = { src: mopping, volume: 0.25, fadeMs: 100 }
+/** The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it. */
+const SPARKS = { src: sparks, volume: 0.2, fadeMs: 60 }
 /** Outdoors when it is dry: made by scripts/make-air.mjs, and always there, */
 const AIR = { src: air, volume: 0.25, fadeMs: 800 }
 /** and by scripts/make-crickets.mjs, at night. They are high, so softer. */
@@ -194,6 +197,8 @@ export type Sounds = Readonly<{
   ring: (loudness: number) => void
   /** And for a mop that goes over the floor. */
   mop: (loudness: number) => void
+  /** And for the fuse box, while somebody is at it. */
+  spark: (loudness: number) => void
   /** For the air outdoors, which comes and goes as gently as the rain does, */
   air: (loudness: number) => void
   /** and for the crickets. */
@@ -378,9 +383,10 @@ export const createSounds = (): Sounds => {
   const raining = createLoop(RAIN)
   const ringing = createLoop(RING)
   const mopped = createLoop(MOPPING)
+  const sparking = createLoop(SPARKS)
   const airy = createLoop(AIR)
   const chirping = createLoop(CRICKETS)
-  const loops = [raining, ringing, mopped, airy, chirping]
+  const loops = [raining, ringing, mopped, sparking, airy, chirping]
 
   // Safari may allow sound only if it is asked within the press that starts the
   // game, and not at the first sound, a moment later. Blocked, it just waits.
@@ -424,6 +430,7 @@ export const createSounds = (): Sounds => {
     rain: raining.tell,
     ring: ringing.tell,
     mop: mopped.tell,
+    spark: sparking.tell,
     air: airy.tell,
     crickets: chirping.tell,
     quiet: () => loops.forEach(({ tell }) => tell(0)),
