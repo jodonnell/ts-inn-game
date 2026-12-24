@@ -181,44 +181,10 @@ export const hintFor = (
       return { kind: tap.kind, thing: tap.thing }
     case "throwAway":
       return { kind: tap.kind, thing: tap.thing }
-    case "binFull":
-    case "takeOut":
-    case "putInCan":
-    case "canFull":
-    case "emptyCan":
-    case "dump":
-    case "hangBack":
-    case "answerPhone":
-    case "takeTowel":
-    case "returnTowel":
-    case "giveTowel":
-    case "leaveTowel":
-    case "pourCoffee":
-    case "returnCup":
-    case "giveCoffee":
-    case "leaveCoffee":
-    case "greet":
-    case "calm":
-    case "chat":
-    case "hush":
-    case "goToBed":
-    case "takeUsedTowels":
-    case "hangTowels":
-    case "needsTowels":
-    case "stripBed":
-    case "needsLinen":
-    case "washLinen":
-    case "swapWash":
-    case "takeWash":
-    case "dryLinen":
-    case "swapDry":
-    case "takeDry":
-    case "shelveLinen":
-    case "takeLinen":
-    case "notClean":
-    case "noneClean":
-      return { kind: tap.kind }
-    default:
+    case "takeKey":
+    case "returnKey":
       return { kind: tap.kind, ...nameOf(world, tap.room) }
+    default:
+      return { kind: tap.kind }
   }
 }
