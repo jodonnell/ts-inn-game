@@ -3,11 +3,14 @@ import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three"
 import { JOINTS } from "@/src/render/figures"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
+import { childrenLeftAt } from "@/src/sim/morningAfter"
 import { childrenAt, watchedAt } from "@/src/sim/children"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, Guest } from "@/src/sim/state"
 import { findRoom, roomAt } from "@/src/sim/world"
 import { OVER, SERVED, startOf } from "../ending"
+import { bookedInn } from "../bookedInn"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, gameWith } from "../ui/inn"
 
@@ -112,5 +115,40 @@ describe("the children at the end of the first day, as they are drawn", () => {
       return feet
     }
     expect(feetAfter(1.5)).toBeGreaterThan(feetAfter(-0.1) + 0.05)
+  })
+})
+
+describe("the children on the morning after, as they are drawn", () => {
+  const morning = createInnScene(bookedInn)
+  afterAll(() => morning.dispose())
+  const { startMinute, stepsPerDay } = CONFIG
+  const step = stepsPerDay + stepsIn(7 * 60 - startMinute, CONFIG)
+  const state = at(step)
+  const showAt = (seen: GameState, reducedMotion = false) => {
+    const frame = { previous: seen, current: seen, alpha: 0 }
+    morning.show(frame, "ann", reducedMotion)
+    const meshes: Object3D[] = []
+    morning.scene.traverseVisible((object) => {
+      if (/^child \d+$/.test(object.name)) meshes.push(object)
+    })
+    return meshes
+  }
+
+  it("sleep in the room one is in, on the floor and on top of things", () => {
+    const seen = showAt(state)
+    const lobby = roomAt(bookedInn, BEHIND_DESK)
+    const there = childrenLeftAt(bookedInn, state, 0, CONFIG).filter(
+      ({ place }) => findRoom(bookedInn, place) === lobby,
+    )
+    expect(seen.length).toBeGreaterThanOrEqual(there.length)
+    const lying = seen.filter(({ rotation }) => Math.abs(rotation.x) > 1)
+    expect(lying.length).toBeGreaterThan(4)
+    const heights = seen.map(({ position }) => position.y)
+    expect(Math.max(...heights)).toBeGreaterThan(0.6)
+    expect(Math.min(...heights)).toBeLessThan(0.2)
+  })
+
+  it("are gone again once they have left", () => {
+    expect(showAt({ ...state, visit: null })).toEqual([])
   })
 })

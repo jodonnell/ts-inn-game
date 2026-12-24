@@ -322,9 +322,12 @@ const sleepersIn = (world: World, config: Config): readonly Sleeper[] => {
     ownRug &&
     leastOf(
       spotsIn(ownRug, config).filter(
-        (spot) => inOwn.isFree(spot) && inOwn.clearOf(spot) >= 0.5,
+        (spot) =>
+          inOwn.isFree(spot) &&
+          inOwn.clearOf(spot) >= 0.5 &&
+          taken.every((each) => between(each, spot) >= OFF_DOORS * tile),
       ),
-      (spot) => -Math.min(...taken.map((each) => between(each, spot))),
+      (spot) => between(spot, middleOf(ownRug)),
     )
   const besidePlayers: Sleeper[] = byBed
     ? [{ place: byBed, heading: WEST, on: "floor", sleeps: "onBack" }]

@@ -1,6 +1,7 @@
 import { Group, type BufferGeometry, type Material } from "three"
 import { childrenAt } from "@/src/sim/children"
 import type { Config } from "@/src/sim/config"
+import { childrenLeftAt, type ChildLeft } from "@/src/sim/morningAfter"
 import type { GameState } from "@/src/sim/state"
 import { findRoom, type World } from "@/src/sim/world"
 import {
@@ -25,14 +26,16 @@ import {
 import { createFigure, type Figure } from "./figures"
 import { brows, makeHead, wisps, type Head } from "./heads"
 import { cover, join, rod, spindle, type Corner3 } from "./shapes"
+import { lyingAt } from "./sleeping"
 import { toSpace } from "./space"
 import { SIDES, signOf, type Arm, type Side, type Stance } from "./stance"
 import { strideOf, walkAt } from "./stride"
 
 /*
- * The children who pour into the inn at the end of the first day, as they are drawn.
- * There are a few of each look, which share its shape. Where they run is in
- * src/sim/children.ts.
+ * The children who pour into the inn at the end of the first day, and sleep all over it
+ * the morning after, as they are drawn. There are a few of each look, which share its
+ * shape. Where they run is in src/sim/children.ts, and where they sleep in
+ * src/sim/morningAfter.ts.
  */
 
 /** They are so much smaller than a grown-up, but for their heads. */
@@ -330,6 +333,13 @@ const runningAt = (ran: number, pace: number, which: number): Stance => {
   }
 }
 
+/** Someone small who has only just got up, and trots off after the others. */
+const trottingAt = (ran: number, pace: number): Stance => {
+  const steps = ran / (SIZE * strideOf(pace / SIZE))
+  const stance = walkAt(steps, pace / SIZE)
+  return { ...stance, face: { ...stance.face, eyes: 0.55, open: 0.2 } }
+}
+
 export type Children = Readonly<{
   group: Group
   /**
@@ -337,8 +347,16 @@ export type Children = Readonly<{
    * shows none goes without.
    */
   prepare: () => void
-  /** Shows those who are in these rooms `alpha` steps after a state. */
-  show: (state: GameState, alpha: number, maps: readonly string[]) => void
+  /**
+   * Shows those who are in these rooms `alpha` steps after a state. Who sleeps breathes
+   * by the time in seconds, or not without one.
+   */
+  show: (
+    state: GameState,
+    alpha: number,
+    maps: readonly string[],
+    seconds: number | null,
+  ) => void
   dispose: () => void
 }>
 
@@ -363,25 +381,51 @@ export const createChildrenView = (
       mesh.scale.setScalar(SIZE * (1 + 0.07 * ((i * 5) % 4) - 0.1))
       mesh.castShadow = mesh.receiveShadow = true
       mesh.frustumCulled = false
+      // So that they are tipped over the way they are headed
+      mesh.rotation.order = "YXZ"
       group.add(mesh)
       return figure
     })
   }
+  /** One who sleeps, gets up or leaves. */
+  const showLeft = (
+    { mesh, hold }: Figure,
+    child: ChildLeft,
+    seconds: number | null,
+  ) => {
+    const { heading, up, ran, pace } = child
+    const { stance, lift, ahead, tip } = lyingAt(child, seconds)
+    const { x, z } = toSpace(child.place, 0, config)
+    const size = mesh.scale.x
+    mesh.position.set(
+      x + size * ahead * Math.sin(heading),
+      size * lift,
+      z + size * ahead * Math.cos(heading),
+    )
+    // Who lies on their front has their feet where they are headed too.
+    mesh.rotation.set(tip, tip > 0 ? heading + Math.PI * (1 - up) : heading, 0)
+    hold(up === 1 && pace > 0 ? trottingAt(ran, pace) : stance)
+  }
   return {
     ...{ group, prepare },
-    show(state, alpha, maps) {
-      const there = childrenAt(world, state, alpha, config)
+    show(state, alpha, maps, seconds) {
+      const left = childrenLeftAt(world, state, alpha, config)
+      const there =
+        left.length > 0 ? left : childrenAt(world, state, alpha, config)
       group.visible = there.length > 0
       if (!group.visible) return
       prepare()
-      figures.forEach(({ mesh, hold }, i) => {
-        const child = there[i]
+      figures.forEach((figure, i) => {
+        const { mesh, hold } = figure
+        const asleep = left.find(({ which }) => which === i)
+        const child = left.length > 0 ? asleep : there[i]
         const room = child && findRoom(world, child.place)
         mesh.visible = room !== undefined && maps.includes(room)
-        if (!mesh.visible) return
+        if (!child || !mesh.visible) return
+        if (asleep) return showLeft(figure, asleep, seconds)
         const { x, z } = toSpace(child.place, 0, config)
         mesh.position.set(x, 0, z)
-        mesh.rotation.y = child.heading
+        mesh.rotation.set(0, child.heading, 0)
         hold(runningAt(child.ran, child.pace, i))
       })
     },
