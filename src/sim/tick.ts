@@ -22,22 +22,12 @@ import { stepFire, stepJobs } from "./jobs"
 import { plead, type CalmTap } from "./mice"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
-import { stripBed, withBedsMade, type NeedsTap, type StripTap } from "./linen"
-import { tapLaundry, type LaundryTap } from "./laundry"
+import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepLeftOpen } from "./leftOpen"
-import {
-  dumpBag,
-  emptyCan,
-  putInCan,
-  tapLitter,
-  takeOut,
-  throwAway,
-  withoutLitterOf,
-  type LitterTap,
-} from "./litter"
+import { withoutLitterOf } from "./litter"
 import { stepMaid } from "./maid"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
@@ -77,9 +67,8 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
-import { tapCup, withCupsLeft, type CupTap } from "./cups"
+import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
-import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -89,6 +78,7 @@ import { stepSleepers } from "./waking"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomOf } from "./freeRooms"
+import { handle, type HandlingTap } from "./handling"
 
 type Tick = (
   world: World,
@@ -116,13 +106,7 @@ type Stepped = Readonly<{
 type Did =
   | KeyTap
   | TalkTap
-  | LitterTap
-  | TowelTap
-  | CupTap
-  | StripTap
-  | LaundryTap
-  | NeedsTap
-  | NeedsTowelsTap
+  | HandlingTap
   | DoorTap
   | PhoneTap
   | HushTap
@@ -310,18 +294,10 @@ const settle = (
         case "putBack":
         case "hangBack":
         case "tidyAway":
-          return {
-            ...current,
-            ...tapLitter(world, current, did, player, config),
-          }
         case "throwAway":
-          return { ...current, ...throwAway(current, did, player.id, config) }
         case "takeOut":
-          return { ...current, ...takeOut(current, did, player.id, step) }
         case "dump":
-          return { ...current, bags: dumpBag(current.bags, did, player.id) }
         case "stripBed":
-          return stripBed(world, current, did, player.id, config)
         case "washLinen":
         case "swapWash":
         case "takeWash":
@@ -331,35 +307,24 @@ const settle = (
         case "shelveLinen":
         case "takeLinen":
         case "notClean":
-        case "noneClean": {
-          const { playFrom, power } = state
-          const now = { ...current, step, playFrom, power }
-          const after = tapLaundry(world, now, did, player.id, config)
-          const { linen, towels, laundry } = after
-          return { ...current, linen, towels, laundry }
-        }
+        case "noneClean":
         case "putInCan":
-          return { ...current, ...putInCan(current, did, player.id, config) }
         case "emptyCan":
-          return { ...current, ...emptyCan(current, did, player.id, step) }
-        // A full one takes nothing, nor does a stripped bed or a rail take what isn't clean.
         case "canFull":
         case "binFull":
         case "needsLinen":
         case "needsTowels":
-          return current
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
         case "leaveTowel":
         case "takeUsedTowels":
         case "hangTowels":
-          return tapTowel(world, current, did, player.id, step, config)
         case "pourCoffee":
         case "returnCup":
         case "giveCoffee":
         case "leaveCoffee":
-          return tapCup(world, current, did, player.id, state, config)
+          return handle(world, current, did, player, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":

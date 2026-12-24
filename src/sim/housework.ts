@@ -1,36 +1,29 @@
 import { bedOf, offOf } from "./beds"
 import type { Config } from "./config"
-import { tapCup } from "./cups"
 import { isFullyClean } from "./faults"
+import { handle, type HandlingTap } from "./handling"
 import {
   isRunning,
   placesForLaundry,
   stockIn,
-  tapLaundry,
   type LaundryTap,
   type Machine,
 } from "./laundry"
 import {
   linenOf,
   strippedIn,
-  stripBed,
   toStripIn,
   withBedsMade,
   type StripTap,
 } from "./linen"
 import {
   allCarriedBy,
-  dumpBag,
   hasOnlyLaundry,
   isRubbish,
   kindOf,
   litterIn,
   placesFor,
   putDownTapOf,
-  putInCan,
-  tapLitter,
-  takeOut,
-  throwAway,
   type Lying,
   type PlaceTap,
 } from "./litter"
@@ -39,7 +32,6 @@ import { isInReach } from "./reach"
 import type { GameState, Linen } from "./state"
 import {
   isRailBare,
-  tapTowel,
   towelsOfPlayer,
   usedOnRailIn,
   type HangTap,
@@ -81,9 +73,6 @@ export type Task = Readonly<{
   done: (state: GameState, place: Place) => GameState
 }>
 
-/** The step that this state came of, by which linen and bags are named as for a player. */
-const lastStep = ({ step }: GameState) => step - 1
-
 /** The guest room that a room is, or is the bathroom of, if any. */
 export const suiteOf = (
   { guestRooms }: World,
@@ -93,31 +82,16 @@ export const suiteOf = (
     (each) => each === room || guestRooms[each].bathroom === room,
   )
 
+/** What comes of her tap, in the step that this state came of, as for a player. */
 const tapped = (
   world: World,
-  tap: PlaceTap,
-  state: GameState,
+  tap: HandlingTap,
+  now: GameState,
   place: Place,
   config: Config,
 ): GameState => {
-  switch (tap.kind) {
-    case "putBack":
-    case "hangBack":
-    case "tidyAway":
-      return {
-        ...state,
-        ...tapLitter(world, state, tap, { id: SALLY, place }, config),
-      }
-    case "throwAway":
-      return { ...state, ...throwAway(state, tap, SALLY, config) }
-    case "putInCan":
-      return { ...state, ...putInCan(state, tap, SALLY, config) }
-    case "dump":
-      return { ...state, bags: dumpBag(state.bags, tap, SALLY) }
-    case "binFull":
-    case "canFull":
-      return state
-  }
+  const before = { ...now, step: now.step - 1 }
+  return handle(world, now, tap, { id: SALLY, place }, before, config)
 }
 
 /** Nothing comes of these: the place is for what she has, but not now. */
@@ -142,8 +116,8 @@ const taskFor = (
         .filter((each) => each.id === machine)
         .map((at): Task => ({
           ...{ kind: "seeTo", id, at, room, steps },
-          done: (now) =>
-            tapCup(world, now, { kind: "returnCup" }, SALLY, now, config),
+          done: (now, place) =>
+            tapped(world, { kind: "returnCup" }, now, place, config),
         })),
     )[0]
   }
@@ -188,13 +162,8 @@ const pickUpTask = (
 ): Task => ({
   ...{ kind: "pickUp", id, at, room },
   steps: config.maid.tapSteps,
-  done: (now, place) => ({
-    ...now,
-    ...tapLitter(
-      ...([world, now, { kind: "pickUp", id }] as const),
-      ...([{ id: SALLY, place }, config] as const),
-    ),
-  }),
+  done: (now, place) =>
+    tapped(world, { kind: "pickUp", id }, now, place, config),
 })
 
 /** What she does about sheets and towels with a tap at a place. */
@@ -209,23 +178,7 @@ const washTask = (
   config: Config,
 ): Task => ({
   ...{ kind: "seeTo", id: tap.kind, at, room, steps: config.maid.tapSteps },
-  done: (now) => {
-    switch (tap.kind) {
-      case "stripBed":
-        return stripBed(world, now, tap, SALLY, config)
-      case "takeTowel":
-      case "returnTowel":
-      case "takeUsedTowels":
-      case "hangTowels":
-        return tapTowel(world, now, tap, SALLY, lastStep(now), config)
-      default: {
-        // A machine runs from the step after this one.
-        const before = { ...now, step: lastStep(now) }
-        const after = tapLaundry(world, before, tap, SALLY, config)
-        return { ...after, step: now.step }
-      }
-    }
-  },
+  done: (now, place) => tapped(world, tap, now, place, config),
 })
 
 /** The rooms where she sees to laundry: those of her own room, and those of no guest's. */
@@ -300,8 +253,7 @@ const leaveTask = (
         steps: config.maid.tapSteps,
         done: (now, place) => {
           const tap = putDownTapOf(world, now, allCarriedBy(now, SALLY))
-          const her = { id: SALLY, place }
-          return { ...now, ...tapLitter(world, now, tap, her, config) }
+          return tapped(world, tap, now, place, config)
         },
       })),
   )[0]
@@ -431,15 +383,8 @@ const nextIn = (
       ? {
           ...{ kind: "seeTo", id: `bin-${own}`, at: bin, room: own },
           steps: config.maid.tapSteps,
-          done: (now) => ({
-            ...now,
-            ...takeOut(
-              now,
-              { kind: "takeOut", room: own },
-              SALLY,
-              lastStep(now),
-            ),
-          }),
+          done: (now, place) =>
+            tapped(world, { kind: "takeOut", room: own }, now, place, config),
         }
       : undefined
   const isBinFull = state.bins[own] >= config.binHolds
