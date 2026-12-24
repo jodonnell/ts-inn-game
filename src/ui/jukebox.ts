@@ -1,0 +1,142 @@
+import cellar from "@/assets/music/cellar.mp3"
+import corridor from "@/assets/music/corridor.mp3"
+import longwinter from "@/assets/music/longwinter.mp3"
+import rainrecord from "@/assets/music/rainrecord.mp3"
+import type { Playing, RecordName } from "@/src/session/records"
+import { createLoader } from "./recordings"
+
+/*
+ * Plays the music of every day but the first: see src/session/records.ts for what, and when.
+ */
+
+const FILES: Readonly<Record<RecordName, string>> = {
+  ...{ cellar, corridor, longwinter, rainrecord },
+}
+/** One at a time, and none is kept here: each is some 60 MB once it is decoded. */
+const loadRecord = async (name: RecordName): Promise<AudioBuffer> =>
+  (await createLoader({ record: FILES[name] })()).record
+
+/** Under what guests say, and softer than the first day at its worst */
+const LOUDNESS = 0.6
+
+/** In seconds: it starts this long after it is told to, for nothing of it to be late. */
+const LEAD = 0.05
+/** How fast loudness changes, how fast it comes in midway, and how fast it is gone. */
+const EASE = 0.06
+const COMES_IN = 1
+const GONE = 0.8
+/** Two states agree on where the game is if they are no further apart than this. */
+const AGREE = 0.1
+/** Off by more than this, it goes on from the right place instead. */
+const OFF = 0.5
+
+export type Jukebox = Readonly<{
+  /** What is played, or null for silence. Call it with every state. */
+  follow: (playing: Playing | null) => void
+  /** Silences it until it is told of again: for a game that stands still. */
+  pause: () => void
+  /** As a share of its usual loudness. */
+  setVolume: (share: number) => void
+  dispose: () => void
+}>
+
+type JukeboxOptions = Readonly<{
+  context: AudioContext
+  load?: (name: RecordName) => Promise<AudioBuffer>
+}>
+
+export const createJukebox = ({
+  context,
+  load = loadRecord,
+}: JukeboxOptions): Jukebox => {
+  const out = context.createGain()
+  out.gain.value = LOUDNESS
+  out.connect(context.destination)
+
+  /** The piece that was asked for last, and its sound once that has loaded. */
+  let record: { name: RecordName; sound: AudioBuffer | null } | null = null
+  let going: Readonly<{
+    source: AudioBufferSourceNode
+    own: GainNode
+    began: number
+  }> | null = null
+  /** When the piece began by the last state it was told of. */
+  let expected: number | null = null
+
+  const stop = () => {
+    expected = null
+    if (!going) return
+    const { source, own } = going
+    const now = context.currentTime
+    own.gain.cancelScheduledValues(now)
+    own.gain.setValueAtTime(own.gain.value, now)
+    own.gain.linearRampToValueAtTime(0, now + GONE)
+    source.stop(now + GONE)
+    going = null
+  }
+
+  const fetchRecord = (name: RecordName) => {
+    const asked = { name, sound: null as AudioBuffer | null }
+    record = asked
+    load(name).then(
+      (sound) => (asked.sound = sound),
+      () => {}, // The game does without.
+    )
+  }
+
+  const play = (sound: AudioBuffer, began: number) => {
+    const soon = context.currentTime + LEAD
+    const source = context.createBufferSource()
+    const own = context.createGain()
+    source.buffer = sound
+    source.connect(own).connect(out)
+    if (began < soon) {
+      own.gain.setValueAtTime(0, soon)
+      own.gain.linearRampToValueAtTime(1, soon + COMES_IN)
+    }
+    source.start(Math.max(began, soon), Math.max(0, soon - began))
+    source.onended = () => own.disconnect()
+    going = { source, own, began }
+  }
+
+  const isHidden = () => document.visibilityState === "hidden"
+  const onHide = () => {
+    if (isHidden()) stop()
+  }
+  document.addEventListener("visibilitychange", onHide)
+
+  return {
+    follow(playing) {
+      if (!playing || isHidden()) {
+        stop()
+        // Its sound is large, and the next piece is another one.
+        if (!playing) record = null
+        return
+      }
+      if (record?.name !== playing.name) {
+        stop()
+        fetchRecord(playing.name)
+      }
+      if (!record?.sound || context.state !== "running") return
+      const began = context.currentTime - playing.since
+      const before = expected
+      expected = began
+      // One state may be late, and a game that begins isn't going yet at its first.
+      if (before === null || Math.abs(began - before) > AGREE) return
+      if (going && Math.abs(began - going.began) <= OFF) return
+      stop()
+      expected = began
+      play(record.sound, began)
+    },
+    pause: stop,
+    setVolume(share) {
+      out.gain.cancelScheduledValues(context.currentTime)
+      out.gain.setTargetAtTime(LOUDNESS * share, context.currentTime, EASE)
+    },
+    dispose() {
+      document.removeEventListener("visibilitychange", onHide)
+      stop()
+      setTimeout(() => out.disconnect(), 1000 * GONE)
+    },
+  }
+}

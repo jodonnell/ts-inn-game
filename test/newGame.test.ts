@@ -83,6 +83,25 @@ vi.mock("@/src/ui/morningMood", () => ({
   }),
 }))
 
+/** The same of the music of every later day. */
+const jukebox = vi.hoisted(() => ({
+  followed: [] as (object | null)[],
+  isPaused: false,
+  volume: 1,
+  ended: 0,
+}))
+vi.mock("@/src/ui/jukebox", () => ({
+  createJukebox: () => ({
+    follow(playing: object | null) {
+      jukebox.isPaused = false
+      jukebox.followed.push(playing)
+    },
+    pause: () => void (jukebox.isPaused = true),
+    setVolume: (share: number) => void (jukebox.volume = share),
+    dispose: () => void (jukebox.ended += 1),
+  }),
+}))
+
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
   WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
@@ -142,7 +161,7 @@ describe("startGame", () => {
     FakeRenderer.canStart = true
     resetHowler()
     localStorage.clear()
-    for (const each of [music, mood])
+    for (const each of [music, mood, jukebox])
       Object.assign(each, { preloaded: 0, followed: [], volume: 1, ended: 0 })
     mood.isHeard = false
   })
@@ -320,6 +339,15 @@ describe("startGame", () => {
       expect(mood.ended).toBe(1)
     })
 
+    it("of later days is told of a game from its start to its end, and is silent on the first", async () => {
+      await start()
+      await skipScene()
+      await vi.waitFor(() => expect(jukebox.followed).toContain(null))
+      expect(jukebox.followed.every((playing) => playing === null)).toBe(true)
+      await stop()
+      expect(jukebox.ended).toBe(1)
+    })
+
     it.each([true, false])(
       "of the morning after takes over the snores while it is heard: %s",
       async (isHeard) => {
@@ -403,6 +431,7 @@ describe("startGame", () => {
       await escape()
       expect(music.isPaused).toBe(true)
       expect(mood.isPaused).toBe(true)
+      expect(jukebox.isPaused).toBe(true)
       const press = (name: string) =>
         act(async () => screen.getByRole("button", { name }).click())
       expect(music.volume).toBe(1)
@@ -410,6 +439,7 @@ describe("startGame", () => {
       expect(music.volume).toBeGreaterThan(0)
       expect(music.volume).toBeLessThan(1)
       expect(mood.volume).toBe(music.volume)
+      expect(jukebox.volume).toBe(music.volume)
       await press("Music: quiet")
       expect([music.volume, mood.volume]).toEqual([0, 0])
       await stop()

@@ -14,6 +14,7 @@ import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
+import { recordAt } from "./session/records"
 import { createEars } from "./session/sounds"
 import { createZoom } from "./session/zoom"
 import { CONFIG } from "./sim/config"
@@ -24,6 +25,7 @@ import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
+import { createJukebox } from "./ui/jukebox"
 import { createMorningMood, preloadMorningMood } from "./ui/morningMood"
 import { createMusic, preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
@@ -111,14 +113,17 @@ const showGame = (
   const context = sounds && (Howler.ctx as AudioContext | null)
   const music = context && createMusic({ context })
   const mood = context && createMorningMood({ context })
+  const jukebox = context && createJukebox({ context })
   const setVolume = (setting: MusicSetting) => {
     music?.setVolume(MUSIC_VOLUMES[setting])
     mood?.setVolume(MUSIC_VOLUMES[setting])
+    jukebox?.setVolume(MUSIC_VOLUMES[setting])
   }
   setVolume(memory.music())
   game.watch((state) => {
     music?.follow(frenzyOf(innWorld, state))
     mood?.follow(leavingOf(innWorld, state, CONFIG))
+    jukebox?.follow(recordAt(state))
   })
   if (sounds) {
     // After the music, which has snores of its own, and none is to run on into it.
@@ -132,6 +137,7 @@ const showGame = (
     sounds?.quiet()
     music?.pause()
     mood?.pause()
+    jukebox?.pause()
   }
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
@@ -162,6 +168,7 @@ const showGame = (
       sounds?.dispose()
       music?.dispose()
       mood?.dispose()
+      jukebox?.dispose()
       view?.dispose()
       zoom.dispose()
       delete window.__newGameTestApi

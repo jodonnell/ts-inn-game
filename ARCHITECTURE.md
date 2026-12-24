@@ -219,6 +219,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   is, from `assets/music/snores.json`, which the script of the music writes down: the children breathe with them, the
   one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
   whistler open their eyes at the notes that nearly wake them.
+  Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
+  how far it is, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
   Once they are gone players sigh (`sighOf`), and only then is the visit over.
   From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
   out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
