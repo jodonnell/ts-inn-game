@@ -101,7 +101,7 @@ type Leaf = Readonly<{
  * A door as it is drawn: what stays put, and its leaf if that turns. The frame of
  * one in a low wall is apart, as one sees through it while it hides someone.
  */
-type Drawing = Readonly<{
+export type Drawing = Readonly<{
   fixed: BufferGeometry[]
   frame?: BufferGeometry[]
   leaf?: Leaf

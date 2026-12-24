@@ -21,7 +21,7 @@ import {
 import { furnitureShapes } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { PATTERNS } from "@/src/render/patterns"
-import { buildRoom, showDisrepair } from "@/src/render/room"
+import { buildRoom } from "@/src/render/room"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { barePatchesIn } from "@/src/render/barePatches"
 import { hangingShapes } from "@/src/render/hangings"
@@ -39,12 +39,14 @@ const indoors = rooms.filter(([, { floors }]) =>
 )
 const SHABBY = [...Object.keys(innWorld.guestRooms), "hallway", "lobby"]
 
-const build = (room: RoomMap, condition?: RoomCondition) =>
+const builtOf = (room: RoomMap, condition?: RoomCondition) =>
   buildRoom(
     room,
     new MeshLambertMaterial(),
     ...([CONFIG, [], undefined, condition] as const),
   )
+const build = (room: RoomMap, condition?: RoomCondition) =>
+  builtOf(room, condition).group
 
 /** What each mesh of a room is made of, by its name. */
 const shapesOf = (built: Object3D) => {
@@ -122,7 +124,7 @@ describe("the loose boards of a floor", () => {
 
   it("are flat new ones once they are repaired, and only then", () => {
     const { hallway } = innWorld.rooms
-    const built = build(hallway, WORN)
+    const { group: built, showDisrepair } = builtOf(hallway, WORN)
     const [first, second] = hallway.boards!.filter(isBroken)
     /** Every corner drawn within a board. */
     const drawnAt = (board: LooseBoard) => {
@@ -139,7 +141,7 @@ describe("the loose boards of a floor", () => {
       return new Set(corners.map((corner) => corner.toArray().join()))
     }
     const show = (boards: GameState["boards"]) =>
-      showDisrepair(built, { webs: {}, boards })
+      showDisrepair({ webs: {}, boards })
     const highest = (corners: ReadonlySet<string>) =>
       Math.max(...[...corners].map((corner) => Number(corner.split(",")[1])))
     show({})
@@ -335,7 +337,7 @@ describe("cobwebs", () => {
 
   it("are gone once they are swept, and hang there again once they are back", () => {
     const room = innWorld.rooms["room-1"]
-    const built = build(room, WORN)
+    const { group: built, showDisrepair } = builtOf(room, WORN)
     const [swept, ...others] = room.webs!
     const isDrawn = (web: Web) => {
       const { min, max } = boxOf(room, web)
@@ -362,12 +364,12 @@ describe("cobwebs", () => {
     const drawn = () => alone.filter(isDrawn).map(({ id }) => id)
     const all = alone.map(({ id }) => id)
     expect(drawn()).toEqual(all)
-    showDisrepair(built, {
+    showDisrepair({
       webs: { [swept.id]: { backAt: 9 }, [others[0].id]: { work: 3 } },
       boards: {},
     })
     expect(drawn()).toEqual(all.filter((id) => id !== swept.id))
-    showDisrepair(built, { webs: {}, boards: {} })
+    showDisrepair({ webs: {}, boards: {} })
     expect(drawn()).toEqual(all)
   })
 

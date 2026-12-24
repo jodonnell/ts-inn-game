@@ -67,7 +67,7 @@ import { asleepAt, sittingUpAt } from "./guestBed"
 import { bedsIn, inBedAt } from "./inBed"
 import { atDeskAt } from "./sitting"
 import { roomsInView } from "@/src/sim/doors"
-import { partsByWall, setsInView } from "./inView"
+import { setsInView } from "./inView"
 import { createLeaves, createLeavesShape, gustsOf } from "./leaves"
 import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
@@ -97,7 +97,7 @@ import {
   smallLampSpots,
 } from "./ornaments"
 import type { Quality } from "./quality"
-import { buildRoom, showDisrepair, showDoors, standingDoors } from "./room"
+import { buildRoom, type BuiltRoom } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { join } from "./shapes"
@@ -142,7 +142,7 @@ import { toolShapes } from "./toolShapes"
 import { toolMeshes } from "./tools"
 import { aged, seedOf } from "./wear"
 import { buildWallThings, lampSpots } from "./windowsAndLamps"
-import { doorPlaces, isOnShared, sharedWalls } from "./walls"
+import { doorPlaces, sharedWalls } from "./walls"
 
 export type InnScene = Readonly<{
   scene: Scene
@@ -351,7 +351,7 @@ export const createInnScene = (
     return mesh
   }
 
-  const rooms = new Map<string, Group>()
+  const rooms = new Map<string, BuiltRoom>()
   const swings = createSwings()
   /** The light in the air of each room, which is gone while it is dark. */
   const airOf = new Map<string, Object3D[]>()
@@ -360,37 +360,17 @@ export const createInnScene = (
   let isPlain = false
   /** The maps of the rooms that the lights are in, in one. */
   let litRooms: string | undefined
-  /**
-   * The group of a room that something on its walls goes in: that of a wall it
-   * shares with another room, if it is on one, which goes while the room beyond
-   * draws that wall.
-   */
-  const groupFor = (map: string, thing: Parameters<typeof isOnShared>[1]) => {
-    const group = rooms.get(map)!
-    const shared = sharedWalls(world, map, config).find(({ areas }) =>
-      isOnShared(areas, thing, config),
-    )
-    return shared ? group.getObjectByName(`side ${shared.id}`)! : group
-  }
   for (const [map, room] of Object.entries(world.rooms)) {
+    const { pane, shade } = shine
     const shared = sharedWalls(world, map, config)
-    const group = buildRoom(
-      ...([room, materialOf(map), config, shared, shine.pane] as const),
+    const built = buildRoom(
+      ...([room, materialOf(map), config, shared, pane] as const),
       conditionIn(map),
     )
-    rooms.set(map, group)
-    const furniture = group.getObjectByName("furniture")
+    rooms.set(map, built)
+    const { group, furniture, walls } = built
     if (furniture) shadeWindowLight(furniture)
-    const { pane, shade } = shine
-    const { apart, on } = partsByWall(room, shared, config)
-    const parts = [
-      { part: apart, into: group },
-      ...shared.map(({ id }) => ({
-        part: on[id],
-        into: group.getObjectByName(`side ${id}`)!,
-      })),
-    ]
-    for (const { part, into } of parts) {
+    for (const { part, into } of walls) {
       into.add(buildWallThings(part, { solid: materialOf(map), pane, shade }))
       const air = shine.inAir(part)
       into.add(air)
@@ -534,7 +514,7 @@ export const createInnScene = (
     const made = meshOf(makeBed(area, look), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, look), `${id}: unmade`, own)
     const bare = meshOf(stripBed(area, look), `${id}: stripped`, own)
-    rooms.get(map)!.add(made, unmade, bare)
+    rooms.get(map)!.group.add(made, unmade, bare)
     const slept = sleptInFor(fixture, look)
     const sleptIn = {
       bed: meshOf(slept.bed, `${id}: with sleepers`, own),
@@ -545,7 +525,7 @@ export const createInnScene = (
     }
     for (const mesh of Object.values(sleptIn)) {
       mesh.position.set(area.x, 0, area.z)
-      rooms.get(map)!.add(mesh)
+      rooms.get(map)!.group.add(mesh)
     }
     const middle = fixture.x + fixture.width / 2
     let isSleptIn = false
@@ -569,7 +549,7 @@ export const createInnScene = (
       made: meshOf(madePillow(area), `${id}: pillow, made`, own),
       unmade: meshOf(unmadePillow(area), `${id}: pillow, unmade`, own),
     }
-    rooms.get(map)!.add(pillows.made, pillows.unmade)
+    rooms.get(map)!.group.add(pillows.made, pillows.unmade)
     fixtures.push(({ fixtures: states, litter }) => {
       const isBack = litter[pillow].kind === "putAway"
       const { done, linen } = states[id]
@@ -589,7 +569,7 @@ export const createInnScene = (
     }
     const empty = meshOf(shapeOf(false), `${id}: empty`, own)
     const full = meshOf(shapeOf(true), `${id}: full`, own)
-    rooms.get(map)!.add(empty, full)
+    rooms.get(map)!.group.add(empty, full)
     fixtures.push(({ fixtures: states }) => {
       empty.visible = !states[id].done
       full.visible = states[id].done
@@ -615,7 +595,7 @@ export const createInnScene = (
     laptop.position.set(
       ...([hip.x - LAPTOP_AHEAD, TOPS["writing-desk"], hip.z] as const),
     )
-    rooms.get(map)!.add(laptop)
+    rooms.get(map)!.group.add(laptop)
     fixtures.push(({ guests }) => {
       laptop.visible = guests.some(
         ({ id, room }) => room === map && crowd.isWorking(id),
@@ -636,7 +616,7 @@ export const createInnScene = (
     const body = meshOf(deskPhone(), "desk phone", own)
     const held = meshOf(handset(), "handset", own)
     body.position.copy(at)
-    rooms.get(roomAt(world, middle))!.add(body, held)
+    rooms.get(roomAt(world, middle))!.group.add(body, held)
     return ({ current, alpha }: Frame, isCalm: boolean) => {
       const { rings } = current.phone
       const steps = rings ? current.step + alpha - rings.since : 0
@@ -669,7 +649,7 @@ export const createInnScene = (
       const shape = rubbishIn(area, count, config.binHolds)
       return meshOf(shape, `${map}: ${count} in the bin`, own)
     })
-    rooms.get(map)!.add(...levels)
+    rooms.get(map)!.group.add(...levels)
     fixtures.push(({ bins }) => {
       levels.forEach((level, index) => {
         level.visible = bins[map] === index + 1
@@ -686,7 +666,7 @@ export const createInnScene = (
       const shape = bagsIn(area, count, config.canHolds)
       return meshOf(shape, `${map}: ${count} in the can`, materialOf(map))
     })
-    rooms.get(map)!.add(...levels)
+    rooms.get(map)!.group.add(...levels)
     fixtures.push(({ cans }) => {
       levels.forEach((level, index) => {
         level.visible = cans[map] === index + 1
@@ -708,7 +688,7 @@ export const createInnScene = (
       ...([usedTowelsOnRail(place), `${name}, used`] as const),
       materialOf(bathroom),
     )
-    rooms.get(bathroom)!.add(clean, used)
+    rooms.get(bathroom)!.group.add(clean, used)
     const towels = world.rooms[map].litter.filter(
       ({ kind }) => kind === "towels",
     )
@@ -733,7 +713,7 @@ export const createInnScene = (
       const stock = stockOf(kind, areaOf(shelves, config)).map((shape, i) =>
         meshOf(shape, `${name} on the shelf, ${i + 1}`, materialOf(map)),
       )
-      rooms.get(map)!.add(...stock)
+      rooms.get(map)!.group.add(...stock)
       fixtures.push(({ laundry }) => {
         stock.forEach((mesh, i) => {
           mesh.visible = i < countIn(laundry)
@@ -755,7 +735,7 @@ export const createInnScene = (
         ...([machineLamp(area, "running"), `${kind}: running`, own] as const),
       )
       const done = meshOf(machineLamp(area, "done"), `${kind}: done`, own)
-      rooms.get(map)!.add(load, running, done)
+      rooms.get(map)!.group.add(load, running, done)
       return [{ kind, load, running, done }]
     }),
   )
@@ -962,7 +942,7 @@ export const createInnScene = (
         // Right before the dial, it would hardly be seen.
         mesh.castShadow = false
         mesh.position.copy(clock[hand])
-        groupFor(map, clock).add(mesh)
+        rooms.get(map)!.groupFor(clock).add(mesh)
         return mesh
       }
       return { hour: add("hour"), minute: add("minute") }
@@ -982,7 +962,7 @@ export const createInnScene = (
   const bedding = bedsIn(world, config).map((bed) => {
     const { shape, lay } = createBedding(bed)
     const name = bed.kind === "bed" ? "quilt" : "blanket"
-    rooms.get(bed.room)!.add(meshOf(shape, name, materialOf(bed.room)))
+    rooms.get(bed.room)!.group.add(meshOf(shape, name, materialOf(bed.room)))
     return { bed, lay }
   })
   const showBedding = ({ current, alpha }: Frame, isCalm: boolean) => {
@@ -990,10 +970,6 @@ export const createInnScene = (
       lay(inBedAt(bed, current, alpha, isCalm, config)?.cover ?? null)
     }
   }
-
-  /** The group of a room for what is on the wall of a door. */
-  const sideOf = (room: Group, id: string) =>
-    room.getObjectByName(`side ${id}`) ?? room
 
   /** Where each key hangs, by its room. */
   const hooks = Object.entries(world.guestRooms).map(
@@ -1010,7 +986,7 @@ export const createInnScene = (
   for (const inRoom of new Set(hooks.map((hook) => hook.inRoom))) {
     const onWall = hooks.filter((hook) => hook.inRoom === inRoom)
     const { x, y, width, height } = world.guestRooms[onWall[0].room].keySlot
-    const rack = groupFor(inRoom, {
+    const rack = rooms.get(inRoom)!.groupFor({
       ...{ x: x + width / 2, y: y + height },
       facing: "south",
     })
@@ -1072,7 +1048,7 @@ export const createInnScene = (
     // Nothing is over a door in a wall at the front, as that wall is low: all is
     // on the side of its leaf that is seen.
     for (const door of signed.filter(({ facing }) => facing === "north")) {
-      const leaf = room.getObjectByName(`door ${door.id}`)!
+      const leaf = room.leafOf(door.id)
       const { x, z } = leaf.position
       const at = { ...door, wall: z }
       const own = materialOf(map)
@@ -1083,14 +1059,14 @@ export const createInnScene = (
     const doors = signed.filter(({ facing }) => facing === "south")
     if (doors.length === 0) continue
     // Each with the wall it is on
-    const walls = new Set(doors.map(({ id }) => sideOf(room, id)))
+    const walls = new Set(doors.map(({ id }) => room.sideOf(id)))
     for (const wall of walls) {
-      const onIt = doors.filter(({ id }) => sideOf(room, id) === wall)
+      const onIt = doors.filter(({ id }) => room.sideOf(id) === wall)
       wall.add(meshOf(doorSigns(onIt), "door signs", materialOf(map)))
     }
     for (const door of doors) {
       // On the leaf, which turns on its hinge
-      const leaf = room.getObjectByName(`door ${door.id}`)!
+      const leaf = room.leafOf(door.id)
       hangCards(leaf, door, materialOf(map))
       if (!door.name) continue
       const { x, z } = leaf.position
@@ -1101,8 +1077,8 @@ export const createInnScene = (
 
   /** The doors in low walls, now that their signs are on them. */
   const seeThrough = createSeeThrough(
-    [...rooms].flatMap(([map, group]) =>
-      standingDoors(group).map((door) => ({
+    [...rooms].flatMap(([map, { standingDoors }]) =>
+      standingDoors.map((door) => ({
         ...door,
         room: map,
         makeMaterial() {
@@ -1280,7 +1256,7 @@ export const createInnScene = (
     for (const map of suites.flatMap(({ maps }) => maps)) {
       const isDark = dark.includes(map)
       for (const air of airOf.get(map) ?? []) air.visible = !isDark
-      rooms.get(map)!.traverse((object) => {
+      rooms.get(map)!.group.traverse((object) => {
         if (!(object instanceof Mesh) || object.name !== "shades") return
         object.material = isDark ? shine.unlit : shine.shade
       })
@@ -1293,7 +1269,7 @@ export const createInnScene = (
     const { x, y, width, height } = world.fuseBox
     const foot = { x: x + width / 2, y: y + height }
     const map = roomAt(world, foot)
-    const group = groupFor(map, { ...foot, facing: "south" })
+    const group = rooms.get(map)!.groupFor({ ...foot, facing: "south" })
     const spot = toSpace(foot, 0, config)
     const lamp = meshOf(fuseLamp(spot), "fuse lamp", shine.fuseLamp)
     lamp.castShadow = false
@@ -1386,7 +1362,7 @@ export const createInnScene = (
         litRooms = lit
         lights.moveTo(shown.map((name) => world.rooms[name]))
         surroundings.moveTo(shown.map((name) => world.rooms[name]))
-        rooms.forEach((room, name) => castShadows(room, name === map))
+        rooms.forEach(({ group }, name) => castShadows(group, name === map))
       }
       // Before the lights, which are off there
       showDark(current, shown)
@@ -1394,8 +1370,8 @@ export const createInnScene = (
       const now = showLight(frame, reducedMotion, spot, shown)
       inn.visible = viewer !== undefined
       if (!viewer || map === undefined) return undefined
-      rooms.forEach((room, name) => {
-        room.visible = shown.includes(name)
+      rooms.forEach(({ group }, name) => {
+        group.visible = shown.includes(name)
       })
       const ownDoors = world.rooms[map].doors.map(({ id }) => id)
       const seconds = secondsOf(frame, config)
@@ -1405,8 +1381,9 @@ export const createInnScene = (
           if (name === map) return "own"
           return ownDoors.includes(id) ? "beyond" : "apart"
         }
-        showDoors(rooms.get(name)!, current.doors, sideOf, openOf)
-        showDisrepair(rooms.get(name)!, current)
+        const { showDoors, showDisrepair } = rooms.get(name)!
+        showDoors(current.doors, sideOf, openOf)
+        showDisrepair(current)
       }
       seeThrough.show(
         spotsToSee(current, CHEST),

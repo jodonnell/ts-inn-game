@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Group, MeshBasicMaterial, Vector3, type Mesh } from "three"
 import { createCamera } from "@/src/render/camera"
-import { buildRoom, showDoors } from "@/src/render/room"
+import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT } from "@/src/render/view"
 import { buildWallThings, lampSpots } from "@/src/render/windowsAndLamps"
@@ -15,11 +15,13 @@ const rooms = Object.entries(innWorld.rooms)
 
 const glass = new MeshBasicMaterial()
 
+const builtOf = (map: string) =>
+  buildRoom(innWorld.rooms[map], plain, CONFIG, [], glass)
 /** A room with what hangs on its walls. */
-const build = (map: string) => {
+const build = (map: string, built = builtOf(map)) => {
   const room = innWorld.rooms[map]
   return new Group().add(
-    buildRoom(room, plain, CONFIG, [], glass),
+    built.group,
     buildWallThings(room, { solid: plain, pane: glass, shade: plain }),
   )
 }
@@ -45,7 +47,8 @@ describe("what hangs on the walls", () => {
   })
 
   it("shows the weather through the glass of the front door, which opens with it", () => {
-    const scene = build("lobby")
+    const built = builtOf("lobby")
+    const scene = build("lobby", built)
     const { x, y, width } = innWorld.rooms.lobby.frontDoor!
     const middle = { x: x + width / 2, y }
     for (const side of [-1, 1]) {
@@ -68,11 +71,10 @@ describe("what hangs on the walls", () => {
         expect(at(height), `${height}`).toBe("leaf")
       }
     }
-    const [lobby] = scene.children as Group[]
-    const panes = lobby.getObjectByName("door lobby/street")!
+    const panes = built.group.getObjectByName("door lobby/street")!
     expect(panes.getObjectByName("panes")).toBeDefined()
     const { lobby: room } = innWorld.rooms
-    showDoors(lobby, { "lobby/street": true })
+    built.showDoors({ "lobby/street": true })
     // Open, it shows the street: neither its glass nor its leaf is in the way.
     const open = toSpace(middle, 1.1)
     expect(["panes", "leaf"]).not.toContain(

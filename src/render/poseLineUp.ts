@@ -107,7 +107,7 @@ export const createPoseScene = (world: World, page: number): InnScene => {
   const everyone = new Group()
   scene.add(
     lights.group,
-    buildRoom(hallway, material, CONFIG),
+    buildRoom(hallway, material, CONFIG).group,
     buildWallThings(hallway, { solid: material, pane, shade }),
     everyone,
   )

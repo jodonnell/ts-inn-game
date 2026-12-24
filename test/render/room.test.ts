@@ -9,7 +9,7 @@ import {
 } from "three"
 import { createCamera } from "@/src/render/camera"
 import { ACROSS, PATTERNS, type Pattern } from "@/src/render/patterns"
-import { buildRoom, showDoors } from "@/src/render/room"
+import { buildRoom, type BuiltRoom } from "@/src/render/room"
 import { POLISHED } from "@/src/render/shapes"
 import { mudPatch } from "@/src/render/mud"
 import { toSpace, type SpacePoint } from "@/src/render/space"
@@ -36,8 +36,9 @@ import {
   standingPartsOf,
 } from "./looking"
 
-const build = (map: string) =>
+const builtOf = (map: string) =>
   buildRoom(innWorld.rooms[map], new MeshLambertMaterial())
+const build = (map: string) => builtOf(map).group
 
 /** How much a pattern on the walls shines, if it is there. */
 const glossOf = (map: string, pattern: Pattern) => {
@@ -49,9 +50,9 @@ const glossOf = (map: string, pattern: Pattern) => {
 const rooms = Object.entries(innWorld.rooms)
 
 /** Opens or shuts every door of a room that is built from this map. */
-const withDoors = (built: Group, room: RoomMap, open: boolean) => {
-  showDoors(built, Object.fromEntries(room.doors.map(({ id }) => [id, open])))
-  return built
+const withDoors = (built: BuiltRoom, room: RoomMap, open: boolean) => {
+  built.showDoors(Object.fromEntries(room.doors.map(({ id }) => [id, open])))
+  return built.group
 }
 
 /** A point in a room, from its corner in tiles, as a point in the inn's space. */
@@ -149,8 +150,8 @@ describe("a room", () => {
   it.each(withFrontDoors)(
     "has the doorway at the front of %s open when it is, with a post to each side",
     (map) => {
-      const room = withDoors(build(map), innWorld.rooms[map], true)
-      const shut = withDoors(build(map), innWorld.rooms[map], false)
+      const room = withDoors(builtOf(map), innWorld.rooms[map], true)
+      const shut = withDoors(builtOf(map), innWorld.rooms[map], false)
       for (const door of frontDoorsOf(innWorld.rooms[map])) {
         const { x } = toSpace(door)
         // The front wall is just past the door's tile.
@@ -197,7 +198,7 @@ describe("a room", () => {
   }
 
   it.each(rooms)("has the doors of %s set back in their frames", (map) => {
-    const room = withDoors(build(map), innWorld.rooms[map], false)
+    const room = withDoors(builtOf(map), innWorld.rooms[map], false)
     room.updateMatrixWorld()
     for (const door of innWorld.rooms[map].doors) {
       if (door.facing) continue
@@ -244,7 +245,7 @@ describe("a room", () => {
   })
 
   it.each(rooms)("has round arches for the doors of %s", (map) => {
-    const room = withDoors(build(map), innWorld.rooms[map], false)
+    const room = withDoors(builtOf(map), innWorld.rooms[map], false)
     for (const door of backDoorsOf(innWorld.rooms[map])) {
       const { x, z } = toSpace(door)
       const middle = x + 1
@@ -624,7 +625,7 @@ describe("a room", () => {
 
 /** How big the doors of a room are, their frames and leaves together. */
 const boundsOf = (room: RoomMap) => {
-  const built = buildRoom(room, new MeshLambertMaterial())
+  const built = buildRoom(room, new MeshLambertMaterial()).group
   const bounds = new Box3()
   for (const name of ["doors", "frame"]) {
     const part = built.getObjectByName(name)
@@ -654,11 +655,12 @@ describe("a room with a door in its front wall", () => {
       },
     ],
   }
-  const build = () => buildRoom(front, new MeshLambertMaterial())
+  const built = () => buildRoom(front, new MeshLambertMaterial())
+  const build = () => built().group
 
   it("has it open when it is, with a post to each side", () => {
-    const room = withDoors(build(), front, true)
-    const shut = withDoors(build(), front, false)
+    const room = withDoors(built(), front, true)
+    const shut = withDoors(built(), front, false)
     for (const x of [3.6, 4, 4.4]) {
       expect(seenAt(room, at({ x, y: 0.02, z: 10.1 }))).toBe("floor")
       expect(seenAt(shut, at({ x, y: 0.02, z: 10.1 }))).toBe("leaf")
@@ -725,7 +727,8 @@ describe("a room with doors in its side walls", () => {
       { ...zone(end - 1), to, id, facing: "west" },
     ],
   }
-  const build = () => buildRoom(both, new MeshLambertMaterial())
+  const built = () => buildRoom(both, new MeshLambertMaterial())
+  const build = () => built().group
 
   it("has the one on the left as tall and as deep as one at the back", () => {
     const [back] = hallway.doors
@@ -744,8 +747,8 @@ describe("a room with doors in its side walls", () => {
   })
 
   it("has the one on the right open when it is, with a post to each side", () => {
-    const room = withDoors(build(), both, true)
-    const shut = withDoors(build(), both, false)
+    const room = withDoors(built(), both, true)
+    const shut = withDoors(built(), both, false)
     for (const z of [7.6, 8, 8.4]) {
       expect(seenAt(room, at({ x: end + 0.1, y: 0.02, z }))).toBe("floor")
       expect(seenAt(shut, at({ x: end + 0.1, y: 0.02, z }))).toBe("leaf")
@@ -803,9 +806,9 @@ describe("the doors of the inn", () => {
 
   /** A room with its doors open or shut, as these say. */
   const builtWith = (map: string, doors: Record<string, boolean>) => {
-    const room = build(map)
-    showDoors(room, doors)
-    return room
+    const room = builtOf(map)
+    room.showDoors(doors)
+    return room.group
   }
 
   /** Where the leaf of a door is in the inn, along its wall and across it. */
@@ -872,12 +875,12 @@ describe("the doors of the inn", () => {
   it.each(rooms)(
     "has one thing at each spot of the doors of %s, or they would shimmer",
     (map, room) => {
-      const built = build(map)
+      const built = builtOf(map)
       const towards = createCamera().position.normalize()
       for (const open of [true, false]) {
         withDoors(built, room, open).updateMatrixWorld()
         for (const { id } of room.doors) {
-          const door = built.getObjectByName(`door ${id}`)!
+          const door = built.group.getObjectByName(`door ${id}`)!
           const leaf = door.getObjectByName("leaf") as Mesh
           const colors = leaf.geometry.getAttribute("color")
           const { min, max } = new Box3().setFromObject(leaf)
@@ -904,8 +907,8 @@ describe("the doors of the inn", () => {
   it.each(rooms)(
     "has a dark doorway behind each open door of %s on a wall one sees",
     (map, room) => {
-      const open = withDoors(build(map), room, true)
-      const shut = withDoors(build(map), room, false)
+      const open = withDoors(builtOf(map), room, true)
+      const shut = withDoors(builtOf(map), room, false)
       for (const { facing, x, y, width, height } of room.doors) {
         if (facing === "west" || facing === "north") continue
         const face =
