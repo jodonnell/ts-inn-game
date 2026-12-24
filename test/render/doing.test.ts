@@ -492,6 +492,21 @@ describe("someone with a mouse in their room", () => {
   })
 })
 
+it("has guests who wait tremble at a goose that is near, and only then", () => {
+  const near = { ...guest.place, x: guest.place.x + tile }
+  const withGoose = (goose: GameState["goose"]): GameState => ({
+    ...{ ...started, guests: [{ ...guest, wet: false }], goose },
+  })
+  const goose = { place: near, does: "stalks", since: 0 } as const
+  expect(deed(withGoose(goose), "guest", guest.id)).toMatchObject({
+    ...{ pose: "shiver", towards: near },
+  })
+  const calm = deed(withGoose("notYet"), "guest", guest.id)
+  const far = { ...goose, place: at("hallway", 10, 8) }
+  expect(calm.pose).not.toBe("shiver")
+  expect(deed(withGoose(far), "guest", guest.id)).toEqual(calm)
+})
+
 it("has whom the goose has bitten hold their bum, whatever else they do", () => {
   const place = innWorld.desk
   const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
