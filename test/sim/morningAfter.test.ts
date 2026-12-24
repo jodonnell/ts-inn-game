@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { amountFor } from "@/src/sim/money"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
 import { isFreeOf } from "@/src/sim/children"
@@ -350,13 +351,15 @@ describe("how the children leave", () => {
     expect(leaving.at(-1)!.keys[MASTER_BEDROOM]).toBe("rack")
   })
 
-  it("pays for the master bedroom, once, and they are very pleased", () => {
+  it("pays for the master bedroom, once, and more than its price, as they are very pleased", () => {
     const [before, after] = [leaving[0], leaving.at(-1)!]
+    const price = CONFIG.roomPrices[MASTER_BEDROOM]
+    expect(amountFor(price, CONFIG.stars.most, CONFIG)).toBeGreaterThan(price)
     const paid = after.payments.slice(before.payments.length)
     expect(paid.filter(({ room }) => room === MASTER_BEDROOM)).toMatchObject([
       {
-        amount: CONFIG.roomPrices[MASTER_BEDROOM],
-        stars: CONFIG.stars.most,
+        amount: amountFor(price, CONFIG.stars.most, CONFIG),
+        ...{ fullPrice: price, stars: CONFIG.stars.most },
       },
     ])
   })

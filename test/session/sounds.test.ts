@@ -1116,8 +1116,8 @@ describe("the night", () => {
 
 describe("the report at the end of the day", () => {
   const paid = (id: string) => ({
-    ...{ guest: id, room: "room-1", amount: 90, stars: 4 },
-    ...{ reasons: [], paidAt: 0 },
+    ...{ guest: id, room: "room-1", amount: 90, fullPrice: 90 },
+    ...{ stars: 4, reasons: [], paidAt: 0 },
   })
   const payments = [paid("pat"), paid("kim")]
   const { steps, guests, shownAt } = ceremonyOf(payments, STILL)

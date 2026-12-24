@@ -340,12 +340,12 @@ it("gives back a full inn that nobody cleans, as it was at any time", () => {
 
 it("has a row for each payment", () => {
   const paid: Payment = {
-    ...{ guest: "gus", room: "room-1", amount: 90 },
+    ...{ guest: "gus", room: "room-1", amount: 90, fullPrice: 90 },
     ...{ stars: 4, reasons: ["mouse"], paidAt: 0 },
   }
   const state = { ...game, payments: [paid] }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
-  expect(saved.payments).toEqual([["gus", "room-1", 90, 4, ["mouse"], 0]])
+  expect(saved.payments).toEqual([["gus", "room-1", 90, 90, 4, ["mouse"], 0]])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
@@ -638,8 +638,10 @@ it.each([
   73,
   // The last in which nobody new came in after the first day
   75,
+  // The last in which all paid the full price, whatever their stars
+  76,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(76)
+  expect(SAVE_VERSION).toBe(77)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -732,8 +734,8 @@ it.each<[string, object]>([
     keys: [undefined, null, [], 5, { "room-1": null }, { cellar: "rack" }],
     payments: [
       ...[undefined, null, {}, [null], [5], [{}], [[]]],
-      [["gus", "room-1", 90, 4]],
-      [["gus", "room-1", 90, 4, 0, 0]],
+      [["gus", "room-1", 90, 90, 4]],
+      [["gus", "room-1", 90, 90, 4, 0, 0]],
     ],
   }).flatMap(([field, all]) =>
     all.map((is): [string, object] => [

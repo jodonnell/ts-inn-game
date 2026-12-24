@@ -59,6 +59,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         guest: isId,
         room: isGuestRoom,
         amount: whole(0, MOST_MONEY),
+        fullPrice: whole(0, MOST_MONEY),
         stars: whole(config.stars.least, config.stars.most),
         reasons: setOf(isReason),
         paidAt: isStep,

@@ -38,7 +38,8 @@ const game = (money: number, change: Partial<Player> = {}): GameState => ({
   }),
   payments: [
     {
-      ...{ guest: "pat", room: "room-1", amount: money, stars: 4 },
+      ...{ guest: "pat", room: "room-1", stars: 4 },
+      ...{ amount: money, fullPrice: money },
       ...{ reasons: [], paidAt: 0 },
     },
   ],

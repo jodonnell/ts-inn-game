@@ -801,6 +801,15 @@ describe("stateOf", () => {
     ["a payment by nobody", withPaid({ guest: 5 })],
     ["a payment of less than nothing", withPaid({ amount: -50 })],
     ["a payment of more than there is", withPaid({ amount: 1_000_001 })],
+    [
+      "a payment of less than its stars make of the price",
+      withPaid({ amount: payment.amount - 1 }),
+    ],
+    [
+      "a payment of the full price from who was unhappy",
+      withPaid({ stars: CONFIG.stars.least }),
+    ],
+    ["a payment without the full price", withPaid({ fullPrice: undefined })],
     ["a payment with no stars", withPaid({ stars: 0 })],
     ["a payment for a reason nobody has", withPaid({ reasons: ["smell"] })],
     [

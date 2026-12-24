@@ -167,7 +167,8 @@ describe("the night", () => {
 
 describe("the report at the end of the day", () => {
   const paid = (guest: string, room: string, minutes: number) => ({
-    ...{ guest, room, amount: 100, stars: 4, reasons: ["mouse"] as const },
+    ...{ guest, room, amount: 100, fullPrice: 100, stars: 4 },
+    reasons: ["mouse"] as const,
     paidAt: stepsIn(minutes - CONFIG.startMinute, CONFIG),
   })
   const SATURDAY = 1

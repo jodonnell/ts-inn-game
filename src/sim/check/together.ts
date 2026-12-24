@@ -10,7 +10,7 @@ import { SALLY } from "../housework"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
 import { isKeptByMouse } from "../mice"
-import { moneyOf } from "../money"
+import { amountFor, moneyOf } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { seatWith } from "../seats"
 import type { GameState, Power, Whereabouts } from "../state"
@@ -290,15 +290,18 @@ const areHandsRight: Rule = (_, state) => {
   )
 }
 
-/** Each guest pays once, and is on their way out then, or gone. */
-const areTakingsRight: Rule = (_, state) => {
+/** Each guest pays once, as much as goes with their stars, and is on their way out then, or gone. */
+const areTakingsRight: Rule = (_, state, config) => {
   const { step, guests, payments } = state
   const payers = new Set(payments.map(({ guest }) => guest))
   return (
     // Nobody lends players any money.
     moneyOf(state) >= 0 &&
     payers.size === payments.length &&
-    payments.every(({ paidAt }) => paidAt <= step) &&
+    payments.every(
+      ({ paidAt, amount, fullPrice, stars }) =>
+        paidAt <= step && amount === amountFor(fullPrice, stars, config),
+    ) &&
     guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
   )
 }

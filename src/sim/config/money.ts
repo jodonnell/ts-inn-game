@@ -8,12 +8,19 @@ const ROOM_PRICES: Readonly<Record<string, number>> = {
   ...{ "room-4": 50, "room-5": 50 },
 }
 
+const PAYS_PERCENT: Readonly<Record<number, number>> = {
+  ...{ 1: 25, 2: 50, 3: 80, 4: 100, 5: 120 },
+}
+
 export const MONEY = {
   /**
-   * What a guest pays for a night in each room, by the name of its map. The words in
+   * What a night in each room costs, by the name of its map. The words in
    * src/ui/words.ts name them too.
    */
   roomPrices: ROOM_PRICES,
+  /** How much of that they pay for each number of stars that they give, in percent. */
+  // Every stay starts at 4: see `stars` in happiness.ts
+  paysPercent: PAYS_PERCENT,
   /**
    * For how many steps the report can't be closed at first, so that a press that
    * was meant for something else doesn't.

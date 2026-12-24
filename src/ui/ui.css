@@ -1457,7 +1457,8 @@
   top: calc(var(--u) * 520);
   left: calc(var(--u) * 195);
   width: calc(var(--u) * 880);
-  height: calc(var(--u) * (var(--paper-high) - 68));
+  /* A bit more than its lines, as each is rounded, for it not to scroll for a pixel */
+  height: calc(var(--u) * (var(--paper-high) - 66));
   overflow: hidden auto;
 }
 
@@ -1595,6 +1596,10 @@
 /* Why, under it */
 .paper .reason {
   color: #6b4836;
+}
+
+.paper .change {
+  color: #7d2430;
 }
 
 .stars {

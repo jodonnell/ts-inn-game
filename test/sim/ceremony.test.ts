@@ -14,7 +14,8 @@ import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight } from "./saturday"
 
 const paid = (stars: number, amount = 100): Payment => ({
-  ...{ guest: `guest-${stars}`, room: "room-1", amount, stars },
+  ...{ guest: `guest-${stars}`, room: "room-1", stars },
+  ...{ amount, fullPrice: (amount * 100) / CONFIG.paysPercent[stars] },
   ...{ reasons: [], paidAt: 0 },
 })
 const TWO = [paid(4, 90), paid(2)]

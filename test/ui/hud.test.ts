@@ -5,6 +5,7 @@ import { asSeen } from "@/src/sim/uproar"
 import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
 import { stepsIn } from "@/src/sim/clock"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { amountFor } from "@/src/sim/money"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { MASTER_BEDROOM, type ChoiceId, type LineId } from "@/src/sim/dialogue"
@@ -747,6 +748,9 @@ describe("a conversation", () => {
     const prices = CONFIG.roomPrices
     expect(billOf({ ...nights, room: "room-1" })).toBe(2 * prices["room-1"])
     expect(billOf({ ...nights, room: "room-3" })).toBe(2 * prices["room-3"])
+    // It is what they are about to pay, which goes by their stars.
+    const unhappy = { ...nights, room: "room-3", woken: 1 }
+    expect(billOf(unhappy)).toBeLessThan(2 * prices["room-3"])
   })
 
   it("is seen by others in the room, and nobody else", () => {
@@ -767,8 +771,11 @@ describe("a conversation", () => {
     expect(hudFor(state)?.saying).toEqual([said])
     expect(hudFor(state, "bob")?.saying).toEqual([said])
     expect(hudFor(state, "cat")?.saying).toEqual([])
+    const { ready, complained } = CONFIG.stars
+    const price = CONFIG.roomPrices["room-1"]
+    const bill = amountFor(price, ready + complained, CONFIG)
     expect(hudFor(complaining)?.saying).toMatchObject([
-      { line: "complaint", about: { bill: 90, wrong: "floor", room: "1" } },
+      { line: "complaint", about: { bill, wrong: "floor", room: "1" } },
     ])
   })
 
@@ -1177,8 +1184,8 @@ it("has the money that guests have paid on all days", () => {
   const day = CONFIG.stepsPerDay
   const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
   const payments = [
-    { ...paid, amount: 180, paidAt: 7 },
-    { ...paid, amount: 90, paidAt: day + 7 },
+    { ...paid, amount: 180, fullPrice: 180, paidAt: 7 },
+    { ...paid, amount: 90, fullPrice: 90, paidAt: day + 7 },
   ]
   const ann = { place: BY_DOOR }
   expect(hudFor(gameWith({ ann }))?.money).toBe(0)
@@ -1189,7 +1196,7 @@ it("has the money that guests have paid on all days", () => {
 
 it("has only the money that is left once some has been spent", () => {
   const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
-  const payments = [{ ...paid, amount: 180, paidAt: 7 }]
+  const payments = [{ ...paid, amount: 180, fullPrice: 180, paidAt: 7 }]
   const spent = { mortgage: 60, shop: 30, wages: 10 }
   const state = gameWith({ ann: { place: BY_DOOR } }, { payments, spent })
   expect(hudFor(state)?.money).toBe(80)
@@ -1403,7 +1410,7 @@ describe("the report", () => {
 
 describe("the news of who has checked out", () => {
   const payment = {
-    ...{ guest: "pat", room: "room-1", amount: 180 },
+    ...{ guest: "pat", room: "room-1", amount: 180, fullPrice: 180 },
     ...{ stars: 4, reasons: [], paidAt: 100 },
   }
   const at = (step: number) =>

@@ -1244,3 +1244,12 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - The save code of an inn that nobody cleans can now be some 2100 characters long on the second day, more than the 2000
   that some chat apps take. That of a game played well gets there after ten days or so, as all that guests have ever paid
   is in it. Should payments of days that are over become one sum? Default: later.
+
+## The game from day to day
+
+The plan is `docs/outer-loop-plan.md`.
+
+- (1.1) Guests pay by their stars from the first day on, so what Friday brings in can differ from before. Default: so.
+- (1.1) Who brought the children gives five stars, so they pay 20% more too: 108 instead of 90. Default: so.
+- (1.1) The report tells what each guest paid more or less, with no sum for the day. Default: so.
+- (1.1) SAVE_VERSION 77, no upgrade. Default: so.

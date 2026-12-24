@@ -20,11 +20,13 @@ const SAVED: GameState = {
   ),
   payments: [
     {
-      ...{ guest: "pat", room: "room-3", amount: 50, stars: 1, paidAt: 10 },
+      ...{ guest: "pat", room: "room-3", amount: 50, fullPrice: 200 },
+      ...{ stars: 1, paidAt: 10 },
       reasons: ["both", "longWait"],
     },
     {
-      ...{ guest: "kim", room: "room-2", amount: 100, stars: 4, paidAt: 20 },
+      ...{ guest: "kim", room: "room-2", amount: 100, fullPrice: 100 },
+      ...{ stars: 4, paidAt: 20 },
       reasons: [],
     },
   ],

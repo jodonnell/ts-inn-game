@@ -281,7 +281,8 @@ What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, bef
 
 Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
 them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
-and the reasons for them.
+and the reasons for them. What a guest pays goes by their stars (`paysPercent` in `config/money.ts`, `amountFor` in
+`money.ts`), and the payment keeps the full price besides, for the report to tell what was won or lost.
 
 ### The first day, its ending and the morning after
 

@@ -9,6 +9,7 @@ import {
   messAt,
   paysFor,
 } from "./morningAfter"
+import { amountFor } from "./money"
 import { withPatch } from "./mud"
 import type { GameState, Mud } from "./state"
 import { VISITOR } from "./ending"
@@ -108,9 +109,12 @@ export const stepMorning = (
     return doors === state.doors && after === state
       ? state
       : { ...after, doors }
+  // They pay by their stars, as any guest.
+  const fullPrice = config.roomPrices[room]
+  const stars = config.stars.most
   const paid = {
-    ...{ guest: VISITOR, room, amount: config.roomPrices[room] },
-    ...{ stars: config.stars.most, paidAt: state.step, reasons: [] },
+    ...{ guest: VISITOR, room, fullPrice, stars, reasons: [] },
+    ...{ amount: amountFor(fullPrice, stars, config), paidAt: state.step },
   }
   return {
     ...{ ...after, doors, payments: [...state.payments, paid] },

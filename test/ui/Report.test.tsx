@@ -120,8 +120,9 @@ describe("the reveal of the report", () => {
     room: string,
     amount: number,
     stars: number,
+    fullPrice = amount,
   ) => ({
-    ...{ guest, room, amount, stars, paidAt: 0 },
+    ...{ guest, room, amount, fullPrice, stars, paidAt: 0 },
     reasons: ["mouse"] as const,
   })
   const payments = [paid("pat", "room-1", 90, 4), paid("kim", "room-3", 100, 2)]
@@ -163,6 +164,35 @@ describe("the reveal of the report", () => {
     expect(seen()).toEqual({ ...all, isReady: false })
     await show(since(steps))
     expect(seen()).toEqual({ ...all, isReady: true })
+  })
+
+  it.each<[Locale, number, number, string]>([
+    ["en", 5, 108, "They paid $18 more."],
+    ["en", 2, 45, "They paid $45 less."],
+    ["es", 5, 108, "Pagó $18 más."],
+    ["es", 2, 45, "Pagó $45 menos."],
+  ])(
+    "tells in %s of who gave %i stars and paid %i: %s It comes with the last star, below why",
+    async (locale, stars, amount, told) => {
+      const payments = [paid("pat", "room-1", amount, stars, 90)]
+      const { steps, guests } = ceremonyOf(payments, CONFIG)
+      const last = guests[0].starsAt.at(-1)!
+      const at = (step: number) => ({ ...game(steps - step), payments })
+      const { show } = await mount(at(last - 1), locale)
+      const change = () => dialog()!.querySelector<HTMLElement>(".change")!
+      expect(change().textContent).toBe(told)
+      expect(change().dataset.isShown).toBe("false")
+      expect(change().previousElementSibling!.className).toBe("reason")
+      await show(at(last))
+      expect(change().dataset.isShown).toBe("true")
+    },
+  )
+
+  it("says no more than the money of who paid the plain price", async () => {
+    const payments = [paid("pat", "room-1", 90, CONFIG.stars.ready)]
+    await mount({ ...game(0), payments })
+    expect(dialog()!.querySelector(".paid")).not.toBeNull()
+    expect(dialog()!.querySelector(".change")).toBeNull()
   })
 
   it("tells screen readers all of it from the start", async () => {

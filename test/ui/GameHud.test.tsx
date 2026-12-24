@@ -210,7 +210,7 @@ describe("what is shown over the game", () => {
   ] as const)(
     "tells that a guest has checked out: %s",
     async (locale, text) => {
-      const paid = { guest: "pat", room: "room-1", amount: 180 }
+      const paid = { guest: "pat", room: "room-1", amount: 180, fullPrice: 180 }
       const payments = [{ ...paid, stars: 4, reasons: [], paidAt: 7 }]
       const ann = { place: IN_HALLWAY }
       await mount(gameWith({ ann }, { payments, step: 8 }), locale)
@@ -271,8 +271,8 @@ describe("what is shown over the game", () => {
 
     it("has all the money that guests have paid", async () => {
       const payments = [
-        { ...paid, amount: 1000, paidAt: 7 },
-        { ...paid, amount: 250, paidAt: 8 },
+        { ...paid, amount: 1000, fullPrice: 1000, paidAt: 7 },
+        { ...paid, amount: 250, fullPrice: 250, paidAt: 8 },
       ]
       await mount(gameWith({ ann }, { payments, step: 9 }))
       expect(drawn()).toContain("$1,250")

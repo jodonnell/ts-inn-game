@@ -352,6 +352,8 @@ export const en: Language = {
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
   newAtDesk: "A new guest is at the front desk",
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
+  paidMore: "They paid {{amount}} more.",
+  paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",
   notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
   masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",

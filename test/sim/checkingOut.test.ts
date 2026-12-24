@@ -9,10 +9,11 @@ import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isLoose } from "@/src/sim/mice"
+import { amountFor } from "@/src/sim/money"
 import { patienceOf } from "@/src/sim/personalities"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { happinessOf, isStayingOn } from "@/src/sim/stays"
+import { happinessOf, isStayingOn, starsOf } from "@/src/sim/stays"
 import { keyToGive, toldTo } from "@/src/sim/talking"
 import { roomAt, type Place } from "@/src/sim/world"
 import { BY_GUEST, IN_LOBBY } from "../ui/inn"
@@ -210,7 +211,7 @@ const pick = (choice: PlayerInput["choice"]): PlayerInput => ({
 /** The last step before the one who checks out has been thanked, by themselves. */
 const heardOut = (start: GameState) =>
   until(world, start, ({ payments }) => payments.length > 0).at(-2)!
-const PAID = { guest: LEAVER.id, room: ROOM, amount: BILL }
+const PAID = { guest: LEAVER.id, room: ROOM, fullPrice: BILL }
 
 describe("a guest who checks out at the desk", () => {
   const alone = withPlayers(atDesk, { ann: { place: BY_GUEST } })
@@ -240,7 +241,7 @@ describe("a guest who checks out at the desk", () => {
     expect(next.keys[ROOM]).toEqual({ kind: "player", id: "ann" })
     expect(next.payments).toEqual([
       {
-        ...{ ...PAID, stars: CONFIG.stars.ready, reasons: [] },
+        ...{ ...PAID, amount: BILL, stars: CONFIG.stars.ready, reasons: [] },
         paidAt: next.step,
       },
     ])
@@ -257,6 +258,29 @@ describe("a guest who checks out at the desk", () => {
       [1, 2, 5].map((nights) => nights * roomPrices[ROOM]),
     )
     expect(LEAVER.cameOn).toBe(-1)
+  })
+
+  it.each<[string, Partial<Guest>]>([
+    ["more after a stay better than that", { madeUp: true }],
+    ["all of it after one with a room that was simply ready", {}],
+    ["less after a worse one", { disturbed: true }],
+    ["even less if they were woken", { woken: 1 }],
+    ["the least if all went wrong", { woken: 5 }],
+  ])("pays by their stars: %s, once, with two beside them", (_, change) => {
+    const both = withPlayers(atDesk, {
+      ann: { place: BY_GUEST },
+      bob: { place: BY_GUEST },
+    })
+    const start = withLeaver(both, change)
+    const all = until(world, start, isGone(LEAVER))
+    const stars = starsOf({ ...LEAVER, ...change }, CONFIG)
+    expect(all.at(-1)!.payments).toMatchObject([
+      {
+        ...{ guest: LEAVER.id, stars, fullPrice: BILL },
+        amount: Math.round((BILL * CONFIG.paysPercent[stars]) / 100),
+      },
+    ])
+    expect(stateOf(all.at(-1), world)).toBe(all.at(-1))
   })
 
   it("hangs up the key of a room that is kept for somebody else", () => {
@@ -414,10 +438,10 @@ describe("a guest whom nobody serves as they check out", () => {
     )!
     expect(left.step - far.step).toBe(patienceOf(LEAVER, CONFIG))
     expect(left.keys[ROOM]).toBe("rack")
+    const stars = CONFIG.stars.ready + CONFIG.stars.longWait
     expect(left.payments).toEqual([
       {
-        ...PAID,
-        stars: CONFIG.stars.ready + CONFIG.stars.longWait,
+        ...{ ...PAID, stars, amount: amountFor(BILL, stars, CONFIG) },
         reasons: ["longWait"],
         paidAt: left.step,
       },
@@ -498,7 +522,7 @@ describe("a guest who was given another room", () => {
       inputs: serve,
     }).at(-1)!
     expect(end.payments).toMatchObject([
-      { guest: guest.id, room: SECOND, amount: roomPrices[SECOND] },
+      { guest: guest.id, room: SECOND, fullPrice: roomPrices[SECOND] },
     ])
   })
 })
@@ -511,7 +535,7 @@ const serve = (state: GameState): Inputs =>
       return choice ? [[id, pick(choice)]] : []
     }),
   )
-/** What all who go pay, in the order of their rooms. */
+/** What the nights of all who go cost. */
 const BILLS = goers
   .map(
     ({ cameOn, checksOut, room }) => (checksOut - cameOn) * roomPrices[room!],
@@ -522,7 +546,8 @@ const areGone = ({ guests }: GameState) => guests.length === stayers.length
 describe("a whole Saturday morning", () => {
   const expectDone = (states: readonly GameState[]) => {
     const end = states.at(-1)!
-    expect(end.payments.map(({ amount }) => amount).toSorted()).toEqual(BILLS)
+    const prices = end.payments.map(({ fullPrice }) => fullPrice)
+    expect(prices.toSorted()).toEqual(BILLS)
     expect(new Set(end.payments.map(({ guest }) => guest)).size).toBe(4)
     expect(end.guests.map(({ id }) => id)).toEqual(stayers.map(({ id }) => id))
     for (const [room, holder] of Object.entries(end.keys)) {
@@ -645,7 +670,10 @@ describe("the first morning", () => {
         const start = newGame(seed, players, place)
         const goers = goingToday(start)
         const end = untilGone(start, isServed).at(-1)!
-        const theirs = end.payments.map(({ guest, amount }) => [guest, amount])
+        const theirs = end.payments.map(({ guest, fullPrice }) => [
+          guest,
+          fullPrice,
+        ])
         expect(theirs.toSorted()).toEqual(
           goers.map(({ id, cameOn, room }) => [
             id,
@@ -653,8 +681,11 @@ describe("the first morning", () => {
           ]),
         )
         const { ready, longWait } = CONFIG.stars
-        for (const { stars } of end.payments)
+        for (const { stars, amount, fullPrice } of end.payments) {
           expect(stars).toBe(isServed ? ready : ready + longWait)
+          if (isServed) expect(amount).toBe(fullPrice)
+          else expect(amount).toBeLessThan(fullPrice)
+        }
         for (const { room } of goers) {
           expect(wrongIn(world, end, room!)).toBe("both")
           expect(end.keys[room!]).not.toMatchObject({ kind: "guest" })

@@ -51,7 +51,7 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 
 ### The money matters
 
-- [ ] 1.1 **Stars change what a guest pays.** 5 stars: 20% more. 4: the full price, as every stay starts there. 3: 80%.
+- [x] 1.1 **Stars change what a guest pays.** 5 stars: 20% more. 4: the full price, as every stay starts there. 3: 80%.
       2: 50%. 1: 25%. The report shows what was lost or won by it.
 - [ ] 1.2 **The mortgage climbs** by 25 a day from Sunday on. The evening's bill also says what tomorrow's will be, so that
       nobody is surprised by it.

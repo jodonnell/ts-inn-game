@@ -4,6 +4,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import {
+  amountFor,
   eveningBill,
   moneyOf,
   mortgageOf,
@@ -30,7 +31,8 @@ const evening = (money: number, ids = ["ann"]): GameState => {
     players: ids.map((id, index) => ({ id, place: places[index] })),
     payments: [
       {
-        ...{ guest: "pat", room: "room-1", amount: money, stars: 4 },
+        ...{ guest: "pat", room: "room-1", stars: 4 },
+        ...{ amount: money, fullPrice: money },
         ...{ reasons: [], paidAt: 0 },
       },
     ],
@@ -186,5 +188,31 @@ describe("what Sally is paid", () => {
     expect(wagesOf(paid, firstDay + 1, CONFIG)).toMatchObject({
       ...{ today: wage, before: 10, due: wage + 10 },
     })
+  })
+})
+
+describe("what a guest pays for their stars", () => {
+  const { least, most, ready } = CONFIG.stars
+  const all = Array.from({ length: most - least + 1 }, (_, i) => least + i)
+  const PRICE = 100
+  const amounts = all.map((stars) => amountFor(PRICE, stars, CONFIG))
+
+  it("is the full price for a room that was simply ready", () => {
+    expect(amountFor(PRICE, ready, CONFIG)).toBe(PRICE)
+  })
+
+  it("is more for each star, and something for the fewest", () => {
+    expect(amounts[0]).toBeGreaterThan(0)
+    for (const [i, amount] of amounts.entries())
+      if (i > 0) expect(amount).toBeGreaterThan(amounts[i - 1])
+  })
+
+  it("is whole, whatever the room and however long the stay", () => {
+    for (const price of Object.values(CONFIG.roomPrices))
+      for (const nights of [1, 2, 3])
+        for (const stars of all) {
+          const amount = amountFor(nights * price, stars, CONFIG)
+          expect(Number.isInteger(amount)).toBe(true)
+        }
   })
 })

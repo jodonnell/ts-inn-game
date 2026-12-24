@@ -80,7 +80,8 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           {...{ size: 44, height: HIGH.guest, isShown: true }}
         />
       )}
-      {checkedOut.map(({ room, amount, stars, reasons }, index) => {
+      {checkedOut.map((each, index) => {
+        const { room, amount, fullPrice, stars, reasons } = each
         const shown = revealed.stars[index]
         return (
           <Fragment key={index}>
@@ -100,6 +101,13 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
                 {...{ size: 31, height: HIGH.reason, isShown: shown === stars }}
               />
             ))}
+            {amount !== fullPrice && (
+              <Line
+                {...{ text: words.paidChange(amount - fullPrice) }}
+                {...{ className: "change", size: 31, height: HIGH.reason }}
+                isShown={shown === stars}
+              />
+            )}
           </Fragment>
         )
       })}
@@ -123,10 +131,13 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
 const listHeight = ({ checkedOut, undone, binsLeft }: ReportHud) => {
   const left = undone.length + binsLeft.length
   const reasons = checkedOut.flatMap(({ reasons }) => reasons).length
+  const changes = checkedOut.filter(
+    ({ amount, fullPrice }) => amount !== fullPrice,
+  ).length
   return (
     HIGH.heading +
     HIGH.guest * Math.max(1, checkedOut.length) +
-    HIGH.reason * reasons +
+    HIGH.reason * (reasons + changes) +
     (left > 0 ? HIGH.heading + HIGH.left * left : 0)
   )
 }

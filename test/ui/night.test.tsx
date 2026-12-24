@@ -151,11 +151,13 @@ describe("the report at the end of the day", () => {
     guest: "pat",
     room: "room-1",
     amount: 180,
+    fullPrice: 180,
     stars: 4,
     reasons: [],
   }
   const kim = {
     ...{ guest: "kim", room: "room-2", amount: 50, stars: 2 },
+    fullPrice: 100,
     reasons: ["longWait", "mouse"] as const,
   }
   const partsOf = (container: HTMLElement) =>
@@ -183,12 +185,13 @@ describe("the report at the end of the day", () => {
       ]),
     )
     expect(container.querySelector("h2")!.textContent).toBe("End of the day")
-    expect(partsOf(container).slice(0, 7)).toEqual([
+    expect(partsOf(container).slice(0, 8)).toEqual([
       ...["Taken in today", "$230", "Checked out"],
       "Room 1 $180, 4 out of 5 stars",
       "Room 2 $50, 2 out of 5 stars",
       "They waited a long time.",
       "There was a mouse in their room.",
+      "They paid $50 less.",
     ])
     expect(container.querySelector(".report button")!.textContent).toBe(
       "Continue",

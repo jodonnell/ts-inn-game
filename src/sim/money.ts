@@ -7,6 +7,13 @@ import type { GameState, Payment } from "./state"
  * What there isn't enough for is added to the next day's.
  */
 
+/** What a guest pays who gives so many stars, in whole numbers: more or less than the price. */
+export const amountFor = (
+  fullPrice: number,
+  stars: number,
+  { paysPercent }: Config,
+): number => Math.round((fullPrice * paysPercent[stars]) / 100)
+
 /** The money in some payments. */
 export const sumOf = (payments: readonly Payment[]): number =>
   payments.reduce((sum, { amount }) => sum + amount, 0)

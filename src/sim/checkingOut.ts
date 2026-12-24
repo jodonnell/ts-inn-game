@@ -3,6 +3,7 @@ import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
 import { withLinenUsed } from "./linen"
+import { amountFor } from "./money"
 import { patienceOf } from "./personalities"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
@@ -17,11 +18,15 @@ import { isTalkedTo } from "./standing"
  * without having paid, or pays twice, as only `payBill` has them leave a room.
  */
 
-/** What a guest pays for all their nights in the room they have, if any. */
-export const billOf = (
+/** What all the nights of a guest cost, in the room they have, if any. */
+const fullPriceOf = (
   { room, cameOn, checksOut }: Guest,
-  { roomPrices }: Config = CONFIG,
+  { roomPrices }: Config,
 ): number => (room === null ? 0 : (checksOut - cameOn) * roomPrices[room])
+
+/** What they would pay for them now: it goes by how happy they are. */
+export const billOf = (guest: Guest, config: Config = CONFIG): number =>
+  amountFor(fullPriceOf(guest, config), starsOf(guest, config), config)
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
@@ -58,6 +63,7 @@ export const payBill = <
       ...payments,
       {
         ...{ guest: guestId, room, amount: billOf(guest, config) },
+        fullPrice: fullPriceOf(guest, config),
         ...{ stars: starsOf(guest, config), paidAt: now },
         reasons: reasonsOf(guest, config),
       },

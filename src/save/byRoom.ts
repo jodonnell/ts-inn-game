@@ -157,6 +157,7 @@ const PAYMENT_ROW = Object.keys({
   guest: 0,
   room: 0,
   amount: 0,
+  fullPrice: 0,
   stars: 0,
   reasons: 0,
   paidAt: 0,

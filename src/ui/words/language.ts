@@ -270,7 +270,10 @@ export type Language = Readonly<{
   checkingOut: string
   newAtDesk: string
   checkedOut: string
-  /** Whose stay it was, in the report on the day. */
+  /** By how much that was more or less than the price, in the report on the day. */
+  paidMore: string
+  paidLess: string
+  /** Whose stay it was, there too. */
   roomNumber: string
   notMadeUp: string
   masterNotMadeUp: string

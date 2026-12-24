@@ -361,7 +361,10 @@ export type Guest = Readonly<{ id: string }> &
 export type Payment = Readonly<{
   guest: string
   room: string
+  /** What they paid, which goes by their stars: see `amountFor` in money.ts. */
   amount: number
+  /** What their nights cost, whatever their stars. */
+  fullPrice: number
   stars: number
   /** What made it better or worse than a room that was simply ready. */
   reasons: readonly Reason[]

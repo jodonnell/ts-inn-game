@@ -336,7 +336,8 @@ describe("a guest whom it bites", () => {
     }
     const next = walker({ place: inn.desk, plan: "goOut" })
     const left = {
-      ...{ guest: "first", room: ROOM, amount: 0, paidAt: 1, stars: 1 },
+      ...{ guest: "first", room: ROOM, amount: 0, fullPrice: 0, stars: 1 },
+      paidAt: 1,
       reasons: ["gooseBit"],
     } as const
     for (const change of [

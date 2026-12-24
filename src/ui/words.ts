@@ -103,6 +103,11 @@ export const createWords = (locale: Locale) => {
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
+    /** By how much somebody paid more than the price, or less, below zero. */
+    paidChange: (change: number) =>
+      i18n.t(change > 0 ? "paidMore" : "paidLess", {
+        amount: money(Math.abs(change)),
+      }),
     roomNumber: (room: string) => i18n.t("roomNumber", { room }),
     notMadeUp: ({ isMaster, room, price }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", {

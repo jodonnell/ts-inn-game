@@ -22,7 +22,7 @@ export const MUD = {
 
 /** By somebody who has left since. */
 export const payment = {
-  ...{ guest: "someone", room: "room-3", amount: 50 },
+  ...{ guest: "someone", room: "room-3", amount: 50, fullPrice: 50 },
   ...{ stars: 4, paidAt: 80, reasons: ["mouse", "longWait"] as const },
 }
 
