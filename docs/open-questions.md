@@ -1031,3 +1031,28 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 - (4) A guest who slams the door while a player is still in the room minds it if that player leaves it open on their way out,
   as always. Default: so.
 - (5) SAVE_VERSION 68 and VERSION 92, no upgrade. Default: so.
+
+## The goose that attacks
+
+Asked for on 2026-12-23, as the opposite of the mouse: you chase the mouse, and the goose chases you. It storms in by the
+front door, bites whom it catches, and is gone once it is led out of that door again. Nothing sends it in yet: `sendGoose`
+in `src/sim/goose.ts` does, whenever it is called.
+
+- (1) It goes for a guest in the lobby first, or else for whoever is nearest, to show what it does. It hisses for about a second
+  before every charge, that one too, but guests never step aside. Default: so.
+- (1) It has no random numbers: from the same state it always does the same. Default: so.
+- (1) A bitten player drops what they carry, but keeps a room key, as keys go to nobody but guests and the rack. Default: so.
+- (1) A talk that a bite ends isn't the player walking off, so it costs nothing with that guest. Default: so.
+- (1) A bite costs a guest a star once a stay, and tells of itself in the report. Each guest it bites costs one, so left alone for
+  its whole visit it costs a few. Is that too dear? Default: so.
+- (1) A guest it bites runs up to their room if they have one. Who waits at the desk hides elsewhere in the lobby for about 5
+  seconds, and comes back to their place in line. Default: so.
+- (1) It never bites Sally, or a guest in their own room. A player is safe in bed, or while away. Default: so.
+- (1) A shut door holds it for 4 seconds of banging, and then it is through. So it can't be shut in for good, but shutting doors on
+  it helps for a while. Default: so.
+- (1) Outside it is gone for good once the front door is shut, or 6 tiles down the street. Default: so.
+- (1) It has had enough by 7:15 PM and struts out by itself, and is gone in any case before the ending. After 7:15 PM, nothing comes in if it is
+  sent. Default: so.
+- (1) Nobody can hurt it or scare it off. Should a broom do something? Default: no.
+- (2) Guests in line turn to it and tremble while it is near, but stay where they are. Default: so.
+- (3) With reduced motion nobody hops, and "CHOMP!" stands still. Default: so.

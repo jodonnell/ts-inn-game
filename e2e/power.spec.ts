@@ -12,6 +12,7 @@ import {
   showInn,
 } from "./helpers/innView"
 import { startAt } from "./helpers/newGame"
+import { countPrograms } from "./helpers/programs"
 
 const box = innWorld.fuseBox!
 const { unitsPerTile, stepsPerSecond } = CONFIG
@@ -29,18 +30,7 @@ const onWall = (west: number): SpacePoint =>
 test("a power cut leaves it dark but for the torch, and makes no shader anew", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const counted = window as unknown as { programs: number }
-    counted.programs = 0
-    const context = WebGL2RenderingContext.prototype
-    const create = context.createProgram
-    context.createProgram = function () {
-      counted.programs += 1
-      return create.call(this)
-    }
-  })
-  const programs = () =>
-    page.evaluate(() => (window as unknown as { programs: number }).programs)
+  const programs = await countPrograms(page)
   await openEmptyPage(page)
   const lit = momentAt(15.5, IN_HALLWAY)
   const look = () =>
