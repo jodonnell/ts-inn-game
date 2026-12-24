@@ -13,6 +13,7 @@
  * sinks as the breath runs out.
  */
 import { createResonance, lineOf, speak } from "./throat.mjs"
+import { put } from "./things.mjs"
 import { createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const SECONDS = 8
@@ -139,21 +140,17 @@ const hiss = ([, seconds, rise, fall, size], seed) => {
 }
 
 const samples = new Float64Array(SECONDS * RATE)
-const put = (at, sound, size) => {
-  const start = Math.round(at * RATE)
-  sound.forEach((each, i) => void (samples[start + i] += size * each))
-}
 const mostOf = (sound) =>
   sound.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
 
 HONKS.forEach((cries, i) =>
   cries.forEach((each, j) => {
     const sound = cry(each, 100 * i + 10 * j + 1)
-    put(i + each[0], sound, (PEAK * each[5]) / mostOf(sound))
+    put(samples, i + each[0], sound, (PEAK * each[5]) / mostOf(sound))
   }),
 )
 HISSES.forEach((each, i) => {
   const sound = hiss(each, 900 + 10 * i)
-  put(each[0], sound, (PEAK * each[4]) / mostOf(sound))
+  put(samples, each[0], sound, (PEAK * each[4]) / mostOf(sound))
 })
 write("goose", samples)
