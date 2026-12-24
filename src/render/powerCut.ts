@@ -1,7 +1,6 @@
-import { Color, Vector3, type BufferGeometry } from "three"
+import { Color, type BufferGeometry } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Power } from "@/src/sim/state"
-import type { Rect } from "@/src/sim/world"
 import {
   ball,
   block,
@@ -9,17 +8,16 @@ import {
   cutout,
   join,
   polished,
-  post,
   rod,
   type Corner,
 } from "./shapes"
 import type { Daylight, Shine } from "./daylight"
-import { toSpace, type SpacePoint } from "./space"
+import type { SpacePoint } from "./space"
 import { WALL_HEIGHT } from "./view"
 
 /*
- * How the inn looks while its power is out: the torches that players then have on their
- * belts, and the fuse box, whose lamp turns red. See src/sim/power.ts.
+ * How the inn looks while its power is out: the light there still is, and
+ * the fuse box, whose lamp blinks red. See src/sim/power.ts.
  */
 
 const smooth = (share: number) => {
@@ -69,7 +67,7 @@ export const poweredAt = (
  * More of the light around than the opening scene has with its lamps off, as people have
  * to find their way in this.
  */
-const AROUND = { sky: 0.3, key: 0.25 }
+const AROUND = { sky: 0.38, key: 0.28 }
 /**
  * What a flash adds to that. It is as cold as light gets, and most of it casts shadows:
  * for a moment one sees all of a room, however far its windows are.
@@ -105,92 +103,15 @@ export const madeOut = (
   }
 }
 
-/** Seconds after the cut before torches come on, and how long that takes. */
-const TORCH_ON = { after: 0.5, takes: 0.7 }
-
-/** How far torches are on, from 0 to 1. The lamps coming on put them out at once. */
-export const torchesOnAt = (
-  power: Power | null,
-  step: number,
-  { stepsPerSecond }: Config = CONFIG,
-): number =>
-  power !== null && "out" in power
-    ? smooth(
-        ((step - power.out) / stepsPerSecond - TORCH_ON.after) / TORCH_ON.takes,
-      )
-    : 0
-
 /** A light that is not one of the lamps: how it shines, and how far in tiles. */
-export const TORCH = { color: 0xffe3b8, strength: 3.2, reach: 6 }
 export const STOVE = { color: 0xff8a3c, strength: 5, reach: 6 }
-export const ALARM = { color: 0xff2a1a, strength: 1.6, reach: 2.6 }
+export const ALARM = { color: 0xff2a1a, strength: 7, reach: 5 }
 
-/**
- * Where a torch shines from: before who has it on them, on the side that the camera is on,
- * for it to light what one sees of them. `off` is how far from walls it stays, or it would
- * shine from behind them.
- */
-const BEAM = { ahead: 0.55, up: 1.2, toCamera: 0.4, off: 0.3 }
-/** And where it hangs: on their belt, on the right. */
-const BELT = { ahead: 0.12, aside: 0.24, up: 0.6 }
-
-const from = (
-  { x, z }: Readonly<{ x: number; z: number }>,
-  heading: number,
-  {
-    ahead,
-    aside = 0,
-    up,
-  }: Readonly<{ ahead: number; aside?: number; up: number }>,
-): SpacePoint => {
-  const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
-  return {
-    x: x + ahead * sin - aside * cos,
-    y: up,
-    z: z + ahead * cos + aside * sin,
-  }
-}
-export type Bearer = Readonly<{ at: Vector3; heading: number }>
-/** In a room with these floors. */
-export const beamOf = (
-  { at, heading }: Bearer,
-  floors: readonly Rect[],
-  config: Config = CONFIG,
-): SpacePoint => {
-  const { x, y, z } = from(at, heading, BEAM)
-  const { toCamera, off } = BEAM
-  const ends = floors.flatMap((floor) => [
-    toSpace(floor, 0, config),
-    toSpace(
-      { x: floor.x + floor.width, y: floor.y + floor.height },
-      ...([0, config] as const),
-    ),
-  ])
-  const inside = (to: number, among: readonly number[]) =>
-    Math.max(Math.min(...among) + off, Math.min(to, Math.max(...among) - off))
-  return {
-    x: inside(
-      x + toCamera,
-      ends.map((end) => end.x),
-    ),
-    y,
-    z: inside(
-      z + toCamera,
-      ends.map((end) => end.z),
-    ),
-  }
-}
-export const torchOf = ({ at, heading }: Bearer) => from(at, heading, BELT)
-
-/** A small torch, hanging down, from the clip at its top. */
-export const beltTorch = (): BufferGeometry =>
-  join([
-    polished(post({ x: 0, z: 0 }, 0.024, 0.024, -0.12, 0.12, 0x39434d)),
-    polished(post({ x: 0, z: 0 }, 0.042, 0.03, -0.16, 0.05, 0xc9a14a)),
-  ])
-/** Its glass, which shines. */
-export const torchGlass = (): BufferGeometry =>
-  post({ x: 0, z: 0 }, 0.036, 0.036, -0.175, 0.016, 0xffffff)
+/** The lamp of the fuse box goes on and off once in so many seconds: slowly enough for all. */
+const BLINK_SECONDS = 1.5
+/** How bright it is after so many, from 0 to 1. */
+export const blinkAt = (seconds: number): number =>
+  smooth(0.5 + 0.9 * Math.cos((seconds * 2 * Math.PI) / BLINK_SECONDS))
 
 /** The parts of the fuse box: how big it is, and how high over the floor. */
 const BOX = { half: 0.21, bottom: 1.2, height: 0.5, deep: 0.13 }
@@ -267,9 +188,12 @@ export const fuseLamp = (
   return ball({ x, z }, y, 0.034, 0xffffff)
 }
 
-/** The colour of that lamp, and how bright it is: it pulses while the power is out. */
-export const lampOfFuses = (isOut: boolean, pulse: number) =>
-  isOut ? ([0xff2a1a, 2.4 * pulse] as const) : ([0x4fd06a, 0.8] as const)
+/** The colour of that lamp, and how bright it is: it blinks while the power is out. */
+export const lampOfFuses = (
+  isOut: boolean,
+  blink: number,
+): [color: number, level: number] =>
+  isOut ? [0xff2a1a, 4 * blink] : [0x4fd06a, 0.8]
 
 /** Its lamp, over the sign: green, or red while the power is out. */
 export const fuseLampAt = ({

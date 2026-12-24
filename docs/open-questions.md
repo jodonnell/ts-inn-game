@@ -977,9 +977,9 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
   the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.
 - Holding E there for 3.5 seconds puts the power back on, or half of that for two. It isn't paid for. Default: so.
-- Every player has a torch on their belt, which comes on by itself half a second after the lamps go out. Default: so.
-- The lamp of the fuse box is green, and red and pulsing while the power is out, to find it by. With reduced motion it
-  doesn't pulse, and the lamps come back on without a flicker. Default: so.
+- Nobody has a torch: there is the faint cold light of the windows, the stove, and the lightning. **Asked for 2026-12-23.**
+- The lamp of the fuse box is green, and blinks red while the power is out, bright enough to light the hallway around it.
+  With reduced motion it doesn't blink, and the lamps come back on without a flicker. Default: so.
 - Lightning puts the power out, strikes again 3 to 4.5 seconds later, and then every 5 to 8 seconds until it is back, each
   with its thunder, in turns near and further off. Every flash lights up all of the inn. The storm's own lightning waits
   meanwhile. Default: so.

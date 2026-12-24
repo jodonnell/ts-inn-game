@@ -11,7 +11,7 @@ import {
   Vector3,
 } from "three"
 import { createInnScene } from "@/src/render/innScene"
-import { poweredAt, torchesOnAt } from "@/src/render/powerCut"
+import { poweredAt } from "@/src/render/powerCut"
 import { toSpace } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
@@ -146,36 +146,42 @@ describe("the inn with the power out", () => {
     }
   })
 
-  it("has a torch on everyone there, a moment later, and no light more", () => {
+  it("has no light on anyone there, and no light more or less", () => {
     const places = { ann: hall, bob: at("hallway", 14, 8) }
     const on = show(game(places))
-    const early = show(game(places, { power: outFor(1) }))
     const { shining, lights } = show(game(places, { power: outFor(LONG) }))
     // One more would have every shader made anew.
     expect(lights).toHaveLength(on.lights.length)
     for (const place of Object.values(places)) {
       const { x, z } = toSpace(place)
       const isNear = ({ position }: Light) =>
-        Math.hypot(position.x - x, position.z - z) < 1.2
-      expect(early.shining.filter(isNear)).toEqual([])
-      expect(shining.filter(isNear)).toHaveLength(1)
+        Math.hypot(position.x - x, position.z - z) < 1.5
+      expect(shining.filter(isNear)).toEqual([])
     }
-    expect(find("torch ann").visible).toBe(true)
-    expect(torchesOnAt({ back: NOW }, NOW)).toBe(0)
   })
 
-  it("has the torch of who faces a wall light this side of it", () => {
-    const { shining } = show(
-      game(
-        { ann: { ...byBox, y: byBox.y - CONFIG.unitsPerTile / 2 } },
-        {
-          power: outFor(LONG),
-        },
-      ),
-    )
-    const wall = toSpace({ x: 0, y: world.fuseBox!.y + world.fuseBox!.height })
-    for (const { position } of shining)
-      expect(position.z).toBeGreaterThan(wall.z)
+  it("has only the lamp of the fuse box shine in the hallway, on and off", () => {
+    const over = (isCalm: boolean) =>
+      Array.from({ length: 4 * SECOND }, (_, i) => {
+        const power = { out: NOW - LONG, work: 0 }
+        const state = game({ ann: hall }, { step: NOW + i, power })
+        const { shining } = show(state, isCalm)
+        const { x } = toSpace(middleOf(world.fuseBox!))
+        for (const { position } of shining)
+          expect(Math.abs(position.x - x)).toBeLessThan(0.5)
+        return shining.reduce((sum, { intensity }) => sum + intensity, 0)
+      })
+    const blinks = over(false)
+    const [least, most] = [Math.min(...blinks), Math.max(...blinks)]
+    expect(least).toBeLessThan(0.1 * most)
+    // Not so fast that it may bother anyone
+    const isLit = blinks.map((each) => each > most / 2)
+    const changes = isLit.filter((lit, i) => i > 0 && lit !== isLit[i - 1])
+    expect(changes.length).toBeGreaterThan(2)
+    expect(changes.length).toBeLessThanOrEqual(3 * 4)
+    const calm = over(true)
+    expect(new Set(calm).size).toBe(1)
+    expect(calm[0]).toBe(most)
   })
 
   it("has each lamp where it was once the power is back", () => {
@@ -189,7 +195,6 @@ describe("the inn with the power out", () => {
     show(game({ ann: hall }, { power: outFor(LONG) }))
     const back = { back: NOW - LONG }
     expect(placesOf(show(game({ ann: hall }, { power: back })))).toEqual(before)
-    expect(inn.scene.getObjectByName("torch ann")?.visible).toBe(false)
   })
 
   it("has the lobby lit by its stove, as long as that burns", () => {

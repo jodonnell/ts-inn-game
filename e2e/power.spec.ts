@@ -19,14 +19,17 @@ const BY_BOX: Place = {
   x: middleOf(box).x,
   y: box.y + box.height + CONFIG.playerHalfSize + 1,
 }
-/** A bit further into the hallway, clear of who stands there. */
-const IN_HALLWAY: Place = { ...BY_BOX, y: BY_BOX.y + 1.5 * unitsPerTile }
+/** Further into the hallway, clear of the light of its lamp. */
+const IN_HALLWAY: Place = {
+  x: BY_BOX.x - 5 * unitsPerTile,
+  y: BY_BOX.y + 1.5 * unitsPerTile,
+}
 
-/** Halfway up the wall behind them, so many tiles to the west of them. */
+/** Halfway up the wall behind them, so many tiles to the west of the fuse box. */
 const onWall = (west: number): SpacePoint =>
-  toSpace({ x: IN_HALLWAY.x - west * unitsPerTile, y: box.y + box.height }, 1)
+  toSpace({ x: BY_BOX.x - west * unitsPerTile, y: box.y + box.height }, 1)
 
-test("a power cut leaves it dark but for the torch, and makes no shader anew", async ({
+test("a power cut leaves it dark but for the fuse box, and makes no shader anew", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -44,7 +47,7 @@ test("a power cut leaves it dark but for the torch, and makes no shader anew", a
   await openEmptyPage(page)
   const lit = momentAt(15.5, IN_HALLWAY)
   const look = () =>
-    lookAt(page, IN_HALLWAY, [onWall(1.2), onWall(7)]).then((all) =>
+    lookAt(page, IN_HALLWAY, [onWall(0.6), onWall(7)]).then((all) =>
       all.map(({ light }) => light),
     )
   await showInn(page, lit, ALL_LIGHT)
@@ -52,8 +55,8 @@ test("a power cut leaves it dark but for the torch, and makes no shader anew", a
   const before = await programs()
   expect(before).toBeGreaterThan(0)
 
-  // Between two flashes, with the torch on
-  const out = { out: lit.step - 2.5 * stepsPerSecond, work: 0 }
+  // Between two flashes, as its lamp is on
+  const out = { out: lit.step - 2.8 * stepsPerSecond, work: 0 }
   await showInn(page, { ...lit, power: out }, ALL_LIGHT)
   const [near, far] = await look()
   expect(far).toBeLessThan(0.6 * farOn)
