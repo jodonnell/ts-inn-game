@@ -4,6 +4,8 @@ import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt, stepsIn } from "@/src/sim/clock"
 import { endingAt, endingStartOf, isCutToBlack, TITLE } from "@/src/sim/ending"
+import { watchedAt } from "@/src/sim/children"
+import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
@@ -83,6 +85,8 @@ export const GUST_SECONDS = 1.6
 export const TITLE_ROLL_SECONDS = 1.35
 /** How long after the first of the children the rest of their noise begins. */
 const CHILDREN_AFTER_SECONDS = 1.6
+/** How long assets/sfx/children.wav is, which goes on from its end without a seam. */
+export const CHILDREN_SECONDS = 8
 
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
@@ -269,6 +273,22 @@ export const createEars = ({
     endingStartOf(part, config),
   )
   const children = endingStartOf("children", config)
+  /** Their noise, over and over until the cut to black. */
+  const noise = Array.from(
+    {
+      length: Math.ceil(
+        (config.ending.steps.children - stepsOf(CHILDREN_AFTER_SECONDS)) /
+          stepsOf(CHILDREN_SECONDS),
+      ),
+    },
+    (_, i): Cue => ({
+      step:
+        children +
+        stepsOf(CHILDREN_AFTER_SECONDS) +
+        i * stepsOf(CHILDREN_SECONDS),
+      sound: "children",
+    }),
+  )
   const cues = {
     scene: [
       ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
@@ -288,7 +308,7 @@ export const createEars = ({
     ending: [
       { step: endingStartOf("headlights", config), sound: "bus" },
       { step: children, sound: "childrenBurst" },
-      { step: children + stepsOf(CHILDREN_AFTER_SECONDS), sound: "children" },
+      ...noise,
       { step: firstWord, sound: "title1" },
       { step: secondWord, sound: "title2" },
       { step: lastWord - stepsOf(TITLE_ROLL_SECONDS), sound: "title3" },
@@ -335,9 +355,13 @@ export const createEars = ({
     if (reveal) play(reveal)
     const lying = (then: GameState) => litterIn(world, then, room).length
     if (lying(state) < lying(last)) play("rustle")
-    for (const door of doorsHeard(last, state, room)) {
+    // With those of guests who look out at the children, once one sees that
+    const [was, now] = [last, state].map((each) => asSeen(world, each, config))
+    const watched = watchedAt(world, state, 0, false, config)
+    const seenFrom = watched ? roomAt(world, watched) : room
+    for (const door of doorsHeard(was, now, seenFrom)) {
       const shuts = isSlammed(last, door) ? "slam" : "latch"
-      play(state.doors[door] ? "unlatch" : shuts)
+      play(now.doors[door] ? "unlatch" : shuts)
     }
     hearMice(last, state)
     if (isBellRung(last, state, config)) {

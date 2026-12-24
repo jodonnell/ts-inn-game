@@ -84,6 +84,7 @@ import {
   wetTowels,
 } from "./litter"
 import { createChildrenView } from "./children"
+import { watchedAt } from "@/src/sim/children"
 import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
@@ -1353,7 +1354,10 @@ export const createInnScene = (
     show(frame, playerId, reducedMotion = false) {
       const { previous, current, alpha, ownAlpha = alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
-      const map = viewer && roomAt(world, viewer.place)
+      // At the end of the first day the picture goes after the children.
+      const watched =
+        viewer && watchedAt(world, current, alpha, reducedMotion, config)
+      const map = viewer && roomAt(world, watched ?? viewer.place)
       const shown =
         map === undefined ? [] : roomsInView(world, current.doors, map)
       // Only when they change, as that takes a while
@@ -1395,7 +1399,7 @@ export const createInnScene = (
       showTime(frame)
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
-      children.show(current, alpha)
+      children.show(current, alpha, shown)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
       mice.show(frame, shown, seconds, reducedMotion)
@@ -1410,6 +1414,7 @@ export const createInnScene = (
         mesh.visible = isReserved(world, current, room, config)
       for (const { room, card, mesh } of cards)
         mesh.visible = doorCardOf(world, current, room) === card
+      if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },

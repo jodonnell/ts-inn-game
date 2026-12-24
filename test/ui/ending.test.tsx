@@ -13,7 +13,7 @@ import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords, LOCALES, type Locale } from "@/src/ui/words"
 import { quietInn as inn } from "../quietInn"
-import { BEHIND_DESK, gameWith, pictureOf } from "./inn"
+import { BEHIND_DESK, BY_GUEST, gameWith, pictureOf } from "./inn"
 
 afterEach(cleanup)
 
@@ -54,6 +54,15 @@ describe("the ending of the first day, over the inn", () => {
       expect(container.textContent).toBe("")
       expect(menuButton()).toBeNull()
     }
+  })
+
+  it("has over it what guests cry at the children", async () => {
+    const { container, show } = await mount(stateIn("quiet"))
+    const state = stateIn("children")
+    const [guest] = state.guests
+    const says = { line: "whoseAreThese", since: state.step } as const
+    await show({ ...state, guests: [{ ...guest, place: BY_GUEST, says }] })
+    expect(container.textContent).toContain("WHOSE ARE THESE?!")
   })
 
   it("shuts the menu, which a friend's game goes on under", async () => {

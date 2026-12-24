@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
   createEars,
+  CHILDREN_SECONDS,
   GUST_SECONDS,
   PATTER_EVERY,
   TITLE_ROLL_SECONDS,
@@ -380,8 +381,13 @@ describe("the cut to black at the end of the first day", () => {
     expect(bus).toEqual([{ step: endingStartOf("headlights"), sound: "bus" }])
     const bursts = { step: endingStartOf("children"), sound: "childrenBurst" }
     expect(burst).toEqual([bursts])
-    expect(more).toHaveLength(1)
+    // It is a recording of so long, which goes on from its end until the cut.
+    const steps = CHILDREN_SECONDS * CONFIG.stepsPerSecond
     expect(more[0].step).toBeGreaterThan(bursts.step)
+    more
+      .slice(1)
+      .forEach(({ step }, i) => expect(step - more[i].step).toBe(steps))
+    expect(black - more.at(-1)!.step).toBeLessThanOrEqual(steps)
   })
 
   it("has no rain and no phone in it", () => {

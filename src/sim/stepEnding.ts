@@ -1,4 +1,6 @@
+import { goAway, comeBack } from "./away"
 import { goToBed } from "./bedtime"
+import { hallwayDoorOf, hallwayFlungAt } from "./children"
 import { playStepAt } from "./clock"
 import type { Config } from "./config"
 import {
@@ -8,11 +10,13 @@ import {
   isFrom,
   isLookingOn,
 } from "./ending"
+import { isInDoorway } from "./doors"
+import { inputOf, type Inputs } from "./input"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import { withoutTalk } from "./talking"
 import { frontDoorOf, visitorAt } from "./visitor"
-import { roomAt, type World } from "./world"
+import { roomAt, type InnDoor, type World } from "./world"
 
 /*
  * What the ending of the first day does to the inn: see ending.ts. Everybody is there
@@ -63,6 +67,51 @@ const isHeldOpen = (
   )
 }
 
+/**
+ * Whether guests are held up in this state: they stare at the children, and go on with
+ * their evening after it.
+ */
+export const isHeldUp = (state: GameState, config: Config) =>
+  endingAt(state, 0, config)?.part === "children"
+
+/**
+ * A step in which the whole inn is held up, and only time goes on. Players can't do
+ * anything then but drop out and come back.
+ */
+export const stepHeldUp = (state: GameState, inputs: Inputs): GameState => {
+  const players = state.players.map((player) => {
+    const { away } = inputOf(inputs, player.id)
+    return away ? goAway(player, away) : comeBack(player)
+  })
+  return {
+    ...{ ...state, step: state.step + 1 },
+    players: shared(state.players, players),
+  }
+}
+
+/** Whether children are at the door to the hallway, which stays open while they run. */
+const isFlung = (world: World, state: GameState, config: Config, later = 0) => {
+  const now = endingAt({ ...state, step: state.step + later }, 0, config)
+  return (
+    now?.part === "children" && now.seconds >= hallwayFlungAt(world, config)
+  )
+}
+
+/** The doors after the one to the hallway has flown open, or shut after them. */
+const flung = (
+  world: World,
+  state: GameState,
+  doors: GameState["doors"],
+  config: Config,
+): GameState["doors"] => {
+  const door: InnDoor | undefined = hallwayDoorOf(world)
+  const isOpen = isFlung(world, state, config)
+  if (!door || isOpen === isFlung(world, state, config, -1)) return doors
+  // Nobody is shut in it.
+  if (!isOpen && isInDoorway(door, state, config)) return doors
+  return { ...doors, [door.id]: isOpen }
+}
+
 /** The state after a step of play, with what the ending does in it. */
 export const stepEnding = (
   world: World,
@@ -77,10 +126,13 @@ export const stepEnding = (
 
   const isOpen = isHeldOpen(world, state, config)
   const door = frontDoorOf(world)?.id
-  const doors =
+  const doors = flung(
+    ...([world, state] as const),
     door !== undefined && isOpen !== isHeldOpen(world, state, config, -1)
       ? { ...state.doors, [door]: isOpen }
-      : state.doors
+      : state.doors,
+    config,
+  )
   if (now === endingOverAt(config)) {
     const players = state.players.map((player, i) => ({
       ...goToBed(state, lookingOn(player), config),

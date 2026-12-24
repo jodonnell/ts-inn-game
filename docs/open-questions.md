@@ -995,9 +995,14 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 - At 8 PM everybody is put in the lobby at once, behind the desk, whatever they do and wherever they are, and again as
   the children come. Walking there would take too long, and who isn't there would miss the joke. Default: so.
+- The children run on down the hallway, and the picture follows them there for all players alike, 4 seconds after they
+  burst in. With reduced motion it cuts to the far end and stands still. Default: so.
+- The inn is held up while they run, for 12 seconds: guests stare, and go on with their evening in the black after it. How
+  they back away, cry out and look out of their rooms is only drawn (`uproar.ts`), so nobody minds it later. Default: so.
+- Who is asleep looks out too. Default: so.
 - The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with
   stars and reasons, and the report would list Room 1 twice. Should the children pay after all? Default: no.
-- A game saved before this between 8 PM and 8:53 PM on the first day, with nobody in bed yet, comes in the middle of it. One in
+- A game saved before this between 8 and 9 PM on the first day, with nobody in bed yet, comes in the middle of it. One in
   which somebody is in bed, or that is later, goes on as before. Default: so.
 - If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
 - The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is

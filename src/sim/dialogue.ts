@@ -176,6 +176,12 @@ export type LineId =
   | "roomReady"
   | "wontMind"
   | "getsTheKids"
+  /** Cried as those run through the inn: see uproar.ts. */
+  | "whatThe"
+  | "whoseAreThese"
+  | "askedForQuiet"
+  | "thereAreMore"
+  | "looksOut"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -448,6 +454,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   roomReady: { choices: [] },
   wontMind: { choices: [] },
   getsTheKids: { choices: [] },
+  whatThe: { choices: [] },
+  whoseAreThese: { choices: [] },
+  askedForQuiet: { choices: [] },
+  thereAreMore: { choices: [] },
+  looksOut: { choices: [] },
 }
 
 /**
@@ -586,4 +597,9 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   roomReady: [33],
   wontMind: [21],
   getsTheKids: [34],
+  whatThe: [11],
+  whoseAreThese: [17],
+  askedForQuiet: [31],
+  thereAreMore: [16],
+  looksOut: [10],
 }

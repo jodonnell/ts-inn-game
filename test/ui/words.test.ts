@@ -61,10 +61,10 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(142)
-    expect(new Set(all).size).toBe(142)
+    expect(all).toHaveLength(147)
+    expect(new Set(all).size).toBe(147)
     // A missing one would show its key.
-    for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
+    for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…—]$/)
   })
 
   it("have a player say they'll be right with a guest, in a sentence that fits over a head", () => {

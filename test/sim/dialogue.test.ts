@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
+import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
@@ -56,6 +57,8 @@ describe("the dialogue", () => {
       ...Object.values(GRUMBLES).flat(),
       // By who has reserved a room: see stepEnding.test.ts
       ...["roomReady", "wontMind", "getsTheKids"],
+      // At the children: see uproar.test.ts
+      ...[...CRIES, "looksOut"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

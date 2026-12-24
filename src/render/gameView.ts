@@ -1,6 +1,8 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
+import { watchedAt } from "@/src/sim/children"
 import { isCutToBlack } from "@/src/sim/ending"
+import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createFinish, EXPOSURE } from "./finish"
@@ -195,9 +197,17 @@ export const createGameView = ({
   /** `at` is when it is drawn, in ms. */
   const draw = (at = performance.now()) => {
     fitWindow()
-    const frame = getFrame()
+    const given = getFrame()
+    const [previous, current] = [given.previous, given.current].map((state) =>
+      asSeen(world, state, CONFIG),
+    )
+    const frame: Frame =
+      current === given.current ? given : { ...given, previous, current }
     const { players } = frame.current
-    const own = players.find(({ id }) => id === playerId)?.place
+    const isCalm = motion.matches
+    const own =
+      watchedAt(world, frame.current, frame.alpha, isCalm, CONFIG) ??
+      players.find(({ id }) => id === playerId)?.place
     const now = own && roomAt(world, own)
     if (now !== room) anew = true
     room = now

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
 import { endingStartOf } from "@/src/sim/ending"
+import { asSeen } from "@/src/sim/uproar"
 import { VISITOR, visitorAt } from "@/src/sim/visitor"
 import { stepsIn } from "@/src/sim/clock"
 import { bigBagIdOf } from "@/src/sim/litter"
@@ -973,6 +974,38 @@ describe("the one who has reserved a room", () => {
     expect(hudFor(asks, "bob")?.saying).toEqual([])
     const said = since + lineSteps("roomReady", CONFIG)
     expect(hudFor({ ...asks, step: said })?.saying).toEqual([])
+  })
+})
+
+describe("what guests cry at the children", () => {
+  const start = endingStartOf("children")
+  const crying = (place: Place, i: number) =>
+    asSeen(
+      innWorld,
+      gameWith(
+        { ann: { place: IN_LOBBY } },
+        { step: start + i, guests: [{ ...guest, place }] },
+      ),
+      CONFIG,
+    )
+  /** The steps at which something is said to who looks on. */
+  const heardFrom = (place: Place) =>
+    Array.from({ length: CONFIG.ending.steps.children }, (_, i) => i).filter(
+      (i) => hudFor(crying(place, i))!.saying.length > 0,
+    )
+
+  it("is over their heads in the lobby, and then in the hallway, as loud as ever", () => {
+    const [inLobby, inHallway] = [BY_GUEST, IN_HALLWAY].map(heardFrom)
+    expect(inLobby[0]).toBeLessThan(CONFIG.stepsPerSecond)
+    expect(inHallway[0]).toBeGreaterThan(inLobby[0])
+    // Out of the picture, it would only be at its edge.
+    const place = inRoom("hallway", { x: 47 * CONFIG.unitsPerTile, y: 25600 })
+    const end = CONFIG.ending.steps.children - 1
+    expect(hudFor(crying(place, end))!.saying).toEqual([])
+    const [i] = inHallway.slice(-1)
+    expect(hudFor(crying(IN_HALLWAY, i))!.saying).toMatchObject([
+      { by: { kind: "guest", id: guest.id }, isLoud: true },
+    ])
   })
 })
 

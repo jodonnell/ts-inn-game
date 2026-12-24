@@ -822,6 +822,31 @@ const jolt = (moment: Moment): Stance => {
   }
 }
 
+/** At a stampede: they hop on the spot with their hands in the air, and gape at it. */
+const aghast = (moment: Moment): Stance => {
+  const hop = Math.abs(sway(moment, 1.6))
+  const wave = sway(moment, 3.1)
+  const rise = 0.13 * hop
+  const body = { lean: -0.12, twist: 0.05 * wave, roll: 0, rise }
+  const foot = { ahead: 0, up: rise, toes: 0.5 * hop }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * (0.42 + 0.03 * wave),
+        y: 1.02 + rise,
+        z: 0.14,
+      }),
+      0.6,
+    ),
+    legs: { left: foot, right: foot },
+    body,
+    head: { turn: 0, nod: -0.06, tilt: 0.05 * wave },
+    face: { eyes: 1.35, brows: 1, worry: 0.8, smile: -0.5, open: 1 },
+  }
+}
+
 /** Shouts at somebody, with a fist in the air. */
 const scold = (moment: Moment): Stance => {
   const beat = sway(moment, 2.4)
@@ -1185,7 +1210,7 @@ const POSES = {
   // After running for too long
   ...{ puff },
   // Feelings
-  ...{ shiver, relief, dismay, panic, cross, slump, jolt, scold },
+  ...{ shiver, relief, dismay, panic, cross, slump, jolt, aghast, scold },
   // In bed, and out of it
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
   // At the desk of their room

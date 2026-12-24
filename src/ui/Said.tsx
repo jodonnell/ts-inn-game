@@ -95,7 +95,7 @@ export const Said = ({
   const sentences = sentencesOf(said, words)
   const lengths = sentences.map(({ length }) => length)
   const { kind, id } = speaker
-  const { door, phone, at } = said
+  const { door, phone, at, isLoud } = said
   const by = useMemo(
     () =>
       door
@@ -119,8 +119,9 @@ export const Said = ({
     const mouth = phone
       ? middleOf(phone)
       : (at ?? drawnAt(frame, speaker as Person))
-    const heard =
-      ears && mouth
+    const heard = isLoud
+      ? 1
+      : ears && mouth
         ? heardAt(world, frame.current.doors, ears, mouth, CONFIG, line)
         : 0
     // The voice costs nothing to change, and needs no steps.

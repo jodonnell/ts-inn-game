@@ -1,4 +1,6 @@
 import { isUpset } from "@/src/sim/beds"
+import { childrenAt } from "@/src/sim/children"
+import { isAghast } from "@/src/sim/uproar"
 import type { Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { cutStrikes } from "@/src/sim/lightning"
@@ -441,6 +443,23 @@ const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   }
 }
 
+/** Someone who stares at the nearest of the children, but not all as one. */
+const appalledBy = (
+  world: World,
+  state: GameState,
+  { id, place }: Player | Guest,
+  config: Config,
+): Doing => {
+  const [nearest] = childrenAt(world, state, 0, config).toSorted(
+    (one, other) => apart(one.place, place) - apart(other.place, place),
+  )
+  const all = [...state.guests, ...state.players].map((each) => each.id)
+  return {
+    ...{ ...STANDING, pose: "aghast", towards: nearest?.place ?? null },
+    ahead: 0.23 * all.indexOf(id),
+  }
+}
+
 /** What someone has in hand besides a key, if anything. */
 const heldBy = (world: World, state: GameState, id: string) => {
   const held = carriedBy(state, id)
@@ -463,6 +482,7 @@ export const deedOf = (
       : STANDING
     return { ...doing, holdsKey: false, holds: null }
   }
+  const isInUproar = isAghast(world, state, { kind, id }, config)
   const holdsKey = Object.values(state.keys).some(
     (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
   )
@@ -472,12 +492,22 @@ export const deedOf = (
   }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
+    if (guest && isInUproar)
+      return {
+        ...appalledBy(world, state, guest, config),
+        holdsKey,
+        holds: null,
+      }
     const doing = guest
       ? startled(doneByGuest(world, state, guest, config), state, config)
       : STANDING
     return { ...doing, holdsKey, holds: null }
   }
   const player = state.players.find((each) => each.id === id)
+  if (player && isInUproar) {
+    const holds = heldBy(world, state, id)
+    return { ...appalledBy(world, state, player, config), holdsKey, holds }
+  }
   const doing = player
     ? startled(doneByPlayer(world, state, player, config), state, config)
     : STANDING

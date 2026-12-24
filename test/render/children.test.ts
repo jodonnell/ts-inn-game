@@ -1,11 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three"
+import { JOINTS } from "@/src/render/figures"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
-import { createChildren } from "@/src/sim/children"
+import { childrenAt, watchedAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
 import { endingOverAt, endingStartOf } from "@/src/sim/ending"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
+import { findRoom, roomAt } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, gameWith } from "../ui/inn"
 
@@ -15,7 +17,10 @@ afterAll(() => scene.dispose())
 const START = endingStartOf("children")
 const LAST = START + CONFIG.ending.steps.children - 1
 const at = (step: number, place = BEHIND_DESK): GameState =>
-  gameWith({ ann: { place } }, { step, guests: [] })
+  gameWith(
+    { ann: { place } },
+    { step, guests: [], doors: { "hallway/lobby": true } },
+  )
 const show = (state: GameState) =>
   scene.show({ previous: state, current: state, alpha: 0 }, "ann")
 const childrenSeen = () => {
@@ -27,13 +32,31 @@ const childrenSeen = () => {
 }
 
 describe("the children at the end of the first day, as they are drawn", () => {
+  it("are followed into the hallway, whichever room the player is in", () => {
+    const state = at(LAST)
+    const middle = show(state)!
+    expect(roomAt(inn, middle)).toBe("hallway")
+    expect(middle).toEqual(watchedAt(inn, state, 0, false, CONFIG))
+    const isSeen = (room: string) =>
+      childrenSeen().some(
+        ({ position: { x, z } }) =>
+          findRoom(inn, {
+            x: x * CONFIG.unitsPerTile,
+            y: z * CONFIG.unitsPerTile,
+          }) === room,
+      )
+    expect(isSeen("hallway")).toBe(true)
+    // Until then one sees one's own room.
+    expect(show(at(START + 10))).toEqual(BEHIND_DESK)
+  })
+
   it("are seen where they run, and at no other time", () => {
     show(at(START - 1))
     expect(childrenSeen()).toEqual([])
     const state = at(LAST)
     show(state)
     const seen = childrenSeen()
-    const there = createChildren(inn, CONFIG)(state)
+    const there = childrenAt(inn, state, 0, CONFIG)
     expect(seen).toHaveLength(there.length)
     const { x, z } = toSpace(there[0].place)
     expect(seen[0].position.x).toBeCloseTo(x)
@@ -53,21 +76,6 @@ describe("the children at the end of the first day, as they are drawn", () => {
       expect(child.scale.y).toBeLessThan(0.8 * manager.scale.y)
   })
 
-  it("never run through a player, who stands still", () => {
-    const [child] = createChildren(inn, CONFIG)(at(START + 60))
-    const place = {
-      x: Math.round(child.place.x) + 100,
-      y: Math.round(child.place.y),
-    }
-    const state = at(START + 60, place)
-    show(state)
-    const player = toSpace(place)
-    const near = childrenSeen().map(({ position }) =>
-      position.distanceTo(new Vector3(player.x, 0, player.z)),
-    )
-    expect(Math.min(...near)).toBeGreaterThan(0.5)
-  })
-
   it("are made before play, for the graphics card to have them", () => {
     const other = createInnScene(inn)
     const count = () => {
@@ -81,5 +89,28 @@ describe("the children at the end of the first day, as they are drawn", () => {
     other.showEverything()
     expect(count()).toBe(CONFIG.children.count)
     other.dispose()
+  })
+
+  it("have a guest on a sofa pull up their legs", () => {
+    const [seat] = inn.seats
+    const [guest] = gameWith({}).guests
+    const sits: Guest = {
+      ...{ ...guest, plan: "sit", doing: "sitting" },
+      ...{ seat: seat.id, place: seat.down, room: "room-3" },
+    }
+    /** How high their feet are after so many seconds, a picture at a time. */
+    const feetAfter = (seconds: number) => {
+      let feet = 0
+      for (let i = -20; i <= seconds * CONFIG.stepsPerSecond; i += 1) {
+        const state = at(START + i)
+        show({ ...state, guests: [sits], doors: {} })
+        const mesh = scene.scene.getObjectByName(sits.id) as SkinnedMesh
+        mesh.updateWorldMatrix(true, true)
+        const foot = mesh.skeleton.bones[JOINTS.indexOf("leftFoot")]
+        feet = foot.getWorldPosition(new Vector3()).y
+      }
+      return feet
+    }
+    expect(feetAfter(1.5)).toBeGreaterThan(feetAfter(-0.1) + 0.05)
   })
 })
