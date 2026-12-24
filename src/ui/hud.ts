@@ -177,6 +177,29 @@ export type SaidHud = Readonly<{
     | Readonly<{ choice: SaidId; other: OtherRoom | null }>
   )
 
+/** For how many steps the word for a bite is there. */
+const CHOMP_STEPS = 16
+
+const chompedIn = (
+  world: World,
+  { players, guests }: GameState,
+  inView: readonly string[],
+  { goose: { yelpSteps } }: Config,
+): Person[] => {
+  const isSeen = ({ place }: Player | Guest) =>
+    inView.includes(roomAt(world, place))
+  return [
+    ...players
+      .filter(({ bitten }) => bitten && yelpSteps - bitten.left < CHOMP_STEPS)
+      .filter(isSeen)
+      .map(({ id }) => ({ kind: "player" as const, id })),
+    ...guests
+      .filter(({ bitten }) => bitten && bitten.steps < CHOMP_STEPS)
+      .filter(isSeen)
+      .map(({ id }) => ({ kind: "guest" as const, id })),
+  ]
+}
+
 /** A room that is offered to a guest, by its name. */
 const offered = (
   world: World,
@@ -684,6 +707,8 @@ export type Hud = Readonly<{
    * to anyone, themselves too, and what is shouted behind a shut one.
    */
   saying: readonly SaidHud[]
+  /** Whom the goose has just bitten, for the word that says so. */
+  chomped: readonly Person[]
   /** Everyone else in their room who is listening to a guest. */
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
@@ -843,6 +868,7 @@ export const hudOf = (
       ...grumbledBy(world, current, inView, config),
       ...askedFor(world, current, inView, config),
     ],
+    chomped: isInBed ? [] : chompedIn(world, current, inView, config),
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
       talk && !said && id !== playerId && roomAt(world, place) === map

@@ -51,6 +51,24 @@ const ON_RACK = gameWith({}).keys
 const [guest] = gameWith({}).guests
 const [MANAGERS_FLOOR] = innWorld.rooms["manager-room"].floors
 
+it("has the word for a bite by whom the goose has just bitten, in view", () => {
+  const bitten = { left: CONFIG.goose.yelpSteps, moveX: 0, moveY: 0 } as const
+  const guests = [{ ...guest, gooseBit: true as const, bitten: { steps: 0 } }]
+  const state = gameWith({ ann: { place: BY_GUEST, bitten } }, { guests })
+  expect(hudFor(state)?.chomped).toEqual([
+    annHas,
+    { kind: "guest", id: guest.id },
+  ])
+  // It is there only for a moment, and not through walls.
+  const later = gameWith(
+    { ann: { place: BY_GUEST, bitten: { ...bitten, left: 1 } } },
+    { guests: [{ ...guests[0], bitten: { steps: 100 } }] },
+  )
+  expect(hudFor(later)?.chomped).toEqual([])
+  const away = gameWith({ ann: { place: IN_ROOM_1 } }, { guests })
+  expect(hudFor(away)?.chomped).toEqual([])
+})
+
 describe("the hints", () => {
   it("are for what the player themself can do", () => {
     const state = gameWith({

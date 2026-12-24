@@ -304,6 +304,8 @@ type Language = Readonly<{
   hold: string
   unfinished: string
   talking: string
+  /** As the goose bites somebody */
+  chomp: string
   away: string
   asleep: string
   /** That it is late enough to go to bed. */
@@ -813,6 +815,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     hold: "Hold",
     unfinished: "Unfinished",
     talking: "Talking",
+    chomp: "CHOMP!",
     away: "Away",
     asleep: "In bed",
     bedtime: "It's getting late. You can go to bed in your room.",
@@ -1492,6 +1495,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     hold: "Mantén",
     unfinished: "Sin terminar",
     talking: "Hablando",
+    chomp: "¡ÑACA!",
     away: "Ausente",
     asleep: "En la cama",
     bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
@@ -1781,6 +1785,7 @@ export const createWords = (locale: Locale) => {
     /** A job with some work done that nobody is working on. */
     unfinished: () => i18n.t("unfinished"),
     talking: () => i18n.t("talking"),
+    chomp: () => i18n.t("chomp"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
     /** Over a player who is in bed. */
