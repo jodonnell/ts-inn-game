@@ -546,7 +546,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   wontMind: { choices: [] },
   getsTheKids: { choices: [] },
   sleptWell: { choices: [] },
-  whatDidIMiss: { choices: [] },
+  // From the front door to behind the desk
+  whatDidIMiss: { choices: [], isShouted: true },
   whatThe: { choices: [] },
   whoseAreThese: { choices: [] },
   askedForQuiet: { choices: [] },

@@ -13,6 +13,7 @@ import {
   sighOf,
 } from "@/src/sim/morningAfter"
 import { jobsIn } from "@/src/sim/jobs"
+import { heardAt } from "@/src/sim/talking"
 import { toDoFor } from "@/src/sim/toDo"
 import { litterIn } from "@/src/sim/litter"
 import { isReserved } from "@/src/sim/reserved"
@@ -492,6 +493,12 @@ describe("the sigh once they are gone", () => {
     expect(state.step).toBeGreaterThan(says + CONFIG.answerSteps / 2)
     expect(state.step).toBeLessThan(after(12).step)
     expect(roomAt(inn, state.maid.here!.place)).toBe(LOBBY)
+    // Heard all over the lobby, also behind the desk
+    const { place } = state.maid.here!
+    for (const listener of [inn.desk, middleOf(inn.counter!.behind)])
+      expect(
+        heardAt(inn, {}, listener, place, CONFIG, "whatDidIMiss"),
+      ).toBeGreaterThan(0.9)
     expect(stateOf(state, inn)).toBe(state)
     // And then she goes out again for a smoke, until she is due.
     const { from } = state.maid.shift!
