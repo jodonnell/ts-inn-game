@@ -7,7 +7,7 @@ import type { Seat } from "@/src/sim/seats"
 import type { Place, World } from "@/src/sim/world"
 import { mix } from "./acting"
 import { areaOf } from "./areas"
-import { smooth } from "./easing"
+import { lerp, lerpSpot, smooth } from "./easing"
 import { CUT_SECONDS } from "./opening"
 import { armTowards, poseAt, SEATED, type Moment, type PoseName } from "./poses"
 import type { Area } from "./shapes"
@@ -101,13 +101,6 @@ export const sleeperOf = (
 
 /** When each step of getting up is done, as shares of it. */
 const UP = { swung: 0.36, sat: 0.42, landed: 0.64, stood: 0.94 } as const
-const lerp = (from: number, to: number, share: number) =>
-  from + (to - from) * share
-const lerpSpot = (from: OwnSpot, to: OwnSpot, share: number): OwnSpot => ({
-  x: lerp(from.x, to.x, share),
-  y: lerp(from.y, to.y, share),
-  z: lerp(from.z, to.z, share),
-})
 const mixLying = (from: Lying, to: Lying, share: number): Lying => ({
   hip: lerpSpot(from.hip, to.hip, share),
   turn: lerp(from.turn, to.turn, share),

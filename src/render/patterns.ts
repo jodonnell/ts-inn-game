@@ -1,5 +1,6 @@
 import { BOARD, LAID_AGAIN, laidBoards } from "@/src/sim/floorBoards"
 import { randomFrom } from "@/src/sim/random"
+import { lerp } from "./easing"
 
 /*
  * Pictures of what floors and walls are covered with, painted pixel by pixel
@@ -35,9 +36,6 @@ export const ACROSS: Readonly<Record<Pattern, number>> = {
 type Tint = readonly [red: number, green: number, blue: number]
 type Paint = (red: number, green: number, blue: number, gloss: number) => void
 
-const mix = (from: number, to: number, share: number) =>
-  from + (to - from) * share
-
 const smooth = (from: number, to: number, value: number) => {
   const share = Math.min(1, Math.max(0, (value - from) / (to - from)))
   return share * share * (3 - 2 * share)
@@ -63,8 +61,8 @@ const paintGrain = () => {
         const [left, right] = [Math.floor(knot), (Math.floor(knot) + 1) % knots]
         const share = smooth(0, 1, knot - left)
         const at = (line: number) =>
-          mix(values[line * knots + left], values[line * knots + right], share)
-        grain[y * GRAIN + x] += strength * mix(at(above), at(below), row % 1)
+          lerp(values[line * knots + left], values[line * knots + right], share)
+        grain[y * GRAIN + x] += strength * lerp(at(above), at(below), row % 1)
       }
     }
   }
@@ -100,7 +98,7 @@ const paintWood = (
   // Dark in the gap, then a little worn and pale along the edge.
   const gap = smooth(0.7, 2, inside)
   const worn = 1 + 0.05 * (1 - smooth(2, 4.5, inside))
-  const light = (1.06 - 0.3 * streak) * worn * mix(0.36, 1, gap)
+  const light = (1.06 - 0.3 * streak) * worn * lerp(0.36, 1, gap)
   // Where it is darker it is redder, too.
   const gloss = gap * (0.62 + 0.38 * ((look * 13) % 1)) * (1 - 0.35 * streak)
   paint(
@@ -200,13 +198,13 @@ const wornBoards = (grain: Float32Array): Painter => {
       // Some boards are of another wood than those beside them.
       const own = 0.86 + 0.32 * ((look * 17) % 1)
       const light =
-        own * (1 - 0.18 * dark) * mix(0.3, 1, gap) * (isNail ? 0.3 : 1)
+        own * (1 - 0.18 * dark) * lerp(0.3, 1, gap) * (isNail ? 0.3 : 1)
       const worn = Math.min(1, pale) * 0.6 * (1 - dark)
       const grey = 0.92 + 0.12 * (red - 0.8)
       paint(
-        mix(red, grey, worn) * light,
-        mix(green, grey * 0.97, worn) * light,
-        mix(blue, grey * 0.92, worn) * light,
+        lerp(red, grey, worn) * light,
+        lerp(green, grey * 0.97, worn) * light,
+        lerp(blue, grey * 0.92, worn) * light,
         gloss * 0.3 * (1 - worn),
       )
     },
@@ -233,9 +231,9 @@ const wornWood = (grain: Float32Array): Painter => {
       const scratched = smooth(0.8, 0.95, scratches(across, up))
       const light = 0.9 - 0.22 * scratched
       paint(
-        mix(red * light, 1.05, chipped),
-        mix(green * light, 1.02, chipped),
-        mix(blue * light, 0.95, chipped),
+        lerp(red * light, 1.05, chipped),
+        lerp(green * light, 1.02, chipped),
+        lerp(blue * light, 0.95, chipped),
         gloss * 0.5 * (1 - chipped),
       )
     },
@@ -253,7 +251,7 @@ const paintTile = (
   const tile = smooth(1.2, 2.8, inside)
   const edge = 1 - smooth(2.8, 9, inside)
   const light = (0.95 + 0.05 * look) * (1 - 0.06 * edge)
-  const at = (color: number) => mix(grout, color * light, tile)
+  const at = (color: number) => lerp(grout, color * light, tile)
   paint(at(red), at(green), at(blue) * 0.99, tile * (1 - 0.5 * edge))
 }
 
@@ -309,9 +307,9 @@ const swells = (columns: number, rows: number, seed: number) => {
     const [x, y] = [across * columns, up * rows]
     const [column, row] = [Math.floor(x), Math.floor(y)]
     const [right, rise] = [smooth(0, 1, x - column), smooth(0, 1, y - row)]
-    return mix(
-      mix(at(column, row), at(column + 1, row), right),
-      mix(at(column, row + 1), at(column + 1, row + 1), right),
+    return lerp(
+      lerp(at(column, row), at(column + 1, row), right),
+      lerp(at(column, row + 1), at(column + 1, row + 1), right),
       rise,
     )
   }
@@ -399,9 +397,9 @@ const paintStained = (
   { brown, light }: Readonly<{ brown: number; light: number }>,
 ) =>
   paint(
-    red * light * mix(1, 0.72, brown),
-    green * light * mix(1, 0.66, brown),
-    blue * light * mix(1, 0.52, brown),
+    red * light * lerp(1, 0.72, brown),
+    green * light * lerp(1, 0.66, brown),
+    blue * light * lerp(1, 0.52, brown),
     0.3,
   )
 
@@ -436,9 +434,9 @@ const wallpaper = (): Painter => {
       const left =
         1 - 0.6 * faded((x + 0.5) / SIZE.width, (y + 0.5) / SIZE.height)
       const by = (color: number, bloom: number) =>
-        mix(
+        lerp(
           1,
-          mix(stripe ? 1 : color, bloom, Math.max(flower, 0.5 * line)),
+          lerp(stripe ? 1 : color, bloom, Math.max(flower, 0.5 * line)),
           left,
         )
       paintStained(
@@ -467,7 +465,7 @@ const threadbare = (): Painter => {
       )
       const thread = 0.94 + 0.06 * Math.sin((y * Math.PI) / 4)
       const light = 1 - 0.16 * dirt(across, down)
-      const by = (of: number) => mix(light, of * thread, 0.45 * bare)
+      const by = (of: number) => lerp(light, of * thread, 0.45 * bare)
       paint(by(1.3), by(1.36), by(1.3), 0)
     },
   }
@@ -493,10 +491,10 @@ const sprigs = (): Painter => {
       const lattice = 1 - smooth(0.008, 0.028, 0.5 - right - rise)
       const tint = Math.max(flower * (1 - heart), 0.55 * lattice)
       paint(
-        mix(1, 0.68, tint),
-        mix(1, 0.8, tint),
-        mix(1, 0.93, tint),
-        mix(0.3, 0.9, tint),
+        lerp(1, 0.68, tint),
+        lerp(1, 0.8, tint),
+        lerp(1, 0.93, tint),
+        lerp(0.3, 0.9, tint),
       )
     },
   }
@@ -525,10 +523,10 @@ const cobbles = (): Painter => {
       const tint = 0.78 + 0.22 * look
       const joint = 0.42
       paint(
-        mix(joint, tint * (0.94 + 0.06 * look), stone),
-        mix(joint, tint * 0.97, stone),
-        mix(joint * 1.05, tint, stone),
-        mix(0.9, 0.35 + 0.4 * look, stone),
+        lerp(joint, tint * (0.94 + 0.06 * look), stone),
+        lerp(joint, tint * 0.97, stone),
+        lerp(joint * 1.05, tint, stone),
+        lerp(0.9, 0.35 + 0.4 * look, stone),
       )
     },
   }

@@ -1,5 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
-import { smooth } from "./easing"
+import { lerp, lerpSpot, smooth } from "./easing"
 import { dropsAt, type Drop, type Splash } from "./splash"
 import {
   BODY,
@@ -71,14 +71,6 @@ export const armTo = (
 const sway = ({ seconds, isCalm }: Moment, perSecond: number, ahead = 0) =>
   isCalm ? 0 : Math.sin(2 * Math.PI * (seconds * perSecond + ahead))
 
-const between = (from: number, to: number, share: number) =>
-  from + (to - from) * share
-const lerpSpot = (from: OwnSpot, to: OwnSpot, share: number): OwnSpot => ({
-  x: between(from.x, to.x, share),
-  y: between(from.y, to.y, share),
-  z: between(from.z, to.z, share),
-})
-
 /** The same names, with numbers some of the way from the one to the other. */
 export const mixParts = <
   T extends
@@ -90,10 +82,7 @@ export const mixParts = <
 ): T => {
   const ends = Object.entries(to) as [keyof T, number][]
   return Object.fromEntries(
-    ends.map(([name, end]) => [
-      name,
-      between(from[name] as number, end, share),
-    ]),
+    ends.map(([name, end]) => [name, lerp(from[name] as number, end, share)]),
   ) as T
 }
 
@@ -395,18 +384,18 @@ const feedAt = (moment: Moment) => {
   if (at < 0.5) {
     const pushed = smooth((at - 0.1) / 0.22)
     const back = smooth((0.5 - at) / 0.1)
-    const y = between(ready.y, log.y, smooth(at / 0.12))
+    const y = lerp(ready.y, log.y, smooth(at / 0.12))
     // With a last push it goes all the way in by itself.
     const slides = 0.6 * smooth((at - 0.3) / 0.1)
-    const end = between(ready.off, log.off, pushed) + LOG.held - slides
+    const end = lerp(ready.off, log.off, pushed) + LOG.held - slides
     return {
       kind: "log" as const,
       foot: spot(Math.max(end - LOG.long, -LOG.deep), y),
       grip: spot(end, y),
-      lean: between(0.45, log.lean, pushed * back),
+      lean: lerp(0.45, log.lean, pushed * back),
       hand: spot(
-        between(ready.off, log.off, pushed * back),
-        between(ready.y, y, back),
+        lerp(ready.off, log.off, pushed * back),
+        lerp(ready.y, y, back),
       ),
     }
   }
@@ -416,9 +405,9 @@ const feedAt = (moment: Moment) => {
   const reach = smooth((at - 0.555) / 0.08) * smooth((0.945 - at) / 0.08)
   const stir = reach * Math.sin(2 * Math.PI * 6 * at)
   const poke = reach * Math.sin(2 * Math.PI * 4 * at)
-  const pitch = between(POKER.up, -0.16, level)
-  const y = between(ready.y, poker.y, level)
-  const off = between(ready.off, poker.off + 0.04 * poke, reach)
+  const pitch = lerp(POKER.up, -0.16, level)
+  const y = lerp(ready.y, poker.y, level)
+  const off = lerp(ready.off, poker.off + 0.04 * poke, reach)
   /** A spot so far along it from the hand. */
   const along = (far: number): OwnSpot => {
     const { x, ...rest } = spot(
@@ -430,7 +419,7 @@ const feedAt = (moment: Moment) => {
   return {
     ...{ kind: "poker" as const, hand: along(0) },
     ...{ foot: along(POKER.ahead), grip: along(-POKER.behind) },
-    lean: between(0.45, poker.lean, reach),
+    lean: lerp(0.45, poker.lean, reach),
   }
 }
 
@@ -524,9 +513,9 @@ const hammerAt = (moment: Moment) => {
   const { down, raised } = BLOW
   const share = raisedAt(moment)
   const hand = lerpSpot(down.hand, raised.hand, share)
-  const up = between(down.up, raised.up, share)
+  const up = lerp(down.up, raised.up, share)
   // Out to the side while it is up, clear of their head
-  const aside = between(0.06, -0.1, share)
+  const aside = lerp(0.06, -0.1, share)
   const along = (far: number): OwnSpot => ({
     x: hand.x + (far / HAMMER.long) * aside,
     y: hand.y + far * Math.sin(up),
@@ -540,7 +529,7 @@ const repair = (moment: Moment): Stance => {
   const { hand } = hammerAt(moment)
   const raised = raisedAt(moment)
   const body = {
-    lean: between(0.8, 0.62, raised),
+    lean: lerp(0.8, 0.62, raised),
     ...{ twist: -0.12 * raised, roll: 0, rise: -0.15 },
   }
   return {
@@ -1239,7 +1228,7 @@ export const withCup = (
   // The head goes along with the chest, and so does this.
   const raised = armTowards("right", { x: -0.09, y: 0.94, z: 0.25 }, 0.9)
   const right = mixParts(held, raised, sip)
-  const nod = between(head.nod, 0.02, share * sip)
+  const nod = lerp(head.nod, 0.02, share * sip)
   return {
     ...{ ...stance, body },
     arms: {

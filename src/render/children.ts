@@ -13,7 +13,6 @@ import type { GameState } from "@/src/sim/state"
 import { findRoom, type World } from "@/src/sim/world"
 import {
   ARM,
-  between,
   bodice,
   cuff,
   hand,
@@ -30,6 +29,7 @@ import {
   withHead,
   type Cut,
 } from "./bodies"
+import { lerp } from "./easing"
 import { createFigure, type Figure } from "./figures"
 import { brows, makeHead, wisps, type Head } from "./heads"
 import { blowsAt, breathAt, restAt, WHISTLES, type Rest } from "./morningScore"
@@ -288,7 +288,7 @@ const makeChild = (look: Look) => {
         [18, 1],
         (u, v) => [
           (2 * u - 1) * Math.PI,
-          wears === "jumper" ? between(0.46, 0.54, v) : between(0.23, 0.265, v),
+          wears === "jumper" ? lerp(0.46, 0.54, v) : lerp(0.23, 0.265, v),
         ],
         ...([0.005, shade(cloth, isCoat ? 0.8 : 1.35)] as const),
       ),

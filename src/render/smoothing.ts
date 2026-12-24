@@ -2,6 +2,7 @@ import { CONFIG } from "@/src/sim/config"
 import type { Config } from "@/src/sim/config"
 import { roundThings } from "@/src/sim/ways"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
+import { lerp } from "./easing"
 
 /**
  * Where to draw someone who was at one place in the last state, if they were
@@ -18,8 +19,8 @@ export const placeBetween = (
   Math.hypot(current.x - previous.x, current.y - previous.y) <=
     CONFIG.unitsPerTile
     ? {
-        x: previous.x + (current.x - previous.x) * alpha,
-        y: previous.y + (current.y - previous.y) * alpha,
+        x: lerp(previous.x, current.x, alpha),
+        y: lerp(previous.y, current.y, alpha),
       }
     : current
 

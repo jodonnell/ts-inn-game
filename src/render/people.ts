@@ -2,7 +2,6 @@ import { type BufferGeometry } from "three"
 import {
   ARM,
   badge,
-  between,
   bodice,
   cuff,
   HAND,
@@ -22,6 +21,7 @@ import {
   withHead,
   type Cut,
 } from "./bodies"
+import { lerp } from "./easing"
 import {
   brows,
   makeHead,
@@ -58,7 +58,7 @@ const pocket = (cut: Cut, round: number, top: number, color: number) =>
   piece(
     cut,
     [2, 1],
-    (u, v) => [round + (u - 0.5) * 0.6, between(top - 0.032, top, v)],
+    (u, v) => [round + (u - 0.5) * 0.6, lerp(top - 0.032, top, v)],
     0.008,
     color,
   )
@@ -174,7 +174,7 @@ const firstManager = () => {
       piece(
         SUIT,
         [1, 5],
-        (u, v) => [between(-0.12, 0.3, u), between(0.335, 0.74, v)],
+        (u, v) => [lerp(-0.12, 0.3, u), lerp(0.335, 0.74, v)],
         ...([0.005, lapel] as const),
       ),
       ...buttons(SUIT, [0.68, 0.59, 0.5, 0.41], 0.09),
@@ -191,7 +191,7 @@ const firstManager = () => {
       piece(
         SUIT,
         [1, 2],
-        (u, v) => [Math.PI + (u - 0.5) * 0.16, between(0.335, 0.44, v)],
+        (u, v) => [Math.PI + (u - 0.5) * 0.16, lerp(0.335, 0.44, v)],
         ...([0.004, shade(cloth, 0.6)] as const),
       ),
     ]),
@@ -246,8 +246,8 @@ const secondManager = () => {
             const outer =
               inner + 0.08 + 0.4 * Math.sin(Math.PI * Math.min(1, v * 0.62))
             return [
-              sign > 0 ? between(inner, outer, u) : -between(outer, inner, u),
-              between(0.48, 0.745, v),
+              sign > 0 ? lerp(inner, outer, u) : -lerp(outer, inner, u),
+              lerp(0.48, 0.745, v),
             ]
           },
           ...([0.009, lapel] as const),
@@ -270,12 +270,12 @@ const secondManager = () => {
           ],
           [4, 6],
           (u, v) => {
-            const wide = between(0.16, 1.25, Math.min(1, v * 1.5) ** 0.8)
+            const wide = lerp(0.16, 1.25, Math.min(1, v * 1.5) ** 0.8)
             const from = Math.PI - sign * 0.04
             const to = from - sign * wide
             return [
-              sign > 0 ? between(to, from, u) : between(from, to, u),
-              between(0.15, 0.46, v),
+              sign > 0 ? lerp(to, from, u) : lerp(from, to, u),
+              lerp(0.15, 0.46, v),
             ]
           },
           ...([0, coat] as const),
@@ -368,14 +368,14 @@ const guest = (isWet: boolean) => {
         piece(
           COAT,
           [18, 2],
-          (u, v) => [(2 * u - 1) * Math.PI, between(0.165, 0.25, v)],
+          (u, v) => [(2 * u - 1) * Math.PI, lerp(0.165, 0.25, v)],
           ...([0.005, soaked] as const),
         ),
         // The edge it is done up along
         piece(
           COAT,
           [1, 5],
-          (u, v) => [between(-0.06, 0.24, u), between(0.17, 0.76, v)],
+          (u, v) => [lerp(-0.06, 0.24, u), lerp(0.17, 0.76, v)],
           ...([0.007, shade(coat, 0.82)] as const),
         ),
         // The collar, up, and the hood behind
@@ -931,23 +931,20 @@ const maidsDress = (skin: number) => {
       piece(
         DRESS,
         [8, 6],
-        (u, v) => [(2 * u - 1) * 0.95, between(0.265, 0.49, v)],
+        (u, v) => [(2 * u - 1) * 0.95, lerp(0.265, 0.49, v)],
         ...([0.012, apron] as const),
       ),
       piece(
         DRESS,
         [5, 3],
-        (u, v) => [
-          (2 * u - 1) * between(0.72, 0.62, v),
-          between(0.48, 0.65, v),
-        ],
+        (u, v) => [(2 * u - 1) * lerp(0.72, 0.62, v), lerp(0.48, 0.65, v)],
         ...([0.01, apron] as const),
       ),
       // Its band, and the bow at the back
       piece(
         DRESS,
         [18, 1],
-        (u, v) => [(2 * u - 1) * Math.PI, between(0.47, 0.5, v)],
+        (u, v) => [(2 * u - 1) * Math.PI, lerp(0.47, 0.5, v)],
         ...([0.015, shade(white, 0.86)] as const),
       ),
       ...SIDES.map((side) => {
@@ -960,7 +957,7 @@ const maidsDress = (skin: number) => {
       piece(
         DRESS,
         [2, 1],
-        (u, v) => [0.15 + 0.4 * u, between(0.34, 0.41, v)],
+        (u, v) => [0.15 + 0.4 * u, lerp(0.34, 0.41, v)],
         ...([0.02, shade(white, 0.86)] as const),
       ),
       neckline(DRESS, 0.66, 0.735, 0.9, 0.01, white),

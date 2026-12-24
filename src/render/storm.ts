@@ -2,7 +2,7 @@ import { Color } from "three"
 import { CONFIG } from "@/src/sim/config"
 import { nearnessOf, type Strike } from "@/src/sim/storm"
 import type { Daylight, Shine } from "./daylight"
-import { smooth } from "./easing"
+import { lerp, smooth } from "./easing"
 
 /*
  * How the storm looks: its lightning, and what it does to the light of the day.
@@ -36,9 +36,6 @@ const IN_ROOM = { from: 0.35, full: 0.85 }
 const UNLIT_ROOM = 0.8
 /** How much of the sky the furthest strike lights. */
 const FAR_SKY = 0.4
-
-const mix = (from: number, to: number, share: number) =>
-  from + (to - from) * share
 
 const glowAt = (seconds: number, { at, rise, fall, size }: Glow) => {
   const since = seconds - at
@@ -79,7 +76,7 @@ export const flashAt = (
     const light = Math.max(...glows.map((glow) => glowAt(seconds, glow)))
     const near = nearnessOf(strike, config)
     if (strike.step >= unlitFrom) {
-      const all = light * mix(UNLIT_ROOM, 1, near)
+      const all = light * lerp(UNLIT_ROOM, 1, near)
       return { room: all, sky: all }
     }
     return {
@@ -150,7 +147,7 @@ const mixColors = (from: Color, to: Color, share: number) =>
   from.clone().lerp(to, share)
 const mixShines = (from: Shine, to: Shine, share: number): Shine => ({
   color: mixColors(from.color, to.color, share),
-  strength: mix(from.strength, to.strength, share),
+  strength: lerp(from.strength, to.strength, share),
 })
 const addShine = (to: Shine, { color, strength }: Shine, share: number) => {
   const sum = to.strength + strength * share
@@ -168,13 +165,13 @@ const mixClouds = (from: Clouds, to: Clouds, share: number): Clouds => ({
     ground: mixColors(from.sky.ground, to.sky.ground, share),
   },
   glow: mixShines(from.glow, to.glow, share),
-  lamps: mix(from.lamps, to.lamps, share),
+  lamps: lerp(from.lamps, to.lamps, share),
   pane: {
     high: mixColors(from.pane.high, to.pane.high, share),
     low: mixColors(from.pane.low, to.pane.low, share),
   },
   outside: mixColors(from.outside, to.outside, share),
-  rain: mix(from.rain, to.rain, share),
+  rain: lerp(from.rain, to.rain, share),
 })
 
 /** The same night with the lamps off: a little of the street's light comes in. */
@@ -233,8 +230,8 @@ export const inStorm = (
   const shines = smooth(sun.strength)
   return {
     shift: {
-      x: mix(LIGHTNING_SHIFT.x, day.shift.x, shines),
-      z: mix(LIGHTNING_SHIFT.z, day.shift.z, shines),
+      x: lerp(LIGHTNING_SHIFT.x, day.shift.x, shines),
+      z: lerp(LIGHTNING_SHIFT.z, day.shift.z, shines),
     },
     sun: addShine(sun, LIGHTNING.sun, room),
     key: mixShines(day.key, clouds.key, strength),
@@ -250,7 +247,7 @@ export const inStorm = (
       LIGHTNING.glow,
       room,
     ),
-    lamps: mix(day.lamps, clouds.lamps, strength),
+    lamps: lerp(day.lamps, clouds.lamps, strength),
     pane: { high: pane("high"), low: pane("low") },
     outside: mixColors(day.outside, clouds.outside, strength).lerp(
       LIGHTNING.outside,

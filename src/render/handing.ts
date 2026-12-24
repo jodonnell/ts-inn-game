@@ -1,7 +1,7 @@
 import type { KeyHolder, Keys } from "@/src/sim/state"
 import type { Config } from "@/src/sim/config"
 import type { Rect } from "@/src/sim/world"
-import { smooth } from "./easing"
+import { lerp, lerpSpot, smooth } from "./easing"
 import { toSpace, type SpacePoint } from "./space"
 
 /*
@@ -62,17 +62,10 @@ export type Coming = Readonly<{
   from: Hung | null
 }>
 
-const between = (from: Hung, to: Hung, share: number): Hung => {
-  const mix = (one: number, other: number) => one + (other - one) * share
-  return {
-    at: {
-      x: mix(from.at.x, to.at.x),
-      y: mix(from.at.y, to.at.y),
-      z: mix(from.at.z, to.at.z),
-    },
-    turn: mix(from.turn, to.turn),
-  }
-}
+const between = (from: Hung, to: Hung, share: number): Hung => ({
+  at: lerpSpot(from.at, to.at, share),
+  turn: lerp(from.turn, to.turn, share),
+})
 
 /** The way of one key from hand to hand. It goes on from wherever it is. */
 export const createFlight = () => {

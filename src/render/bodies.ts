@@ -1,4 +1,5 @@
 import { Color, SphereGeometry, type BufferGeometry } from "three"
+import { lerp } from "./easing"
 import { moveWith, type Joint } from "./figures"
 import {
   block,
@@ -80,8 +81,6 @@ export const piece = (
 ) => surface(columns, rows, (u, v) => onCut(cut, ...at(u, v), out), color)
 
 const within = (share: number) => Math.min(1, Math.max(0, share))
-export const between = (from: number, to: number, share: number) =>
-  from + (to - from) * share
 
 /** A narrow jacket, down to the hips. */
 export const SUIT: Cut = [
@@ -153,7 +152,7 @@ export const sleeve = (
     [
       [width * 0.8, end],
       [width * 0.95, end + 0.005],
-      [width * 0.9, between(end, ARM.bends, 0.5)],
+      [width * 0.9, lerp(end, ARM.bends, 0.5)],
       [width * 0.95, ARM.bends - 0.03],
       [width * 0.95, ARM.bends],
       [width, ARM.bends + 0.05],
@@ -274,7 +273,7 @@ export const neckline = (
   piece(
     cut,
     [4, 4],
-    (u, v) => [(2 * u - 1) * wide * (0.04 + 0.96 * v), between(bottom, top, v)],
+    (u, v) => [(2 * u - 1) * wide * (0.04 + 0.96 * v), lerp(bottom, top, v)],
     out,
     color,
   )
