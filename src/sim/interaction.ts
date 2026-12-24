@@ -230,11 +230,11 @@ const tapTarget = (
   return putDownTapOf(world, state, all)
 }
 
-/** Whether a player is up, and has a hand free of reading and of the scene. */
+/** Whether a player is up, and has a hand free of reading, of the scene and of their bum. */
 export const canAct = (
   { playFrom }: Pick<GameState, "playFrom">,
-  { reads, inBed }: Player,
-) => reads === undefined && inBed === undefined && playFrom !== null
+  { reads, inBed, bitten }: Player,
+) => reads === undefined && inBed === undefined && !bitten && playFrom !== null
 
 /**
  * The one answer to what interact does for a player, from where they stand.

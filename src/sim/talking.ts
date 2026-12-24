@@ -233,11 +233,11 @@ const TALKS: readonly Guest["plan"][] = [
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
- * have nothing more to say.
+ * have nothing more to say, nor has who runs from the goose.
  */
 export const canTalk = (guest: Guest) => {
-  const { plan, doing } = guest
-  return doing === undefined && TALKS.includes(plan)
+  const { plan, doing, bitten } = guest
+  return doing === undefined && !bitten && TALKS.includes(plan)
 }
 
 /**
@@ -420,8 +420,8 @@ export const isWithinTiles = (
 }
 
 /** Whether a player could be talked to now: they aren't busy otherwise. */
-const isFree = ({ talk, reads, away }: Player) =>
-  !talk && reads === undefined && !away
+const isFree = ({ talk, reads, away, bitten }: Player) =>
+  !talk && reads === undefined && !away && !bitten
 
 /**
  * The state after each guest with something to say has started on it with the

@@ -74,6 +74,8 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Shouted by one whom the goose has bitten: see bitten.ts. */
+  | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -224,8 +226,14 @@ export type HushId = "keepItDown"
 /** What a player calls after a mouse that is out of the inn: see mouseOut.ts. */
 export type MouseWordId = "andStayOut"
 
+/**
+ * What a player says of the goose: as it bites them, once they can go on, and as it is
+ * out in the street with the front door open: see goose.ts.
+ */
+export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId
+export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -350,6 +358,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: SCREAM,
   mouseComes: SCREAM,
   sawMouse: { choices: [], isShouted: true, isPanicked: true },
+  gooseBitMe: { choices: [], isShouted: true, isPanicked: true },
   mouseOut: { choices: [], isShouted: true },
   mouseOutAtOnce: { choices: [], isShouted: true },
   whoTurnedOffTheLights: { choices: [], isShouted: true },
@@ -506,6 +515,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   getItOut: [23],
   mouseComes: [24],
   sawMouse: [17],
+  gooseBitMe: [19, 35],
   mouseOut: [11, 19],
   mouseOutAtOnce: [23, 25],
   whoTurnedOffTheLights: [27],

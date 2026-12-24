@@ -15,6 +15,7 @@ import { newGuestId } from "./arrivals"
 import { CONFIG, type Config, type TimeRange } from "./config"
 import {
   DIALOGUE,
+  type GooseWordId,
   type HushId,
   type KindWordId,
   type MouseWordId,
@@ -36,6 +37,9 @@ import { SONG } from "./singing"
 import { seatWith } from "./seats"
 import { isAtFrontDesk, OFFERS } from "./talking"
 import type {
+  Goose,
+  GooseState,
+  Person,
   Arrivals,
   Fire,
   Call,
@@ -82,6 +86,7 @@ import { cupIdsOf, usedCupIdOf } from "./cups"
 import { linenIdsOf, strippedIn } from "./linen"
 import { towelIdsOf } from "./towels"
 import { isLate } from "./wishes"
+import { frontDoorOf } from "./visitor"
 import {
   findRoom,
   roomAt,
@@ -188,10 +193,13 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
 const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
+const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
+  ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
+}
 const MOUSE_WORDS: Readonly<Record<MouseWordId, 0>> = { andStayOut: 0 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
-  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...MOUSE_WORDS },
+  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...MOUSE_WORDS, ...GOOSE_WORDS },
 }
 
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
@@ -237,6 +245,7 @@ const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
+    gooseBit: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -276,6 +285,7 @@ const isLikely = (guest: Guest) => {
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
+  if (guest.bitten && !guest.gooseBit) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
@@ -414,6 +424,9 @@ export const stateOf = (
   const place = { x: isWhole, y: isWhole }
   const isPlace = where(recordOf<Place>(place), isInRoom)
 
+  const isMove = whole(-1, 1) as Is<-1 | 0 | 1>
+  const isWay = where(listOf(isPlace), (way) => way.length > 0)
+
   const isPlayer = recordOf<Player>({
     id: isId,
     place: isPlace,
@@ -435,6 +448,13 @@ export const stateOf = (
       }),
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
+    bitten: maybe(
+      recordOf({
+        left: whole(1, config.goose.yelpSteps),
+        moveX: isMove,
+        moveY: isMove,
+      }),
+    ),
     reads: maybe(whole(0, longestCeremony(config))),
     page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
     owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
@@ -601,6 +621,15 @@ export const stateOf = (
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
+    gooseBit: maybe(isTrue),
+    bitten: maybe(
+      recordOf<NonNullable<Guest["bitten"]>>({
+        steps: whole(0, MOST_STEPS),
+        back: maybe(isPlace),
+        way: maybe(isWay),
+        returns: maybe(isTrue),
+      }),
+    ),
     nearWebs: maybe(whole(1, config.shabby.looks - 1)),
     nearBoards: maybe(whole(1, config.shabby.looks - 1)),
     sawCobwebs: maybe(isTrue),
@@ -833,12 +862,40 @@ export const stateOf = (
   const isMouse = recordOf<Mouse>({
     place: isPlace,
     random: whole(0, 2 ** 32 - 1),
-    way: maybe(where(listOf(isPlace), (way) => way.length > 0)),
+    way: maybe(isWay),
     flees: maybe(isTrue),
     sits: whole(0, Math.max(sits.to, breath.to)),
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const isPerson = recordOf<Person>({
+    kind: keyOf({ player: 0, guest: 0 }),
+    id: isId,
+  })
+  const isGooseLoose = recordOf<Goose>({
+    place: isPlace,
+    does: keyOf<Goose["does"]>({
+      ...{ storms: 0, honks: 0, stalks: 0, hisses: 0, charges: 0, skids: 0 },
+      ...{ gloats: 0, bangs: 0, struts: 0, leaves: 0 },
+    }),
+    since: whole(0, MOST_STEPS),
+    after: maybe(isPerson),
+    last: maybe(isPerson),
+    to: maybe(isPlace),
+    way: maybe(isWay),
+    door: maybe(isId),
+  })
+  /** It comes by the front door, so not to an inn without one. */
+  const isGoose: Is<GooseState> = (data): data is GooseState =>
+    data === "notYet" ||
+    data === "gone" ||
+    (isGooseLoose(data) &&
+      frontDoorOf(world) !== undefined &&
+      (data.door === undefined || doorIds.has(data.door)))
+  const doorIds = idsOf(
+    Object.values(world.rooms).flatMap(({ doors }) => doors),
+  )
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
     out: whole(0, MOST_STEPS),
@@ -870,10 +927,6 @@ export const stateOf = (
   const isBoard: Is<BoardState> = (data): data is BoardState =>
     data === "mended" || isBegun(data)
 
-  const isPerson = recordOf<Exclude<KeyHolder, "rack">>({
-    kind: keyOf({ player: 0, guest: 0 }),
-    id: isId,
-  })
   const isHolder: Is<KeyHolder> = (data) => data === "rack" || isPerson(data)
 
   const isCall = where(
@@ -932,6 +985,7 @@ export const stateOf = (
         ),
       ),
     ),
+    goose: isGoose,
     litter: recordOf(
       Object.fromEntries(
         litter.map((thing) => [thing.id, isWhereabouts(thing)]),

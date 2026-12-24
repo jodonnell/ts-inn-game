@@ -4,11 +4,13 @@ import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
 import { minutesAt, playStepAt } from "./clock"
+import { stepYelp } from "./bitten"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
+import { stepGoose } from "./goose"
 import { canChat, grumble, type ChatTap } from "./grumbling"
 import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
@@ -144,6 +146,23 @@ const stepPlayer = (
   }
   if (player.inBed !== undefined) {
     return { player: stepInBed(state, player, input), worked: null, did: [] }
+  }
+  // Nor goes on a talk with a guest whom it has bitten.
+  const { bitten } = player
+  const isTalkOver =
+    player.talk &&
+    (bitten ||
+      state.guests.some(
+        (each) => each.id === player.talk?.guest && each.bitten,
+      ))
+  if (bitten || isTalkOver) {
+    const outcome = player.talk ? outcomeOf(player.talk) : null
+    const over = isTalkOver ? withoutTalk(player) : player
+    return {
+      player: bitten ? stepYelp(world, state, over, bitten, config) : over,
+      worked: null,
+      did: outcome ? [outcome] : [],
+    }
   }
   const walked = go(world, state.doors, player, input, config)
   const { talk, workIn } = walked
@@ -515,7 +534,8 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   if (state.playFrom === null) return stepScene(state, inputs, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
   const played = stepPlay(world, state, given, config)
-  let next = stepEnding(world, stepFirstDay(played, config), config)
+  const chased = stepGoose(world, played, config)
+  let next = stepEnding(world, stepFirstDay(chased, config), config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
     next = stepPlay(world, next, onlyAway(inputs), config)

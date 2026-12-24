@@ -158,10 +158,11 @@ export const walkToGoal = (
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
- * so does one who upsets them.
+ * so does one who upsets them. Whom the goose has just bitten hops first.
  */
-const isWalking = (guest: Guest, { players }: Around) => {
-  const { id, plan } = guest
+const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
+  const { id, plan, bitten } = guest
+  if (bitten && bitten.steps < goose.hopSteps) return false
   const isOnTheirWay =
     plan === "comeIn" ||
     plan === "walk" ||
@@ -178,11 +179,8 @@ const isWalking = (guest: Guest, { players }: Around) => {
 }
 
 /** The first spot where nobody stands, in a row from the bell to its right. */
-const spotAtDesk = (
-  { desk }: World,
-  around: Around,
-  { guestSize }: Config,
-): Place => {
+const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
+  const { guestSize } = config
   const spots = around.guests.map((_, index) => ({
     ...desk,
     x: desk.x + index * guestSize,
@@ -190,9 +188,10 @@ const spotAtDesk = (
   const isFree = (spot: Place) =>
     !around.guests.some(
       (guest) =>
-        !isWalking(guest, around) &&
-        guest.place.x === spot.x &&
-        guest.place.y === spot.y,
+        !isWalking(guest, around, config) &&
+        // Who has run from there comes back.
+        (guest.bitten?.back ?? guest.place).x === spot.x &&
+        (guest.bitten?.back ?? guest.place).y === spot.y,
     )
   return spots.find(isFree) ?? desk
 }
@@ -252,6 +251,7 @@ const losePatience = (
 ): Guest => {
   const { id, plan, answer } = guest
   if (plan !== "wait" || answer === "given" || answer === "told") return guest
+  if (guest.bitten) return guest
   if (isTalkedTo(players, id)) return guest
   const patience = patienceOf(guest, config)
   const unanswered = Math.min(guest.unanswered + 1, patience)
@@ -355,7 +355,7 @@ const stepGuest = (
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
-  if (!isWalking(guest, state)) return state
+  if (!isWalking(guest, state, config)) return state
   // They have run already: see panic.ts.
   if (isInScene(guest.doing)) return state
 
