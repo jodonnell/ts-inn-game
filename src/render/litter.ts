@@ -201,6 +201,10 @@ const SHAPES: Readonly<Record<Litter["kind"], () => BufferGeometry[]>> = {
 /** Every kind of thing that guests leave on a floor. */
 export const LITTER_KINDS = Object.keys(SHAPES) as Litter["kind"][]
 
+/** Lies on top of any rug. */
+const onRug = (shape: BufferGeometry) =>
+  shape.translate(0, RUG_HEIGHT + 0.002, 0)
+
 /** What lies in an area, by its kind: on top of any rug. */
 export const litterShape = (kind: Litter["kind"], area: Area) => {
   const { x, z } = middleOf(area)
@@ -225,39 +229,43 @@ export const foldedTowel = () => {
     { x: width / 2 - 0.15, z: -depth / 2 - 0.004, width: 0.07, depth },
     ...([0.004, 2 * fold, CLOTH.blue, 0.03] as const),
   )
-  return join([
-    layer(0, 0),
-    layer(fold, 0.008),
-    stripe.translate(0, 0.004, 0),
-  ]).translate(0, RUG_HEIGHT + 0.002, 0)
+  return onRug(
+    join([layer(0, 0), layer(fold, 0.008), stripe.translate(0, 0.004, 0)]),
+  )
 }
 
 /** The linen that a bed was stripped of: sheets in a heap. */
 export const usedLinen = () =>
-  join([
-    towel([1, 0.74, 0.3], 2, [CLOTH.white, CLOTH.pale]).rotateY(0.1),
-    towel([0.7, 0.5, 0.22], 5, [CLOTH.pale, CLOTH.white])
-      .rotateY(-0.7)
-      .translate(-0.08, 0.13, 0.02),
-  ]).translate(0, RUG_HEIGHT + 0.002, 0)
+  onRug(
+    join([
+      towel([1, 0.74, 0.3], 2, [CLOTH.white, CLOTH.pale]).rotateY(0.1),
+      towel([0.7, 0.5, 0.22], 5, [CLOTH.pale, CLOTH.white])
+        .rotateY(-0.7)
+        .translate(-0.08, 0.13, 0.02),
+    ]),
+  )
 
 /** The same out of the washer: twisted together, and darker as it is wet. */
 export const wetLinen = () =>
-  join([
-    towel([0.86, 0.5, 0.26], 3, [0xa9bfcc, 0x8fa9b8]).rotateY(0.35),
-    towel([0.62, 0.42, 0.2], 6, [0x8fa9b8, 0xa9bfcc])
-      .rotateY(-0.5)
-      .translate(0.05, 0.14, 0),
-  ]).translate(0, RUG_HEIGHT + 0.002, 0)
+  onRug(
+    join([
+      towel([0.86, 0.5, 0.26], 3, [0xa9bfcc, 0x8fa9b8]).rotateY(0.35),
+      towel([0.62, 0.42, 0.2], 6, [0x8fa9b8, 0xa9bfcc])
+        .rotateY(-0.5)
+        .translate(0.05, 0.14, 0),
+    ]),
+  )
 
 /** A heap of towels, smaller than one of sheets, with stripes. */
 const heapOfTowels = (colors: readonly [number, number]) =>
-  join([
-    towel([0.62, 0.46, 0.16], 1, colors).rotateY(0.4),
-    towel([0.46, 0.36, 0.13], 4, colors)
-      .rotateY(-0.9)
-      .translate(0.06, 0.08, 0.03),
-  ]).translate(0, RUG_HEIGHT + 0.002, 0)
+  onRug(
+    join([
+      towel([0.62, 0.46, 0.16], 1, colors).rotateY(0.4),
+      towel([0.46, 0.36, 0.13], 4, colors)
+        .rotateY(-0.9)
+        .translate(0.06, 0.08, 0.03),
+    ]),
+  )
 
 /** The used towels of who has left, and the same out of the washer. */
 export const usedTowels = () => heapOfTowels([CLOTH.white, CLOTH.blue])
@@ -266,14 +274,21 @@ export const wetTowels = () => heapOfTowels([0x8fa9b8, 0x3f6188])
 /** Clean sheets from the supply closet, folded flat, one on another. */
 export const cleanLinen = () => {
   const [width, depth, fold] = [0.62, 0.44, 0.06]
-  return join(
-    [CLOTH.white, CLOTH.pale, CLOTH.white, CLOTH.pale].map((color, i) =>
-      block(
-        { x: -width / 2, z: -depth / 2, width, depth: depth - 0.01 * (i % 2) },
-        ...([i * fold, fold - 0.004, color, 0.025] as const),
+  return onRug(
+    join(
+      [CLOTH.white, CLOTH.pale, CLOTH.white, CLOTH.pale].map((color, i) =>
+        block(
+          {
+            x: -width / 2,
+            z: -depth / 2,
+            width,
+            depth: depth - 0.01 * (i % 2),
+          },
+          ...([i * fold, fold - 0.004, color, 0.025] as const),
+        ),
       ),
     ),
-  ).translate(0, RUG_HEIGHT + 0.002, 0)
+  )
 }
 
 /** The dark green of a bin bag, light enough to be seen at night. */
@@ -320,12 +335,10 @@ const sack = (area: Area, height: number, knot: number) => {
  * A bag of rubbish taken out of a bin, that fills its place and stands lower than
  * a bin.
  */
-export const bagShape = (area: Area) =>
-  sack(area, 0.3, 1).translate(0, RUG_HEIGHT + 0.002, 0)
+export const bagShape = (area: Area) => onRug(sack(area, 0.3, 1))
 
 /** The big one, with all the bags of the big can in it. */
-export const bigBagShape = (area: Area) =>
-  sack(area, 0.52, 1.4).translate(0, RUG_HEIGHT + 0.002, 0)
+export const bigBagShape = (area: Area) => onRug(sack(area, 0.52, 1.4))
 
 /*
  * A guest room's bin: a small tin can, open at the top, so that one sees how

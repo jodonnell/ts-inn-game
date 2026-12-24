@@ -13,7 +13,6 @@ import {
   Vector2,
   Vector3,
 } from "three"
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import type { RoomMap } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
 import { areaOf, overlap } from "./areas"
@@ -23,7 +22,7 @@ import { SOLID } from "./furniture"
 import { smallLampSpots } from "./ornaments"
 import { readyMesh } from "./readyMesh"
 import { RUG_HEIGHT } from "./rugs"
-import type { Area } from "./shapes"
+import { join, type Area } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 import { fireOf } from "./stove"
 import { lampSpots, openingOf, type Opening } from "./wallThings"
@@ -461,9 +460,7 @@ const haloShape = (room: RoomMap) => {
     ...lampSpots(room).map(discAt(HALO)),
     ...smallLampSpots(room).map(discAt(SMALL_HALO)),
   ]
-  const shape = mergeGeometries(discs)
-  discs.forEach((disc) => disc.dispose())
-  return shape
+  return join(discs)
 }
 
 /** What burns in a room, if anything does. */
@@ -504,9 +501,7 @@ const warmthShape = (fires: readonly BufferGeometry[]) => {
       new PlaneGeometry(air, air).translate(x, y, z + 0.06),
     ]
   })
-  const shape = mergeGeometries(sheets)
-  sheets.forEach((sheet) => sheet.dispose())
-  return shape
+  return join(sheets)
 }
 
 /** The colour of the light of lamps. */

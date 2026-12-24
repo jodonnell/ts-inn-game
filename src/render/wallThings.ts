@@ -7,7 +7,6 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { CONFIG } from "@/src/sim/config"
 import type { Lamp, OnWall, RoomMap, Window } from "@/src/sim/world"
 import { glowingShapes } from "./ornaments"
@@ -302,8 +301,7 @@ export const buildWallThings = (
   const group = new Group()
   const add = (name: string, shapes: BufferGeometry[], material: Material) => {
     if (shapes.length === 0) return
-    const shape = facingCamera(mergeGeometries(shapes))
-    shapes.forEach((shape) => shape.dispose())
+    const shape = facingCamera(join(shapes))
     const receives = material === solid
     group.add(readyMesh(shape, material, name, { receives }))
   }
