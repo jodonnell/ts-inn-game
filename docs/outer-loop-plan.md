@@ -47,7 +47,7 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 
 ## Items, test first
 
-- [ ] 0 **Bring in `main`.** It has new guests on every day and twice as many phone calls, both of which this needs.
+- [x] 0 **Bring in `main`.** It has new guests on every day and twice as many phone calls, both of which this needs.
 
 ### The money matters
 
