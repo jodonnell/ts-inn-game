@@ -6,8 +6,9 @@ import { isBothered } from "./phone"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Want, Wish } from "./state"
-import { bodyOf, withoutSaid } from "./talking"
+import { bodyOf } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { withoutSaid } from "./speech"
 
 /*
  * What guests have asked for on the phone, from then until it is done: a towel or a

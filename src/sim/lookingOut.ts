@@ -4,8 +4,8 @@ import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
 import { isOut } from "./outings"
 import type { GameState } from "./state"
-import { lineSteps } from "./talking"
 import { findRoom, type Place, type World } from "./world"
+import { lineSteps } from "./speech"
 
 /*
  * Guests look out of their rooms at the children, one after another, and the picture

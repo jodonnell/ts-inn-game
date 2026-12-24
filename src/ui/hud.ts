@@ -1,4 +1,3 @@
-import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
 import type { Frame } from "@/src/render/frame"
 import { isBellRung } from "@/src/session/bell"
@@ -9,7 +8,6 @@ import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { freeBedIn, isBedtime, isNight } from "@/src/sim/bedtime"
 import { clockAt, playStepAt, stepsIn, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config, type ItemId } from "@/src/sim/config"
-import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorTowards, roomsInView, shutDoorBetween } from "@/src/sim/doors"
 import { canChat } from "@/src/sim/grumbling"
 import { SALLY } from "@/src/sim/housework"
@@ -23,14 +21,18 @@ import type { GameState, Guest, Player } from "@/src/sim/state"
 import {
   heardAt,
   isNewAtDesk,
-  isSaidBy,
   keptRoomOf,
   keyToGive,
   OFFERS,
   toldTo,
   type Told,
 } from "@/src/sim/talking"
-import type { LineId, SaidId } from "@/src/sim/dialogue"
+import {
+  DIALOGUE,
+  MASTER_BEDROOM,
+  type LineId,
+  type SaidId,
+} from "@/src/sim/dialogue"
 import {
   endingAt,
   isCutToBlack,
@@ -41,7 +43,12 @@ import {
 import { watchedAt } from "@/src/sim/lookingOut"
 import { hasTheirKey } from "@/src/sim/visit"
 import { sighOf } from "@/src/sim/morningAfter"
-import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
+import {
+  frontDoorOf,
+  saidByVisitor,
+  VISITOR,
+  visitorAt,
+} from "@/src/sim/visitor"
 import {
   middleOf,
   roomAt,
@@ -59,6 +66,7 @@ import type {
   TextId,
   Undone,
 } from "./words"
+import { isSaidBy } from "@/src/sim/speech"
 
 /** Someone in the inn. */
 export type Person = Readonly<{

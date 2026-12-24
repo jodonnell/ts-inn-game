@@ -3,8 +3,8 @@ import { isLoose, isUpForMouse } from "./mice"
 import { isBusy, isLooking } from "./minding"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { withoutSaid } from "./talking"
 import { roomAt, type World, distance } from "./world"
+import { withoutSaid } from "./speech"
 
 /*
  * A guest who sees a mouse run about in the inn is horrified, once a stay: they shriek,

@@ -10,7 +10,6 @@ import { patienceOf } from "@/src/sim/personalities"
 import { seatsIn } from "@/src/sim/seats"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { quietInn as innWorld } from "../quietInn"
-import { lineSteps } from "@/src/sim/talking"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
@@ -21,6 +20,7 @@ import { bookedInn } from "../bookedInn"
 import { at as atMinutes, DAY, fridayNight } from "../sim/saturday"
 import { lyingOnly } from "../sim/lying"
 import { towelsOf } from "../sim/towelsOf"
+import { lineSteps } from "@/src/sim/speech"
 
 const tile = CONFIG.unitsPerTile
 const at = (room: string, x: number, y: number): Place =>

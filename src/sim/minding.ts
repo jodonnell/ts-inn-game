@@ -10,8 +10,9 @@ import { isRemark } from "./passingBy"
 import { isNear } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy, isTalkedTo, withoutSaid, isInTalk } from "./talking"
+import { isTalkedTo, isInTalk } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
+import { isSaidBy, withoutSaid } from "./speech"
 
 /*
  * A guest who sees something lying on the floor, whatever it is, is less happy for

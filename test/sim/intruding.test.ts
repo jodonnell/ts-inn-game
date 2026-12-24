@@ -15,7 +15,6 @@ import {
   type Player,
 } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
-import { isSaidBy } from "@/src/sim/talking"
 import { bedtimeOf } from "@/src/sim/meters"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -23,6 +22,7 @@ import { frozenTick } from "./frozen"
 import { at, HOUR, minutesOf } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
+import { isSaidBy } from "@/src/sim/speech"
 
 const ROOM = "room-3"
 const ID = "pat"

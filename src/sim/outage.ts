@@ -7,8 +7,9 @@ import { isRemark } from "./passingBy"
 import { cutSince, FUSES, isPowerOut, workOnFuses } from "./power"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy, withoutSaid, isInTalk } from "./talking"
+import { isInTalk } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
+import { isSaidBy, withoutSaid } from "./speech"
 
 /*
  * What goes on while the power is out, see power.ts, until somebody has seen to the fuse

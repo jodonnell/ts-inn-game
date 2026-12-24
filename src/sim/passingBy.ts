@@ -8,14 +8,9 @@ import { seatWith } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { feelingOf, hasOpinion } from "./stays"
-import {
-  isBehindCounter,
-  isSaidBy,
-  isTalkedTo,
-  isWithinTiles,
-  lineSteps,
-} from "./talking"
+import { isBehindCounter, isTalkedTo, isWithinTiles } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { isSaidBy, lineSteps } from "./speech"
 
 /*
  * A guest on their way through the inn who passes by a player says something that

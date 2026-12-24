@@ -9,9 +9,10 @@ import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { middleOf } from "@/src/sim/world"
 import type { GameState, Maid } from "@/src/sim/state"
-import { bodyOf, lineSteps } from "@/src/sim/talking"
+import { bodyOf } from "@/src/sim/talking"
 import { frozenTick } from "./frozen"
 import { dayWith } from "./sallysDay"
+import { lineSteps } from "@/src/sim/speech"
 
 const HOLD = { ...NO_INPUT, interactHeld: true }
 const PRESS = { ...HOLD, interactPressed: true }

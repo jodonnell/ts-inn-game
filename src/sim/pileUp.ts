@@ -12,9 +12,9 @@ import { randomBelow } from "./random"
 import { floorOf, reachedFrom, wayTo } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest, Mouse } from "./state"
-import { withoutSaid } from "./talking"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type Place, type World } from "./world"
+import { withoutSaid } from "./speech"
 
 /*
  * The late afternoon of the first day, when everything goes wrong at once: a goose

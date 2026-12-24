@@ -19,10 +19,10 @@ import { randomBelow } from "./random"
 import { stepMouse } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest, Mouse, MouseState } from "./state"
-import { isSaidBy } from "./talking"
 import { roundThings } from "./ways"
 import { roomAt, type Place, type Rect, type World, distance } from "./world"
 import { walkToGoal, walkTowards } from "./strolling"
+import { isSaidBy } from "./speech"
 
 /*
  * A mouse in a guest's room, once in a game. The guest is up unseen behind their door

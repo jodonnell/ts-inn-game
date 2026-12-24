@@ -13,10 +13,11 @@ import { isInDoorway } from "./doors"
 import { inputOf, type Inputs } from "./input"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
-import { hushed, isAtFrontDesk, withoutTalk } from "./talking"
+import { isAtFrontDesk, withoutTalk } from "./talking"
 import { helpedThemselves } from "./visit"
 import { frontDoorOf, visitorAt } from "./visitor"
 import { roomAt, type InnDoor, type World } from "./world"
+import { hushed } from "./speech"
 
 /*
  * What the ending of the first day does to the inn: see ending.ts. The front door opens

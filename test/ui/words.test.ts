@@ -12,7 +12,6 @@ import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import type { Wrong } from "@/src/sim/state"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
-import { sentenceSteps } from "@/src/sim/talking"
 import { clockAt } from "@/src/sim/clock"
 import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
@@ -27,6 +26,7 @@ import {
   PROBLEM_IDS,
   SAVE_PROBLEM_IDS,
 } from "@/src/ui/words"
+import { sentenceSteps } from "@/src/sim/speech"
 
 const ALL_LAUNDRY = [
   ...(["usedLinen", "wetLinen", "cleanLinen"] as const),

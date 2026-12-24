@@ -11,8 +11,8 @@ import { replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isAtWork, isOnOuting } from "./stays"
 import { looseIn, strew, strewSome } from "./strewing"
-import { isSaidBy, withoutSaid } from "./talking"
 import { roomAt, type World } from "./world"
+import { isSaidBy, withoutSaid } from "./speech"
 
 /*
  * A guest who goes out for a while leaves their room to be made up: the bed, the

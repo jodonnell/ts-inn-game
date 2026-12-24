@@ -6,10 +6,11 @@ import { isUpForMouse, MOUSE_SCREAMS } from "./mice"
 import { isOut } from "./outings"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isTalkedTo, withoutSaid } from "./talking"
+import { isTalkedTo } from "./talking"
 import { insideFrontDoor } from "./ways"
 import { openedAt } from "./wind"
 import { isInStreet, roomAt, type Place, type World, distance } from "./world"
+import { withoutSaid } from "./speech"
 
 /*
  * How guests take what nobody could have seen coming: they stop, gape at it, and one or

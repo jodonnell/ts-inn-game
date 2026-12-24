@@ -2,8 +2,9 @@ import { timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import type { GameState, Maid, Player } from "./state"
-import { bodyOf, isSaidBy } from "./talking"
+import { bodyOf } from "./talking"
 import { roomAt, type Rect, type World } from "./world"
+import { isSaidBy } from "./speech"
 
 /*
  * What Sally says to a player beside her who says something kind, with empty hands

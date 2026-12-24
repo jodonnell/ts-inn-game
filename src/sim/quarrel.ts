@@ -2,8 +2,9 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isNewWithoutRoom, isSaidBy, isTalkedTo, lineSteps } from "./talking"
+import { isNewWithoutRoom, isTalkedTo } from "./talking"
 import { isInStreet, type World } from "./world"
+import { isSaidBy, lineSteps } from "./speech"
 
 /*
  * Those who come in by day at the same time all want the same room, and shout at each

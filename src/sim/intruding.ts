@@ -5,8 +5,9 @@ import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
-import { isSaidBy, isTalkedTo } from "./talking"
+import { isTalkedTo } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { isSaidBy } from "./speech"
 
 /*
  * A guest who is awake in their room as a player walks in on them gets a start,

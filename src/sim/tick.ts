@@ -64,7 +64,6 @@ import type { GameState, Player } from "./state"
 import {
   answer,
   callOut,
-  hushed,
   ignore,
   keepPromises,
   keptRoomOf,
@@ -89,6 +88,7 @@ import { serve } from "./visit"
 import { VISITOR } from "./visitor"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
+import { hushed } from "./speech"
 
 type Tick = (
   world: World,

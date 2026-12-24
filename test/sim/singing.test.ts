@@ -9,10 +9,10 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 import type { GameState, Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
-import { isSaidBy } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import { PASSED, partyNight, singerOf, SINGERS_ROOM, wakesBy } from "./party"
+import { isSaidBy } from "@/src/sim/speech"
 
 /*
  * Whoever comes home from a party sings on their way to their room: see

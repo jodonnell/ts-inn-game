@@ -30,6 +30,7 @@ import {
   type Rect,
   type World,
 } from "./world"
+import { sentenceSteps, isSaidBy } from "./speech"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -671,44 +672,6 @@ export const sendBack = <T extends Pick<GameState, "guests">>(
 })
 
 /**
- * How many steps a sentence this many characters long stays, as it types out
- * and is read: for the rules and the words over a head alike.
- */
-export const sentenceSteps = (length: number, { sentence }: Config) =>
-  sentence.steps + sentence.stepsPerCharacter * length
-
-/** How many steps it takes to say a line to its end. */
-export const lineSteps = (line: LineId, config: Config): number =>
-  Math.ceil(
-    SENTENCE_LENGTHS[line].reduce(
-      (sum, each) => sum + sentenceSteps(each, config),
-      0,
-    ),
-  )
-
-/** Whether a line said since some step has been said to its end by another. */
-export const isSaidBy = (
-  { line, since }: NonNullable<Guest["says"]>,
-  step: number,
-  config: Config,
-) => step >= since + lineSteps(line, config)
-
-/** A guest without what they said, if it is one of these lines and said to its end. */
-export const withoutSaid = (
-  guest: Guest,
-  lines: readonly LineId[],
-  step: number,
-  config: Config,
-): Guest => {
-  const { says, ...silent } = guest
-  const isOver =
-    says !== undefined &&
-    lines.includes(says.line) &&
-    isSaidBy(says, step, config)
-  return isOver ? silent : guest
-}
-
-/**
  * Whether the line of a talk has had its last sentence said by the step after
  * `step`.
  */
@@ -727,15 +690,6 @@ export const isAsked = (talk: Talk, step: number, config: Config) => {
     .reduce((sum, each) => sum + sentenceSteps(each, config), 0)
   const typing = config.sentence.stepsPerCharacter * (lengths.at(-1) ?? 0)
   return step >= talk.since + Math.ceil(before + typing)
-}
-
-/**
- * Someone whose answer has been over their head for long enough by the step
- * after `step` has it no more.
- */
-export const hushed = (player: Player, step: number, config: Config) => {
-  const { said, ...rest } = player
-  return said && step + 1 >= said.since + config.answerSteps ? rest : player
 }
 
 /** How a guest says goodbye, by how they feel. */

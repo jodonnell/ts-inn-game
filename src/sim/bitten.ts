@@ -7,7 +7,6 @@ import { floorOf, goAlong, reachedFrom, wayTo, type Floor } from "./scurrying"
 import { seatWith } from "./seats"
 import { shared, withChanged } from "./shared"
 import type { GameState, Guest, Player } from "./state"
-import { isSaidBy } from "./talking"
 import { walk } from "./walking"
 import {
   findRoom,
@@ -17,6 +16,7 @@ import {
   type World,
   distance,
 } from "./world"
+import { isSaidBy } from "./speech"
 
 /*
  * What a bite of the goose does. Nobody is hurt. A player yelps, drops what they carry

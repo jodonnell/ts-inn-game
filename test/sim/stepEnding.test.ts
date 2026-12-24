@@ -20,13 +20,14 @@ import {
   visitorAt,
 } from "@/src/sim/visitor"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
-import { isSaidBy, lineSteps, toldTo } from "@/src/sim/talking"
+import { toldTo } from "@/src/sim/talking"
 import { roomAt } from "@/src/sim/world"
 import { OVER, SERVED, startOf } from "../ending"
 import { bookedInn as booked } from "../bookedInn"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, fridayNight } from "./saturday"
+import { isSaidBy, lineSteps } from "@/src/sim/speech"
 
 const LOBBY = roomAt(inn, inn.desk)
 const BY_BED = inn.rooms["manager-room"].markers["by-bed"]

@@ -15,9 +15,9 @@ import { seatWith, type Seat } from "./seats"
 import { shared } from "./shared"
 import type { FixtureState, GameState, Guest } from "./state"
 import { isFetchingCoffee } from "./stays"
-import { lineSteps } from "./talking"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
+import { lineSteps } from "./speech"
 
 /*
  * Guests come down for a coffee once they want one enough. That is a meter which

@@ -6,7 +6,6 @@ import type { LineId } from "./dialogue"
 import { passageTowards } from "./doors"
 import type { GameState } from "./state"
 import { deal, seedRandom } from "./random"
-import { lineSteps } from "./talking"
 import { VISITOR } from "./visitor"
 import { insideFrontDoor, roundThings, widerBy } from "./ways"
 import {
@@ -20,6 +19,7 @@ import {
   type World,
   distance,
 } from "./world"
+import { lineSteps } from "./speech"
 
 /*
  * The morning after the ending of the first day: the children of whoever had reserved

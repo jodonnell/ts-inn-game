@@ -15,9 +15,9 @@ import type { LineId } from "./dialogue"
 import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
-import { isSaidBy } from "./talking"
 import { roomAt, type Place, type World } from "./world"
 import { walkToGoal } from "./strolling"
+import { isSaidBy } from "./speech"
 
 /*
  * Sally, the old maid whom the inn employs. She misses the first day. On every other

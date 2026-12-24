@@ -6,8 +6,9 @@ import { numberIn, randomBelow } from "./random"
 import { nearestInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Player, Tipsy } from "./state"
-import { bodyOf, lineSteps } from "./talking"
+import { bodyOf } from "./talking"
 import { isInStreet, roomAt, type Place, type World } from "./world"
+import { lineSteps } from "./speech"
 
 /*
  * Whoever comes home from a party is drunk, and sings on their way from the front

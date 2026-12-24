@@ -1,9 +1,8 @@
-import { frontDoorOf } from "@/src/sim/visitor"
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
 import { SERVED, startOf } from "../ending"
 import { asSeen } from "@/src/sim/uproar"
-import { VISITOR, visitorAt } from "@/src/sim/visitor"
+import { frontDoorOf, VISITOR, visitorAt } from "@/src/sim/visitor"
 import { stepsIn } from "@/src/sim/clock"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
@@ -12,7 +11,6 @@ import { MASTER_BEDROOM, type ChoiceId, type LineId } from "@/src/sim/dialogue"
 import type { EndingPart } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
 import { SALLY } from "@/src/sim/housework"
-import { lineSteps } from "@/src/sim/talking"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Linen } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -42,6 +40,7 @@ import {
 } from "./inn"
 import { inFrontOf, inRoom } from "../places"
 import { aTowel, towelsOf } from "../sim/towelsOf"
+import { lineSteps } from "@/src/sim/speech"
 
 /** As in the game, but with a guest at the desk who isn't the first. */
 const gameWith: typeof gameOf = (players, change = {}) => {
