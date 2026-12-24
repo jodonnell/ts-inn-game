@@ -964,118 +964,97 @@ const street: RoomPlan = {
   dumpster: box(9, 1, 2, 1),
 }
 
+type GuestRoomPlan = InnPlan["guestRooms"][string]
+
+/** The guest room of this number, with its key on the rack behind the desk. */
+const guestRoom = (
+  number: number,
+  own: Pick<GuestRoomPlan, "sleepers" | "reservedOn" | "mouse"> = {},
+): GuestRoomPlan => ({
+  hallwayEntrance: { room: "hallway", marker: `room-${number}-door` },
+  interiorEntrance: "entrance",
+  guestDestination: "guest-spot",
+  atDesk: "at-desk",
+  keySlot: {
+    // The hooks are 0.6 tiles apart, so that five fit before the end of the desk.
+    ...box(5 + (6 * (number - 1)) / 10, 3.5, 0.5, 0.5),
+    ...{ room: "lobby", label: `${number}` },
+  },
+  bathroom: `room-${number}-bathroom`,
+  ...own,
+})
+
+type GuestRoomName = keyof typeof PLOTS
+
 /** The inn with each guest room as large as this says. All else stays where it is. */
 export const innPlanWith = (
-  sizeOf: (room: keyof typeof PLOTS) => RoomSize,
-): InnPlan => ({
-  rooms: {
-    ...{ lobby, hallway },
-    "room-3": roomBehind("room-3", PLOTS["room-3"], BEHIND[sizeOf("room-3")]),
-    "room-1": roomBehind("room-1", PLOTS["room-1"], BEHIND[sizeOf("room-1")]),
-    "room-5": roomToClean(PLOTS["room-5"], sizeOf("room-5")),
-    // No window, as Room 5 is on the other side of the wall
-    "room-3-bathroom": bathroomOf("room-3", PLOTS["room-3"], {
-      hasWindow: false,
-    }),
-    // No window, as Room 3 is on the other side of the wall
-    "room-1-bathroom": bathroomOf("room-1", PLOTS["room-1"], {
-      hasWindow: false,
-    }),
-    "room-5-bathroom": bathroomOf("room-5", PLOTS["room-5"], {
-      hasWindow: true,
-    }),
-    "room-2": roomInFront(
-      "room-2",
-      PLOTS["room-2"],
-      IN_FRONT[sizeOf("room-2")],
-    ),
-    "room-4": roomInFront(
-      "room-4",
-      PLOTS["room-4"],
-      IN_FRONT[sizeOf("room-4")],
-    ),
-    // No window, as Room 4 is on the other side of the wall
-    "room-2-bathroom": bathroomInFront("room-2", PLOTS["room-2"], {
-      hasWindow: false,
-    }),
-    "room-4-bathroom": bathroomInFront("room-4", PLOTS["room-4"], {
-      hasWindow: true,
-    }),
-    "manager-room": managerRoom,
-    "supply-closet": supplyCloset,
-    street,
-  },
-  playerStarts: [
-    { room: "manager-room", marker: "by-bed" },
-    { room: "manager-room", marker: "by-daybed" },
-    { room: "manager-room", marker: "on-rug" },
-    { room: "manager-room", marker: "by-desk" },
-  ],
-  desk: { room: "lobby", marker: "desk" },
-  wayOut: { room: "street", marker: "way-out" },
-  smokingSpot: { room: "street", marker: "smoking-spot" },
-  counter: {
-    room: "lobby",
-    // Not right at the wall, where one reaches for keys and the manager's door
-    behind: box(1, 5, 7, 2),
-    front: box(1, 8, 13, 1),
-  },
-  // Between the lamp and the guest book, near the doors that players come from
-  phone: { ...box(2.5, 7.32, 0.4, 0.36), room: "lobby" },
-  // Two thirds of the hallway away from the lobby, between Room 3 and Room 5, which one
-  // walks to from the start: so it can have been seen before it is looked for in the dark
-  fuseBox: { ...box(17.85, 5.5, 0.5, 0.5), room: "hallway" },
-  guestRooms: {
-    "room-1": {
-      hallwayEntrance: { room: "hallway", marker: "room-1-door" },
-      interiorEntrance: "entrance",
-      guestDestination: "guest-spot",
-      atDesk: "at-desk",
-      // The hooks are 0.6 tiles apart, so that five fit before the end of the
-      // desk.
-      keySlot: { ...box(5, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
-      bathroom: "room-1-bathroom",
-      sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
-      reservedOn: 0,
+  sizeOf: (room: GuestRoomName) => RoomSize,
+): InnPlan => {
+  const behind = (room: GuestRoomName) =>
+    roomBehind(room, PLOTS[room], BEHIND[sizeOf(room)])
+  const inFront = (room: GuestRoomName) =>
+    roomInFront(room, PLOTS[room], IN_FRONT[sizeOf(room)])
+  // Those without a window have another room on the other side of the wall.
+  const bathBehind = (room: GuestRoomName, hasWindow = false) =>
+    bathroomOf(room, PLOTS[room], { hasWindow })
+  const bathInFront = (room: GuestRoomName, hasWindow = false) =>
+    bathroomInFront(room, PLOTS[room], { hasWindow })
+  return {
+    rooms: {
+      ...{ lobby, hallway },
+      "room-3": behind("room-3"),
+      "room-1": behind("room-1"),
+      "room-5": roomToClean(PLOTS["room-5"], sizeOf("room-5")),
+      "room-3-bathroom": bathBehind("room-3"),
+      "room-1-bathroom": bathBehind("room-1"),
+      "room-5-bathroom": bathBehind("room-5", true),
+      "room-2": inFront("room-2"),
+      "room-4": inFront("room-4"),
+      "room-2-bathroom": bathInFront("room-2"),
+      "room-4-bathroom": bathInFront("room-4", true),
+      "manager-room": managerRoom,
+      "supply-closet": supplyCloset,
+      street,
     },
-    "room-2": {
-      hallwayEntrance: { room: "hallway", marker: "room-2-door" },
-      interiorEntrance: "entrance",
-      guestDestination: "guest-spot",
-      atDesk: "at-desk",
-      keySlot: { ...box(5.6, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
-      bathroom: "room-2-bathroom",
-      sleepers: [{ personality: "ordinary", cameOn: -1, checksOut: 3 }],
+    playerStarts: [
+      { room: "manager-room", marker: "by-bed" },
+      { room: "manager-room", marker: "by-daybed" },
+      { room: "manager-room", marker: "on-rug" },
+      { room: "manager-room", marker: "by-desk" },
+    ],
+    desk: { room: "lobby", marker: "desk" },
+    wayOut: { room: "street", marker: "way-out" },
+    smokingSpot: { room: "street", marker: "smoking-spot" },
+    counter: {
+      room: "lobby",
+      // Not right at the wall, where one reaches for keys and the manager's door
+      behind: box(1, 5, 7, 2),
+      front: box(1, 8, 13, 1),
     },
-    "room-3": {
-      hallwayEntrance: { room: "hallway", marker: "room-3-door" },
-      interiorEntrance: "entrance",
-      guestDestination: "guest-spot",
-      atDesk: "at-desk",
-      keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
-      bathroom: "room-3-bathroom",
-      sleepers: [{ personality: "hurried", cameOn: -1, checksOut: 1 }],
-      mouse: { before: "room-5" },
+    // Between the lamp and the guest book, near the doors that players come from
+    phone: { ...box(2.5, 7.32, 0.4, 0.36), room: "lobby" },
+    // Two thirds of the hallway away from the lobby, between Room 3 and Room 5, which one
+    // walks to from the start: so it can have been seen before it is looked for in the dark
+    fuseBox: { ...box(17.85, 5.5, 0.5, 0.5), room: "hallway" },
+    guestRooms: {
+      "room-1": guestRoom(1, {
+        sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
+        reservedOn: 0,
+      }),
+      "room-2": guestRoom(2, {
+        sleepers: [{ personality: "ordinary", cameOn: -1, checksOut: 3 }],
+      }),
+      "room-3": guestRoom(3, {
+        sleepers: [{ personality: "hurried", cameOn: -1, checksOut: 1 }],
+        mouse: { before: "room-5" },
+      }),
+      "room-4": guestRoom(4, {
+        sleepers: [{ personality: "ordinary", cameOn: -2, checksOut: 0 }],
+      }),
+      "room-5": guestRoom(5),
     },
-    "room-4": {
-      hallwayEntrance: { room: "hallway", marker: "room-4-door" },
-      interiorEntrance: "entrance",
-      guestDestination: "guest-spot",
-      atDesk: "at-desk",
-      keySlot: { ...box(6.8, 3.5, 0.5, 0.5), room: "lobby", label: "4" },
-      bathroom: "room-4-bathroom",
-      sleepers: [{ personality: "ordinary", cameOn: -2, checksOut: 0 }],
-    },
-    "room-5": {
-      hallwayEntrance: { room: "hallway", marker: "room-5-door" },
-      interiorEntrance: "entrance",
-      guestDestination: "guest-spot",
-      atDesk: "at-desk",
-      keySlot: { ...box(7.4, 3.5, 0.5, 0.5), room: "lobby", label: "5" },
-      bathroom: "room-5-bathroom",
-    },
-  },
-})
+  }
+}
 
 export const innPlan = innPlanWith(sizeOfRoom)
 export const innWorld = buildWorld(innPlan)
