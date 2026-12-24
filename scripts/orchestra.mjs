@@ -53,6 +53,7 @@ const KINDS = {
   "7sus": [0, 5, 7, 10],
   "7b5": [0, 4, 6, 10],
   dim7: [0, 3, 6, 9],
+  aug: [0, 4, 8],
   m7b5: [0, 3, 6, 10],
 }
 /** "Am:8 E7/G#:8" as the chords of a phrase, each with its tones and its bass. */
@@ -626,7 +627,7 @@ const createOrchestra = ({ band, put, borrow, random }) => {
 
 const HITS = { x: 1, o: 0.6, "-": 0.3 }
 /** What all parts of a piece are made with */
-export const createKit = (play) => ({
+export const createKit = (play, put) => ({
   play,
   /** A tune that starts at `o`, as notes to `inst` */
   line(inst, o, notes, g = 1, { up = 0, long = 1, pan } = {}) {
@@ -733,6 +734,11 @@ export const createKit = (play) => ({
         const g = grow[0] + (grow[1] - grow[0]) * share
         play[inst](o + s, m + up, l * long, g, pan)
       }
+  },
+  /** A sound that was made elsewhere, as samples */
+  sample(name, s, samples, g = 1, pan = 0, send = 0.2) {
+    const secs = samples.length / SR
+    put(name, s, secs, g, pan, send, () => (_, i) => samples[i] ?? 0)
   },
   /** Louder and louder on one drum, up to the step `o` */
   roll(inst, o, steps, g = 1, every = 1) {
@@ -962,7 +968,7 @@ export const perform = (piece, only, rings = 0) => {
       put(`${key} ${i}`, step, secs, gain * own, side, send, () => f)
     })
   }
-  const kit = createKit(createOrchestra({ band, put, borrow, random }))
+  const kit = createKit(createOrchestra({ band, put, borrow, random }), put)
   const mix = [new Float64Array(N), new Float64Array(N)]
   const sent = new Float64Array(N)
   const score = []
