@@ -27,12 +27,16 @@ export const samplesOf = (seconds, at) =>
     at(i / RATE),
   )
 
-/** Keeps what is lower than this many hertz, gently. Call for each sample. */
-export const createLowPass = () => {
+/**
+ * Keeps what is lower than so many hertz, gently, of so many samples a second. Call it
+ * for each sample.
+ */
+export const lowPassAt = (rate) => {
   let kept = 0
   return (value, hertz) =>
-    (kept += (value - kept) * (1 - Math.exp((-2 * Math.PI * hertz) / RATE)))
+    (kept += (value - kept) * (1 - Math.exp((-2 * Math.PI * hertz) / rate)))
 }
+export const createLowPass = () => lowPassAt(RATE)
 
 /** Goes up in `rise` seconds from `start`, and then dies away. */
 export const swell = (time, start, rise, fall) =>

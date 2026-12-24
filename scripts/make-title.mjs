@@ -19,20 +19,11 @@
 import { hz, SR, TAU, writeMono } from "./band.mjs"
 import { lineOf } from "./throat.mjs"
 import { ended, loudest, pressed, roomOf } from "./things.mjs"
-import { createNoise, smooth } from "./wav.mjs"
+import { createNoise, lowPassAt, smooth, swell as blow } from "./wav.mjs"
 
 const BLOCK = 64
 
-const lowPass = () => {
-  let kept = 0
-  return (x, hertz) =>
-    (kept += (x - kept) * (1 - Math.exp((-TAU * hertz) / SR)))
-}
-/** Goes up in `rise` seconds, and then dies away. */
-const blow = (time, rise, fall) =>
-  time < 0
-    ? 0
-    : smooth(time / rise) * Math.exp(-Math.max(0, time - rise) / fall)
+const lowPass = () => lowPassAt(SR)
 
 /**
  * One player who holds a note. `bright` is the hertz above which there is little left,
@@ -199,7 +190,7 @@ const cymbals = (out, at, size, rings, seed) => {
         total +
         loud *
           (under - low - d(under - low, from)) *
-          blow(time, rise, dies * rings)
+          blow(time, 0, rise, dies * rings)
       )
     }, 0)
     for (const [turn, loud, phase, dies] of parts)
