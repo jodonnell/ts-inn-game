@@ -58,16 +58,27 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
+type ShowGameOptions = Readonly<{
+  game: Game
+  playerId: string
+  controls: Controls
+  gate: Gate
+  /** What it is drawn in. */
+  container: HTMLElement
+  doorCards: DoorCards
+  memory: Memory
+}>
+
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
-const showGame = (
-  game: Game,
-  playerId: string,
-  controls: Controls,
-  gate: Gate,
-  container: HTMLElement,
-  doorCards: DoorCards,
-  memory: Memory,
-) => {
+const showGame = ({
+  game,
+  playerId,
+  controls,
+  gate,
+  container,
+  doorCards,
+  memory,
+}: ShowGameOptions) => {
   const pictures = createPictures()
   const zoom = createZoom(controls)
   const view = createGameView({
@@ -192,7 +203,10 @@ export const startGame = (reload = () => window.location.reload()) => {
       shown?.end()
       shown =
         game &&
-        showGame(game, PLAYERS[seat], controls, gate, stage, doorCards, memory)
+        showGame({
+          ...{ game, playerId: PLAYERS[seat], controls, gate },
+          ...{ container: stage, doorCards, memory },
+        })
     }
     if (notice?.kind === "lost") shown?.quiet?.()
     const playing = shown?.playing
