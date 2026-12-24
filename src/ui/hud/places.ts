@@ -1,7 +1,9 @@
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { SALLY } from "@/src/sim/housework"
 import type { GameState } from "@/src/sim/state"
 import { VISITOR } from "@/src/sim/visitor"
-import type { Place, Rect } from "@/src/sim/world"
+import type { Place, Rect, World } from "@/src/sim/world"
+import type { RoomName } from "../words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{
@@ -28,4 +30,13 @@ export const areaOf = ({ x, y, width, height }: Rect): Rect => ({
   y,
   width,
   height,
+})
+
+/** What a guest room is called, by its number. */
+export const numberOf = ({ guestRooms }: World, room: string) =>
+  guestRooms[room].keySlot.label
+
+export const nameOf = (world: World, room: string): RoomName => ({
+  room: numberOf(world, room),
+  isMaster: room === MASTER_BEDROOM,
 })

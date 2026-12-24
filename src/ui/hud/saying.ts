@@ -16,7 +16,13 @@ import {
   type World,
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
-import { SALLY_THERE, VISITOR_THERE, areaOf, type Person } from "./places"
+import {
+  SALLY_THERE,
+  VISITOR_THERE,
+  areaOf,
+  numberOf,
+  type Person,
+} from "./places"
 import { heardAt } from "@/src/sim/hearing"
 import { isSaidBy } from "@/src/sim/speech"
 
@@ -35,14 +41,10 @@ export type ToldHud = Told &
 const ABOUT_NOBODY: AboutGuest = { bill: 0, wrong: null, room: "" }
 
 /** What a guest's words say of them. */
-const aboutOf = (
-  { guestRooms }: World,
-  guest: Guest,
-  config: Config,
-): AboutGuest => ({
+const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
   bill: billOf(guest, config),
   wrong: guest.wrong,
-  room: guest.room === null ? "" : guestRooms[guest.room].keySlot.label,
+  room: guest.room === null ? "" : numberOf(world, guest.room),
 })
 
 /** The phone at the front desk, if a line comes out of it. */
@@ -76,9 +78,7 @@ const offered = (
   room: string | null | undefined,
   { roomPrices }: Config,
 ): OtherRoom | null =>
-  room
-    ? { room: world.guestRooms[room].keySlot.label, price: roomPrices[room] }
-    : null
+  room ? { room: numberOf(world, room), price: roomPrices[room] } : null
 
 export const toldFor = (
   world: World,

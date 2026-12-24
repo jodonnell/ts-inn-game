@@ -12,7 +12,7 @@ import { hasTheirKey } from "@/src/sim/visit"
 import { VISITOR, visitorAt } from "@/src/sim/visitor"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import { SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
+import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
 import { keptRoomOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
@@ -154,10 +154,6 @@ export const hintFor = (
   player: Player,
   tap: TapTarget,
 ): TapHint => {
-  const named = (room: string) => ({
-    room: world.guestRooms[room].keySlot.label,
-    isMaster: room === MASTER_BEDROOM,
-  })
   switch (tap.kind) {
     case "talk": {
       const isTheirs =
@@ -168,7 +164,7 @@ export const hintFor = (
         : keyToGive(state, player.id, tap.guest, kept)
       return room === null
         ? { kind: "talk" }
-        : { kind: "giveKey", ...named(room) }
+        : { kind: "giveKey", ...nameOf(world, room) }
     }
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
@@ -223,6 +219,6 @@ export const hintFor = (
     case "noneClean":
       return { kind: tap.kind }
     default:
-      return { kind: tap.kind, ...named(tap.room) }
+      return { kind: tap.kind, ...nameOf(world, tap.room) }
   }
 }

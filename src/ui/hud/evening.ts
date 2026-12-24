@@ -5,29 +5,23 @@ import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { stepsIn } from "@/src/sim/clock"
 import type { Config, ItemId } from "@/src/sim/config"
-import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import type { GameState, Player } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { CheckedOut, RoomName, Undone } from "../words"
+import { nameOf, numberOf } from "./places"
 
 /** What is left undone, with each room by what it is called. */
 const namedIn = (
-  { guestRooms }: World,
+  world: World,
   { undone, binsLeft }: Pick<DayReport, "undone" | "binsLeft">,
   { roomPrices }: Config,
-) => {
-  const nameOf = (room: string): RoomName => ({
-    room: guestRooms[room].keySlot.label,
-    isMaster: room === MASTER_BEDROOM,
-  })
-  return {
-    undone: undone.map((room) => ({
-      ...nameOf(room),
-      price: roomPrices[room],
-    })),
-    binsLeft: binsLeft.map(nameOf),
-  }
-}
+) => ({
+  undone: undone.map((room) => ({
+    ...nameOf(world, room),
+    price: roomPrices[room],
+  })),
+  binsLeft: binsLeft.map((room) => nameOf(world, room)),
+})
 
 /** The report on the day, with each room by what it is called. */
 export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
@@ -54,7 +48,7 @@ export const reportFor = (
     ...{ ...report, ...namedIn(world, report, config) },
     revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
-      ...{ ...each, room: world.guestRooms[each.room].keySlot.label },
+      ...{ ...each, room: numberOf(world, each.room) },
     })),
   }
 }

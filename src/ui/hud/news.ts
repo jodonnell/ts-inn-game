@@ -4,7 +4,7 @@ import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { CheckedOut } from "../words"
-import type { Person } from "./places"
+import { numberOf, type Person } from "./places"
 
 /** For how many steps the word for a bite is there. */
 const CHOMP_STEPS = 16
@@ -48,7 +48,7 @@ export const bangedIn = (
 const CHECKED_OUT_SECONDS = 6
 
 export const checkedOutFor = (
-  { guestRooms }: World,
+  world: World,
   { payments, step }: GameState,
   { stepsPerSecond }: Config,
 ): CheckedOut[] =>
@@ -57,7 +57,7 @@ export const checkedOutFor = (
       ({ paidAt }) => step < paidAt + CHECKED_OUT_SECONDS * stepsPerSecond,
     )
     .map(({ room, amount, stars }) => ({
-      ...{ room: guestRooms[room].keySlot.label, amount, stars },
+      ...{ room: numberOf(world, room), amount, stars },
     }))
 
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */
@@ -70,6 +70,6 @@ export const checkingOutFor = (
     plan === "checkOut" &&
     room !== null &&
     !inView.includes(roomAt(world, place))
-      ? [world.guestRooms[room].keySlot.label]
+      ? [numberOf(world, room)]
       : [],
   )
