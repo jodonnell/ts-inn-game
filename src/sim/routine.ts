@@ -14,9 +14,9 @@ import { restlessnessAt } from "./restless"
 import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
-import { isInTalk } from "./talking"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
+import { isInTalk } from "./standing"
 
 /*
  * What comes next in the day of a guest who is up in their room. First of all that is

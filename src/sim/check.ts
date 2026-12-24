@@ -37,7 +37,7 @@ import { isHangoverTime } from "./hangovers"
 import { isHereToParty } from "./purposes"
 import { SONG } from "./singing"
 import { seatWith } from "./seats"
-import { isAtFrontDesk, OFFERS } from "./talking"
+import { OFFERS } from "./talking"
 import type {
   Goose,
   GooseState,
@@ -99,6 +99,7 @@ import {
   type Place,
   type World,
 } from "./world"
+import { isAtFrontDesk } from "./standing"
 
 /*
  * Checks a state that came from outside: from another player, or a save. It

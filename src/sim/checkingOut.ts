@@ -7,8 +7,8 @@ import { patienceOf } from "./personalities"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
 import { isStayingOn, reasonsOf, starsOf } from "./stays"
-import { isTalkedTo } from "./talking"
 import type { World } from "./world"
+import { isTalkedTo } from "./standing"
 
 /*
  * On their last morning guests go down to the desk, each at a time of their own,

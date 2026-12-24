@@ -7,8 +7,9 @@ import { isOut } from "./outings"
 import { isBothered } from "./phone"
 import { isInReach, isWithin, nearest } from "./reach"
 import type { GameState, Player } from "./state"
-import { bodyOf, canTalk, isBehindCounter, isInTalk } from "./talking"
+import { canTalk } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { bodyOf, isBehindCounter, isInTalk } from "./standing"
 
 /*
  * Something kind that a player says to a guest beside them, with nothing else to

@@ -7,10 +7,10 @@ import { endingAt, isEndingOver, isFrom } from "./ending"
 import { isGooseAbout } from "./goose"
 import { isPowerOut } from "./power"
 import { isLoose } from "./mice"
-import { isNewWithoutRoom } from "./talking"
 import type { GameState } from "./state"
 import { hasBlown, isBlownIn } from "./wind"
 import { roomAt, type World } from "./world"
+import { isNewWithoutRoom } from "./standing"
 
 /*
  * The first day gets more and more frantic, and its music with it. How much follows

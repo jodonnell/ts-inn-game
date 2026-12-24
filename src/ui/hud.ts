@@ -18,13 +18,7 @@ import { litterIn, type TidiedInto } from "@/src/sim/litter"
 import { billOf } from "@/src/sim/checkingOut"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import {
-  isNewAtDesk,
-  keyToGive,
-  OFFERS,
-  toldTo,
-  type Told,
-} from "@/src/sim/talking"
+import { keyToGive, OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import {
   DIALOGUE,
   MASTER_BEDROOM,
@@ -67,6 +61,7 @@ import type {
 import { isSaidBy } from "@/src/sim/speech"
 import { heardAt } from "@/src/sim/hearing"
 import { keptRoomOf } from "@/src/sim/freeRooms"
+import { isNewAtDesk } from "@/src/sim/standing"
 
 /** Someone in the inn. */
 export type Person = Readonly<{

@@ -5,16 +5,10 @@ import { keyCarriedBy } from "./keys"
 import { ringsBy } from "./ringing"
 import { withChanged } from "./shared"
 import type { GameState, KeyHolder, Keys } from "./state"
-import {
-  bodyOf,
-  isInTalkingReach,
-  isTalkedTo,
-  withoutTalk,
-  type Outcome,
-  type TalkTap,
-} from "./talking"
+import { withoutTalk, type Outcome, type TalkTap } from "./talking"
 import { VISITOR, visitorAt } from "./visitor"
 import type { Place, Rect, World } from "./world"
+import { bodyOf, isInTalkingReach, isTalkedTo } from "./standing"
 
 /*
  * Who has reserved the master bedroom waits at the desk for its key, and rings the bell:

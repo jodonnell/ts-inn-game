@@ -20,7 +20,6 @@ import type { Job } from "@/src/sim/jobs"
 import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
-import { counterOf, isAtFrontDesk, isNewAtDesk } from "@/src/sim/talking"
 import { isStuckIn } from "@/src/sim/walking"
 import {
   roomAt,
@@ -45,6 +44,7 @@ import { isWaiting } from "@/src/sim/visit"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
 import { isSaidBy } from "@/src/sim/speech"
+import { counterOf, isAtFrontDesk, isNewAtDesk } from "@/src/sim/standing"
 
 /*
  * What people are seen doing, from nothing but the state of the game: so it is

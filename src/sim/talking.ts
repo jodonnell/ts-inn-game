@@ -15,7 +15,6 @@ import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
-import { isInReach, isWithin } from "./reach"
 import { isReserved, type When } from "./reserved"
 import { shared, replaced, withChanged } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
@@ -25,6 +24,7 @@ import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
 import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
 import { isTaken, otherRoomFor, roomToOffer, isFull } from "./freeRooms"
+import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -40,27 +40,6 @@ export type Outcome = Readonly<{
   kind: NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered"
   guest: string
 }>
-
-/** What a guest can be reached by: a square standing on their feet. */
-export const bodyOf = (
-  { place }: Pick<Guest, "place">,
-  { guestSize }: Config,
-): Rect => ({
-  x: place.x - guestSize / 2,
-  y: place.y - guestSize,
-  width: guestSize,
-  height: guestSize,
-})
-
-/** Whether anyone is talking to a guest in person, and not on the phone. */
-export const isTalkedTo = (players: readonly Player[], guestId: string) =>
-  players.some(
-    ({ talk }) => talk?.guest === guestId && !DIALOGUE[talk.line].isByPhone,
-  )
-
-/** Whether anyone is talking to a guest, also on the phone. */
-export const isInTalk = (players: readonly Player[], guestId: string) =>
-  players.some(({ talk }) => talk?.guest === guestId)
 
 /** The answers that name a room, and which that is as they are given. */
 export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
@@ -151,51 +130,6 @@ export const canPutOff = ({ line, choices }: Told) => {
     !choices.includes("cleanFirst")
   )
 }
-
-/** Whether a guest stands at the desk in need of something. */
-export const isAtFrontDesk = ({ plan }: Pick<Guest, "plan">) =>
-  plan === "wait" || plan === "complain" || plan === "checkOut"
-
-/** Whether they came in during play, and wait there for a room: see arrivals.ts. */
-export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
-  plan === "wait" && cameLater === true
-
-/** Whether they came in during play, and are on their way to the desk, or wait there. */
-export const isNewWithoutRoom = (guest: Guest) =>
-  isNewAtDesk(guest) || (guest.cameLater === true && guest.plan === "comeIn")
-
-type Standing = Pick<Guest, "plan" | "place">
-
-/** The counter that a guest waits in front of, if they do. */
-export const counterOf = (world: World, guest: Standing) => {
-  const { place } = guest
-  const { counter } = world
-  return isAtFrontDesk(guest) &&
-    counter?.room === roomAt(world, place) &&
-    isWithin(place, counter.front)
-    ? counter
-    : null
-}
-
-/** Whether someone there stands behind the counter. */
-export const isBehindCounter = (world: World, place: Place) =>
-  world.counter?.room === roomAt(world, place) &&
-  isWithin(place, world.counter.behind)
-
-/** Whether a guest waits at the counter that someone stands behind. */
-const isAcross = (world: World, from: Place, guest: Standing) =>
-  counterOf(world, guest) !== null && isBehindCounter(world, from)
-
-/** Whether someone could talk to a guest in the same room: beside them, or across the counter. */
-export const isInTalkingReach = (
-  world: World,
-  from: Place,
-  guest: Standing,
-  config: Config,
-) =>
-  roomAt(world, guest.place) === roomAt(world, from) &&
-  (isInReach(from, bodyOf(guest, config), config) ||
-    isAcross(world, from, guest))
 
 /** What comes of a talk that is on its last line, whatever ends it. */
 export const outcomeOf = ({ guest, line }: Talk): Outcome | null => {

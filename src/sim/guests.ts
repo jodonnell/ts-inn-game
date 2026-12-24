@@ -17,12 +17,12 @@ import { paceOf } from "./hangovers"
 import { seatWith } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
-import { isTalkedTo } from "./talking"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
 import type { Place, World } from "./world"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
+import { isTalkedTo } from "./standing"
 
 /** What guests see and change as they go about their plans. */
 export type Around = Pick<

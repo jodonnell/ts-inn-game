@@ -7,11 +7,11 @@ import { bigBagIdOf } from "@/src/sim/litter"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { bodyOf } from "@/src/sim/talking"
 import { isStuck } from "@/src/sim/walking"
 import { whereItGoes, type Goal } from "@/src/sim/whereTo"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { towelsOf } from "./towelsOf"
+import { bodyOf } from "@/src/sim/standing"
 
 const { reach } = CONFIG
 const CLOSET = "supply-closet"

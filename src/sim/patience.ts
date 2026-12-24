@@ -4,7 +4,7 @@ import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import type { Around } from "./guests"
 import { patienceOf } from "./personalities"
 import type { GameState, Guest } from "./state"
-import { isAtFrontDesk, isTalkedTo } from "./talking"
+import { isAtFrontDesk, isTalkedTo } from "./standing"
 
 /*
  * How guests wait at the desk, and leave once they have had enough of it.

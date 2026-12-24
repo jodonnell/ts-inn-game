@@ -4,8 +4,8 @@ import { isGooseAbout } from "./goose"
 import { isLoose } from "./mice"
 import { isPowerOut } from "./power"
 import type { GameState } from "./state"
-import { isNewWithoutRoom } from "./talking"
 import { hasBlown } from "./wind"
+import { isNewWithoutRoom } from "./standing"
 
 /*
  * How what goes wrong on the first day waits for each other, so that slow players still
