@@ -1239,6 +1239,8 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - From the second day on guests come in one at a time between 10:30 AM and 6:30 PM: one for each room that is free by the
   evening, and every other day one more, who may have to be turned away. They stay for a night or two, so that rooms are
   soon free again. The numbers are `arrivals.later` in `src/sim/config/guests.ts`. Default: so.
+- Eight to ten calls come a day in place of four to six. It is `callsPerDay` in `src/sim/config/wishes.ts`. Default: so.
+- They still only ask for towels, coffee and a blocked toilet. More kinds of wishes? Default: later.
 - The save code of an inn that nobody cleans can now be some 2100 characters long on the second day, more than the 2000
   that some chat apps take. That of a game played well gets there after ten days or so, as all that guests have ever paid
   is in it. Should payments of days that are over become one sum? Default: later.

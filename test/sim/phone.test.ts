@@ -451,6 +451,15 @@ describe("the calls of a day", () => {
     }
   })
 
+  it("leave nobody at the desk with nothing to do for long", () => {
+    const most = stepsIn(DAY, CONFIG) / 6
+    for (const random of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const times = drawn(random).map((call) => call.at)
+      for (const [i, time] of times.slice(1).entries())
+        expect(stepsIn(time - times[i], CONFIG)).toBeLessThan(most)
+    }
+  })
+
   it("can be by one guest twice, but not soon after", () => {
     const start = aboutToCall({ ann: APART })
     const ringsAfter = (minutes: number) =>
