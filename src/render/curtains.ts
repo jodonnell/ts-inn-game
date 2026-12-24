@@ -9,7 +9,7 @@ import {
   surface,
   type Corner3,
 } from "./shapes"
-import { GLASS } from "./wallThings"
+import { GLASS } from "./windowsAndLamps"
 
 /*
  * The curtains of windows, and the valance over some.

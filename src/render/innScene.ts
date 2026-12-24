@@ -141,7 +141,7 @@ import { mudPatch } from "./mud"
 import { toolShapes } from "./toolShapes"
 import { toolMeshes } from "./tools"
 import { aged, seedOf } from "./wear"
-import { buildWallThings, lampSpots } from "./wallThings"
+import { buildWallThings, lampSpots } from "./windowsAndLamps"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
 
 export type InnScene = Readonly<{

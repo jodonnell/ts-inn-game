@@ -22,7 +22,7 @@ import { createSurfaces } from "./surfaces"
 import { KEY_COLORS, keyShape } from "./keys"
 import { toolShapes } from "./toolShapes"
 import { createTools, toolMeshes } from "./tools"
-import { buildWallThings } from "./wallThings"
+import { buildWallThings } from "./windowsAndLamps"
 
 /*
  * Everybody in every pose side by side in the hallway, for screenshots: `?poses`

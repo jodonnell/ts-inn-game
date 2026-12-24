@@ -25,7 +25,7 @@ import { RUG_HEIGHT } from "./rugs"
 import { join, type Area } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 import { fireOf } from "./stove"
-import { lampSpots, openingOf, type Opening } from "./wallThings"
+import { lampSpots, openingOf, type Opening } from "./windowsAndLamps"
 
 /*
  * What shines by itself: the sky in the windows, the bulbs of lamps, and the light

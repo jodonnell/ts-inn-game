@@ -14,7 +14,7 @@ import type { Daylight } from "./daylight"
 import { changeShader, replaceIn } from "./shaders"
 import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
 import type { SpacePoint } from "./space"
-import { lampSpots, openingOf } from "./wallThings"
+import { lampSpots, openingOf } from "./windowsAndLamps"
 import { createWindowLight } from "./windowLight"
 
 /*

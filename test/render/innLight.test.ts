@@ -16,7 +16,7 @@ import {
 } from "three"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
-import { lampSpots, openingOf } from "@/src/render/wallThings"
+import { openingOf, lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"

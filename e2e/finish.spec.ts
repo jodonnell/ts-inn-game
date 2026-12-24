@@ -1,6 +1,6 @@
 import { PLAINEST } from "@/src/render/quality"
 import type { SpacePoint } from "@/src/render/space"
-import { lampSpots } from "@/src/render/wallThings"
+import { lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"

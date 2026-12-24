@@ -19,7 +19,6 @@ import {
 } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
 import { toSpace } from "@/src/render/space"
-import { lampSpots } from "@/src/render/wallThings"
 import { DOOR } from "@/src/render/walls"
 import { usedCupIdOf } from "@/src/sim/cups"
 import { bigBagIdOf } from "@/src/sim/litter"
@@ -49,6 +48,7 @@ import {
   GET_UP,
 } from "./shownInn"
 import { still } from "./still"
+import { lampSpots } from "@/src/render/windowsAndLamps"
 
 /** What a guest room is called in these tests that have one with a name */
 const NAMES: RoomNames = { "room-1": "Master bedroom" }

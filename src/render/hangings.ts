@@ -23,7 +23,7 @@ import {
   type Corner,
 } from "./shapes"
 import { toiletries } from "./supplies"
-import { putOnWall } from "./wallThings"
+import { putOnWall } from "./windowsAndLamps"
 import { faded } from "./wear"
 
 /*

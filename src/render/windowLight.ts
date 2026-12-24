@@ -1,7 +1,7 @@
 import { Color, MathUtils, Vector2, Vector4, type Material } from "three"
 import type { Daylight } from "./daylight"
 import { changeShader, replaceIn } from "./shaders"
-import { GLASS, type Opening } from "./wallThings"
+import { GLASS, type Opening } from "./windowsAndLamps"
 
 /*
  * The light that windows let into a room. One directional light of the scene
