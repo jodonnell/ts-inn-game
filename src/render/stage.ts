@@ -10,8 +10,10 @@ export type Stage = Readonly<{
   /** For what isn't in one room only. */
   inn: Group
   roomOf: (map: string) => BuiltRoom
+  /** For what goes anywhere. */
+  material: Material
   /** For what is in one room only, which is quicker to light. */
   materialOf: (map: string) => Material
-  /** Something solid by this name, of the material of what goes anywhere if of no other. */
+  /** Something solid by this name, of `material` if of no other. */
   meshOf: (shape: BufferGeometry, name: string, own?: Material) => Mesh
 }>

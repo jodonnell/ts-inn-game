@@ -107,7 +107,7 @@ export const createInnRooms = (
   }
 
   const stage: Stage = {
-    ...{ world, config, inn, meshOf, materialOf },
+    ...{ world, config, inn, material, meshOf, materialOf },
     roomOf: (map) => rooms.get(map)!,
   }
   return { stage, rooms, airOf, inTheAir, screens }
