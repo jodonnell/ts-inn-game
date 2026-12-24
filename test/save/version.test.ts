@@ -1013,6 +1013,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWait",
       "willWaitLonger",
       "willWaitUntilReady",
+      "wontAsk",
       "wontMind",
       "yawns",
       "youShouldSeeWhatTheyLeave",

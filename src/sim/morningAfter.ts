@@ -97,6 +97,9 @@ const DROPPED = [
 /** It is so far from doors and furniture, and from more of it, in tiles. */
 const MESS = { clear: 0.7, apart: 1.4 }
 
+/** What the ids of their mud end in. */
+export const KIDS = "-kids"
+
 /** How fast who brought them walks, and they do, in tiles a second. */
 const PACE = { leads: 3, follows: 4 }
 /** It takes so many seconds to get up, and each wakes a little after another. */
@@ -785,3 +788,22 @@ export const isSleptIn = (
     ({ on, place }) =>
       on !== "floor" && between(place, down) < config.unitsPerTile,
   )
+
+/** Whether any of what they have done to the lobby is left there, on that day. */
+export const isMessLeft = (
+  world: World,
+  state: When & Pick<GameState, "mud" | "litter">,
+  config: Config,
+): boolean => {
+  const lobby = roomAt(world, world.desk)
+  const isThere = ({ x, y }: Place) => findRoom(world, { x, y }) === lobby
+  return (
+    state.mud.some((patch) => patch.id.endsWith(KIDS) && isThere(patch)) ||
+    Object.entries(state.litter).some(
+      ([id, at]) =>
+        at.kind === "floor" &&
+        isThere(at) &&
+        isTheirs(world, state, id, config),
+    )
+  )
+}

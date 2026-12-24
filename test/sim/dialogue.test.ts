@@ -55,7 +55,7 @@ describe("the dialogue", () => {
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
       // By Sally, the maid
-      ...Object.values(GRUMBLES).flat(),
+      ...[...Object.values(GRUMBLES).flat(), "wontAsk"],
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",

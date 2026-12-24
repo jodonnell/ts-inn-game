@@ -5,6 +5,7 @@ import { thingOf } from "./litter"
 import {
   doorsForThem,
   isAllOver,
+  KIDS,
   leavesNow,
   messAt,
   paysFor,
@@ -54,7 +55,7 @@ const withMess = (
   if (!mess) return state
   const { mudPatch } = config
   const patches = mess.mud.map(({ x, y }, i): Mud => ({
-    id: `mud-${state.step + i}-kids`,
+    id: `mud-${state.step + i}${KIDS}`,
     ...{ width: mudPatch.width, height: mudPatch.height },
     ...{ x: x + mudPatch.x, y: y + mudPatch.y, work: 0 },
   }))

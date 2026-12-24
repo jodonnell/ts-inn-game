@@ -12,9 +12,12 @@ import {
   type Task,
 } from "./housework"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
+import type { LineId } from "./dialogue"
+import { isMessLeft } from "./morningAfter"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
-import type { Place, World } from "./world"
+import { isSaidBy } from "./talking"
+import { roomAt, type Place, type World } from "./world"
 
 /*
  * Sally, the old maid whom the inn employs. She misses the first day. On every other
@@ -206,6 +209,35 @@ const stepHere = (
     : putDown(world, state, here, config)
 }
 
+const SEES_IT = "wontAsk" satisfies LineId
+
+/** Whether she stands there and looks at the lobby still. */
+const isLooking = (state: GameState, { says }: Here, config: Config) =>
+  says?.line === SEES_IT && !isSaidBy(says, state.step, config)
+
+/**
+ * The state with Sally stopping, and saying so, as she has just come in from the street
+ * to what children have left of the lobby: see morningAfter.ts.
+ */
+const lookingAround = (
+  world: World,
+  before: Here,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const { here } = state.maid
+  const { through } = before
+  const hasComeIn =
+    here !== undefined &&
+    through !== undefined &&
+    here.through === undefined &&
+    world.wayOut !== undefined &&
+    through.from === roomAt(world, world.wayOut)
+  return hasComeIn && isMessLeft(world, state, config)
+    ? withHer(state, { ...here, says: { line: SEES_IT, since: state.step } })
+    : state
+}
+
 /** The state after a step of Sally's, once everybody else has done theirs. */
 export const stepMaid = (
   world: World,
@@ -223,5 +255,8 @@ export const stepMaid = (
       ? withHer(state, { place: wayOut })
       : state
   const { until } = shift
-  return stepHere(world, state, here, now, { spot, wayOut, until }, config)
+  if (isLooking(state, here, config)) return state
+  const times = { spot, wayOut, until }
+  const next = stepHere(world, state, here, now, times, config)
+  return lookingAround(world, here, next, config)
 }

@@ -1031,6 +1031,7 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
   key. They are out by 9 AM. The master bedroom is kept for them until then. Default: so.
 - They leave three patches of mud in the lobby, one in the hallway, and three things from their room on the floor. It is
   all there from 4 AM, and no guest minds the things. The mud is as any other. Default: so.
+- Sally stops as she comes in, if any of it still lies in the lobby, and says one line. Default: so.
 - It is there in a game loaded in between too, but only if somebody was given the key on the first evening. Default: so.
 
 ## The wind of the first day

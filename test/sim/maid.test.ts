@@ -13,6 +13,8 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isInStreet, middleOf, roomAt } from "@/src/sim/world"
 import { isStuckIn } from "@/src/sim/walking"
+import { isSaidBy } from "@/src/sim/talking"
+import { SERVED } from "../ending"
 import { frozenTick } from "./frozen"
 import { DAY, HOUR, minutesOf } from "./saturday"
 import {
@@ -354,4 +356,52 @@ it("can be saved at any step of her work", () => {
   for (const state of states) expect(stateOf(state, world)).toBe(state)
   const busy = states.find(({ maid }) => maid.here?.busy)!
   expect(frozenTick(world, busy).maid).toEqual(tick(world, busy, {}).maid)
+})
+
+describe("the lobby after a night with children in it", () => {
+  const { visit } = SERVED
+  const LOBBY = roomAt(world, world.desk)
+  /** From just before that day until she has been in the lobby for a while. */
+  const dayFrom = (start: GameState) => {
+    const night = playUntil(start, DAY + CONFIG.newDay + 1)
+    const { step } = night.at(-1)!
+    const late = {
+      ...night.at(-1)!,
+      step: step + (5 * CONFIG.stepsPerDay) / 24,
+    }
+    return playUntil(late, DAY + 12 * HOUR)
+  }
+  const start = { ...emptyInn(1, CONFIG.newDay - 1), visit }
+  const line = "wontAsk"
+  const saysIt = ({ maid }: GameState) => maid.here?.says?.line === line
+
+  it("has her stop and look at it as she comes in, once", () => {
+    const states = dayFrom(start)
+    const [first] = states.filter(saysIt)
+    expect(roomAt(world, first.maid.here!.place)).toBe(LOBBY)
+    const says = first.maid.here!.says!
+    const during = states.filter(
+      (state) =>
+        saysIt(state) &&
+        state.step >= says.since &&
+        !isSaidBy(says, state.step, CONFIG),
+    )
+    expect(during.length).toBeGreaterThan(CONFIG.stepsPerSecond)
+    for (const { maid } of during)
+      expect(maid.here!.place).toEqual(first.maid.here!.place)
+    // And then she gets on with it.
+    const after = states.slice(states.lastIndexOf(during.at(-1)!) + 1)
+    const { place } = first.maid.here!
+    expect(after.some(({ maid }) => maid.here?.place.x !== place.x)).toBe(true)
+    const all = states.flatMap((state) =>
+      saysIt(state) ? [state.maid.here!.says!.since] : [],
+    )
+    expect(new Set(all).size).toBe(1)
+  })
+
+  it("says nothing of it to who has cleaned up, or had none", () => {
+    const { visit: _, ...none } = start
+    void _
+    expect(dayFrom({ ...none, visit: null }).some(saysIt)).toBe(false)
+  })
 })
