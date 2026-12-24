@@ -8,7 +8,7 @@
  * sucked down. Both are the same every time. Change the numbers here, run it again, and
  * test/ui/flood.test.ts checks what can be told of them without listening.
  */
-import { loudest } from "./things.mjs"
+import { looped, loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const TAU = 2 * Math.PI
@@ -59,12 +59,7 @@ const makeFlood = () => {
     const water = two(one(noise(), hertz), hertz)
     return (water - under(water, WASH.under)) * (0.75 + 0.25 * sways)
   })
-  const samples = long.slice(0, length).map((each, i) => {
-    if (i >= blend) return WASH.size * each
-    const turn = (Math.PI / 2) * (i / blend)
-    const both = each * Math.sin(turn) + long[length + i] * Math.cos(turn)
-    return WASH.size * both
-  })
+  const samples = looped(long, length).map((each) => WASH.size * each)
   for (let i = 0; i < BLIPS.perSecond * FLOOD.seconds; i += 1)
     addBubble(samples, {
       at: chance() * FLOOD.seconds,

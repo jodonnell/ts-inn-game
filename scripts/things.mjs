@@ -37,6 +37,20 @@ export const finished = (samples, peak) => {
 }
 
 /**
+ * A loop of so many samples out of longer noise: what would come after its end fades
+ * out under its start.
+ */
+export const looped = (long, length) => {
+  const blend = long.length - length
+  return long.slice(0, length).map((each, i) => {
+    if (i >= blend) return each
+    // Two noises that have nothing in common: so blended, they stay as loud.
+    const turn = (Math.PI / 2) * (i / blend)
+    return each * Math.sin(turn) + long[length + i] * Math.cos(turn)
+  })
+}
+
+/**
  * One blow on something that rings at each of its parts, [hertz, seconds it takes to
  * die, how loud]. `touch` is how long the blow takes: what is soft has little high.
  */

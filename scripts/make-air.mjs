@@ -8,7 +8,7 @@
  * (see `breezeAt` in src/session/outdoors.ts), or one would notice each time it
  * comes round. test/ui/outdoors.test.ts checks it.
  */
-import { loudest } from "./things.mjs"
+import { looped, loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, write } from "./wav.mjs"
 
 const SECONDS = 6
@@ -36,11 +36,6 @@ const next = () => {
 // The filters take a moment to fill.
 for (let i = 0; i < RATE / 10; i += 1) next()
 const long = Array.from({ length: LENGTH + BLEND }, next)
-const samples = long.slice(0, LENGTH).map((each, i) => {
-  if (i >= BLEND) return each
-  // Two noises that have nothing in common: so blended, they stay as loud.
-  const turn = (Math.PI / 2) * (i / BLEND)
-  return each * Math.sin(turn) + long[LENGTH + i] * Math.cos(turn)
-})
+const samples = looped(long, LENGTH)
 
 write("air", loudest(samples, PEAK))

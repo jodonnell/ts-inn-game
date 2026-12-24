@@ -7,7 +7,7 @@
  * its end goes on into its start. Change the numbers here, run it again, and
  * test/ui/rain.test.ts checks that it is still steady, soft and without a seam.
  */
-import { loudest } from "./things.mjs"
+import { looped, loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const SECONDS = 5
@@ -68,12 +68,7 @@ const wash = createWash(31)
 // The filters take a moment to fill.
 for (let i = 0; i < RATE / 10; i += 1) wash()
 const long = Array.from({ length: LENGTH + BLEND }, wash)
-const samples = long.slice(0, LENGTH).map((each, i) => {
-  if (i >= BLEND) return each
-  // Two noises that have nothing in common: so blended, they stay as loud.
-  const turn = (Math.PI / 2) * (i / BLEND)
-  return each * Math.sin(turn) + long[LENGTH + i] * Math.cos(turn)
-})
+const samples = looped(long, LENGTH)
 addDrops(samples, 47)
 
 write("rain", loudest(samples, PEAK))
