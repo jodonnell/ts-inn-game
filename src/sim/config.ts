@@ -1097,8 +1097,8 @@ export const CONFIG: Config = {
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },
-  // 33 seconds in all, 53 minutes of the inn's
   firstDay: { powerOut: 15 * 60 + 30 },
+  // 37 seconds in all, an hour of the inn's
   ending: {
     from: 20 * 60,
     steps: {
@@ -1111,7 +1111,8 @@ export const CONFIG: Config = {
       goesOut: 55,
       // Two beats
       quiet: 30,
-      children: 160,
+      // Down to the far end of the hallway, with time to fill it
+      children: 236,
       black: 30,
       // They pop up fast: the drums roll into the last as the second still rings.
       word1: 24,
@@ -1120,8 +1121,8 @@ export const CONFIG: Config = {
       word3: 80,
     },
   },
-  // All are in after 3 seconds. A player walks at 3.75 tiles a second, and runs faster.
-  children: { count: 24, apart: 2.5, speed: 3.6, faster: 0.6 },
+  // All are in after 3.5 seconds. A player walks at 3.75 tiles a second, and runs faster.
+  children: { count: 42, apart: 1.6, speed: 3.8, faster: 0.8 },
   frenzy: {
     guestSeen: 0.1,
     leaking: 0.35,

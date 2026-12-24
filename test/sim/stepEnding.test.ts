@@ -25,6 +25,9 @@ const LOBBY = roomAt(inn, inn.desk)
 const BY_BED = inn.rooms["manager-room"].markers["by-bed"]
 const IN_ROOM_3 = inn.guestRooms["room-3"].guestDestination
 const FRONT_DOOR = frontDoorOf(inn)!.id
+const HALLWAY_DOOR = inn.rooms[LOBBY].doors.find(
+  ({ to }) => to.room === "hallway",
+)!.id
 const RIGHT = { ...NO_INPUT, moveX: 1 } as const
 
 /** The first evening, one step before a part of the ending, with players there. */
@@ -96,6 +99,37 @@ describe("the ending of the first day, in the inn", () => {
         expect(state.doors[FRONT_DOOR]).toBe(false)
     }
     expect(states.at(-1)!.doors[FRONT_DOOR]).toBe(false)
+  })
+
+  it("has the door to the hallway fly open for the children, and shut after them", () => {
+    const states = toTheEnd(before("headlights", [BOB]))
+    const isOpen = ({ doors }: GameState) => doors[HALLWAY_DOOR] === true
+    const first = states.findIndex(isOpen)
+    expect(endingAt(states[first])?.part).toBe("children")
+    for (const state of states.slice(first))
+      expect(isOpen(state)).toBe(endingAt(state)?.part === "children")
+  })
+
+  it("holds up guests while the children run, who go on after it", () => {
+    const [walker, ...others] = fridayNight(inn).guests
+    const { doing: _, ...up } = walker
+    void _
+    const place = inn.guestRooms["room-3"].hallwayEntrance
+    const guest = { ...up, plan: "goOut" as const, place }
+    const start = { ...before("quiet", [BOB]), guests: [guest, ...others] }
+    const states = toTheEnd(start)
+    const placesIn = (part: EndingPart) =>
+      states
+        .filter((state) => endingAt(state)?.part === part)
+        .map(({ guests }) => guests[0].place)
+    expect(new Set(placesIn("quiet")).size).toBeGreaterThan(1)
+    expect(new Set(placesIn("children")).size).toBe(1)
+    expect(new Set(placesIn("black")).size).toBeGreaterThan(1)
+    // Time goes on, and who drops out is gone.
+    const later = step(before("children", [BOB]))
+    const gone = step(later, { bob: { ...NO_INPUT, away: "briefly" } })
+    expect(gone.step).toBe(later.step + 1)
+    expect(gone.players[0].away).toBe(true)
   })
 
   it("ends with everybody in bed, with the report on the day open", () => {

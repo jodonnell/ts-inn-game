@@ -74,6 +74,8 @@ const MOPPED: readonly Job["type"][] = ["mud", "leak"]
 export const TITLE_ROLL_SECONDS = 1.35
 /** How long after the first of the children the rest of their noise begins. */
 const CHILDREN_AFTER_SECONDS = 1.6
+/** How long assets/sfx/children.wav is, which goes on from its end without a seam. */
+export const CHILDREN_SECONDS = 8
 
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
@@ -229,6 +231,22 @@ export const createEars = ({
     endingStartOf(part, config),
   )
   const children = endingStartOf("children", config)
+  /** Their noise, over and over until the cut to black. */
+  const noise = Array.from(
+    {
+      length: Math.ceil(
+        (config.ending.steps.children - stepsOf(CHILDREN_AFTER_SECONDS)) /
+          stepsOf(CHILDREN_SECONDS),
+      ),
+    },
+    (_, i): Cue => ({
+      step:
+        children +
+        stepsOf(CHILDREN_AFTER_SECONDS) +
+        i * stepsOf(CHILDREN_SECONDS),
+      sound: "children",
+    }),
+  )
   const cues = {
     scene: [
       ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
@@ -240,7 +258,7 @@ export const createEars = ({
     ending: [
       { step: endingStartOf("headlights", config), sound: "bus" },
       { step: children, sound: "childrenBurst" },
-      { step: children + stepsOf(CHILDREN_AFTER_SECONDS), sound: "children" },
+      ...noise,
       { step: firstWord, sound: "title1" },
       { step: secondWord, sound: "title2" },
       { step: lastWord - stepsOf(TITLE_ROLL_SECONDS), sound: "title3" },

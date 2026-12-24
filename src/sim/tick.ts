@@ -14,7 +14,7 @@ import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
-import { stepEnding } from "./stepEnding"
+import { isHeldUp, stepEnding, stepHeldUp } from "./stepEnding"
 import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
@@ -502,7 +502,14 @@ const stepPlay = (
 export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   if (state.playFrom === null) return stepScene(state, inputs, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
-  const played = stepPlay(world, state, given, config)
+  const isLeaving = state.players.some(
+    ({ id }) => inputOf(inputs, id).away === "forGood",
+  )
+  // Who leaves for good puts down what they have, as ever.
+  const played =
+    isHeldUp(state, config) && !isLeaving
+      ? stepHeldUp(state, given)
+      : stepPlay(world, state, given, config)
   let next = stepEnding(world, stepFirstDay(played, config), config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {

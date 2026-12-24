@@ -1,8 +1,8 @@
 import { Group, type BufferGeometry, type Material } from "three"
-import { createChildren } from "@/src/sim/children"
+import { childrenAt } from "@/src/sim/children"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import type { World } from "@/src/sim/world"
+import { findRoom, type World } from "@/src/sim/world"
 import {
   ARM,
   between,
@@ -30,7 +30,7 @@ import { SIDES, signOf, type Arm, type Side, type Stance } from "./stance"
 import { strideOf, walkAt } from "./stride"
 
 /*
- * The children who pour into the lobby at the end of the first day, as they are drawn.
+ * The children who pour into the inn at the end of the first day, as they are drawn.
  * There are a few of each look, which share its shape. Where they run is in
  * src/sim/children.ts.
  */
@@ -38,8 +38,6 @@ import { strideOf, walkAt } from "./stride"
 /** They are so much smaller than a grown-up, but for their heads. */
 const SIZE = 0.62
 const HEAD_SIZE = 1.22
-/** Nobody runs through a player: they give way by so many tiles. */
-const GIVES_WAY = 0.75
 
 /** Round in the middle. */
 const TUMMY: Cut = [
@@ -339,8 +337,8 @@ export type Children = Readonly<{
    * shows none goes without.
    */
   prepare: () => void
-  /** Shows those who are in the lobby `alpha` steps after a state. */
-  show: (state: GameState, alpha: number) => void
+  /** Shows those who are in these rooms `alpha` steps after a state. */
+  show: (state: GameState, alpha: number, maps: readonly string[]) => void
   dispose: () => void
 }>
 
@@ -351,7 +349,6 @@ export const createChildrenView = (
   config: Config,
 ): Children => {
   const group = new Group()
-  const childrenAt = createChildren(world, config)
   let shapes: readonly BufferGeometry[] = []
   let figures: readonly Figure[] = []
   const prepare = () => {
@@ -372,27 +369,18 @@ export const createChildrenView = (
   }
   return {
     ...{ group, prepare },
-    show(state, alpha) {
-      const there = childrenAt(state, alpha)
+    show(state, alpha, maps) {
+      const there = childrenAt(world, state, alpha, config)
       group.visible = there.length > 0
       if (!group.visible) return
       prepare()
-      const players = state.players.map(({ place }) =>
-        toSpace(place, 0, config),
-      )
       figures.forEach(({ mesh, hold }, i) => {
         const child = there[i]
-        mesh.visible = child !== undefined
-        if (!child) return
+        const room = child && findRoom(world, child.place)
+        mesh.visible = room !== undefined && maps.includes(room)
+        if (!mesh.visible) return
         const { x, z } = toSpace(child.place, 0, config)
         mesh.position.set(x, 0, z)
-        for (const player of players) {
-          const [aside, ahead] = [x - player.x, z - player.z]
-          const far = Math.hypot(aside, ahead)
-          if (far >= GIVES_WAY || far === 0) continue
-          const by = GIVES_WAY / far
-          mesh.position.set(player.x + aside * by, 0, player.z + ahead * by)
-        }
         mesh.rotation.y = child.heading
         hold(runningAt(child.ran, child.pace, i))
       })

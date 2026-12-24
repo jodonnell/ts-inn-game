@@ -1,11 +1,12 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three"
+import { Mesh, SkinnedMesh, type Object3D } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
-import { createChildren } from "@/src/sim/children"
+import { childrenAt, watchedAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
 import { endingOverAt, endingStartOf } from "@/src/sim/ending"
 import type { GameState } from "@/src/sim/state"
+import { findRoom, roomAt } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, gameWith } from "../ui/inn"
 
@@ -15,7 +16,10 @@ afterAll(() => scene.dispose())
 const START = endingStartOf("children")
 const LAST = START + CONFIG.ending.steps.children - 1
 const at = (step: number, place = BEHIND_DESK): GameState =>
-  gameWith({ ann: { place } }, { step, guests: [] })
+  gameWith(
+    { ann: { place } },
+    { step, guests: [], doors: { "hallway/lobby": true } },
+  )
 const show = (state: GameState) =>
   scene.show({ previous: state, current: state, alpha: 0 }, "ann")
 const childrenSeen = () => {
@@ -27,13 +31,31 @@ const childrenSeen = () => {
 }
 
 describe("the children at the end of the first day, as they are drawn", () => {
+  it("are followed into the hallway, whichever room the player is in", () => {
+    const state = at(LAST)
+    const middle = show(state)!
+    expect(roomAt(inn, middle)).toBe("hallway")
+    expect(middle).toEqual(watchedAt(inn, state, 0, false, CONFIG))
+    const isSeen = (room: string) =>
+      childrenSeen().some(
+        ({ position: { x, z } }) =>
+          findRoom(inn, {
+            x: x * CONFIG.unitsPerTile,
+            y: z * CONFIG.unitsPerTile,
+          }) === room,
+      )
+    expect(isSeen("hallway")).toBe(true)
+    // Until then one sees one's own room.
+    expect(show(at(START + 10))).toEqual(BEHIND_DESK)
+  })
+
   it("are seen where they run, and at no other time", () => {
     show(at(START - 1))
     expect(childrenSeen()).toEqual([])
     const state = at(LAST)
     show(state)
     const seen = childrenSeen()
-    const there = createChildren(inn, CONFIG)(state)
+    const there = childrenAt(inn, state, 0, CONFIG)
     expect(seen).toHaveLength(there.length)
     const { x, z } = toSpace(there[0].place)
     expect(seen[0].position.x).toBeCloseTo(x)
@@ -51,21 +73,6 @@ describe("the children at the end of the first day, as they are drawn", () => {
     const manager = scene.scene.getObjectByName("ann") as Mesh
     for (const child of children)
       expect(child.scale.y).toBeLessThan(0.8 * manager.scale.y)
-  })
-
-  it("never run through a player, who stands still", () => {
-    const [child] = createChildren(inn, CONFIG)(at(START + 60))
-    const place = {
-      x: Math.round(child.place.x) + 100,
-      y: Math.round(child.place.y),
-    }
-    const state = at(START + 60, place)
-    show(state)
-    const player = toSpace(place)
-    const near = childrenSeen().map(({ position }) =>
-      position.distanceTo(new Vector3(player.x, 0, player.z)),
-    )
-    expect(Math.min(...near)).toBeGreaterThan(0.5)
   })
 
   it("are made before play, for the graphics card to have them", () => {
