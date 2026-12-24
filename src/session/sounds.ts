@@ -3,13 +3,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
-import {
-  endingAt,
-  endingStartOf,
-  isCutToBlack,
-  TITLE,
-  type EndingPart,
-} from "@/src/sim/ending"
+import { isCutToBlack } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
@@ -21,21 +15,15 @@ import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
 import { gustSince } from "@/src/sim/wind"
-import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import {
-  nearnessOf,
-  stormStrengthAt,
-  strikesOf,
-  type Strike,
-} from "@/src/sim/storm"
+import { stormStrengthAt } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
-import { strikesWith } from "@/src/sim/lightning"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
+import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
@@ -105,8 +93,6 @@ export type HowHeard = Readonly<{
 /** It is as loud as it can be, unless it says what share of that. */
 export type Play = (sound: Sound, how?: HowHeard) => void
 
-/** From strikes at least this near, thunder cracks before it rolls. */
-const CRACKS = 0.5
 /** A door is heard through walls from as near as this, in tiles. */
 const HEARS_DOORS_WITHIN = 4
 /** How loud the weather is inside, as a share of how loud it is in the street. */
@@ -117,23 +103,6 @@ const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
 const MOPPED: readonly Job["type"][] = ["mud"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses"]
-
-/** How long the wind rises in assets/sfx/gust.wav before the door bangs. */
-export const GUST_SECONDS = 1.6
-/** How long the band runs up to the cut to black in assets/sfx/title-rise.wav. */
-export const TITLE_RISES_SECONDS = 1.6
-/** When the blows of the words come in assets/sfx/title.wav, in seconds. */
-export const TITLE_BLOWS = [0, 1.2, 3.2] as const
-/** How long after the first of the children the rest of their noise begins. */
-const CHILDREN_AFTER_SECONDS = 1.6
-/** How long assets/sfx/children.wav is, which goes on from its end without a seam. */
-export const CHILDREN_SECONDS = 8
-
-/** With states skipped, what is from longer ago than this isn't heard. */
-const LATE_SECONDS = 0.5
-
-/** A sound that comes at a set step, of the opening scene or of play. */
-type Cue = Readonly<{ step: number; sound: Sound }>
 
 type EarsOptions = Readonly<{
   world: World
@@ -307,57 +276,9 @@ export const createEars = ({
     return isPaid ? "register" : null
   }
 
-  const thunderOf = (strikes: readonly Strike[]) =>
-    strikes.map((strike): Cue => ({
-      step: strike.step + strike.thunderAfter,
-      sound: nearnessOf(strike, config) >= CRACKS ? "thunderclap" : "rumble",
-    }))
-  const storm = strikesOf(config)
-  const stepsOf = (seconds: number) =>
-    Math.round(seconds * config.stepsPerSecond)
-  /** What comes with the ending of this game, by when they have been served. */
-  const endingCues = (state: GameState): readonly Cue[] => {
-    const startOf = (part: EndingPart) => endingStartOf(part, state, config)
-    const [firstWord, , lastWord] = TITLE.map(({ part }) => startOf(part))
-    const children = startOf("children")
-    const first = children + stepsOf(CHILDREN_AFTER_SECONDS)
-    const every = stepsOf(CHILDREN_SECONDS)
-    /** Their noise, over and over until the cut to black. */
-    const noise = Array.from(
-      { length: Math.ceil((startOf("black") - first) / every) },
-      (_, i): Cue => ({ step: first + i * every, sound: "children" }),
-    )
-    return [
-      { step: startOf("headlights"), sound: "bus" },
-      { step: children, sound: "childrenBurst" },
-      ...noise,
-      {
-        step: startOf("black") - stepsOf(TITLE_RISES_SECONDS),
-        sound: "titleRise",
-      },
-      { step: firstWord, sound: "title" },
-      { step: lastWord, sound: "bell" },
-    ]
-  }
-  const cues = {
-    scene: [
-      ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
-      ...thunderOf(sceneStrikes(config)),
-      // The phone, on the nightstand
-      ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
-    ],
-    play: thunderOf(storm),
-  }
-  const mostLate = LATE_SECONDS * config.stepsPerSecond
-  /** What was due after one step and by another, if it isn't too late. */
-  const dueIn = (among: readonly Cue[], after: number, by: number) =>
-    among.find(({ step }) => step > after && step <= by && step > by - mostLate)
-      ?.sound
-
-  /** What comes with the end of the first day, if they are not in bed already. */
+  const cues = createCues(config)
   const playEnding = (last: GameState, state: GameState) => {
-    if (endingAt(state, 0, config) === null) return
-    const due = dueIn(endingCues(state), playStepAt(last), playStepAt(state))
+    const due = cues.endingDueIn(last, state)
     if (due) play(due)
   }
 
@@ -428,7 +349,7 @@ export const createEars = ({
       const loudness = ringHeardAt(world, state.doors, place, config)
       play("bell", { loudness })
     }
-    const late = playStepAt(state) - mostLate
+    const late = playStepAt(state) - cues.mostLate
     const bird = birdBetween(
       Math.max(playStepAt(last), late),
       playStepAt(state),
@@ -438,20 +359,13 @@ export const createEars = ({
       const { syllable, pitch, loudness } = bird
       play("birds", { syllable, pitch, loudness: weather * loudness })
     }
-    const due = isScene
-      ? dueIn(cues.scene, last.step, state.step)
-      : dueIn(
-          state.power === null
-            ? cues.play
-            : thunderOf(strikesWith(storm, state, config)),
-          ...([playStepAt(last), playStepAt(state)] as const),
-        )
     const gust = gustSince(state, config)
     if (gust !== null && gust !== gustSince(last, config)) play("gust")
     if (isPowerOut(last) !== isPowerOut(state)) {
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }
     playEnding(last, state)
+    const due = cues.dueIn(last, state)
     // The whole inn hears thunder, and everyone in the scene the phone.
     if (due && (due !== "bell" || hearsBell(world, room))) play(due)
   }

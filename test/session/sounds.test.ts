@@ -2,15 +2,17 @@ import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
   createEars,
-  CHILDREN_SECONDS,
-  GUST_SECONDS,
-  TITLE_BLOWS,
-  TITLE_RISES_SECONDS,
   type HowHeard,
   type Loop,
   type Sound,
 } from "@/src/session/sounds"
 import { HONK_EVERY, PATTER_EVERY } from "@/src/session/sounds/animals"
+import {
+  CHILDREN_SECONDS,
+  GUST_SECONDS,
+  TITLE_BLOWS,
+  TITLE_RISES_SECONDS,
+} from "@/src/session/sounds/cues"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"
