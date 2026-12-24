@@ -48,7 +48,9 @@ const TILT = 0.2
 const SWELLS = 0.2
 
 /** So much higher the drums throw them all. */
-const BOUNCES = 0.09
+const BOUNCES = 0.05
+/** So much of the way their arms, legs and head go in a twitch. */
+const LIMBS = 0.65
 /** Under a table there is only so much room to be thrown up. */
 const UNDER = 0.05
 
@@ -148,19 +150,19 @@ const twitched = (stance: Stance, tip: number, which: number): Thrown => {
   /** Up from the floor, on whichever side they lie. */
   const up = tip > 0 ? -1 : 1
   const side = which % 2 === 0 ? "left" : "right"
-  const startled = { ...stance, face: { ...face, brows: 0.6, open: 1 } }
+  const startled = { ...stance, face: { ...face, brows: 0.4, open: 0.8 } }
   const upright = isLying ? body : { ...body, lean: -0.1, roll: 0 }
   const kick = { ahead: 0.28 * up, up: 0.16, toes: -0.3 }
   const fling = {
     ...{ forward: up * (isLying ? 1.5 : 2.6), out: 0.5 },
     ...{ reach: 1, elbow: 0.3 },
   }
-  const bolts = isLying ? 0.95 * Math.sign(-tip) : 0
+  const bolts = isLying ? 0.4 * Math.sign(-tip) : 0
   switch (which % 4) {
     case 0:
       return {
         stance: { ...startled, body: upright, legs: bothLegs(kick) },
-        ...{ lift: 0.5, tip: -0.25 * bolts },
+        ...{ lift: 0.22, tip: 0 },
       }
     case 1:
       return {
@@ -169,7 +171,7 @@ const twitched = (stance: Stance, tip: number, which: number): Thrown => {
           body: upright,
           arms: { ...arms, [side]: fling },
         },
-        ...{ lift: 0.38, tip: 0.6 * bolts },
+        ...{ lift: 0.17, tip: 0.5 * bolts },
       }
     case 2:
       return {
@@ -178,7 +180,7 @@ const twitched = (stance: Stance, tip: number, which: number): Thrown => {
           body: upright,
           head: { turn: -head.turn, nod: -0.2, tilt: -1.5 * head.tilt },
         },
-        ...{ lift: isLying ? 0.05 : 0.38, tip: bolts },
+        ...{ lift: isLying ? 0.02 : 0.17, tip: bolts },
       }
     default:
       return {
@@ -188,7 +190,7 @@ const twitched = (stance: Stance, tip: number, which: number): Thrown => {
           legs: { ...legs, [side]: kick },
           arms: { left: fling, right: fling },
         },
-        ...{ lift: 0.6, tip: 0 },
+        ...{ lift: 0.27, tip: 0 },
       }
   }
 }
@@ -205,7 +207,7 @@ export const lyingAt = (
     BOUNCES * bounce * (isUnder ? 0.5 : 1) +
     (isUnder ? UNDER : most.lift) * twitch
   const down = 1 - up
-  const jerked = mix(stance, most.stance, twitch)
+  const jerked = mix(stance, most.stance, LIMBS * twitch)
   const stirred = stirring(jerked, one, tip < 0)
   return {
     stance: mix(stirred, standing(), up),

@@ -69,8 +69,8 @@ export const blowsAt = (since: number) => {
 const EYE = { opens: 0.12, shuts: 0.3, apart: 0.03, most: 0.3 }
 
 /** Who twitches is on their way up for so many seconds before a note, and down after. */
-const TWITCH = { up: 0.1, down: 0.42 }
-const BOUNCE = { up: 0.1, down: 0.3 }
+const TWITCH = { up: 0.15, down: 0.45 }
+const BOUNCE = { up: 0.12, down: 0.35 }
 /** With fewer in a room than this, nobody twitches at some of the notes. */
 const FEWEST = 4
 
