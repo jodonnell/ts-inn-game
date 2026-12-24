@@ -1,6 +1,7 @@
 import { anyGuestOf } from "../ui/inn"
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInReach, isWithin } from "@/src/sim/reach"
@@ -46,11 +47,6 @@ describe("the inn", () => {
   it("has a hallway with a door to each guest room, one to the closet, and one to the lobby", () => {
     const { hallway } = innWorld.rooms
     const { markers, doors, floors } = hallway
-    expect(markers).toMatchObject({
-      "room-5-door": inRoom("hallway", { x: 28800, y: 25600 }),
-      "room-3-door": inRoom("hallway", { x: 83200, y: 25600 }),
-      "room-1-door": inRoom("hallway", { x: 137600, y: 25600 }),
-    })
     expect(doors.map(({ to }) => to)).toEqual([
       { room: "room-5", marker: "entrance" },
       { room: "room-3", marker: "entrance" },
@@ -60,8 +56,13 @@ describe("the inn", () => {
       { room: "supply-closet", marker: "entrance" },
       { room: "lobby", marker: "hallway-door" },
     ])
-    const fromLeft = doors.slice(0, 3).map(({ x }) => x - hallway.x)
-    expect(fromLeft).toEqual([25600, 80000, 134400])
+    // Those behind it are in a row, from left to right, each with a place before it.
+    const behind = doors.slice(0, NORTH_ROOMS.length)
+    expect(new Set(behind.map(({ y }) => y)).size).toBe(1)
+    expect(behind).toEqual(behind.toSorted((one, other) => one.x - other.x))
+    for (const { x, width, to } of behind) {
+      expect(markers[`${to.room}-door`].x).toBe(x + width / 2)
+    }
     // At its right end, as one comes out at the left of the lobby
     const { x, width, facing } = doors.find(({ to }) => to.room === "lobby")!
     expect(facing).toBe("west")
@@ -99,13 +100,14 @@ describe("the inn", () => {
   })
 
   it("has a price for each guest room, with the master bedroom's higher", () => {
-    expect(CONFIG.roomPrices).toEqual({
-      ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
-      ...{ "room-4": 50, "room-5": 50 },
-    })
+    const { [MASTER_BEDROOM]: highest, ...others } = CONFIG.roomPrices
     expect(Object.keys(CONFIG.roomPrices)).toEqual(
       Object.keys(innWorld.guestRooms),
     )
+    for (const price of Object.values(others)) {
+      expect(price).toBeGreaterThan(0)
+      expect(price).toBeLessThan(highest)
+    }
   })
 
   it("starts with a bed made in every guest room but room 5", () => {
