@@ -3,7 +3,7 @@ import { MINUTES_PER_DAY, stepsIn, todayOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import type { GameState } from "./state"
-import { VISITOR } from "./visitor"
+import { VISITOR } from "./ending"
 import { findRoom, roomAt, type Place, type World, distance } from "./world"
 import {
   type Sleeper,

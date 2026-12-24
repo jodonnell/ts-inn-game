@@ -11,7 +11,7 @@ import {
 } from "./morningAfter"
 import { withPatch } from "./mud"
 import type { GameState, Mud } from "./state"
-import { VISITOR } from "./visitor"
+import { VISITOR } from "./ending"
 import type { World } from "./world"
 import { KIDS } from "./morningPlan"
 

@@ -32,7 +32,8 @@ import { toSpace, type SpacePoint } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { SALLY } from "@/src/sim/housework"
-import { VISITOR, visitorAt } from "@/src/sim/visitor"
+import { visitorAt } from "@/src/sim/visitor"
+import { VISITOR } from "@/src/sim/ending"
 
 /*
  * Everyone in the inn, as they are drawn: where they are, which way they face,

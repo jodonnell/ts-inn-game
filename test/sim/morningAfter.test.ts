@@ -20,10 +20,10 @@ import type { GameState, Guest } from "@/src/sim/state"
 import {
   frontDoorOf,
   saidByVisitor,
-  VISITOR,
   visitorAt,
   withVisitorInBed,
 } from "@/src/sim/visitor"
+import { VISITOR } from "@/src/sim/ending"
 import { findRoom, middleOf, roomAt } from "@/src/sim/world"
 import { bookedInn as inn } from "../bookedInn"
 import { SERVED } from "../ending"

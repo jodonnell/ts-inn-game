@@ -24,7 +24,7 @@ import {
   type TalkTap,
 } from "./talking"
 import { serve } from "./visit"
-import { VISITOR } from "./visitor"
+import { VISITOR } from "./ending"
 import type { World } from "./world"
 
 /*

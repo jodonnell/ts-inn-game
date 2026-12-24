@@ -1,7 +1,7 @@
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { SALLY } from "@/src/sim/housework"
 import type { GameState } from "@/src/sim/state"
-import { VISITOR } from "@/src/sim/visitor"
+import { VISITOR } from "@/src/sim/ending"
 import type { Place, Rect, World } from "@/src/sim/world"
 import type { RoomName } from "../words"
 

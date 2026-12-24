@@ -4,10 +4,10 @@ import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
 import { billOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
-import { endingAt } from "@/src/sim/ending"
+import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
-import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
+import { saidByVisitor, visitorAt } from "@/src/sim/visitor"
 import {
   middleOf,
   roomAt,

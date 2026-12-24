@@ -10,6 +10,9 @@ import type { GameState } from "./state"
  * it does to the inn is in stepEnding.ts.
  */
 
+/** What who comes is called where people have ids. No player or guest has it. */
+export const VISITOR = "visitor"
+
 /** Its parts in order. How long each takes is in `CONFIG.ending`. */
 export const ENDING_PARTS = [
   /** Headlights sweep over the windows of the lobby. */

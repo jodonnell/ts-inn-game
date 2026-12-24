@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { MASTER_BEDROOM, type LineId } from "./dialogue"
-import { endingAt, endingStartOf, type EndingPart } from "./ending"
+import { endingAt, endingStartOf, VISITOR, type EndingPart } from "./ending"
 import { wrongIn } from "./faults"
 import { leaderAt, leaderInBed, saidByLeader } from "./morningAfter"
 import type { GameState, Guest } from "./state"
@@ -14,9 +14,6 @@ import { roomAt, type InnDoor, type Place, type World } from "./world"
  * They are no guest, and where they are follows from the step. How a player serves them
  * is in visit.ts.
  */
-
-/** What they are called where people have ids. No player or guest has it. */
-export const VISITOR = "visitor"
 
 /** Where they are. */
 export type Visitor = Readonly<{

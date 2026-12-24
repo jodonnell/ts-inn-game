@@ -42,7 +42,7 @@ import {
   type NeedsTowelsTap,
   type TowelTap,
 } from "./towels"
-import { VISITOR } from "./visitor"
+import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
 import { keptRoomOf } from "./freeRooms"

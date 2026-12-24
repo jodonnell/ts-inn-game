@@ -19,7 +19,8 @@ import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
 import { isAghast } from "@/src/sim/uproar"
 import { isWaiting } from "@/src/sim/visit"
-import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
+import { saidByVisitor, visitorAt } from "@/src/sim/visitor"
+import { VISITOR } from "@/src/sim/ending"
 import { openedAt } from "@/src/sim/wind"
 import {
   middleOf,

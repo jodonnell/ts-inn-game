@@ -1,7 +1,7 @@
 import { Group, type BufferGeometry, type Material, type Object3D } from "three"
 import { isInBed } from "@/src/sim/beds"
 import type { Guest } from "@/src/sim/state"
-import { VISITOR } from "@/src/sim/visitor"
+import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
 import type { Who } from "./doing"
 import { createFigure, type Figure } from "./figures"

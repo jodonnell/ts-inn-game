@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { endingAt, isEndingOver, type EndingPart } from "@/src/sim/ending"
+import {
+  endingAt,
+  isEndingOver,
+  type EndingPart,
+  VISITOR,
+} from "@/src/sim/ending"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedOf, pageOf } from "@/src/sim/report"
@@ -13,12 +18,7 @@ import {
   type KeyHolder,
   type Player,
 } from "@/src/sim/state"
-import {
-  frontDoorOf,
-  saidByVisitor,
-  VISITOR,
-  visitorAt,
-} from "@/src/sim/visitor"
+import { frontDoorOf, saidByVisitor, visitorAt } from "@/src/sim/visitor"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { toldTo } from "@/src/sim/talking"
 import { roomAt } from "@/src/sim/world"
