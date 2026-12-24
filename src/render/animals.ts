@@ -1,16 +1,4 @@
-import {
-  Bone,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  MeshDepthMaterial,
-  Skeleton,
-  SkinnedMesh,
-  Vector3,
-  type Material,
-  type Sphere,
-} from "three"
-import { changeShader, replaceIn } from "./shaders"
+import { Bone, BufferAttribute, BufferGeometry, Color, Vector3 } from "three"
 import { paint, type Corner3 } from "./shapes"
 
 /*
@@ -165,55 +153,4 @@ export const jointAt = (x: number, y: number, z: number, parent?: Bone) => {
   bone.rotation.order = "YXZ"
   parent?.add(bone)
   return bone
-}
-
-/**
- * Has a material bend its shape with these joints, as numbers and not in a
- * texture, which is slow to send: see `bendWith` in `figures.ts`.
- */
-const bendWith = <T extends Material>(material: T, joints: Float32Array): T => {
-  const count = joints.length / 16
-  const keyOf = (before: string) => `animal ${count} joints ${before}`
-  changeShader(material, keyOf, (shader) => {
-    shader.uniforms.uJoints = { value: joints }
-    shader.vertexShader = replaceIn(
-      shader.vertexShader,
-      "#include <skinning_pars_vertex>",
-      `uniform mat4 bindMatrix;
-      uniform mat4 bindMatrixInverse;
-      uniform mat4 uJoints[ ${count} ];
-      mat4 getBoneMatrix( const in float i ) { return uJoints[ int( i ) ]; }`,
-    )
-  })
-  return material
-}
-
-/** The mesh of an animal: its shape, bent by these joints. */
-export const bendable = (
-  shape: BufferGeometry,
-  /** For no other animal, as it bends with its joints from now on. */
-  material: Material,
-  { all, roots }: Readonly<{ all: Bone[]; roots: Bone[] }>,
-  /** Wherever it may reach. */
-  reach: Sphere,
-) => {
-  const mesh = new SkinnedMesh(shape, material)
-  mesh.add(...roots)
-  mesh.updateMatrixWorld(true)
-  const skeleton = new Skeleton(all)
-  mesh.bind(skeleton)
-  // three.js would do so later, and put the joints in another list then.
-  skeleton.computeBoneTexture()
-  const joints = skeleton.boneMatrices!.subarray(0, 16 * all.length)
-  bendWith(material, joints)
-  const shadow = bendWith(new MeshDepthMaterial(), joints)
-  mesh.customDepthMaterial = shadow
-  mesh.boundingSphere = reach
-  return {
-    mesh,
-    /** Frees the animal and its material, but not its shape. */
-    dispose() {
-      for (const each of [skeleton, material, shadow]) each.dispose()
-    },
-  }
 }

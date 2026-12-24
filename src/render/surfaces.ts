@@ -96,7 +96,7 @@ const softLight = (strength: number) => /* glsl */ `
 export type Surfaces = Readonly<{
   /** For the rooms and everything in them. */
   material: Material
-  /** Makes one for a person, as each needs their own: see `figures.ts`. */
+  /** Makes one for a person, as each needs their own: see `bendable.ts`. */
   makeMaterial: () => Material
   /** Makes another like `material`, for what is only in one room. */
   roomMaterial: () => Material
