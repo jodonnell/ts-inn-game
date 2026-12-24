@@ -1052,11 +1052,12 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 ## The music of the morning after
 
-- It is worked out from its end, the slam of the front door: the sunrise takes 22 seconds, and they take only 9 from
-  waking up to the door. So the build starts about 18 seconds before they wake, the sun is up as who brought them comes out
-  of the room, and the children wake at the start of the last climb. Default: so.
-- It begins about 5 seconds after players get up, with only the snores of the game until then: that is what is left over, as
-  the groove goes on only by whole rounds of four bars. Default: so.
+- It is worked out from its end, the slam of the front door. The build starts as who brought them says how quiet the inn
+  is, some 2 seconds before the children wake, and the sun is up 3 seconds after they do. Default: so.
+- They need only 14 seconds from waking up to the door, so the sunrise is one round of four bars, the one that climbs, and
+  not the two of the first sketch. Should they take longer to leave, for both rounds? Default: no.
+- The groove goes on by whole rounds of four bars, two in all. What is left over, some 8 seconds, comes first, with only
+  the snores of the game. Default: so.
 - With somebody standing in the front door, the music is cut off all the same, without a slam. Default: so.
 - With the music turned down to quiet, its snores are quieter too. Default: so.
 

@@ -147,10 +147,10 @@ const at = (bar) => bar * BAR
 /**
  * The bars at which something else begins: the tune, the bassoon, the second king and
  * his silence, the lazy groove in three rounds, the children wake, the sun is up, and
- * the door slams.
+ * the door slams. The children need no longer than one round of the sun to be gone.
  */
 const [A, B, SCARE, C, D, E, BUILD, SUN, SLAM] = [
-  2, 6, 10, 14, 18, 22, 26, 28, 36,
+  2, 6, 10, 14, 18, 22, 26, 28, 32,
 ]
 /** It isn't steady on its feet until the sun is up. */
 const sway = (step) =>
@@ -221,8 +221,7 @@ const LAZY = [
 ]
 const FULL = [
   [BUILD, ["Bs", "B7"]],
-  [SUN, ["E", "Cs", "A", "Bs"]],
-  [SUN + 4, ["E", "Cs", "A", "B7"]],
+  [SUN, ["E", "Cs", "A", "B7"]],
 ]
 const chords = (list, f) =>
   list.forEach(([bar, names]) =>
@@ -392,7 +391,7 @@ const PARTS = {
       for (let i = 0; i < 12; i++)
         b.hat(s + i / 2, [1, 0.4, 0.7][i % 3], i === 11)
     })
-    for (const bar of [SUN, SUN + 4, SLAM - 1])
+    for (const bar of [SUN, SLAM - 1])
       b.put(at(bar), 2, 0.15, -0.2, 0.3, (t) => b.rnd() * Math.exp(-t / 0.5))
   },
   sun() {
@@ -405,16 +404,12 @@ const PARTS = {
     ;[59, 61, 63, 64, 66, 68, 69, 71, 73, 74, 75, 75].forEach((m, i) =>
       strings(at(BUILD) + i, m, 1.1, 0.5 + i * 0.07),
     )
-    for (const [bar, notes] of [
-      [SUN, TUNE],
-      [SUN + 4, CLIMB],
-    ])
-      tune(bar, notes, (s, n, l) => {
-        strings(s, 64 + n, l, 1.5, -0.3)
-        strings(s, 76 + n, l, 1.5, 0.3)
-        flute(s, 76 + n, l, 0.8)
-        b.piano(s, 64 + n, l, 0.7)
-      })
+    tune(SUN, CLIMB, (s, n, l) => {
+      strings(s, 64 + n, l, 1.5, -0.3)
+      strings(s, 76 + n, l, 1.5, 0.3)
+      flute(s, 76 + n, l, 0.8)
+      b.piano(s, 64 + n, l, 0.7)
+    })
     chords(FULL, (s, r, v) =>
       v.forEach((m, i) => strings(s, m, 5.8, 0.55, -0.6 + i * 0.4)),
     )
