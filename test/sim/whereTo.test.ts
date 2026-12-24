@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { BLACKOUT } from "@/src/sim/blackout"
 import { isInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
@@ -363,5 +364,41 @@ describe("the door towards where it goes", () => {
     expect(doorOf(hallway, wanted)).toBe(between(hallway, WANTS_IN))
     expect(doorOf(CLOSET, wanted)).toBe(between(CLOSET, hallway))
     expect(doorOf(WANTS_IN, wanted)).toBeNull()
+  })
+})
+
+describe("the way to the fuse box", () => {
+  const box = world.fuseBox!
+  const room = roomAt(world, { x: middleOf(box).x, y: box.y + box.height })
+  const { stepsPerSecond } = CONFIG
+  /** So many seconds after the power went out. */
+  const outFor = (seconds: number): Partial<GameState> => ({
+    step: seconds * stepsPerSecond,
+    power: { out: 0, work: 0 },
+  })
+  const LONG = BLACKOUT.says + 10
+
+  it("is shown from the box itself and from every room, once players know of it", () => {
+    for (const each of rooms) {
+      const { goals, door } = goalsOf(gameOf(inMiddleOf(each), outFor(LONG)))
+      if (each === room) {
+        expect(goals).toEqual([{ kind: "fuses", id: room }])
+        expect(door).toBeNull()
+      } else {
+        expect(goals).toEqual([])
+        expect(world.rooms[each].doors.map(({ id }) => id)).toContain(door)
+      }
+    }
+    const early = gameOf(inMiddleOf(room), outFor(BLACKOUT.says - 1))
+    expect(goalsOf(early)).toEqual({ goals: [], door: null })
+  })
+
+  it("isn't while something is in hand, nor once the power is back", () => {
+    const { id, room: own } = firstOf("pillow")
+    const at = inMiddleOf(own)
+    const held = gameOf(at, holding(id))
+    expect(goalsOf({ ...held, ...outFor(LONG) })).toEqual(goalsOf(held))
+    const back = { ...outFor(LONG), power: { back: 1 } }
+    expect(goalsOf(gameOf(at, back))).toEqual({ goals: [], door: null })
   })
 })

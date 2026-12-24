@@ -36,6 +36,15 @@ export const blackoutOf = (
   return clunksAt(seconds) < BLACKOUT.clunks.length ? "failing" : "black"
 }
 
+/** Whether it has been said by now what is to be done about it, and nobody has done it. */
+export const isToBeMended = (
+  { step, power }: Pick<GameState, "step" | "power">,
+  { stepsPerSecond }: Config,
+): boolean => {
+  const out = cutSince(power)
+  return out !== undefined && step >= out + BLACKOUT.says * stepsPerSecond
+}
+
 /** The players at the end of a step: each says once what is to be done about it. */
 export const stepBlackout = (
   world: World,

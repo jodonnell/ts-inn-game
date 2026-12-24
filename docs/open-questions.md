@@ -987,6 +987,7 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
   says "The lights! …The fuse box!". Default: so.
 - The light never changes more than three times in a second then. With reduced motion there is one soft flash, and the
   lamps only fade. Default: so.
+- From then on the door towards the fuse box glows, and the box itself, for players with nothing in hand. Default: so.
 - Lightning strikes again 5 to 6.5 seconds after the first strike, and then every 5 to 8 seconds until the power is back, each
   with its thunder, in turns near and further off. Every flash lights up all of the inn. The storm's own lightning waits
   meanwhile. Default: so.

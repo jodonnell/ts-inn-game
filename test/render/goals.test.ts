@@ -172,6 +172,25 @@ describe("the marks on where what one holds goes", () => {
     expect(onDoor).toBeLessThan(0.7 * strengthOf(`goes in dumpster ${street}`))
   })
 
+  it("lead to the fuse box while the power is out", () => {
+    const box = world.fuseBox!
+    const hallway = roomAt(world, { x: box.x, y: box.y + box.height })
+    const out = {
+      step: 20 * CONFIG.stepsPerSecond,
+      power: { out: 0, work: 0 },
+    }
+    const name = `goes in fuses ${hallway}`
+    expect(marksIn(gameOf({ ann: inMiddleOf(hallway) }, out))).toContain(name)
+    const [part] = partsOf(name)
+    const middle = new Box3().setFromObject(part).getCenter(new Vector3())
+    const there = toSpace({ x: middleOf(box).x, y: box.y + box.height }, 1.4)
+    const [seen, wanted] = [flatten(middle), flatten(there)]
+    expect(Math.hypot(seen.x - wanted.x, seen.y - wanted.y)).toBeLessThan(0.6)
+    const doors = marksIn(gameOf({ ann: inMiddleOf(lobby) }, out))
+    expect(new Set(doors).size).toBe(1)
+    expect(doors[0]).toMatch(/^goes in door/)
+  })
+
   it("come and go slowly and gently, but are still with reduced motion", () => {
     const state = gameOf({ ann: inMiddleOf(room) }, holding(pillow.id))
     const name = `goes in bed ${bed.id}`
