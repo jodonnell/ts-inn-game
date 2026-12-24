@@ -240,7 +240,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are
   linked directly. A build can name its own broker and relay: see `broker.ts`.
 - All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`.
-- Both sides must have the same `VERSION` (`hello.ts`). Raise it when the game changes; a test reminds you.
+- Both sides must have the same `VERSION` (`hello.ts`). It follows from the files of the rules (`rulesVersion.ts`), so
+  nobody has to raise it.
 - A friend who drops out is `away`, and can come back to their place.
 - `?seat=1` and `?seat=2` play in two windows of one browser, without a network, for trying things out.
 

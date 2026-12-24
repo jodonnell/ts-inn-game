@@ -21,6 +21,8 @@ import { fakeLink } from "./fakeLink"
 import { told } from "./told"
 import { askedAt } from "../sim/heard"
 
+const OTHER_VERSION = `not ${VERSION}`
+
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
@@ -592,7 +594,7 @@ describe("each link", () => {
     }
     const transport = { listen: take, connect: take, close() {} }
     const each = await openWindow(seat, { transport })
-    const connect = (version: number | null = VERSION, waiting = 0) => {
+    const connect = (version: string | null = VERSION, waiting = 0) => {
       const link = fakeLink(waiting)
       onConnection(link.connection)
       if (version !== null) link.receive({ kind: "hello", version })
@@ -657,7 +659,7 @@ describe("each link", () => {
   it("tells in both seats that the other window has another version", async () => {
     for (const seat of [1, 2] as const) {
       const { each, connect } = await withLinks(seat)
-      const { sent, receive, connection } = connect(VERSION + 1)
+      const { sent, receive, connection } = connect(OTHER_VERSION)
       expect(sent).toEqual([{ kind: "hello", version: VERSION }])
       expect(each.views.at(-1)).toEqual({ status: "otherVersion", game: null })
       receive({ kind: "state", state: first, used })
@@ -670,7 +672,7 @@ describe("each link", () => {
     }
   })
 
-  it.each([null, VERSION + 1])(
+  it.each([null, OTHER_VERSION])(
     "leaves the game alone if who comes has version %o",
     async (version) => {
       const { each, connect } = await withLinks(1)
@@ -693,7 +695,7 @@ describe("each link", () => {
     const { each, connect } = await withLinks(1)
     connect().connection.close()
     const game = each.game()
-    const other = connect(VERSION + 1)
+    const other = connect(OTHER_VERSION)
     expect(each.views.at(-1)).toEqual({ status: "otherVersion", game })
     other.connection.close()
     expect(each.views.at(-1)).toEqual({ status: "playing", game })
@@ -702,7 +704,7 @@ describe("each link", () => {
   it("forgets a window of another version once player 2 is back", async () => {
     const { each, connect } = await withLinks(1)
     // It crashes, and nobody is told.
-    connect(VERSION + 1)
+    connect(OTHER_VERSION)
     connect().connection.close()
     expect(each.status()).toBe("playing")
   })

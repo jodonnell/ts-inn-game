@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { fileURLToPath, URL } from "node:url"
+import { rulesVersion } from "./rulesVersion"
 
 /**
  * Other worktrees run tests and checks meanwhile: with a worker for every core,
@@ -12,15 +13,13 @@ const MAX_WORKERS = process.platform === "darwin" ? 3 : 6
 export default defineConfig(({ command }) => ({
   plugins: [react()],
   base: "./",
-  // The menu says it, to tell whether a deploy has come through.
-  define:
-    command === "build"
-      ? {
-          "import.meta.env.VITE_BUILT_AT": JSON.stringify(
-            new Date().toISOString(),
-          ),
-        }
-      : {},
+  define: {
+    "import.meta.env.VITE_RULES_VERSION": JSON.stringify(rulesVersion()),
+    // The menu says it, to tell whether a deploy has come through.
+    ...(command === "build" && {
+      "import.meta.env.VITE_BUILT_AT": JSON.stringify(new Date().toISOString()),
+    }),
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL(".", import.meta.url)),
