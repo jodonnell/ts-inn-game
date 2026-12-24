@@ -15,9 +15,11 @@ import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { middleOf, roomAt, type World } from "@/src/sim/world"
 import { areaOf, inset } from "./areas"
+import type { Frame } from "./frame"
 import { RUG_HEIGHT } from "./rugs"
 import { bothSides, surface, type Area } from "./shapes"
 import type { SpacePoint } from "./space"
+import type { Stage } from "./stage"
 
 /*
  * The leaves that the wind blows in through the front door. Where each of them is goes
@@ -288,4 +290,26 @@ export const createLeavesShape = () => {
     /** What only this needs. The shape itself goes with the scene. */
     dispose: () => one.dispose(),
   }
+}
+
+/** The leaves that the wind blows in, wherever they lie. */
+export const createLeavesView = ({ world, config, inn, meshOf }: Stage) => {
+  const leavesAt = createLeaves(world, config)
+  const leaves = createLeavesShape()
+  const leavesMesh = meshOf(leaves.shape, "leaves")
+  leavesMesh.castShadow = false
+  inn.add(leavesMesh)
+  /** The leaves that the wind has blown in through the front door. */
+  const show = (
+    { current, alpha }: Frame,
+    shown: readonly string[],
+    isCalm: boolean,
+  ) => {
+    const all = shown.includes(roomAt(world, world.desk))
+      ? leavesAt(gustsOf(current, config), current.step + alpha, isCalm)
+      : []
+    leavesMesh.visible = all.length > 0
+    if (leavesMesh.visible) leaves.show(all)
+  }
+  return { show, dispose: leaves.dispose }
 }

@@ -15,7 +15,7 @@ import { endingAt } from "@/src/sim/ending"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
-import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
@@ -36,11 +36,12 @@ import {
   hooksIn,
   type RoomNames,
 } from "./keyViews"
+import { createLeavesView } from "./leaves"
 import { createLooseThings, spotOn } from "./looseThings"
+import { createMudView } from "./mudView"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
-import { createLeaves, createLeavesShape, gustsOf } from "./leaves"
 import { createLights } from "./lights"
 import { createChildrenView } from "./children"
 import { withVisitorInBed } from "@/src/sim/visitor"
@@ -76,7 +77,6 @@ import { createMice } from "./mice"
 import { flashAt, inStorm, litBy } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
-import { mudPatch } from "./mud"
 import { createMachineViews } from "./washing"
 import { lampSpots } from "./windowsAndLamps"
 
@@ -308,55 +308,11 @@ export const createInnScene = (
 
   const showKeys = createKeyViews(stage, hooks, keyRacks.isSeen, crowd)
 
-  const mudShape = mudPatch(config.mudPatch, config.unitsPerTile)
-  /** They are used again and again, for whatever mud there is. */
-  const patches: Mesh[] = []
-  const addPatch = () => {
-    const mesh = meshOf(mudShape, "mud")
-    mesh.castShadow = false
-    patches.push(mesh)
-    inn.add(mesh)
-    return mesh
-  }
-  const showMud = (state: GameState, maps: readonly string[]) => {
-    const here = state.mud.filter((mud) =>
-      maps.includes(roomAt(world, middleOf(mud))),
-    )
-    here.forEach((patch, index) => {
-      const { x, y, width, height } = patch
-      const middle: SpacePoint = toSpace(
-        { x: x + width / 2, y: y + height / 2 },
-        0,
-        config,
-      )
-      const mesh = patches[index] ?? addPatch()
-      mesh.position.set(middle.x, 0, middle.z)
-    })
-    patches.forEach((mesh, index) => {
-      mesh.visible = index < here.length
-    })
-  }
-
-  const leavesAt = createLeaves(world, config)
-  const leaves = createLeavesShape()
-  const leavesMesh = meshOf(leaves.shape, "leaves")
-  leavesMesh.castShadow = false
-  inn.add(leavesMesh)
-  /** The leaves that the wind has blown in through the front door. */
-  const showLeaves = (
-    { current, alpha }: Frame,
-    shown: readonly string[],
-    isCalm: boolean,
-  ) => {
-    const all = shown.includes(roomAt(world, world.desk))
-      ? leavesAt(gustsOf(current, config), current.step + alpha, isCalm)
-      : []
-    leavesMesh.visible = all.length > 0
-    if (leavesMesh.visible) leaves.show(all)
-  }
+  const mud = createMudView(stage)
+  const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mudShape, ...looseThings.spares])
+  for (const shape of [mud.shape, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   /**
@@ -529,8 +485,8 @@ export const createInnScene = (
         ...([seconds, reducedMotion] as const),
       )
       crowd.spares.visible = false
-      showMud(current, shown)
-      showLeaves(frame, shown, reducedMotion)
+      mud.show(current, shown)
+      leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
