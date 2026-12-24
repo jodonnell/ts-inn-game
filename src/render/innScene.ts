@@ -13,9 +13,8 @@ import { isAsleep } from "@/src/sim/beds"
 import { isFireLow } from "@/src/sim/fire"
 import { CONFIG } from "@/src/sim/config"
 import { endingAt } from "@/src/sim/ending"
-import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
-import type { GameState, KeyHolder } from "@/src/sim/state"
+import type { GameState } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { areaOf } from "./areas"
@@ -31,8 +30,13 @@ import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import { secondsOf, type Frame } from "./frame"
 import { createGoalMarks } from "./goals"
-import { createFlight, hookOf } from "./handing"
 import { createInnRooms } from "./innRooms"
+import {
+  createKeyRacks,
+  createKeyViews,
+  hooksIn,
+  type RoomNames,
+} from "./keyViews"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
@@ -83,11 +87,12 @@ import {
   wantsCoffeeSign,
   wantsTowelSign,
 } from "./doorSigns"
-import { KEY_COLORS, keyRack, keyShape, reservedSign } from "./keys"
 import { mudPatch } from "./mud"
 import { createMachineViews } from "./washing"
 import { lampSpots } from "./windowsAndLamps"
 import { doorPlaces } from "./walls"
+
+export type { RoomNames }
 
 export type InnScene = Readonly<{
   scene: Scene
@@ -109,12 +114,6 @@ export type InnScene = Readonly<{
   /** Frees everything. The scene can't be drawn again. */
   dispose: () => void
 }>
-
-/**
- * What guest rooms are called in the player's language, by their maps. Those that
- * only have a number aren't in it.
- */
-export type RoomNames = Readonly<Record<string, string>>
 
 /** How high people have to be seen from, and how far out a hand with a key is. */
 const CHEST = { height: 0.5, reach: 0.6 }
@@ -297,44 +296,8 @@ export const createInnScene = (
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)
 
-  /** Where each key hangs, by its room. */
-  const hooks = Object.entries(world.guestRooms).map(
-    ([room, { keySlot }], i) => ({
-      room,
-      ...{ inRoom: keySlot.room, label: keySlot.label },
-      name: roomNames[room],
-      color: KEY_COLORS[i % KEY_COLORS.length],
-      ...hookOf(keySlot, config),
-    }),
-  )
-  /** The group that the rack of each key is in, by its room. */
-  const racks = new Map<string, Object3D>()
-  for (const inRoom of new Set(hooks.map((hook) => hook.inRoom))) {
-    const onWall = hooks.filter((hook) => hook.inRoom === inRoom)
-    const { x, y, width, height } = world.guestRooms[onWall[0].room].keySlot
-    const rack = roomOf(inRoom).groupFor({
-      ...{ x: x + width / 2, y: y + height },
-      facing: "south",
-    })
-    rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
-    for (const hook of onWall) racks.set(hook.room, rack)
-  }
-  /** The signs at the keys of rooms that are reserved, for as long as they are. */
-  const reservedSigns = hooks
-    .filter(({ room }) => world.guestRooms[room].reservedOn !== undefined)
-    .map((hook) => {
-      const shape = reservedSign(hook, doorCards.reserved)
-      const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
-      racks.get(hook.room)!.add(mesh)
-      return { room: hook.room, mesh }
-    })
-  /** Whether it is drawn, with everything it is in. */
-  const isDrawn = (object: Object3D) => {
-    for (let at: Object3D | null = object; at; at = at.parent) {
-      if (!at.visible) return false
-    }
-    return true
-  }
+  const hooks = hooksIn(stage, roomNames)
+  const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   /** The cards on the door of each guest room, of which one shows at most. */
   const cards: Readonly<{
     room: string
@@ -429,47 +392,7 @@ export const createInnScene = (
     ...looseThings.spotsOnFloors(state),
   ]
 
-  const keys = hooks.map((hook) => {
-    const mesh = meshOf(keyShape(hook.color, hook.label), `key of ${hook.room}`)
-    // Beside whoever carries it, its shadow would look like mud.
-    mesh.castShadow = false
-    inn.add(mesh)
-    return { hook, mesh, flight: createFlight() }
-  })
-  const showKeys = (frame: Frame, map: string) => {
-    const { current } = frame
-    const seconds = secondsOf(frame, config)
-    for (const { hook, mesh, flight } of keys) {
-      /** Where it is with them, if that can be seen, and which way it faces. */
-      const heldBy = (holder: KeyHolder) => {
-        if (holder === "rack") {
-          const at = { x: hook.x, y: hook.y, z: hook.z + 0.1 }
-          return isDrawn(racks.get(hook.room)!) ? { at, turn: 0 } : null
-        }
-        const at = crowd.keyOf(holder)
-        // Towards the camera
-        return at && { at, turn: Math.PI / 4 }
-      }
-      const held = heldBy(current.keys[hook.room])
-      mesh.visible = held !== null
-      if (!held) {
-        flight.stop()
-        continue
-      }
-      const passing = crowd.passingOf(hook.room)
-      const from = passing && heldBy(passing.from)
-      const { at, turn } = flight.at(
-        held,
-        passing && {
-          id: [passing.since, from !== null, ...passing.walking].join(),
-          ...{ since: passing.since, from },
-        },
-        ...([seconds, map] as const),
-      )
-      mesh.position.copy(at)
-      mesh.rotation.y = turn
-    }
-  }
+  const showKeys = createKeyViews(stage, hooks, keyRacks.isSeen, crowd)
 
   const mudShape = mudPatch(config.mudPatch, config.unitsPerTile)
   /** They are used again and again, for whatever mud there is. */
@@ -715,8 +638,7 @@ export const createInnScene = (
       looseThings.show(current, shown, map)
       showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
-      for (const { room, mesh } of reservedSigns)
-        mesh.visible = isReserved(world, current, room, config)
+      keyRacks.showReserved(current)
       for (const { room, card, mesh } of cards)
         mesh.visible = doorCardOf(world, current, room) === card
       if (watched) return watched
