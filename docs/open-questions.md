@@ -1052,3 +1052,7 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
   bedroom, which is reserved. Default: so.
 - Who gets no room leaves as anybody does: turned away, or after 20 to 45 minutes of the clock. Default: so.
 - SAVE_VERSION 69, as older games have them due at other times.
+- They shout at each other all at once from when two are in the inn, until all but one have been promised a room, have a
+  key or have left. Who talks to a player does only that, and the others go on over it. Default: so.
+- It is heard through a shut door as other shouts are, wakes nobody, and costs no stars. Default: so.
+- SAVE_VERSION stays 69: older saves have no such lines, and still open.

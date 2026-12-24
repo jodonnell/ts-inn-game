@@ -41,7 +41,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`CONFIG.arrivals`), for the two rooms that are free by then. The state's
   `arrivals` has when each of those still to come does, drawn as the game starts, and how many have. What they are like is
   drawn as they come, each unlike other new ones who are there: they are guests like all others from then on, and `cameLater` tells them from the walk-in of the
-  opening, whom the report is about. They ring the bell, and a note tells who can't see them. In place of the lines about a
+  opening, whom the report is about. They ring the bell, and a note tells who can't see them. While two or more
+  of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
+  them talks to a player. That changes nothing about what they do. In place of the lines about a
   night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`). They stay in until the next day.
   Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer`). In a full inn there is
   none to offer, and who is turned away then says that it is full. It costs nothing.

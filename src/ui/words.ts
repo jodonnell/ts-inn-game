@@ -552,6 +552,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       askedForQuiet: ["I asked for a QUIET room!"],
       thereAreMore: ["There are MORE?!"],
       looksOut: ["Nope."],
+      wantsMaster: ["I WANT THE MASTER BEDROOM!"],
+      wasHereFirst: ["I WAS HERE FIRST!"],
+      noIWas: ["NO, I WAS!"],
+      isWettest: ["I'm the wettest one here!"],
+      toBackOfLine: ["Get to the back of the line!"],
+      stopShoving: ["Stop SHOVING me!"],
+      heldDoorForYou: ["I held the DOOR for you!"],
+      hasBadBack: ["I have a bad BACK!"],
+      overDeadBody: ["Over my dead body!"],
     },
     complaint: {
       bed: [
@@ -1225,6 +1234,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       askedForQuiet: ["¡Pedí una habitación TRANQUILA!"],
       thereAreMore: ["¡¿HAY MÁS?!"],
       looksOut: ["Ni hablar."],
+      wantsMaster: ["¡QUIERO LA HABITACIÓN PRINCIPAL!"],
+      wasHereFirst: ["¡YO LLEGUÉ PRIMERO!"],
+      noIWas: ["¡NO, FUI YO!"],
+      isWettest: ["¡Aquí nadie chorrea más que yo!"],
+      toBackOfLine: ["¡Póngase a la COLA!"],
+      stopShoving: ["¡Deje de EMPUJARME!"],
+      heldDoorForYou: ["¡Si le aguanté la PUERTA!"],
+      hasBadBack: ["¡A mí me duele la ESPALDA!"],
+      overDeadBody: ["¡Por encima de mi cadáver!"],
     },
     complaint: {
       bed: [

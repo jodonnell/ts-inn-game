@@ -16,7 +16,13 @@ import { moodOf } from "@/src/sim/personalities"
 import type { Job } from "@/src/sim/jobs"
 import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
+import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
+import {
+  counterOf,
+  isAtFrontDesk,
+  isNewAtDesk,
+  isSaidBy,
+} from "@/src/sim/talking"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
 import { sweptAt } from "./cobwebs"
@@ -317,10 +323,13 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   goodbyeUnhappy: "cross",
 }
 
-/** Where the nearest player is who is there. */
-const nearestTo = (from: Point, players: readonly Player[]): Point | null => {
-  const [nearest] = players
-    .filter(({ away }) => !away)
+/** Where the nearest of some people is, but for players whose window is gone. */
+const nearestTo = (
+  from: Point,
+  people: readonly (Player | Guest)[],
+): Point | null => {
+  const [nearest] = people
+    .filter((each) => !("away" in each && each.away))
     .map(({ place }) => ({
       place,
       far: Math.hypot(place.x - from.x, place.y - from.y),
@@ -403,6 +412,14 @@ const doneByGuest = (
       ...STANDING,
       pose,
       towards: machine ? edgeOf(machine, place) : null,
+    }
+  }
+  const rivals = isNewAtDesk(guest) ? rivalsOf(world, state.guests, guest) : []
+  if (rivals.length > 0) {
+    const isLoud = isShoutingAtOthers(guest, state.step, config)
+    return {
+      ...{ ...STANDING, pose: isLoud ? "scold" : "cross" },
+      towards: nearestTo(place, rivals),
     }
   }
   if (isAtFrontDesk(guest)) {

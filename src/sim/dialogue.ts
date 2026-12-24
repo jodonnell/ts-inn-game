@@ -182,6 +182,16 @@ export type LineId =
   | "askedForQuiet"
   | "thereAreMore"
   | "looksOut"
+  /** Shouted at each other by those who want the same room: see quarrel.ts. */
+  | "wantsMaster"
+  | "wasHereFirst"
+  | "noIWas"
+  | "isWettest"
+  | "toBackOfLine"
+  | "stopShoving"
+  | "heldDoorForYou"
+  | "hasBadBack"
+  | "overDeadBody"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -459,6 +469,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   askedForQuiet: { choices: [] },
   thereAreMore: { choices: [] },
   looksOut: { choices: [] },
+  wantsMaster: { choices: [], isShouted: true },
+  wasHereFirst: { choices: [], isShouted: true },
+  noIWas: { choices: [], isShouted: true },
+  isWettest: { choices: [], isShouted: true },
+  toBackOfLine: { choices: [], isShouted: true },
+  stopShoving: { choices: [], isShouted: true },
+  heldDoorForYou: { choices: [], isShouted: true },
+  hasBadBack: { choices: [], isShouted: true },
+  overDeadBody: { choices: [], isShouted: true },
 }
 
 /**
@@ -602,4 +621,13 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   askedForQuiet: [31],
   thereAreMore: [16],
   looksOut: [10],
+  wantsMaster: [32],
+  wasHereFirst: [19],
+  noIWas: [12],
+  isWettest: [31],
+  toBackOfLine: [28],
+  stopShoving: [19],
+  heldDoorForYou: [25],
+  hasBadBack: [26],
+  overDeadBody: [26],
 }
