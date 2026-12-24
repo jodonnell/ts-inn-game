@@ -5,7 +5,7 @@ import { mayBegin } from "./disasters"
 import { endingStartOf } from "./ending"
 import { isFlooded } from "./flood"
 import { sendGoose } from "./goose"
-import { toiletOf } from "./jobs"
+import { isToiletBlocked, toiletOf } from "./jobs"
 import { isLoose, isUpForMouse } from "./mice"
 import { canShoutFromRoom } from "./outage"
 import { randomBelow } from "./random"
@@ -41,9 +41,7 @@ const floodedOf = (world: World, state: GameState, config: Config) => {
       toiletOf(world, room) !== undefined &&
       !wants &&
       !isUpForMouse(doing) &&
-      !state.guests.some(
-        (each) => each.room === room && each.wants?.what === "toilet",
-      ),
+      !isToiletBlocked(state.guests, room),
   )
   return (
     able.find((guest) => canShoutFromRoom(world, state, guest, config)) ??

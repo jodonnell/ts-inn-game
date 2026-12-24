@@ -40,6 +40,13 @@ export const toiletOf = (
     : rooms[bathroom].furniture.find(({ kind }) => kind === "toilet")
 }
 
+/** Whether a guest of a room has called about its toilet. */
+export const isToiletBlocked = (
+  guests: GameState["guests"],
+  room: string | null,
+): boolean =>
+  guests.some((each) => each.room === room && each.wants?.what === "toilet")
+
 /** The toilet in a bathroom, if a guest has called about it. */
 const toiletsIn = (
   world: World,

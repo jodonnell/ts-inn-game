@@ -7,7 +7,7 @@ import {
 } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
-import { toiletOf } from "./jobs"
+import { isToiletBlocked, toiletOf } from "./jobs"
 import { isBothered } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
@@ -143,9 +143,7 @@ export const stepPhone = (
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
   /** What a guest may call about: never what the last one wanted. */
   const mayWant = ({ room, craving }: Guest) => {
-    const isBlocked = guests.some(
-      (each) => each.room === room && each.wants?.what === "toilet",
-    )
+    const isBlocked = isToiletBlocked(guests, room)
     // Nobody asks for a towel that players have no way to bring.
     const towels = Object.values(after.towels)
       .filter(({ is }) => is === "clean")
