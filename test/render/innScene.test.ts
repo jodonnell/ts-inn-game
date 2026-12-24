@@ -32,6 +32,7 @@ import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace, type SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
 import { DOOR, LOW_WALL_HEIGHT } from "@/src/render/walls"
+import { usedCupIdOf } from "@/src/sim/cups"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
@@ -3314,14 +3315,22 @@ describe("the things the scene is made of", () => {
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
   })
 
-  it("free the shape of bags, also once no bag is left", () => {
+  it("are there from the start for bags and used cups, and freed once none is left", () => {
     const inn = createInnScene(innWorld)
+    const before = partsOf(inn.scene).parts
     const carried = { kind: "carried", by: "ann" } as const
-    const shapes = ["bag-a", bigBagIdOf("supply-closet", 0)].map((id) => {
-      inn.show(still(game({ ann: hall }, { bags: { [id]: carried } })), "ann")
-      return (find(inn.scene, id) as Mesh).geometry
+    const [bag, bigBag] = ["bag-a", bigBagIdOf("supply-closet", 0)]
+    const cup = usedCupIdOf("a")
+    const shapes = [
+      { bags: { [bag]: carried } },
+      { bags: { [bigBag]: carried } },
+      { cups: { [cup]: carried } },
+    ].map((held, i) => {
+      inn.show(still(game({ ann: hall }, held)), "ann")
+      return (find(inn.scene, [bag, bigBag, cup][i]) as Mesh).geometry
     })
-    expect(new Set(shapes).size).toBe(2)
+    expect(new Set(shapes).size).toBe(shapes.length)
+    for (const shape of shapes) expect(before).toContain(shape)
     inn.show(still(game({ ann: hall })), "ann")
     const freed = shapes.map((shape) => vi.spyOn(shape, "dispose"))
     inn.dispose()

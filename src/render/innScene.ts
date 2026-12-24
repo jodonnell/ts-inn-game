@@ -1255,10 +1255,10 @@ export const createInnScene = (
 
   // Those that nothing may be using yet.
   crowd.spares.add(
-    meshOf(mudShape, "spare"),
-    ...[...linens, ...closetTowels].map(({ kind }) =>
-      meshOf(kind.shape, "spare"),
-    ),
+    ...[
+      ...[mudShape, shapeOfBag, shapeOfBigBag, emptyShape],
+      ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
+    ].map((shape) => meshOf(shape, "spare")),
   )
 
   /**
@@ -1481,8 +1481,6 @@ export const createInnScene = (
           object instanceof Mesh && !(object instanceof SkinnedMesh)
         if (isOurs) shapes.add(object.geometry)
       })
-      // Bags come and go, and their shape is kept for the next.
-      shapes.add(shapeOfBag).add(shapeOfBigBag)
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
