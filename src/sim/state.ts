@@ -531,4 +531,6 @@ export type GameState = Readonly<{
   payments: readonly Payment[]
   /** What of that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
+  /** The last day on whose evening the bank was paid all that it was owed, or -1. */
+  paidUp: number
 }>

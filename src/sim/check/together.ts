@@ -57,6 +57,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
+    state.paidUp <= today &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
   )

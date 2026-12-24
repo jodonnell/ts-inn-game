@@ -249,6 +249,12 @@ export const LONGEST_SENTENCE = 45
 export type Sentences = readonly string[]
 type Said<Id extends string> = Readonly<Record<Id, Sentences>>
 
+/** The most letters in what the bank writes, for it to fit beside or under the bill. */
+export const LONGEST_LETTER = 150
+
+/** What the bank writes to who can't pay all of the mortgage, and how it signs that. */
+export type Letter = Readonly<{ text: string; signed: string }>
+
 /** Every word in one language. Leaving any of it out is a type error. */
 export type Language = Readonly<{
   /** What a guest asks for is the last sentence, to be seen when they stop. */
@@ -260,6 +266,9 @@ export type Language = Readonly<{
   mortgage: Texts<MortgageId>
   mortgageLeft: string
   mortgageTomorrow: string
+  bankWrites: string
+  /** On the first evening in a row, the second, and all after that. */
+  letters: readonly [Letter, Letter, Letter]
   shop: Texts<ShopId>
   /** What each thing in it does. */
   aboutItem: Texts<ItemId>

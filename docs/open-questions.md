@@ -1256,3 +1256,11 @@ The plan is `docs/outer-loop-plan.md`.
 - (1.2) The bill says what tomorrow's mortgage will be, without Sally's wage, which is the same each day from Saturday on.
   So Friday's doesn't warn of her first. Default: so.
 - (1.2) It says so on every evening, also on Friday, when tomorrow's is still the same. Default: so.
+- (1.3) An evening on which nobody closes the bill counts as one on which the bank wasn't paid, also if there was enough
+  money. So the next letter can be the second without a first. Default: so.
+- (1.3) The letter goes by the mortgage alone: Sally is paid first, and the bank doesn't care why the rest is missing.
+  Default: so.
+- (1.3) From the third evening on the letter is the same each time. More of them? Default: not yet.
+- (1.3) In Spanish the bank says "usted" in the first two letters, and "tú" in the third. Default: so.
+- (1.3) The letter is a paper of its own, beside the bill or under it in a tall window. Default: so.
+- (1.3) SAVE_VERSION 78, no upgrade. Default: so.

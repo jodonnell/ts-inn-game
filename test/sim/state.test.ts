@@ -113,6 +113,7 @@ describe("createGame", () => {
       maid: { random: seedRandom(~7 - 1), day: -1 },
       payments: [],
       spent: { mortgage: 0, shop: 0, wages: 0 },
+      paidUp: -1,
     })
   })
 

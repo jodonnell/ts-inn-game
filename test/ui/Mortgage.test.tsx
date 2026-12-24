@@ -7,7 +7,7 @@ import {
   type Controls,
 } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
-import { mortgageOn } from "@/src/sim/money"
+import { mortgageOn, payEvening } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -90,6 +90,49 @@ describe("the mortgage over the game", () => {
     expect(dialog().textContent).toContain("Staff: Sally-$30")
     expect(dialog().textContent).toContain("To pay$130")
     expect(screen.getByRole("button", { name: "Pay $130" })).not.toBeNull()
+  })
+
+  describe("with a letter from the bank", () => {
+    /** Its text on the evening after so many on which all was paid, or null. */
+    const letterAfter = (paidUp: number, day: number, money = 0) => ({
+      ...game(money, { day }),
+      paidUp,
+    })
+    const letter = () =>
+      dialog().querySelector(".bank-letter")?.textContent ?? null
+
+    it("which gets ruder each evening until all is paid, and no ruder after the third", async () => {
+      const { show } = await mount(letterAfter(-1, 0))
+      const letters = [letter()]
+      for (const day of [1, 2, 3, 10]) {
+        await show(letterAfter(-1, day))
+        letters.push(letter())
+      }
+      const [first, second, third, ...later] = letters
+      expect(first).toContain("the bank")
+      expect(new Set([first, second, third]).size).toBe(3)
+      expect(later).toEqual([third, third])
+      await show(letterAfter(10, 11))
+      expect(letter()).toBe(first)
+    })
+
+    it("which stays the same once the other has paid what there is", async () => {
+      const before = letterAfter(0, 2, perDay / 2)
+      const { show } = await mount(before)
+      const theirs = letter()
+      expect(theirs).not.toBeNull()
+      await show(payEvening(before, 2, CONFIG))
+      expect(letter()).toBe(theirs)
+      expect(dialog().textContent).toContain("That's all you have.")
+    })
+
+    it("but with none if there is enough, or once it is paid", async () => {
+      const rich = letterAfter(0, 2, 20 * perDay)
+      const { show } = await mount(rich)
+      expect(letter()).toBeNull()
+      await show(payEvening(rich, 2, CONFIG))
+      expect(letter()).toBeNull()
+    })
   })
 
   const { climbsFrom } = CONFIG.mortgage

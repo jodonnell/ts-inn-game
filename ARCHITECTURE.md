@@ -277,6 +277,8 @@ and then before it is done.
 In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
 What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
 The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what the next day's will be.
+Who can't pay all of it finds a letter from the bank there, ruder on each evening in a row (`eveningsShort`). For that the
+state keeps the last day on which all was paid (`paidUp`), which stays as it is however many players close the bill.
 
 ### Happiness
 

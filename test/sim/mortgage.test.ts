@@ -7,6 +7,7 @@ import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import {
   amountFor,
   eveningBill,
+  eveningsShort,
   moneyOf,
   mortgageOf,
   payEvening,
@@ -187,6 +188,71 @@ describe("the mortgage from day to day", () => {
       expect(state.spent.mortgage - spent.mortgage).toBe(perDay + climbs)
     },
   )
+})
+
+describe.each([[["ann"]], [["ann", "bob"]]])(
+  "on how many evenings in a row %j can't pay all of it",
+  (ids) => {
+    /** The evening of a day with so much money in all, after the last one, if any. */
+    const next = (day: number, money: number, last?: GameState): GameState => ({
+      ...evening(money, ids, day),
+      ...(last && { spent: last.spent, paidUp: last.paidUp }),
+    })
+    const short = (state: GameState, day: number) =>
+      eveningsShort(state, day, CONFIG)
+    /** All have the page open at once, and pay one after another. */
+    const paidBy = (state: GameState, day: number, count: number) => {
+      let now = ids.reduce((open, id) => toMortgage(open, id), state)
+      for (const id of ids) {
+        expect(short(now, day)).toBe(count)
+        now = pick(now, "payMortgage", id)
+      }
+      expect(short(now, day)).toBe(count)
+      return now
+    }
+
+    it("counts each evening once, whoever pays first", () => {
+      let state: GameState | undefined
+      for (const day of [0, 1, 2, 3])
+        state = paidBy(next(day, perDay / 2, state), day, day + 1)
+    })
+
+    it("starts again once all is paid", () => {
+      const first = paidBy(next(0, 0), 0, 1)
+      const second = paidBy(next(1, 0, first), 1, 2)
+      const all = paidBy(next(2, 100 * perDay, second), 2, 0)
+      const spent = all.spent.mortgage + all.spent.wages
+      paidBy(next(3, spent, all), 3, 1)
+    })
+
+    it("counts one on which nobody closes the bill, as the bank got nothing", () => {
+      const open = toMortgage(next(0, 0), ids[0])
+      expect(short(open, 0)).toBe(1)
+      paidBy(next(1, 0, open), 1, 2)
+    })
+
+    it("goes by what the bank gets, after Sally", () => {
+      const { spent, paidUp } = paidBy(next(0, perDay), 0, 0)
+      const before = { ...next(firstDay, 2 * perDay), spent, paidUp }
+      expect(firstDay).toBe(1)
+      expect(short(before, firstDay)).toBe(1)
+      const enough = { ...next(firstDay, 2 * perDay + wage), spent, paidUp }
+      expect(short(enough, firstDay)).toBe(0)
+    })
+  },
+)
+
+it("starts again too if what was missing comes in before the other goes to bed", () => {
+  const start = evening(perDay / 2, ["ann", "bob"])
+  const one = pick(toMortgage(start), "payMortgage")
+  expect(eveningsShort(one, 0, CONFIG)).toBe(1)
+  const [paid] = one.payments
+  const late = { ...one, payments: [paid, { ...paid, guest: "kim" }] }
+  const both = pick(toMortgage(late, "bob"), "payMortgage", "bob")
+  expect(eveningsShort(both, 0, CONFIG)).toBe(0)
+  const { spent, paidUp } = both
+  const next = { ...evening(perDay, ["ann", "bob"], 1), spent, paidUp }
+  expect(eveningsShort(next, 1, CONFIG)).toBe(1)
 })
 
 describe("what Sally is paid", () => {

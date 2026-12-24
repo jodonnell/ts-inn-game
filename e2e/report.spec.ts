@@ -2,6 +2,7 @@ import { writeSave } from "@/src/save/format"
 import { quietInn as innWorld } from "../test/quietInn"
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState } from "@/src/sim/state"
+import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import { stepAt } from "./helpers/innView"
@@ -77,9 +78,17 @@ test("comes back after a reload until it is closed", async ({ page }) => {
 })
 
 const { climbsFrom } = CONFIG.mortgage
-/** The bill with all that it can have on it, and too little money to pay it. */
+/** What the bank writes in Spanish on each evening in a row, and on which it is longest. */
+const LETTERS = [1, 2, 3].map((n) => createWords("es").letter(n).text)
+const lengths = LETTERS.map(({ length }) => length)
+const LONGEST = lengths.indexOf(Math.max(...lengths))
+/**
+ * The bill with all that it can have on it, too little money to pay it, and the longest
+ * letter from the bank.
+ */
 const LARGEST_BILL: GameState = {
   ...SAVED,
+  paidUp: climbsFrom - (LONGEST + 1),
   step: stepAt(climbsFrom * 24 + 22),
   players: SAVED.players.map((each) => ({
     ...{ ...each, page: "mortgage", inBed: climbsFrom },
@@ -99,6 +108,27 @@ const expectToFit = async (page: Page, width: number, height: number) => {
     .locator(".paper")
     .evaluate((it) => it.scrollHeight - it.clientHeight)
   expect(hidden).toBe(0)
+}
+
+/** The bank's letter is in the window, off the sign, and large enough to read. */
+const expectLetterToFit = async (page: Page, width: number, height: number) => {
+  const letter = report(page).locator(".bank-letter")
+  await expect(letter).toContainText(LETTERS[LONGEST])
+  const sign = (await report(page).boundingBox())!
+  const box = (await letter.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(8)
+  expect(box.y).toBeGreaterThanOrEqual(8)
+  expect(box.x + box.width).toBeLessThanOrEqual(width - 8)
+  expect(box.y + box.height).toBeLessThanOrEqual(height - 8)
+  const isBeside = box.x >= sign.x + sign.width
+  const isUnder = box.y >= sign.y + sign.height
+  expect(isBeside || isUnder).toBe(true)
+  const { hidden, size } = await letter.evaluate((it) => ({
+    hidden: it.scrollWidth - it.clientWidth,
+    size: parseFloat(getComputedStyle(it).fontSize),
+  }))
+  expect(hidden).toBe(0)
+  expect(size).toBeGreaterThanOrEqual(12)
 }
 
 for (const [width, height] of [
@@ -128,6 +158,7 @@ for (const [width, height] of [
     await expect(report(page)).toContainText("No tienes más")
     await expect(report(page)).toContainText("Hipoteca de mañana")
     await expectToFit(page, width, height)
+    await expectLetterToFit(page, width, height)
   })
 }
 

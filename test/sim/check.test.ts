@@ -1,7 +1,7 @@
 import { longestCeremony } from "@/src/sim/ceremony"
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
-import { MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, minutesAt, stepsIn, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { SALLY } from "@/src/sim/housework"
 import { patienceOf } from "@/src/sim/personalities"
@@ -329,6 +329,13 @@ describe("stateOf", () => {
     expect(spending(amount - 1, 1)).not.toBeNull()
     expect(spending(amount, 1)).toBeNull()
     expect(spending(amount, -1)).toBeNull()
+  })
+
+  it("takes no day still to come for the last on which the bank was paid", () => {
+    const today = todayOf(game, CONFIG)
+    const paidUp = (day: unknown) => read({ ...game, paidUp: day })
+    for (const day of [-1, today]) expect(paidUp(day)).not.toBeNull()
+    for (const day of [-2, today + 1, null, 0.5]) expect(paidUp(day)).toBeNull()
   })
 
   it("takes what a player owns if the shop has it, once each", () => {

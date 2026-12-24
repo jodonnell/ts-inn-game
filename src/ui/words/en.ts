@@ -322,6 +322,21 @@ export const en: Language = {
   mortgageLeft:
     "That's all you have. The other {{amount}} will be added to tomorrow's.",
   mortgageTomorrow: "Tomorrow's mortgage: {{amount}}",
+  bankWrites: "A letter from the bank",
+  letters: [
+    {
+      text: "We hear that you can't pay us all of it tonight. It happens to the best of inns. Kindly send the rest tomorrow.",
+      signed: "Warm regards, the bank",
+    },
+    {
+      text: "Short again. We took yesterday for a slip, and now suspect that it was a habit. Do find our money.",
+      signed: "Regards, the bank",
+    },
+    {
+      text: "We have financed chicken coops with better managers and cleaner sheets. Your inn is a dump, and so is your bookkeeping. Pay up.",
+      signed: "No regards, the bank",
+    },
+  ],
   shop: { title: "The shop", have: "You have", yours: "Yours" },
   aboutItem: { runningShoes: "You move {{percentFaster}}% faster." },
   missing: "You need {{amount}} more.",

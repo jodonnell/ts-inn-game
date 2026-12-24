@@ -2,6 +2,7 @@ import { eventsIn } from "./check/events"
 import { guestIn, isReason } from "./check/guests"
 import {
   type Is,
+  MOST_DAYS,
   MOST_MONEY,
   recordOf,
   listOf,
@@ -70,6 +71,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
     }),
+    paidUp: whole(-1, MOST_DAYS),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

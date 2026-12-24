@@ -35,6 +35,7 @@ export {
   SAVE_PROBLEM_IDS,
   CODE_PROBLEM_IDS,
   FRIEND_IDS,
+  LONGEST_LETTER,
   LONGEST_SENTENCE,
 } from "./words/language"
 export type {
@@ -94,6 +95,12 @@ export const createWords = (locale: Locale) => {
     /** What it will be for the next day, which isn't due yet. */
     mortgageTomorrow: (amount: number) =>
       i18n.t("mortgageTomorrow", { amount: money(amount) }),
+    bankWrites: () => i18n.t("bankWrites"),
+    /** What the bank writes on so many evenings in a row that it isn't paid in full. */
+    letter: (evenings: number) => {
+      const { letters } = LANGUAGES[locale]
+      return letters[Math.min(evenings, letters.length) - 1]
+    },
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
     item: (id: ItemId) => i18n.t(`choice.${id}`),
     aboutItem: (id: ItemId) => i18n.t(`aboutItem.${id}`, CONFIG.shop[id]),

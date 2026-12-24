@@ -112,13 +112,26 @@ export const eveningBill = (
 }
 
 /** The same once both are paid, as far as there is money. */
-export const payEvening = <T extends Money>(
+export const payEvening = <T extends Money & Pick<GameState, "paidUp">>(
   state: T,
   day: number,
   config: Config,
 ): T => {
   const { spent } = state
+  const { pays, left } = mortgageOf(state, day, config)
   const wages = spent.wages + wagesOf(state, day, config).pays
-  const mortgage = spent.mortgage + mortgageOf(state, day, config).pays
-  return { ...state, spent: { ...spent, wages, mortgage } }
+  const mortgage = spent.mortgage + pays
+  // If not, it stays as it was, for the letter to be the same for who closes it second.
+  const paidUp = left === 0 ? day : state.paidUp
+  return { ...state, spent: { ...spent, wages, mortgage }, paidUp }
 }
+
+/**
+ * On how many evenings in a row the bank hasn't got all that it is owed, with this one,
+ * or 0 if there is enough for it now. One on which nobody closed the bill counts too.
+ */
+export const eveningsShort = (
+  state: Money & Pick<GameState, "paidUp">,
+  day: number,
+  config: Config,
+): number => (mortgageOf(state, day, config).left > 0 ? day - state.paidUp : 0)

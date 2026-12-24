@@ -110,6 +110,7 @@ export const createGame = (
     maid: { random: seedRandom(~seed - 1), day: -1 },
     payments: [],
     spent: { mortgage: 0, shop: 0, wages: 0 },
+    paidUp: -1,
   }
   // Drawn by themselves too, for the rest of the game to be the same without them
   const strewn = Object.entries(world.rooms).reduce(

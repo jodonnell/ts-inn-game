@@ -319,6 +319,21 @@ export const es: Language = {
   mortgageLeft:
     "No tienes más. Los otros {{amount}} se sumarán a lo de mañana.",
   mortgageTomorrow: "Hipoteca de mañana: {{amount}}",
+  bankWrites: "Una carta del banco",
+  letters: [
+    {
+      text: "Nos dicen que esta noche no puede pagarlo todo. Le pasa a la mejor de las posadas. Tenga la bondad de enviar el resto mañana.",
+      signed: "Un cordial saludo, el banco",
+    },
+    {
+      text: "Otra vez falta dinero. Lo de ayer nos pareció un despiste, y ahora sospechamos que es una costumbre. Haga el favor de encontrarlo.",
+      signed: "Saludos, el banco",
+    },
+    {
+      text: "Hemos financiado gallineros mejor llevados y con sábanas más limpias. Tu posada es una pocilga, y tus cuentas también. Paga ya.",
+      signed: "Sin saludos, el banco",
+    },
+  ],
   shop: { title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
   aboutItem: { runningShoes: "Te mueves un {{percentFaster}} % más rápido." },
   missing: "Te faltan {{amount}}.",

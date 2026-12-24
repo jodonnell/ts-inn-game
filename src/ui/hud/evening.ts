@@ -1,6 +1,7 @@
 import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
 import {
   eveningBill,
+  eveningsShort,
   moneyOf,
   mortgageOf,
   mortgageOn,
@@ -72,6 +73,8 @@ export type MortgageHud = Readonly<{
   money: number
   /** What the mortgage alone will be for the next day. */
   tomorrow: number
+  /** On how many evenings in a row the bank isn't paid in full, for which it writes. */
+  short: number
   canClose: boolean
 }>
 
@@ -88,6 +91,7 @@ export const mortgageFor = (
     wages: wagesOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },
+    short: eveningsShort(state, day, config),
     canClose: player.reads === 0,
   }
 }
