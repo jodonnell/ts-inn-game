@@ -254,6 +254,12 @@ export type Shift = Readonly<{ from: number; until: number }>
 export type Fire = Readonly<{ fed: number; work: number }>
 
 /**
+ * The steps at which the wind blows the front door open, or did, once and `again`, after
+ * somebody has shut it. It is `over` since that one, once it is shut for good.
+ */
+export type Wind = Readonly<{ blows: number; again?: number; over?: number }>
+
+/**
  * The electricity: since which step's state it is out, and how many steps of work the fuse
  * box has had, or since which it is back.
  */
@@ -746,11 +752,8 @@ export type GameState = Readonly<{
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */
   power: Power | null
-  /**
-   * The step at which the wind blows the front door open, or did. It is null until it
-   * rises: see firstDay.ts.
-   */
-  wind: Readonly<{ blows: number }> | null
+  /** The wind of the first day. It is null until it rises: see wind.ts. */
+  wind: Wind | null
   /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.

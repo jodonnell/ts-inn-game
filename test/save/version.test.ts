@@ -428,7 +428,9 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "webs[].backAt: number",
   "webs[].work: number",
+  "wind.again: number",
   "wind.blows: number",
+  "wind.over: number",
   "wind: null",
 ]
 
@@ -763,7 +765,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     power,
   }))
-  const windy = { ...known, wind: { blows: step } }
+  const windy = { ...known, wind: { blows: step, again: step, over: step } }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -874,10 +876,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "leavesKey",
       "longsToLeave",
       "looksOut",
-      "lovesMornings",
-      "machineIsEmpty",
       "looksOutLast",
       "looksOutToo",
+      "lovesMornings",
+      "machineIsEmpty",
       "mouse",
       "mouseComes",
       "mouseIsHuge",

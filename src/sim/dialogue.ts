@@ -181,10 +181,11 @@ export type LineId =
   | "whoseAreThese"
   | "askedForQuiet"
   | "thereAreMore"
+  /** Said at their doors, by one after the other as those come past. */
   | "looksOut"
-
   | "looksOutToo"
   | "looksOutLast"
+
 /** Something a player can answer. */
 export type ChoiceId =
   | "offerRoom5"
@@ -230,10 +231,10 @@ export type KindWordId =
 export type HushId = "keepItDown"
 
 /** What a player calls after a mouse that is out of the inn: see mouseOut.ts. */
-export type MouseWordId = "andStayOut"
+export type OwnWordId = "andStayOut" | "theDoor" | "andStayShut"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId
+export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -461,9 +462,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   askedForQuiet: { choices: [] },
   thereAreMore: { choices: [] },
   looksOut: { choices: [] },
-}
   looksOutToo: { choices: [] },
   looksOutLast: { choices: [] },
+}
 
 /**
  * How long each sentence of a line is, in characters, in the language whose
@@ -606,6 +607,6 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   askedForQuiet: [31],
   thereAreMore: [16],
   looksOut: [10],
-}
   looksOutToo: [17],
   looksOutLast: [13],
+}

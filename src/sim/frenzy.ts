@@ -1,12 +1,12 @@
 import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { isBlownIn } from "./firstDay"
 import { endingAt, isLookingOn } from "./ending"
 import { isPowerOut } from "./power"
 import { isLoose } from "./mice"
 import { isNewWithoutRoom } from "./talking"
 import type { GameState } from "./state"
+import { hasBlown, isBlownIn } from "./wind"
 import { roomAt, type World } from "./world"
 
 /*
@@ -31,7 +31,7 @@ export const frenzyOf = (
   const { frenzy } = config
   const mice = Object.values(state.mice)
   const lobby = roomAt(world, world.desk)
-  const hasBlown = state.wind !== null && state.step >= state.wind.blows
+  const isWindOver = state.wind?.over !== undefined
   const isSeen = state.players.some(
     ({ place }) => roomAt(world, place) === lobby,
   )
@@ -41,8 +41,10 @@ export const frenzyOf = (
     isSeen ? frenzy.guestSeen : 0,
     mice.some(isLoose) ? frenzy.mouseLoose : 0,
     mice.includes("gone") ? frenzy.mouseGone : 0,
-    hasBlown ? frenzy.windSwept : 0,
-    state.mud.some(isBlownIn) ? frenzy.windy : 0,
+    hasBlown(state) ? frenzy.windSwept : 0,
+    hasBlown(state) && (!isWindOver || state.mud.some(isBlownIn))
+      ? frenzy.windy
+      : 0,
     state.guests.some(isNewWithoutRoom) ? frenzy.crowd : 0,
     state.arrivals.came > 0 ? frenzy.crowdGone : 0,
     state.power ? frenzy.powerBack : 0,

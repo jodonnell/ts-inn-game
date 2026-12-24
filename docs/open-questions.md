@@ -1010,9 +1010,11 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 ## The wind of the first day
 
-- From 11:30 AM on, once somebody is in the lobby, and at 1 PM if nobody was, it throws the front door open, blows mud over the lobby, and puts the fire out. The door stays open until
-  somebody shuts it. Default: so.
-- The music calms down once that mud is mopped up, not once the door is shut. Default: so.
+- From 11:30 AM on, once somebody is in the lobby and no guest is on their way through the front door, and at 1 PM in any
+  case, it throws that door open, blows mud over the lobby, and puts the fire out. Default: so.
+- It comes in in gusts, every 8 seconds, until a player shuts the door. It throws it open once more after the first time,
+  without more mud. At 3 PM it dies down by itself. Guests never shut the door on it. Default: so.
+- The music calms down once the door is shut for good and that mud is mopped up. Default: so.
 - There are no leaves in it yet, only mud. Default: later.
 - With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
   now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.

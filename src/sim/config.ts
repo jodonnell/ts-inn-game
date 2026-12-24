@@ -686,6 +686,10 @@ export type Config = Readonly<{
     windBy: number
     /** How many steps it rises for before the door flies open. */
     gustSteps: number
+    /** How many steps apart gusts are for as long as the door is open, */
+    gustEvery: number
+    /** and when it dies down by itself. */
+    windOver: number
     powerOut: number
   }>
   /** The ending of the first day: see ending.ts. */
@@ -1122,6 +1126,8 @@ export const CONFIG: Config = {
   firstDay: {
     // It is over before the crowd comes: see arrivals. It rises for 1.6 seconds.
     ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
+    // Every 8 seconds
+    ...{ gustEvery: 160, windOver: 15 * 60 },
     powerOut: 15 * 60 + 30,
   },
   // 37 seconds in all, an hour of the inn's

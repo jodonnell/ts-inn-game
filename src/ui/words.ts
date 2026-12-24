@@ -601,6 +601,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       safeTravels: "Safe travels!",
       keepItDown: "Shh! People are sleeping.",
       andStayOut: "And stay out!",
+      theDoor: "THE DOOR!",
+      andStayShut: "And stay SHUT!",
     },
     report: {
       undone: "Left undone",
@@ -1227,10 +1229,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       askedForQuiet: ["¡Pedí una habitación TRANQUILA!"],
       thereAreMore: ["¡¿HAY MÁS?!"],
       looksOut: ["Ni hablar."],
-    },
-    complaint: {
       looksOutToo: ["¿¡Pero qué COÑO!?"],
       looksOutLast: ["Ay, Dios mío."],
+    },
+    complaint: {
       bed: [
         "Disculpe, pero la cama estaba sin hacer.",
         "Así no puedo dormir ahí.",
@@ -1276,6 +1278,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       safeTravels: "¡Que tenga un buen viaje!",
       keepItDown: "¡Chis! Hay gente durmiendo.",
       andStayOut: "¡Y no vuelvas!",
+      theDoor: "¡LA PUERTA!",
+      andStayShut: "¡Y no te abras más!",
     },
     report: {
       undone: "Quedó pendiente",
