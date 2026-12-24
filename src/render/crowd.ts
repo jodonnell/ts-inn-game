@@ -43,7 +43,7 @@ import {
   STARTLED_SECONDS,
   type Who,
 } from "./doing"
-import { smooth } from "./easing"
+import { nearing, smooth } from "./easing"
 import { createFigure, type Figure } from "./figures"
 import type { Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
@@ -243,13 +243,6 @@ const HEADINGS = {
   east: Math.PI / 2,
   west: -Math.PI / 2,
   north: Math.PI,
-}
-
-/** Goes from one share to another in so many seconds from 0 to 1, or at once. */
-const nearing = (from: number, to: number, passed: number, over: number) => {
-  if (over === 0) return to
-  const gone = passed / over
-  return from < to ? Math.min(to, from + gone) : Math.max(to, from - gone)
 }
 
 /** Someone who holds themselves like this, and has a laptop under an arm so far. */
@@ -737,12 +730,8 @@ export const createCrowd = (
     const hand = deed.hand
       ? SIDES.find((side) => side !== deed.hand)!
       : carryingSide(member.wanted)
-    const over = passed / HAND_OVER
     const to = hand === "right" ? 1 : 0
-    member.inRight =
-      to > member.inRight
-        ? Math.min(to, member.inRight + over)
-        : Math.max(to, member.inRight - over)
+    member.inRight = nearing(member.inRight, to, passed, HAND_OVER)
 
     const { mesh } = figure
     const walked = member.walked - (1 - along) * step

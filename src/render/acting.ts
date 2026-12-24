@@ -1,4 +1,4 @@
-import { smooth } from "./easing"
+import { nearing, smooth } from "./easing"
 import { SIDES, standing, type OwnSpot, type Side } from "./stance"
 import type { Stance } from "./stance"
 import {
@@ -229,11 +229,8 @@ export const createActor = (): Actor => {
 
       const arms = { ...shown.arms }
       for (const side of SIDES) {
-        const step = passed / LIFT
-        lifted[side] =
-          carrying === side
-            ? Math.min(1, lifted[side] + step)
-            : Math.max(0, lifted[side] - step)
+        const to = carrying === side ? 1 : 0
+        lifted[side] = nearing(lifted[side], to, passed, LIFT)
         const up = smooth(lifted[side])
         if (up === 1) arms[side] = HOLDING
         else if (up > 0) arms[side] = mixParts(arms[side], HOLDING, up)

@@ -1,4 +1,4 @@
-import { smooth } from "./easing"
+import { nearing, smooth } from "./easing"
 import { chance } from "./life"
 import type { Leg } from "./stance"
 
@@ -26,10 +26,6 @@ export const sway = (
 
 export const within = (most: number, angle: number) =>
   Math.min(most, Math.max(-most, angle))
-
-/** Nearer to 0 or to 1, which takes so many seconds from the other. */
-export const easeTo = (from: number, to: 0 | 1, share: number) =>
-  to ? Math.min(1, from + share) : Math.max(0, from - share)
 
 type Numbers<Part extends string> = Readonly<Record<Part, number>>
 
@@ -82,7 +78,7 @@ export const createMoods = <Mood extends string, Part extends string>(
     mood = next
     last = seconds
     for (const name of names) {
-      share[name] = easeTo(share[name], name === next ? 1 : 0, passed / settle)
+      share[name] = nearing(share[name], name === next ? 1 : 0, passed, settle)
     }
     const total = names.reduce((sum, name) => sum + smooth(share[name]), 0)
     const partOf = (name: Mood) => smooth(share[name]) / total
@@ -122,7 +118,7 @@ export const createStrides = () => {
       if (going === 0) strides = 0
       else if (Math.abs(come) < JUMP) strides += come / strideOf(pace)
     }
-    going = easeTo(going, pace > 0 ? 1 : 0, passed / GET_GOING)
+    going = nearing(going, pace > 0 ? 1 : 0, passed, GET_GOING)
     return { strides, pace: last, moving: smooth(going) }
   }
 }

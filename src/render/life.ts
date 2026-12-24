@@ -1,4 +1,4 @@
-import { smooth } from "./easing"
+import { nearing, smooth } from "./easing"
 import type { Stance } from "./stance"
 
 /*
@@ -59,9 +59,7 @@ export const createLife = (rhythm: number) => {
   ): Stance => {
     const passed = seconds < last ? Infinity : seconds - last
     last = seconds
-    rest = isAtRest
-      ? Math.min(1, rest + passed / BACK)
-      : Math.max(0, rest - passed / BACK)
+    rest = nearing(rest, isAtRest ? 1 : 0, passed, BACK)
     if (isCalm) return stance
 
     const now = seconds + ahead
