@@ -1,4 +1,5 @@
 import { Color } from "three"
+import { lerp } from "./easing"
 
 /*
  * How the light of the inn looks at each time of day. Only the looks: when the
@@ -140,9 +141,6 @@ const MOMENTS: readonly Moment[] = [
   { hour: 24, ...NIGHT },
 ]
 
-const mix = (from: number, to: number, share: number) =>
-  from + (to - from) * share
-
 /** When the sun comes up and goes down, in hours. Otherwise the moon is out. */
 const SUN = { up: 5.6, down: 19.6 }
 const MOON_SHIFT = { x: 0.7, z: 1.1 }
@@ -151,8 +149,8 @@ const shiftAt = (hour: number) => {
   if (hour < SUN.up || hour >= SUN.down) return MOON_SHIFT
   /** From 0 in the morning to 1 in the evening. */
   const gone = (hour - SUN.up) / (SUN.down - SUN.up)
-  const length = mix(1.3, 2.4, (2 * gone - 1) ** 2)
-  const turn = mix(0.3, 0.95, gone)
+  const length = lerp(1.3, 2.4, (2 * gone - 1) ** 2)
+  const turn = lerp(0.3, 0.95, gone)
   return { x: length * Math.sin(turn), z: length * Math.cos(turn) }
 }
 
@@ -172,7 +170,7 @@ export const daylightAt = (minuteOfDay: number): Daylight => {
     [other, strong]: readonly [number, number],
   ): Shine => ({
     color: color(one, other),
-    strength: mix(weak, strong, share),
+    strength: lerp(weak, strong, share),
   })
   return {
     shift: shiftAt(hour),
@@ -183,7 +181,7 @@ export const daylightAt = (minuteOfDay: number): Daylight => {
       ground: color(from.sky[1], to.sky[1]),
     },
     glow: shine(from.glow, to.glow),
-    lamps: mix(from.lamps, to.lamps, share),
+    lamps: lerp(from.lamps, to.lamps, share),
     pane: {
       high: color(from.pane[0], to.pane[0]),
       low: color(from.pane[1], to.pane[1]),

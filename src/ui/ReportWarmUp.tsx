@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createControls } from "@/src/session/controls"
-import type { ReportHud } from "./hud"
+import type { ReportHud } from "./hud/evening"
 import { Report } from "./Report"
 import type { Words } from "./words"
 

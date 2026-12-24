@@ -1,6 +1,7 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { linenOf, nextLinenId, strippedIn, type NeedsTap } from "./linen"
+import { without } from "./loose"
 import { cutSince } from "./power"
 import type { GameState, Laundry, Linen, Load, Towels } from "./state"
 import {
@@ -80,7 +81,7 @@ type Around = Stocked & Pick<GameState, "fixtures" | "litter">
 const nowIn = (
   { step, playFrom, power }: Pick<GameState, "step" | "playFrom" | "power">,
   config: Config,
-) => minutesAt(playStepAt({ step: cutSince(power) ?? step, playFrom }), config)
+) => timeOf({ step: cutSince(power) ?? step, playFrom }, config)
 
 /** Whether a machine has something in it that isn't done yet. */
 export const isRunning = (
@@ -101,8 +102,7 @@ export const goesOn = (
   config: Config,
 ): Laundry => {
   const { laundry, step, playFrom } = state
-  const stood =
-    minutesAt(playStepAt({ step, playFrom }), config) - nowIn(state, config)
+  const stood = timeOf({ step, playFrom }, config) - nowIn(state, config)
   const later = (machine: Machine): Load | null => {
     const load = laundry[machine]
     return load && isRunning(state, machine, config)
@@ -230,13 +230,6 @@ export const stockIn = (
     ...machinesIn(world, state, playerId, room, config),
   ]
 }
-
-/** All of these but the one with this id. */
-const without = <T>(
-  all: Readonly<Record<string, T>>,
-  id: string | undefined,
-): Readonly<Record<string, T>> =>
-  Object.fromEntries(Object.entries(all).filter(([each]) => each !== id))
 
 /**
  * What a player has in hand goes in a machine, and what is in there and done comes out.

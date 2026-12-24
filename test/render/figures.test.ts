@@ -6,7 +6,8 @@ import {
   type Material,
   type SkinnedMesh,
 } from "three"
-import { armTowards, POSE_NAMES, poseAt } from "@/src/render/poses"
+import { armTowards } from "@/src/render/limbs"
+import { POSE_NAMES, poseAt } from "@/src/render/poses"
 import { createFigure, JOINTS } from "@/src/render/figures"
 import { makePeopleShapes } from "@/src/render/people"
 import {

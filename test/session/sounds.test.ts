@@ -2,15 +2,17 @@ import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
   createEars,
-  CHILDREN_SECONDS,
-  GUST_SECONDS,
-  HONK_EVERY,
-  PATTER_EVERY,
-  TITLE_BLOWS,
-  TITLE_RISES_SECONDS,
   type HowHeard,
+  type Loop,
   type Sound,
 } from "@/src/session/sounds"
+import { HONK_EVERY, PATTER_EVERY } from "@/src/session/sounds/animals"
+import {
+  CHILDREN_SECONDS,
+  GUST_SECONDS,
+  TITLE_BLOWS,
+  TITLE_RISES_SECONDS,
+} from "@/src/session/sounds/cues"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"
@@ -68,20 +70,29 @@ const heardBy = (
     ...{ world, playerId, config, hush, isMusicSnoring },
     // Birds call all day: see below.
     play: (sound) => sound !== "birds" && heard.push(sound),
-    ...{
-      rain() {},
-      ring() {},
-      mop() {},
-      spark() {},
-      flood() {},
-      air() {},
-      crickets() {},
-    },
+    loop() {},
   })
   return states.map((state) => {
     heard = []
     listen(state)
     return heard
+  })
+}
+
+/** How loud what goes on by itself is for a player in each of these states. */
+const loudnessOf = (
+  loop: Loop,
+  playerId: string,
+  states: readonly GameState[],
+) => {
+  let loudness: number | undefined
+  const listen = createEars({
+    ...{ world: innWorld, playerId, play() {}, hush() {} },
+    loop: (name, now) => name === loop && (loudness = now),
+  })
+  return states.map((state) => {
+    listen(state)
+    return loudness!
   })
 }
 
@@ -334,15 +345,7 @@ describe("the bell", () => {
         const listen = createEars({
           ...{ world: innWorld, playerId, config: STILL, hush() {} },
           play: (_, how) => heard.push(how?.loudness ?? 1),
-          ...{
-            rain() {},
-            ring() {},
-            mop() {},
-            spark() {},
-            flood() {},
-            air() {},
-            crickets() {},
-          },
+          loop() {},
         })
         states.slice(0, 2).forEach(listen)
         return heard[0]
@@ -511,9 +514,7 @@ describe("the cut to black at the end of the first day", () => {
     const loud: Record<string, number> = {}
     const listen = createEars({
       ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
-      rain: (now) => (loud.rain = now),
-      ring: (now) => (loud.ring = now),
-      ...{ mop() {}, spark() {}, flood() {}, air() {}, crickets() {} },
+      loop: (name, now) => (loud[name] = now),
     })
     const phone = {
       ...newGame.phone,
@@ -523,7 +524,7 @@ describe("the cut to black at the end of the first day", () => {
     expect(loud.rain).toBeGreaterThan(0)
     expect(loud.ring).toBeGreaterThan(0)
     listen(by(black, { phone }))
-    expect(loud).toEqual({ rain: 0, ring: 0 })
+    expect(loud).toMatchObject({ rain: 0, ring: 0 })
     listen(by(OVER, { phone }))
     expect(loud.rain).toBeGreaterThan(0)
   })
@@ -531,25 +532,8 @@ describe("the cut to black at the end of the first day", () => {
 
 describe("rain", () => {
   /** How loud the rain is for a player in each of these states. */
-  const rainFor = (playerId: string, states: readonly GameState[]) => {
-    let loudness: number | undefined
-    const listen = createEars({
-      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      rain: (now) => (loudness = now),
-      ...{
-        ring() {},
-        mop() {},
-        spark() {},
-        flood() {},
-        air() {},
-        crickets() {},
-      },
-    })
-    return states.map((state) => {
-      listen(state)
-      return loudness!
-    })
-  }
+  const rainFor = (playerId: string, states: readonly GameState[]) =>
+    loudnessOf("rain", playerId, states)
   const IN_STREET = innWorld.rooms.street.markers["front-door"]
   const { clearsFrom, over } = CONFIG.storm
   const stepAt = (minute: number) =>
@@ -613,15 +597,13 @@ describe("outdoors when it is dry", () => {
   const heardOutside = (playerId: string, states: readonly GameState[]) => {
     let now: Heard
     const listen = createEars({
-      ...{ world: innWorld, playerId, hush() {}, rain() {}, ring() {} },
+      ...{ world: innWorld, playerId, hush() {} },
       play(sound, how) {
         if (sound === "birds") now.birds.push(how as Required<HowHeard>)
       },
-      mop() {},
-      spark() {},
-      flood() {},
-      air: (loudness) => (now.air = loudness),
-      crickets: (loudness) => (now.crickets = loudness),
+      loop(name, loudness) {
+        if (name === "air" || name === "crickets") now[name] = loudness
+      },
     })
     return states.map((state) => {
       now = { air: -1, crickets: -1, birds: [] }
@@ -754,25 +736,8 @@ describe("outdoors when it is dry", () => {
 
 describe("the phone at the desk", () => {
   /** How loud it rings for a player in each of these states. */
-  const ringFor = (playerId: string, states: readonly GameState[]) => {
-    let loudness: number | undefined
-    const listen = createEars({
-      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{
-        rain() {},
-        mop() {},
-        spark() {},
-        flood() {},
-        air() {},
-        crickets() {},
-      },
-      ring: (now) => (loudness = now),
-    })
-    return states.map((state) => {
-      listen(state)
-      return loudness!
-    })
-  }
+  const ringFor = (playerId: string, states: readonly GameState[]) =>
+    loudnessOf("ring", playerId, states)
   const quiet = gameWith({
     ann: { place: innWorld.desk },
     bob: { place: IN_HALLWAY },
@@ -804,25 +769,8 @@ describe("the phone at the desk", () => {
 
 describe("mopping", () => {
   /** How loud it is for a player in each of these states. */
-  const mopFor = (playerId: string, states: readonly GameState[]) => {
-    let loudness: number | undefined
-    const listen = createEars({
-      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{
-        rain() {},
-        ring() {},
-        spark() {},
-        flood() {},
-        air() {},
-        crickets() {},
-      },
-      mop: (now) => (loudness = now),
-    })
-    return states.map((state) => {
-      listen(state)
-      return loudness!
-    })
-  }
+  const mopFor = (playerId: string, states: readonly GameState[]) =>
+    loudnessOf("mop", playerId, states)
   const players = {
     ann: { place: IN_HALLWAY },
     bob: { place: IN_HALLWAY },
@@ -1020,15 +968,7 @@ describe("the goose", () => {
         play(sound, how) {
           if (sound === "goose" || sound === "chomp") heard.push(how!.loudness!)
         },
-        ...{
-          rain() {},
-          ring() {},
-          mop() {},
-          spark() {},
-          flood() {},
-          air() {},
-          crickets() {},
-        },
+        loop() {},
       })
       const bitten = { left: 20, moveX: 0, moveY: 0 } as const
       listen(about(0, "notYet"))
@@ -1270,18 +1210,9 @@ describe("the moment the power goes out", () => {
     const heard: { step: number; sound: string }[] = []
     const loud: { step: number; loudness: number }[] = []
     let step = 0
-    const told = (loudness: number) => void loud.push({ step, loudness })
     const ears = createEars({
       ...{ world: innWorld, playerId: "ann" },
-      ...{
-        rain: told,
-        ring: told,
-        mop: told,
-        spark: told,
-        flood: told,
-        air: told,
-        crickets: told,
-      },
+      loop: (_, loudness) => void loud.push({ step, loudness }),
       play: (sound) => heard.push({ step, sound }),
       hush: () => heard.push({ step, sound: "hush" }),
     })
@@ -1426,25 +1357,8 @@ describe("work on the fuse box", () => {
       power: work === null ? { back: step } : { out: 0, work },
     })
   /** How loud it is for a player in each of these states. */
-  const sparksFor = (playerId: string, states: readonly GameState[]) => {
-    let loudness: number | undefined
-    const listen = createEars({
-      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{
-        rain() {},
-        ring() {},
-        mop() {},
-        air() {},
-        crickets() {},
-        flood() {},
-      },
-      spark: (now) => (loudness = now),
-    })
-    return states.map((state) => {
-      listen(state)
-      return loudness!
-    })
-  }
+  const sparksFor = (playerId: string, states: readonly GameState[]) =>
+    loudnessOf("spark", playerId, states)
 
   it("is heard while somebody is at it, by all in the room, until they stop", () => {
     const states = [when(1, 0), when(2, 1), when(3, 2), when(4, 1), when(5, 0)]
@@ -1460,21 +1374,7 @@ describe("work on the fuse box", () => {
   })
 
   it("is no mopping", () => {
-    let loudness: number | undefined
-    const listen = createEars({
-      ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
-      ...{
-        rain() {},
-        ring() {},
-        spark() {},
-        flood() {},
-        air() {},
-        crickets() {},
-      },
-      mop: (now) => (loudness = now),
-    })
-    ;[when(1, 0), when(2, 1)].forEach(listen)
-    expect(loudness).toBe(0)
+    expect(loudnessOf("mop", "ann", [when(1, 0), when(2, 1)])[1]).toBe(0)
   })
 })
 
@@ -1507,18 +1407,8 @@ describe("a toilet that has run over", () => {
         } as Guest,
       ],
     })
-  const floodFor = (playerId: string, states: readonly GameState[]) => {
-    let loudness: number | undefined
-    const listen = createEars({
-      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{ rain() {}, ring() {}, mop() {}, spark() {}, air() {} },
-      ...{ crickets() {}, flood: (now) => (loudness = now) },
-    })
-    return states.map((state) => {
-      listen(state)
-      return loudness!
-    })
-  }
+  const floodFor = (playerId: string, states: readonly GameState[]) =>
+    loudnessOf("flood", playerId, states)
 
   it("is heard to run beside it, more softly through doors, and not from afar", () => {
     const [beside, inRoom, inHallway, atDesk] = [

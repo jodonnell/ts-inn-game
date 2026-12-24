@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { createActor, type Doing } from "@/src/render/acting"
-import {
-  armTo,
-  armTowards,
-  FEEDS_FROM,
-  PLUNGES_FROM,
-  PLUNGES_IN,
-  POSE_NAMES,
-  poseAt,
-  toolAt,
-  type Moment,
-  type PoseName,
-} from "@/src/render/poses"
+import { FEEDS_FROM, PLUNGES_FROM, PLUNGES_IN } from "@/src/render/jobPoses"
+import { armTo, armTowards, type Moment } from "@/src/render/limbs"
+import { POSE_NAMES, poseAt, toolAt, type PoseName } from "@/src/render/poses"
 import { SEAT_TOP } from "@/src/render/bathroom"
 import { Euler, Vector3 } from "three"
 import {

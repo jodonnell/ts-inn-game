@@ -3,7 +3,13 @@ import { passageTowards } from "./doors"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest, Mud } from "./state"
 import { stormStrengthAt } from "./storm"
-import { isOverlapping, roomAt, type Place, type World } from "./world"
+import {
+  isOverlapping,
+  roomAt,
+  type Place,
+  type World,
+  distance,
+} from "./world"
 
 /*
  * Who comes in from the rain has mud on their shoes. They leave a few patches of
@@ -78,15 +84,11 @@ const spotInLobby = (
   }
 }
 
-// Unlike Math.hypot, Math.sqrt gives the same result in every browser.
-const distanceOf = (from: Place, to: Place) =>
-  Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
-
 /** How much of the way through the hallway is behind them, in percent. */
 const alongHallway = (world: World, place: Place, door: Place): number => {
   const [hallway, lobby] = [roomAt(world, door), roomAt(world, world.desk)]
   const start = passageTowards(world, hallway, lobby)?.at ?? place
-  const [behind, ahead] = [distanceOf(start, place), distanceOf(place, door)]
+  const [behind, ahead] = [distance(start, place), distance(place, door)]
   return (100 * behind) / Math.max(1, behind + ahead)
 }
 

@@ -1,35 +1,29 @@
-import { CONFIG, type Config, type HeardFar } from "./config"
+import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
   MASTER_BEDROOM,
   ROOM_5,
-  SENTENCE_LENGTHS,
   type ChoiceId,
   type Condition,
   type Line,
   type LineId,
   type SaidId,
 } from "./dialogue"
-import { roomsInView, shutDoorBetween, shutDoorsBetween } from "./doors"
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
-import { isInReach, isWithin } from "./reach"
 import { isReserved, type When } from "./reserved"
-import { shared } from "./shared"
+import { shared, replaced, withChanged } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
 import { visitorAt } from "./visitor"
-import {
-  findRoom,
-  middleOf,
-  roomAt,
-  type Place,
-  type Rect,
-  type World,
-} from "./world"
+import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
+import { sentenceSteps, isSaidBy } from "./speech"
+import { isWithinTiles, heardAt } from "./hearing"
+import { isTaken, otherRoomFor, roomToOffer, isFull } from "./freeRooms"
+import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -45,72 +39,6 @@ export type Outcome = Readonly<{
   kind: NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered"
   guest: string
 }>
-
-/** What a guest can be reached by: a square standing on their feet. */
-export const bodyOf = (
-  { place }: Pick<Guest, "place">,
-  { guestSize }: Config,
-): Rect => ({
-  x: place.x - guestSize / 2,
-  y: place.y - guestSize,
-  width: guestSize,
-  height: guestSize,
-})
-
-/** Whether anyone is talking to a guest in person, and not on the phone. */
-export const isTalkedTo = (players: readonly Player[], guestId: string) =>
-  players.some(
-    ({ talk }) => talk?.guest === guestId && !DIALOGUE[talk.line].isByPhone,
-  )
-
-/**
- * Whether a guest has a room, or one other than some guest. Who leaves doesn't
- * any more, though it is still known which they had.
- */
-const isTaken = (
-  guests: readonly Guest[],
-  room: string | null,
-  exceptBy?: string,
-) =>
-  guests.some(
-    (guest) =>
-      guest.room === room && guest.plan !== "leave" && guest.id !== exceptBy,
-  )
-
-/** What tells which rooms are free, and which of them are ready. */
-type Rooms = When &
-  Pick<
-    GameState,
-    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
-  >
-
-/** A room that a guest could have instead of theirs, at once, if there is one. */
-export const otherRoomFor = (world: World, state: Rooms): string | null =>
-  Object.keys(world.guestRooms).find(
-    (room) =>
-      !isTaken(state.guests, room) &&
-      !isReserved(world, state, room) &&
-      wrongIn(world, state, room) === null,
-  ) ?? null
-
-/**
- * The room to offer who asks for one, once somebody has Room 5: not the master
- * bedroom, which has an answer of its own. One that is ready comes first.
- */
-export const roomToOffer = (world: World, state: Rooms): string | null => {
-  if (!isTaken(state.guests, ROOM_5)) return null
-  const free = Object.keys(world.guestRooms).filter(
-    (room) => room !== MASTER_BEDROOM && !isTaken(state.guests, room),
-  )
-  const ready = free.find((room) => wrongIn(world, state, room) === null)
-  return ready ?? free[0] ?? null
-}
-
-/** Whether no room is left for anybody. */
-const isFull = (world: World, guests: readonly Guest[], when: When) =>
-  Object.keys(world.guestRooms).every(
-    (room) => isTaken(guests, room) || isReserved(world, when, room),
-  )
 
 /** The answers that name a room, and which that is as they are given. */
 export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
@@ -201,51 +129,6 @@ export const canPutOff = ({ line, choices }: Told) => {
     !choices.includes("cleanFirst")
   )
 }
-
-/** Whether a guest stands at the desk in need of something. */
-export const isAtFrontDesk = ({ plan }: Pick<Guest, "plan">) =>
-  plan === "wait" || plan === "complain" || plan === "checkOut"
-
-/** Whether they came in during play, and wait there for a room: see arrivals.ts. */
-export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
-  plan === "wait" && cameLater === true
-
-/** Whether they came in during play, and are on their way to the desk, or wait there. */
-export const isNewWithoutRoom = (guest: Guest) =>
-  isNewAtDesk(guest) || (guest.cameLater === true && guest.plan === "comeIn")
-
-type Standing = Pick<Guest, "plan" | "place">
-
-/** The counter that a guest waits in front of, if they do. */
-export const counterOf = (world: World, guest: Standing) => {
-  const { place } = guest
-  const { counter } = world
-  return isAtFrontDesk(guest) &&
-    counter?.room === roomAt(world, place) &&
-    isWithin(place, counter.front)
-    ? counter
-    : null
-}
-
-/** Whether someone there stands behind the counter. */
-export const isBehindCounter = (world: World, place: Place) =>
-  world.counter?.room === roomAt(world, place) &&
-  isWithin(place, world.counter.behind)
-
-/** Whether a guest waits at the counter that someone stands behind. */
-const isAcross = (world: World, from: Place, guest: Standing) =>
-  counterOf(world, guest) !== null && isBehindCounter(world, from)
-
-/** Whether someone could talk to a guest in the same room: beside them, or across the counter. */
-export const isInTalkingReach = (
-  world: World,
-  from: Place,
-  guest: Standing,
-  config: Config,
-) =>
-  roomAt(world, guest.place) === roomAt(world, from) &&
-  (isInReach(from, bodyOf(guest, config), config) ||
-    isAcross(world, from, guest))
 
 /** What comes of a talk that is on its last line, whatever ends it. */
 export const outcomeOf = ({ guest, line }: Talk): Outcome | null => {
@@ -346,10 +229,6 @@ const setOff = (
 
 type Handover = Pick<GameState, "keys" | "guests">
 
-/** The room that is kept for somebody else now, if any. */
-export const keptRoomOf = (world: World, when: When): string | undefined =>
-  Object.keys(world.guestRooms).find((room) => isReserved(world, when, room))
-
 /**
  * The room whose key a player's tap at a guest would give them: the one the
  * player carries, if the guest wants a room and nobody has that one, nor is it kept.
@@ -394,7 +273,7 @@ const handKey = <T extends Handover>(
       ...(guest.room !== null && { [guest.room]: "rack" }),
       [room]: holder,
     },
-    guests: guests.map((each) => (each === guest ? settled : each)),
+    guests: replaced(guests, guest, settled),
   }
 }
 
@@ -420,9 +299,10 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
     ...given,
-    players: state.players.map((player) =>
-      player.id === playerId ? { ...player, talk } : player,
-    ),
+    players: withChanged(state.players, playerId, (player) => ({
+      ...player,
+      talk,
+    })),
   }
 }
 
@@ -434,29 +314,9 @@ const hasSomethingToSay = (guest: Guest) =>
   isAtFrontDesk(guest) && guest.answer !== "given" && guest.answer !== "told"
 
 /** How far a player is from a guest, squared, so that it is exact. */
-const distanceSquared = ({ place }: Player, guest: Guest) => {
+export const distanceSquared = ({ place }: Player, guest: Guest) => {
   const [dx, dy] = [place.x - guest.place.x, place.y - guest.place.y]
   return dx * dx + dy * dy
-}
-
-/**
- * Whether a player is within so many tiles of a guest, with no wall between, as
- * `heardAt` would have it, but in whole numbers, which every browser works out
- * the same.
- */
-export const isWithinTiles = (
-  world: World,
-  doors: GameState["doors"],
-  player: Player,
-  guest: Guest,
-  tiles: number,
-  { unitsPerTile }: Config,
-) => {
-  const room = findRoom(world, player.place)
-  const theirs = findRoom(world, guest.place)
-  if (room === undefined || theirs === undefined) return false
-  if (!roomsInView(world, doors, room).includes(theirs)) return false
-  return distanceSquared(player, guest) <= (tiles * unitsPerTile) ** 2
 }
 
 /** Whether a player could be talked to now: they aren't busy otherwise. */
@@ -570,9 +430,10 @@ export const answer = <T extends Pick<GameState, "guests">>(
   state.guests.some(({ id, answer }) => id === guestId && answer !== given)
     ? {
         ...state,
-        guests: state.guests.map((guest) =>
-          guest.id === guestId ? { ...guest, answer: given } : guest,
-        ),
+        guests: withChanged(state.guests, guestId, (guest) => ({
+          ...guest,
+          answer: given,
+        })),
       }
     : state
 
@@ -615,8 +476,7 @@ export const ignore = <T extends Pick<GameState, "guests">>(
   config: Config,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) => {
-    if (guest.id !== guestId) return guest
+  guests: withChanged(state.guests, guestId, (guest) => {
     const { unanswered } = guest
     const patience = patienceOf(guest, config)
     const snubbed = Math.min(unanswered + snubOf(guest, config), patience)
@@ -637,10 +497,8 @@ export const turnAway = <T extends Pick<GameState, "guests">>(
   guestId: string,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId && guest.plan === "wait"
-      ? setOff(guest, "leave")
-      : guest,
+  guests: withChanged(state.guests, guestId, (guest) =>
+    guest.plan === "wait" ? setOff(guest, "leave") : guest,
   ),
 })
 
@@ -650,9 +508,10 @@ export const letChoose = <T extends Pick<GameState, "guests">>(
   guestId: string,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId ? { ...guest, asked: true } : guest,
-  ),
+  guests: withChanged(state.guests, guestId, (guest) => ({
+    ...guest,
+    asked: true,
+  })),
 })
 
 /** A guest who complains goes to their room again, and looks at it anew. */
@@ -661,33 +520,10 @@ export const sendBack = <T extends Pick<GameState, "guests">>(
   guestId: string,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId && guest.plan === "complain" ? setOff(guest) : guest,
+  guests: withChanged(state.guests, guestId, (guest) =>
+    guest.plan === "complain" ? setOff(guest) : guest,
   ),
 })
-
-/**
- * How many steps a sentence this many characters long stays, as it types out
- * and is read: for the rules and the words over a head alike.
- */
-export const sentenceSteps = (length: number, { sentence }: Config) =>
-  sentence.steps + sentence.stepsPerCharacter * length
-
-/** How many steps it takes to say a line to its end. */
-export const lineSteps = (line: LineId, config: Config): number =>
-  Math.ceil(
-    SENTENCE_LENGTHS[line].reduce(
-      (sum, each) => sum + sentenceSteps(each, config),
-      0,
-    ),
-  )
-
-/** Whether a line said since some step has been said to its end by another. */
-export const isSaidBy = (
-  { line, since }: NonNullable<Guest["says"]>,
-  step: number,
-  config: Config,
-) => step >= since + lineSteps(line, config)
 
 /**
  * Whether the line of a talk has had its last sentence said by the step after
@@ -702,21 +538,12 @@ const isSaidOut = (talk: Talk, step: number, config: Config) =>
  * then can it be answered.
  */
 export const isAsked = (talk: Talk, step: number, config: Config) => {
-  const lengths = SENTENCE_LENGTHS[talk.line]
+  const lengths = DIALOGUE[talk.line].sentences
   const before = lengths
     .slice(0, -1)
     .reduce((sum, each) => sum + sentenceSteps(each, config), 0)
   const typing = config.sentence.stepsPerCharacter * (lengths.at(-1) ?? 0)
   return step >= talk.since + Math.ceil(before + typing)
-}
-
-/**
- * Someone whose answer has been over their head for long enough by the step
- * after `step` has it no more.
- */
-export const hushed = (player: Player, step: number, config: Config) => {
-  const { said, ...rest } = player
-  return said && step + 1 >= said.since + config.answerSteps ? rest : player
 }
 
 /** How a guest says goodbye, by how they feel. */
@@ -846,66 +673,4 @@ export const stepTalk = (
     return { player, outcome: null }
   }
   return ended
-}
-
-/**
- * How much someone at one place hears of something loud at another, from 1, all, to
- * 0, nothing: less the further away it is, and less through each shut door on the
- * way there.
- */
-export const heardFar = (
-  world: Pick<World, "rooms">,
-  doors: Readonly<Record<string, boolean>>,
-  listener: Place,
-  source: Place,
-  { allTiles, noneTiles, throughDoor }: HeardFar,
-  unitsPerTile: number,
-): number => {
-  const [here, there] = [listener, source].map((at) => findRoom(world, at))
-  if (here === undefined || there === undefined) return 0
-  const shut = shutDoorsBetween(world, doors, here, there)
-  if (shut === null) return 0
-  const tiles =
-    Math.hypot(source.x - listener.x, source.y - listener.y) / unitsPerTile
-  const share = (noneTiles - tiles) / (noneTiles - allTiles)
-  return throughDoor ** shut * Math.min(1, Math.max(0, share))
-}
-
-/**
- * How much someone at one place hears of what is said at another, from 1, all,
- * to 0, nothing: less the further away it is, and nothing through a wall. A
- * room that an open door joins to theirs is in view, and heard. Some lines are
- * shouted: they are heard from further away, and softly through a shut door, or all over the inn. One
- * that is sung is heard as `heardFar` says.
- */
-export const heardAt = (
-  world: Pick<World, "rooms">,
-  doors: Readonly<Record<string, boolean>>,
-  listener: Place,
-  speaker: Place,
-  { earshot, shoutEarshot, alarmEarshot, singing, unitsPerTile }: Config,
-  line?: LineId,
-): number => {
-  const sung = line && DIALOGUE[line].sung
-  if (sung) {
-    const { heard } = singing
-    const far = heardFar(world, doors, listener, speaker, heard, unitsPerTile)
-    return sung.isSoft ? heard.softly * far : far
-  }
-  const isShouted = line !== undefined && DIALOGUE[line].isShouted
-  const [here, there] = [findRoom(world, listener), findRoom(world, speaker)]
-  if (isShouted === "everywhere" && here !== undefined && there !== undefined)
-    return here === there ? 1 : shoutEarshot.throughDoor
-  const { allTiles, noneTiles } =
-    isShouted === "alarm" ? alarmEarshot : isShouted ? shoutEarshot : earshot
-  const [room, theirs] = [here, there]
-  if (room === undefined || theirs === undefined) return 0
-  const isInView = roomsInView(world, doors, room).includes(theirs)
-  if (!isInView && !(isShouted && shutDoorBetween(world, doors, room, theirs)))
-    return 0
-  const most = isInView ? 1 : shoutEarshot.throughDoor
-  const tiles =
-    Math.hypot(speaker.x - listener.x, speaker.y - listener.y) / unitsPerTile
-  const share = (noneTiles - tiles) / (noneTiles - allTiles)
-  return most * Math.min(1, Math.max(0, share))
 }

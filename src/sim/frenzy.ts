@@ -1,5 +1,5 @@
 import { isNight } from "./bedtime"
-import { dayOf, minutesAt, playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { blackoutOf } from "./blackout"
 import { openDisasters } from "./disasters"
@@ -7,10 +7,10 @@ import { endingAt, isEndingOver, isFrom } from "./ending"
 import { isGooseAbout } from "./goose"
 import { isPowerOut } from "./power"
 import { isLoose } from "./mice"
-import { isNewWithoutRoom } from "./talking"
 import type { GameState } from "./state"
 import { hasBlown, isBlownIn } from "./wind"
 import { roomAt, type World } from "./world"
+import { isNewWithoutRoom } from "./standing"
 
 /*
  * The first day gets more and more frantic, and its music with it. How much follows
@@ -27,7 +27,7 @@ export const frenzyOf = (
   state: GameState,
   config: Config = CONFIG,
 ): number | null => {
-  const day = dayOf(minutesAt(playStepAt(state), config), config)
+  const day = todayOf(state, config)
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   // It stops as somebody goes to get the kids, for good but for them.
   if (isEndingOver(state, config)) return null

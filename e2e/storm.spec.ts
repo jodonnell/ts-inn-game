@@ -1,5 +1,5 @@
 import type { SpacePoint } from "@/src/render/space"
-import { openingOf } from "@/src/render/wallThings"
+import { openingOf } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { nearnessOf, strikesOf } from "@/src/sim/storm"

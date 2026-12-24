@@ -13,7 +13,6 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isInStreet, middleOf, roomAt } from "@/src/sim/world"
 import { isStuckIn } from "@/src/sim/walking"
-import { isSaidBy } from "@/src/sim/talking"
 import { SERVED } from "../ending"
 import { frozenTick } from "./frozen"
 import { DAY, HOUR, minutesOf } from "./saturday"
@@ -24,6 +23,7 @@ import {
   withAllLying,
   withMess,
 } from "./sallysDay"
+import { isSaidBy } from "@/src/sim/speech"
 
 const { firstDay, comes, goes, speed } = CONFIG.maid
 

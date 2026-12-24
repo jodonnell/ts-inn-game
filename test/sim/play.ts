@@ -23,16 +23,11 @@ import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
-import {
-  doorIdOf,
-  middleOf,
-  roomAt,
-  type Place,
-  type World,
-} from "@/src/sim/world"
+import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { wellKept } from "../dusted"
 import { quietInn } from "../quietInn"
 import { frozenTick } from "./frozen"
+import { doorIdOf } from "@/src/sim/buildWorld"
 
 /*
  * Plays the inn as people would: only by sending inputs to `tick`, from a

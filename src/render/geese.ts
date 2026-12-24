@@ -7,6 +7,7 @@ import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createGoose, makeGooseShape } from "./goose"
 import { createGooseActor, type GooseMood } from "./gooseMoves"
+import { makeReady, SHADED } from "./readyMesh"
 
 /*
  * The goose while it is about, where it is, and facing the way it goes or whom it
@@ -50,10 +51,7 @@ export const createGeese = (
   const shape = makeGooseShape()
   const group = new Group()
   const { mesh, hold, dispose } = createGoose(shape, makeMaterial())
-  mesh.name = "goose"
-  mesh.castShadow = mesh.receiveShadow = true
-  // So that the graphics card can take it in before it is in view.
-  mesh.frustumCulled = false
+  makeReady(mesh, "goose", SHADED)
   mesh.visible = false
   group.add(mesh)
   const follow = createTrack(config)

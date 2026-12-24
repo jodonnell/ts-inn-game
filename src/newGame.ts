@@ -1,4 +1,3 @@
-import { Howler } from "howler"
 import type { Broker } from "./net/broker"
 import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
@@ -14,22 +13,17 @@ import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
-import { recordAt } from "./session/records"
-import { createEars } from "./session/sounds"
 import { createZoom } from "./session/zoom"
-import { CONFIG } from "./sim/config"
-import { frenzyOf } from "./sim/frenzy"
-import { leavingOf, SNORE_SECONDS } from "./sim/morningAfter"
+import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
-import { createJukebox } from "./ui/jukebox"
-import { createMorningMood, preloadMorningMood } from "./ui/morningMood"
-import { createMusic, preloadMusic } from "./ui/music"
+import { createGameAudio } from "./ui/gameAudio"
+import { preloadMorningMood } from "./ui/morningMood"
+import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
-import { createSounds } from "./ui/sounds"
 import { createWords, localeOf } from "./ui/words"
 
 declare global {
@@ -63,23 +57,29 @@ const seatOf = (text: string | null): Seat | null =>
 /** Window 1 runs the rules for both. */
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
-/** As shares of its usual loudness */
-const MUSIC_VOLUMES = {
-  ...{ on: 1, quiet: 0.4, off: 0 },
-} as const satisfies Record<MusicSetting, number>
-
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
+type ShowGameOptions = Readonly<{
+  game: Game
+  playerId: string
+  controls: Controls
+  gate: Gate
+  /** What it is drawn in. */
+  container: HTMLElement
+  doorCards: DoorCards
+  memory: Memory
+}>
+
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
-const showGame = (
-  game: Game,
-  playerId: string,
-  controls: Controls,
-  gate: Gate,
-  container: HTMLElement,
-  doorCards: DoorCards,
-  memory: Memory,
-) => {
+const showGame = ({
+  game,
+  playerId,
+  controls,
+  gate,
+  container,
+  doorCards,
+  memory,
+}: ShowGameOptions) => {
   const pictures = createPictures()
   const zoom = createZoom(controls)
   const view = createGameView({
@@ -104,41 +104,15 @@ const showGame = (
     if (!isAlone || hasEnded) return
     if (!isOpen) return game.start()
     game.stop()
-    quiet()
+    audio?.quiet()
   }
   // A game that can't be drawn doesn't run, so it loads no sounds either.
-  const sounds = view && createSounds()
-  // After the sounds, as Howler only then has the context it stays with. It has
-  // none in a browser without Web Audio.
-  const context = sounds && (Howler.ctx as AudioContext | null)
-  const music = context && createMusic({ context })
-  const mood = context && createMorningMood({ context })
-  const jukebox = context && createJukebox({ context })
-  const setVolume = (setting: MusicSetting) => {
-    music?.setVolume(MUSIC_VOLUMES[setting])
-    mood?.setVolume(MUSIC_VOLUMES[setting])
-    jukebox?.setVolume(MUSIC_VOLUMES[setting])
-  }
-  setVolume(memory.music())
-  game.watch((state) => {
-    music?.follow(frenzyOf(innWorld, state))
-    mood?.follow(leavingOf(innWorld, state, CONFIG))
-    jukebox?.follow(recordAt(state))
-  })
-  if (sounds) {
-    // After the music, which has snores of its own, and none is to run on into it.
-    const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
-    game.watch(
-      createEars({ world: innWorld, playerId, isMusicSnoring, ...sounds }),
-    )
-  }
-  /** For a game that stands still. Its next state has the rain and the phone back. */
-  const quiet = () => {
-    sounds?.quiet()
-    music?.pause()
-    mood?.pause()
-    jukebox?.pause()
-  }
+  const audio =
+    view &&
+    createGameAudio({
+      ...{ world: innWorld, playerId, watch: game.watch },
+      setting: memory.music(),
+    })
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
   if (view) game.start()
@@ -148,50 +122,28 @@ const showGame = (
     /** What the UI goes by, or null if the game can't be drawn. */
     playing: view && {
       ...{ world: innWorld, playerId, pictures, controls },
-      ...{ play: sounds?.play, cut: sounds?.cut },
+      ...{ play: audio?.play, cut: audio?.cut },
     },
     /** For the menu over it. */
     onOpen,
-    music: music
+    music: audio?.hasMusic
       ? {
           setting: memory.music,
           set(setting: MusicSetting) {
             memory.keepMusic(setting)
-            setVolume(setting)
+            audio.setVolume(setting)
           },
         }
       : undefined,
-    quiet,
+    quiet: audio?.quiet,
     end() {
       hasEnded = true
       game.stop()
-      sounds?.dispose()
-      music?.dispose()
-      mood?.dispose()
-      jukebox?.dispose()
+      audio?.dispose()
       view?.dispose()
       zoom.dispose()
       delete window.__newGameTestApi
     },
-  }
-}
-
-/**
- * Shows everybody in every pose, for screenshots. It is loaded only when asked
- * for. Returns a function that ends it.
- */
-const showPoses = (page: number) => {
-  const stage = document.createElement("div")
-  document.body.append(stage)
-  let end: (() => void) | undefined = () => {}
-  void import("./render/poseLineUp").then((lineUp) => {
-    // It may have ended before it began.
-    if (end) end = lineUp.showPoses(innWorld, stage, page)?.dispose
-  })
-  return () => {
-    end?.()
-    end = undefined
-    stage.remove()
   }
 }
 
@@ -233,9 +185,12 @@ export const startGame = (reload = () => window.location.reload()) => {
       shown?.end()
       shown =
         game &&
-        showGame(game, PLAYERS[seat], controls, gate, stage, doorCards, memory)
+        showGame({
+          ...{ game, playerId: PLAYERS[seat], controls, gate },
+          ...{ container: stage, doorCards, memory },
+        })
     }
-    if (notice?.kind === "lost") shown?.quiet()
+    if (notice?.kind === "lost") shown?.quiet?.()
     const playing = shown?.playing
       ? {
           ...{ ...shown.playing, friend, news },

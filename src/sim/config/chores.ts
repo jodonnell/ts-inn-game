@@ -1,0 +1,128 @@
+import type { Rect } from "../world"
+
+/* What there is to clean, carry and repair, and Sally, who helps. */
+
+const MUD_PATCH: Rect = { x: -1200, y: -800, width: 2400, height: 1200 }
+
+export const CHORES = {
+  /** How many steps one person takes to clean a patch of mud. */
+  // 2 seconds
+  mudWorkSteps: 40,
+  /** How many things a trash can holds. */
+  binHolds: 3,
+  /** How wide and deep a bag of rubbish is, taken out of a can. */
+  // 24 by 20 px
+  bagSize: { width: 2400, height: 2000 },
+  /** How many bags the big can in the supply closet holds. */
+  canHolds: 8,
+  /** How wide and deep the big bag is that they come out of it as. */
+  // A tile wide
+  bigBagSize: { width: 3200, height: 2800 },
+  /** The linen of beds: see linen.ts and laundry.ts. */
+  linen: {
+    /** How wide and deep it is as it lies on a floor. */
+    // 24 by 18 px
+    size: { width: 2400, height: 1800 },
+    /** How many sheets and towels there are at first besides those in the rooms. */
+    spares: 2,
+    /** For how many minutes the washer runs, */
+    // 75 seconds
+    washes: 120,
+    /** and the dryer. */
+    dries: 60,
+  },
+  /** What is to be done in the room of who has gone out: see makingUp.ts. */
+  // One or two on the first day, which has much else to do, and then two or three
+  makingUp: {
+    /**
+     * How many things lie on its floor besides the towels, on the first day and on
+     * those after it: any of these.
+     */
+    othersLeft: { firstDay: { from: 1, to: 3 }, later: { from: 2, to: 4 } },
+  },
+  /** The towels that guests ask for on the phone: see towels.ts. */
+  towel: {
+    /** How many can be out of the closet at once, lying about or in hand. */
+    mostOut: 8,
+    /** How wide and deep one is that lies on a floor, folded. */
+    // 20 by 14 px
+    size: { width: 2000, height: 1400 },
+  },
+  /** A toilet that they say is blocked: how many steps one person works on it. */
+  // 4 seconds
+  toilet: {
+    workSteps: 80,
+    /** And on the one that runs over, until all of its water is gone. */
+    floodSteps: 120,
+  },
+  /**
+   * How many minutes the fire in the lobby burns well once there is wood on it, and
+   * how many steps one person takes to put some on: see fire.ts.
+   */
+  // A bit less than two minutes of play, and 3 seconds
+  fire: { lasts: 180, workSteps: 60 },
+  /** How many steps one person takes at the fuse box to put the power back: see power.ts. */
+  // 3.5 seconds, and a shout out of the black, see blackout.ts, and then every 6
+  power: {
+    workSteps: 70,
+    /** How many steps after it went out a guest first shouts about it, */
+    firstShout: 70,
+    /** and how many steps are between one shout and the next. */
+    shoutEvery: 120,
+  },
+  /**
+   * How many steps one person takes to sweep away a cobweb, and after how many minutes it
+   * can hang there again: see cobwebs.ts.
+   */
+  // 1.5 seconds, as there are many, and a day or two
+  cobweb: { workSteps: 30, comesBack: { from: 24 * 60, to: 48 * 60 } },
+  /** How many steps one person takes to repair a floorboard. */
+  // 3 seconds, as it is good for ever after
+  board: { workSteps: 60 },
+  /**
+   * How far who comes in from the rain walks between one patch of mud in the
+   * lobby and the next. It must be at least `guestSpeed`, as they leave no more
+   * than one in a step.
+   */
+  // 60 px, so about 9 tiles in all
+  mudEvery: 6000,
+  /** How many patches of mud each of them leaves in the lobby. */
+  mudPatches: 4,
+  /** The one patch that few of them leave in the hallway as well: see mud.ts. */
+  hallMud: {
+    /** One in so many does. */
+    oneIn: 8,
+    /** Where, in percent of their way along it: as likely in one spot as in another. */
+    along: { from: 10, to: 90 },
+  },
+  /** The size of a patch of mud, and where it lies from the guest's feet. */
+  // 24 by 12 px
+  mudPatch: MUD_PATCH,
+  /** Sally, who cleans: see maid.ts. */
+  // She misses the first day.
+  maid: {
+    /** What she is paid for a day, and the first on which she comes */
+    wage: 30,
+    firstDay: 1,
+    /** When she comes in, and when she goes, in minutes after midnight */
+    // She is due at 9 AM, and to stay until 4 PM.
+    comes: { from: 9 * 60 + 30, to: 10 * 60 + 30 },
+    goes: { from: 14 * 60, to: 15 * 60 },
+    /** How far she walks in a step */
+    // 60 px a second, half as fast as a player
+    speed: 300,
+    /** How many times as long as others she takes to make a bed or mop up mud */
+    slowness: 3,
+    /** How many steps anything else takes her that others do with a tap */
+    tapSteps: 25,
+    /**
+     * How many minutes before she goes she begins no other room any more, nor stops to
+     * smoke in the middle of one
+     */
+    windsDown: 90,
+    /** How many minutes she smokes each time */
+    smokes: { from: 30, to: 46 },
+    /** How often she stops to smoke after a part of a room, out of 100 */
+    stopsPercent: 10,
+  },
+}

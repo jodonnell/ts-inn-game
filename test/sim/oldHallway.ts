@@ -1,14 +1,8 @@
 import { quietInn as innWorld } from "../quietInn"
-import {
-  box,
-  buildWorld,
-  doorIdOf,
-  type InnDoor,
-  type RoomMap,
-  type World,
-} from "@/src/sim/world"
+import { box, type InnDoor, type RoomMap, type World } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
 import { inRoom } from "../places"
+import { buildWorld, doorIdOf } from "@/src/sim/buildWorld"
 
 /*
  * The inn before it had a lobby: guests wait in the hallway, where the key rack

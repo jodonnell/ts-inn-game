@@ -3,7 +3,13 @@ import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
-import { moneyOf, mortgageOf, payEvening, wagesOf } from "@/src/sim/money"
+import {
+  eveningBill,
+  moneyOf,
+  mortgageOf,
+  payEvening,
+  wagesOf,
+} from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
 import type { GameState } from "@/src/sim/state"
 import { quietInn as inn } from "../quietInn"
@@ -157,6 +163,15 @@ describe("what Sally is paid", () => {
     const paid = payEvening(state, firstDay, CONFIG)
     expect(moneyOf(paid)).toBe(4 * perDay - wage)
     expect(payEvening(paid, firstDay, CONFIG)).toEqual(paid)
+  })
+
+  it("makes one bill with the mortgage, of which all is paid that there is money for", () => {
+    const money = wage + 5
+    const state = onDay(firstDay, money)
+    expect(eveningBill(state, firstDay, CONFIG)).toEqual({
+      ...{ today: wage + perDay, before: 0, due: wage + perDay },
+      ...{ pays: money, left: wage + perDay - money },
+    })
   })
 
   it("comes before the mortgage if there isn't enough for both", () => {

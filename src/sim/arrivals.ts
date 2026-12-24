@@ -1,4 +1,10 @@
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import {
+  MINUTES_PER_DAY,
+  dayOf,
+  minutesAt,
+  playStepAt,
+  timeAfter,
+} from "./clock"
 import { settleCravings } from "./coffee"
 import {
   CONFIG,
@@ -151,7 +157,7 @@ export const stepArrivals = (
   config: Config,
 ): Pick<GameState, "guests" | "arrivals" | "random"> => {
   const { step, playFrom, guests, arrivals } = state
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  const now = timeAfter({ step, playFrom }, config)
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
     return { guests, arrivals, random: state.random }

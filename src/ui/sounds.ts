@@ -37,8 +37,37 @@ import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import yelp from "@/assets/sfx/yelp.wav"
 import { CALLS } from "@/src/session/outdoors"
-import { GOOSE_CALLS, type Sound } from "@/src/session/sounds"
+import type { Loop, Sound } from "@/src/session/sounds"
+import { GOOSE_CALLS } from "@/src/session/sounds/animals"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
+
+type Part = Readonly<{ at: number; length: number }>
+/** Parts of a file, by their number, as Howler wants them. */
+const spriteOf = (parts: readonly Part[]) =>
+  Object.fromEntries(
+    parts.map(({ at, length }, i): [string, [number, number]] => [
+      String(i),
+      [at, length],
+    ]),
+  )
+
+/** A voice's syllables come evenly. */
+const VOICE_PARTS = Array.from({ length: SYLLABLES.count }, (_, i) => ({
+  at: i * SYLLABLES.every,
+  length: SYLLABLES.length,
+}))
+/** The notes of a song, a phrase after another. */
+const SONG_PARTS = MELODY.flatMap((phrase, i) =>
+  phrase.map(({ at, length }) => ({ at: i * PHRASE_MS + at, length })),
+)
+
+type OneShot = Readonly<{
+  src: string
+  volume: number
+  patience: number
+  /** For a file with several parts, which are played one at a time. */
+  sprite?: Record<string, [number, number]>
+}>
 
 /**
  * Each sound's file and loudness, and how many milliseconds late it may start.
@@ -46,7 +75,7 @@ import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
  * browser blocks sound until the player presses a key or clicks. After that it
  * isn't played at all. A sound that a hidden tab broke off goes by the same.
  */
-const SOUNDS = {
+const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   bell: { src: bell, volume: 1, patience: 10000 },
   // Both thunders are made by scripts/make-thunder.mjs.
   thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
@@ -66,20 +95,35 @@ const SOUNDS = {
   squeak: { src: squeak, volume: 0.45, patience: 150 },
   patter: { src: patter, volume: 0.3, patience: 100 },
   // A goose, made by scripts/make-goose.mjs, its bite, and who is bitten, by make-bite.mjs
-  goose: { src: goose, volume: 0.6, patience: 200 },
+  goose: {
+    src: goose,
+    volume: 0.6,
+    patience: 200,
+    sprite: spriteOf(GOOSE_CALLS),
+  },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
-  birds: { src: birds, volume: 0.11, patience: 250 },
+  birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
   // softly, and one that is late is better left out.
-  voice: { src: voice, volume: 0.25, patience: 100 },
+  voice: {
+    src: voice,
+    volume: 0.25,
+    patience: 100,
+    sprite: spriteOf(VOICE_PARTS),
+  },
   // The notes of a tune, made by scripts/make-hum.mjs. They are held for longer
   // than syllables, and sound louder for it.
-  hum: { src: hum, volume: 0.16, patience: 100 },
+  hum: { src: hum, volume: 0.16, patience: 100, sprite: spriteOf(TUNE) },
   // The notes of who comes home from a party, made by scripts/make-song.mjs: it is
   // to be noticed from the lobby, but not to be a nuisance beside them.
-  song: { src: song, volume: 0.24, patience: 100 },
+  song: {
+    src: song,
+    volume: 0.24,
+    patience: 100,
+    sprite: spriteOf(SONG_PARTS),
+  },
   // A payment in the report on a day, made by scripts/make-register.mjs
   register: { src: register, volume: 0.45, patience: 250 },
   // The wind, which bangs the front door open: made by scripts/make-gust.mjs
@@ -100,52 +144,7 @@ const SOUNDS = {
   // and the music ends with a blow for each word, made by scripts/make-title.mjs.
   titleRise: { src: titleRise, volume: 0.8, patience: 100 },
   title: { src: title, volume: 1, patience: 100 },
-} satisfies Record<Sound, object>
-
-/** The voice's syllables, by their number, as parts of its file. */
-const VOICE_SPRITE = Object.fromEntries(
-  Array.from(
-    { length: SYLLABLES.count },
-    (_, i): [string, [number, number]] => [
-      String(i),
-      [i * SYLLABLES.every, SYLLABLES.length],
-    ],
-  ),
-)
-
-/** The tune's notes, the same way. */
-const HUM_SPRITE = Object.fromEntries(
-  TUNE.map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
-
-/** The birds' calls, */
-const BIRDS_SPRITE = Object.fromEntries(
-  CALLS.map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
-
-/** those of the goose, */
-const GOOSE_SPRITE = Object.fromEntries(
-  GOOSE_CALLS.map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
-
-/** And the notes of a song, a phrase after another. */
-const SONG_SPRITE = Object.fromEntries(
-  MELODY.flatMap((phrase, i) =>
-    phrase.map(({ at, length }) => ({ at: i * PHRASE_MS + at, length })),
-  ).map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
+}
 
 /**
  * How a sound is played: `pitch` as a share of its own (2 is an octave up),
@@ -184,23 +183,28 @@ const HUSH_MS = 330
 /** For who falls silent: not at once, which would click. */
 const CUT_MS = 50
 
-/**
- * How loud rain is in the street, made by scripts/make-rain.mjs, and how long it
- * takes to get as loud as it is somewhere else, as through the front door.
- */
-const RAIN = { src: rain, volume: 0.35, fadeMs: 800 }
-/** The phone at the desk, made by scripts/make-ring.mjs: it is there or it isn't. */
-const RING = { src: ring, volume: 0.5, fadeMs: 0 }
-/** A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops. */
-const MOPPING = { src: mopping, volume: 0.25, fadeMs: 100 }
-/** The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it. */
-const SPARKS = { src: sparks, volume: 0.2, fadeMs: 60 }
-/** A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near. */
-const FLOOD = { src: flood, volume: 0.25, fadeMs: 250 }
-/** Outdoors when it is dry: made by scripts/make-air.mjs, and always there, */
-const AIR = { src: air, volume: 0.25, fadeMs: 800 }
-/** and by scripts/make-crickets.mjs, at night. They are high, so softer. */
-const CRICKETS = { src: crickets, volume: 0.25, fadeMs: 800 }
+type LoopSound = Readonly<{
+  src: string
+  volume: number
+  /** How long it takes to get as loud as it is somewhere else, as through a door. */
+  fadeMs: number
+}>
+const LOOPS: Readonly<Record<Loop, LoopSound>> = {
+  // As loud as it is in the street, made by scripts/make-rain.mjs
+  rain: { src: rain, volume: 0.35, fadeMs: 800 },
+  // The phone at the desk, made by scripts/make-ring.mjs: it is there or it isn't.
+  ring: { src: ring, volume: 0.5, fadeMs: 0 },
+  // A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops.
+  mop: { src: mopping, volume: 0.25, fadeMs: 100 },
+  // The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it.
+  spark: { src: sparks, volume: 0.2, fadeMs: 60 },
+  // A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near.
+  flood: { src: flood, volume: 0.25, fadeMs: 250 },
+  // Outdoors when it is dry: made by scripts/make-air.mjs, and always there,
+  air: { src: air, volume: 0.25, fadeMs: 800 },
+  // and by scripts/make-crickets.mjs, at night. They are high, so softer.
+  crickets: { src: crickets, volume: 0.25, fadeMs: 800 },
+}
 
 /** Something that started, by Howler's id. A sound can overlap itself. */
 type Started = Readonly<{
@@ -216,22 +220,10 @@ const MOST_STARTED = 20
 export type Sounds = Readonly<{
   play: (sound: Sound, how?: HowPlayed) => void
   /**
-   * How loud the rain is from now on, from 0 to 1. It goes on by itself, and
+   * How loud one of those that go on by themselves is from now on, from 0 to 1. It
    * starts as soon as it can be heard, however late. Call it as often as you like.
    */
-  rain: (loudness: number) => void
-  /** The same for the phone at the front desk, which starts and stops at once. */
-  ring: (loudness: number) => void
-  /** And for a mop that goes over the floor. */
-  mop: (loudness: number) => void
-  /** And for the fuse box, while somebody is at it. */
-  spark: (loudness: number) => void
-  /** And for the water of a toilet that has run over. */
-  flood: (loudness: number) => void
-  /** For the air outdoors, which comes and goes as gently as the rain does, */
-  air: (loudness: number) => void
-  /** and for the crickets. */
-  crickets: (loudness: number) => void
+  loop: (name: Loop, loudness: number) => void
   /** Silences all of these, until they are told of again: for a game that stands still. */
   quiet: () => void
   /**
@@ -278,7 +270,7 @@ export const createSounds = (): Sounds => {
   }
 
   /** What goes on by itself, as loud as it is told, and in one loop. */
-  const createLoop = ({ src, volume: full, fadeMs }: typeof RAIN) => {
+  const createLoop = ({ src, volume: full, fadeMs }: LoopSound) => {
     /** The one that plays, while there is one, and how loud it gets or is. */
     let going: { id: number; volume: number } | null = null
     /** How loud it should be. */
@@ -333,7 +325,7 @@ export const createSounds = (): Sounds => {
 
   const start = () => {
     if (isHidden()) return
-    loops.forEach(({ follow }) => follow())
+    allLoops.forEach(({ follow }) => follow())
     for (const [sound, { at, how }] of asked) {
       const howl = howls[sound]
       if (howl.state() !== "loaded") continue
@@ -362,7 +354,7 @@ export const createSounds = (): Sounds => {
     if (isAllowed()) return start()
     if (
       isWaking ||
-      (asked.size === 0 && loops.every(({ isRight }) => isRight()))
+      (asked.size === 0 && allLoops.every(({ isRight }) => isRight()))
     )
       return
     isWaking = true
@@ -378,51 +370,17 @@ export const createSounds = (): Sounds => {
     }, stopWaiting)
   }
 
-  const load = (
-    { src, volume }: { src: string; volume: number },
-    sprite?: Record<string, [number, number]>,
-  ) => new Howl({ src: [src], volume, sprite, onload: startWhenAllowed })
-  const howls: Record<Sound, Howl> = {
-    bell: load(SOUNDS.bell),
-    thunderclap: load(SOUNDS.thunderclap),
-    rumble: load(SOUNDS.rumble),
-    buzz: load(SOUNDS.buzz),
-    rustle: load(SOUNDS.rustle),
-    unlatch: load(SOUNDS.unlatch),
-    latch: load(SOUNDS.latch),
-    sigh: load(SOUNDS.sigh),
-    slam: load(SOUNDS.slam),
-    snore: load(SOUNDS.snore),
-    squeak: load(SOUNDS.squeak),
-    patter: load(SOUNDS.patter),
-    goose: load(SOUNDS.goose, GOOSE_SPRITE),
-    chomp: load(SOUNDS.chomp),
-    yelp: load(SOUNDS.yelp),
-    birds: load(SOUNDS.birds, BIRDS_SPRITE),
-    voice: load(SOUNDS.voice, VOICE_SPRITE),
-    hum: load(SOUNDS.hum, HUM_SPRITE),
-    song: load(SOUNDS.song, SONG_SPRITE),
-    register: load(SOUNDS.register),
-    gust: load(SOUNDS.gust),
-    powerOut: load(SOUNDS.powerOut),
-    powerOn: load(SOUNDS.powerOn),
-    lastLamp: load(SOUNDS.lastLamp),
-    drain: load(SOUNDS.drain),
-    bus: load(SOUNDS.bus),
-    childrenBurst: load(SOUNDS.childrenBurst),
-    children: load(SOUNDS.children),
-    titleRise: load(SOUNDS.titleRise),
-    title: load(SOUNDS.title),
-  }
+  const howls = Object.fromEntries(
+    Object.entries(SOUNDS).map(([sound, { src, volume, sprite }]) => [
+      sound,
+      new Howl({ src: [src], volume, sprite, onload: startWhenAllowed }),
+    ]),
+  ) as Record<Sound, Howl>
 
-  const raining = createLoop(RAIN)
-  const ringing = createLoop(RING)
-  const mopped = createLoop(MOPPING)
-  const sparking = createLoop(SPARKS)
-  const flooding = createLoop(FLOOD)
-  const airy = createLoop(AIR)
-  const chirping = createLoop(CRICKETS)
-  const loops = [raining, ringing, mopped, sparking, flooding, airy, chirping]
+  const loops = Object.fromEntries(
+    Object.entries(LOOPS).map(([name, sound]) => [name, createLoop(sound)]),
+  ) as Record<Loop, ReturnType<typeof createLoop>>
+  const allLoops = Object.values(loops)
 
   // Safari may allow sound only if it is asked within the press that starts the
   // game, and not at the first sound, a moment later. Blocked, it just waits.
@@ -435,7 +393,7 @@ export const createSounds = (): Sounds => {
       hiddenAt = performance.now()
       paused = started.filter(({ sound, id }) => howls[sound].playing(id))
       paused.forEach(({ sound, id }) => howls[sound].pause(id))
-      loops.forEach(({ pause }) => pause())
+      allLoops.forEach(({ pause }) => pause())
       return
     }
     const hiddenFor = performance.now() - hiddenAt
@@ -445,7 +403,7 @@ export const createSounds = (): Sounds => {
       else howls[sound].stop(id)
     }
     paused = []
-    loops.forEach(({ goOn }) => goOn())
+    allLoops.forEach(({ goOn }) => goOn())
     startWhenAllowed()
   }
   document.addEventListener("visibilitychange", onVisibilityChange)
@@ -463,14 +421,8 @@ export const createSounds = (): Sounds => {
       asked.set(sound, { at: performance.now(), how })
       startWhenAllowed()
     },
-    rain: raining.tell,
-    ring: ringing.tell,
-    mop: mopped.tell,
-    spark: sparking.tell,
-    flood: flooding.tell,
-    air: airy.tell,
-    crickets: chirping.tell,
-    quiet: () => loops.forEach(({ tell }) => tell(0)),
+    loop: (name, loudness) => loops[name].tell(loudness),
+    quiet: () => allLoops.forEach(({ tell }) => tell(0)),
     cut(sound, by) {
       if (asked.get(sound)?.how.by === by) asked.delete(sound)
       const isIt = (each: Started) => each.sound === sound && each.by === by
@@ -488,7 +440,7 @@ export const createSounds = (): Sounds => {
       document.removeEventListener("visibilitychange", onVisibilityChange)
       asked.clear()
       Object.values(howls).forEach((howl) => howl.unload())
-      loops.forEach(({ unload }) => unload())
+      allLoops.forEach(({ unload }) => unload())
     },
   }
 }

@@ -9,8 +9,9 @@ import {
   within,
   type Moment,
 } from "./animalMoves"
+import { lerp, smooth } from "./easing"
 import { chance } from "./life"
-import { smooth } from "./poses"
+import { turnBetween } from "./smoothing"
 import { signOf, type Leg } from "./stance"
 
 /*
@@ -225,8 +226,6 @@ const GAITS = {
   },
 } as const
 type Gait = (typeof GAITS)[keyof typeof GAITS]
-const between = (from: number, to: number, share: number) =>
-  from + (to - from) * share
 
 const pawIn = ({ step, lift, stride, late }: Gait, paw: Paw) => {
   return (strides: number, pace: number) =>
@@ -265,8 +264,7 @@ const createTail = () => {
 
   return (now: number, passed: number): number[] => {
     // The short way, also where a whole turn starts again
-    const turns = (now - heading) / (2 * Math.PI)
-    heading += (turns - Math.round(turns)) * 2 * Math.PI
+    heading += turnBetween(heading, now)
     const share = 1 - Math.exp(-passed / LAG)
     let ahead = heading
     return parts.map((from, i) => {
@@ -303,7 +301,7 @@ export const createMouseActor = (rhythm: number) => {
     const leaps = partOf("flee")
     const { scurry, leap } = GAITS
     const { strides, pace, moving } = walk(doing, passed, (pace) =>
-      between(scurry.stride(pace), leap.stride(pace), leaps),
+      lerp(scurry.stride(pace), leap.stride(pace), leaps),
     )
 
     let upper: Upper = held
@@ -333,7 +331,7 @@ export const createMouseActor = (rhythm: number) => {
         pawIn(gait, paw)(strides, pace),
       )
       const part = (name: keyof Leg) =>
-        moving * between(one[name], other[name], leaps)
+        moving * lerp(one[name], other[name], leaps)
       return { ahead: part("ahead"), up: part("up"), toes: part("toes") }
     }
     const steps = Object.fromEntries(

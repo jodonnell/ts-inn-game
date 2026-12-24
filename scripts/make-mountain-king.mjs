@@ -15,7 +15,6 @@
  *
  * It has the instruments of the music of the later days, and is in the same hall.
  */
-/* global console, process, Buffer */
 import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
 import { createBand, SR } from "./band.mjs"

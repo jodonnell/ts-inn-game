@@ -1,14 +1,14 @@
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
 import { withLinenUsed } from "./linen"
 import { patienceOf } from "./personalities"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
 import { isStayingOn, reasonsOf, starsOf } from "./stays"
-import { isTalkedTo } from "./talking"
 import type { World } from "./world"
+import { isTalkedTo } from "./standing"
 
 /*
  * On their last morning guests go down to the desk, each at a time of their own,
@@ -53,9 +53,7 @@ export const payBill = <
   return {
     ...state,
     keys: { ...keys, [room]: holder },
-    guests: guests.map((each) =>
-      each === guest ? { ...leaving, plan: "leave" } : each,
-    ),
+    guests: replaced(guests, guest, { ...leaving, plan: "leave" }),
     payments: [
       ...payments,
       {
@@ -121,10 +119,10 @@ const stepGuest = (
   config: Config,
 ): Around => {
   const step = state.step + 1
-  const now = minutesAt(playStepAt({ ...state, step }), config)
+  const now = timeAfter(state, config)
   const withGuest = (changed: Guest): Around => ({
     ...state,
-    guests: state.guests.map((each) => (each === guest ? changed : each)),
+    guests: replaced(state.guests, guest, changed),
   })
   if (guest.plan === "checkOut") {
     const patience = patienceOf(guest, config)

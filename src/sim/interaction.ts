@@ -23,15 +23,7 @@ import { nearest, nearestInReach } from "./reach"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
-import {
-  isBehindCounter,
-  isInTalkingReach,
-  keptRoomOf,
-  keyToGive,
-  talkTapsFrom,
-  turnsAway,
-  type TalkTap,
-} from "./talking"
+import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
   isToMake,
@@ -53,6 +45,8 @@ import {
 import { VISITOR } from "./visitor"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
+import { keptRoomOf } from "./freeRooms"
+import { isBehindCounter, isInTalkingReach } from "./standing"
 
 /** What a tap would act on. */
 export type TapTarget =

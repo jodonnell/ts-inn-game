@@ -11,6 +11,10 @@ import { block, flat, type Area, type Corner } from "./shapes"
 
 /** The highest that any part of one is, in tiles. */
 export const RUG_HEIGHT = 0.016
+/** Lays something on top of any rug. */
+export const onRug = (shape: BufferGeometry) =>
+  shape.translate(0, RUG_HEIGHT + 0.002, 0)
+
 /** How thick the rug itself is, and then each piece that lies on it. */
 const CLOTH = 0.01
 const LAYER = 0.0008

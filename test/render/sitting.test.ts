@@ -1,11 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest"
-import {
-  Mesh,
-  Raycaster,
-  Vector3,
-  type BufferGeometry,
-  type SkinnedMesh,
-} from "three"
+import { Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
 import { JOINTS } from "@/src/render/figures"
 import { FURNITURE } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
@@ -20,6 +14,7 @@ import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
 import { EAGER, guestIn, morning, untilSo } from "../sim/downstairs"
 import { shownIn } from "./looking"
+import { still, newShapesIn } from "./still"
 
 /*
  * Guests who come down to sit in the lobby, as they are drawn.
@@ -70,7 +65,7 @@ const play = (states: readonly GameState[], isCalm = false) =>
   )
 const forget = () => {
   const state = { ...start, guests: [] }
-  inn.show({ previous: state, current: state, alpha: 0 }, "ann")
+  inn.show(still(state), "ann")
 }
 const WAYS = {
   south: new Vector3(0, 0, 1),
@@ -177,7 +172,7 @@ it("shows two on the sofa side by side, neither in the other nor in its arms", (
     })),
   }
   forget()
-  inn.show({ previous: state, current: state, alpha: 0 }, "ann")
+  inn.show(still(state), "ann")
   inn.scene.updateMatrixWorld(true)
   const [one, other] = guests.map((guest) =>
     inn.scene.getObjectByName(guest.id)!.getWorldPosition(new Vector3()),
@@ -197,26 +192,19 @@ it("shows two on the sofa side by side, neither in the other nor in its arms", (
 
 it("needs no shape that wasn't there as the inn was built", () => {
   const fresh = createInnScene(world)
-  const shapes = () => {
-    const found = new Set<BufferGeometry>()
-    fresh.scene.traverse((object) => {
-      if (object instanceof Mesh) found.add(object.geometry as BufferGeometry)
-    })
-    return found
-  }
   const [seat] = world.seats
   const show = (change: object) => {
     const guests = start.guests.map((guest) => ({ ...guest, ...change }))
     const state = { ...start, guests }
-    fresh.show({ previous: state, current: state, alpha: 0 }, "ann")
+    fresh.show(still(state), "ann")
   }
   show({})
-  const before = shapes()
+  const newShapes = newShapesIn(fresh.scene)
   const place = seat.down
   show({ plan: "goSit", doing: undefined, seat: seat.id, place: seat.beside })
   show({ plan: "sit", doing: "sitting", seat: seat.id, place })
   const doing = { rises: 9, from: "seat", then: "toBed" }
   show({ plan: "goUp", doing, seat: seat.id, place })
-  expect([...shapes()].filter((shape) => !before.has(shape))).toHaveLength(0)
+  expect(newShapes()).toHaveLength(0)
   fresh.dispose()
 })

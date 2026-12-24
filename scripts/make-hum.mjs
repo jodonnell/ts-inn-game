@@ -8,7 +8,15 @@
  * they get louder and softer as the guest walks. Where they are must stay as
  * `TUNE` in src/ui/voice.ts says, which test/ui/hum.test.ts checks.
  */
-import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
+import { loudest } from "./things.mjs"
+import {
+  createLowPass,
+  createNoise,
+  RATE,
+  samplesOf,
+  smooth,
+  write,
+} from "./wav.mjs"
 
 const BEAT = 240
 /** Milliseconds of silence before the next note. */
@@ -47,8 +55,7 @@ const noteOf = ([hertz, at], i) => {
   const seconds = (beats * BEAT - GAP) / 1000
   const soften = createLowPass()
   let phase = 0
-  return Array.from({ length: Math.round(seconds * RATE) }, (_, j) => {
-    const time = j / RATE
+  return samplesOf(seconds, (time) => {
     const waver =
       WAVER.size *
       smooth((time - WAVER.after) / 0.3) *
@@ -74,8 +81,4 @@ NOTES.forEach((note, i) => {
     samples[start + j] = each
   })
 })
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "hum",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("hum", loudest(samples, PEAK))

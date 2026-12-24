@@ -1,12 +1,13 @@
 import { PlaneGeometry, type BufferGeometry } from "three"
 import {
-  BRASS,
   block,
+  BRASS,
   cover,
   glazed,
   polished,
   rod,
   spindle,
+  turnedSouth,
   type Area,
   type Corner,
 } from "./shapes"
@@ -144,17 +145,16 @@ export const stove = (area: Area): BufferGeometry[] => {
       ),
     ),
     polished(
-      spindle(
-        { x: 0, z: 0 },
+      turnedSouth(
+        [middle + wide + 0.024, (bottom + top) / 2, face + 0.034],
         [
           [0.012, 0],
           [0.026, 0.03],
           [0, 0.045],
         ],
-        ...([BRASS, 8] as const),
-      )
-        .rotateX(Math.PI / 2)
-        .translate(middle + wide + 0.024, (bottom + top) / 2, face + 0.034),
+        BRASS,
+        8,
+      ),
     ),
     // A brass rail to dry gloves on
     polished(

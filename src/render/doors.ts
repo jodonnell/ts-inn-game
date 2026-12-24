@@ -10,6 +10,7 @@ import {
   polished,
   spindle,
   surface,
+  turnedSouth,
   type Area,
   type Corner,
 } from "./shapes"
@@ -139,17 +140,16 @@ const bellPlate = (x: number, z: number) => {
   const y = 1.7
   return [
     painted(
-      spindle(
-        { x: 0, z: 0 },
+      turnedSouth(
+        [x, y, z],
         [
           [0.14, 0],
           [0.14, 0.025],
           [0, 0.026],
         ],
-        ...([0x4a2019, 24] as const),
-      )
-        .rotateX(Math.PI / 2)
-        .translate(x, y, z),
+        0x4a2019,
+        24,
+      ),
     ),
     polished(
       paint(
@@ -212,18 +212,17 @@ export type LeafKind = "plain" | "porthole" | "front"
 const knobOf = (middle: number, z: number, knobOn: KnobSide) => {
   const x = middle + (knobOn === "right" ? 1 : -1) * (half - 0.15)
   return [
-    spindle(
-      { x: 0, z: 0 },
+    turnedSouth(
+      [x, 0.7, z],
       [
         [0.07, 0],
         [0.065, 0.062],
         [0.035, 0.07],
         [0.03, 0.1],
       ],
-      ...([BRASS, 14] as const),
-    )
-      .rotateX(Math.PI / 2)
-      .translate(x, 0.7, z),
+      BRASS,
+      14,
+    ),
     ball({ x, z: z + 0.105 }, 0.7, 0.085, BRASS),
   ].map(polished)
 }
@@ -292,17 +291,16 @@ const plankLeaf = (
       isPorthole
         ? [
             cover(
-              spindle(
-                { x: 0, z: 0 },
+              turnedSouth(
+                [middle, y, z],
                 [
                   [0.17, 0],
                   [0.17, 0.045],
                   [0, 0.047],
                 ],
-                ...([PORT, 24] as const),
-              )
-                .rotateX(Math.PI / 2)
-                .translate(middle, y, z),
+                PORT,
+                24,
+              ),
               ...(["plain", 1.5] as const),
             ),
             polished(

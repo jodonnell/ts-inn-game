@@ -1,7 +1,7 @@
 import type { Config } from "@/src/sim/config"
 import type { Place } from "@/src/sim/world"
 import type { Frame } from "./frame"
-import { distance, placeBetween, turnTowards } from "./smoothing"
+import { distance, placeBetween, turnBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
 
 /*
@@ -10,11 +10,8 @@ import { toSpace } from "./space"
  */
 
 /** How far a place is to the left of who faces this way, as an angle. */
-export const leftOf = (from: Place, heading: number, to: Place): number => {
-  const way = Math.atan2(to.x - from.x, to.y - from.y)
-  const turns = (way - heading) / (2 * Math.PI)
-  return (turns - Math.round(turns)) * 2 * Math.PI
-}
+export const leftOf = (from: Place, heading: number, to: Place): number =>
+  turnBetween(heading, Math.atan2(to.x - from.x, to.y - from.y))
 
 /** One animal's. It has to be asked for every picture, as it goes on from the one before. */
 export const createTrack = (config: Config) => {

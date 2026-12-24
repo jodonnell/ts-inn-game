@@ -5,10 +5,11 @@ import { workAfter } from "./jobs"
 import { goesOn } from "./laundry"
 import { isRemark } from "./passingBy"
 import { cutSince, FUSES, isPowerOut, workOnFuses } from "./power"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
+import { isSaidBy, withoutSaid } from "./speech"
+import { isInTalk } from "./standing"
 
 /*
  * What goes on while the power is out, see power.ts, until somebody has seen to the fuse
@@ -55,13 +56,6 @@ export const SHOUTS: readonly LineId[] = [
 
 type Around = Pick<GameState, "step" | "power" | "players" | "guests">
 
-/** The same without what they shouted, once it has been said. */
-const hushed = (guest: Guest, step: number, config: Config): Guest => {
-  const { says, ...silent } = guest
-  const isOfIt = SHOUTS.some((line) => line === says?.line)
-  return says && isOfIt && isSaidBy(says, step, config) ? silent : guest
-}
-
 const isInRoom = (world: World, { room, place }: Guest) =>
   room !== null && roomAt(world, place) === room
 
@@ -76,7 +70,7 @@ const canShout = (
   !isInStreet(world, place) &&
   !isAsleep({ doing }) &&
   !isUpset(doing) &&
-  !players.some(({ talk }) => talk?.guest === id) &&
+  !isInTalk(players, id) &&
   // Who shouts about something else goes on about that.
   (!says ||
     isRemark(says.line) ||
@@ -105,7 +99,7 @@ export const stepShouts = (
   const { step, power } = after
   const guests = shared(
     after.guests,
-    after.guests.map((guest) => hushed(guest, step, config)),
+    after.guests.map((guest) => withoutSaid(guest, SHOUTS, step, config)),
   )
   const since = cutSince(power)
   if (since === undefined) return guests
@@ -117,7 +111,8 @@ export const stepShouts = (
   const shouts = awake[turn % awake.length]
   const { inRoom, elsewhere } = TURNS[turn % TURNS.length]
   const line = isInRoom(world, shouts) ? inRoom : elsewhere
-  return guests.map((guest) =>
-    guest === shouts ? { ...guest, says: { line, since: step } } : guest,
-  )
+  return replaced(guests, shouts, {
+    ...shouts,
+    says: { line, since: step },
+  })
 }

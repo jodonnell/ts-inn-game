@@ -1,11 +1,9 @@
 import lengths from "@/assets/music/morning.json"
 import heard from "@/assets/music/snores.json"
 import { CONFIG } from "@/src/sim/config"
-import {
-  SNORE_SECONDS,
-  SNORES_EVERY,
-  type Leaving,
-} from "@/src/sim/morningAfter"
+import { type Leaving } from "@/src/sim/morningAfter"
+import { smooth } from "./easing"
+import { SNORE_SECONDS, SNORES_EVERY } from "@/src/sim/morningPlan"
 
 /*
  * What is in the music of the morning after the first day, and when: the pieces that
@@ -47,10 +45,6 @@ const VOICES = 3
 /** As the snores are: breathed in for so many seconds, and out from then on. */
 const BREATHES = { in: 1.12, out: 1.3 }
 
-const smooth = (share: number) => {
-  const by = Math.min(1, Math.max(0, share))
-  return by * by * (3 - 2 * by)
-}
 /** How far breathing out is, so many seconds after a snore began. */
 const outAt = (since: number) =>
   (since - BREATHES.out) / (SNORE_SECONDS - BREATHES.out)

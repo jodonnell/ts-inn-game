@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { mayBegin } from "./disasters"
 import { endingStartOf } from "./ending"
@@ -29,7 +29,7 @@ const windIfDue = (
 const holdCrowd = (state: GameState, config: Config): GameState => {
   const { came, due } = state.arrivals
   const [first] = due
-  const next = minutesAt(playStepAt(state) + 1, config)
+  const next = timeAfter(state, config)
   if (came > 0 || first === undefined || next < first) return state
   const { arrivals, firstDay } = config
   const when = { from: arrivals.comes.from, by: firstDay.crowdBy }

@@ -13,7 +13,7 @@ import {
 import { createInnScene } from "@/src/render/innScene"
 import { lightsAt } from "@/src/render/powerCut"
 import { toSpace } from "@/src/render/space"
-import { lampSpots } from "@/src/render/wallThings"
+import { lampSpots } from "@/src/render/windowsAndLamps"
 import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG } from "@/src/sim/config"
 import { minutesAt } from "@/src/sim/clock"
@@ -25,6 +25,7 @@ import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { quietInn as world } from "../quietInn"
 import { seenAt } from "./looking"
+import { still } from "./still"
 
 /*
  * How the inn looks while the power is out: see powerCut.ts.
@@ -64,7 +65,7 @@ const game = (
 }
 const outFor = (steps: number): Power => ({ out: NOW - steps, work: 0 })
 const show = (state: GameState, isCalm = false) => {
-  inn.show({ previous: state, current: state, alpha: 0 }, "ann", isCalm)
+  inn.show(still(state), "ann", isCalm)
   const lights: Light[] = []
   inn.scene.traverseVisible((object) => {
     if (object instanceof Light) lights.push(object)

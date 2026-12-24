@@ -7,7 +7,15 @@
  * It writes assets/sfx/register.wav, the same every time. Change the numbers here, run
  * it again, and test/ui/register.test.ts checks what it is still to be.
  */
-import { createLowPass, createNoise, RATE, smooth, swell, write } from "./wav.mjs"
+import { loudest } from "./things.mjs"
+import {
+  createLowPass,
+  createNoise,
+  samplesOf,
+  smooth,
+  swell,
+  write,
+} from "./wav.mjs"
 
 const SECONDS = 1.1
 const PEAK = 0.7
@@ -29,8 +37,7 @@ const PARTS = [
 
 const noise = createNoise(7)
 const lows = CLACKS.map(() => createLowPass())
-const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) => {
-  const time = i / RATE
+const samples = samplesOf(SECONDS, (time) => {
   const hiss = noise()
   const clacks = CLACKS.reduce(
     (sum, [at, loud, dull], each) =>
@@ -48,8 +55,4 @@ const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) => {
   )
   return (clacks + bell) * smooth((SECONDS - 0.02 - time) / 0.3)
 })
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "register",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("register", loudest(samples, PEAK))

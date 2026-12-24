@@ -1,10 +1,13 @@
 import { Vector3, type BufferAttribute, type BufferGeometry } from "three"
-import type { Condition } from "./condition"
 import { guestQuilt, ownQuilt, quiltOn, smoothOn } from "./beds"
-import type { Bed, Cover } from "./inBed"
-import { smooth } from "./poses"
+import type { Condition } from "./condition"
+import { smooth } from "./easing"
+import type { Frame } from "./frame"
+import { bedsIn, inBedAt, type Bed } from "./inBed"
+import type { Cover } from "./lying"
 import { daybedBlanket, overArm } from "./seats"
 import type { Area, Corner3 } from "./shapes"
+import type { Stage } from "./stage"
 
 /*
  * What covers someone in bed in the opening scene. The corners of the cloth are
@@ -279,3 +282,24 @@ const createBlanket = (area: Area): Bedding => {
 
 export const createBedding = ({ kind, area }: Bed): Bedding =>
   (kind === "bed" ? createQuilt : createBlanket)(area)
+
+/** What people sleep under in the opening scene. */
+export const createBeddingViews = ({
+  world,
+  config,
+  roomOf,
+  materialOf,
+  meshOf,
+}: Stage) => {
+  const bedding = bedsIn(world, config).map((bed) => {
+    const { shape, lay } = createBedding(bed)
+    const name = bed.kind === "bed" ? "quilt" : "blanket"
+    roomOf(bed.room).group.add(meshOf(shape, name, materialOf(bed.room)))
+    return { bed, lay }
+  })
+  return ({ current, alpha }: Frame, isCalm: boolean) => {
+    for (const { bed, lay } of bedding) {
+      lay(inBedAt(bed, current, alpha, isCalm, config)?.cover ?? null)
+    }
+  }
+}

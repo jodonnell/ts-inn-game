@@ -6,9 +6,9 @@ import { endingAt } from "./ending"
 import { isInTheWay, looksOut, type LookingOut } from "./lookingOut"
 import { isOut } from "./outings"
 import type { GameState, Guest } from "./state"
-import { lineSteps } from "./talking"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
+import { lineSteps } from "./speech"
 
 /*
  * How everybody takes it that children pour into the inn: see children.ts. It is only a

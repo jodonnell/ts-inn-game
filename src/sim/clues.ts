@@ -1,4 +1,4 @@
-import { dayOf, MINUTES_PER_DAY } from "./clock"
+import { minutesIntoDay, dayOf } from "./clock"
 import { cravingAt } from "./coffee"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -42,7 +42,7 @@ export const cluesOf = (
   const { plan, trait, purpose, hungover, cup } = guest
   const { earlyUntil, lateFrom, tiredFrom, coopedFrom } = config.clues
   const today = dayOf(now, config)
-  const minute = now - today * MINUTES_PER_DAY
+  const minute = minutesIntoDay(now, config)
   const isOffToParty = purpose === "party" && !hungover && plan === "goOut"
   const isTired =
     !hungover && !isOffToParty && tirednessAt(guest, now, config) >= tiredFrom

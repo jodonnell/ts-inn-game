@@ -374,19 +374,14 @@ const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
   }
 }
 
-/** The bins of this inn, each with nothing in it. */
-const noBins = ({ rooms }: World): GameState["bins"] =>
+/** The bins or the big cans of this inn, each with nothing in it. */
+const emptyIn = (
+  { rooms }: World,
+  kind: "bin" | "can",
+): Readonly<Record<string, number>> =>
   Object.fromEntries(
-    Object.entries(rooms).flatMap(([room, { bin }]) =>
-      bin ? [[room, 0]] : [],
-    ),
-  )
-
-/** The big cans of this inn, each empty. */
-const emptyCans = ({ rooms }: World): GameState["cans"] =>
-  Object.fromEntries(
-    Object.entries(rooms).flatMap(([room, { can }]) =>
-      can ? [[room, 0]] : [],
+    Object.entries(rooms).flatMap(([room, has]) =>
+      has[kind] ? [[room, 0]] : [],
     ),
   )
 
@@ -428,12 +423,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
       isLoose(mouse)
-        ? {
-            ...{ ...mouse, place: byRoom(world, mouse.place) },
-            ...(mouse.way && {
-              way: mouse.way.map((corner) => byRoom(world, corner)),
-            }),
-          }
+        ? withPlaces(mouse, (place) => byRoom(world, place))
         : mouse,
     ]),
   ),
@@ -449,7 +439,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     PAYMENT_ROW.map((field) => paid[field]),
   ),
   keys: unusualKeys(world, state),
-  bins: butUsual(state.bins, noBins(world)),
+  bins: butUsual(state.bins, emptyIn(world, "bin")),
   fixtures: Object.fromEntries(
     Object.entries(state.fixtures)
       .map(([id, each]) => [id, butUsual(each, USUAL_FIXTURE)] as const)
@@ -468,7 +458,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   webs: orNothing(state.webs),
   boards: orNothing(state.boards),
   // Mostly there are none.
-  cans: orNothing(butUsual(state.cans, emptyCans(world))),
+  cans: orNothing(butUsual(state.cans, emptyIn(world, "can"))),
   bags: orNothing(
     looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
   ),
@@ -518,19 +508,12 @@ const openDoorsIn = (world: World, doors: unknown): GameState["doors"] => {
 /** The mice of a save, where they are in this inn, and are on their way to. */
 const miceInInn = (world: World, mice: unknown) =>
   Object.fromEntries(
-    Object.entries(asRecord(mice)).map(([room, saved]) => {
-      if (typeof saved !== "object" || saved === null) return [room, saved]
-      const { place, way, ...mouse } = saved as Placed & {
-        way?: readonly RoomPlace[]
-      }
-      return [
-        room,
-        {
-          ...{ ...mouse, place: inInn(world, place) },
-          ...(way && { way: way.map((corner) => inInn(world, corner)) }),
-        },
-      ]
-    }),
+    Object.entries(asRecord(mice)).map(([room, saved]) => [
+      room,
+      typeof saved === "object" && saved !== null
+        ? withPlaces(saved as Placed, (place) => inInn(world, place))
+        : saved,
+    ]),
   )
 
 /** How far apart the spots are that somebody stuck may be put on. */
@@ -655,7 +638,7 @@ export const placedInInn =
         ...(here !== undefined && { here: withPlace(here as Placed) }),
       },
       fixtures: fixturesInInn(world, state.fixtures),
-      bins: { ...noBins(world), ...asRecord(state.bins) },
+      bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
       payments: asList(state.payments).map((paid) =>
         named(PAYMENT_ROW, asList(paid, PAYMENT_ROW.length)),
@@ -688,7 +671,7 @@ export const placedInInn =
       ),
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       cans: {
-        ...emptyCans(world),
+        ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),
       },
       bags: thingsInInn(state.bags),

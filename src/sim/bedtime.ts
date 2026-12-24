@@ -1,5 +1,5 @@
 import { ceremonyOf, paidOn } from "./ceremony"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { MINUTES_PER_DAY, minutesIntoDay, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import { isEndingOver } from "./ending"
 import type { Inputs, PlayerInput } from "./input"
@@ -37,10 +37,10 @@ type Evening = Pick<GameState, "step" | "playFrom" | "visit">
  * first day it isn't before the ending is over: see ending.ts.
  */
 const eveningOf = (state: Evening, config: Config): number | null => {
-  const now = minutesAt(playStepAt(state), config)
+  const now = timeOf(state, config)
   const day = dayOf(now, config)
   if (!isEndingOver(state, config)) return null
-  return now - day * MINUTES_PER_DAY >= config.bedtime.from ? day : null
+  return minutesIntoDay(now, config) >= config.bedtime.from ? day : null
 }
 
 /** Whether it is late enough to go to bed. */
@@ -109,7 +109,7 @@ export const stepInBed = (
  * they still have a page open: nobody misses the day for it.
  */
 export const wakeUp = (state: GameState, config: Config): GameState => {
-  const now = minutesAt(playStepAt(state), config)
+  const now = timeOf(state, config)
   const isOver = ({ inBed }: Player) =>
     inBed !== undefined &&
     now >= (inBed + 1) * MINUTES_PER_DAY + config.bedtime.wakeAt

@@ -1,0 +1,127 @@
+import type { Object3D } from "three"
+import { isReserved } from "@/src/sim/reserved"
+import type { GameState, KeyHolder } from "@/src/sim/state"
+import type { Crowd } from "./crowd"
+import { secondsOf, type Frame } from "./frame"
+import { createFlight, hookOf } from "./handing"
+import { KEY_COLORS, keyRack, keyShape, reservedSign } from "./keys"
+import type { Stage } from "./stage"
+
+/*
+ * The keys of the guest rooms: on their hooks, in somebody's hand, or on the way from one to
+ * the other. And the racks that they hang on, with the signs of rooms that are reserved.
+ */
+
+/**
+ * What guest rooms are called in the player's language, by their maps. Those that
+ * only have a number aren't in it.
+ */
+export type RoomNames = Readonly<Record<string, string>>
+
+/** Where the key of each room hangs, with what is on its tag and over its hook. */
+export const hooksIn = (
+  { world, config }: Pick<Stage, "world" | "config">,
+  roomNames: RoomNames,
+) =>
+  Object.entries(world.guestRooms).map(([room, { keySlot }], i) => ({
+    room,
+    ...{ inRoom: keySlot.room, label: keySlot.label },
+    name: roomNames[room],
+    color: KEY_COLORS[i % KEY_COLORS.length],
+    ...hookOf(keySlot, config),
+  }))
+export type Hooks = ReturnType<typeof hooksIn>
+
+/** Whether it is drawn, with everything it is in. */
+const isDrawn = (object: Object3D) => {
+  for (let at: Object3D | null = object; at; at = at.parent) {
+    if (!at.visible) return false
+  }
+  return true
+}
+
+export const createKeyRacks = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  hooks: Hooks,
+  /** What the sign at the key of a room says that is kept for somebody. */
+  reserved: string,
+) => {
+  /** The group that the rack of each key is in, by its room. */
+  const racks = new Map<string, Object3D>()
+  for (const inRoom of new Set(hooks.map((hook) => hook.inRoom))) {
+    const onWall = hooks.filter((hook) => hook.inRoom === inRoom)
+    const { x, y, width, height } = world.guestRooms[onWall[0].room].keySlot
+    const rack = roomOf(inRoom).groupFor({
+      ...{ x: x + width / 2, y: y + height },
+      facing: "south",
+    })
+    rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
+    for (const hook of onWall) racks.set(hook.room, rack)
+  }
+  /** The signs at the keys of rooms that are reserved, for as long as they are. */
+  const reservedSigns = hooks
+    .filter(({ room }) => world.guestRooms[room].reservedOn !== undefined)
+    .map((hook) => {
+      const shape = reservedSign(hook, reserved)
+      const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
+      racks.get(hook.room)!.add(mesh)
+      return { room: hook.room, mesh }
+    })
+  return {
+    /** Whether the rack is drawn that the key of a room hangs on. */
+    isSeen: (room: string) => isDrawn(racks.get(room)!),
+    showReserved(state: GameState) {
+      for (const { room, mesh } of reservedSigns)
+        mesh.visible = isReserved(world, state, room, config)
+    },
+  }
+}
+
+export const createKeyViews = (
+  { config, inn, meshOf }: Stage,
+  hooks: Hooks,
+  isRackSeen: (room: string) => boolean,
+  crowd: Pick<Crowd, "keyOf" | "passingOf">,
+) => {
+  const keys = hooks.map((hook) => {
+    const mesh = meshOf(keyShape(hook.color, hook.label), `key of ${hook.room}`)
+    // Beside whoever carries it, its shadow would look like mud.
+    mesh.castShadow = false
+    inn.add(mesh)
+    return { hook, mesh, flight: createFlight() }
+  })
+  return (frame: Frame, map: string) => {
+    const { current } = frame
+    const seconds = secondsOf(frame, config)
+    for (const { hook, mesh, flight } of keys) {
+      /** Where it is with them, if that can be seen, and which way it faces. */
+      const heldBy = (holder: KeyHolder) => {
+        if (holder === "rack") {
+          const at = { x: hook.x, y: hook.y, z: hook.z + 0.1 }
+          return isRackSeen(hook.room) ? { at, turn: 0 } : null
+        }
+        const at = crowd.keyOf(holder)
+        // Towards the camera
+        return at && { at, turn: Math.PI / 4 }
+      }
+      const held = heldBy(current.keys[hook.room])
+      mesh.visible = held !== null
+      if (!held) {
+        flight.stop()
+        continue
+      }
+      const passing = crowd.passingOf(hook.room)
+      const from = passing && heldBy(passing.from)
+      const { at, turn } = flight.at(
+        held,
+        passing && {
+          id: [passing.since, from !== null, ...passing.walking].join(),
+          ...{ since: passing.since, from },
+        },
+        ...([seconds, map] as const),
+      )
+      mesh.position.copy(at)
+      mesh.rotation.y = turn
+    }
+  }
+}

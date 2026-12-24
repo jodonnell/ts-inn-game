@@ -2,7 +2,7 @@ import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import { smooth } from "./poses"
+import { smooth } from "./easing"
 
 /*
  * How the opening scene shows the inn: in black at first, and then in the dark

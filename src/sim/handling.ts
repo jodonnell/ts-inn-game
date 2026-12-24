@@ -1,0 +1,93 @@
+import type { Config } from "./config"
+import { tapCup, type CupTap } from "./cups"
+import { tapLaundry, type LaundryTap } from "./laundry"
+import { stripBed, type NeedsTap, type StripTap } from "./linen"
+import {
+  dumpBag,
+  emptyCan,
+  putInCan,
+  takeOut,
+  tapLitter,
+  throwAway,
+  type LitterTap,
+} from "./litter"
+import type { Carriables } from "./loose"
+import type { GameState, Player } from "./state"
+import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
+import type { World } from "./world"
+
+/*
+ * What comes of a tap with something in hand, or for something: for players and for Sally
+ * alike.
+ */
+
+export type HandlingTap =
+  | LitterTap
+  | TowelTap
+  | NeedsTowelsTap
+  | CupTap
+  | StripTap
+  | NeedsTap
+  | LaundryTap
+
+type Handled = Carriables &
+  Pick<GameState, "bins" | "cans" | "guests" | "fixtures" | "laundry">
+
+/**
+ * The state after such a tap by somebody at a place, in the step after `before`. It changes
+ * nothing if someone settled before them has left it nothing to do.
+ */
+export const handle = <T extends Handled>(
+  world: World,
+  state: T,
+  tap: HandlingTap,
+  by: Pick<Player, "id" | "place">,
+  before: Pick<GameState, "step" | "playFrom" | "power">,
+  config: Config,
+): T => {
+  const { step, playFrom, power } = before
+  switch (tap.kind) {
+    case "pickUp":
+    case "putDown":
+    case "putBack":
+    case "hangBack":
+    case "tidyAway":
+      return { ...state, ...tapLitter(world, state, tap, by, config) }
+    case "throwAway":
+      return { ...state, ...throwAway(state, tap, by.id, config) }
+    case "takeOut":
+      return { ...state, ...takeOut(state, tap, by.id, step) }
+    case "dump":
+      return { ...state, bags: dumpBag(state.bags, tap, by.id) }
+    case "putInCan":
+      return { ...state, ...putInCan(state, tap, by.id, config) }
+    case "emptyCan":
+      return { ...state, ...emptyCan(state, tap, by.id, step) }
+    case "stripBed":
+      return stripBed(world, state, tap, by.id, config)
+    // A full one takes nothing, nor does a stripped bed or a rail take what isn't clean.
+    case "canFull":
+    case "binFull":
+    case "needsLinen":
+    case "needsTowels":
+      return state
+    case "takeTowel":
+    case "returnTowel":
+    case "giveTowel":
+    case "leaveTowel":
+    case "takeUsedTowels":
+    case "hangTowels":
+      return tapTowel(world, state, tap, by.id, step, config)
+    case "pourCoffee":
+    case "returnCup":
+    case "giveCoffee":
+    case "leaveCoffee":
+      return tapCup(world, state, tap, by.id, before, config)
+    default: {
+      const now = { ...state, step, playFrom, power }
+      const after = tapLaundry(world, now, tap, by.id, config)
+      const { linen, towels, laundry } = after
+      return { ...state, linen, towels, laundry }
+    }
+  }
+}

@@ -6,7 +6,9 @@ import {
   cover,
   cutout,
   join,
+  MAHOGANY,
   polished,
+  puffAt,
   rod,
   spindle,
   surface,
@@ -23,7 +25,6 @@ import { aged } from "./wear"
  * needs making must be plain from across the room.
  */
 
-const WOOD = { body: 0x642b20, front: 0x8b3e2c }
 const SHEET = 0xfdf9f0
 const CREASE = 0xe9e4da
 const PILLOW = 0xffffff
@@ -81,7 +82,7 @@ const frame = ({ x, z, width, depth }: Area, padding: number) => {
           [[west, bottom], [east, bottom], ...top.toReversed()],
           down,
           thick,
-          WOOD.body,
+          MAHOGANY.body,
         ),
       ),
       polished(
@@ -111,9 +112,7 @@ const frame = ({ x, z, width, depth }: Area, padding: number) => {
         4 * down,
         (u, v) => {
           const [p, q] = [u * across, v * down]
-          const puff = Math.sqrt(
-            Math.abs(Math.sin(Math.PI * (p + q)) * Math.sin(Math.PI * (p - q))),
-          )
+          const puff = puffAt(p, q)
           const rim = Math.min(1, 8 * Math.min(u, 1 - u, 1 - v))
           const swing = 0.5 - 0.5 * Math.cos(u * 2 * Math.PI)
           const top = side + (high - side) * swing ** 1.4
@@ -134,7 +133,7 @@ const frame = ({ x, z, width, depth }: Area, padding: number) => {
         { x: at - 0.025, z: north, width: 0.05, depth: south - north },
         0.2,
         0.18,
-        WOOD.body,
+        MAHOGANY.body,
         0.015,
       ),
     )

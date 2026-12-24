@@ -7,12 +7,14 @@ import {
   Vector4,
   type Material,
 } from "three"
-import type { Floor, Lamp, RoomMap } from "@/src/sim/world"
+import type { Floor, RoomMap } from "@/src/sim/world"
+import { CONFIG } from "@/src/sim/config"
+import { areaOf, around, floorBefore, inset, middleOf } from "./areas"
 import type { Daylight } from "./daylight"
-import { replaceIn } from "./shaders"
+import { changeShader, replaceIn } from "./shaders"
 import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
-import { toSpace, type SpacePoint } from "./space"
-import { lampSpots, openingOf } from "./wallThings"
+import type { SpacePoint } from "./space"
+import { lampSpots, openingOf } from "./windowsAndLamps"
 import { createWindowLight } from "./windowLight"
 
 /*
@@ -43,16 +45,6 @@ const LAMPS_IN: Readonly<
   // A gas lamp in the open, with nothing near it to light
   street: { color: 0xffc98a, strength: 6 },
 }
-
-/** The floor that a lamp hangs over: the edge of it is its wall. */
-const floorUnder = ({ floors }: RoomMap, { x, y }: Lamp) =>
-  floors.find(
-    (floor) =>
-      x >= floor.x &&
-      x <= floor.x + floor.width &&
-      y >= floor.y &&
-      y <= floor.y + floor.height,
-  )?.kind ?? "hallway"
 
 const sum = (counts: readonly number[]) =>
   counts.reduce((total, count) => total + count, 0)
@@ -132,21 +124,17 @@ const DARK = [0.35, 0.42, 0.62] as const
 /** Up to the middle of its walls: the other side of them is another room's. */
 const DARK_WALL = 0.5
 
+/** What the floors of a room cover, from one corner to the other. */
+const coveredBy = ({ floors }: RoomMap) =>
+  around(floors.map((floor) => areaOf(floor, CONFIG)))
+
 /**
  * A room with so much of the walls around it, in space: west, north, east, south.
  * They are a tile thick, which the room beyond shares.
  */
-const boundsOf = ({ floors }: RoomMap, wall = 1) => {
-  const starts = floors.map((floor) => toSpace(floor))
-  const ends = floors.map((floor) =>
-    toSpace({ x: floor.x + floor.width, y: floor.y + floor.height }),
-  )
-  return new Vector4(
-    Math.min(...starts.map(({ x }) => x)) - wall,
-    Math.min(...starts.map(({ z }) => z)) - wall,
-    Math.max(...ends.map(({ x }) => x)) + wall,
-    Math.max(...ends.map(({ z }) => z)) + wall,
-  )
+const boundsOf = (room: RoomMap, wall = 1) => {
+  const { x, z, width, depth } = inset(coveredBy(room), -wall)
+  return new Vector4(x, z, x + width, z + depth)
 }
 
 /** Where nothing is. */
@@ -192,24 +180,24 @@ export const createLights = (
     uDarkRooms: { value: darkRooms },
   }
   /** Lamps too far from a pixel to light it, or in another room, are skipped. */
-  const keepLampsIn = (material: Material) => {
-    const before = material.onBeforeCompile.bind(material)
-    const key = material.customProgramCacheKey.bind(material)
-    material.onBeforeCompile = (shader, renderer) => {
-      before(shader, renderer)
-      Object.assign(shader.uniforms, lampUniforms)
-      shader.vertexShader = replaceIn(
-        `varying vec3 vLampAt;\n${shader.vertexShader}`,
-        "#include <project_vertex>",
-        "$&\nvLampAt = (modelMatrix * vec4(transformed, 1.0)).xyz;",
-      )
-      const fragment = replaceIn(
-        shader.fragmentShader.replace(
-          "#include <lights_fragment_begin>",
-          ShaderChunk.lights_fragment_begin,
-        ),
-        "#include <common>",
-        `$&
+  const keepLampsIn = (material: Material) =>
+    changeShader(
+      material,
+      (before) => `${before} lamps`,
+      (shader) => {
+        Object.assign(shader.uniforms, lampUniforms)
+        shader.vertexShader = replaceIn(
+          `varying vec3 vLampAt;\n${shader.vertexShader}`,
+          "#include <project_vertex>",
+          "$&\nvLampAt = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+        )
+        const fragment = replaceIn(
+          shader.fragmentShader.replace(
+            "#include <lights_fragment_begin>",
+            ShaderChunk.lights_fragment_begin,
+          ),
+          "#include <common>",
+          `$&
         uniform vec4 uLampRooms[${lamps.length}];
         uniform vec4 uDarkRooms[${darkRooms.length}];
         varying vec3 vLampAt;
@@ -223,35 +211,34 @@ export const createLights = (
           }
           return false;
         }`,
-      )
-      const dimmed = replaceIn(
-        fragment,
-        "#include <opaque_fragment>",
-        `if ( isInDarkRoom() ) outgoingLight *= vec3( ${DARK.join(", ")} );\n$&`,
-      )
-      // Not even worked out for a lamp of another room. Lamps cast no shadow,
-      // so the loop needs no unrolling, and a short shader is made quicker.
-      const loop =
-        /#pragma unroll_loop_start\s*for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{\s*pointLight = pointLights\[ i \];[\s\S]*?(RE_Direct\( directLight[^;]*;)\s*\}/
-      if (!loop.test(dimmed)) throw new Error("The shader has no lamps")
-      shader.fragmentShader = dimmed
-        // In what is glossy, too
-        .replaceAll(
-          "shine += pointLights[ i ].color",
-          "if ( isInLampRoom( uLampRooms[ i ] ) ) shine += pointLights[ i ].color",
         )
-        .replace(
-          loop,
-          `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+        const dimmed = replaceIn(
+          fragment,
+          "#include <opaque_fragment>",
+          `if ( isInDarkRoom() ) outgoingLight *= vec3( ${DARK.join(", ")} );\n$&`,
+        )
+        // Not even worked out for a lamp of another room. Lamps cast no shadow,
+        // so the loop needs no unrolling, and a short shader is made quicker.
+        const loop =
+          /#pragma unroll_loop_start\s*for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{\s*pointLight = pointLights\[ i \];[\s\S]*?(RE_Direct\( directLight[^;]*;)\s*\}/
+        if (!loop.test(dimmed)) throw new Error("The shader has no lamps")
+        shader.fragmentShader = dimmed
+          // In what is glossy, too
+          .replaceAll(
+            "shine += pointLights[ i ].color",
+            "if ( isInLampRoom( uLampRooms[ i ] ) ) shine += pointLights[ i ].color",
+          )
+          .replace(
+            loop,
+            `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
           if ( !isInLampRoom( uLampRooms[ i ] ) ) continue;
           pointLight = pointLights[ i ];
           getPointLightInfo( pointLight, geometryPosition, directLight );
           $1
         }`,
-        )
-    }
-    material.customProgramCacheKey = () => `${key()} lamps`
-  }
+          )
+      },
+    )
 
   let middle = { x: 0, z: 0 }
   let reach = 1
@@ -284,16 +271,9 @@ export const createLights = (
     },
     moveTo(rooms) {
       const [room] = rooms
-      const edges = room.floors.map((floor) => ({
-        start: toSpace(floor),
-        end: toSpace({ x: floor.x + floor.width, y: floor.y + floor.height }),
-      }))
-      const west = Math.min(...edges.map(({ start }) => start.x))
-      const east = Math.max(...edges.map(({ end }) => end.x))
-      const north = Math.min(...edges.map(({ start }) => start.z))
-      const south = Math.max(...edges.map(({ end }) => end.z))
-      middle = { x: (west + east) / 2, z: (north + south) / 2 }
-      reach = Math.hypot(east - west, south - north) / 2 + 1
+      const area = coveredBy(room)
+      middle = middleOf(area)
+      reach = Math.hypot(area.width, area.depth) / 2 + 1
       for (const { shadow } of [key, sun]) {
         const { camera } = shadow
         camera.left = camera.bottom = -reach
@@ -307,7 +287,7 @@ export const createLights = (
         const bounds = boundsOf(each)
         return each.lamps.map((lamp, index) => ({
           ...{ lamp, spot: spots[index], bounds, room: each },
-          look: LAMPS_IN[floorUnder(each, lamp)],
+          look: LAMPS_IN[floorBefore(each, lamp)],
         }))
       })
       strengths = all.map(({ look }) => look.strength)

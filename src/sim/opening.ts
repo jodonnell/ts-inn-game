@@ -3,7 +3,6 @@ import { BED_SIDES, spotInBed } from "./beds"
 import { MINUTES_PER_DAY } from "./clock"
 import { CONFIG, type Config, type TimeRange } from "./config"
 import { FIRST_GUEST } from "./firstGuest"
-import { walkTowards } from "./guests"
 import { ratesIn, traitsFor } from "./meters"
 import { soaked, trackMud } from "./mud"
 import { settleCravings } from "./coffee"
@@ -13,6 +12,7 @@ import { numberIn } from "./random"
 import type { GameState, Guest } from "./state"
 import { roomAt, type Place, type World } from "./world"
 import { insideFrontDoor, turnAtDesk } from "./ways"
+import { walkTowards } from "./strolling"
 
 /** A guest before it is drawn what they are like in secret. */
 type Someone = Omit<Guest, "trait" | "purpose" | "tired" | "alarm" | "restless">

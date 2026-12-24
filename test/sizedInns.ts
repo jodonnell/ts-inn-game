@@ -1,6 +1,7 @@
 import { innPlanWith } from "@/src/sim/rooms"
 import type { RoomSize } from "@/src/sim/roomSizes"
-import { buildWorld, type World } from "@/src/sim/world"
+import type { World } from "@/src/sim/world"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const innWith = (sizeOf: (room: string) => RoomSize) =>
   buildWorld(innPlanWith(sizeOf))

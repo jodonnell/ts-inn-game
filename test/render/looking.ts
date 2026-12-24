@@ -1,5 +1,5 @@
 import {
-  Group,
+  Box3,
   Mesh,
   MeshLambertMaterial,
   Ray,
@@ -10,7 +10,6 @@ import {
 } from "three"
 import { createCamera, flatten } from "@/src/render/camera"
 import { PATTERNS, type Pattern } from "@/src/render/patterns"
-import { standingDoors } from "@/src/render/room"
 import type { SpacePoint } from "@/src/render/space"
 
 /**
@@ -34,14 +33,19 @@ export const isSeeThrough = (object: Object3D) =>
 export const standingPartsOf = (scene: Object3D) => {
   const parts: Mesh[] = []
   scene.updateMatrixWorld()
-  scene.traverse((room) => {
-    if (!(room instanceof Group)) return
-    for (const { pivot, frame } of standingDoors(room)) {
-      for (const part of [pivot, frame]) {
-        part.traverse((each) => {
-          if (each instanceof Mesh) parts.push(each)
-        })
-      }
+  scene.traverse((frame) => {
+    if (!(frame instanceof Mesh) || frame.name !== "frame") return
+    parts.push(frame)
+    // Its door is on a hinge at one side of it.
+    const around = new Box3().setFromObject(frame).expandByScalar(0.1)
+    const inRoom = frame.parent!.name ? frame.parent!.parent! : frame.parent!
+    for (const pivot of inRoom.children) {
+      const isDoor = pivot.name.startsWith("door ")
+      const hinge = pivot.getWorldPosition(new Vector3())
+      if (!isDoor || !around.containsPoint(hinge)) continue
+      pivot.traverse((each) => {
+        if (each instanceof Mesh) parts.push(each)
+      })
     }
   })
   return parts

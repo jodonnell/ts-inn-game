@@ -1,5 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { createGame, type GameState } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
@@ -7,6 +7,7 @@ import { findRoom, type Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, HOUR } from "./saturday"
+import { HOLD, PRESS } from "./states"
 
 /*
  * An inn in which nothing is to be done but what is run down about it: for tests of what
@@ -15,12 +16,6 @@ import { at, HOUR } from "./saturday"
 
 const { unitsPerTile } = CONFIG
 export const NOW = 12 * HOUR
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-const HOLD: PlayerInput = { ...NO_INPUT, interactHeld: true }
 export const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
 
 /** Everywhere in a room where somebody can stand. */

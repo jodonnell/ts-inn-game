@@ -1,6 +1,6 @@
 import { isUpset } from "./beds"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
-import { minutesAt, playStepAt } from "./clock"
+import { timeAfter } from "./clock"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
 import { goForWalk } from "./outings"
@@ -14,7 +14,7 @@ import {
   type Around,
 } from "./routine"
 import { seatWith, type Seat } from "./seats"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
@@ -162,7 +162,7 @@ export const stepSitting = (
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const { step, playFrom } = state
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  const now = timeAfter({ step, playFrom }, config)
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)
@@ -183,7 +183,7 @@ export const stepSitting = (
     return {
       ...around,
       random: next.random,
-      guests: around.guests.map((each) => (each === guest ? next.guest : each)),
+      guests: replaced(around.guests, guest, next.guest),
     }
   }, state)
   return { guests: shared(state.guests, guests), random }

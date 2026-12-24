@@ -12,6 +12,7 @@ import {
   type Place,
   type Rect,
   type World,
+  distance,
 } from "./world"
 
 /*
@@ -78,10 +79,6 @@ export type Child = Readonly<{
 
 type When = Pick<GameState, "step" | "playFrom" | "players" | "visit">
 
-// Unlike Math.hypot, Math.sqrt gives the same result in every browser.
-const between = (from: Place, to: Place) =>
-  Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
-
 /** After how many seconds the first of them is as fast as they get. */
 const fastestAfter = ({ children: { speed, faster, most } }: Config) =>
   (most - speed) / faster
@@ -121,7 +118,7 @@ const lengthsOf = (corners: readonly Place[], { unitsPerTile }: Config) =>
       ...sums,
       at === 0
         ? 0
-        : sums[at - 1] + between(corners[at - 1], corner) / unitsPerTile,
+        : sums[at - 1] + distance(corners[at - 1], corner) / unitsPerTile,
     ],
     [],
   )
@@ -204,7 +201,7 @@ const waysIn = (world: World, config: Config): Ways => {
         fits(here, spot),
     )
     const fit = seen.filter((spot) => {
-      const far = between(here, spot) / unitsPerTile
+      const far = distance(here, spot) / unitsPerTile
       return far >= LEG.least && far <= LEG.most
     })
     // Back the way they came, if there is no other
@@ -227,8 +224,8 @@ const waysIn = (world: World, config: Config): Ways => {
       (spot) =>
         inLobby.isClear(inside, spot) &&
         inLobby.isClear(spot, ends[0]) &&
-        between(inside, spot) + between(spot, ends[0]) <
-          1.25 * between(inside, ends[0]),
+        distance(inside, spot) + distance(spot, ends[0]) <
+          1.25 * distance(inside, ends[0]),
     )
     const via = isFirst ? undefined : pick(own, inLobby)
     if (via) return [via, ...ends]
@@ -347,7 +344,7 @@ const roundPerson = (
   { isFree }: Ways,
   { unitsPerTile }: Config,
 ): Place => {
-  const long = between(from, to)
+  const long = distance(from, to)
   if (long === 0) return place
   const [east, south] = [(to.x - from.x) / long, (to.y - from.y) / long]
   const [x, y] = [place.x - person.x, place.y - person.y]
@@ -375,7 +372,7 @@ const offPerson = (
   { unitsPerTile }: Config,
 ): Place => {
   const least = CLEAR.least * unitsPerTile
-  const far = between(person, place)
+  const far = distance(person, place)
   return far >= least || far === 0 ? place : mixed(person, place, least / far)
 }
 

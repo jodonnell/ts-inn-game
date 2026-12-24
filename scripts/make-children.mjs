@@ -13,7 +13,7 @@
  *
  * Nobody says a word that is one: only syllables, as in the babble of the grown-ups.
  */
-import { createResonance, lineOf, speak } from "./throat.mjs"
+import { lineOf, speak } from "./throat.mjs"
 import { ended, loudest, pressed, roomOf, struck } from "./things.mjs"
 import {
   createLowPass,

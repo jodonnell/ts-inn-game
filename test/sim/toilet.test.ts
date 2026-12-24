@@ -6,12 +6,7 @@ import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { workOn } from "@/src/sim/jobs"
 import { innWorld as world } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Want,
-} from "@/src/sim/state"
+import { createGame, type GameState, type Want } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt } from "./heard"
@@ -19,6 +14,7 @@ import { at, DAY, HOUR, until } from "./saturday"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
 import { towelsOf } from "./towelsOf"
 import { dusted } from "../dusted"
+import { HOLD, PRESS, guestOf, playerOf, withGuest } from "./states"
 
 const { playerHalfSize: half } = CONFIG
 const ROOM = "room-3"
@@ -40,17 +36,6 @@ const BY_PHONE: Place = {
   x: middleOf(world.phone!).x,
   y: behind.y + behind.height - half - 1,
 }
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-const HOLD: PlayerInput = { ...NO_INPUT, interactHeld: true }
-
-const guestOf = ({ guests }: GameState, id = CALLER) =>
-  guests.find((guest) => guest.id === id)!
-const playerOf = ({ players }: GameState, id = "ann") =>
-  players.find((player) => player.id === id)!
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
 const canOf = (state: GameState, id = "ann") =>
@@ -73,12 +58,6 @@ const inn = (places: Readonly<Record<string, Place>>): GameState => {
   }
   return at(state, CALLS - 1)
 }
-const withGuest = (state: GameState, change: Partial<Guest>): GameState => ({
-  ...state,
-  guests: state.guests.map((each) =>
-    each.id === CALLER ? { ...each, ...change } : each,
-  ),
-})
 /** The caller has said so many steps ago that their toilet is blocked. */
 const blocked = (
   places: Readonly<Record<string, Place>>,
@@ -86,7 +65,7 @@ const blocked = (
 ): GameState => {
   const state = inn(places)
   const wants = { what: "toilet", since: state.step - ago } as const
-  return withGuest(state, { wants, calledAt: 0 })
+  return withGuest(state, CALLER, { wants, calledAt: 0 })
 }
 /** Holds E for as long as there is work, and says how many steps that took. */
 const unblock = (start: GameState, ids: readonly string[]) => {
@@ -94,7 +73,7 @@ const unblock = (start: GameState, ids: readonly string[]) => {
     Object.fromEntries(ids.map((id) => [id, input]))
   let state = step(start, inputs(PRESS))
   let steps = 1
-  for (; guestOf(state).wants; steps += 1) {
+  for (; guestOf(state, CALLER).wants; steps += 1) {
     if (steps > 60 * CONFIG.stepsPerSecond) throw new Error("It never ends")
     state = step(state, inputs(HOLD))
   }
@@ -115,7 +94,10 @@ describe("a call about a blocked toilet", () => {
     const { line, since } = playerOf(state).talk!
     expect(line).toBe("saysToiletBlocked")
     while (state.step < askedAt(line, since)) state = step(state)
-    expect(guestOf(state).wants).toEqual({ what: "toilet", since: state.step })
+    expect(guestOf(state, CALLER).wants).toEqual({
+      what: "toilet",
+      since: state.step,
+    })
     expect(state.phone.last).toBe("toilet")
   })
 
@@ -170,13 +152,13 @@ describe("a blocked toilet", () => {
     const start = blocked({ ann: byToilet(ROOM) })
     const { state, steps } = unblock(start, ["ann"])
     expect(steps).toBeGreaterThanOrEqual(CONFIG.toilet.workSteps)
-    expect(guestOf(state).says?.line).toBe("toiletWorks")
+    expect(guestOf(state, CALLER).says?.line).toBe("toiletWorks")
     expect(canOf(state).hold).toBeNull()
-    expect(guestOf(state).lateWish).toBeUndefined()
+    expect(guestOf(state, CALLER).lateWish).toBeUndefined()
     // That is said once.
     let later = state
     for (let i = 0; i < 10 * CONFIG.stepsPerSecond; i += 1) later = step(later)
-    expect(guestOf(later).says).toBeUndefined()
+    expect(guestOf(later, CALLER).says).toBeUndefined()
   })
 
   it("takes two half as long", () => {
@@ -189,9 +171,9 @@ describe("a blocked toilet", () => {
   it("is forgotten bit by bit while nobody works on it", () => {
     let state = step(blocked({ ann: byToilet(ROOM) }), { ann: PRESS })
     for (let i = 0; i < 20; i += 1) state = step(state, { ann: HOLD })
-    const { work = 0 } = guestOf(state).wants!
+    const { work = 0 } = guestOf(state, CALLER).wants!
     expect(work).toBeGreaterThan(1)
-    expect(guestOf(step(state)).wants?.work).toBe(work - 1)
+    expect(guestOf(step(state), CALLER).wants?.work).toBe(work - 1)
   })
 
   it("isn't helped by a towel", () => {
@@ -214,16 +196,16 @@ describe("a blocked toilet", () => {
     }
     while (roomAt(world, playerOf(state).place) !== ROOM)
       state = step(state, { ann: { ...NO_INPUT, moveY } })
-    expect(guestOf(state).disturbed).toBeUndefined()
-    expect(guestOf(state).doing).toBe("reading")
+    expect(guestOf(state, CALLER).disturbed).toBeUndefined()
+    expect(guestOf(state, CALLER).doing).toBe("reading")
   })
 
   it("costs them happiness once it has taken too long, and cooler thanks", () => {
     const late = stepsIn(CONFIG.phone.lateAfter, CONFIG)
     const start = step(blocked({ ann: byToilet(ROOM) }, late))
-    expect(guestOf(start).lateWish).toBe(true)
+    expect(guestOf(start, CALLER).lateWish).toBe(true)
     const { state } = unblock(start, ["ann"])
-    expect(guestOf(state).says?.line).toBe("toiletWorksLate")
+    expect(guestOf(state, CALLER).says?.line).toBe("toiletWorksLate")
   })
 
   it("goes on from a save in the middle of the work", () => {

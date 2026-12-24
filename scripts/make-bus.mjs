@@ -19,6 +19,7 @@ import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -29,8 +30,6 @@ const PEAK = 0.85
 const STANDS = 3.9
 const LENGTH = Math.round(SECONDS * RATE)
 
-const samplesOf = (at) =>
-  Float64Array.from({ length: LENGTH }, (_, i) => at(i / RATE))
 const noise = createNoise(11)
 const chance = () => (noise() + 1) / 2
 
@@ -102,7 +101,7 @@ const [draws, drawn, under] = [
   createLowPass(),
   createLowPass(),
 ]
-const breath = samplesOf((time) => {
+const breath = samplesOf(SECONDS, (time) => {
   const air = drawn(draws(noise(), 500), 900)
   return (air - under(air, 120)) * (0.35 + 0.65 * pulls(time)) * 0.5
 })
@@ -132,7 +131,7 @@ const speed = lineOf([
   [SECONDS, 0],
 ])
 const [spray, sprays, low] = [createLowPass(), createLowPass(), createLowPass()]
-const tyres = samplesOf((time) => {
+const tyres = samplesOf(SECONDS, (time) => {
   const hertz = 900 + 3800 * speed(time)
   const wet = sprays(spray(noise(), hertz), hertz)
   return (wet - low(wet, 500)) * speed(time) ** 1.4
@@ -158,7 +157,7 @@ const loudly = lineOf([
 ])
 const [shiver, shake] = [createLowPass(), createLowPass()]
 let [one, other] = [0, 0]
-const squeal = samplesOf((time) => {
+const squeal = samplesOf(SECONDS, (time) => {
   const trembles = shiver(noise(), 90)
   const grips = 1 + 11 * shake(noise(), 40)
   if (time < SQUEAL.from || time > SQUEAL.to) return 0
@@ -211,7 +210,7 @@ const HISSES = [
 ]
 const airs = HISSES.map(({ at, rise, falls, stops, size, hertz }) => {
   const bands = hertz.map(() => [createResonance(), createResonance()])
-  return samplesOf((time) => {
+  return samplesOf(SECONDS, (time) => {
     const blown = noise()
     // As there is less of it, it sinks.
     const sinks = 1 - 0.3 * smooth((time - at) / (stops - at))

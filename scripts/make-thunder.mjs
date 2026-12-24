@@ -7,10 +7,12 @@
  * far ones. Both come out the same every time. Change the numbers here, run it
  * again, and test/ui/thunder.test.ts checks that nothing clips or clicks.
  */
+import { pressed } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -65,16 +67,12 @@ const createCrack = (seed, bursts) => {
 
 /** Puts it together: no louder than `peak`, and silent at both ends. */
 const render = (seconds, at, peak) => {
-  const samples = Array.from({ length: Math.round(seconds * RATE) }, (_, i) =>
-    at(i / RATE),
-  )
-  const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return samples.map((each, i) => {
+  const samples = samplesOf(seconds, at)
+  // Rounded off at the top, so that the roll isn't lost beside the crack.
+  return pressed(samples, 1.8).map((each, i) => {
     const ends =
       smooth(i / (0.004 * RATE)) * smooth((samples.length - 1 - i) / RATE)
-    // Rounded off at the top, so that the roll isn't lost beside the crack.
-    const round = Math.tanh((1.8 * each) / most) / Math.tanh(1.8)
-    return round * ends * peak
+    return each * ends * peak
   })
 }
 

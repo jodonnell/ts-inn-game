@@ -1,5 +1,6 @@
 import { innPlan } from "@/src/sim/rooms"
-import { buildWorld, type InnPlan } from "@/src/sim/world"
+import type { InnPlan } from "@/src/sim/world"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /*
  * The inn as it is, people asleep in it, but no mouse to come: for tests of what

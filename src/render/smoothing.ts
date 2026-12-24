@@ -2,6 +2,7 @@ import { CONFIG } from "@/src/sim/config"
 import type { Config } from "@/src/sim/config"
 import { roundThings } from "@/src/sim/ways"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
+import { lerp } from "./easing"
 
 /**
  * Where to draw someone who was at one place in the last state, if they were
@@ -18,8 +19,8 @@ export const placeBetween = (
   Math.hypot(current.x - previous.x, current.y - previous.y) <=
     CONFIG.unitsPerTile
     ? {
-        x: previous.x + (current.x - previous.x) * alpha,
-        y: previous.y + (current.y - previous.y) * alpha,
+        x: lerp(previous.x, current.x, alpha),
+        y: lerp(previous.y, current.y, alpha),
       }
     : current
 
@@ -61,6 +62,12 @@ export const goRound = (
   return to
 }
 
+/** How far it is from facing one way to facing another, the short way round. */
+export const turnBetween = (from: number, to: number) => {
+  const turns = (to - from) / (2 * Math.PI)
+  return (turns - Math.round(turns)) * 2 * Math.PI
+}
+
 /** In this many seconds someone turns two thirds of the way. */
 const TURNING = 0.065
 /** Less than this can't be seen, so they are there. */
@@ -75,8 +82,6 @@ export const turnTowards = (
   to: number,
   seconds: number,
 ): number => {
-  const turns = (to - from) / (2 * Math.PI)
-  const left = (turns - Math.round(turns)) * 2 * Math.PI
-  const still = left * Math.exp(-seconds / TURNING)
+  const still = turnBetween(from, to) * Math.exp(-seconds / TURNING)
   return Math.abs(still) < FACING ? to : to - still
 }

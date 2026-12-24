@@ -13,6 +13,8 @@ const WEEKDAYS = [
 /** In order, from the season the game starts in. */
 const SEASONS = ["spring", "summer", "fall", "winter"] as const
 
+type When = Pick<GameState, "step" | "playFrom">
+
 export type Weekday = (typeof WEEKDAYS)[number]
 export type Season = (typeof SEASONS)[number]
 
@@ -53,10 +55,8 @@ const darknessAt = (
  * during the opening scene. `alpha` is how far a picture is past the state, in
  * steps.
  */
-export const playStepAt = (
-  { step, playFrom }: Pick<GameState, "step" | "playFrom">,
-  alpha = 0,
-): number => (playFrom === null ? 0 : step + alpha - playFrom)
+export const playStepAt = ({ step, playFrom }: When, alpha = 0): number =>
+  playFrom === null ? 0 : step + alpha - playFrom
 
 /** So many minutes of the clock in whole steps, as those are what is counted. */
 export const stepsIn = (minutes: number, { stepsPerDay }: Config): number =>
@@ -76,6 +76,25 @@ export const minutesAt = (
  */
 export const dayOf = (now: number, { newDay }: Config): number =>
   Math.floor((now - newDay) / MINUTES_PER_DAY)
+
+/** What time it is in a state, in minutes since the game's first midnight. */
+export const timeOf = (when: When, config: Config): number =>
+  minutesAt(playStepAt(when), config)
+
+/** And what time it is a step later. */
+export const timeAfter = ({ step, playFrom }: When, config: Config): number =>
+  timeOf({ step: step + 1, playFrom }, config)
+
+/** Which day it is in a state: see `dayOf`. */
+export const todayOf = (when: When, config: Config): number =>
+  dayOf(timeOf(when, config), config)
+
+/**
+ * Minutes since the midnight that the day began with, to those who are up. Unlike the
+ * time of day it goes on past the next midnight, until `newDay`.
+ */
+export const minutesIntoDay = (now: number, config: Config): number =>
+  now - dayOf(now, config) * MINUTES_PER_DAY
 
 /**
  * The time of day in minutes after midnight, with any part of a minute. The

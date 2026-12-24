@@ -1,15 +1,14 @@
 import {
   Bone,
   BufferAttribute,
-  MeshDepthMaterial,
-  Skeleton,
-  SkinnedMesh,
   Sphere,
   Vector3,
   type BufferGeometry,
   type Material,
   type Object3D,
+  type SkinnedMesh,
 } from "three"
+import { bendable } from "./bendable"
 import {
   BODY,
   FACE,
@@ -22,7 +21,6 @@ import {
   type Side,
 } from "./stance"
 import type { Stance } from "./stance"
-import { replaceIn } from "./shaders"
 
 /*
  * People's shapes and their joints. Each is a single mesh whose corners go along
@@ -150,31 +148,6 @@ const makeJoints = () => {
   }
 }
 
-/**
- * Has a material bend its shapes with these joints, as 16 numbers for each.
- * three.js would give them to the shader in a texture, which takes about 1 ms
- * of a frame to send anew. As numbers they are nearly free, but then everyone
- * needs materials of their own. They all have one shader.
- */
-const bendWith = <T extends Material>(material: T, joints: Float32Array): T => {
-  const own = material.onBeforeCompile.bind(material)
-  const ownKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    own(shader, renderer)
-    shader.uniforms.uJoints = { value: joints }
-    shader.vertexShader = replaceIn(
-      shader.vertexShader,
-      "#include <skinning_pars_vertex>",
-      `uniform mat4 bindMatrix;
-      uniform mat4 bindMatrixInverse;
-      uniform mat4 uJoints[ ${JOINTS.length} ];
-      mat4 getBoneMatrix( const in float i ) { return uJoints[ int( i ) ]; }`,
-    )
-  }
-  material.customProgramCacheKey = () => `joints ${ownKey}`
-  return material
-}
-
 /** How far back the lid of an eye is turned: shut, and with nothing seen of it. */
 export const LID = { shut: 0.26, open: 1.14 * Math.PI }
 
@@ -220,20 +193,10 @@ export const createFigure = (
   /** How big their head is, as a share of its usual size. */
   headSize = 1,
 ): Figure => {
-  const mesh = new SkinnedMesh(shape, material)
   const { body, head, arms, legs, face, all, roots } = makeJoints()
-  mesh.add(...roots)
-  mesh.updateMatrixWorld(true)
-  const skeleton = new Skeleton(all)
-  mesh.bind(skeleton)
-  // three.js would do so later, and put the joints in another list then.
-  skeleton.computeBoneTexture()
-  const joints = skeleton.boneMatrices!.subarray(0, 16 * JOINTS.length)
-  bendWith(material, joints)
-  const shadow = bendWith(new MeshDepthMaterial(), joints)
-  mesh.customDepthMaterial = shadow
   // Wherever their hands may reach.
-  mesh.boundingSphere = new Sphere(new Vector3(0, 0.8, 0), 1.3)
+  const reach = new Sphere(new Vector3(0, 0.8, 0), 1.3)
+  const { mesh, dispose } = bendable(shape, material, { all, roots }, reach)
 
   const holdArm = (side: Side, { forward, out, reach, elbow }: Arm) => {
     const { upper, lower } = BODY.arm
@@ -320,8 +283,6 @@ export const createFigure = (
       arms[side].lower.localToWorld(to.set(0, -BODY.arm.lower, 0)),
     ...{ body, head },
     forearms: { left: arms.left.lower, right: arms.right.lower },
-    dispose() {
-      for (const each of [skeleton, material, shadow]) each.dispose()
-    },
+    dispose,
   }
 }

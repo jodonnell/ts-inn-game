@@ -1,5 +1,6 @@
 import type { Config } from "./config"
 import { bedOf } from "./beds"
+import { heldOf, without, firstFree } from "./loose"
 import { nearestInReach } from "./reach"
 import { withTowelsUsed } from "./towels"
 import type { FixtureState, GameState, Linen } from "./state"
@@ -79,10 +80,7 @@ export const toStripIn = (
 export const linenOf = (
   { linen }: Linens,
   playerId: string,
-): readonly [string, Linen] | undefined =>
-  Object.entries(linen).find(
-    ([, at]) => at.kind === "carried" && at.by === playerId,
-  )
+): readonly [string, Linen] | undefined => heldOf(linen, playerId)
 
 /** Whether a player has what it takes to make a stripped bed. */
 export const hasSheets = (state: Linens, playerId: string): boolean =>
@@ -114,8 +112,7 @@ export const nextLinenId = (
   world: World,
   { linen }: Linens,
   config: Config,
-): string | undefined =>
-  linenIdsOf(world, config).find((id) => !Object.hasOwn(linen, id))
+): string | undefined => firstFree(linenIdsOf(world, config), linen)
 
 /**
  * The state after a player has stripped a bed: its sheets are in hand. It changes nothing
@@ -163,8 +160,6 @@ export const withBedsMade = <T extends Linens>(
       if (used === undefined) return current
       return {
         ...current,
-        linen: Object.fromEntries(
-          Object.entries(current.linen).filter(([each]) => each !== used),
-        ),
+        linen: without(current.linen, used),
       }
     }, state)

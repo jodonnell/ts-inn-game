@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Line3, Vector3 } from "three"
 import { SEAT_TOP } from "@/src/render/bathroom"
-import { PLUNGES_IN } from "@/src/render/poses"
+import { PLUNGES_IN } from "@/src/render/jobPoses"
 import { toSpace } from "@/src/render/space"
 import { HEAD } from "@/src/render/stance"
 import { CONFIG } from "@/src/sim/config"

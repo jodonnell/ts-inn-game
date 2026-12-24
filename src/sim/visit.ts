@@ -3,17 +3,12 @@ import { MASTER_BEDROOM, type LineId } from "./dialogue"
 import { endingAt, endingStartOf } from "./ending"
 import { keyCarriedBy } from "./keys"
 import { ringsBy } from "./ringing"
+import { withChanged } from "./shared"
 import type { GameState, KeyHolder, Keys } from "./state"
-import {
-  bodyOf,
-  isInTalkingReach,
-  isTalkedTo,
-  withoutTalk,
-  type Outcome,
-  type TalkTap,
-} from "./talking"
+import { withoutTalk, type Outcome, type TalkTap } from "./talking"
 import { VISITOR, visitorAt } from "./visitor"
 import type { Place, Rect, World } from "./world"
+import { bodyOf, isInTalkingReach, isTalkedTo } from "./standing"
 
 /*
  * Who has reserved the master bedroom waits at the desk for its key, and rings the bell:
@@ -123,12 +118,13 @@ export const serve = <T extends Serving>(
   if (hasTheirKey(keys, playerId)) return served(state, { served: step })
   const others = players.filter(({ id }) => id !== playerId)
   if (isTalkedTo(others, VISITOR)) return state
-  const talk = { guest: VISITOR, line: ASKS, since: step }
+  const talk = { guest: VISITOR, line: ASKS, since: step } as const
   return {
     ...state,
-    players: players.map((player) =>
-      player.id === playerId ? { ...player, talk } : player,
-    ),
+    players: withChanged(players, playerId, (player) => ({
+      ...player,
+      talk,
+    })),
   }
 }
 

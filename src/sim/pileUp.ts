@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { mayBegin } from "./disasters"
@@ -12,9 +12,9 @@ import { randomBelow } from "./random"
 import { floorOf, reachedFrom, wayTo } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest, Mouse } from "./state"
-import { isSaidBy } from "./talking"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type Place, type World } from "./world"
+import { withoutSaid } from "./speech"
 
 /*
  * The late afternoon of the first day, when everything goes wrong at once: a goose
@@ -70,18 +70,11 @@ const flood = (world: World, state: GameState, config: Config): GameState => {
         ? {
             ...{ ...each, wants: { what: "toilet", since: step } },
             // It is as good as a call.
-            calledAt: Math.floor(minutesAt(playStepAt(state), config)),
+            calledAt: Math.floor(timeOf(state, config)),
           }
         : each,
     ),
   }
-}
-
-/** A guest without what they shouted of it, once it is said. */
-const hushed = (guest: Guest, step: number, config: Config): Guest => {
-  const { says, ...silent } = guest
-  const isOfIt = FLOOD_SHOUTS.some((line) => line === says?.line)
-  return says && isOfIt && isSaidBy(says, step, config) ? silent : guest
 }
 
 /** They shout about it now and then, for as long as nobody has seen to it. */
@@ -97,7 +90,7 @@ const shoutOfFlood = (
   const isNext = Number.isInteger(turn)
   const guests = state.guests.map((guest): Guest => {
     // Once it is said, or there is nothing more to shout about.
-    const now = hushed(guest, step, config)
+    const now = withoutSaid(guest, FLOOD_SHOUTS, step, config)
     if (!isNext || !isFlooded(state, guest, config)) return now
     if (!canShoutFromRoom(world, state, now, config)) return now
     const line = FLOOD_SHOUTS[turn % FLOOD_SHOUTS.length]
@@ -180,7 +173,9 @@ export const stepPileUp = (
     // The last of it may have been said since.
     const guests = shared(
       state.guests,
-      state.guests.map((guest) => hushed(guest, state.step, config)),
+      state.guests.map((guest) =>
+        withoutSaid(guest, FLOOD_SHOUTS, state.step, config),
+      ),
     )
     return guests === state.guests ? state : { ...state, guests }
   }

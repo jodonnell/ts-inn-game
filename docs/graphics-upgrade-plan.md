@@ -177,7 +177,7 @@ split so each part can be reviewed.
 Water was to be the first day's main problem, as paint is in Hue And Me. Since the leak is gone, it is only
 what the storm brings in.
 
-- 3.1 **The leak.** Dropped 2026-12-20: there is no leak any more, by `first-guest-plan.md`. Was: a damp
+- 3.1 **The leak.** Dropped 2026-12-20: there is no leak any more, by `docs/done/first-guest-plan.md`. Was: a damp
   ceiling patch, drops that fall and splash in time with the drip sound, and ripples in the puddle.
 - 3.2 **Containing it.** Dropped with it. Was: the bucket goes down, drops land in it, and the water in it
   ripples. The room must look usable but not repaired.
@@ -187,7 +187,7 @@ what the storm brings in.
 - [ ] 3.5 **After the storm.** Wet windows and dripping eaves that clear through the first morning. Weather
       on other days waits for the world seed, which `ARCHITECTURE.md` leaves open.
 
-      The storm itself, with rain on the windows, is item 1 of `opening-scene-plan.md`. Dripping eaves are left.
+      The storm itself, with rain on the windows, is item 1 of `docs/done/opening-scene-plan.md`. Dripping eaves are left.
 
 ## Stage 4: people who act
 
@@ -207,14 +207,14 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
 - [ ] 5.1 **Plain and nice rooms.** The two bedrooms differ by little more than a rug.
       Make room 1 tired but honest (worn boards, faded paper, thin blanket) and room 2 clearly better.
 - [x] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk. Since
-      2026-12-19 it is in a room of its own: see `front-desk-plan.md`.
+      2026-12-19 it is in a room of its own: see `docs/done/front-desk-plan.md`.
 - [ ] 5.3 **Door numbers** to match the keys, on the two doors at the back of the hallway.
 - [ ] 5.4 **Small life:** curtains that stir, a ticking clock showing the game's time, dust in sunlight.
 
 ## Stage 6: moments
 
 - [x] 6.1 **Doors that open,** with a quick fade between rooms, never delaying control.
-      Replaced by the one map (`docs/one-map-plan.md`): doors swing open and shut, and one walks from room to room.
+      Replaced by the one map (`docs/done/one-map-plan.md`): doors swing open and shut, and one walks from room to room.
 - [ ] 6.2 **Payoffs:** the bell shakes as it rings, coins at payment, a glint on a freshly made bed.
 - [ ] 6.3 **Camera:** a smooth follow, and a slight push in during conversations.
 

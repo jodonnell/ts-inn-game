@@ -6,10 +6,11 @@
  * It writes assets/sfx/rustle.wav, the same every time. Change the numbers here,
  * run it again, and test/ui/rustle.test.ts checks that it is still soft.
  */
+import { loudest } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
-  RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -44,11 +45,4 @@ const at = (time) => {
   return (cloth - under(cloth, RUMBLE)) * loud * end
 }
 
-const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) =>
-  at(i / RATE),
-)
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "rustle",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("rustle", loudest(samplesOf(SECONDS, at), PEAK))

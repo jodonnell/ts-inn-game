@@ -7,7 +7,8 @@
  * It writes assets/sfx/buzz.wav, the same every time. Change the numbers here,
  * run it again, and test/ui/phone.test.ts checks that it is still soft.
  */
-import { RATE, smooth, write } from "./wav.mjs"
+import { loudest } from "./things.mjs"
+import { samplesOf, smooth, write } from "./wav.mjs"
 
 /** When each of the two buzzes starts and ends, in seconds. */
 const BUZZES = [
@@ -44,11 +45,4 @@ const at = (time) =>
   loudAt(time) *
   tremble(time)
 
-const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) =>
-  at(i / RATE),
-)
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "buzz",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("buzz", loudest(samplesOf(SECONDS, at), PEAK))

@@ -1,0 +1,270 @@
+import { Color, Mesh } from "three"
+import { isAsleep } from "@/src/sim/beds"
+import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
+import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
+import { endingAt } from "@/src/sim/ending"
+import { isFireLow } from "@/src/sim/fire"
+import { strikesWith } from "@/src/sim/lightning"
+import { cutSince, isPowerOut } from "@/src/sim/power"
+import { sceneStrikes } from "@/src/sim/scene"
+import type { GameState } from "@/src/sim/state"
+import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
+import { roomAt } from "@/src/sim/world"
+import { areaOf } from "./areas"
+import { daylightAt } from "./daylight"
+import { secondsOf, type Frame } from "./frame"
+import { withHeadlights } from "./headlights"
+import type { createInnRooms } from "./innRooms"
+import type { createLights } from "./lights"
+import { openingAt } from "./opening"
+import { smallLampSpots } from "./ornaments"
+import {
+  ALARM,
+  blinkAt,
+  fuseBox,
+  fuseLamp,
+  fuseLampAt,
+  lampOfFuses,
+  lightsAt,
+  madeOut,
+  stillLit,
+  STOVE,
+  type LightsNow,
+} from "./powerCut"
+import { EVERYWHERE, fireAt, type createShine } from "./shine"
+import { toSpace, type SpacePoint } from "./space"
+import type { Stage } from "./stage"
+import { flashAt, inStorm, litBy } from "./storm"
+import { stoveDoorOf } from "./stove"
+import type { createSurroundings } from "./surroundings"
+import { lampSpots } from "./windowsAndLamps"
+
+/*
+ * How light it is in the inn and around it: by the hour, the weather, the opening scene and
+ * the end, by who sleeps, and by the power, while that is out.
+ */
+
+/** Built last, as rooms and people are what it falls on. */
+export const createInnLight = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  {
+    lights,
+    shine,
+    surroundings,
+    outside,
+  }: Readonly<{
+    lights: ReturnType<typeof createLights>
+    shine: ReturnType<typeof createShine>
+    surroundings: ReturnType<typeof createSurroundings>
+    outside: Color
+  }>,
+  {
+    airOf,
+    screens,
+  }: Pick<ReturnType<typeof createInnRooms>, "airOf" | "screens">,
+) => {
+  const strikes = { scene: sceneStrikes(config), play: strikesOf(config) }
+  /** The lightning of play, with what is left of the opening scene's. */
+  const flashIn = (
+    { current, alpha }: Frame,
+    left: number,
+    isCalm: boolean,
+  ) => {
+    const played = playStepAt(current, alpha)
+    const out = cutSince(current.power)
+    const cut = out === undefined ? undefined : out - (current.playFrom ?? 0)
+    const own = flashAt(
+      // The one that puts the power out is part of that moment: see `lightsAt`.
+      strikesWith(strikes.play, current, config).filter(
+        ({ step }) => step !== cut,
+      ),
+      ...([played, isCalm, config] as const),
+      cut,
+    )
+    if (left === 0) return own
+    // Where the scene was cut, it strikes no more.
+    const step = current.playFrom ?? current.step + alpha
+    const scenes = flashAt(strikes.scene, step, isCalm, config)
+    return {
+      room: Math.max(own.room, scenes.room * left),
+      sky: Math.max(own.sky, scenes.sky * left),
+    }
+  }
+  /** Where the player stood as lamps began to go out, and since when the power is out. */
+  let goingOut: Readonly<{ out: number; at: SpacePoint }> | null = null
+  /** Within which circle lamps are on, seen from a place in one of these rooms. */
+  const litAround = (
+    power: GameState["power"],
+    clunks: number,
+    at: SpacePoint | null,
+    maps: readonly string[],
+  ) => {
+    const out = cutSince(power)
+    if (out === undefined || clunks === 0 || !at) return EVERYWHERE
+    if (goingOut?.out !== out) goingOut = { out, at }
+    const lamps = maps.flatMap((map) => {
+      const room = world.rooms[map]
+      return [...lampSpots(room), ...smallLampSpots(room)]
+    })
+    return stillLit(goingOut.at, lamps, clunks)
+  }
+  /**
+   * From where a player stands, if anywhere, who sees these rooms. Gives what light there
+   * is while the power goes out, or comes back.
+   */
+  const showLight = (
+    frame: Frame,
+    isCalm: boolean,
+    at: SpacePoint | null,
+    maps: readonly string[],
+  ) => {
+    const { current, alpha } = frame
+    const { lit, left, phone } = openingAt(current, alpha, config)
+    const step = current.step + alpha
+    const played = playStepAt(current, alpha)
+    const now = lightsAt(current.power, step, isCalm, config)
+    const struck = flashIn(frame, left, isCalm)
+    const flash = {
+      room: Math.max(struck.room, now.flash),
+      sky: Math.max(struck.sky, now.flash),
+    }
+    const stormy = madeOut(
+      inStorm(
+        litBy(daylightAt(minuteOfDayAt(played, config)), now.around),
+        stormStrengthAt(played, config),
+        flash,
+        lit * now.around,
+        clockAt(played, config).night,
+      ),
+      now,
+      isPowerOut(current) ? flash.room : 0,
+    )
+    const ending = endingAt(current, alpha, config)
+    const daylight = withHeadlights(stormy, ending, isCalm)
+    const within = litAround(current.power, now.clunks, at, maps)
+    lights.follow(daylight, within)
+    outside.copy(daylight.outside)
+    const seconds = isCalm ? 0 : secondsOf(frame, config)
+    shine.follow(daylight, seconds, within)
+    shine.burn(seconds, isFireLow(current, config))
+    surroundings.follow(daylight, seconds)
+    shine.lightScreens(phone)
+    screens.forEach((screen) => {
+      screen.visible = phone > 0
+    })
+    return now
+  }
+
+  /**
+   * Each guest room with its bathroom, which are dark while all who stay there
+   * sleep: whoever is awake puts the lamps on.
+   */
+  const suites = Object.entries(world.guestRooms).map(
+    ([map, { bathroom }]) => ({
+      map,
+      maps: bathroom === undefined ? [map] : [map, bathroom],
+    }),
+  )
+  /** The rooms that are dark, in one, and all that are in view. */
+  let darkRooms = ""
+  const showDark = (state: GameState, shown: readonly string[]) => {
+    const { guests } = state
+    const dark = suites
+      .filter(({ map }) => {
+        // Every room is as dark then, once the lamps have failed.
+        if (isPowerOut(state) && blackoutOf(state, config) !== "failing")
+          return false
+        const staying = guests.filter(
+          ({ plan, room }) => plan === "stay" && room === map,
+        )
+        return staying.length > 0 && staying.every(isAsleep)
+      })
+      .flatMap(({ maps }) => maps)
+    const now = [...dark, "", ...shown].join()
+    if (now === darkRooms) return
+    darkRooms = now
+    const inView = dark.filter((map) => shown.includes(map))
+    lights.darken(inView.map((map) => world.rooms[map]))
+    for (const map of suites.flatMap(({ maps }) => maps)) {
+      const isDark = dark.includes(map)
+      for (const air of airOf.get(map) ?? []) air.visible = !isDark
+      roomOf(map).group.traverse((object) => {
+        if (!(object instanceof Mesh) || object.name !== "shades") return
+        object.material = isDark ? shine.unlit : shine.shade
+      })
+    }
+  }
+
+  /** The fuse box and its lamp, and where that is, if the inn has one. */
+  const hangFuseBox = () => {
+    if (!world.fuseBox) return null
+    const { x, y, width, height } = world.fuseBox
+    const foot = { x: x + width / 2, y: y + height }
+    const map = roomAt(world, foot)
+    const group = roomOf(map).groupFor({ ...foot, facing: "south" })
+    const spot = toSpace(foot, 0, config)
+    const lamp = meshOf(fuseLamp(spot), "fuse lamp", shine.fuseLamp)
+    lamp.castShadow = false
+    group.add(meshOf(fuseBox(spot), "fuse box", materialOf(map)), lamp)
+    return { map, at: fuseLampAt(spot) }
+  }
+  const fuses = hangFuseBox()
+
+  /** The doors of stoves, by which the fire in them lights the room. */
+  const stoves = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
+    furniture
+      .filter(({ kind }) => kind === "stove")
+      .map((stove) => {
+        const { x, z } = stoveDoorOf(areaOf(stove, config))
+        return { map, at: { x, y: 0.6, z: z + 0.35 } }
+      }),
+  )
+
+  /**
+   * What light there is in the rooms in view while the power is out, besides that of the
+   * windows. The fuse box has the first, for whoever looks for it.
+   */
+  const showGlows = (
+    frame: Frame,
+    maps: readonly string[],
+    isCalm: boolean,
+    { lamps, sight }: LightsNow,
+  ) => {
+    const { current } = frame
+    const seconds = isCalm ? 0 : secondsOf(frame, config)
+    const out = cutSince(current.power)
+    const moment = blackoutOf(current, config)
+    if (out === undefined || moment === "failing") {
+      shine.lightFuses(...lampOfFuses(false, Math.min(1, lamps)))
+      return lights.carry([])
+    }
+    // The first thing to be seen in the black, and so on from there
+    const since = seconds - out / config.stepsPerSecond - BLACKOUT.over
+    const blink = isCalm ? 1 : blinkAt(since)
+    const red = moment === "black" ? 0 : blink
+    shine.lightFuses(...lampOfFuses(true, red))
+    const fires = isFireLow(current, config)
+      ? []
+      : stoves.map((each) => ({
+          ...STOVE,
+          ...each,
+          level: sight * fireAt(seconds),
+        }))
+    const alarm = fuses ? [{ ...ALARM, ...fuses, level: red }] : []
+    const glows = [...alarm, ...fires]
+      .filter(({ map }) => maps.includes(map))
+      .map(({ map, level, strength, ...glow }) => ({
+        ...{ ...glow, room: world.rooms[map] },
+        strength: strength * level,
+      }))
+    lights.carry(glows)
+  }
+
+  return {
+    ...{ showDark, showLight, showGlows },
+    /** Has all of it worked out again as it is next shown. */
+    forget() {
+      darkRooms = "all"
+    },
+  }
+}

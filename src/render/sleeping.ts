@@ -1,6 +1,6 @@
-import type { ChildLeft, Sleeps, SleepsOn } from "@/src/sim/morningAfter"
 import { mix } from "./acting"
 import { standing, type Leg, type Stance } from "./stance"
+import type { ChildLeft, Sleeps, SleepsOn } from "@/src/sim/morningPlan"
 
 /*
  * How the children sleep all over the inn on the morning after the first day, and get
@@ -9,7 +9,7 @@ import { standing, type Leg, type Stance } from "./stance"
  */
 
 /** Somebody small who isn't on their feet. */
-export type Lying = Readonly<{
+export type ChildAsleep = Readonly<{
   stance: Stance
   /** How high their own feet are, and how far ahead of their place. */
   lift: number
@@ -65,7 +65,7 @@ const lyingBy = (
   sleeps: Sleeps,
   breath: number,
   which: number,
-): Omit<Lying, "swells" | "winks"> => {
+): Omit<ChildAsleep, "swells" | "winks"> => {
   const calm = standing()
   const side = which % 2 === 0 ? 1 : -1
   const swell = 0.02 * breath
@@ -199,7 +199,7 @@ const twitched = (stance: Stance, tip: number, which: number): Thrown => {
 export const lyingAt = (
   { sleeps, on, up, which }: Pick<ChildLeft, "sleeps" | "on" | "up" | "which">,
   { breath, stirs: [one, other], twitch, bounce }: Slumber,
-): Lying => {
+): ChildAsleep => {
   const { stance, lift, ahead, tip } = lyingBy(sleeps, breath, which)
   const most = twitched(stance, tip, which)
   const isUnder = on === "under"

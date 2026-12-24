@@ -13,7 +13,6 @@ import {
   sighOf,
 } from "@/src/sim/morningAfter"
 import { jobsIn } from "@/src/sim/jobs"
-import { heardAt } from "@/src/sim/talking"
 import { toDoFor } from "@/src/sim/toDo"
 import { litterIn } from "@/src/sim/litter"
 import { isReserved } from "@/src/sim/reserved"
@@ -31,6 +30,7 @@ import { SERVED } from "../ending"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 import { awakeSince, outOfBed } from "./tired"
+import { heardAt } from "@/src/sim/hearing"
 
 /** Somebody has had the key of the master bedroom. */
 const night: GameState = (() => {

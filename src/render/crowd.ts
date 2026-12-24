@@ -1,97 +1,38 @@
-import {
-  Group,
-  MathUtils,
-  Vector3,
-  type BufferGeometry,
-  type Material,
-  type Object3D,
-  type SkinnedMesh,
-} from "three"
+import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
-import { speedInShoes } from "@/src/sim/shop"
-import {
-  beforeUpset,
-  isAsleep,
-  isAtDesk,
-  isInBed,
-  isInSeat,
-  isOffFeet,
-  isRising,
-  isUpset,
-  wayToBed,
-  wayToDesk,
-} from "@/src/sim/beds"
+import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { paceOf } from "@/src/sim/hangovers"
-import { seatWith } from "@/src/sim/seats"
 import { isAtWork } from "@/src/sim/stays"
-import {
-  middleOf,
-  roomAt,
-  type Place,
-  type Point,
-  type World,
-} from "@/src/sim/world"
-import { angered, appalled, createActor, type Reach } from "./acting"
+import { roomAt, type Place, type World } from "@/src/sim/world"
+import { createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import {
-  carryingSide,
-  deedOf,
-  outrageOf,
-  STARTLED_SECONDS,
-  type Who,
-} from "./doing"
-import { createFigure, type Figure } from "./figures"
-import type { Frame } from "./frame"
+  placeCup,
+  showCarried,
+  withCarried,
+  withNothing,
+  type Carrying,
+} from "./carrying"
+import { carryingSide, deedOf, type Who } from "./doing"
+import { nearing, smooth } from "./easing"
+import { createFigurePool, type Equipped, type MakeProps } from "./figurePool"
+import type { Figure } from "./figures"
+import { secondsOf, type Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
-import {
-  asleepAt,
-  atDeskAt,
-  bedsIn,
-  COVERED,
-  gettingOutOfBed,
-  goingToBed,
-  inBedAt,
-  inSeatAt,
-  layDown,
-  leavingSeat,
-  risingTo,
-  sittingDown,
-  sittingInSeat,
-  sittingUpAt,
-  sleeperOf,
-  standingUp,
-  TO_BED_SECONDS,
-  TO_DESK_SECONDS,
-  upright,
-  type Lying,
-} from "./inBed"
-import { createLife, isReadingAt, rhythmOf } from "./life"
-import { shadeWindowLight } from "./lights"
-import { makePeopleShapes } from "./people"
-import {
-  CARRYING,
-  CUP_AT,
-  mixParts,
-  isSippingAt,
-  LIFT_CUP,
-  smooth,
-  toolAt,
-  TURN_SECONDS,
-  withCup,
-} from "./poses"
-import { putInHand } from "./phone"
-import { placeLaptop, type Laptop } from "./laptop"
-import { distance, goRound, placeBetween, turnTowards } from "./smoothing"
-import { toSpace } from "./space"
+import { layDown, upright } from "./lying"
+import { createLife, rhythmOf } from "./life"
+import { createMoving, face, startingAt, type Moving } from "./moving"
+import { createRest, isPhoneSeen, onFeet, type OffFeet } from "./offFeet"
+import { TURN_SECONDS } from "./feelings"
+import { toolAt } from "./poses"
+import { placeBetween } from "./smoothing"
+import { toSpace, type SpacePoint } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
-import { singing, swayAt, swayed } from "./swaying"
+import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { SALLY } from "@/src/sim/housework"
 import { VISITOR, visitorAt } from "@/src/sim/visitor"
-import type { Cigarette } from "./cigarette"
-import { createTools, type MakeTools, type Tools } from "./tools"
 
 /*
  * Everyone in the inn, as they are drawn: where they are, which way they face,
@@ -114,92 +55,29 @@ const IN_HAND = createCamera()
 export const keyIn = (figure: Figure, side: Side, to: Vector3) =>
   figure.handAt(side, to).add(IN_HAND)
 
-/** A guest who is woken sits up in so many seconds, and lies down again in these. */
-const SIT_UP = { up: 0.35, down: 1 }
-/** Who wakes by themselves takes their time, and then to take up their phone. */
-const SIT_UP_CALMLY = 1
-const TAKE_PHONE = 0.6
-/** Who goes to work takes their laptop under an arm in so many seconds. */
-const TAKE_LAPTOP = 0.25
-/** Who has filled a cup takes it up in so many, and lets go of it once it is empty. */
-const TAKE_CUP = 0.45
-/** How far a cup is tipped at their mouth. */
-const TIPPED = 0.55
+/** Who is old bends over as they walk off, and stands up again, in so many seconds. */
+const BEND = 0.6
+
 /** From how far up on they have pushed the quilt down. */
 const UNCOVERED = 0.15
-/** Who is walked in on drops their phone, and is as angry as they get, in these. */
-const DROP_PHONE = 0.15
-const ANGER = { up: 0.12, down: 0.5 }
-/** How long one shouts who lies or sits, in seconds, while they shake a fist. */
-const SHOUTS = 2
-/** How far round they look, and how fast, by its share in a second. */
-const GLANCE = { most: 1.5, speed: 12 }
 
 /** Someone as they are drawn. */
 type Member = {
   /** Which figures theirs is one of: those of a player's look, or the guests'. */
   look: number
-  figure: Figure
+  figure: Equipped
   actor: ReturnType<typeof createActor>
-  /** How far they had walked when last drawn, in sight or not, and the room. */
-  /** Where they were drawn last, and in which room. */
-  seen: Point & Readonly<{ room: string }>
-  /** How many tiles they have walked. */
-  walked: number
+  moving: Moving
   isWalking: boolean
-  /** They are in bed or on a chair, or get up, with no key in their hands. */
-  isLying: boolean
-  /** How they were drawn then. */
-  lying: Stance | undefined
-  /** They sit in the lobby, and have sat down. */
-  isSeated: boolean
-  /** They sit at their desk, and have sat down. */
-  isWorking: boolean
-  /** They have lain down so far that the quilt is over them. */
-  isUnderQuilt: boolean
-  /** How far a guest has sat up in bed, from 0 to 1. */
-  isUp: number
-  /** How far one who is awake there or sits has taken up their phone, from 0 to 1. */
-  reads: number
-  /** How far one has taken their laptop under an arm, from 0 to 1. */
-  carries: number
-  /** How far one has taken up their cup of coffee, from 0 to 1. */
-  drinks: number
-  /** How near it still is to the machine, from 0 to 1. */
-  fills: number
-  /** Since when they have sat with it, in the picture's time, */
-  sitsWithCup: number | undefined
-  /** and how far it is on its way to their mouth, from 0 to 1. */
-  sips: number
-  /** How angry one who lies or sits is at who walked in, from 0 to 1, */
-  anger: number
-  /** and which way they look for that. */
-  glance: number
-  /** How appalled one who sits is at the children who run past, from 0 to 1. */
-  shock: number
+  offFeet: OffFeet
+  carrying: Carrying
   /** A key they have is in their hand, and not put away. */
   isKeyOut: boolean
-  /** How they were drawn last, if they were on their feet. */
-  stood: Lying | undefined
-  /** Which way they were drawn last, if they weren't. */
-  lay: number
-  /** A guest who was seen as they lay or sat down: from when, and how they stood. */
-  goesDown: Readonly<{ since: number; from: Lying }> | undefined
-  /** Which way they face, and which way they are turning to. */
-  heading: number
-  wanted: number
-  /** Where they were by the rules when last drawn, and where they were drawn. */
-  own: Point
-  at: Point
-  /** What they can have in their hands, if they are to work. */
-  tools: Tools | undefined
   /** How far one who is old walks bent over, from 0 to 1. */
   bends: number
   live: ReturnType<typeof createLife>
   /** How far their key is from the left hand to the right, from 0 to 1. */
   inRight: number
-  /** The picture's time when they were last drawn. */
-  last: number
 }
 
 export type Crowd = Readonly<{
@@ -237,28 +115,6 @@ export type Crowd = Readonly<{
   dispose: () => void
 }>
 
-/** Which way they face who look this way. */
-const HEADINGS = {
-  south: 0,
-  east: Math.PI / 2,
-  west: -Math.PI / 2,
-  north: Math.PI,
-}
-
-/** Goes from one share to another in so many seconds from 0 to 1, or at once. */
-const nearing = (from: number, to: number, passed: number, over: number) => {
-  if (over === 0) return to
-  const gone = passed / over
-  return from < to ? Math.min(to, from + gone) : Math.max(to, from - gone)
-}
-
-/** Someone who holds themselves like this, and has a laptop under an arm so far. */
-const withLaptop = (stance: Stance, share: number): Stance => {
-  if (share === 0) return stance
-  const left = mixParts(stance.arms.left, CARRYING, smooth(share))
-  return { ...stance, arms: { ...stance.arms, left } }
-}
-
 /** Someone old, who walks bent over so far and looks up from there. */
 const bentBy = (share: number, stance: Stance): Stance => {
   const { body, head } = stance
@@ -269,272 +125,117 @@ const bentBy = (share: number, stance: Stance): Stance => {
   }
 }
 
+type Spot = Readonly<{ x: number; z: number }>
+/** Where spots of the room are in the own space of who stands here and faces this way. */
+const ownSpaceOf = ({ x, z }: Spot, heading: number) => {
+  const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
+  return (spot: Spot): Spot => {
+    const [east, south] = [spot.x - x, spot.z - z]
+    return { x: east * cos - south * sin, z: east * sin + south * cos }
+  }
+}
+
+/** What someone who takes or gives a key reaches for: since when, and where that is. */
+type Reaching = Readonly<{ since: number; isHook: boolean; at: SpacePoint }>
+/** How they do so with this hand. */
+const reachWith = (
+  side: Side,
+  { since, isHook, at }: Reaching,
+  ownSpot: (spot: Spot) => Spot,
+  seconds: number,
+): Reach => {
+  const { x, z } = ownSpot(at)
+  return {
+    side,
+    share: reachedOut(seconds - since),
+    // Two meet halfway.
+    spot: isHook
+      ? { x, y: at.y, z }
+      : { x: x / 2 + 0.06 * signOf(side), y: at.y, z: z / 2 },
+  }
+}
+
+const isSinging = ({ says }: Guest) =>
+  says !== undefined && DIALOGUE[says.line].sung !== undefined
+
+/**
+ * Someone who holds themselves like this, with all that goes on top of whatever they do.
+ * Each goes by what the ones before it made of them.
+ */
+const withHabits = (
+  { bends, carrying }: Member,
+  stance: Stance,
+  {
+    sway,
+    isSinging,
+    seconds,
+  }: Readonly<{ sway: Sway | null; isSinging: boolean; seconds: number }>,
+): Stance => {
+  const bent = bentBy(smooth(bends), stance)
+  const laden = withCarried(bent, carrying)
+  const swaying = sway ? swayed(laden, sway) : laden
+  return isSinging ? singing(swaying, seconds) : swaying
+}
+
+/** Someone who is to be shown, and in which picture. */
+type Showing = Readonly<{
+  who: Who
+  person: Player | Guest
+  /** Where they were in the state before, if they go on from there. */
+  before: Place | undefined
+  frame: Frame
+  /** How far they are on their way. */
+  along: number
+  /** What they walk by themselves, if it isn't all that moves them. */
+  ownWay: Frame["ownWay"]
+  /** The rooms that are drawn. */
+  maps: readonly string[]
+  isCalm: boolean
+}>
+
 /** Who has reserved a room has their key as a guest would. */
 const nameOf = ({ kind, id }: Who) =>
   `${kind === "visitor" ? "guest" : kind} ${id}`
 
 export const createCrowd = (
   world: World,
-  make: Readonly<{
-    /** The material that one of them is drawn with. */
-    material: () => Material
-    tools: MakeTools
-    /** A phone, from its middle, with its screen ahead. */
-    phone: () => Object3D
-    /** A laptop for who works in the lobby, open and shut. */
-    laptop: () => Laptop
-    /** A cup of coffee, from the middle of its underside. */
-    cup: () => Object3D
-    /** A cigarette and its smoke, for who smokes. */
-    cigarette: () => Cigarette
-  }>,
+  make: MakeProps,
   config: Config,
 ): Crowd => {
-  const shapes = makePeopleShapes()
-  /** After those of the managers: guests share their figures, which change clothes. */
-  const guestLook = shapes.managers.length
-  /** And then that of the maid, of whom there is one. */
-  const maidLook = guestLook + 1
-  /** And that of who has reserved a room. */
-  const visitorLook = maidLook + 1
-  const figures: Figure[] = []
-  const toolsOf = new Map<Figure, Tools>()
-  /** The phone of each guest, seen only while they read. */
-  const phoneOf = new Map<Figure, Object3D>()
-  /** The laptop of each, seen only while they are down for work. */
-  const laptopOf = new Map<Figure, Laptop>()
-  /** The cup of each, seen only while there is coffee in it. */
-  const cupOf = new Map<Figure, Object3D>()
-  const cigaretteOf = new Map<Figure, Cigarette>()
-  const unused: Figure[][] = [...shapes.managers, null, null, null].map(
-    () => [],
-  )
   const group = new Group()
-  const spares = new Group()
+  const pool = createFigurePool(make)
   const members = new Map<string, Member>()
 
-  const makeFigure = (shape: BufferGeometry) => {
-    const figure = createFigure(shape, make.material())
-    const { mesh } = figure
-    mesh.castShadow = mesh.receiveShadow = true
-    shadeWindowLight(mesh)
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
-    figures.push(figure)
-    return figure
-  }
-  const putAway = (look: number, figure: Figure) => {
-    figure.mesh.name = "spare"
-    spares.add(figure.mesh)
-    unused[look].push(figure)
-  }
-  const makeGuest = (shape: BufferGeometry) => {
-    const figure = makeFigure(shape)
-    const phone = make.phone()
-    putInHand(figure, phone)
-    phoneOf.set(figure, phone)
-    const laptop = make.laptop()
-    placeLaptop(figure, laptop)
-    laptopOf.set(figure, laptop)
-    const cup = make.cup()
-    figure.mesh.add(cup)
-    cupOf.set(figure, cup)
-    return figure
-  }
-  /** Someone who looks like this, and for a player all they work with too. */
-  const makeFor = (look: number) => {
-    if (look === guestLook) return makeGuest(shapes.guest.wet)
-    if (look === visitorLook) return makeFigure(shapes.visitor)
-    const isMaid = look === maidLook
-    const figure = makeFigure(isMaid ? shapes.maid : shapes.managers[look])
-    if (isMaid) {
-      const cigarette = make.cigarette()
-      figure.mesh.add(cigarette.group)
-      cigaretteOf.set(figure, cigarette)
-    }
-    const tools = createTools(make.tools)
-    figure.mesh.add(tools.group)
-    toolsOf.set(figure, tools)
-    return figure
-  }
-  shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
-  putAway(maidLook, makeFor(maidLook))
-  putAway(visitorLook, makeFor(visitorLook))
-  // One of each, for the graphics card to take in: more than there are guests at
-  // once, so that none is made during play. The last is used first.
-  const { inBed, dry, wet } = shapes.guest
-  for (const shape of [...shapes.sleepers, inBed, dry, wet])
-    putAway(guestLook, makeGuest(shape))
-  // They get dressed during play: the graphics card is to have these by then.
-  for (const shape of shapes.dressed) {
-    const { mesh } = makeFigure(shape)
-    mesh.name = "spare"
-    spares.add(mesh)
-  }
-
-  /**
-   * The look for a player who comes into the game, which they keep: the first
-   * that nobody has, or the fewest do. What guests look like is in the state, so
-   * that every window shows the same.
-   */
-  const pickLook = ({ kind, id }: Who) => {
-    // Also while they are in bed, as a guest is
-    if (id === VISITOR) return visitorLook
-    if (kind === "guest") return guestLook
-    if (kind === "maid") return maidLook
+  const join = (who: Who, seen: Moving["seen"]): Member => {
     const taken = [...members.values()].map(({ look }) => look)
-    const wearers = (look: number) =>
-      taken.filter((each) => each === look).length
-    return shapes.managers
-      .map((_, look) => look)
-      .toSorted((a, b) => wearers(a) - wearers(b))[0]
-  }
-
-  const join = (who: Who, seen: Member["seen"]): Member => {
-    const look = pickLook(who)
-    const figure = unused[look].pop() ?? makeFor(look)
-    figure.mesh.name = who.id
+    const look = pool.lookFor(who, taken)
+    const figure = pool.take(look, who.id)
     group.add(figure.mesh)
-    const tools = toolsOf.get(figure)
-    tools?.nameAfter(who.id)
-    const phone = phoneOf.get(figure)
-    if (phone) phone.name = `${who.id}: phone`
-    const laptop = laptopOf.get(figure)
-    if (laptop) {
-      laptop.open.name = `${who.id}: laptop, open`
-      laptop.shut.name = `${who.id}: laptop, shut`
-    }
-    const cup = cupOf.get(figure)
-    if (cup) cup.name = `${who.id}: cup`
-    const cigarette = cigaretteOf.get(figure)
-    if (cigarette) cigarette.group.name = `${who.id}: cigarette`
     const member: Member = {
-      ...{ look, figure, actor: createActor(), seen, walked: 0 },
-      ...{ isWalking: false, isLying: false, isKeyOut: false },
-      lying: undefined,
-      ...{ isWorking: false, isSeated: false },
-      isUnderQuilt: false,
-      ...{
-        isUp: 0,
-        reads: 0,
-        carries: 0,
-        drinks: 0,
-        fills: 0,
-        sips: 0,
-        anger: 0,
-        glance: 0,
-        shock: 0,
-      },
+      ...{ look, figure, actor: createActor(), moving: startingAt(seen) },
+      ...{ isWalking: false, isKeyOut: false },
+      offFeet: onFeet(),
       bends: 0,
-      ...{ tools, live: createLife(rhythmOf(who.id)) },
-      sitsWithCup: undefined,
-      ...{ own: seen, at: seen },
-      ...{ stood: undefined, goesDown: undefined, lay: 0 },
-      ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
+      live: createLife(rhythmOf(who.id)),
+      carrying: withNothing(),
+      inRight: 0,
     }
     members.set(nameOf(who), member)
     return member
   }
 
-  const tilesBetween = (from: Point, to: Point) =>
-    Math.hypot(to.x - from.x, to.y - from.y) / config.unitsPerTile
-
-  /** How many tiles it is from here to the nearest door of the room. */
-  const toDoor = (room: string, from: Point) =>
-    Math.min(
-      ...world.rooms[room].doors.map((door) =>
-        tilesBetween(middleOf(door), from),
-      ),
-    )
-
-  /** Whoever comes in through a door faces away from it, into the room. */
-  const headingFrom = (before: string, room: string) => {
-    const door = world.rooms[room].doors.find((each) => each.to.room === before)
-    return HEADINGS[door?.facing ?? "south"]
-  }
-
-  /** The speed someone goes at who came so far in a step: walls can stop them. */
-  const speedOf = ({ kind }: Who, person: Player | Guest, came: number) => {
-    if (kind === "maid") return config.maid.speed
-    if (kind === "visitor") return came
-    const { playerSpeed, running } = config
-    if ("plan" in person) return paceOf(person, config)
-    const [walks, runs] = [playerSpeed, running.speed].map((speed) =>
-      speedInShoes(person, speed, config),
-    )
-    return came > (walks + runs) / 2 ? runs : walks
-  }
-
-  const beds = bedsIn(world, config)
-  /** The seat that a guest sits in, or gets up from. */
-  const seatOf = (guest: Guest) =>
-    isInSeat(guest) ? seatWith(world, guest.seat) : undefined
-  /** How someone is who is in bed or on a chair, or gets up from there. */
-  const lyingOf = (
-    { id, kind }: Who,
-    { current, alpha }: Frame,
-    /** How far they have sat up, and taken up their phone, if they are a guest. */
-    { isUp, reads }: Pick<Member, "isUp" | "reads">,
-    isCalm: boolean,
-  ) => {
-    if (kind === "guest") {
-      const guest = current.guests.find((each) => each.id === id)
-      if (!guest || !isOffFeet(guest)) return null
-      const { place, says } = guest
-      const { stepsPerSecond } = config
-      const seconds = (current.step + alpha) / stepsPerSecond
-      const moment = { seconds, isCalm }
-      if (isAtDesk(guest)) return atDeskAt(place, moment, config)
-      const seat = seatOf(guest)
-      const works = isAtWork(guest)
-      if (seat) return inSeatAt(seat, { reads, works }, moment, config)
-      const { lying } = asleepAt(place, moment, config)
-      if (isUp === 0) return lying
-      const since = says ? seconds - says.since / stepsPerSecond : Infinity
-      const up = sittingUpAt(place, { since, reads }, moment, config)
-      return risingTo(lying, up.lying, isUp)
-    }
-    const bed = beds.find((each) => sleeperOf(each, current)?.id === id)
-    return bed ? inBedAt(bed, current, alpha, isCalm, config)?.lying : null
-  }
-
-  /** How far a guest has got up, from 0 to 1: with reduced motion, all at once. */
-  const risenBy = (guest: Guest, alpha: number, isCalm: boolean) => {
-    const doing = beforeUpset(guest.doing)
-    if (!isRising(doing)) return 0
-    // The step after the last of these, they stand. Who is angry is held up.
-    const gone = isUpset(guest.doing) ? 0 : alpha
-    const share = (doing.rises - 1 + gone) / (config.riseSteps - 1)
-    return isCalm ? 1 : Math.max(0, share)
-  }
-  /** A guest who gets up from how they lay or sat, to stand beside there. */
-  const risingFrom = (
-    from: Lying,
-    guest: Guest,
-    { doors }: GameState,
-    share: number,
-    moment: Parameters<typeof gettingOutOfBed>[3],
-  ) => {
-    const seat = seatOf(guest)
-    if (seat) return leavingSeat(seat, from, share, config)
-    const room = roomAt(world, guest.place)
-    const isFromDesk = isAtDesk(guest)
-    const way = isFromDesk
-      ? wayToDesk(world, room)
-      : wayToBed(world, doors, room, guest.place, config)
-    if (!way) return from
-    const beside = toSpace(way.beside, 0, config)
-    return isFromDesk
-      ? standingUp(from, beside, share)
-      : gettingOutOfBed(from, beside, share, moment)
-  }
-
+  const moving = createMoving(world, config)
+  const rest = createRest(world, config)
   const handings = createHandings()
   /** Keys that change hands now. */
   let passing: readonly Handing[] = []
 
   /** What someone in a room who takes or gives a key reaches for there. */
-  const reachesFor = (state: GameState, who: Who, room: string) => {
+  const reachesFor = (
+    state: GameState,
+    who: Who,
+    room: string,
+  ): Reaching | null => {
     const isWho = (holder: KeyHolder) =>
       holder !== "rack" && nameOf(holder) === nameOf(who)
     const handing = passing.find(({ from, to }) => isWho(from) || isWho(to))
@@ -556,133 +257,38 @@ export const createCrowd = (
     return { since, isHook: false, at: toSpace(place, 0.82, config) }
   }
 
-  /** Has a guest in bed sit up while they are awake, and take up their phone. */
-  const sitUp = (
-    member: Member,
-    person: Player | Guest,
-    passed: number,
-    isCalm: boolean,
-  ) => {
-    if ("doing" in person && isInSeat(person)) {
-      const reads =
-        member.isSeated &&
-        !isAtWork(person) &&
-        person.cup === undefined &&
-        !isRising(person.doing) &&
-        isReadingAt(rhythmOf(person.id), member.last)
-      const over = isCalm ? 0 : TAKE_PHONE
-      member.reads = nearing(member.reads, reads ? 1 : 0, passed, over)
-      return
-    }
-    if (!("doing" in person) || !isInBed(person)) {
-      member.isUp = member.reads = 0
-      return
-    }
-    const isReading = person.doing === "reading"
-    const isAwake = !isAsleep(person)
-    if (isAwake) {
-      const takes = isUpset(person.doing) ? DROP_PHONE : TAKE_PHONE
-      const over = isCalm || member.isUp === 0 ? 0 : takes
-      member.reads = nearing(member.reads, isReading ? 1 : 0, passed, over)
-    }
-    const up = isReading ? SIT_UP_CALMLY : SIT_UP.up
-    const over = isCalm ? 0 : isAwake ? up : SIT_UP.down
-    member.isUp = nearing(member.isUp, isAwake ? 1 : 0, passed, over)
-  }
-  /** Has a guest who lies or sits be angry at who walked in on them. */
-  const beAngry = (
-    member: Member,
-    guest: Guest,
-    lying: Lying,
-    { current, alpha }: Frame,
-    passed: number,
-    isCalm: boolean,
-  ): Lying => {
-    const outrage = outrageOf(world, current, guest, config)
-    const { towards, since = Infinity, isStart } = outrage ?? {}
-    const later = since + alpha / config.stepsPerSecond
-    if (towards) {
-      const { hip, turn } = lying
-      const { x, z } = toSpace(towards, 0, config)
-      const way = Math.atan2(x - hip.x, z - hip.z) - turn
-      const round = way - 2 * Math.PI * Math.round(way / (2 * Math.PI))
-      const wanted = MathUtils.clamp(round, -GLANCE.most, GLANCE.most)
-      // From one side to the other by the front, not through their back
-      member.glance =
-        member.anger === 0
-          ? wanted
-          : MathUtils.damp(member.glance, wanted, GLANCE.speed, passed)
-    }
-    const over = isCalm ? 0 : outrage ? ANGER.up : ANGER.down
-    member.anger = nearing(member.anger, outrage ? 1 : 0, passed, over)
-    if (member.anger === 0) return lying
-    const starts =
-      isStart && !isCalm
-        ? smooth(later / 0.12) * smooth((STARTLED_SECONDS - later) / 0.2)
-        : 0
-    const from = isStart ? STARTLED_SECONDS - 0.2 : 0
-    const shouts =
-      smooth((later - from) / 0.2) * smooth((from + SHOUTS - later) / 0.3)
-    const anger = {
-      ...{ share: member.anger, starts, shouts, turn: member.glance },
-      // In bed, that would roll them over.
-      twists: lying.tip === 0,
-    }
-    const moment = { seconds: member.last, isCalm }
-    return { ...lying, stance: angered(lying.stance, anger, moment) }
-  }
-  const isPhoneSeen = ({ isUnderQuilt, isSeated, isUp, reads }: Member) =>
-    (isUnderQuilt && Math.min(isUp, reads) > 0.5) || (isSeated && reads > 0.5)
-
-  /** Puts their cup in the right hand of someone, upright but for a sip. */
-  const placeCup = ({ mesh, handAt }: Figure, cup: Object3D, sip: number) => {
-    mesh.updateWorldMatrix(true, true)
-    mesh.worldToLocal(handAt("right", cup.position)).add(CUP_AT)
-    cup.rotation.x = -TIPPED * sip
-  }
-
-  const showPerson = (
-    who: Who,
-    person: Player | Guest,
-    before: Place | undefined,
-    frame: Frame,
-    /** How far they are on their way. */
-    along: number,
-    /** What they walk by themselves, if it isn't all that moves them. */
-    ownWay: Frame["ownWay"],
-    maps: readonly string[],
-    reducedMotion: boolean,
-  ) => {
-    const { alpha, current } = frame
+  const showPerson = ({
+    who,
+    person,
+    before,
+    frame,
+    along,
+    ownWay,
+    maps,
+    isCalm,
+  }: Showing) => {
+    const { current } = frame
     const { place } = person
-    const way = ownWay ?? { previous: before ?? place, current: place }
+    const walks = ownWay ?? { previous: before ?? place, current: place }
     const here = roomAt(world, place)
-    const reached = { ...way.current, room: here }
-    const first = { ...way.previous, room: roomAt(world, before ?? place) }
+    const reached = { ...walks.current, room: here }
+    const first = { ...walks.previous, room: roomAt(world, before ?? place) }
     const member = members.get(nameOf(who)) ?? join(who, first)
-    const { seen, figure } = member
-    const face = ({ x, y }: Point, from: Point = place) => {
-      if (x === from.x && y === from.y) return
-      member.wanted = Math.atan2(x - from.x, y - from.y)
-    }
-    if (who.kind === "guest" && member.isLying && !isOffFeet(person as Guest)) {
-      // They have just got up, and go on from how they stand.
-      member.heading = member.wanted = member.lay
-    } else if (seen.room !== here) {
-      member.heading = member.wanted = headingFrom(seen.room, here)
+    const { moving: way, figure, offFeet } = member
+    // Who has reserved a room lies in bed as a guest, and gets up as themselves.
+    const isUp =
+      who.kind === "visitor" ||
+      (who.kind === "guest" && !isOffFeet(person as Guest))
+    // They have just got up, and go on from how they stand.
+    const risen = isUp && offFeet.isLying ? offFeet.lay : undefined
+    if (moving.goTo(way, reached, place, risen)) {
       member.actor = createActor()
       member.live = createLife(rhythmOf(who.id))
-      // And nothing goes on from the room before, like a key changing hands.
-      member.last = -Infinity
-    } else {
-      member.walked += tilesBetween(seen, reached)
-      face({ x: place.x + reached.x - seen.x, y: place.y + reached.y - seen.y })
     }
-    member.seen = reached
 
     const step =
       before && roomAt(world, before) === here
-        ? tilesBetween(way.previous, reached)
+        ? moving.tilesBetween(walks.previous, reached)
         : 0
     const isWalking = step > 0
     member.isWalking = isWalking
@@ -696,106 +302,62 @@ export const createCrowd = (
     member.isKeyOut = who.kind !== "guest" || reaching !== null || isGivingBack
     if (!isWalking) {
       const { unitsPerTile } = config
-      if (towards) face(towards, deed.from)
+      if (towards) face(way, towards, deed.from ?? place)
       else if (reachFor) {
         const { x, z } = reachFor.at
-        face({ x: x * unitsPerTile, y: z * unitsPerTile })
+        face(way, { x: x * unitsPerTile, y: z * unitsPerTile }, place)
       }
     }
 
-    const seconds = (current.step + alpha) / config.stepsPerSecond
-    const passed = Math.max(0, seconds - member.last)
-    member.last = seconds
-
-    const own = placeBetween(before, place, along)
-    const from = isWalking ? own : (deed.from ?? own)
-    // They walk up to it and back, as fast as they can beside what they walk anyway.
-    const gone = distance(member.own, own)
-    const most = passed * config.stepsPerSecond * config.playerSpeed + gone
-    const wasBeside = distance(member.own, member.at) > 0
-    const at =
-      wasBeside || deed.from
-        ? goRound(world, member.at, from, most, config)
-        : own
-    // They turn that way, and have nothing in hand until they are there.
-    const isStepping = !isWalking && !reachFor && distance(at, from) > 0
-    if (isStepping) {
-      face(at, member.at)
-      member.walked += tilesBetween(member.at, at)
-    }
+    const seconds = secondsOf(frame, config)
+    const { passed, isStepping } = moving.goOn(way, {
+      own: placeBetween(before, place, along),
+      beside: deed.from,
+      ...{ isWalking, isReaching: reachFor !== null, seconds },
+    })
     const isOnFoot = isWalking || isStepping
-    member.own = own
-    member.at = at
-
-    member.heading = turnTowards(member.heading, member.wanted, passed)
+    const { at, heading } = way
 
     // Who works with one hand carries with the other.
     const hand = deed.hand
       ? SIDES.find((side) => side !== deed.hand)!
-      : carryingSide(member.wanted)
-    const over = passed / HAND_OVER
+      : carryingSide(way.wanted)
     const to = hand === "right" ? 1 : 0
-    member.inRight =
-      to > member.inRight
-        ? Math.min(to, member.inRight + over)
-        : Math.max(to, member.inRight - over)
+    member.inRight = nearing(member.inRight, to, passed, HAND_OVER)
 
     const { mesh } = figure
-    const walked = member.walked - (1 - along) * step
+    const walked = way.walked - (1 - along) * step
     const isDrunk = "tipsy" in person && person.tipsy !== undefined
     const sway =
-      isDrunk && !reducedMotion ? swayAt(walked, toDoor(here, at)) : null
+      isDrunk && !isCalm ? swayAt(walked, moving.toDoor(here, at)) : null
     const { x, z } = toSpace(at, 0, config)
-    const { heading } = member
+    const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
     // To their left, by which way they face
     const aside = sway?.aside ?? 0
-    mesh.position.set(
-      x + aside * Math.cos(heading),
-      0,
-      z - aside * Math.sin(heading),
-    )
+    mesh.position.set(x + aside * cos, 0, z - aside * sin)
     mesh.rotation.set(0, heading + (sway?.turn ?? 0), 0)
     mesh.visible = maps.includes(here)
 
-    const [sin, cos] = [Math.sin(member.heading), Math.cos(member.heading)]
-    /** Where a spot of the room is in their own space. */
-    const ownSpot = (spot: Readonly<{ x: number; z: number }>) => {
-      const [east, south] = [spot.x - x, spot.z - z]
-      return { x: east * cos - south * sin, z: east * sin + south * cos }
-    }
-
+    const ownSpot = ownSpaceOf({ x, z }, heading)
     const job =
       deed.job && !isOnFoot
         ? { ...ownSpot(toSpace(deed.job, 0, config)), y: deed.job.up }
         : null
-    let reach: Reach | null = null
-    if (reachFor) {
-      const { at, isHook, since } = reachFor
-      const spot = ownSpot(at)
-      reach = {
-        side: hand,
-        share: reachedOut(seconds - since),
-        // Two meet halfway.
-        spot: isHook
-          ? { ...spot, y: at.y }
-          : { x: spot.x / 2 + 0.06 * signOf(hand), y: at.y, z: spot.z / 2 },
-      }
-    }
+    const reach = reachFor && reachWith(hand, reachFor, ownSpot, seconds)
 
     // The way of who is ahead of the rest is always that of one step.
     const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
     const speed = isStepping
       ? config.playerSpeed
-      : speedOf(who, person, (step * config.unitsPerTile) / steps)
-    const isUp = who.kind === "guest" && !isOffFeet(person as Guest)
-    const gotUpFrom = isUp ? member.lying : undefined
+      : moving.speedOf(who, person, (step * config.unitsPerTile) / steps)
+    const gotUpFrom = isUp ? offFeet.lying : undefined
     // The two who talk take turns, and so may two at the same job.
     const beat = deed.ahead ?? (who.kind === "guest" ? TURN_SECONDS / 2 : 0)
     const stance = member.actor.act(
       {
         // A key and anything else are held up in the same hand.
         // With reduced motion, nobody jumps.
-        pose: pose === "jolt" && reducedMotion ? (deed.calm ?? "scold") : pose,
+        pose: pose === "jolt" && isCalm ? (deed.calm ?? "scold") : pose,
         isWalking: isOnFoot,
         carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
         walked,
@@ -803,118 +365,42 @@ export const createCrowd = (
         ...{ beat, job, reach, gotUpFrom, hand: deed.hand },
       },
       seconds,
-      reducedMotion,
+      isCalm,
     )
-    sitUp(member, person, passed, reducedMotion)
     const guest = who.kind === "guest" ? (person as Guest) : null
-    const isDesk = guest !== null && isAtDesk(guest)
-    const down = lyingOf(who, frame, member, reducedMotion)
-    if (!down) {
-      member.stood = upright({ x, z }, member.heading, stance)
-      member.goesDown = undefined
-    } else if (guest && !member.isLying && member.stood) {
-      // It goes on from the picture before, if there was one.
-      const since = seconds - passed
-      member.goesDown = { since, from: member.stood }
-    }
-    const risen = guest ? risenBy(guest, alpha, reducedMotion) : 0
-    const { goesDown } = member
-    const seat = guest ? seatOf(guest) : undefined
-    const takes = isDesk || seat ? TO_DESK_SECONDS : TO_BED_SECONDS
-    const share =
-      goesDown && !reducedMotion ? (seconds - goesDown.since) / takes : 1
-    const now = { seconds, isCalm: reducedMotion }
-    const calm = !down
-      ? down
-      : guest && risen > 0
-        ? risingFrom(down, guest, current, risen, now)
-        : goesDown && share < 1
-          ? isDesk
-            ? sittingDown(goesDown.from, down, share)
-            : seat
-              ? sittingInSeat(seat, goesDown.from, down, share)
-              : goingToBed(goesDown.from, down, share, now)
-          : down
-    const angry =
-      calm && guest
-        ? beAngry(member, guest, calm, frame, passed, reducedMotion)
-        : calm
-    const isAppalled = Boolean(calm) && pose === "aghast"
-    const appals = reducedMotion ? 0 : ANGER.up
-    member.shock = nearing(member.shock, isAppalled ? 1 : 0, passed, appals)
-    const shocked = { ...now, seconds: seconds + beat }
-    const lying = angry && {
-      ...angry,
-      stance: appalled(angry.stance, member.shock, shocked),
-    }
-    if (!calm) member.anger = 0
-    member.isLying = Boolean(lying)
-    member.lying = lying?.stance
-    member.lay = lying?.turn ?? 0
-    member.isUnderQuilt =
-      Boolean(down) && !isDesk && !seat && Math.min(share, 1 - risen) >= COVERED
-    const isDown = share >= 1 && !isRising(beforeUpset(guest?.doing))
-    member.isSeated = seat !== undefined && isDown
-    member.isWorking = isDesk && isDown
-    const phone = phoneOf.get(figure)
-    if (phone) phone.visible = isPhoneSeen(member)
-    const hasLaptop = guest !== null && isAtWork(guest)
-    const laptop = laptopOf.get(figure)
-    if (laptop) {
-      laptop.open.visible = hasLaptop && member.isSeated
-      laptop.shut.visible = hasLaptop && !member.isSeated
-    }
-    const isCarrying = hasLaptop && !member.isSeated
-    const lifts = reducedMotion ? 0 : TAKE_LAPTOP
-    member.carries = nearing(member.carries, isCarrying ? 1 : 0, passed, lifts)
+    const now = { seconds, isCalm }
+    const lying = rest(offFeet, {
+      ...{ id: who.id, guest, frame, passed, beat, isCalm },
+      stand: upright({ x, z }, heading, stance),
+      isAppalled: pose === "aghast",
+    })
+    const { phone, cigarette, tools } = figure
+    if (phone) phone.visible = isPhoneSeen(offFeet)
+    const { isSeated, reads } = offFeet
+    showCarried(member.carrying, figure, guest, { ...now, passed, isSeated })
     if (lying) layDown(mesh, lying)
-    const hasCup = guest?.cup !== undefined
-    const isFilling = hasCup && guest.plan === "atMachine"
-    const drinksIn = reducedMotion ? 0 : TAKE_CUP
-    member.drinks = nearing(member.drinks, hasCup ? 1 : 0, passed, drinksIn)
-    if (!hasCup || !member.isSeated) member.sitsWithCup = undefined
-    else member.sitsWithCup ??= seconds
-    const { sitsWithCup = Infinity } = member
-    const isSipping = !reducedMotion && isSippingAt(seconds - sitsWithCup)
-    const lifted = reducedMotion ? 0 : LIFT_CUP
-    member.sips = nearing(member.sips, isSipping ? 1 : 0, passed, lifted)
-    // It is taken from where it was filled.
-    member.fills = nearing(member.fills, isFilling ? 1 : 0, passed, lifted)
-    const sip = smooth(member.sips)
-    const fills = smooth(member.fills)
-    const isLookingRound =
-      member.isSeated && member.reads === 0 && !hasLaptop && !hasCup
+    const hasNothing = !guest || (guest.cup === undefined && !isAtWork(guest))
+    const isLookingRound = isSeated && reads === 0 && hasNothing
     const isAtRest =
       isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)
     const isBent = who.kind === "maid" && (isOnFoot || pose === "stand")
-    const bendsIn = reducedMotion ? 0 : TAKE_PHONE
+    const bendsIn = isCalm ? 0 : BEND
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
-    const bent = bentBy(smooth(member.bends), lying?.stance ?? stance)
-    const laden = withLaptop(bent, member.carries)
-    const upheld = withCup(laden, { share: member.drinks, sip, fills })
-    const steady = sway ? swayed(upheld, sway) : upheld
-    const isSinging =
-      guest?.says !== undefined &&
-      DIALOGUE[guest.says.line].sung !== undefined &&
-      !reducedMotion
-    const held = isSinging ? singing(steady, seconds) : steady
-    figure.hold(member.live(held, isAtRest, seconds, reducedMotion))
-    const cup = cupOf.get(figure)
-    if (cup) {
-      cup.visible = hasCup
-      if (hasCup) placeCup(figure, cup, sip)
-    }
-    const cigarette = cigaretteOf.get(figure)
+    const held = withHabits(member, lying?.stance ?? stance, {
+      ...{ sway, seconds },
+      isSinging: guest !== null && isSinging(guest) && !isCalm,
+    })
+    figure.hold(member.live(held, isAtRest, seconds, isCalm))
+    placeCup(figure, member.carrying)
     if (cigarette) {
       cigarette.group.visible = pose === "smoke" && !isOnFoot
-      if (cigarette.group.visible)
-        cigarette.show(figure, seconds, reducedMotion)
+      if (cigarette.group.visible) cigarette.show(figure, seconds, isCalm)
     }
     const moment = {
-      ...{ seconds: seconds + beat, isCalm: reducedMotion, job },
+      ...{ seconds: seconds + beat, isCalm, job },
       hand: deed.hand,
     }
-    member.tools?.show(isOnFoot ? null : toolAt(pose, moment))
+    tools?.show(isOnFoot ? null : toolAt(pose, moment))
     return mesh
   }
 
@@ -951,11 +437,11 @@ export const createCrowd = (
   const inHand = { left: new Vector3(), right: new Vector3() }
 
   return {
-    ...{ group, spares },
+    ...{ group, spares: pool.spares },
     show(frame, playerId, maps, reducedMotion) {
       const { previous, current, alpha, ownAlpha = alpha, ownWay } = frame
       const { stepsPerSecond } = config
-      const now = (current.step + frame.alpha) / stepsPerSecond
+      const now = secondsOf(frame, config)
       const seen = handings.at(current.keys, now, current.step / stepsPerSecond)
       passing = reducedMotion ? [] : seen
       const everyone = everyoneIn(current)
@@ -965,7 +451,7 @@ export const createCrowd = (
       // Before anyone comes in, who may then have their look.
       for (const [name, { look, figure }] of members) {
         if (here.has(name)) continue
-        putAway(look, figure)
+        pool.putAway(look, figure)
         members.delete(name)
       }
       const places = new Map(
@@ -974,44 +460,29 @@ export const createCrowd = (
           person.place,
         ]),
       )
-      const down = new Set(
-        previous.guests.filter(isOffFeet).map(({ id }) => id),
-      )
-      const justUp = new Set(
-        current.guests
-          .filter((guest) => down.has(guest.id) && !isOffFeet(guest))
-          .map(({ id }) => nameOf({ kind: "guest", id })),
+      const [wereDown, areDown] = [previous, current].map(
+        ({ guests }) =>
+          new Set(
+            guests
+              .filter(isOffFeet)
+              .map(({ id }) => nameOf({ kind: "guest", id })),
+          ),
       )
       for (const { kind, person } of everyone) {
         const who = { kind, id: person.id }
         // Who has just got up was drawn standing where they are now.
-        const before = justUp.has(nameOf(who))
-          ? undefined
-          : places.get(nameOf(who))
+        const name = nameOf(who)
+        const isJustUp = wereDown.has(name) && !areDown.has(name)
+        const before = isJustUp ? undefined : places.get(name)
         const isOwn = kind === "player" && person.id === playerId
         const along = isOwn ? ownAlpha : alpha
-        const way = isOwn ? ownWay : undefined
-        const mesh: SkinnedMesh = showPerson(
-          ...([
-            who,
-            person,
-            before,
-            frame,
-            along,
-            way,
-            maps,
-            reducedMotion,
-          ] as const),
-        )
-        if (!("wet" in person) || person.id === VISITOR) continue
-        // In bed they are in their pyjamas, and else dressed.
-        if (person.look > 0) {
-          const worn = isInBed(person) ? shapes.sleepers : shapes.dressed
-          mesh.geometry = worn[person.look - 1]
-        } else {
-          const { wet, dry, inBed } = shapes.guest
-          mesh.geometry = isInBed(person) ? inBed : person.wet ? wet : dry
-        }
+        const mesh: SkinnedMesh = showPerson({
+          ...{ who, person, before, frame, along, maps },
+          ownWay: isOwn ? ownWay : undefined,
+          isCalm: reducedMotion,
+        })
+        if ("wet" in person && person.id !== VISITOR)
+          mesh.geometry = pool.clothesOf(person)
       }
     },
     passingOf(room) {
@@ -1025,7 +496,11 @@ export const createCrowd = (
     },
     keyOf(who) {
       const member = members.get(nameOf(who))
-      if (!member?.figure.mesh.visible || member.isLying || !member.isKeyOut)
+      if (
+        !member?.figure.mesh.visible ||
+        member.offFeet.isLying ||
+        !member.isKeyOut
+      )
         return null
       const { figure, inRight } = member
       figure.mesh.updateWorldMatrix(true, true)
@@ -1037,36 +512,29 @@ export const createCrowd = (
     handsetOf(id) {
       const member = members.get(nameOf({ kind: "player", id }))
       if (!member?.figure.mesh.visible) return null
-      const { figure, heading } = member
+      const { figure, moving } = member
       figure.mesh.updateWorldMatrix(true, true)
-      return { at: figure.handAt("right", new Vector3()), heading }
+      return {
+        at: figure.handAt("right", new Vector3()),
+        heading: moving.heading,
+      }
     },
     feet: () =>
       [...members.values()]
-        .filter(({ figure, isLying }) => figure.mesh.visible && !isLying)
+        .filter(
+          ({ figure, offFeet }) => figure.mesh.visible && !offFeet.isLying,
+        )
         .map(({ figure, isWalking }) => {
           const { x, z } = figure.mesh.position
           return { x, z, isWalking }
         }),
     underQuilt(id) {
-      const member = members.get(nameOf({ kind: "guest", id }))
-      if (!member?.isUnderQuilt) return null
-      return member.isUp > UNCOVERED ? "sittingUp" : "asleep"
+      const { offFeet } = members.get(nameOf({ kind: "guest", id })) ?? {}
+      if (!offFeet?.isUnderQuilt) return null
+      return offFeet.isUp > UNCOVERED ? "sittingUp" : "asleep"
     },
     isWorking: (id) =>
-      Boolean(members.get(nameOf({ kind: "guest", id }))?.isWorking),
-    dispose() {
-      const all = [
-        ...shapes.managers,
-        shapes.maid,
-        shapes.visitor,
-        ...Object.values(shapes.guest),
-        ...shapes.sleepers,
-        ...shapes.dressed,
-      ]
-      for (const each of [...all, ...figures]) {
-        each.dispose()
-      }
-    },
+      Boolean(members.get(nameOf({ kind: "guest", id }))?.offFeet.isWorking),
+    dispose: pool.dispose,
   }
 }

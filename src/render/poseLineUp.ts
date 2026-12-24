@@ -19,9 +19,10 @@ import { createShine } from "./shine"
 import { toSpace } from "./space"
 import type { OwnSpot } from "./stance"
 import { createSurfaces } from "./surfaces"
-import { KEY_COLORS, keyShape, toolShapes } from "./things"
+import { KEY_COLORS, keyShape } from "./keys"
+import { toolShapes } from "./toolShapes"
 import { createTools, toolMeshes } from "./tools"
-import { buildWallThings } from "./wallThings"
+import { buildWallThings } from "./windowsAndLamps"
 
 /*
  * Everybody in every pose side by side in the hallway, for screenshots: `?poses`
@@ -106,7 +107,7 @@ export const createPoseScene = (world: World, page: number): InnScene => {
   const everyone = new Group()
   scene.add(
     lights.group,
-    buildRoom(hallway, material, CONFIG),
+    buildRoom(hallway, material, CONFIG).group,
     buildWallThings(hallway, { solid: material, pane, shade }),
     everyone,
   )

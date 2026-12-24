@@ -32,7 +32,7 @@ export default {
   about:
     "One violin, plucked raindrops and slow strings that keep filling in. For a wet evening with nowhere to be.",
   ...{ bpm: 68, steps: FORM.length * P, phrase: P, hall: 3.4 },
-  layers({ play, line, pad, arp, low, inner, loop }) {
+  layers({ line, pad, arp, low, inner, loop }) {
     const on = (rounds, f) => rounds.forEach((i) => f(i * P, FORM[i], i))
     return {
       "one violin": {

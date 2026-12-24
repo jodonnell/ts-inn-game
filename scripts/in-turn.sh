@@ -30,9 +30,18 @@ export IN_TURN_HELD="$lock"
 if command -v lockf >/dev/null; then # macOS
   take() { lockf -s "$@" 9; }
   now="-t 0"
+  # Asks again each second. Left to wait by itself, lockf keeps more than half a core
+  # busy all the while, and with a few in line the tests they wait for time out.
+  wait_for_turn() {
+    until take -t 0; do
+      [ $? -eq 75 ] || return 1 # Any other code isn't that somebody else has it.
+      sleep 1
+    done
+  }
 elif command -v flock >/dev/null; then # Linux
   take() { flock "$@" 9; }
   now=-n
+  wait_for_turn() { take; }
 else
   echo "No lockf or flock here: not waiting for other test runs." >&2
   exec "$@"
@@ -42,6 +51,6 @@ exec 9>>"$lock" || exit 1
 # shellcheck disable=SC2086 # two words on macOS
 if ! take $now; then
   echo "Waiting for the tests or checks of another worktree to finish..." >&2
-  take || exit 1
+  wait_for_turn || exit 1
 fi
 exec "$@"

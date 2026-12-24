@@ -201,7 +201,8 @@ test.describe("with a friend", () => {
     await bo.reload()
     await press(bo, "Join")
     await hasStarted(bo)
-    expect(await getRoom(bo, "p2")).toBe("hallway")
+    // Not at once: Ana's window may still have to take them back in.
+    await expect.poll(() => getRoom(bo, "p2")).toBe("hallway")
 
     // It crashes, and can't say that the game is over.
     ana.goto("chrome://crash").catch(() => {})

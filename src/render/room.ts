@@ -1,4 +1,3 @@
-import type { GameState } from "@/src/sim/state"
 import {
   Group,
   Mesh,
@@ -7,41 +6,34 @@ import {
   type Object3D,
 } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { isWithin } from "@/src/sim/reach"
 import { isBroken, type LooseBoard, type Web } from "@/src/sim/disrepair"
+import { isWithin } from "@/src/sim/reach"
+import type { GameState } from "@/src/sim/state"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
 import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
-import {
-  doorwayFrame,
-  frameShapes,
-  frontGlass,
-  leafShapes,
-  openingShape,
-  type KnobSide,
-  type LeafKind,
-} from "./doors"
+import { drawDoor, type Drawing } from "./doorDrawings"
 import { furnitureShapes } from "./furniture"
 import { hangingShapes } from "./hangings"
+import { partsByWall } from "./inView"
 import { looseBoardShapes } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
-import { createPatchwork } from "./patchwork"
-import { partsByWall } from "./inView"
 import { wallBodies, wallFaceShapes, wallShapes } from "./panelling"
+import { createPatchwork } from "./patchwork"
 import type { Pattern } from "./patterns"
+import { readyMesh, SHADED } from "./readyMesh"
 import { rugsOf } from "./rugs"
 import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
 import { WALL_THICKNESS } from "./view"
-import { threadbare } from "./wear"
 import {
   DOOR,
   doorPlaces,
   isOnShared,
   wallPieces,
-  type DoorPlace,
   type SharedWall,
 } from "./walls"
+import { threadbare } from "./wear"
 
 /*
  * Everything in a room that never changes, in plain shapes.
@@ -143,140 +135,6 @@ const sillShapes = (room: RoomMap, config: Config) => {
   })
 }
 
-/** How far past a low wall the middle of a door in it is, clear of its frame. */
-const PAST_FRAME = WALL_THICKNESS + 0.06
-
-/** The doors that only managers use have a porthole, and no guest's has. */
-const kindOf = ({ id = "", isFront }: DoorPlace): LeafKind => {
-  if (isFront) return "front"
-  return /\broom-\d/.test(id) ? "plain" : "porthole"
-}
-
-/**
- * A leaf that faces south, shut, with its other side as it looks from there:
- * one sees either, as the door is shut or open.
- */
-const twoSided = (
-  kind: LeafKind,
-  middle: number,
-  z: number,
-  knobOn: KnobSide,
-) => [
-  ...leafShapes(kind, middle, z, knobOn),
-  ...leafShapes(kind, 0, 0, knobOn === "right" ? "left" : "right").map(
-    (shape) => shape.rotateY(Math.PI).translate(middle, 0, z),
-  ),
-]
-
-/**
- * A doorway in the wall on the right, which one sees from behind. Its door
- * opens to the outside, at its north end, where it hides nothing of the doorway.
- */
-const openDoorway = (door: DoorPlace): Drawing => {
-  const { wall, middle } = door
-  const x = wall + PAST_FRAME
-  // Turned to the east, what was to the east is to the north.
-  const hinge = { x: -middle + DOOR.width / 2, z: x }
-  const shut = twoSided(kindOf(door), -middle, x, "left")
-  return {
-    ...{ fixed: [], frame: doorwayFrame(door) },
-    leaf: {
-      shapes: fromHinge(shut, hinge).map((shape) => shape.rotateY(Math.PI / 2)),
-      hinge: { x, z: middle - DOOR.width / 2 },
-      turn: Math.PI / 2,
-    },
-  }
-}
-
-/**
- * A doorway in the wall at the front, like one on the right. Its door opens to
- * the outside at its west end, where it hides nothing of the doorway.
- */
-const frontDoorway = (door: DoorPlace): Drawing => {
-  const { wall, middle } = door
-  const hinge = { x: middle - DOOR.width / 2, z: wall + PAST_FRAME }
-  return {
-    fixed: [],
-    // That of a doorway on the right, turned: what was to the east is to the south.
-    frame: doorwayFrame({ ...door, middle: -middle }).map((shape) =>
-      shape.rotateY(-Math.PI / 2),
-    ),
-    leaf: {
-      shapes: fromHinge(
-        twoSided(kindOf(door), middle, hinge.z, "right"),
-        hinge,
-      ),
-      ...{ hinge, turn: -Math.PI / 2 },
-    },
-  }
-}
-
-/** The leaf of a door to another room, which turns on its hinge. */
-type Leaf = Readonly<{
-  /** Shut, from its hinge. */
-  shapes: BufferGeometry[]
-  hinge: Readonly<{ x: number; z: number }>
-  /** How far it turns to stand open, anticlockwise from above. */
-  turn: number
-  /** What is seen through it while it is open, if not what is behind. */
-  opening?: BufferGeometry
-  /** Its glass that shows the weather, from its hinge, if it has any. */
-  glass?: BufferGeometry[]
-}>
-
-/**
- * A door as it is drawn: what stays put, and its leaf if that turns. The frame of
- * one in a low wall is apart, as one sees through it while it hides someone.
- */
-type Drawing = Readonly<{
-  fixed: BufferGeometry[]
-  frame?: BufferGeometry[]
-  leaf?: Leaf
-}>
-
-/** The shapes of a leaf from its hinge, and turned by so much. */
-const fromHinge = (
-  shapes: readonly BufferGeometry[],
-  { x, z }: Leaf["hinge"],
-  turn = 0,
-) => shapes.map((shape) => shape.translate(-x, 0, -z).rotateY(turn))
-
-const drawDoor = (door: DoorPlace): Drawing => {
-  const { facing, middle, wall, isFront } = door
-  if (facing === "west") return openDoorway(door)
-  if (facing === "north") return frontDoorway(door)
-  const { width } = DOOR
-  // On the face of its leaf, which turns into the room
-  const z = wall + 0.03
-  if (facing === "south") {
-    const hinge = { x: middle - width / 2, z }
-    const shapes = twoSided(kindOf(door), middle, wall, "right")
-    return {
-      fixed: frameShapes(middle, wall, isFront),
-      leaf: {
-        shapes: fromHinge(shapes, hinge),
-        ...{ hinge, turn: -Math.PI / 2, opening: openingShape(middle, wall) },
-        ...(isFront && { glass: fromHinge(frontGlass(middle, wall), hinge) }),
-      },
-    }
-  }
-  // Turned to the east, what was to the west is to the south. Its hinge is at
-  // the north end, as that of the doorway it meets on the other side is.
-  const quarter = (shape: BufferGeometry) => shape.rotateY(Math.PI / 2)
-  const hinge = { x: -middle + width / 2, z }
-  return {
-    fixed: frameShapes(-middle, wall, isFront).map(quarter),
-    leaf: {
-      shapes: fromHinge(
-        twoSided(kindOf(door), -middle, wall, "left"),
-        hinge,
-      ).map(quarter),
-      ...{ hinge: { x: hinge.z, z: -hinge.x }, turn: Math.PI / 2 },
-      opening: quarter(openingShape(-middle, wall)),
-    },
-  }
-}
-
 /** The leaf of a door, as it is built in a room: it turns on its hinge. */
 type HungLeaf = Readonly<{
   id: string
@@ -294,15 +152,6 @@ type HungLeaf = Readonly<{
 export type StandingDoor = Pick<HungLeaf, "id" | "pivot" | "turn"> &
   Readonly<{ frame: Object3D }>
 
-/** The doors in the low walls of a room that is built. */
-export const standingDoors = (room: Group): StandingDoor[] =>
-  (doorsOf.get(room) ?? []).flatMap(({ id, pivot, turn, frame }) =>
-    frame ? [{ id, pivot, turn, frame }] : [],
-  )
-
-/** The leaves of the doors of each room that is built. */
-const doorsOf = new WeakMap<Group, readonly HungLeaf[]>()
-
 /** The groups of each wall that a room shares, by the id of its door. */
 type SharedParts = Readonly<{
   id: string
@@ -310,37 +159,6 @@ type SharedParts = Readonly<{
   wall: Group
   through: Group
 }>
-
-const partsOf = new WeakMap<Group, readonly SharedParts[]>()
-
-type Patchwork = ReturnType<typeof createPatchwork>
-/** What comes and goes in each room that is built: its cobwebs, and its broken boards. */
-const disrepairOf = new WeakMap<
-  Group,
-  Readonly<{ cobwebs: Patchwork[]; boards: Patchwork | null; old: string[] }>
->()
-
-/**
- * Shows the cobwebs that hang in a room that was built, and none that is swept away, and
- * its boards broken or repaired.
- */
-export const showDisrepair = (
-  room: Group,
-  { webs, boards }: Pick<GameState, "webs" | "boards">,
-) => {
-  const has = disrepairOf.get(room)
-  if (!has) return
-  for (const each of has.cobwebs)
-    each.show((id) => !Object.hasOwn(webs, id) || !("backAt" in webs[id]))
-  const drawn = new Set([
-    ...has.old,
-    ...Object.keys(boards).filter((id) => boards[id] === "mended"),
-  ])
-  const mended = new Set([...drawn].map(mendedIdOf))
-  has.boards?.show((id) =>
-    id.startsWith(mendedIdOf("")) ? mended.has(id) : !drawn.has(id),
-  )
-}
 
 /** What lies or hangs so flat that its shadow would hardly be seen. */
 const SHADOWLESS = ["floor", "boards", "rugs", "hangings"]
@@ -371,6 +189,126 @@ const sharedWallOf = (
 }
 
 /**
+ * How a door of a room is seen: from that room, with the room beyond drawn
+ * while it is open; from the room beyond, which draws the door instead; or with
+ * nothing drawn beyond it.
+ */
+export type DoorSide = "own" | "beyond" | "apart"
+
+/** Sets every door of a room open or shut: see `showDoors` of a `BuiltRoom`. */
+const setDoors = (
+  leaves: readonly HungLeaf[],
+  parts: readonly SharedParts[],
+  doors: Readonly<Record<string, boolean>>,
+  sideOf: (id: string) => DoorSide,
+  openOf: (id: string) => number,
+) => {
+  // Every frame, so with nothing made anew
+  for (let i = 0; i < parts.length; i += 1) {
+    const { id, side: things, wall, through } = parts[i]
+    const isOpen = doors[id] === true
+    const side = isOpen ? sideOf(id) : "apart"
+    things.visible = side !== "beyond"
+    wall.visible = side === "apart"
+    through.visible = side === "own"
+  }
+  for (let i = 0; i < leaves.length; i += 1) {
+    const { id, pivot, turn, isThrough, opening } = leaves[i]
+    const isOpen = doors[id] === true
+    const side = sideOf(id)
+    pivot.visible = side !== "beyond"
+    pivot.rotation.y = turn * openOf(id)
+    // Dark only where nothing is drawn behind it, also as it swings shut
+    const isDrawnBehind =
+      isOpen && (side === "beyond" || (side === "own" && isThrough))
+    if (opening) opening.visible = openOf(id) > 0 && !isDrawnBehind
+  }
+}
+
+/** A room that is built, in meshes named for what they show. */
+export type BuiltRoom = Readonly<{
+  group: Group
+  /** Its furniture, if it has any. */
+  furniture?: Object3D
+  /** What is on each of its walls, and the group that goes in. */
+  walls: readonly Readonly<{ part: RoomMap; into: Group }>[]
+  /**
+   * The group for something on its walls: that of a wall it shares with another room, if
+   * it is on one, which goes while the room beyond draws that wall.
+   */
+  groupFor: (thing: Parameters<typeof isOnShared>[1]) => Group
+  /** The group for what is on the wall of this door. */
+  sideOf: (id: string) => Group
+  /** The leaf of this door, from its hinge, which it turns on. */
+  leafOf: (id: string) => Group
+  /** The doors in its low walls. */
+  standingDoors: readonly StandingDoor[]
+  /** Sets every door open or shut, as these say, at once. */
+  showDoors: (
+    doors: Readonly<Record<string, boolean>>,
+    sideOf?: (id: string) => DoorSide,
+    /** How far each door has swung open, from 0 to 1, if it is swinging. */
+    openOf?: (id: string) => number,
+  ) => void
+  /**
+   * Shows the cobwebs that hang there, and none that is swept away, and its boards broken
+   * or repaired.
+   */
+  showDisrepair: (state: Pick<GameState, "webs" | "boards">) => void
+}>
+
+/** The shapes of all in a room that is on no wall it shares, by the name of their mesh. */
+const partShapes = (
+  room: RoomMap,
+  /** The room with only what is on the walls that it shares with none. */
+  apart: RoomMap,
+  drawings: readonly Drawing[],
+  plain: ReturnType<typeof wallPieces>["plain"],
+  condition: RoomCondition,
+  config: Config,
+) => {
+  const { scenery } = room
+  // What is in front comes first, so that little is drawn and then hidden.
+  return {
+    furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
+      furnitureShapes(piece.kind, areaOf(piece, config), condition.furniture),
+    ),
+    ornaments: ornamentShapes(room),
+    hangings: hangingShapes(apart, room, condition.walls),
+    doors: drawings.flatMap(({ fixed }) => fixed),
+    walls: wallShapes(room, config, plain, plain, condition.walls),
+    rugs: rugsOf(
+      scenery.rugs.map((rug) => ({
+        ...{ kind: rug.kind, area: areaOf(rug, config) },
+      })),
+    ).map((rug) =>
+      condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
+    ),
+    floor: [
+      ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
+      ...sillShapes(room, config),
+    ],
+  }
+}
+
+/** Shows which boards are broken. Those that are `old` never were. */
+const showBoards = (
+  boards: Patchwork,
+  old: readonly string[],
+  states: GameState["boards"],
+) => {
+  const drawn = new Set([
+    ...old,
+    ...Object.keys(states).filter((id) => states[id] === "mended"),
+  ])
+  const mended = new Set([...drawn].map(mendedIdOf))
+  boards.show((id) =>
+    id.startsWith(mendedIdOf("")) ? mended.has(id) : !drawn.has(id),
+  )
+}
+type Patchwork = ReturnType<typeof createPatchwork>
+
+/**
  * A room as it stands at any time, in meshes named for what they show. Each
  * wall it shares with the room beyond a door has groups of its own, by the id
  * of the door: `side` with what is on it, `wall` with the wall as this room
@@ -385,49 +323,28 @@ export const buildRoom = (
   shared: readonly SharedWall[] = [],
   pane: Material = material,
   condition: RoomCondition = GOOD,
-): Group => {
-  const { scenery } = room
+): BuiltRoom => {
   const drawings = doorPlaces(room, config).map((door) => ({
     door,
     drawing: drawDoor(door),
   }))
+  /** The doors in the wall that it shares by this one, or in those that it shares with none. */
+  const drawingsOn = (wall?: string) =>
+    drawings
+      .filter(({ door }) =>
+        wall === undefined
+          ? !shared.some(({ id }) => id === door.id)
+          : door.id === wall,
+      )
+      .map(({ drawing }) => drawing)
   const { apart, on } = partsByWall(room, shared, config)
   const walls = wallPieces(room, shared, config)
-  const isShared = (id?: string) => shared.some((each) => each.id === id)
-  // What is in front comes first, so that little is drawn and then hidden.
-  const parts = {
-    furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
-      furnitureShapes(piece.kind, areaOf(piece, config), condition.furniture),
-    ),
-    ornaments: ornamentShapes(room),
-    hangings: hangingShapes(apart, room, condition.walls),
-    doors: drawings
-      .filter(({ door }) => !isShared(door.id))
-      .flatMap(({ drawing }) => drawing.fixed),
-    walls: wallShapes(room, config, walls.plain, walls.plain, condition.walls),
-    rugs: rugsOf(
-      scenery.rugs.map((rug) => ({
-        ...{ kind: rug.kind, area: areaOf(rug, config) },
-      })),
-    ).map((rug) =>
-      condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
-    ),
-    floor: [
-      ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
-      ...sillShapes(room, config),
-    ],
-  }
   const group = new Group()
-  const leaves: HungLeaf[] = []
-  doorsOf.set(group, leaves)
   const addMesh = (to: Group, name: string, shape: BufferGeometry) => {
-    const mesh = new Mesh(shape, material)
-    mesh.name = name
-    mesh.castShadow = !SHADOWLESS.includes(name)
-    mesh.receiveShadow = true
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
+    const casts = !SHADOWLESS.includes(name)
+    const mesh = readyMesh(shape, material, name, { casts, receives: true })
     to.add(mesh)
+    return mesh
   }
   const addParts = (
     to: Group,
@@ -453,18 +370,25 @@ export const buildRoom = (
     cobwebs.push(webs)
     addMesh(to, "cobwebs", webs.shape)
   }
-  addParts(group, parts)
+
+  const { plain } = walls
+  addParts(
+    group,
+    partShapes(room, apart, drawingsOn(), plain, condition, config),
+  )
+  const furniture = group.children.find(({ name }) => name === "furniture")
   const pieces = condition.floor === "worn" ? boardPieces(room, config) : []
   const boards = pieces.length > 0 ? createPatchwork(pieces) : null
   if (boards) addMesh(group, "boards", boards.shape)
-  const old = (room.boards ?? []).filter((board) => !isBroken(board))
-  disrepairOf.set(group, { cobwebs, boards, old: old.map(({ id }) => id) })
+  const old = (room.boards ?? [])
+    .filter((board) => !isBroken(board))
+    .map(({ id }) => id)
   // Whoever builds one without a game sees it as it is at first.
-  showDisrepair(group, { webs: {}, boards: {} })
+  if (boards) showBoards(boards, old, {})
   addWebs(group)
-  const others = [...walls.plain, ...Object.values(walls.thin).flat()]
-  const sharedParts: SharedParts[] = []
-  for (const { id } of shared) {
+
+  const others = [...plain, ...Object.values(walls.thin).flat()]
+  const buildShared = ({ id }: SharedWall): SharedParts => {
     const named = (name: string) => {
       const part = new Group()
       part.name = `${name} ${id}`
@@ -475,9 +399,7 @@ export const buildRoom = (
     const side = named("side")
     addParts(side, {
       hangings: hangingShapes(on[id], room, condition.walls),
-      doors: drawings
-        .filter(({ door }) => door.id === id)
-        .flatMap(({ drawing }) => drawing.fixed),
+      doors: drawingsOn(id).flatMap(({ fixed }) => fixed),
       walls: wallFaceShapes(room, config, walls.thin[id], condition.walls),
     })
     addWebs(side, id)
@@ -491,82 +413,67 @@ export const buildRoom = (
       walls: wallBodies(room, config, walls.thick[id], others),
       floor: doorway ? [thresholdShape(areaOf(doorway, config))] : [],
     })
-    sharedParts.push({ id, side, wall, through })
+    return { id, side, wall, through }
   }
-  partsOf.set(group, sharedParts)
-  for (const [index, { door, drawing }] of drawings.entries()) {
-    const { id } = door
-    const isThrough = room.doors[index]?.doorway !== undefined
-    const { leaf: turning } = drawing
+  const sharedParts = shared.map(buildShared)
+  const sideOf = (id?: string) =>
+    sharedParts.find((part) => part.id === id)?.side ?? group
+
+  /** The leaf of a door on its hinge, if it turns. */
+  const hangLeaf = (
+    id: string | undefined,
+    { frame, leaf }: Drawing,
+    isThrough: boolean,
+  ): HungLeaf[] => {
     // With what else is on its wall, if the room shares that
-    const beside = sharedParts.find((part) => part.id === id)?.side ?? group
-    if (drawing.frame) addParts(beside, { frame: drawing.frame })
-    const frame = drawing.frame && beside.children.at(-1)
-    if (id === undefined || !turning) continue
+    const framed = frame && addMesh(sideOf(id), "frame", join(frame))
+    if (id === undefined || !leaf) return []
     const pivot = new Group()
     pivot.name = `door ${id}`
-    pivot.position.set(turning.hinge.x, 0, turning.hinge.z)
-    const opening = turning.opening && new Mesh(turning.opening, material)
+    pivot.position.set(leaf.hinge.x, 0, leaf.hinge.z)
+    const opening = leaf.opening && readyMesh(leaf.opening, material, "opening")
     if (opening) {
-      opening.name = "opening"
       opening.visible = false
-      opening.frustumCulled = false
       group.add(opening)
     }
-    leaves.push({ id, pivot, turn: turning.turn, isThrough, opening, frame })
-    const leaf = new Mesh(join(turning.shapes), material)
-    leaf.name = "leaf"
-    leaf.castShadow = true
-    leaf.receiveShadow = true
-    leaf.frustumCulled = false
-    pivot.add(leaf)
-    if (turning.glass) {
-      const glass = new Mesh(join(turning.glass), pane)
-      glass.name = "panes"
-      glass.receiveShadow = true
-      glass.frustumCulled = false
-      pivot.add(glass)
+    pivot.add(readyMesh(join(leaf.shapes), material, "leaf", SHADED))
+    if (leaf.glass) {
+      const glass = join(leaf.glass)
+      pivot.add(readyMesh(glass, pane, "panes", { receives: true }))
     }
     group.add(pivot)
+    return [{ id, pivot, turn: leaf.turn, isThrough, opening, frame: framed }]
   }
-  return group
-}
+  const leaves = drawings.flatMap(({ door, drawing }, index) =>
+    hangLeaf(door.id, drawing, room.doors[index]?.doorway !== undefined),
+  )
 
-/**
- * How a door of a room is seen: from that room, with the room beyond drawn
- * while it is open; from the room beyond, which draws the door instead; or with
- * nothing drawn beyond it.
- */
-export type DoorSide = "own" | "beyond" | "apart"
-
-/** Sets every door of a built room open or shut, as these say, at once. */
-export const showDoors = (
-  room: Group,
-  doors: Readonly<Record<string, boolean>>,
-  sideOf: (id: string) => DoorSide = () => "apart",
-  /** How far each door has swung open, from 0 to 1, if it is swinging. */
-  openOf: (id: string) => number = (id) => (doors[id] === true ? 1 : 0),
-) => {
-  const leaves = doorsOf.get(room) ?? []
-  const parts = partsOf.get(room) ?? []
-  // Every frame, so with nothing made anew
-  for (let i = 0; i < parts.length; i += 1) {
-    const { id, side: things, wall, through } = parts[i]
-    const isOpen = doors[id] === true
-    const side = isOpen ? sideOf(id) : "apart"
-    things.visible = side !== "beyond"
-    wall.visible = side === "apart"
-    through.visible = side === "own"
-  }
-  for (let i = 0; i < leaves.length; i += 1) {
-    const { id, pivot, turn, isThrough, opening } = leaves[i]
-    const isOpen = doors[id] === true
-    const side = sideOf(id)
-    pivot.visible = side !== "beyond"
-    pivot.rotation.y = turn * openOf(id)
-    // Dark only where nothing is drawn behind it, also as it swings shut
-    const isDrawnBehind =
-      isOpen && (side === "beyond" || (side === "own" && isThrough))
-    if (opening) opening.visible = openOf(id) > 0 && !isDrawnBehind
+  return {
+    ...{ group, furniture, sideOf },
+    walls: [
+      { part: apart, into: group },
+      ...sharedParts.map(({ id, side }) => ({ part: on[id], into: side })),
+    ],
+    groupFor: (thing) =>
+      sideOf(shared.find(({ areas }) => isOnShared(areas, thing, config))?.id),
+    leafOf: (id) => leaves.find((leaf) => leaf.id === id)!.pivot,
+    standingDoors: leaves.flatMap(({ id, pivot, turn, frame }) =>
+      frame ? [{ id, pivot, turn, frame }] : [],
+    ),
+    showDoors(
+      doors,
+      sideOfDoor = () => "apart",
+      openOf = (id) => (doors[id] === true ? 1 : 0),
+    ) {
+      setDoors(leaves, sharedParts, doors, sideOfDoor, openOf)
+    },
+    showDisrepair(state) {
+      for (const each of cobwebs)
+        each.show(
+          (id) =>
+            !Object.hasOwn(state.webs, id) || !("backAt" in state.webs[id]),
+        )
+      if (boards) showBoards(boards, old, state.boards)
+    },
   }
 }

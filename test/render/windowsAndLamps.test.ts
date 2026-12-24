@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Group, MeshBasicMaterial, Vector3, type Mesh } from "three"
 import { createCamera } from "@/src/render/camera"
-import { buildRoom, showDoors } from "@/src/render/room"
+import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT } from "@/src/render/view"
-import { buildWallThings, lampSpots } from "@/src/render/wallThings"
+import { buildWallThings, lampSpots } from "@/src/render/windowsAndLamps"
 import { frontPanes } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -15,11 +15,13 @@ const rooms = Object.entries(innWorld.rooms)
 
 const glass = new MeshBasicMaterial()
 
+const builtOf = (map: string) =>
+  buildRoom(innWorld.rooms[map], plain, CONFIG, [], glass)
 /** A room with what hangs on its walls. */
-const build = (map: string) => {
+const build = (map: string, built = builtOf(map)) => {
   const room = innWorld.rooms[map]
   return new Group().add(
-    buildRoom(room, plain, CONFIG, [], glass),
+    built.group,
     buildWallThings(room, { solid: plain, pane: glass, shade: plain }),
   )
 }
@@ -45,11 +47,15 @@ describe("what hangs on the walls", () => {
   })
 
   it("shows the weather through the glass of the front door, which opens with it", () => {
-    const scene = build("lobby")
+    const built = builtOf("lobby")
+    const scene = build("lobby", built)
     const { x, y, width } = innWorld.rooms.lobby.frontDoor!
     const middle = { x: x + width / 2, y }
     for (const side of [-1, 1]) {
-      const pane = { ...middle, x: middle.x + side * 0.33 * 3200 }
+      const pane = {
+        ...middle,
+        x: middle.x + side * 0.33 * CONFIG.unitsPerTile,
+      }
       const at = (height: number) => {
         const spot = toSpace(pane, height)
         return seenAt(scene, { ...spot, z: spot.z + 0.05 })
@@ -65,11 +71,10 @@ describe("what hangs on the walls", () => {
         expect(at(height), `${height}`).toBe("leaf")
       }
     }
-    const [lobby] = scene.children as Group[]
-    const panes = lobby.getObjectByName("door lobby/street")!
+    const panes = built.group.getObjectByName("door lobby/street")!
     expect(panes.getObjectByName("panes")).toBeDefined()
     const { lobby: room } = innWorld.rooms
-    showDoors(lobby, { "lobby/street": true })
+    built.showDoors({ "lobby/street": true })
     // Open, it shows the street: neither its glass nor its leaf is in the way.
     const open = toSpace(middle, 1.1)
     expect(["panes", "leaf"]).not.toContain(
@@ -82,7 +87,10 @@ describe("what hangs on the walls", () => {
     const { frontDoor, lamps } = innWorld.rooms.lobby
     const middle = frontDoor!.x + frontDoor!.width / 2
     const lanterns = lamps.filter(({ kind }) => kind === "lantern")
-    expect(lanterns.map(({ x }) => x - middle)).toEqual([-3200, 3200])
+    expect(lanterns.map(({ x }) => x - middle)).toEqual([
+      -CONFIG.unitsPerTile,
+      CONFIG.unitsPerTile,
+    ])
     const scene = build("lobby")
     lampSpots(innWorld.rooms.lobby).forEach(({ x, y, z }, i) => {
       const { kind } = innWorld.rooms.lobby.lamps[i]
@@ -155,8 +163,11 @@ describe("what hangs on the walls", () => {
     for (const { keySlot } of Object.values(innWorld.guestRooms)) {
       if (keySlot.room !== map) continue
       const { y } = innWorld.rooms[map]
-      const middle = { x: keySlot.x + keySlot.width / 2, y: y + 4 * 3200 }
-      const before = y / 3200 + 4.2
+      const middle = {
+        x: keySlot.x + keySlot.width / 2,
+        y: y + 4 * CONFIG.unitsPerTile,
+      }
+      const before = y / CONFIG.unitsPerTile + 4.2
       expect(isInSight(scene, { ...toSpace(middle, 1.2), z: before })).toBe(
         true,
       )

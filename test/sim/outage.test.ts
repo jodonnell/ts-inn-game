@@ -9,13 +9,13 @@ import { stayingIn } from "@/src/sim/outings"
 import { cutPower, isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { isSaidBy } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { quietInn as world } from "../quietInn"
 import { innWith, NOW, run, workAt } from "./chores"
 import { minutesOf, NOBODY_COMES } from "./saturday"
 import { asleepSince, atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+import { isSaidBy } from "@/src/sim/speech"
 
 /*
  * What goes on while the power is out: see outage.ts.

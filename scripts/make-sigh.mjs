@@ -9,6 +9,7 @@
  * test/ui/sigh.test.ts checks that it is then heard.
  */
 import { lineOf, speak } from "./throat.mjs"
+import { loudest } from "./things.mjs"
 import { RATE, smooth, write } from "./wav.mjs"
 
 const SECONDS = 3.1
@@ -59,11 +60,9 @@ const samples = speak({
     [2.5, 0.7],
   ]),
 })
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
 write(
   "sigh",
-  Array.from(
-    samples,
-    (each, i) => ((PEAK * each) / most) * smooth((SECONDS - 0.02 - i / RATE) / 0.1),
+  loudest(samples, PEAK).map(
+    (each, i) => each * smooth((SECONDS - 0.02 - i / RATE) / 0.1),
   ),
 )

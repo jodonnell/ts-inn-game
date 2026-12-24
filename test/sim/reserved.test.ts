@@ -5,8 +5,9 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isReserved } from "@/src/sim/reserved"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { keepPromises, otherRoomFor, toldTo } from "@/src/sim/talking"
+import { keepPromises, toldTo } from "@/src/sim/talking"
 import { at, DAY, HOUR } from "./saturday"
+import { otherRoomFor } from "@/src/sim/freeRooms"
 
 const NOON = 12 * HOUR
 const game = createGame(world, { seed: 1, players: ["ann"] })

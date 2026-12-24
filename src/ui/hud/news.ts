@@ -1,0 +1,67 @@
+import { frontDoorOf } from "@/src/sim/visitor"
+import { openedAt } from "@/src/sim/wind"
+import type { Config } from "@/src/sim/config"
+import type { GameState } from "@/src/sim/state"
+import type { Rect, World } from "@/src/sim/world"
+import type { CheckedOut } from "../words"
+import { numberOf, type IsSeen, type Person } from "./places"
+
+/** For how many steps the word for a bite is there. */
+const CHOMP_STEPS = 16
+
+export const chompedIn = (
+  { players, guests }: GameState,
+  isSeen: IsSeen,
+  { goose: { yelpSteps } }: Config,
+): Person[] => [
+  ...players
+    .filter(({ bitten }) => bitten && yelpSteps - bitten.left < CHOMP_STEPS)
+    .filter(({ place }) => isSeen(place))
+    .map(({ id }) => ({ kind: "player" as const, id })),
+  ...guests
+    .filter(({ bitten }) => bitten && bitten.steps < CHOMP_STEPS)
+    .filter(({ place }) => isSeen(place))
+    .map(({ id }) => ({ kind: "guest" as const, id })),
+]
+
+/** For how many steps the bang is there. */
+const BANG_STEPS = 24
+
+/** The front door, just as the wind throws it open. */
+export const bangedIn = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+): Rect | null => {
+  const opened = openedAt(state)
+  const isNow = opened !== null && state.step - opened < BANG_STEPS
+  return (isNow && isSeen(world.desk) && frontDoorOf(world)) || null
+}
+
+/** How long the news stays that a guest has checked out. */
+const CHECKED_OUT_SECONDS = 6
+
+export const checkedOutFor = (
+  world: World,
+  { payments, step }: GameState,
+  { stepsPerSecond }: Config,
+): CheckedOut[] =>
+  payments
+    .filter(
+      ({ paidAt }) => step < paidAt + CHECKED_OUT_SECONDS * stepsPerSecond,
+    )
+    .map(({ room, amount, stars }) => ({
+      ...{ room: numberOf(world, room), amount, stars },
+    }))
+
+/** The rooms of those who wait at the desk to check out, but for who sees them there. */
+export const checkingOutFor = (
+  world: World,
+  { guests }: GameState,
+  isSeen: IsSeen,
+): string[] =>
+  guests.flatMap(({ plan, room, place }) =>
+    plan === "checkOut" && room !== null && !isSeen(place)
+      ? [numberOf(world, room)]
+      : [],
+  )

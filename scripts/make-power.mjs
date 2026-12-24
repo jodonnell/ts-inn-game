@@ -15,22 +15,19 @@
  *   a heavy clunk at 0.32. The hum starts at once, with a buzz, and rises until 1.9; then
  *   it fades away, as nobody hears it for long. The light can come at 0.32.
  */
-import { createResonance, lineOf } from "./throat.mjs"
+import { createResonance } from "./throat.mjs"
 import { ended, loudest, pressed, put, roomOf, struck } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
 } from "./wav.mjs"
 
 const PEAK = 0.85
-const samplesOf = (seconds, at) =>
-  Float64Array.from({ length: Math.round(seconds * RATE) }, (_, i) =>
-    at(i / RATE),
-  )
 
 /** The mains hum twice as often as they turn: overtones, their loudness, from 100 Hz. */
 const MAINS = [0.3, 0.8, 0.6, 0.85, 0.35, 0.5, 0.25, 0.3, 0.16, 0.2, 0.12, 0.14]

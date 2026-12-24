@@ -1,3 +1,4 @@
+import { smooth } from "./easing"
 import type { Stance } from "./stance"
 
 /*
@@ -24,11 +25,7 @@ export type Sway = Readonly<{
 
 /** Someone who has walked so far, in tiles, and is so far from the nearest door. */
 export const swayAt = (walked: number, toDoor: number): Sway => {
-  const free = Math.min(
-    1,
-    Math.max(0, (toDoor - DOOR.near) / (DOOR.far - DOOR.near)),
-  )
-  const share = free * free * (3 - 2 * free)
+  const share = smooth((toDoor - DOOR.near) / (DOOR.far - DOOR.near))
   const round = (2 * Math.PI) / WEAVE.tiles
   const rolls = (2 * Math.PI * walked) / ROLL.tiles
   return {

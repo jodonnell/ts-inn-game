@@ -1,6 +1,7 @@
 import { Matrix4, type Object3D } from "three"
 import type { Figure } from "./figures"
-import { PHONE_AT, poseAt } from "./poses"
+import { PHONE_AT } from "./bedPoses"
+import { poseAt } from "./poses"
 
 /**
  * Puts a phone in the right hand of someone, so that it is right before them as

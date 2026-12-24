@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { bigBagIdOf, dumpBag, litterIn } from "@/src/sim/litter"
+import {
+  bagIdOf,
+  bigBagIdOf,
+  dumpBag,
+  litterIn,
+  takeOut,
+} from "@/src/sim/litter"
 import { isInReach } from "@/src/sim/reach"
 import { isStuck } from "@/src/sim/walking"
 import { quietInn as innWorld } from "../quietInn"
@@ -10,10 +16,10 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { inRoom } from "../places"
+import { TAP } from "./states"
 
-const press = { ...NO_INPUT, interactPressed: true }
 const pressing = (...ids: string[]): Inputs =>
-  Object.fromEntries(ids.map((id) => [id, press]))
+  Object.fromEntries(ids.map((id) => [id, TAP]))
 const putAway = { kind: "putAway" } as const
 const carriedBy = (by: string) => ({ kind: "carried", by }) as const
 
@@ -58,7 +64,7 @@ const withPillow = (by: string, state: GameState): GameState => ({
 /** A press, let go of in the next step. */
 const tapOf = (state: GameState, id: string) => {
   const pressed = frozenTick(innWorld, state, {
-    [id]: { ...press, interactHeld: true },
+    [id]: { ...TAP, interactHeld: true },
   })
   return frozenTick(innWorld, pressed)
 }
@@ -112,7 +118,7 @@ describe("picking something up", () => {
     })
     const held = { ann: { ...NO_INPUT, interactHeld: true } }
     const pressed = frozenTick(innWorld, start, {
-      ann: { ...press, interactHeld: true },
+      ann: { ...TAP, interactHeld: true },
     })
     const tapped = frozenTick(innWorld, pressed)
     expect(tapped.litter["pillow-1"]).toEqual(carriedBy("ann"))
@@ -190,7 +196,7 @@ describe("carrying the pillow", () => {
     expect(tapped.fixtures).toBe(start.fixtures)
     const held = { ann: { ...NO_INPUT, interactHeld: true } }
     let state = frozenTick(innWorld, start, {
-      ann: { ...press, interactHeld: true },
+      ann: { ...TAP, interactHeld: true },
     })
     for (let i = 0; i < 100; i += 1) state = frozenTick(innWorld, state, held)
     expect(state.fixtures["bed-1"].done).toBe(true)
@@ -562,6 +568,14 @@ describe("bags", () => {
       expect(both).toEqual(frozenTick(innWorld, start, pressing(first)))
       expect(Object.values(both.bags)).toEqual([carriedBy(first)])
     }
+  })
+
+  it("isn't lost if another is taken out of the bin in the same step", () => {
+    const bags = { [bagIdOf("room-1", 7)]: carriedBy("ann") }
+    // Somebody has thrown something in since, and Sally is done with the bin.
+    const refilled = { bins: { "room-1": 1 }, bags }
+    const tap = { kind: "takeOut", room: "room-1" } as const
+    expect(takeOut(refilled, tap, "sally", 7)).toEqual(refilled)
   })
 
   it("is taken out of two bins in two rooms at once, as two", () => {

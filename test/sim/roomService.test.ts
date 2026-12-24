@@ -5,7 +5,7 @@ import { bedOf, wayToBed, wayToDesk } from "@/src/sim/beds"
 import { cravingAt } from "@/src/sim/coffee"
 import { CONFIG } from "@/src/sim/config"
 import { cupIdsOf } from "@/src/sim/cups"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -16,20 +16,13 @@ import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, awakeSince, onlyResting, outOfBed } from "./tired"
 import { towelsOf } from "./towelsOf"
+import { PRESS, guestOf } from "./states"
 
 const ROOM = "room-3"
 const CALLER = "sleeper-room-3-1"
 const NOW = 9 * HOUR
 const { beside: BY_MACHINE } = world.coffee!
 const { hallwayEntrance, interiorEntrance } = world.guestRooms[ROOM]
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-
-const guestOf = ({ guests }: GameState) =>
-  guests.find(({ id }) => id === CALLER)!
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
 const tapOf = (state: GameState, id = "ann") =>
@@ -143,11 +136,11 @@ describe("a cup of coffee in hand", () => {
     expect(tapOf(start)).toEqual({ kind: "giveCoffee", guest: CALLER })
     const given = step(start, { ann: PRESS })
     expect(given.cups).toEqual({})
-    expect(guestOf(given).wants).toBeUndefined()
-    expect(guestOf(given).says?.line).toBe("getsCoffee")
-    expect(cravingAt(guestOf(given), minutesOf(given), CONFIG)).toBeLessThan(
-      CONFIG.coffee.fetchFrom / 10,
-    )
+    expect(guestOf(given, CALLER).wants).toBeUndefined()
+    expect(guestOf(given, CALLER).says?.line).toBe("getsCoffee")
+    expect(
+      cravingAt(guestOf(given, CALLER), minutesOf(given), CONFIG),
+    ).toBeLessThan(CONFIG.coffee.fetchFrom / 10)
   })
 
   it("is left by the bed of who sleeps", () => {
@@ -157,7 +150,7 @@ describe("a cup of coffee in hand", () => {
     }
     const bed = bedOf(world, ROOM)!.id
     expect(tapOf(asleep)).toEqual({ kind: "leaveCoffee", guest: CALLER, bed })
-    expect(guestOf(step(asleep, { ann: PRESS })).wants).toBeUndefined()
+    expect(guestOf(step(asleep, { ann: PRESS }), CALLER).wants).toBeUndefined()
   })
 
   it("isn't left by the bed of who is up in the room", () => {
@@ -167,7 +160,7 @@ describe("a cup of coffee in hand", () => {
       cups: cupOf("ann"),
     }
     expect(tapOf(up)?.kind).toBe("putDown")
-    expect(guestOf(step(up, { ann: PRESS })).wants).toBeDefined()
+    expect(guestOf(step(up, { ann: PRESS }), CALLER).wants).toBeDefined()
   })
 
   it("is no towel, nor is a towel a coffee", () => {

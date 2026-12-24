@@ -8,6 +8,7 @@ import {
   type Place,
   type Rect,
   type World,
+  distance,
 } from "./world"
 
 /** Right inside the front door, or null if none leads from the desk's room to the street. */
@@ -67,10 +68,6 @@ const cornersOf = ({ x, y, width, height }: Rect): Place[] => [
   { x, y: y + height },
   { x: x + width, y: y + height },
 ]
-
-// Unlike Math.hypot, Math.sqrt gives the same result in every browser.
-const distance = (from: Place, to: Place) =>
-  Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
 
 /**
  * About how many minutes somebody takes from where they lie or sit to another

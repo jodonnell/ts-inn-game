@@ -4,8 +4,13 @@ import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type MouseState } from "@/src/sim/state"
-import type { Place } from "@/src/sim/world"
+import {
+  createGame,
+  type GameState,
+  type MouseState,
+  type Player,
+} from "@/src/sim/state"
+import { roomAt, type Place, distance } from "@/src/sim/world"
 import { shownIn } from "./looking"
 
 const inn = createInnScene(innWorld)
@@ -98,6 +103,49 @@ describe("a mouse", () => {
       ...{ place: guestDestination, random: 1, sits: 9, flees: true },
     })
     expect(headOf(calm)).toBeGreaterThan(headOf(scared))
+  })
+})
+
+describe("a mouse that sits still", () => {
+  const { place } = game.players[0]
+  const doors = Object.fromEntries(
+    Object.keys(game.doors).map((id) => [id, false]),
+  )
+  /** How it holds itself after a while, with only bob anywhere near. */
+  const heldBeside = (bob: Partial<Player> & Readonly<{ place: Place }>) => {
+    const players = [
+      { id: "ann", place },
+      { id: "bob", ...bob },
+    ]
+    // From the same picture each time
+    show(withMouse("gone", { step: 50 }))
+    for (let step = 100; step < 160; step += 1)
+      show({ ...mouseAt(guestDestination), step, players, doors })
+    const { bones } = (mouse() as SkinnedMesh).skeleton
+    return bones.map((bone) => bone.matrix.elements.map((n) => +n.toFixed(4)))
+  }
+  const beside = { x: guestDestination.x + 4 * STEP, y: guestDestination.y }
+  const alone = heldBeside({ place })
+
+  it("looks at a player beside it", () => {
+    expect(heldBeside({ place: beside })).not.toEqual(alone)
+  })
+
+  it("looks at nobody whose window is gone", () => {
+    expect(heldBeside({ place: beside, away: true })).toEqual(alone)
+  })
+
+  it("looks at nobody behind a shut door", () => {
+    const [nearest] = Object.values(innWorld.rooms)
+      .flatMap(({ markers }) => Object.values(markers))
+      .filter(
+        (at) => roomAt(innWorld, at) !== roomAt(innWorld, guestDestination),
+      )
+      .toSorted(
+        (one, other) =>
+          distance(one, guestDestination) - distance(other, guestDestination),
+      )
+    expect(heldBeside({ place: nearest })).toEqual(alone)
   })
 })
 

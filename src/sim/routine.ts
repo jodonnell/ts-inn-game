@@ -4,7 +4,7 @@ import {
   minutesByMachine,
   wantsCoffee,
 } from "./coffee"
-import { dayOf, MINUTES_PER_DAY } from "./clock"
+import { MINUTES_PER_DAY, dayOf } from "./clock"
 import type { Config } from "./config"
 import { paceOf } from "./hangovers"
 import { isKeptByMouse } from "./mice"
@@ -16,6 +16,7 @@ import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
+import { isInTalk } from "./standing"
 
 /*
  * What comes next in the day of a guest who is up in their room. First of all that is
@@ -109,8 +110,7 @@ export const isFree = (
 ): boolean => {
   const { id, checksOut, decided, abed, wants } = guest
   const today = dayOf(now, config)
-  const isCalling =
-    phone.rings?.by === id || players.some(({ talk }) => talk?.guest === id)
+  const isCalling = phone.rings?.by === id || isInTalk(players, id)
   return (
     today < checksOut &&
     decided === today &&

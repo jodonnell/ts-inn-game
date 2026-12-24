@@ -117,7 +117,13 @@ const simPurityRules = {
 
 export default tseslint.config(
   {
-    ignores: ["dist", "node_modules"],
+    ignores: [
+      "dist",
+      "node_modules",
+      // These two are left as they are.
+      "scripts/make-elise-tango.mjs",
+      "scripts/make-mountain-king.mjs",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -143,6 +149,10 @@ export default tseslint.config(
         URL: true,
       },
     },
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ["src/**/*.{ts,tsx}"],

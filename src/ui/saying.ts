@@ -1,5 +1,5 @@
 import type { Config } from "@/src/sim/config"
-import { sentenceSteps } from "@/src/sim/talking"
+import { sentenceSteps } from "@/src/sim/speech"
 
 /** How far a line is said, at some moment. */
 export type Saying = Readonly<{

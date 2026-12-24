@@ -18,7 +18,6 @@
  *
  * The last one ends at its last beat, where a door slams instead of the chord.
  */
-/* global console, process, Buffer */
 import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
 import { SR } from "./band.mjs"

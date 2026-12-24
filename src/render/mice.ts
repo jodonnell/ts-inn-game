@@ -1,5 +1,6 @@
 import { Group, type Material } from "three"
 import type { Config } from "@/src/sim/config"
+import { roomsInView } from "@/src/sim/doors"
 import { isLoose } from "@/src/sim/mice"
 import type { GameState, Mouse as LooseMouse } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
@@ -7,6 +8,7 @@ import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createMouse, makeMouseShape } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
+import { makeReady, SHADED } from "./readyMesh"
 import { distance } from "./smoothing"
 
 /*
@@ -35,10 +37,7 @@ export const createMice = (
       if (!mouse) return []
       const body = createMouse(shape, makeMaterial())
       const { mesh } = body
-      mesh.name = `${room}: mouse`
-      mesh.castShadow = mesh.receiveShadow = true
-      // So that the graphics card can take it in before it is in view.
-      mesh.frustumCulled = false
+      makeReady(mesh, `${room}: mouse`, SHADED)
       group.add(mesh)
       const follow = createTrack(config)
       return [{ ...{ room, body, follow }, act: createMouseActor(i + 1) }]
@@ -48,13 +47,17 @@ export const createMice = (
     const mouse = mice[room]
     return isLoose(mouse) ? mouse : undefined
   }
-  /** How far to its left the nearest player is, if one is near. */
+  /** How far to its left the nearest player that it can see is, if one is near. */
   const towardsPlayer = (
-    { players }: GameState,
+    { players, doors }: GameState,
     place: Place,
     heading: number,
   ): number | null => {
+    const seen = roomsInView(world, doors, roomAt(world, place))
     const [nearest] = players
+      .filter(
+        (player) => !player.away && seen.includes(roomAt(world, player.place)),
+      )
       .map((player) => player.place)
       .toSorted((one, other) => distance(place, one) - distance(place, other))
     if (!nearest) return null

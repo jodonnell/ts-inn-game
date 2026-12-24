@@ -3,14 +3,16 @@ import { isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
-import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
-import { buildWorld, roomAt, type Place, type Sleeper } from "@/src/sim/world"
+import { roomAt, type Place, type Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
+import { heardAt } from "@/src/sim/hearing"
+import { buildWorld } from "@/src/sim/buildWorld"
+import { PRESS } from "./states"
 
 const [ONE, TWO, WALK_IN] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
@@ -42,11 +44,6 @@ const DOORS = withNoise({ door: 100 })
 const RUNNING = withNoise({ runStep: 100 })
 const SILENT = withNoise({})
 
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
 const doorIdOf = (room: string, to = "hallway") =>
   world.rooms[room].doors.find((door) => door.to.room === to)!.id
 

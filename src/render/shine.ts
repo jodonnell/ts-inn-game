@@ -8,13 +8,11 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
-  Mesh,
   PlaneGeometry,
   ShaderMaterial,
   Vector2,
   Vector3,
 } from "three"
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import type { RoomMap } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
 import { areaOf, overlap } from "./areas"
@@ -22,11 +20,12 @@ import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
 import { SOLID } from "./furniture"
 import { smallLampSpots } from "./ornaments"
+import { readyMesh } from "./readyMesh"
 import { RUG_HEIGHT } from "./rugs"
-import type { Area } from "./shapes"
+import { join, type Area } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 import { fireOf } from "./stove"
-import { lampSpots, openingOf, type Opening } from "./wallThings"
+import { lampSpots, openingOf, type Opening } from "./windowsAndLamps"
 
 /*
  * What shines by itself: the sky in the windows, the bulbs of lamps, and the light
@@ -461,9 +460,7 @@ const haloShape = (room: RoomMap) => {
     ...lampSpots(room).map(discAt(HALO)),
     ...smallLampSpots(room).map(discAt(SMALL_HALO)),
   ]
-  const shape = mergeGeometries(discs)
-  discs.forEach((disc) => disc.dispose())
-  return shape
+  return join(discs)
 }
 
 /** What burns in a room, if anything does. */
@@ -504,9 +501,7 @@ const warmthShape = (fires: readonly BufferGeometry[]) => {
       new PlaneGeometry(air, air).translate(x, y, z + 0.06),
     ]
   })
-  const shape = mergeGeometries(sheets)
-  sheets.forEach((sheet) => sheet.dispose())
-  return shape
+  return join(sheets)
 }
 
 /** The colour of the light of lamps. */
@@ -548,9 +543,7 @@ export const createShine = () => {
         shape: BufferGeometry,
         material: ShaderMaterial,
       ) => {
-        const mesh = new Mesh(shape, material)
-        mesh.name = name
-        mesh.frustumCulled = false
+        const mesh = readyMesh(shape, material, name)
         // It is only light: what is behind it is what one sees.
         mesh.raycast = () => {}
         mesh.renderOrder = 1

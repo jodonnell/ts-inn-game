@@ -1,6 +1,8 @@
 import { vi } from "vitest"
-import { buildWorld, type World } from "@/src/sim/world"
+import { CONFIG } from "@/src/sim/config"
+import type { World } from "@/src/sim/world"
 import { quietOf } from "../quietPlan"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /*
  * Stands in for `src/sim/rooms`, in tests of games that start in the hallway:
@@ -15,5 +17,5 @@ const door = inn.guestRooms["room-3"].hallwayEntrance
 
 export const innWorld: World = {
   ...inn,
-  playerStarts: [door, { ...door, x: door.x + 3200 }],
+  playerStarts: [door, { ...door, x: door.x + CONFIG.unitsPerTile }],
 }

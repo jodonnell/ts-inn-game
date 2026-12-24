@@ -1,7 +1,6 @@
 import type { Controls } from "@/src/session/controls"
-import { sizeFor } from "./brass"
-import type { MortgageHud } from "./hud"
-import { Line, Sign, units } from "./Sign"
+import type { MortgageHud } from "./hud/evening"
+import { Line, Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
 
 /** How high each line on the paper is. */
@@ -21,7 +20,6 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
     ...(wages > 0 ? [["wages", wages] as const] : []),
     ...(before > 0 ? [["before", before] as const] : []),
   ] as const
-  const all = words.money(due)
   return (
     <Sign
       heading={words.mortgage("title")}
@@ -29,19 +27,11 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
       close={pays > 0 ? words.payMortgage(pays) : words.choice("goOn", null)}
       {...{ canClose, controls }}
     >
-      <div className="takings" data-has-more="true">
-        <dt>{words.mortgage("due")}</dt>
-        <dd
-          className="taken"
-          style={{ fontSize: units(sizeFor(all, 112, 400, 0.5)) }}
-        >
-          {all}
-        </dd>
-        <div className="in-all">
-          <dt>{words.mortgage("have")}</dt>
-          <dd>{words.money(money)}</dd>
-        </div>
-      </div>
+      <Takings
+        label={words.mortgage("due")}
+        amount={words.money(due)}
+        under={{ label: words.mortgage("have"), amount: words.money(money) }}
+      />
       <div className="paper">
         {sums.map(([id, amount]) => (
           <div key={id} className="sum" style={{ height: units(HIGH.sum) }}>

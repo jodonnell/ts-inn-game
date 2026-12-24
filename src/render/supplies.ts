@@ -1,10 +1,11 @@
 import type { BufferGeometry } from "three"
-import { CLOTH } from "./litter"
+import { CLOTH } from "./linen"
 import {
   block,
   glazed,
   join,
   spindle,
+  turnedSouth,
   varnished,
   WALNUT,
   type Area,
@@ -170,17 +171,16 @@ const roll = (x: number, bottom: number) =>
     { out: 0.065, long: 0.13, color: CLOTH.white },
     { out: 0.022, long: 0.134, color: CARDBOARD },
   ].map(({ out, long, color }) =>
-    spindle(
-      { x: 0, z: 0 },
+    turnedSouth(
+      [x, bottom + 0.065, 0.02],
       [
         [out, 0],
         [out, long],
         [0, long],
       ],
-      ...([color, 10] as const),
-    )
-      .rotateX(Math.PI / 2)
-      .translate(x, bottom + 0.065, 0.02),
+      color,
+      10,
+    ),
   )
 
 /** How high the two boards on the wall are that toiletries stand on. */

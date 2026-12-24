@@ -1,7 +1,10 @@
 import type { BufferGeometry } from "three"
+import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import type { RoomMap } from "@/src/sim/world"
+import type { Frame } from "./frame"
 import { block, BRASS, join, polished, spindle, varnished } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
+import type { Stage } from "./stage"
 
 /*
  * Clocks on walls that face south. They show the game's time: only their hands
@@ -72,7 +75,7 @@ export const clockFace = (width: number): BufferGeometry[] => {
 }
 
 /** Both point up from the middle of their clock. */
-export const clockHands = (width: number) => {
+const clockHands = (width: number) => {
   const hand = (long: number, wide: number) =>
     join([
       block(
@@ -84,7 +87,7 @@ export const clockHands = (width: number) => {
 }
 
 /** The clocks of a room, with where the hands of each go round. */
-export const clocksIn = ({ scenery }: RoomMap) =>
+const clocksIn = ({ scenery }: RoomMap) =>
   scenery.hanging
     .filter(({ kind }) => kind === "clock")
     .map((clock) => {
@@ -100,3 +103,36 @@ export const handsAt = (minuteOfDay: number) => ({
   hour: ((minuteOfDay / 720) % 1) * -2 * Math.PI,
   minute: ((minuteOfDay / 60) % 1) * -2 * Math.PI,
 })
+
+/** The hands of every clock, which show the time. */
+export const createClockViews = ({
+  world,
+  config,
+  roomOf,
+  materialOf,
+  meshOf,
+}: Stage) => {
+  const clocks = Object.entries(world.rooms).flatMap(([map, room]) =>
+    clocksIn(room).map((clock) => {
+      const shapes = clockHands(clock.width / config.unitsPerTile)
+      const add = (hand: "hour" | "minute") => {
+        const mesh = meshOf(shapes[hand], `${hand} hand`, materialOf(map))
+        // Right before the dial, it would hardly be seen.
+        mesh.castShadow = false
+        mesh.position.copy(clock[hand])
+        roomOf(map).groupFor(clock).add(mesh)
+        return mesh
+      }
+      return { hour: add("hour"), minute: add("minute") }
+    }),
+  )
+  return ({ current, alpha }: Frame) => {
+    const { hour, minute } = handsAt(
+      minuteOfDayAt(playStepAt(current, alpha), config),
+    )
+    for (const clock of clocks) {
+      clock.hour.rotation.z = hour
+      clock.minute.rotation.z = minute
+    }
+  }
+}

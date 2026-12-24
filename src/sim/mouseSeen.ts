@@ -1,11 +1,10 @@
 import type { Config } from "./config"
 import { isLoose, isUpForMouse } from "./mice"
 import { isBusy, isLooking } from "./minding"
-import { distance } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy } from "./talking"
-import { roomAt, type World } from "./world"
+import { roomAt, type World, distance } from "./world"
+import { withoutSaid } from "./speech"
 
 /*
  * A guest who sees a mouse run about in the inn is horrified, once a stay: they shriek,
@@ -37,11 +36,7 @@ export const stepMouseSeen = (
   return shared(
     guests,
     guests.map((guest): Guest => {
-      if (guest.sawMouse) {
-        const { says, ...silent } = guest
-        const isOver = says?.line === "sawMouse" && isSaidBy(says, step, config)
-        return isOver ? silent : guest
-      }
+      if (guest.sawMouse) return withoutSaid(guest, ["sawMouse"], step, config)
       if (!sees(guest)) return guest
       const says = { line: "sawMouse", since: step } as const
       return {

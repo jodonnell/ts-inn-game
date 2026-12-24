@@ -19,20 +19,11 @@
 import { hz, SR, TAU, writeMono } from "./band.mjs"
 import { lineOf } from "./throat.mjs"
 import { ended, loudest, pressed, roomOf } from "./things.mjs"
-import { createNoise, smooth } from "./wav.mjs"
+import { createNoise, lowPassAt, smooth, swell as blow } from "./wav.mjs"
 
 const BLOCK = 64
 
-const lowPass = () => {
-  let kept = 0
-  return (x, hertz) =>
-    (kept += (x - kept) * (1 - Math.exp((-TAU * hertz) / SR)))
-}
-/** Goes up in `rise` seconds, and then dies away. */
-const blow = (time, rise, fall) =>
-  time < 0
-    ? 0
-    : smooth(time / rise) * Math.exp(-Math.max(0, time - rise) / fall)
+const lowPass = () => lowPassAt(SR)
 
 /**
  * One player who holds a note. `bright` is the hertz above which there is little left,
@@ -199,7 +190,7 @@ const cymbals = (out, at, size, rings, seed) => {
         total +
         loud *
           (under - low - d(under - low, from)) *
-          blow(time, rise, dies * rings)
+          blow(time, 0, rise, dies * rings)
       )
     }, 0)
     for (const [turn, loud, phase, dies] of parts)
@@ -384,9 +375,12 @@ save(
     THREE + 5,
     (groups) => {
       first(groups)
-      run(groups, ONE + BEAT, [...TUNE.map((step) => E + step), 71], (
-        share,
-      ) => 0.7 + 0.3 * share)
+      run(
+        groups,
+        ONE + BEAT,
+        [...TUNE.map((step) => E + step), 71],
+        (share) => 0.7 + 0.3 * share,
+      )
       second(groups)
       run(
         groups,
@@ -407,11 +401,7 @@ save(
       ...{ peak: 0.97, hall: 2.4, wet: 0.5, drive: 1.9, fall: 1.4 },
       // Cut off, for real silence before the last
       hush: (time) =>
-        time < STOPS
-          ? 1
-          : time < THREE
-            ? 1 - smooth((time - STOPS) / 0.05)
-            : 1,
+        time < STOPS ? 1 : time < THREE ? 1 - smooth((time - STOPS) / 0.05) : 1,
     },
   ),
 )

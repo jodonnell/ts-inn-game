@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
-import { sizeFor } from "./brass"
-import type { ItemHud, ShopHud } from "./hud"
-import { Sign, units } from "./Sign"
+import type { ItemHud, ShopHud } from "./hud/evening"
+import { Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
 
 /** How high the line of each thing is. */
@@ -88,7 +87,6 @@ export const Shop = ({
   controls,
 }: ShopProps) => {
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
-  const all = words.money(money)
   return (
     <Sign
       heading={words.shop("title")}
@@ -99,15 +97,7 @@ export const Shop = ({
       isMarked={cursor === "goodNight"}
       {...{ canClose, controls }}
     >
-      <div className="takings">
-        <dt>{words.shop("have")}</dt>
-        <dd
-          className="taken"
-          style={{ fontSize: units(sizeFor(all, 136, 400, 0.5)) }}
-        >
-          {all}
-        </dd>
-      </div>
+      <Takings label={words.shop("have")} amount={words.money(money)} />
       <div className="paper">
         {items.map((item) => (
           <Item

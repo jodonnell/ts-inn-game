@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import { CLUES, cluesOf } from "./clues"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -8,14 +8,10 @@ import { seatWith } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { feelingOf, hasOpinion } from "./stays"
-import {
-  isBehindCounter,
-  isSaidBy,
-  isTalkedTo,
-  isWithinTiles,
-  lineSteps,
-} from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { isSaidBy, lineSteps } from "./speech"
+import { isWithinTiles } from "./hearing"
+import { isBehindCounter, isTalkedTo } from "./standing"
 
 /*
  * A guest on their way through the inn who passes by a player says something that
@@ -167,7 +163,7 @@ export const stepPassing = (
   config: Config,
 ): GameState["guests"] => {
   const { step, playFrom, players, guests } = after
-  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  const now = timeOf({ step, playFrom }, config)
   return shared(
     guests,
     guests.map((each) => {

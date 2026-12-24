@@ -8,9 +8,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { interactionsOf } from "@/src/sim/interaction"
 import {
-  NO_SCENERY,
   box,
-  doorIdOf,
   findRoom,
   type Door,
   type InnDoor,
@@ -23,8 +21,9 @@ import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inFrontOf, inRoom } from "../places"
 import { dusted } from "../dusted"
-
-const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
+import { doorIdOf } from "@/src/sim/buildWorld"
+import { PRESS } from "./states"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
@@ -85,11 +84,11 @@ describe("the doors of the inn", () => {
     "opens and closes %s with a press each, and nobody moves",
     (_, from, id) => {
       const opened = frozenTick(innWorld, gameOf(innWorld, { ann: from }), {
-        ann: press,
+        ann: PRESS,
       })
       expect(openIn(opened)).toEqual([id])
       expect(placesIn(opened)).toEqual({ ann: from })
-      const closed = frozenTick(innWorld, opened, { ann: press })
+      const closed = frozenTick(innWorld, opened, { ann: PRESS })
       expect(openIn(closed)).toEqual([])
       expect(placesIn(closed)).toEqual({ ann: from })
     },
@@ -97,18 +96,11 @@ describe("the doors of the inn", () => {
 })
 
 const room = {
+  ...EMPTY_ROOM,
   x: 0,
   y: 0,
   width: 60000,
   height: 60000,
-  walls: [],
-  furniture: [],
-  floors: [],
-  windows: [],
-  lamps: [],
-  scenery: NO_SCENERY,
-  litter: [],
-  fixtures: [],
 }
 
 /** The den is right of the hall, whose corner is the inn's. */
@@ -164,7 +156,7 @@ describe("the reach of a door", () => {
     ["one unit further off a corner", inHall(28321, 25760), false],
   ])("counts from %s: %o, %s", (_, place, isInReach) => {
     const next = frozenTick(world, gameOf(world, { ann: place }), {
-      ann: press,
+      ann: PRESS,
     })
     expect(openIn(next)).toEqual(isInReach ? [LEFT] : [])
   })
@@ -173,7 +165,7 @@ describe("the reach of a door", () => {
     const place = inHall(23000, 23300)
     const state = gameOf(world, { ann: place })
     const openWith = (reach: number) =>
-      openIn(frozenTick(world, state, { ann: press }, { ...CONFIG, reach }))
+      openIn(frozenTick(world, state, { ann: PRESS }, { ...CONFIG, reach }))
     expect(openWith(100)).toEqual([LEFT])
     expect(openWith(99)).toEqual([])
   })
@@ -194,7 +186,7 @@ describe("the reach of an open door", () => {
       ...gameOf(world, { ann: place }),
       doors: { [LEFT]: isOpen },
     }
-    return openIn(frozenTick(world, state, { ann: press }))
+    return openIn(frozenTick(world, state, { ann: PRESS }))
   }
 
   it.each<[string, Place, Place]>([
@@ -317,7 +309,7 @@ describe("two doors in reach", () => {
   ])("opens %s: %#", (_, doors, x, id) => {
     const world = worldWith(doors)
     const state = gameOf(world, { ann: inHall(x, 21000) })
-    const next = frozenTick(world, state, { ann: press })
+    const next = frozenTick(world, state, { ann: PRESS })
     expect(openIn(next)).toEqual([id])
   })
 })
@@ -340,9 +332,9 @@ describe("several open doors out of ordinary reach", () => {
     "are closed one by one, the nearest first: %#",
     (doors) => {
       const { world, state } = openWith(doors, { ann: below })
-      const next = frozenTick(world, state, { ann: press })
+      const next = frozenTick(world, state, { ann: PRESS })
       expect(openIn(next)).toEqual([RIGHT])
-      expect(openIn(frozenTick(world, next, { ann: press }))).toEqual([])
+      expect(openIn(frozenTick(world, next, { ann: PRESS }))).toEqual([])
     },
   )
 
@@ -352,12 +344,12 @@ describe("several open doors out of ordinary reach", () => {
       ann: below,
       bob: inHall(21000, 21000),
     })
-    expect(openIn(frozenTick(world, state, { ann: press })).sort()).toEqual([
+    expect(openIn(frozenTick(world, state, { ann: PRESS })).sort()).toEqual([
       RIGHT,
       LEFT,
     ])
     const free = { ...state, players: state.players.slice(0, 1) }
-    expect(openIn(frozenTick(world, free, { ann: press }))).toEqual([RIGHT])
+    expect(openIn(frozenTick(world, free, { ann: PRESS }))).toEqual([RIGHT])
   })
 
   it("are only those of one's own room, for each of two players", () => {
@@ -371,9 +363,9 @@ describe("several open doors out of ordinary reach", () => {
     const state = gameOf(innWorld, { ann: anns.place, bob: bobs.place })
     const open = { [anns.id]: true, [bobs.id]: true }
     const both = { ...state, doors: { ...state.doors, ...open } }
-    const next = frozenTick(innWorld, both, { ann: press })
+    const next = frozenTick(innWorld, both, { ann: PRESS })
     expect(openIn(next)).toEqual([bobs.id])
-    expect(openIn(frozenTick(innWorld, next, { bob: press }))).toEqual([])
+    expect(openIn(frozenTick(innWorld, next, { bob: PRESS }))).toEqual([])
   })
 })
 
@@ -391,7 +383,7 @@ describe("who opens a door", () => {
     "is whoever pressed, with the other %s left as they were",
     (_, bobStart) => {
       const state = gameOf(innWorld, { ann: atDoor, bob: bobStart })
-      const next = frozenTick(innWorld, state, { ann: press })
+      const next = frozenTick(innWorld, state, { ann: PRESS })
       expect(openIn(next)).toEqual(["hallway/room-3"])
       expect(next.players).toBe(state.players)
     },
@@ -402,16 +394,16 @@ describe("who opens a door", () => {
     ["both sides", inside],
   ])("is two at once from %s, who open it together", (_, bobStart) => {
     const state = gameOf(innWorld, { ann: atDoor, bob: bobStart })
-    const next = frozenTick(innWorld, state, { ann: press, bob: press })
+    const next = frozenTick(innWorld, state, { ann: PRESS, bob: PRESS })
     expect(openIn(next)).toEqual(["hallway/room-3"])
   })
 
   it("ignores malformed presses and people who aren't in the game", () => {
     const state = gameOf(innWorld, { ann: atDoor, bob: inside })
     const inputs = {
-      ann: { ...press, interactPressed: "yes" },
-      bob: { ...press, moveX: 5 },
-      eve: press,
+      ann: { ...PRESS, interactPressed: "yes" },
+      bob: { ...PRESS, moveX: 5 },
+      eve: PRESS,
     } as unknown as Inputs
     const next = frozenTick(innWorld, state, inputs)
     expect(next.players).toBe(state.players)
@@ -442,14 +434,14 @@ describe("a door that someone stands in", () => {
     expect(
       interactionsOf(innWorld, state, state.players[0], CONFIG).tap,
     ).toBeNull()
-    expect(openIn(frozenTick(innWorld, state, { ann: press }))).toEqual([
+    expect(openIn(frozenTick(innWorld, state, { ann: PRESS }))).toEqual([
       "hallway/room-3",
     ])
   })
 
   it("can be closed once they are out of it", () => {
     const state = open(gameOf(innWorld, { ann: atDoor, bob: below(half + 1) }))
-    expect(openIn(frozenTick(innWorld, state, { ann: press }))).toEqual([])
+    expect(openIn(frozenTick(innWorld, state, { ann: PRESS }))).toEqual([])
   })
 
   it("leaves whoever is right beside its doorway free to walk once it is closed", () => {
@@ -463,7 +455,7 @@ describe("a door that someone stands in", () => {
       const place = { x: x + width / 2, y: y + height + half + off }
       const start = gameOf(innWorld, { ann: place })
       const open = { ...start, doors: { "hallway/room-1": true } }
-      const pressed = frozenTick(innWorld, open, { ann: press })
+      const pressed = frozenTick(innWorld, open, { ann: PRESS })
       const away = { ...NO_INPUT, moveY: 1 } as const
       const walked = frozenTick(innWorld, pressed, { ann: away })
       expect(walked.players[0].place.y).toBeGreaterThan(place.y)
@@ -483,7 +475,7 @@ describe("a door that someone stands in", () => {
     const next = frozenTick(
       innWorld,
       { ...state, guests: [waiting] },
-      { ann: press },
+      { ann: PRESS },
     )
     expect(openIn(next)).toEqual(["hallway/room-3"])
   })
@@ -493,7 +485,7 @@ describe("a door that someone stands in", () => {
       gameOf(innWorld, { ann: atDoor, bob: below(half + 300) }),
     )
     const next = frozenTick(innWorld, state, {
-      ann: press,
+      ann: PRESS,
       bob: { ...NO_INPUT, moveY: -1 },
     })
     expect(openIn(next)).toEqual(["hallway/room-3"])
@@ -501,7 +493,7 @@ describe("a door that someone stands in", () => {
 
   it("can always be opened", () => {
     const state = gameOf(innWorld, { ann: atDoor, bob: below(0) })
-    expect(openIn(frozenTick(innWorld, state, { ann: press }))).toEqual([
+    expect(openIn(frozenTick(innWorld, state, { ann: PRESS }))).toEqual([
       "hallway/room-3",
     ])
   })
@@ -513,7 +505,7 @@ describe("when a door opens", () => {
 
   it("is once a press, however long it is held", () => {
     let state = gameOf(innWorld, { ann: atDoor })
-    state = frozenTick(innWorld, state, { ann: press })
+    state = frozenTick(innWorld, state, { ann: PRESS })
     for (let i = 0; i < 5; i += 1) {
       expect(openIn(state)).toEqual(["hallway/room-3"])
       state = frozenTick(innWorld, state, { ann: hold })
@@ -540,7 +532,7 @@ describe("when a door opens", () => {
     const hall = { ...world.rooms.hall, fixtures: [bed] }
     const unmade = { ...world, rooms: { ...world.rooms, hall } }
     const state = gameOf(unmade, { ann: inHall(21000, 23000) })
-    const waiting = frozenTick(unmade, state, { ann: press })
+    const waiting = frozenTick(unmade, state, { ann: PRESS })
     expect(placesIn(waiting)).toEqual(placesIn(state))
     const next = frozenTick(unmade, waiting, { ann: NO_INPUT })
     expect(next).toStrictEqual({
@@ -568,8 +560,8 @@ describe("when a door opens", () => {
       bob: inHall(21000, 25200),
     })
     const next = frozenTick(world, state, {
-      ann: { ...press, moveY: -1 },
-      bob: { ...press, moveY: 1 },
+      ann: { ...PRESS, moveY: -1 },
+      bob: { ...PRESS, moveY: 1 },
     })
     // Only Ann's press opens it.
     const [ann, bob] = (["ann", "bob"] as const).map((id) =>
@@ -577,7 +569,7 @@ describe("when a door opens", () => {
         frozenTick(world, state, {
           ann: NO_INPUT,
           bob: NO_INPUT,
-          [id]: { ...press, moveY: id === "ann" ? -1 : 1 },
+          [id]: { ...PRESS, moveY: id === "ann" ? -1 : 1 },
         }),
       ),
     )
@@ -626,7 +618,7 @@ describe("where the doors of the inn open from", () => {
       // Its right and bottom edges are outside it, in no room.
       if (x === room.width || y === room.height) return null
       const state = gameOf(noRack, { ann: inRoom(map, { x, y }, noRack) })
-      const next = frozenTick(noRack, state, { ann: press })
+      const next = frozenTick(noRack, state, { ann: PRESS })
       return next.doors === state.doors ? null : "door"
     })
     expect(opened).toEqual({ door })

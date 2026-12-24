@@ -4,8 +4,8 @@ import { isFirstWaiting } from "@/src/sim/firstGuest"
 import { moodOf } from "@/src/sim/personalities"
 import { ringsBy } from "@/src/sim/ringing"
 import type { GameState, Guest } from "@/src/sim/state"
-import { isNewAtDesk, isTalkedTo } from "@/src/sim/talking"
 import { visitorRings } from "@/src/sim/visit"
+import { isNewAtDesk, isTalkedTo } from "@/src/sim/standing"
 
 /**
  * How often a guest who checks out, or is new and asks for a room, has rung the

@@ -1,8 +1,9 @@
 import type { BufferGeometry } from "three"
 import {
-  BRASS,
   block,
+  BRASS,
   glazed,
+  IRON,
   join,
   polished,
   spindle,
@@ -20,7 +21,6 @@ import {
 export const COFFEE = 0x3a2114
 const ENAMEL = { body: 0xb5443a, trim: 0xefe3c4 }
 const GLASS = 0xcfe0e4
-const IRON = 0x2b2f35
 const CHINA = 0xf6f2e8
 
 /**

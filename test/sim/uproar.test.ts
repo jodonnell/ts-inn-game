@@ -4,13 +4,13 @@ import { CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
 import { isInDoorway } from "@/src/sim/doors"
 import { watchedAt } from "@/src/sim/lookingOut"
-import { lineSteps } from "@/src/sim/talking"
 import { asSeen, isAghast } from "@/src/sim/uproar"
 import { findRoom, type Place } from "@/src/sim/world"
 import { SERVED, startOf } from "../ending"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, BY_GUEST, gameWith, IN_LOBBY } from "../ui/inn"
 import { fridayNight } from "./saturday"
+import { lineSteps } from "@/src/sim/speech"
 
 const START = startOf("children")
 const LONG = CONFIG.ending.steps.children

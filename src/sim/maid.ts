@@ -1,6 +1,5 @@
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
-import { walkToGoal } from "./guests"
 import {
   canGoOnIn,
   isAtTask,
@@ -16,8 +15,9 @@ import type { LineId } from "./dialogue"
 import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
-import { isSaidBy } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { walkToGoal } from "./strolling"
+import { isSaidBy } from "./speech"
 
 /*
  * Sally, the old maid whom the inn employs. She misses the first day. On every other
@@ -243,7 +243,7 @@ const lookingAround = (
   // Once is enough, for all the times she has been out to smoke.
   if (!hasComeIn || !isAfterThem || here.says) return state
   const says = { line: SEES_IT, since: state.step } as const
-  const now = minutesAt(playStepAt(state), config)
+  const now = timeOf(state, config)
   if (now >= (state.maid.shift?.from ?? 0))
     return withHer(state, { ...here, says })
   // She turns round again, as nobody pays her for this.
@@ -259,7 +259,7 @@ export const stepMaid = (
   config: Config,
 ): GameState => {
   const { wayOut, smokingSpot: spot } = world
-  const now = minutesAt(playStepAt(before), config)
+  const now = timeOf(before, config)
   const maid = planDay(before.maid, now, config)
   const state = maid === before.maid ? before : { ...before, maid }
   const { here, shift } = maid

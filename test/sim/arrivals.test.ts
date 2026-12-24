@@ -11,13 +11,7 @@ import { bedtimeOf } from "@/src/sim/meters"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs } from "@/src/sim/stays"
-import {
-  counterOf,
-  isAtFrontDesk,
-  roomToOffer,
-  startTalk,
-  toldTo,
-} from "@/src/sim/talking"
+import { startTalk, toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { turnAtDesk } from "@/src/sim/ways"
 import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
@@ -25,6 +19,8 @@ import { inRoom } from "../places"
 import { quietInn as world } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import { roomToOffer } from "@/src/sim/freeRooms"
+import { counterOf, isAtFrontDesk } from "@/src/sim/standing"
 
 const { comes, apart } = CONFIG.arrivals
 const STREET = roomAt(world, world.wayOut!)

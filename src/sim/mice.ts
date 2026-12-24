@@ -3,10 +3,10 @@ import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { nearestInReach } from "./reach"
-import { shared } from "./shared"
+import { shared, withChanged } from "./shared"
 import type { Doing, Fleeing, GameState, Guest, MouseState } from "./state"
-import { bodyOf } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { bodyOf } from "./standing"
 
 /*
  * What a mouse in a guest's room means to that guest: panic.ts has what they do about
@@ -75,9 +75,10 @@ export const plead = (
 ): GameState["guests"] =>
   shared(
     guests,
-    guests.map((guest) =>
-      guest.id === id ? { ...guest, says: { line: "getItOut", since } } : guest,
-    ),
+    withChanged(guests, id, (guest) => ({
+      ...guest,
+      says: { line: "getItOut", since },
+    })),
   )
 
 type Frightened = Pick<Guest, "mouseSteps" | "helpedAt">

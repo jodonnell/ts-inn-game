@@ -7,7 +7,15 @@
  * It writes assets/sfx/snore.wav, the same every time. Change the numbers here, run it
  * again, and test/ui/snore.test.ts checks it.
  */
-import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
+import { loudest } from "./things.mjs"
+import {
+  createLowPass,
+  createNoise,
+  RATE,
+  samplesOf,
+  smooth,
+  write,
+} from "./wav.mjs"
 
 const PEAK = 0.5
 const SECONDS = 2.3
@@ -27,8 +35,7 @@ const snore = () => {
   const [noise, air] = [createNoise(61), createNoise(62)]
   const [throat, softer, puff, puffs] = [1, 2, 3, 4].map(createLowPass)
   let [flutter, whistle] = [0, 0]
-  return Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) => {
-    const time = i / RATE
+  return samplesOf(SECONDS, (time) => {
     const [taken, given] = [breathAt(time, IN), breathAt(time, OUT)]
     // Something soft flaps at the back of the nose, faster as they draw more in.
     flutter += (34 + 14 * taken) / RATE
@@ -43,8 +50,4 @@ const snore = () => {
 }
 
 const samples = snore()
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "snore",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("snore", loudest(samples, PEAK))

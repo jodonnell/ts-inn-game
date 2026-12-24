@@ -29,7 +29,7 @@ const websOf = (world: World): Webs => {
 
 /**
  * The webs after a step, given the ids of the jobs worked on, and the time then. None is
- * back while a player is in its room, who would see it appear.
+ * back while a player is in its room, who would see it appear, unless their window is gone.
  */
 export const stepWebs = (
   world: World,
@@ -41,7 +41,9 @@ export const stepWebs = (
   const { workSteps, comesBack } = config.cobweb
   const all = websOf(world)
   const isSeen = (id: string) =>
-    players.some(({ place }) => roomAt(world, place) === all.get(id)?.room)
+    players.some(
+      ({ place, away }) => !away && roomAt(world, place) === all.get(id)?.room,
+    )
   const ids = new Set([
     ...Object.keys(webs),
     ...worked.filter((id) => all.has(id)),

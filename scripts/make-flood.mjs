@@ -8,15 +8,10 @@
  * sucked down. Both are the same every time. Change the numbers here, run it again, and
  * test/ui/flood.test.ts checks what can be told of them without listening.
  */
+import { looped, loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const TAU = 2 * Math.PI
-
-/** So that the loudest of it is this loud. */
-const peakedAt = (peak, samples) => {
-  const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return samples.map((each) => (peak * each) / most)
-}
 
 /**
  * Adds a bubble that comes up: a round tone that slides up as it dies away. One that is
@@ -64,12 +59,7 @@ const makeFlood = () => {
     const water = two(one(noise(), hertz), hertz)
     return (water - under(water, WASH.under)) * (0.75 + 0.25 * sways)
   })
-  const samples = long.slice(0, length).map((each, i) => {
-    if (i >= blend) return WASH.size * each
-    const turn = (Math.PI / 2) * (i / blend)
-    const both = each * Math.sin(turn) + long[length + i] * Math.cos(turn)
-    return WASH.size * both
-  })
+  const samples = looped(long, length).map((each) => WASH.size * each)
   for (let i = 0; i < BLIPS.perSecond * FLOOD.seconds; i += 1)
     addBubble(samples, {
       at: chance() * FLOOD.seconds,
@@ -87,7 +77,7 @@ const makeFlood = () => {
         seconds: 0.13,
         slide: 0.8,
       })
-  return peakedAt(FLOOD.peak, samples)
+  return loudest(samples, FLOOD.peak)
 }
 
 const DRAIN = { seconds: 2.6, peak: 0.8 }
@@ -106,30 +96,31 @@ const makeDrain = () => {
   const noise = createNoise(83)
   const chance = () => (noise() + 1) / 2
   const [one, two, under] = Array.from({ length: 3 }, createLowPass)
-  for (let at = 0.02; at < GULPS.until; ) {
+  for (let at = 0.02; at < GULPS.until;) {
     const share = at / GULPS.until
     const every = GULPS.first + (GULPS.last - GULPS.first) * share
     addBubble(samples, {
       ...{ at, slide: 0.9, seconds: every * 1.15 },
-      hertz: GULPS.from * (GULPS.to / GULPS.from) ** share * (0.9 + 0.2 * chance()),
+      hertz:
+        GULPS.from * (GULPS.to / GULPS.from) ** share * (0.9 + 0.2 * chance()),
       size: 0.5 + 0.3 * chance(),
     })
     at += every * (0.9 + 0.2 * chance())
   }
-  LAST.forEach((each) => addBubble(samples, { ...each, seconds: 0.26, slide: 1 }))
-  return peakedAt(
-    DRAIN.peak,
-    samples.map((each, i) => {
-      const time = i / RATE
-      const share = (time - SUCK.from) / (SUCK.until - SUCK.from)
-      const hertz = SUCK.low + (SUCK.high - SUCK.low) * smooth(share)
-      const air = two(one(noise(), hertz), hertz)
-      const loud = smooth(share / 0.7) * (1 - smooth((share - 0.88) / 0.12))
-      // It flutters as water gets in its way.
-      const flutter = 0.55 + 0.45 * Math.sin(TAU * (9 + 5 * share) * time)
-      return each + SUCK.size * (air - under(air, 250)) * loud * flutter
-    }),
+  LAST.forEach((each) =>
+    addBubble(samples, { ...each, seconds: 0.26, slide: 1 }),
   )
+  const all = samples.map((each, i) => {
+    const time = i / RATE
+    const share = (time - SUCK.from) / (SUCK.until - SUCK.from)
+    const hertz = SUCK.low + (SUCK.high - SUCK.low) * smooth(share)
+    const air = two(one(noise(), hertz), hertz)
+    const loud = smooth(share / 0.7) * (1 - smooth((share - 0.88) / 0.12))
+    // It flutters as water gets in its way.
+    const flutter = 0.55 + 0.45 * Math.sin(TAU * (9 + 5 * share) * time)
+    return each + SUCK.size * (air - under(air, 250)) * loud * flutter
+  })
+  return loudest(all, DRAIN.peak)
 }
 
 write("flood", makeFlood())

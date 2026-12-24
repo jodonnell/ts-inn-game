@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { nearestSays } from "./mouseOut"
 import { withPatch } from "./mud"
@@ -121,7 +121,7 @@ const isLobbyEmpty = (world: World, { players }: GameState) => {
 
 /** The first time it brings mud, and blows out the fire. */
 const blowIn = (world: World, state: GameState, config: Config): GameState => {
-  const now = Math.floor(minutesAt(playStepAt(state), config))
+  const now = Math.floor(timeOf(state, config))
   const fed = Math.max(0, Math.min(state.fire.fed, now - config.fire.lasts))
   return {
     ...state,

@@ -1,11 +1,5 @@
 import { app, BrowserWindow, protocol } from "electron"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-void __dirname
+import { join } from "node:path"
 
 if (app.isPackaged) {
   protocol.registerSchemesAsPrivileged([
@@ -36,15 +30,10 @@ const createMainWindow = async () => {
   const packagedIndexUrl = "app://dist/index.html"
   const targetUrl = app.isPackaged ? packagedIndexUrl : devServerUrl
 
-  await mainWindow.loadURL(targetUrl)
-
+  // Before it loads, as each of these may come before that is done.
   mainWindow.once("ready-to-show", () => {
     mainWindow.show()
   })
-
-  if (!app.isPackaged && process.env.ELECTRON_OPEN_DEVTOOLS !== "false") {
-    mainWindow.webContents.openDevTools({ mode: "detach" })
-  }
 
   mainWindow.webContents.on("did-fail-load", (_event, code, desc) => {
     console.error("Renderer failed to load", { code, desc, targetUrl })
@@ -60,6 +49,12 @@ const createMainWindow = async () => {
   mainWindow.webContents.on("render-process-gone", (_event, details) => {
     console.error("Renderer process gone", details)
   })
+
+  await mainWindow.loadURL(targetUrl)
+
+  if (!app.isPackaged && process.env.ELECTRON_OPEN_DEVTOOLS !== "false") {
+    mainWindow.webContents.openDevTools({ mode: "detach" })
+  }
 
   return mainWindow
 }

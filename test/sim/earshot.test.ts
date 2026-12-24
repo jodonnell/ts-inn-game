@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
-import { heardAt } from "@/src/sim/talking"
 import { middleOf, placeOf, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { heardAt } from "@/src/sim/hearing"
 
 const { unitsPerTile } = CONFIG
 const { allTiles, noneTiles } = CONFIG.earshot

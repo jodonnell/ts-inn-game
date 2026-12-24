@@ -10,8 +10,9 @@ import {
 } from "@/src/render/morningScore"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { leavingOf, SNORES_EVERY, type Leaving } from "@/src/sim/morningAfter"
+import { leavingOf, type Leaving } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
+import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
 /** The morning in the real inn, as players get up. */
 const { left: LONG } = leavingOf(

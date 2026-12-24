@@ -91,7 +91,6 @@ export default {
       )
     const SMOKES = [6, 7]
     const MARCHES = [4, 5, 10, 11]
-    const LAST = [12, 13]
     const DRUMS = [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13]
     const FUNKY = [3, 4, 5, 9, 10, 11, 12, 13]
     return {

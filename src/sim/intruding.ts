@@ -1,12 +1,13 @@
 import { isUpset } from "./beds"
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
-import { isSaidBy, isTalkedTo } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { isSaidBy } from "./speech"
+import { isTalkedTo } from "./standing"
 
 /*
  * A guest who is awake in their room as a player walks in on them gets a start,
@@ -140,7 +141,7 @@ const isOff = (
   { step, playFrom }: Around,
   config: Config,
 ) => {
-  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  const now = timeOf({ step, playFrom }, config)
   return [outing?.at, checkOutAt].some((at) => at !== undefined && now >= at)
 }
 
@@ -182,6 +183,42 @@ export const startleGuests = (
         says: { line, since: step },
         lastOutburst: line,
       }
+    }),
+  )
+}
+
+/**
+ * The guests after players have moved, each disturbed if someone came into
+ * their room once they had settled in. Who was already there, such as from
+ * making the bed while they looked, or in its bathroom, doesn't disturb them,
+ * nor does anyone while they are up for a mouse, at ease with visitors, or expect
+ * somebody, as they have called for something.
+ */
+export const disturbGuests = (
+  world: World,
+  before: GameState["players"],
+  after: Around,
+  config: Config,
+): GameState["guests"] => {
+  const { players, guests } = after
+  return shared(
+    guests,
+    guests.map((guest) => {
+      const { plan, room, disturbed, doing, hungover, wantedQuiet } = guest
+      const knowsAll = disturbed && (!hungover || wantedQuiet)
+      if (plan !== "stay" || knowsAll || room === null) return guest
+      if (isUpForMouse(doing)) return guest
+      const isWalkedInOn = players.some((player) =>
+        isComingIn(world, before, player, room),
+      )
+      return isWalkedInOn &&
+        !isExpecting(after, guest) &&
+        !isAtEase(world, after, guest, config)
+        ? {
+            ...{ ...guest, disturbed: true },
+            ...(hungover && { wantedQuiet: true }),
+          }
+        : guest
     }),
   )
 }

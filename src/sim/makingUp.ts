@@ -1,5 +1,5 @@
 import { bedOf, withBedUnmade } from "./beds"
-import { dayOf, minutesAt, playStepAt } from "./clock"
+import { timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
@@ -7,11 +7,12 @@ import { isInSuite } from "./intruding"
 import { offWork } from "./outings"
 import { isHereToParty } from "./purposes"
 import { numberIn } from "./random"
+import { replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isAtWork, isOnOuting } from "./stays"
 import { looseIn, strew, strewSome } from "./strewing"
-import { isSaidBy } from "./talking"
 import { roomAt, type World } from "./world"
+import { isSaidBy, withoutSaid } from "./speech"
 
 /*
  * A guest who goes out for a while leaves their room to be made up: the bed, the
@@ -103,7 +104,7 @@ const leftToMakeUp = <T extends Rooms>(
     ({ kind }) => kind === "towels",
   )
   const { firstDay, later } = config.makingUp.othersLeft
-  const isFirst = dayOf(minutesAt(playStepAt(state), config), config) === 0
+  const isFirst = todayOf(state, config) === 0
   const { value: count, random } = numberIn(
     isFirst ? firstDay : later,
     state.random,
@@ -144,13 +145,6 @@ const lookAround = <T extends Rooms>(
   }
 }
 
-/** The same without what they said of their room, once it has been said. */
-const hushed = (guest: Guest, step: number, config: Config): Guest => {
-  const { says, ...silent } = guest
-  const isOfRoom = Object.values(FINDS).some((line) => line === says?.line)
-  return says && isOfRoom && isSaidBy(says, step, config) ? silent : guest
-}
-
 /**
  * The inn after guests have walked a step: the room of each who has just gone out
  * is to be made up, once nobody of it is left inside, nor any player who would
@@ -164,15 +158,20 @@ export const stepRooms = <T extends Rooms>(
   after: T,
   config: Config,
 ): T => {
-  const now = minutesAt(playStepAt(after), config)
+  const now = timeOf(after, config)
   return after.guests.reduce((state, guest) => {
     const was = before.find(({ id }) => id === guest.id)
     const { room } = guest
     if (!was || room === null || isHereToParty(guest)) return state
-    const { leavesMess, ...others } = hushed(guest, after.step, config)
+    const { leavesMess, ...others } = withoutSaid(
+      guest,
+      Object.values(FINDS),
+      after.step,
+      config,
+    )
     const withGuest = <S extends T>(from: S, changed: Guest): S => ({
       ...from,
-      guests: from.guests.map((each) => (each === guest ? changed : each)),
+      guests: replaced(from.guests, guest, changed),
     })
     const isEmpty = !isShared(world, after.guests, guest)
     if (guest.shift && guest.plan === "stay" && now >= guest.shift.until) {

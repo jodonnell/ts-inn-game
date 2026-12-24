@@ -12,7 +12,6 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Keys } from "@/src/sim/state"
 import { walk } from "@/src/sim/walking"
 import {
-  NO_SCENERY,
   box,
   findRoom,
   roomAt,
@@ -26,6 +25,8 @@ import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
+import { PRESS } from "./states"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
@@ -52,32 +53,18 @@ const door: InnDoor = {
 const world: World = {
   rooms: {
     hall: {
+      ...EMPTY_ROOM,
       ...size,
       x: 0,
-      walls: [],
-      furniture: [],
-      floors: [],
-      windows: [],
-      lamps: [],
-      scenery: NO_SCENERY,
-      markers: {},
+
       doors: [door],
-      litter: [],
-      fixtures: [],
     },
     den: {
+      ...EMPTY_ROOM,
       ...size,
       x: DEN_X,
-      walls: [],
-      furniture: [],
-      floors: [],
-      windows: [],
-      lamps: [],
-      scenery: NO_SCENERY,
+
       markers: { inside },
-      doors: [],
-      litter: [],
-      fixtures: [],
     },
   },
   playerStarts: [inHall(5000, 5000)],
@@ -199,11 +186,9 @@ describe("what a tap at the rack would do", () => {
   })
 })
 
-const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
-
 /** The players who press E together, in the order they are listed. */
 const pressing = (...ids: string[]): Inputs =>
-  Object.fromEntries(ids.map((id) => [id, press]))
+  Object.fromEntries(ids.map((id) => [id, PRESS]))
 
 describe("a tap at the rack", () => {
   it("takes the key, and the next puts it back", () => {
@@ -566,7 +551,7 @@ describe("the rack of the inn", () => {
       guests: [],
       keys: keys as Keys,
     }
-    const next = frozenTick(innWorld, state, { ann: press })
+    const next = frozenTick(innWorld, state, { ann: PRESS })
     expect(next.keys).toEqual({
       ...keys,
       [second]: { kind: "player", id: "ann" },
@@ -582,7 +567,7 @@ describe("keys in random play", () => {
   const right = Math.max(...slots.map(({ x, width }) => x + width))
   const atHooks = {
     x: Math.round((left + right) / 2),
-    y: inRoom("lobby", { x: 0, y: 4.6 * 3200 }).y,
+    y: inRoom("lobby", { x: 0, y: 4.6 * CONFIG.unitsPerTile }).y,
   }
 
   it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {

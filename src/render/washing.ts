@@ -1,13 +1,19 @@
 import type { BufferGeometry } from "three"
+import { isRunning } from "@/src/sim/laundry"
+import { cutSince, isPowerOut } from "@/src/sim/power"
+import { areaOf } from "./areas"
+import type { Frame } from "./frame"
 import {
   block,
   glazed,
+  IRON,
   join,
   polished,
-  spindle,
+  turnedSouth,
   type Area,
   type Corner,
 } from "./shapes"
+import type { Stage } from "./stage"
 
 /*
  * The washer and the dryer in the supply closet, with their backs to the north. They
@@ -18,7 +24,6 @@ import {
 
 /** How high they are: the shelf on the wall over them is clear of that. */
 export const MACHINE_TOP = 0.88
-const IRON = 0x2b2f35
 const CHROME = 0xc9cdd0
 
 /** How far their fronts are from the north of their area, and in from its sides. */
@@ -42,9 +47,7 @@ export const onFront = (
   color: number,
   sides = 24,
 ) =>
-  spindle({ x: 0, z: 0 }, profile, color, sides)
-    .rotateX(Math.PI / 2)
-    .translate(x + width / 2 + right, height, z + FRONT)
+  turnedSouth([x + width / 2 + right, height, z + FRONT], profile, color, sides)
 
 const machine =
   (kind: Machine) =>
@@ -120,7 +123,7 @@ const LAMPS = {
 } as const
 
 /** One of the lamps of a machine while it is on. */
-export const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
+const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
   const { right, color } = LAMPS[lamp]
   return onFront(
     ...([area, [right, 0.775]] as const),
@@ -134,7 +137,7 @@ export const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
 }
 
 /** Where the middle of what is in a machine is, seen through its door. */
-export const inDrum = ({ x, z, width }: Area) => ({
+const inDrum = ({ x, z, width }: Area) => ({
   ...{ x: x + width / 2, y: DOOR.height, z: z + FRONT + 0.04 },
 })
 
@@ -142,28 +145,66 @@ export const inDrum = ({ x, z, width }: Area) => ({
  * Sheets and towels pressed to the glass, around the middle of it, to turn about that. They are
  * all to one side of it, so that one sees them turn.
  */
-export const inWashing = (): BufferGeometry => {
+const inWashing = (): BufferGeometry => {
   const { glass } = DOOR
   const lump = (angle: number, out: number, size: number, color: number) =>
-    spindle(
-      { x: 0, z: 0 },
+    turnedSouth(
+      [out * glass * Math.cos(angle), out * glass * Math.sin(angle), 0],
       [
         [size, 0],
         [0.8 * size, 0.012],
         [0, 0.02],
       ],
-      ...([color, 9] as const),
+      color,
+      9,
     )
-      .rotateX(Math.PI / 2)
-      .translate(
-        out * glass * Math.cos(angle),
-        out * glass * Math.sin(angle),
-        0,
-      )
   return join([
     lump(-1.6, 0.42, 0.095, 0xf4f1e8),
     lump(-0.6, 0.55, 0.075, 0xcfdfe8),
     lump(-2.6, 0.55, 0.075, 0x3f78b0),
     lump(0.3, 0.62, 0.05, 0xf4f1e8),
   ])
+}
+
+/** How fast what is in a washer or a dryer goes round. */
+const TURNS_PER_SECOND = 0.6
+/** What the washer and the dryer have in them, and their lamps. */
+export const createMachineViews = ({
+  world,
+  config,
+  roomOf,
+  materialOf,
+  meshOf,
+}: Stage) => {
+  const machines = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
+    (["washer", "dryer"] as const).flatMap((kind) => {
+      const piece = furniture.find((each) => each.kind === kind)
+      if (!piece) return []
+      const area = areaOf(piece, config)
+      const own = materialOf(map)
+      const load = meshOf(inWashing(), `${kind}: laundry`, own)
+      const { x, y, z } = inDrum(area)
+      load.position.set(x, y, z)
+      const running = meshOf(
+        ...([machineLamp(area, "running"), `${kind}: running`, own] as const),
+      )
+      const done = meshOf(machineLamp(area, "done"), `${kind}: done`, own)
+      roomOf(map).group.add(load, running, done)
+      return [{ kind, load, running, done }]
+    }),
+  )
+  return ({ current, alpha }: Frame, isCalm: boolean) => {
+    for (const { kind, load, running, done } of machines) {
+      const isOn = isRunning(current, kind, config)
+      const isOut = isPowerOut(current)
+      load.visible = current.laundry[kind] !== null
+      running.visible = isOn && !isOut
+      done.visible = load.visible && !isOn && !isOut
+      // Without power it stays as it was.
+      const step = cutSince(current.power) ?? current.step + alpha
+      const seconds = step / config.stepsPerSecond
+      load.rotation.z =
+        isOn && !isCalm ? -((seconds * TURNS_PER_SECOND) % 1) * 2 * Math.PI : 0
+    }
+  }
 }

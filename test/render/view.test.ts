@@ -13,9 +13,9 @@ import {
 } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { NO_SCENERY } from "@/src/sim/world"
 import { inRoom } from "../places"
 import type { Place, RoomMap, World } from "@/src/sim/world"
+import { EMPTY_ROOM } from "../sim/emptyRoom"
 
 const tiles = (count: number) => count * CONFIG.unitsPerTile
 
@@ -31,6 +31,7 @@ const walledRoom = (east: number, width: number, height: number): RoomMap => {
     height: tiles(h),
   })
   return {
+    ...EMPTY_ROOM,
     x: tiles(east),
     y: 0,
     // There is unused space in the room beside it, as in the inn's rooms.
@@ -42,15 +43,8 @@ const walledRoom = (east: number, width: number, height: number): RoomMap => {
       wall(0, 0, 1, height),
       wall(width - 1, 0, 1, height),
     ],
-    furniture: [],
+
     floors: [{ ...wall(1, 1, width - 2, height - 2), kind: "hallway" }],
-    windows: [],
-    lamps: [],
-    scenery: NO_SCENERY,
-    markers: {},
-    doors: [],
-    fixtures: [],
-    litter: [],
   }
 }
 

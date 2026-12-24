@@ -1,6 +1,8 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeAfter } from "./clock"
 import type { Config } from "./config"
+import { heldOf, without, firstFree } from "./loose"
 import { seatWith } from "./seats"
+import { withChanged } from "./shared"
 import type { GameState } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
 import type { Fixture, Place, World } from "./world"
@@ -29,9 +31,7 @@ export const isUsedCup = (id: string): boolean => id.startsWith(USED)
 
 /** The id of the cup that a player has in hand, full or empty, if any. */
 const cupOf = (cups: Cups, playerId: string): string | undefined =>
-  Object.entries(cups).find(
-    ([, at]) => at.kind === "carried" && at.by === playerId,
-  )?.[0]
+  heldOf(cups, playerId)?.[0]
 
 /** Whether a player has a cup of coffee in hand to bring somebody. */
 export const hasCup = (
@@ -69,11 +69,8 @@ export const withCupsLeft = (
 
 /** The id of the next cup. There is none only while players hold them all. */
 const nextCup = (cups: Cups, config: Config): string | undefined =>
-  cupIdsOf(config).find((id) => !Object.hasOwn(cups, id)) ??
+  firstFree(cupIdsOf(config), cups) ??
   Object.keys(cups).find((id) => !isUsedCup(id) && cups[id].kind === "floor")
-
-const without = (cups: Cups, id: string | undefined): Cups =>
-  Object.fromEntries(Object.entries(cups).filter(([each]) => each !== id))
 
 /** What a tap at the machine does, with empty hands or with a cup. */
 export type MachineTap =
@@ -151,14 +148,11 @@ export const tapCup = <T extends Pick<GameState, "cups" | "guests">>(
     ({ id, wants }) => id === tap.guest && wants?.what === "coffee",
   )
   if (!isWanted) return state
-  const at = Math.floor(
-    minutesAt(playStepAt({ step: step + 1, playFrom }), config),
-  )
+  const at = Math.floor(timeAfter({ step, playFrom }, config))
   return {
     ...state,
     cups: withoutCupOf(cups, playerId),
-    guests: guests.map((guest) => {
-      if (guest.id !== tap.guest) return guest
+    guests: withChanged(guests, tap.guest, (guest) => {
       const served = withWishGranted(world, guest, step, config)
       const { craving } = served
       return craving

@@ -1,24 +1,16 @@
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react"
-import type { Frame } from "@/src/render/frame"
+import { useLayoutEffect, useMemo, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
-import { workOn } from "@/src/sim/jobs"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
-import {
-  atBite,
-  Floating,
-  overManager,
-  overMark,
-  overPerson,
-  underJob,
-} from "./Floating"
+import { Floating, overManager } from "./Floating"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
 import { Evening } from "./Evening"
-import { createHud, type Hud, type StartedJob } from "./hud"
+import { createHud, type Hud } from "./hud"
 import { News } from "./News"
 import { Night } from "./Night"
-import { useEachPicture, type Pictures } from "./pictures"
+import type { Pictures } from "./pictures"
+import { Overlays } from "./Overlays"
 import { Plaque } from "./Plaque"
 import { Said } from "./Said"
 import type { Sounds } from "./sounds"
@@ -43,45 +35,6 @@ export type Playing = Readonly<{
   /** Breaks one off. */
   cut?: Sounds["cut"]
 }>
-
-/** How much of a job is done in what is drawn, from 0 to 1. */
-const shareDone = (
-  { previous, current, alpha }: Frame,
-  { id, workSteps }: StartedJob,
-) => {
-  const before = workOn(previous, id)
-  return (before + (workOn(current, id) - before) * alpha) / workSteps
-}
-
-/** How far a job is: only a bar, as its words are for screen readers. */
-const Progress = ({
-  job,
-  words,
-  pictures,
-}: Readonly<{ job: StartedJob; words: Words; pictures: Pictures }>) => {
-  const bar = useRef<HTMLDivElement>(null)
-  const fill = useRef<HTMLDivElement>(null)
-  useEachPicture(pictures, ({ frame }) => {
-    const share = shareDone(frame, job)
-    if (fill.current) fill.current.style.transform = `scaleX(${share})`
-    // In steps of a tenth, for a screen reader to keep up with.
-    const tenths = String(Math.floor(share * 10) * 10)
-    if (bar.current?.getAttribute("aria-valuenow") !== tenths) {
-      bar.current?.setAttribute("aria-valuenow", tenths)
-    }
-  })
-  return (
-    <div
-      ref={bar}
-      className="progress"
-      data-worked-on={job.isWorkedOn}
-      role="progressbar"
-      aria-label={job.isWorkedOn ? words.working(job.type) : words.unfinished()}
-    >
-      <div ref={fill} />
-    </div>
-  )
-}
 
 /** What E does here, which only screen readers tell: on screen it distracts. */
 const Hint = ({
@@ -110,7 +63,8 @@ export const GameHud = ({
   isLost = false,
   onMenu,
 }: GameHudProps) => {
-  const { world, playerId, pictures, controls, friend, news, menu } = playing
+  const { world, playerId, pictures, controls, news, menu } = playing
+  const friend = playing.friend ?? ""
   const getHud = useMemo(
     () => createHud(world, pictures, playerId),
     [world, pictures, playerId],
@@ -156,7 +110,7 @@ export const GameHud = ({
     const { title } = hud.ending
     return (
       <div className="hud">
-        <Night hud={hud} words={words} friend={friend ?? ""} />
+        <Night hud={hud} words={words} friend={friend} />
         {sayings}
         {title !== null && <Title come={title} />}
       </div>
@@ -164,7 +118,7 @@ export const GameHud = ({
   }
   const over = (
     <div className="hud" inert={isOpen || isReading}>
-      <Night hud={hud} words={words} friend={friend ?? ""} />
+      <Night hud={hud} words={words} friend={friend} />
       {hud.clock && !hud.inBed && (
         <Plaque
           clock={hud.clock}
@@ -187,7 +141,7 @@ export const GameHud = ({
       )}
       <News
         news={news ?? null}
-        friend={friend ?? ""}
+        friend={friend}
         checkingOut={hud.checkingOut}
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
@@ -198,7 +152,7 @@ export const GameHud = ({
         <SkipScene
           scene={hud.scene}
           words={words}
-          friend={friend ?? ""}
+          friend={friend}
           onSkip={controls.skip}
         />
       )}
@@ -210,68 +164,9 @@ export const GameHud = ({
         )}
       </div>
       <StaffTexts texts={hud.texts} words={words} />
-      {hud.marks.map((mark) => (
-        <Floating
-          key={`${mark.kind} ${mark.id}`}
-          pictures={pictures}
-          by={overMark(mark)}
-        >
-          <div className="mark" aria-hidden="true" />
-        </Floating>
-      ))}
-      {hud.jobs.map((job) => (
-        <Floating
-          key={job.id}
-          pictures={pictures}
-          side="under"
-          by={underJob(job)}
-        >
-          <Progress job={job} words={words} pictures={pictures} />
-        </Floating>
-      ))}
-      {sayings}
-      {hud.chomped.map((person) => (
-        <Floating
-          key={`${person.kind} ${person.id}`}
-          pictures={pictures}
-          by={atBite(person)}
-          side="right"
-        >
-          <p className="chomp" aria-hidden="true">
-            {words.chomp()}
-          </p>
-        </Floating>
-      ))}
-      {hud.banged && (
-        <Floating pictures={pictures} by={underJob(hud.banged)} side="right">
-          <p className="chomp" aria-hidden="true">
-            {words.bang()}
-          </p>
-        </Floating>
-      )}
-      {hud.talking.map((person) => (
-        <Floating
-          key={`${person.kind} ${person.id}`}
-          pictures={pictures}
-          by={overPerson(person)}
-        >
-          <div className="talking note" role="img" aria-label={words.talking()}>
-            <i />
-            <i />
-            <i />
-          </div>
-        </Floating>
-      ))}
-      {hud.away.map((person) => (
-        <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
-          <p className="away note">{words.away()}</p>
-        </Floating>
-      ))}
-      {hud.asleep.map((person) => (
-        <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
-          <p className="away note">{words.asleep()}</p>
-        </Floating>
-      ))}
+      <Overlays hud={hud} words={words} pictures={pictures}>
+        {sayings}
+      </Overlays>
       <Hint hud={hud} words={words} />
       <div aria-live="polite">
         {hud.told && hud.told.choices.length > 0 && (

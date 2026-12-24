@@ -8,6 +8,7 @@
  * run it again, and test/ui/ring.test.ts checks that it still goes with how the
  * phone shakes: see RING in src/render/deskPhone.ts.
  */
+import { loudest } from "./things.mjs"
 import { RATE, smooth, write } from "./wav.mjs"
 
 /** When each of the two rings starts and ends, in seconds. */
@@ -56,8 +57,4 @@ for (const { at, bell } of blows) {
 const quiet = samples.map(
   (each, i) => each * smooth((SECONDS - 0.02 - i / RATE) / 0.3),
 )
-const most = quiet.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "ring",
-  quiet.map((each) => (PEAK * each) / most),
-)
+write("ring", loudest(quiet, PEAK))

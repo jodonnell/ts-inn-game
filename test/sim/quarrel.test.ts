@@ -6,11 +6,11 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { isQuarrel } from "@/src/sim/quarrel"
 import { createGame, type GameState } from "@/src/sim/state"
 import { askedOf } from "@/src/sim/report"
-import { isSaidBy } from "@/src/sim/talking"
 import { isInStreet } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { BEHIND_DESK, IN_ROOM_1 } from "../ui/inn"
 import { at, until } from "./saturday"
+import { isSaidBy } from "@/src/sim/speech"
 
 const { comes } = CONFIG.arrivals
 

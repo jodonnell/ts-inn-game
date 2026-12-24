@@ -12,7 +12,6 @@
  * is a loop, the same every time: an MP3, which goes on into its start again for a moment, and a JSON file that says which layers are heard
  * when. It needs ffmpeg with LAME: FFMPEG says where it is, if it isn't in the PATH.
  */
-/* global console, process, Buffer */
 import { spawnSync } from "node:child_process"
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"

@@ -1,11 +1,10 @@
 import { isNight } from "./bedtime"
 import { biteGuest, bitePlayer, isFairGame, stepBitten } from "./bitten"
-import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { MINUTES_PER_DAY, playStepAt, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { endingStartOf } from "./ending"
 import { nearestSays } from "./mouseOut"
 import {
-  distance,
   FAR_PER_TILE,
   floorOf,
   goAlong,
@@ -18,7 +17,14 @@ import {
 import type { GameState, Goose, GooseState, Person } from "./state"
 import { frontDoorOf } from "./visitor"
 import { insideFrontDoor } from "./ways"
-import { isInStreet, middleOf, roomAt, type Place, type World } from "./world"
+import {
+  isInStreet,
+  middleOf,
+  roomAt,
+  type Place,
+  type World,
+  distance,
+} from "./world"
 
 /*
  * The goose is the mouse the other way round: players chase the mouse, and the goose
@@ -44,8 +50,7 @@ export const isGooseAbout = ({ goose }: Pick<GameState, "goose">): boolean =>
 
 /** Whether it is so late that it would only leave again. */
 const isLate = (state: GameState, config: Config) =>
-  minutesAt(playStepAt(state), config) % MINUTES_PER_DAY >=
-  config.goose.leavesAt
+  timeOf(state, config) % MINUTES_PER_DAY >= config.goose.leavesAt
 
 /**
  * The state with the goose at the front door, which it throws open. It comes once at

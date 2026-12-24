@@ -5,18 +5,11 @@ import {
   type Material,
   type SkinnedMesh,
 } from "three"
-import {
-  bendable,
-  closed,
-  goingWith,
-  jointAt,
-  lying,
-  through,
-  tint,
-} from "./animals"
+import { closed, goingWith, jointAt, lying, through, tint } from "./animals"
+import { bendable } from "./bendable"
 import { lump } from "./bodies"
+import { smooth } from "./easing"
 import { PAWS, TAIL_PARTS, type MouseStance, type Paw } from "./mouseMoves"
-import { smooth } from "./poses"
 import { block, cover, join, mixed, rod } from "./shapes"
 import { SIDES, signOf } from "./stance"
 

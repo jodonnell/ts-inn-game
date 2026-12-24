@@ -1,6 +1,6 @@
 ---
 name: do-plan
-description: Work through the unchecked items of a plan in docs/ (such as docs/talking-plan.md) one at a time. Each item is built test first by an implementer subagent, checked by a separate reviewer subagent, fixed, verified and committed before moving on. Use when the user asks to continue, run or finish the plan.
+description: Work through the unchecked items of a plan in docs/ (such as docs/graphics-upgrade-plan.md) one at a time. Each item is built test first by an implementer subagent, checked by a separate reviewer subagent, fixed, verified and committed before moving on. Use when the user asks to continue, run or finish the plan.
 ---
 
 # do-plan

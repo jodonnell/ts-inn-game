@@ -1,12 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest"
-import {
-  Box3,
-  Mesh,
-  Raycaster,
-  Vector3,
-  type BufferGeometry,
-  type SkinnedMesh,
-} from "three"
+import { Box3, Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
 import { JOINTS } from "@/src/render/figures"
 import { FURNITURE } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
@@ -18,6 +11,7 @@ import { roomAt } from "@/src/sim/world"
 import { guestIn, morning, NEVER, untilSo } from "../sim/downstairs"
 import { HOUR } from "../sim/saturday"
 import { shownIn } from "./looking"
+import { still, newShapesIn } from "./still"
 
 /*
  * Guests who work in the lobby on a laptop, as they are drawn.
@@ -176,14 +170,7 @@ describe.each(forWork.map((seat) => [seat.id, seat] as const))(
 
 it("needs no shape that wasn't there as the inn was built", () => {
   const fresh = createInnScene(world)
-  const shapes = () => {
-    const found = new Set<BufferGeometry>()
-    fresh.scene.traverse((object) => {
-      if (object instanceof Mesh) found.add(object.geometry as BufferGeometry)
-    })
-    return found
-  }
-  const before = shapes()
+  const newShapes = newShapesIn(fresh.scene)
   const seat = forWork[0]
   for (const change of [
     { plan: "goSit", doing: undefined, place: seat.beside },
@@ -194,8 +181,8 @@ it("needs no shape that wasn't there as the inn was built", () => {
       ...change,
     }))
     const state = { ...start, guests }
-    fresh.show({ previous: state, current: state, alpha: 0 }, "ann")
+    fresh.show(still(state), "ann")
   }
-  expect([...shapes()].filter((shape) => !before.has(shape))).toHaveLength(0)
+  expect(newShapes()).toHaveLength(0)
   fresh.dispose()
 })

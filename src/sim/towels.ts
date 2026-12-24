@@ -1,4 +1,6 @@
 import type { Config } from "./config"
+import { heldOf, without, firstFree } from "./loose"
+import { withChanged } from "./shared"
 import type { GameState, Towels } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
 import type { Litter, Place, Rect, World } from "./world"
@@ -26,10 +28,7 @@ type Loose = Pick<GameState, "towels">
 export const towelsOfPlayer = (
   { towels }: Loose,
   playerId: string,
-): readonly [string, Towels] | undefined =>
-  Object.entries(towels).find(
-    ([, at]) => at.kind === "carried" && at.by === playerId,
-  )
+): readonly [string, Towels] | undefined => heldOf(towels, playerId)
 
 /** Whether a player has a clean towel in hand, for a guest or a rail. */
 export const hasTowel = (state: Loose, playerId: string): boolean =>
@@ -39,8 +38,7 @@ export const hasTowel = (state: Loose, playerId: string): boolean =>
 export const nextTowelId = (
   { towels }: Loose,
   config: Config,
-): string | undefined =>
-  towelIdsOf(config).find((id) => !Object.hasOwn(towels, id))
+): string | undefined => firstFree(towelIdsOf(config), towels)
 
 /** What a tap at their shelf does. */
 export type ShelfTap =
@@ -159,10 +157,10 @@ const withoutOneOf = (
 ): GameState["towels"] => {
   const [id, held] = towelsOfPlayer({ towels }, playerId) ?? []
   if (id === undefined || !held) return towels
-  const { [id]: _, ...others } = towels
-  void _
   const { count } = held
-  return count > 1 ? { ...towels, [id]: { ...held, count: count - 1 } } : others
+  return count > 1
+    ? { ...towels, [id]: { ...held, count: count - 1 } }
+    : without(towels, id)
 }
 
 /**
@@ -210,11 +208,9 @@ export const tapTowel = <
   if (held?.[1].is !== "clean") return state
   if (tap.kind === "returnTowel") {
     const [id, { count }] = held
-    const { [id]: _, ...others } = towels
-    void _
     return {
       ...state,
-      towels: others,
+      towels: without(towels, id),
       laundry: { ...laundry, towels: laundry.towels + count },
     }
   }
@@ -239,10 +235,8 @@ export const tapTowel = <
       laundry: { ...laundry, lent: { ...lent, [room]: (lent[room] ?? 0) + 1 } },
     }),
     towels: withoutOneOf(towels, playerId),
-    guests: guests.map((guest) =>
-      guest.id === tap.guest
-        ? withWishGranted(world, guest, step, config)
-        : guest,
+    guests: withChanged(guests, tap.guest, (guest) =>
+      withWishGranted(world, guest, step, config),
     ),
   }
 }

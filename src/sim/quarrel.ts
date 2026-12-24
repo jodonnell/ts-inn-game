@@ -1,9 +1,10 @@
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isNewWithoutRoom, isSaidBy, isTalkedTo, lineSteps } from "./talking"
 import { isInStreet, type World } from "./world"
+import { isSaidBy, lineSteps } from "./speech"
+import { isNewWithoutRoom, isTalkedTo } from "./standing"
 
 /*
  * Those who come in by day at the same time all want the same room, and shout at each
@@ -70,9 +71,7 @@ export const stepQuarrel = (
       if (says && step < says.since + lineSteps(says.line, config) + breath)
         return current
       const line = nextLine(says?.line, rivals)
-      return current.map((each) =>
-        each === guest ? { ...guest, says: { line, since: step } } : each,
-      )
+      return replaced(current, guest, { ...guest, says: { line, since: step } })
     }, guests),
   )
 

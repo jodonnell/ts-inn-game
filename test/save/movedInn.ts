@@ -3,13 +3,13 @@ import { bagSizeOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import {
-  buildWorld,
   middleOf,
   roomAt,
   type Place,
   type Point,
   type World,
 } from "@/src/sim/world"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /** The inn with its rooms as they are, but where these say, in tiles. */
 export const innWith = (at: Readonly<Record<string, Point>>): World =>

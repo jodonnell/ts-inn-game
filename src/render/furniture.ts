@@ -5,7 +5,7 @@ import { basin, bath, toilet, towelRail } from "./bathroom"
 import { ownBed } from "./beds"
 import type { Condition } from "./condition"
 import { flowers, pottedPlant } from "./foliage"
-import { bagCan, bigBin, trashCan } from "./litter"
+import { bagCan, bigBin, trashCan } from "./bins"
 import { coatStand, games, luggageCart, umbrella } from "./lobbyThings"
 import {
   armchair,
@@ -16,16 +16,17 @@ import {
   settee,
 } from "./seats"
 import {
-  BRASS,
   block,
-  cutout,
+  BRASS,
   cover,
+  cutout,
   glazed,
   MAHOGANY,
   polished,
   raised,
   rod,
   spindle,
+  turnedSouth,
   varnished,
   WALNUT,
   type Area,
@@ -101,8 +102,8 @@ const feet = (area: Area, top: number, radius: number, color: number) => {
 /** A small round knob on something that faces south at this z. */
 const knob = (x: number, y: number, z: number, radius = 0.03) =>
   polished(
-    spindle(
-      { x: 0, z: 0 },
+    turnedSouth(
+      [x, y, z],
       [
         [0.35 * radius, 0],
         [0.4 * radius, 0.7 * radius],
@@ -112,9 +113,7 @@ const knob = (x: number, y: number, z: number, radius = 0.03) =>
       ],
       BRASS,
       8,
-    )
-      .rotateX(Math.PI / 2)
-      .translate(x, y, z),
+    ),
   )
 
 /** A panel on the south side, from its left to its right. */

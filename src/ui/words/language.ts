@@ -1,0 +1,338 @@
+import type { DoorCards } from "@/src/render/innScene"
+import type { Season, Weekday } from "@/src/sim/clock"
+import type { ItemId } from "@/src/sim/config"
+import type { LineId, SaidId } from "@/src/sim/dialogue"
+import type { Job } from "@/src/sim/jobs"
+import type { Wrong } from "@/src/sim/state"
+import type { Reason } from "@/src/sim/stays"
+import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
+import type { CupTap } from "@/src/sim/cups"
+import type { LaundryTap } from "@/src/sim/laundry"
+import type { NeedsTap, StripTap } from "@/src/sim/linen"
+import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
+import type { SaveProblem } from "@/src/save/format"
+import type { BringInProblem } from "@/src/session/menu"
+import type { RoomProblem } from "@/src/session/room"
+
+/** What a tap would do with a guest room's key. */
+type AboutRoom = "giveKey" | "takeKey" | "returnKey"
+
+/** What a tap would do, with the number of the room it is about. */
+export type TapHint =
+  | Readonly<{
+      kind:
+        | "talk"
+        | "openDoor"
+        | "closeDoor"
+        | "binFull"
+        | "takeOut"
+        | "putInCan"
+        | "canFull"
+        | "emptyCan"
+        | "dump"
+        | "hangBack"
+        | "answerPhone"
+        | "greet"
+        | "calm"
+        | "chat"
+        | "hush"
+        | "goToBed"
+        | TowelTap["kind"]
+        | CupTap["kind"]
+        | StripTap["kind"]
+        | LaundryTap["kind"]
+        | NeedsTap["kind"]
+        | NeedsTowelsTap["kind"]
+    }>
+  | Readonly<{
+      kind: AboutRoom
+      room: string
+      /** Whether it is the master bedroom: the number alone doesn't say so. */
+      isMaster: boolean
+    }>
+  | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
+  | Readonly<{ kind: "putDown"; thing: Carried | "linenAndTowels" }>
+  | Readonly<{ kind: "putBack"; thing: "pillow" }>
+  | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
+  | Readonly<{ kind: "throwAway"; thing: Rubbish }>
+
+/** What a tap would do with a thing, which it names. */
+type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
+
+/** What a guest can speak of. */
+export type AboutGuest = Readonly<{
+  /** What they pay for all their nights, or 0 without a room. */
+  bill: number
+  /** What they had to complain of. */
+  wrong: Wrong | null
+  /** The number of theirs, or nothing without one. */
+  room: string
+}>
+
+/** A room that a guest is offered. */
+export type OtherRoom = Readonly<{
+  /** Its number. */
+  room: string
+  /** What a night in it costs. */
+  price: number
+}>
+
+/** A guest who has just checked out: their room, what they paid and its stars. */
+export type CheckedOut = Readonly<{
+  /** Its number. */
+  room: string
+  amount: number
+  stars: number
+}>
+
+/** What a guest room is called. */
+export type RoomName = Readonly<{
+  /** Its number. */
+  room: string
+  isMaster: boolean
+}>
+
+/** A guest room that isn't made up, and what it pays. */
+export type Undone = RoomName & Readonly<{ price: number }>
+
+/** What the report says besides numbers and reasons: its headings come first. */
+export type ReportId =
+  "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
+
+/** What is said of what a day costs besides numbers. */
+export type MortgageId =
+  "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
+
+/** What is said in the shop besides its things. */
+export type ShopId = "title" | "have" | "yours"
+
+/** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
+export type TextId = "sick"
+
+/** What the menu says, and the lobby. */
+export const MENU_IDS = [
+  "continue",
+  "playAlone",
+  "withFriend",
+  "wentOn",
+  "takeAway",
+  "bringIn",
+  "aboutCode",
+  "copyCode",
+  "codeCopied",
+  "saveCode",
+  "whereFrom",
+  "bringItIn",
+  "bringThisIn",
+  "codeTakesPlace",
+  "savedHere",
+  "inCode",
+  "newGame",
+  "takesPlace",
+  "hasChanged",
+  "startAnew",
+  "joinTheirs",
+  "theirsTakesPlace",
+  "yoursIsFurther",
+  "yours",
+  "theirs",
+  "howTo",
+  "move",
+  "run",
+  "or",
+  "arrows",
+  "click",
+  "act",
+  "work",
+  "cleanRoom",
+  "cleaning",
+  "yourName",
+  "optional",
+  "host",
+  "hostNew",
+  "enterCode",
+  "code",
+  "join",
+  "badCode",
+  "back",
+  "leave",
+  "toMain",
+  "tryAgain",
+  "reload",
+  "room",
+  "opening",
+  "connecting",
+  "comingBack",
+  "share",
+  "copy",
+  "copied",
+  "notCopied",
+  "link",
+  "waiting",
+  "notFindable",
+  "otherVersion",
+  "failed",
+  "over",
+  "menu",
+  "zoom",
+  "openMenu",
+  "fullScreen",
+  "leaveFullScreen",
+  "gamepad",
+  "paused",
+  "pausedUnsaved",
+  "goesOn",
+  "keepPlaying",
+  "musicOn",
+  "musicQuiet",
+  "musicOff",
+  "leaveGame",
+  "endsForBoth",
+  "stopsForBoth",
+  "endGame",
+  "you",
+  "someone",
+  "yourFriend",
+  "ready",
+  "notReady",
+] as const
+export type MenuId = (typeof MENU_IDS)[number]
+
+/** Why a room is over, or never opened. */
+export const PROBLEM_IDS = [
+  "codeTaken",
+  "nobodyThere",
+  "noNetwork",
+  "unsupported",
+  "cannotReach",
+  "replaced",
+  "full",
+  "left",
+  "other",
+  "otherVersion",
+  "lost",
+  "gameLost",
+  "gameOver",
+] as const satisfies readonly RoomProblem[]
+
+/** What a game can end by that is saved. */
+export const SAVED_GAME_IDS = ["gameLost", "gameOver"] as const
+type SavedGameId = (typeof SAVED_GAME_IDS)[number]
+
+/** Why a saved game can't be gone on with. */
+export const SAVE_PROBLEM_IDS = [
+  ...(["newer", "older", "damaged", "notASave", "tooLong"] as const),
+] as const satisfies readonly SaveProblem[]
+
+/** Why there is no code of a game, or no game in what was entered as one. */
+export const CODE_PROBLEM_IDS = [
+  ...(["notACode", "damaged", "newer", "older"] as const),
+  ...(["unsupported", "notKept"] as const),
+] as const satisfies readonly BringInProblem[]
+
+/** What is said of a friend by name: in the lobby, and then in the game. */
+export const FRIEND_IDS = [
+  ...(["isHere", "isReady", "waitingFor", "hasGone"] as const),
+  ...(["gone", "givenUp", "left", "back", "came"] as const),
+] as const
+export type FriendId = (typeof FRIEND_IDS)[number]
+
+type Texts<Id extends string> = Readonly<Record<Id, string>>
+
+/**
+ * The most letters in a sentence that a guest says, so that it fits on one
+ * line over their head.
+ */
+export const LONGEST_SENTENCE = 45
+
+/** What a guest says, a sentence at a time. A longer one is split. */
+export type Sentences = readonly string[]
+type Said<Id extends string> = Readonly<Record<Id, Sentences>>
+
+/** Every word in one language. Leaving any of it out is a type error. */
+export type Language = Readonly<{
+  /** What a guest asks for is the last sentence, to be seen when they stop. */
+  line: Said<Exclude<LineId, "complaint">>
+  /** What a guest complains of. */
+  complaint: Said<Wrong>
+  choice: Texts<SaidId>
+  report: Texts<ReportId>
+  mortgage: Texts<MortgageId>
+  mortgageLeft: string
+  shop: Texts<ShopId>
+  /** What each thing in it does. */
+  aboutItem: Texts<ItemId>
+  missing: string
+  /** Why a guest's stay has its stars. */
+  reason: Texts<Reason>
+  /** For screen readers: on screen they are drawn. */
+  stars: string
+  checkingOut: string
+  newAtDesk: string
+  checkedOut: string
+  /** Whose stay it was, in the report on the day. */
+  roomNumber: string
+  notMadeUp: string
+  masterNotMadeUp: string
+  binLeft: string
+  masterBinLeft: string
+  tap: Texts<Exclude<TapHint["kind"], OfThing>>
+  /** The same for the master bedroom, by its number and as such. */
+  tapMaster: Texts<AboutRoom>
+  /** On the doors of guest rooms. */
+  doorCards: DoorCards
+  /** What a tap would do with something on the floor. */
+  pickUp: Texts<Lying["kind"]>
+  /** And with something in hand, with nothing else to act on. */
+  putDown: Texts<Carried | "linenAndTowels">
+  /** And with it in hand where it belongs. */
+  putBack: Texts<"pillow">
+  /** The same with something that a guest forgot. */
+  tidyAway: Texts<Forgotten>
+  /** And with rubbish in hand at a bin. */
+  throwAway: Texts<Rubbish>
+  /** What holding interact would do. */
+  job: Texts<Job["type"]>
+  /** What someone is doing who holds it. */
+  working: Texts<Job["type"]>
+  weekday: Texts<Weekday>
+  season: Texts<Season>
+  dayOfSeason: string
+  guest: string
+  hold: string
+  unfinished: string
+  talking: string
+  /** As the goose bites somebody */
+  chomp: string
+  bang: string
+  away: string
+  asleep: string
+  /** That it is late enough to go to bed. */
+  bedtime: string
+  bedWaiting: string
+  bedWaitingFor: string
+  getUp: string
+  needsWebGL: string
+  waitingFor: string
+  taken: string
+  otherVersion: string
+  lost: string
+  menu: Texts<MenuId>
+  /** These say nothing of saving. */
+  problem: Texts<RoomProblem>
+  /** Of a game that couldn't be saved in this browser. */
+  unsaved: Texts<SavedGameId>
+  /** The same where it is saved. */
+  saved: Texts<SavedGameId>
+  saveProblem: Texts<SaveProblem>
+  codeProblem: Texts<BringInProblem>
+  friend: Texts<FriendId>
+  builtAt: string
+  skip: string
+  shout: string
+  text: Texts<TextId>
+  skipWaiting: string
+  skipWaitedFor: string
+  skipWaitingFor: string
+  skipWaitedForBy: string
+}>

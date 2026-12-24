@@ -16,7 +16,7 @@ import {
   overPlace,
   sideAwayFrom,
 } from "./Floating"
-import type { ToldHud } from "./hud"
+import type { ToldHud } from "./hud/saying"
 import type { Pictures } from "./pictures"
 import type { Words } from "./words"
 

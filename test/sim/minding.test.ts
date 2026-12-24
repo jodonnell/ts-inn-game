@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest"
-import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
-import { litterIn } from "@/src/sim/litter"
+import { bigBagIdOf, litterIn } from "@/src/sim/litter"
 import { MINDS } from "@/src/sim/minding"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
-import { lineSteps } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
 import { aTowel, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
+import { lineSteps } from "@/src/sim/speech"
+import { guestOf } from "./states"
 
 const { steps, tiles } = CONFIG.minds
 const { unitsPerTile: TILE } = CONFIG
@@ -57,8 +57,6 @@ const after = (count: number, start: GameState) => {
   for (let i = 0; i < count; i += 1) state = frozenTick(world, state)
   return state
 }
-const guestOf = ({ guests }: GameState, id: string) =>
-  guests.find((guest) => guest.id === id)!
 const lyingAt = ({ x, y }: Place) => ({ kind: "floor", x, y }) as const
 const towelAt = (place: Place) => ({
   towels: { "towel-1": aTowel(lyingAt(place)) },

@@ -26,7 +26,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 ## The rules: `src/sim/`
 
 - **`World`** is what never changes: rooms, walls, furniture, doors, markers, beds. It is plain data, written by
-  hand in `rooms.ts`, and checked by `world.ts` when it is built.
+  hand in `rooms.ts`, and checked by `buildWorld.ts` when it is built.
   Each guest room has a desk with a chair, and `atDesk` is the spot beside it to sit down from.
 - **A standard guest room is small or large.** `src/sim/roomSizes.ts` says which, for each. A small one has its right
   wall three tiles further in, and leaves that end of its plot empty. The doors, the bathroom and all other rooms are in
@@ -45,194 +45,27 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
   them talks to a player. That changes nothing about what they do. In place of the lines about a
   night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`). They stay in until the next day.
-  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer`). In a full inn there is
+  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer` in `freeRooms.ts`). In a full inn there is
   none to offer, and who is turned away then says that it is full. It costs nothing.
   An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
   Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was offered a room, was told to wait or complains leaves once they were kept
-  waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `guests.ts`).
-  A guest's `look` is a number in the state, for `people.ts` in `src/render/`: a new one gets one that nobody there has.
+  waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `patience.ts`).
+  A guest's `look` is a number in the state, for `lodgers.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
-- **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
-  `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there. When they
-  sleep goes by another thing, their `trait`: see below.
-  Each has a day they check out (`checksOut`), counted from the day the game starts on, 0, and the day
-  they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
-  their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
-  and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
-  No two set off at nearly the same time (`checkOut.apart`), though they can still meet at the desk. They
-  ring the bell there (`src/session/sounds.ts`), which is heard all over the inn, and who can't see them reads in a corner
-  that they wait.
-  On other days they may go out (`outings.ts`), decided once for each day (`decided`), as they get up or as it begins. When goes by
-  what they are here for, their `purpose` (`purposes.ts`): who works leaves by an alarm before 9 AM on weekdays and is back
-  after 6 PM, and who is on vacation is gone for most of the day. They are back well before bed. Who only rests plans
-  nothing, but goes for a walk of an hour to three, once a day at most (`walked`), when they want to get out. Who is here to party goes out in the evening, also on the day they came, and comes back late at
-  night. Then they are `hungover` until the afternoon (`hangovers.ts`): they sleep in, walk slowly, and mind being woken
-  or walked in on more than others (`wantedQuiet`).
-  From the front door to their room they are `tipsy` and sing out loud (`singing.ts`), a bit slower than others. Each
-  guest asleep behind a door that they pass in the hallway can wake from it, by chance, and shouts from bed, which costs a
-  little, once a stay (`heardSinging`). A song is heard further than talk, through every shut door on the way, by the
-  first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
-  one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
-  The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
-  and still have their room and key. Nobody goes while a mouse is in their room, or is
-  still to come: they go late then, or not at all, as does who sleeps past it.
-  As they shut their door behind them, but for the evening, with nobody else of the room in it, they leave it to be made up
-  (`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
-  what is put away can land there again. Coming back they look at it: a room that is fully clean pleases them
-  (`madeUp`), a bed that isn't made bothers them (`notMadeUp`), each once a stay. They can sleep in a bed that isn't
-  made, which is no job while somebody lies in it. What they may have left brings no mouse, and the report doesn't
-  tell of it (`isLeftUndone` in `faults.ts`), nor of their bin. While a player is in the room or its bathroom, all of that waits
-  (`leavesMess`) until they have gone. If they never do, the guest finds the room as it was, and thinks nothing of it.
-  A guest room is fully clean (`isFullyClean` in `faults.ts`) once its bed is made, its things are where they belong,
-  nothing lies on its floor or its bathroom's, and its bin is empty. The report names a room that lacks only the last.
-  Who moves in or looks for a room asks for less (`wrongIn`): neither the bin nor the bathroom.
-  Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
-  Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
-  phone in bed, or sitting up, upset at being woken; working at the desk; upset by who walked in on them; or getting up and walking from one to the
-  other. While they are awake they read and work by turns, each time for as long as is drawn anew (`days.ts`), and one
-  of a room at a time has its desk.
-  Between two of these turns, who stays in may come down to sit in the lobby for a while (`sitting.ts`). The `seats` of
-  the world are worked out from the lobby's furniture (`seats.ts`), each with a place to stand beside it; one that nobody
-  can stand beside is none. A guest has their `seat` from when they are about to set off until they have got up from it,
-  so no two go to the same. They go only if they are back well before their evening or an outing, and not with a
-  hangover, a towel to come, a mouse in their room, or on the day they check out: so nothing comes due while they are
-  down. It is no outing, and leaves nothing to be made up. Whether they read their phone there or look round is only in
-  how they are drawn.
-  Some of those here for work do it from the lobby (`worksHere`, drawn once for the stay) rather than go out. As they get
-  up for a workday they plan their `shift`, from when until when. They go down by the same rules as others, but as soon as
-  it begins, not to the chess table, and no more than two at once. They have a break or two in their room, and work at
-  the desk there if no seat is free. Their room is left to be made up once a day, as they first go down (`leavesMess`
-  until then), and looked at once, when the shift is over and they are back in it. During a break it is as it is. The
-  laptop they have with them is only drawn (`laptop.ts` in `src/render`).
-  Who wants a coffee enough comes down for one, by the same rules (`coffee.ts`): with a seat already theirs, they stop at
-  the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As they begin to fill their `cup`, all of
-  it happens in that one step: they want none for hours, and are a little less tired. Who finds none says so, and minds
-  once a stay (`noCoffee`). With a hangover they come down for this alone. The machine is empty as each day begins, until a
-  player makes coffee, and then there is enough for everybody until the next: guests, and players at any time. Nobody
-  goes before 7:30 AM (`from`), nor before 10 AM on the first day (`firstFrom`), for players to have had the time to make it.
-  What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
-  keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or
-  to get out, and else to go on reading and working by turns. To get out is a walk for who can go on one, and otherwise
-  a seat in the lobby.
-  What goes on inside them is kept in meters (`meters.ts`): how high one was at some time, which way it goes since, and
-  the guest's own rates for that, drawn once. So the state only changes as it turns. How much they want a coffee
-  (`craving`) only rises, until they have one, and who drinks none has no such meter. It is as secret as the trait below.
-  How much they want to get out of their room (`restless`, in `restless.ts`) rises while they are up in it, faster by day
-  and most in the evening, and falls while they are anywhere else. The third is how tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on,
-  and falls while they sleep. They go to bed once it is high enough, get up once it is low enough, and then decide on
-  their day. The
-  trait (early bird, ordinary, night owl or party animal) is a secret, which nothing drawn, said or shown may ask for,
-  but for the clues below.
-  Who has gone to sleep is `abed` until they are up for the day, so that whoever was woken lies down again, unless they
-  are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out.
-  Who works has one too, which rings once a day; who has only just gone to bed sleeps through it, and stays in. The walk-in
-  hasn't slept all night, and so is as tired as can be. A guest's day begins at `newDay`, 4 AM, not at midnight
-  (`dayOf` in `clock.ts`), as some are up until after that.
-  Who settles in walks to their bed, and sleeps or reads there by how tired they are.
-  A player's noise wakes who sleeps (`waking.ts`): a door of their room opened or shut, or running there, each by
-  chance. They sit up, shout at whoever is there, and a while after everyone has gone sleep again or stay up.
-  One who is awake as a player comes in from outside their room gets a start and shouts at them (`intruding.ts`), each
-  time. They drop what they do, which their `doing` keeps as `then`, until a while after everyone has left. Whatever
-  comes due meanwhile, such as checking out, comes first. It costs them happiness only once (`disturbed`). Who brings a
-  towel they want doesn't anger them, nor does anyone while a player talks to them, or while a mouse is in their room and a
-  little after it is gone: none of that costs anything either.
-  A shout carries further than what is said, one about a mouse furthest, and softly through a shut door into the
-  room behind it, where its words are over the door.
-  A guest room can have a mouse, listed with it in `rooms.ts` along with the room whose making up brings it, once a
-  game (`panic.ts`, and `mice.ts` for what others ask about it). While that other room isn't ready and a player is
-  upstairs, the guest gets up unseen and waits behind their door. In the step in which a player passes it, they burst
-  out screaming. They run about in the hallway for as long as the mouse is in their room, and after a while stand there
-  and tremble. How long the mouse stays costs them happiness, and to be rid of it in no time pleases them. The mouse
-  (`scurrying.ts`) runs from players along ways on the grid of `ways.ts`, and through open doors only. Once it is out
-  of the room the guest runs home, away from it for as long as they dare, shuts the door behind them and goes on
-  with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
-  Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
-  Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
-  Until then no noise wakes them and nobody disturbs them.
-  Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
-  of all over the inn, and the mouse is back. `GameState.pileUp` is the step in which it began, until the ending.
-  That toilet floods its whole bathroom (`flood.ts`). It is the job of any blocked toilet, but longer, worked on from
-  anywhere in there, and never undone by itself. How deep the water is follows from how far that job is (`floodIn`).
-  The goose comes in by the front door (`sendGoose` in `goose.ts`), once a game. Until then `GameState.goose` is
-  "notYet", and afterwards "gone". What it does goes by phases, each with the step since which it lasts: it storms in and
-  bites a guest, stalks the nearest person along the ways of the mouse, hisses, and charges in a straight line that it chose
-  before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
-  it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
-  before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
-  What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
-  goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
-  added to `surprisesIn` there.
-  Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
-  seconds after a player opened it or went out of the room, with no player in there or near enough to close it by
-  then. A door that only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
-  wake or come back, it costs them happiness once a stay (`doorLeftOpen`), and the next player they pass hears of it.
-  A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
-  (`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
-  what they are here for, or to what they want now (`clues.ts`), which never names it. Who is unhappy gives none.
-  By day, but for the first, one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
-  what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
-  does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
-  change nothing else that is drawn.
-  What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
-  them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
-  of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the
-  beds. One that goes to the guest is `lent` to their room, and is among its used ones. Nobody asks for
-  one while there is none to bring. Who comes in with it doesn't disturb them. If it takes
-  longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
-  their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
-  they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
-  Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on
-  every other comes in late and leaves early, by times drawn for each day (`shift`) from random numbers of her own. The
-  state only says where she is (`maid.here`) while she is at the inn. She walks as guests do, at her own speed.
-  What she does is worked out on each step from what there is to do (`housework.ts`), a task at a time: she turns over
-  one guest room after another, with all that takes, and with none to do she mops up mud, and sees to
-  what is in the washer and the dryer. She takes used sheets and towels there from each room, and leaves them on the floor by a machine that runs. Each task has the same rules as
-  the tap or the work of a player, but takes her longer, and what she carries is carried by `SALLY`. She goes on with a
-  room until it is done or its guest is back in it, also when it is time to go. After each she smokes out front, and now
-  and then before it is done.
-  In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
-  What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
-  Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
-  them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
-  and the reasons for them.
-  What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
-  going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
-  up to a time, and at most two go on at once until the late afternoon. A new one goes in its list too, as the quiet of
-  the evening (`frenzy.ts`) comes once that is empty.
-  The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
-  step, and by `visit`: since when somebody at the desk has the key of the room they reserved, or was told that it comes
-  (`visit.ts`). `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
-  nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard, and
-  `lookingOut.ts` tells which guests look out, one after another, and where the picture stops for them.
-  The morning after (`morningAfter.ts`) follows from the step and from that key too: where the children sleep, worked out
-  from what stands in the inn, when they wake, and their way out. `stepMorning.ts` is what that does to the inn: the mess
-  they leave, the doors they go through, and what is paid for the room. Who brought them is in bed until then, which is
-  only drawn too: `withVisitorInBed` in `visitor.ts` adds them to the guests of the state that is drawn.
-  It has music of its own, in pieces that `scripts/make-morning-mood.mjs` makes: `leavingOf` tells how long it is until
-  the front door shuts behind the last of them, and `src/ui/morningMood.ts` lines the pieces up from that end. While it
-  is heard the snores of the game are silent, as it has its own. `src/render/morningScore.ts` knows when each of those
-  is, from `assets/music/snores.json`, which the script of the music writes down: the children breathe with them, the
-  one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
-  whistler open their eyes at the notes that nearly wake them.
-  Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
-  how far it is, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
-  Once they are gone players sigh (`sighOf`), and only then is the visit over.
-  From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
-  out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
-  money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
-  steps of the night, by the same rules, until they get up at 6 AM.
+- **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
   on the floor, bins, the big can, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
 - **Nobody is "the player".** Players and guests have ids, and each is in a room. The rules take any number.
-- **Units:** whole numbers, 3200 to a tile. All numbers that tune the game are in `config.ts`.
+- **Units:** whole numbers, 3200 to a tile. All numbers that tune the game are in `config/`, by what they are about, and
+  `config.ts` puts them together.
 - **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint. A guest who
   talks to a player never takes E from them: it picks an answer only beside that guest, with nothing else to use there. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
@@ -268,7 +101,217 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   what they hold. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
   on the shelves (`laundry`), two of each to begin with besides those in the rooms. All others are in a room, in a
   machine, in hand or on a floor, so there are always enough for every bed and rail.
-- **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
+- **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words/`.
+
+## Guests: `src/sim/`
+
+### Who they are, and how long they stay
+
+**Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
+`config/guests.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there. When they
+sleep goes by another thing, their `trait`: see below.
+Each has a day they check out (`checksOut`), counted from the day the game starts on, 0, and the day
+they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
+their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
+and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
+No two set off at nearly the same time (`checkOut.apart`), though they can still meet at the desk. They
+ring the bell there (`src/session/sounds.ts`), which is heard all over the inn, and who can't see them reads in a corner
+that they wait.
+
+### Going out, and what they leave
+
+On other days they may go out (`outings.ts`), decided once for each day (`decided`), as they get up or as it begins. When goes by
+what they are here for, their `purpose` (`purposes.ts`): who works leaves by an alarm before 9 AM on weekdays and is back
+after 6 PM, and who is on vacation is gone for most of the day. They are back well before bed. Who only rests plans
+nothing, but goes for a walk of an hour to three, once a day at most (`walked`), when they want to get out. Who is here to party goes out in the evening, also on the day they came, and comes back late at
+night. Then they are `hungover` until the afternoon (`hangovers.ts`): they sleep in, walk slowly, and mind being woken
+or walked in on more than others (`wantedQuiet`).
+From the front door to their room they are `tipsy` and sing out loud (`singing.ts`), a bit slower than others. Each
+guest asleep behind a door that they pass in the hallway can wake from it, by chance, and shouts from bed, which costs a
+little, once a stay (`heardSinging`). A song is heard further than talk, through every shut door on the way, by the
+first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
+one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
+The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
+and still have their room and key. Nobody goes while a mouse is in their room, or is
+still to come: they go late then, or not at all, as does who sleeps past it.
+As they shut their door behind them, but for the evening, with nobody else of the room in it, they leave it to be made up
+(`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
+what is put away can land there again. Coming back they look at it: a room that is fully clean pleases them
+(`madeUp`), a bed that isn't made bothers them (`notMadeUp`), each once a stay. They can sleep in a bed that isn't
+made, which is no job while somebody lies in it. What they may have left brings no mouse, and the report doesn't
+tell of it (`isLeftUndone` in `faults.ts`), nor of their bin. While a player is in the room or its bathroom, all of that waits
+(`leavesMess`) until they have gone. If they never do, the guest finds the room as it was, and thinks nothing of it.
+A guest room is fully clean (`isFullyClean` in `faults.ts`) once its bed is made, its things are where they belong,
+nothing lies on its floor or its bathroom's, and its bin is empty. The report names a room that lacks only the last.
+Who moves in or looks for a room asks for less (`wrongIn`): neither the bin nor the bathroom.
+
+### In their room, and in the lobby
+
+Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
+Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
+phone in bed, or sitting up, upset at being woken; working at the desk; upset by who walked in on them; or getting up and walking from one to the
+other. While they are awake they read and work by turns, each time for as long as is drawn anew (`days.ts`), and one
+of a room at a time has its desk.
+Between two of these turns, who stays in may come down to sit in the lobby for a while (`sitting.ts`). The `seats` of
+the world are worked out from the lobby's furniture (`seats.ts`), each with a place to stand beside it; one that nobody
+can stand beside is none. A guest has their `seat` from when they are about to set off until they have got up from it,
+so no two go to the same. They go only if they are back well before their evening or an outing, and not with a
+hangover, a towel to come, a mouse in their room, or on the day they check out: so nothing comes due while they are
+down. It is no outing, and leaves nothing to be made up. Whether they read their phone there or look round is only in
+how they are drawn.
+Some of those here for work do it from the lobby (`worksHere`, drawn once for the stay) rather than go out. As they get
+up for a workday they plan their `shift`, from when until when. They go down by the same rules as others, but as soon as
+it begins, not to the chess table, and no more than two at once. They have a break or two in their room, and work at
+the desk there if no seat is free. Their room is left to be made up once a day, as they first go down (`leavesMess`
+until then), and looked at once, when the shift is over and they are back in it. During a break it is as it is. The
+laptop they have with them is only drawn (`laptop.ts` in `src/render`).
+Who wants a coffee enough comes down for one, by the same rules (`coffee.ts`): with a seat already theirs, they stop at
+the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As they begin to fill their `cup`, all of
+it happens in that one step: they want none for hours, and are a little less tired. Who finds none says so, and minds
+once a stay (`noCoffee`). With a hangover they come down for this alone. The machine is empty as each day begins, until a
+player makes coffee, and then there is enough for everybody until the next: guests, and players at any time. Nobody
+goes before 7:30 AM (`from`), nor before 10 AM on the first day (`firstFrom`), for players to have had the time to make it.
+What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
+keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or
+to get out, and else to go on reading and working by turns. To get out is a walk for who can go on one, and otherwise
+a seat in the lobby.
+
+### What goes on inside them
+
+What goes on inside them is kept in meters (`meters.ts`): how high one was at some time, which way it goes since, and
+the guest's own rates for that, drawn once. So the state only changes as it turns. How much they want a coffee
+(`craving`) only rises, until they have one, and who drinks none has no such meter. It is as secret as the trait below.
+How much they want to get out of their room (`restless`, in `restless.ts`) rises while they are up in it, faster by day
+and most in the evening, and falls while they are anywhere else. The third is how tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on,
+and falls while they sleep. They go to bed once it is high enough, get up once it is low enough, and then decide on
+their day. The
+trait (early bird, ordinary, night owl or party animal) is a secret, which nothing drawn, said or shown may ask for,
+but for the clues below.
+Who has gone to sleep is `abed` until they are up for the day, so that whoever was woken lies down again, unless they
+are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out.
+Who works has one too, which rings once a day; who has only just gone to bed sleeps through it, and stays in. The walk-in
+hasn't slept all night, and so is as tired as can be. A guest's day begins at `newDay`, 4 AM, not at midnight
+(`dayOf` in `clock.ts`), as some are up until after that.
+Who settles in walks to their bed, and sleeps or reads there by how tired they are.
+
+### Noise, and who walks in on them
+
+A player's noise wakes who sleeps (`waking.ts`): a door of their room opened or shut, or running there, each by
+chance. They sit up, shout at whoever is there, and a while after everyone has gone sleep again or stay up.
+One who is awake as a player comes in from outside their room gets a start and shouts at them (`intruding.ts`), each
+time. They drop what they do, which their `doing` keeps as `then`, until a while after everyone has left. Whatever
+comes due meanwhile, such as checking out, comes first. It costs them happiness only once (`disturbed`). Who brings a
+towel they want doesn't anger them, nor does anyone while a player talks to them, or while a mouse is in their room and a
+little after it is gone: none of that costs anything either.
+A shout carries further than what is said, one about a mouse furthest, and softly through a shut door into the
+room behind it, where its words are over the door.
+
+### The mouse
+
+A guest room can have a mouse, listed with it in `rooms.ts` along with the room whose making up brings it, once a
+game (`panic.ts`, and `mice.ts` for what others ask about it). While that other room isn't ready and a player is
+upstairs, the guest gets up unseen and waits behind their door. In the step in which a player passes it, they burst
+out screaming. They run about in the hallway for as long as the mouse is in their room, and after a while stand there
+and tremble. How long the mouse stays costs them happiness, and to be rid of it in no time pleases them. The mouse
+(`scurrying.ts`) runs from players along ways on the grid of `ways.ts`, and through open doors only. Once it is out
+of the room the guest runs home, away from it for as long as they dare, shuts the door behind them and goes on
+with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
+Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
+Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
+Until then no noise wakes them and nobody disturbs them.
+
+### When all goes wrong at once
+
+Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
+of all over the inn, and the mouse is back. `GameState.pileUp` is the step in which it began, until the ending.
+That toilet floods its whole bathroom (`flood.ts`). It is the job of any blocked toilet, but longer, worked on from
+anywhere in there, and never undone by itself. How deep the water is follows from how far that job is (`floodIn`).
+The goose comes in by the front door (`sendGoose` in `goose.ts`), once a game. Until then `GameState.goose` is
+"notYet", and afterwards "gone". What it does goes by phases, each with the step since which it lasts: it storms in and
+bites a guest, stalks the nearest person along the ways of the mouse, hisses, and charges in a straight line that it chose
+before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
+it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
+before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
+What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
+goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
+added to `surprisesIn` there.
+
+### Doors left open, and what they say in passing
+
+Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
+seconds after a player opened it or went out of the room, with no player in there or near enough to close it by
+then. A door that only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
+wake or come back, it costs them happiness once a stay (`doorLeftOpen`), and the next player they pass hears of it.
+A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
+(`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
+what they are here for, or to what they want now (`clues.ts`), which never names it. Who is unhappy gives none.
+
+### What they ask for on the phone
+
+By day, but for the first, one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
+what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
+does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
+change nothing else that is drawn.
+What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
+them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
+of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the
+beds. One that goes to the guest is `lent` to their room, and is among its used ones. Nobody asks for
+one while there is none to bring. Who comes in with it doesn't disturb them. If it takes
+longer than two hours or never comes, that costs them happiness once (`lateWish`). A card with a towel hangs on
+their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
+they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
+
+### Sally
+
+Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on
+every other comes in late and leaves early, by times drawn for each day (`shift`) from random numbers of her own. The
+state only says where she is (`maid.here`) while she is at the inn. She walks as guests do, at her own speed.
+What she does is worked out on each step from what there is to do (`housework.ts`), a task at a time: she turns over
+one guest room after another, with all that takes, and with none to do she mops up mud, and sees to
+what is in the washer and the dryer. She takes used sheets and towels there from each room, and leaves them on the floor by a machine that runs. Each task has the same rules as
+the tap or the work of a player, but takes her longer, and what she carries is carried by `SALLY`. She goes on with a
+room until it is done or its guest is back in it, also when it is time to go. After each she smokes out front, and now
+and then before it is done.
+In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
+What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
+
+### Happiness
+
+Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
+them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
+and the reasons for them.
+
+### The first day, its ending and the morning after
+
+What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
+going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
+up to a time, and at most two go on at once until the late afternoon. A new one goes in its list too, as the quiet of
+the evening (`frenzy.ts`) comes once that is empty.
+The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
+step, and by `visit`: since when somebody at the desk has the key of the room they reserved, or was told that it comes
+(`visit.ts`). `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
+nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard, and
+`lookingOut.ts` tells which guests look out, one after another, and where the picture stops for them.
+The morning after (`morningAfter.ts`) follows from the step and from that key too: where the children sleep, worked out
+from what stands in the inn, when they wake, and their way out. `stepMorning.ts` is what that does to the inn: the mess
+they leave, the doors they go through, and what is paid for the room. Who brought them is in bed until then, which is
+only drawn too: `withVisitorInBed` in `visitor.ts` adds them to the guests of the state that is drawn.
+It has music of its own, in pieces that `scripts/make-morning-mood.mjs` makes: `leavingOf` tells how long it is until
+the front door shuts behind the last of them, and `src/ui/morningMood.ts` lines the pieces up from that end. While it
+is heard the snores of the game are silent, as it has its own. `src/render/morningScore.ts` knows when each of those
+is, from `assets/music/snores.json`, which the script of the music writes down: the children breathe with them, the
+one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
+whistler open their eyes at the notes that nearly wake them.
+Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
+how far it is, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
+Once they are gone players sigh (`sighOf`), and only then is the visit over.
+
+### Bedtime and the report
+
+From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
+out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
+money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
+steps of the night, by the same rules, until they get up at 6 AM.
 
 ## Two players: `src/net/` and `src/session/`
 
@@ -276,7 +319,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   once by running the same `tick` ahead (`prediction.ts`), and is corrected by the host.
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are
   linked directly. A build can name its own broker and relay: see `broker.ts`.
-- All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`.
+- All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`, with a file in
+  `src/sim/check/` for each part of one.
 - Both sides must have the same `VERSION` (`hello.ts`). It follows from the files of the rules (`rulesVersion.ts`), so
   nobody has to raise it.
 - A friend who drops out is `away`, and can come back to their place.
@@ -306,7 +350,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - `gameView.ts` draws the room its player is in, and every room an open door joins to it, smoothed between the
   last two states. The camera frames the room they are in and glides to the next as they walk in. A room behind
   a closed door isn't drawn. People are drawn where they are, but for who is in a bed or a seat, and who plunges a
-  toilet or sees to the fire: they walk up to it, round what stands there (`from` in `doing.ts`). The mouse wheel and
+  toilet or sees to the fire: they walk up to it, round what stands there (`from` in `workSpots.ts`). The mouse wheel and
   the keys I, O and P zoom, each player for themselves (`zoom.ts` in `src/session/`), and nothing of it is in the
   state. Shapes, textures and light are made in code: there are no model or image files.
 - The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls, its
@@ -329,18 +373,23 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - In a guest room that is to be made up, all that is left to do glows the same way, and so does the door to what isn't in
   view: `toDo.ts` in `src/sim/` lists it, by what keeps a room from being fully clean. It is fainter while something is in
   hand.
-- React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
+- React shows the menus and what is over the inn. It only reads the state, and answers go back as input. What is shown
+  over the inn is worked out in `hud.ts`, with a file in `hud/` for each part of it.
 - The plaque in the corner and the report on a day are brass signs drawn as SVG, from the same parts (`brass.tsx`). The
   report's grows with its list and is as large as the window lets it be: all on it is measured in one unit, `--u`.
   It is painted once as the page opens, too faint to be seen, or the game would stutter as it first comes.
-- Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
-- Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
+- Every word is in `words/en.ts` and `words/es.ts`, and is asked for through `words.ts`. The language is the browser's, or `?locale=es`.
+- What is heard of a game is worked out in `src/session/sounds.ts` and `src/session/sounds/`, and played by
+  `gameAudio.ts`. Sounds are in `assets/sfx/`. All but the bell are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long
   as it rings, and a mop, for as long as somebody in the room mops. The water of a flooded bathroom
   runs in a loop too, softer through walls and as it goes down, and gurgles as the last of it does. When it is dry there
   is air outdoors, with crickets at night and a bird's call now and then by day (`src/session/outdoors.ts`). All are
   silent while the game stands still.
   A door varies a little in pitch and loudness each time.
+- The music of the first day is played note by note (`music.ts` and `score.ts` in `src/ui/`), from two files of notes and
+  a score that `scripts/make-mountain-king.mjs` makes. How frantic the day is (`frenzyOf` in `frenzy.ts`) follows from
+  the state, and says how fast it goes and how much of the band is heard.
 
 ## Running and testing
 

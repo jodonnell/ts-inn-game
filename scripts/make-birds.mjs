@@ -8,6 +8,7 @@
  * so that they don't repeat as a loop would. Where they are must stay as `CALLS`
  * in src/session/outdoors.ts says, which test/ui/outdoors.test.ts checks.
  */
+import { loudest } from "./things.mjs"
 import { RATE, smooth, write } from "./wav.mjs"
 
 /** Each call starts so long after the one before, in seconds. */
@@ -80,8 +81,4 @@ CALLS.forEach((notes, call) => {
   }
 })
 
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "birds",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("birds", loudest(samples, PEAK))

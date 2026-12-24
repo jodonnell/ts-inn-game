@@ -11,6 +11,7 @@ import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_ROOM_1 } from "../ui/inn"
 import { shownIn } from "./looking"
+import { still } from "./still"
 
 const { unitsPerTile, stepsPerSecond } = CONFIG
 const AT = 1000
@@ -139,7 +140,7 @@ describe("the leaves in the inn", () => {
       { step: after(seconds), guests: [], wind: { blows: AT } },
     )
   const show = (state: GameState, isCalm = false) => {
-    scene.show({ previous: state, current: state, alpha: 0 }, "ann", isCalm)
+    scene.show(still(state), "ann", isCalm)
     return shownIn(scene.scene)
   }
   const leaves = () => scene.scene.getObjectByName("leaves") as Mesh

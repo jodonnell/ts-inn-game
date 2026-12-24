@@ -10,8 +10,9 @@ import { isRemark } from "./passingBy"
 import { isNear } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy, isTalkedTo } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
+import { isSaidBy, withoutSaid } from "./speech"
+import { isTalkedTo, isInTalk } from "./standing"
 
 /*
  * A guest who sees something lying on the floor, whatever it is, is less happy for
@@ -93,16 +94,9 @@ export const isBusy = (
   (says !== undefined &&
     !isRemark(says.line) &&
     !isSaidBy(says, step, config)) ||
-  players.some(({ talk }) => talk?.guest === id) ||
+  isInTalk(players, id) ||
   isUpset(doing) ||
   isUpForMouse(doing)
-
-/** The same without what they said of it, once it has been said. */
-const hushed = (guest: Guest, step: number, config: Config): Guest => {
-  const { says, ...silent } = guest
-  const isOfIt = MINDS.some((line) => line === says?.line)
-  return says && isOfIt && isSaidBy(says, step, config) ? silent : guest
-}
 
 /**
  * The guests at the end of a step, some of them having seen something lie on the
@@ -117,7 +111,7 @@ export const stepMinding = (
   return shared(
     guests,
     guests.map((each): Guest => {
-      const guest = hushed(each, step, config)
+      const guest = withoutSaid(each, MINDS, step, config)
       if (guest.sawLitter) return guest
       const { seesLitter = 0, ...others } = guest
       const isSeen =

@@ -6,28 +6,18 @@
  * It writes assets/sfx/squeak.wav and patter.wav, the same every time. Change the
  * numbers here, run it again, and test/ui/mouse.test.ts checks them.
  */
+import { finished } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
 } from "./wav.mjs"
 
 const PEAK = 0.6
-
-const samplesOf = (seconds, at) =>
-  Array.from({ length: Math.round(seconds * RATE) }, (_, i) => at(i / RATE))
-/** As loud as its loudest, and silent at its end. */
-const finished = (samples) => {
-  const seconds = samples.length / RATE
-  const ended = samples.map(
-    (each, i) => each * smooth((seconds - 0.012 - i / RATE) / 0.03),
-  )
-  const most = ended.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return ended.map((each) => (PEAK * each) / most)
-}
 
 /** "Eek-eek!": each starts here, lasts so long, and goes up and down between these. */
 const EEKS = [
@@ -84,5 +74,5 @@ const patter = () => {
   })
 }
 
-write("squeak", finished(squeak()))
-write("patter", finished(patter()))
+write("squeak", finished(squeak(), PEAK))
+write("patter", finished(patter(), PEAK))

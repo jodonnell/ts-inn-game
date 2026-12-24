@@ -1,11 +1,11 @@
 import { isNight } from "./bedtime"
 import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, todayOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { doorOf } from "./doors"
 import { isLeftUndone } from "./faults"
-import { walkToGoal, walkTowards } from "./guests"
+import { isInSuite } from "./intruding"
 import {
   isFleeing,
   isGoneAtOnce,
@@ -16,12 +16,13 @@ import {
   mostMouseSteps,
 } from "./mice"
 import { randomBelow } from "./random"
-import { distance, stepMouse } from "./scurrying"
+import { stepMouse } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest, Mouse, MouseState } from "./state"
-import { isSaidBy } from "./talking"
 import { roundThings } from "./ways"
-import { roomAt, type Place, type Rect, type World } from "./world"
+import { roomAt, type Place, type Rect, type World, distance } from "./world"
+import { walkToGoal, walkTowards } from "./strolling"
+import { isSaidBy } from "./speech"
 
 /*
  * A mouse in a guest's room, once in a game. The guest is up unseen behind their door
@@ -224,11 +225,6 @@ const runThrough = (
   }
 }
 
-const isInSuite = (world: World, room: string, { place }: Mouse) => {
-  const here = roomAt(world, place)
-  return here === room || here === world.guestRooms[room].bathroom
-}
-
 /** What they scream next, by what they did last. */
 const nextScream = (last: LineId | undefined, step: number): LineId => {
   const [first, ...others] = MOUSE_SCREAMS
@@ -313,7 +309,7 @@ const isLate = (
   { step, playFrom }: Around,
   config: Config,
 ): boolean => {
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  const now = timeAfter({ step, playFrom }, config)
   const evening = dayOf(now, config) * MINUTES_PER_DAY
   return now >= evening + config.traits[trait].evening
 }
@@ -338,7 +334,7 @@ const stepScene = (
     return { guest: { ...calm, doing: "toBed" }, doors: around.doors }
   }
   const isBedtime = isNight(around) || isLate(guest, around, config)
-  if (mouse && isInSuite(world, room, mouse) && !isBedtime) {
+  if (mouse && isInSuite(world, room, mouse.place) && !isBedtime) {
     const { helpedAt: _, ...frightened } = guest
     void _
     const { mouseSteps: before = 0 } = guest
@@ -430,7 +426,7 @@ const beforeMouse = (
   usual: Config,
 ): Begun => {
   const { step, playFrom, doors } = around
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), usual)
+  const now = timeAfter({ step, playFrom }, usual)
   const { before } = world.guestRooms[room].mouse!
   const isDue =
     isUpstairs(world, around, room) &&
@@ -470,10 +466,9 @@ const afterStep = (
   config: Config,
 ): Mouse | null => {
   const { step, playFrom } = around
-  const [before, now] = [step, step + 1].map((each) =>
-    dayOf(minutesAt(playStepAt({ step: each, playFrom }), config), config),
-  )
-  return before === now ? stepMouse(world, around, mouse, config) : null
+  const isSameDay =
+    todayOf(around, config) === todayOf({ step: step + 1, playFrom }, config)
+  return isSameDay ? stepMouse(world, around, mouse, config) : null
 }
 
 /**

@@ -1,5 +1,5 @@
 import { isInBed, isRising, isUpset } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import {
@@ -206,8 +206,8 @@ export const stepSleepers = (
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const now = before.step + 1
-  const minutes = minutesAt(playStepAt({ ...before, step: now }), config)
-  const minutesBefore = minutesAt(playStepAt(before), config)
+  const minutes = timeAfter(before, config)
+  const minutesBefore = timeOf(before, config)
   let { random } = before
   /** When two get up in the same step, the second knows when the first goes down. */
   let known = after.guests

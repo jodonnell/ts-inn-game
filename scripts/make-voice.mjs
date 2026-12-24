@@ -8,7 +8,8 @@
  * at each person's own pitch. Where they are must stay as `SYLLABLES` in
  * src/ui/voice.ts says, which test/ui/syllables.test.ts checks.
  */
-import { RATE, smooth, write } from "./wav.mjs"
+import { loudest } from "./things.mjs"
+import { RATE, samplesOf, smooth, write } from "./wav.mjs"
 
 /** How many milliseconds apart they start, and how long each is. */
 const EVERY = 150
@@ -49,8 +50,7 @@ const through = (formants, hertz) =>
 const syllable = (formants) => {
   const seconds = LENGTH / 1000
   let phase = 0
-  return Array.from({ length: Math.round(seconds * RATE) }, (_, i) => {
-    const time = i / RATE
+  return samplesOf(seconds, (time) => {
     const pitch = PITCH * (1 - (FALL * time) / seconds)
     phase += (2 * Math.PI * pitch) / RATE
     const open = 0.7 + 0.3 * smooth(time / OPENING)
@@ -68,13 +68,9 @@ const syllable = (formants) => {
 }
 
 const gap = Math.round(((EVERY - LENGTH) / 1000) * RATE)
-const parts = VOWELS.map(syllable)
 // Each as loud as the others.
-const peaks = parts.map((part) =>
-  part.reduce((top, each) => Math.max(top, Math.abs(each)), 0),
-)
-const samples = parts.flatMap((part, i) => [
-  ...part.map((each) => (PEAK * each) / peaks[i]),
+const samples = VOWELS.flatMap((vowel) => [
+  ...loudest(syllable(vowel), PEAK),
   ...new Array(gap).fill(0),
 ])
 write("voice", samples)

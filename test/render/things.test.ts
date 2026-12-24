@@ -20,13 +20,9 @@ import { PATTERNS } from "@/src/render/patterns"
 import { POLISHED } from "@/src/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { daybed } from "@/src/render/seats"
-import {
-  drop,
-  KEY_COLORS,
-  keyRack,
-  keyShape,
-  mudPatch,
-} from "@/src/render/things"
+import { KEY_COLORS, keyRack, keyShape } from "@/src/render/keys"
+import { mudPatch } from "@/src/render/mud"
+import { drop } from "@/src/render/toolShapes"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { coversOf } from "./looking"

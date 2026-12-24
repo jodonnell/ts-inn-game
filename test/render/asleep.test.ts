@@ -7,7 +7,6 @@ import {
   PointLight,
   Raycaster,
   ShaderLib,
-  type BufferGeometry,
   type Material,
   type Object3D,
   type ShaderMaterial,
@@ -19,15 +18,17 @@ import { JOINTS, LID } from "@/src/render/figures"
 import { BODY } from "@/src/render/stance"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
-import { lampSpots } from "@/src/render/wallThings"
+import { lampSpots } from "@/src/render/windowsAndLamps"
 import { isAsleep, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { buildWorld, type Place, type Sleeper } from "@/src/sim/world"
+import type { Place, Sleeper } from "@/src/sim/world"
 import { shownIn } from "./looking"
 import { awakeSince } from "../sim/tired"
+import { buildWorld } from "@/src/sim/buildWorld"
+import { still, newShapesIn } from "./still"
 
 const [ONE, TWO, EMPTY] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
@@ -56,7 +57,7 @@ const showFrom = (place: Place, change: Partial<GameState> = {}) => {
     Object.keys(game.doors).map((id) => [id, true]),
   )
   const state = { ...game, doors, players: [{ id: "ann", place }], ...change }
-  inn.show({ previous: state, current: state, alpha: 0 }, "ann")
+  inn.show(still(state), "ann")
   inn.scene.updateMatrixWorld(true)
   return inn.scene
 }
@@ -312,7 +313,7 @@ const awakeIn = (room: string, how: "woken" | "reading") => {
   const play = (from: number, to: number, isCalm = false) =>
     Array.from({ length: to - from + 1 }, (_, i) => {
       const current = stateAt(from + i)
-      inn.show({ previous: current, current, alpha: 0 }, "ann", isCalm)
+      inn.show(still(current), "ann", isCalm)
       inn.scene.updateMatrixWorld(true)
       return jointOf("head").getWorldPosition(new Vector3())
     })
@@ -425,20 +426,12 @@ describe.each([
 
   it("needs no shape that wasn't there as the inn was built", () => {
     const fresh = createInnScene(world)
-    const shapes = () => {
-      const found = new Set<BufferGeometry>()
-      fresh.scene.traverse((object) => {
-        if (object instanceof Mesh) found.add(object.geometry as BufferGeometry)
-      })
-      return found
-    }
-    const show = (current: GameState) =>
-      fresh.show({ previous: current, current, alpha: 0 }, "ann", true)
+    const show = (current: GameState) => fresh.show(still(current), "ann", true)
     // Whoever is there has a figure of their own.
     show(stateAt(0))
-    const before = shapes()
+    const newShapes = newShapesIn(fresh.scene)
     show(stateAt(1))
-    expect([...shapes()].filter((shape) => !before.has(shape))).toHaveLength(0)
+    expect(newShapes()).toHaveLength(0)
     fresh.dispose()
   })
 })
@@ -466,7 +459,7 @@ describe.each([ONE, TWO])("someone awake in %s", (room) => {
     const spots = Array.from({ length: 2 * end }, (_, i) => {
       const step = i + 1
       const current = { ...(step < end ? upset : stateAt(end)), step }
-      inn.show({ previous: current, current, alpha: 0 }, "ann")
+      inn.show(still(current), "ann")
       inn.scene.updateMatrixWorld(true)
       return handAt()
     })
@@ -614,18 +607,11 @@ describe("a guest who settles in and goes to bed", () => {
 
   it("needs no shape that wasn't there as the inn was built", () => {
     const fresh = createInnScene(world)
-    const shapes = () => {
-      const found = new Set<BufferGeometry>()
-      fresh.scene.traverse((object) => {
-        if (object instanceof Mesh) found.add(object.geometry as BufferGeometry)
-      })
-      return found
-    }
     const show = (guests: GameState["guests"]) => {
       const state = { ...states[0], guests }
-      fresh.show({ previous: state, current: state, alpha: 0 }, "ann")
+      fresh.show(still(state), "ann")
     }
-    const before = shapes()
+    const newShapes = newShapesIn(fresh.scene)
     // In every room, on either side of the bed or both
     for (const [room, { guestDestination }] of Object.entries(
       world.guestRooms,
@@ -640,7 +626,7 @@ describe("a guest who settles in and goes to bed", () => {
             place: spotInBed(own, side),
           })),
         )
-        const added = [...shapes()].filter((shape) => !before.has(shape))
+        const added = newShapes()
         expect(added, `${room}, ${sides.join()}`).toHaveLength(0)
       }
     }

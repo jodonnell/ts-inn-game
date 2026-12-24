@@ -4,7 +4,6 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   box,
-  buildWorld,
   middleOf,
   roomAt,
   type Door,
@@ -23,6 +22,8 @@ import { innBefore as innWorld } from "./oldHallway"
 import { inRoom, isInBedOf } from "../places"
 import { atEase, wornOut } from "./tired"
 import { dusted } from "../dusted"
+import { buildWorld } from "@/src/sim/buildWorld"
+import { TAP } from "./states"
 
 const { desk, guestRooms } = innWorld
 const { "room-3": one, "room-1": two } = guestRooms
@@ -148,8 +149,6 @@ describe("a guest without a room", () => {
   })
 })
 
-const press = { ...NO_INPUT, interactPressed: true }
-
 /** The state after a step with these inputs. */
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(innWorld, state, inputs)
@@ -162,7 +161,7 @@ describe("a guest someone is talking to", () => {
         { id: "bob", place: one.guestDestination },
       ],
     })
-    const tapped = step(start, { ann: press })
+    const tapped = step(start, { ann: TAP })
     expect(tapped.players[0].talk?.guest).toBe("gus")
     const ended = heardOut(innWorld, tapped, "ann")
     const talking = after(ended.step - tapped.step - 1, tapped)
@@ -385,7 +384,7 @@ describe("two guests at the desk", () => {
     // So a player alone can talk to either.
     const tapFrom = (x: number) => {
       const ann = { id: "ann", place: belowDesk(x) }
-      return step({ ...later, players: [ann] }, { ann: press }).players[0].talk
+      return step({ ...later, players: [ann] }, { ann: TAP }).players[0].talk
     }
     expect(tapFrom(desk.x)?.guest).toBe("gus")
     expect(tapFrom(beside.x)?.guest).toBe("pat")
@@ -406,7 +405,7 @@ describe("two guests at the desk", () => {
         players: [ann],
       },
     )
-    const given = step(start, { ann: press })
+    const given = step(start, { ann: TAP })
     expect(given.guests[0]).toMatchObject({ plan: "walk", place: desk })
     const later = after(50, given)
     expect(placesIn(later)).toEqual([desk, beside])
@@ -579,7 +578,7 @@ describe("a guest moved to another room", () => {
   it("walks there from the desk, and stays", () => {
     const keys = { "room-3": "rack", "room-1": gusHasTwo } as const
     const start = withKey("room-3", gameOf([complaining], { keys }))
-    const given = step(start, { ann: press })
+    const given = step(start, { ann: TAP })
     expect(given.guests[0]).toStrictEqual({
       ...gus,
       room: "room-3",
@@ -610,7 +609,7 @@ describe("a guest moved to another room", () => {
     const keys = { "room-3": gusHasTwo, "room-1": "rack" } as const
     const inOne: Guest = { ...complaining, room: "room-3" }
     const start = withKey("room-1", gameOf([inOne], { keys }))
-    const moved = heardOut(innWorld, step(start, { ann: press }), "ann")
+    const moved = heardOut(innWorld, step(start, { ann: TAP }), "ann")
     expect(plansOver(400, moved).map(([, plan]) => plan)).toEqual([
       "walk",
       "inspect",
@@ -618,7 +617,7 @@ describe("a guest moved to another room", () => {
       "complain",
     ])
     const again = withKey("room-3", after(400, moved))
-    const back = heardOut(innWorld, step(again, { ann: press }), "ann")
+    const back = heardOut(innWorld, step(again, { ann: TAP }), "ann")
     expect(back.keys).toEqual({ "room-3": gusHasTwo, "room-1": "rack" })
     const [settled] = after(200, back).guests
     expect(settled).toMatchObject({ plan: "stay", doing: "sleeping" })
@@ -682,7 +681,7 @@ describe("two guests at once", () => {
         { id: "bob", place: belowDesk(beside.x) },
       ],
     })
-    const next = step(start, { ann: press, bob: press })
+    const next = step(start, { ann: TAP, bob: TAP })
     expect(next.players.map(({ talk }) => talk)).toEqual([
       { guest: "pat", line: "needsRoom", since: next.step },
       { guest: "gus", line: "reassigned", since: next.step },

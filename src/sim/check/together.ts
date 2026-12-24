@@ -1,0 +1,331 @@
+import { newGuestId } from "../arrivals"
+import { dayOf, stepsIn, timeOf } from "../clock"
+import type { Config } from "../config"
+import { cupIdsOf, usedCupIdOf } from "../cups"
+import { MASTER_BEDROOM } from "../dialogue"
+import { doorOf } from "../doors"
+import { stepsToUnblock } from "../flood"
+import { isHangoverTime } from "../hangovers"
+import { SALLY } from "../housework"
+import { linenIdsOf, strippedIn } from "../linen"
+import { bagIdOf, bigBagIdOf } from "../litter"
+import { isKeptByMouse } from "../mice"
+import { moneyOf } from "../money"
+import { canBeOnPhone, isOnPhone } from "../phone"
+import { seatWith } from "../seats"
+import type { GameState, Power, Whereabouts } from "../state"
+import { isDownstairs, isFetchingCoffee } from "../stays"
+import { OFFERS } from "../talking"
+import { towelIdsOf } from "../towels"
+import { isWaiting } from "../visit"
+import { VISITOR } from "../visitor"
+import { isLate } from "../wishes"
+import type { World } from "../world"
+import { idsOf } from "./is"
+import { isOutForMouse } from "./likely"
+
+/*
+ * Whether all that a state holds goes together: each part of it is right by itself by
+ * now, and what one says must fit what the others do.
+ */
+
+type Rule = (world: World, state: GameState, config: Config) => boolean
+
+const areAllDifferent = (ids: readonly string[]) =>
+  new Set(ids).size === ids.length
+
+/** The step since whose state it is out, or back. */
+const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
+
+const isWindInTime: Rule = (_, { wind, step }, config) => {
+  if (!wind) return true
+  const { blows, again = blows, over = step } = wind
+  const latest = step + config.firstDay.gustSteps
+  return blows <= latest && again <= latest && over <= step
+}
+
+/** Nothing has happened later than now. */
+const areEventsInTime: Rule = (_, state, config) => {
+  const { step, playFrom, power, pileUp, visit } = state
+  const now = timeOf(state, config)
+  const today = dayOf(now, config)
+  return (
+    (playFrom === null || playFrom <= step) &&
+    state.fire.fed <= now &&
+    (power === null || sinceOf(power) <= step) &&
+    (pileUp === undefined || pileUp <= step) &&
+    (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
+    state.phone.day <= today &&
+    state.maid.day <= today &&
+    // Sally answers a little after a player has begun to speak.
+    (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
+  )
+}
+
+/** Everybody, and all that is worked on, has an id of their own. */
+const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
+  const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
+  return (
+    players.length > 0 &&
+    idsOf(players).size === players.length &&
+    idsOf(guests).size === guests.length &&
+    idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length
+  )
+}
+
+/** Nobody is out for a mouse that hasn't come, or goes to sit while one is to. */
+const areOnesWithMouseRight: Rule = (_, { mice, guests }) =>
+  !guests.some(
+    (guest) =>
+      isOutForMouse(guest.doing) &&
+      guest.room !== null &&
+      mice[guest.room] === "notYet",
+  ) &&
+  !guests.some(
+    (guest) =>
+      (guest.seat !== undefined || isDownstairs(guest)) &&
+      isKeptByMouse(mice, guest),
+  )
+
+/** Each has a seat of their own, and they go to the coffee machine one at a time. */
+const areInLobbyRight: Rule = (world, { guests }) => {
+  const seats = guests.flatMap(({ seat }) => seat ?? [])
+  return (
+    seats.every((id) => seatWith(world, id)) &&
+    areAllDifferent(seats) &&
+    guests.filter(isFetchingCoffee).length <= 1
+  )
+}
+
+/** What guests did, wanted or decided was before now, or is for today. */
+const areGuestsInTime: Rule = (_, state, config) => {
+  const { step, guests, arrivals } = state
+  const now = timeOf(state, config)
+  const today = dayOf(now, config)
+  /** Who came in during play is one of as many as have, by their number. */
+  const newIds = new Set(
+    Array.from({ length: arrivals.came }, (_, i) => newGuestId(i + 1)),
+  )
+  return guests.every((guest) => {
+    const { decided, cameOn, outing, shift, says, wants, calledAt = 0 } = guest
+    const { hushed = step, again = Infinity } = guest.tipsy ?? {}
+    return (
+      [guest.tired, guest.craving, guest.restless].every(
+        (meter) => (meter?.at ?? 0) <= now,
+      ) &&
+      (decided === undefined || (decided >= cameOn && decided <= today)) &&
+      [outing?.at, shift?.from].every(
+        (goes) => goes === undefined || dayOf(goes, config) === decided,
+      ) &&
+      (!guest.cameLater ||
+        (newIds.has(guest.id) && cameOn >= 0 && cameOn <= today)) &&
+      (!guest.hungover || isHangoverTime(now, config)) &&
+      // Who begins again has by then.
+      hushed <= step &&
+      step < hushed + again &&
+      (says === undefined || says.since <= step) &&
+      (wants === undefined || wants.since <= step) &&
+      calledAt <= now &&
+      // It has cost them by the step on which it is late.
+      (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&
+      // A toilet works once it has had all of its work: more, if it has run over.
+      (wants?.work ?? 0) < stepsToUnblock(state, guest, config)
+    )
+  })
+}
+
+/** Only an open door is left so. */
+const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
+  guests.every(
+    ({ room, doorLeft }) =>
+      doorLeft === undefined ||
+      (room !== null &&
+        doors[doorOf(world, room)?.id ?? ""] &&
+        (doorLeft === "noticed" || doorLeft <= step)),
+  )
+
+/** One phone, which rings for one guest or has one on it, if there is any. */
+const isPhoneRight: Rule = (world, state, config) => {
+  const { step, players, guests } = state
+  const { calls, rings } = state.phone
+  const guestIds = idsOf(guests)
+  const callers = calls.flatMap(({ by }) => by ?? [])
+  const onPhone = [
+    ...(rings ? [rings.by] : []),
+    ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
+  ]
+  return (
+    callers.every((id) => guestIds.has(id)) &&
+    areAllDifferent(callers) &&
+    (rings === undefined ||
+      (callers.includes(rings.by) &&
+        rings.since <= step &&
+        step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
+    onPhone.length <= (world.phone ? 1 : 0) &&
+    guests.every((guest) => !onPhone.includes(guest.id) || canBeOnPhone(guest))
+  )
+}
+
+/** Each talks to somebody who is there, whom nobody else talks to. */
+const isTalkRight: Rule = (_, state, config) => {
+  const { step, players, guests } = state
+  const guestIds = idsOf(guests)
+  const content = idsOf(guests.filter(({ wrong }) => wrong === null))
+  const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
+  return (
+    talkedTo.every(
+      (id) => guestIds.has(id) || (id === VISITOR && isWaiting(state, config)),
+    ) &&
+    areAllDifferent(talkedTo) &&
+    players.every(
+      ({ talk, said }) =>
+        // A line is said from a step that has come, or is a reply to an answer.
+        (talk === undefined ||
+          talk.since <= step ||
+          talk.since === (said && said.since + config.replySteps)) &&
+        // An answer is over a head from its step, for so long.
+        (said === undefined ||
+          (said.since <= step &&
+            step < said.since + config.answerSteps &&
+            said.choice in OFFERS === (said.room !== undefined))) &&
+        // They say what was wrong, so something must have been.
+        ((talk?.line !== "complaint" && talk?.line !== "complaintAgain") ||
+          !content.has(talk.guest)),
+    )
+  )
+}
+
+/** Who is in bed does nothing else, and only they read the report. */
+const areInBedRight: Rule = (_, state, config) => {
+  const today = dayOf(timeOf(state, config), config)
+  return state.players.every(
+    ({ inBed, talk, workIn, page, reads }) =>
+      (reads === undefined || inBed !== undefined) &&
+      // What comes after the report is closed as it is.
+      (page === undefined || (reads ?? Infinity) <= config.closeSteps) &&
+      // They went there on a day that has come.
+      (inBed === undefined ||
+        (inBed <= today && talk === undefined && workIn === undefined)),
+  )
+}
+
+/** Whether an id is one of these, but from a step before this one: see `bagIdOf`. */
+const isIdOf = (id: string, firsts: readonly string[], step: number) =>
+  firsts.some((first) => {
+    const before = first.slice(0, -1)
+    const at = id.slice(before.length)
+    return (
+      id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
+    )
+  })
+
+/** What comes and goes has an id that such a thing can have. */
+const areThingsOfInn: Rule = (world, state, config) => {
+  const { step, bags, towels, cups, linen } = state
+  /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
+  const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
+    ...(bin ? [bagIdOf(room, 0)] : []),
+    ...(can ? [bigBagIdOf(room, 0)] : []),
+  ])
+  const cupIds = [
+    ...cupIdsOf(config),
+    ...world.seats.map(({ id }) => usedCupIdOf(id)),
+  ]
+  const linenIds = linenIdsOf(world, config)
+  const towelIds = towelIdsOf(config)
+  return (
+    Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
+    Object.keys(linen).every((id) => linenIds.includes(id)) &&
+    Object.keys(towels).every((id) => towelIds.includes(id)) &&
+    Object.keys(cups).every((id) => cupIds.includes(id))
+  )
+}
+
+/** There are enough sheets and towels for all that are without. */
+const isLaundryRight: Rule = (world, state, config) => {
+  const { towels, linen, laundry } = state
+  const { washer, dryer } = laundry
+  const now = timeOf(state, config)
+  /** All that are on no bed. */
+  const sheets =
+    laundry.sheets +
+    Object.keys(linen).length +
+    (washer?.sheets ?? 0) +
+    (dryer?.sheets ?? 0)
+  /** All that are neither on a rail nor on the floor of their room. */
+  const allTowels = [
+    ...Object.values(towels).map(({ count }) => count),
+    ...Object.values(laundry.lent),
+    ...[washer?.towels ?? 0, dryer?.towels ?? 0],
+  ].reduce((sum, count) => sum + count, laundry.towels)
+  return (
+    // A machine is done after as long as it runs.
+    (washer?.until ?? 0) <= now + config.linen.washes &&
+    (dryer?.until ?? 0) <= now + config.linen.dries &&
+    // There is linen for every stripped bed, or it could never be made.
+    Object.keys(world.rooms).flatMap((room) => strippedIn(world, state, room))
+      .length <= sheets &&
+    // Nor are there fewer towels than rails without any.
+    Object.values(state.litter).filter(({ kind }) => kind === "inWash")
+      .length <= allTowels
+  )
+}
+
+/** Who is there carries one thing at a time, or sheets and towels. */
+const areHandsRight: Rule = (_, state) => {
+  const { litter, bags, towels, cups, linen } = state
+  const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
+    Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
+  const carriers = [litter, bags, cups].flatMap(carriersOf)
+  const ofLinen = carriersOf(linen)
+  const ofTowels = carriersOf(towels)
+  const playerIds = idsOf(state.players)
+  return (
+    [...carriers, ...ofLinen, ...ofTowels].every(
+      (id) =>
+        playerIds.has(id) || (id === SALLY && state.maid.here !== undefined),
+    ) &&
+    areAllDifferent([...carriers, ...ofLinen]) &&
+    areAllDifferent([...carriers, ...ofTowels])
+  )
+}
+
+/** Each guest pays once, and is on their way out then, or gone. */
+const areTakingsRight: Rule = (_, state) => {
+  const { step, guests, payments } = state
+  const payers = new Set(payments.map(({ guest }) => guest))
+  return (
+    // Nobody lends players any money.
+    moneyOf(state) >= 0 &&
+    payers.size === payments.length &&
+    payments.every(({ paidAt }) => paidAt <= step) &&
+    guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
+  )
+}
+
+/** A key is on the rack, or with a player, or with who has its room. */
+const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
+  const playerIds = idsOf(players)
+  const isServed = visit !== null && "served" in visit
+  return Object.entries(keys).every(([map, holder]) => {
+    if (holder === "rack") return true
+    if (holder.kind === "player") return playerIds.has(holder.id)
+    if (map === MASTER_BEDROOM && holder.id === VISITOR && isServed) return true
+    return guests.some(
+      ({ id, room, plan }) =>
+        id === holder.id && room === map && plan !== "leave",
+    )
+  })
+}
+
+const RULES: readonly Rule[] = [
+  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
+  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
+  ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
+  ...[areThingsOfInn, isLaundryRight, areHandsRight],
+  ...[areTakingsRight, areKeysRight],
+]
+
+/** Whether all in a state goes together, whose parts are each right by themselves. */
+export const goesTogether: Rule = (world, state, config) =>
+  RULES.every((isRight) => isRight(world, state, config))

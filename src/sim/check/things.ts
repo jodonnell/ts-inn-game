@@ -1,0 +1,234 @@
+import { brokenIn } from "../boards"
+import { CONFIG, type Config } from "../config"
+import { linenIdsOf } from "../linen"
+import { bagSizeOf } from "../litter"
+import type {
+  FixtureState,
+  Laundry,
+  Linen,
+  Load,
+  Towels,
+  GameState,
+  KeyHolder,
+  Loose,
+  Mud,
+  WebState,
+  BoardState,
+  Whereabouts,
+} from "../state"
+import { middleOf, type Litter, type World } from "../world"
+import {
+  type Is,
+  type Size,
+  type Fields,
+  MOST_IN_LIST,
+  isRecord,
+  recordOf,
+  areOf,
+  perId,
+  listOf,
+  maybe,
+  orNull,
+  isWhole,
+  where,
+  whole,
+  keyOf,
+  isBoolean,
+  isId,
+  isMinute,
+  idsOf,
+} from "./is"
+import { placesIn, isPerson } from "./places"
+
+const isLinenKind = keyOf<Linen["is"]>({ used: 0, wet: 0, clean: 0 })
+
+/** Whether this data is a patch of mud, wherever it lies. */
+export const isMudPatch = (config: Config = CONFIG): Is<Mud> =>
+  recordOf<Mud>({
+    x: isWhole,
+    y: isWhole,
+    id: isId,
+    width: whole(1, config.mudPatch.width),
+    height: whole(1, config.mudPatch.height),
+    work: whole(0, config.mudWorkSteps - 1),
+  })
+
+/** What is checked of the things in an inn, by the names of a state. */
+export const thingsIn = (
+  world: World,
+  config: Config,
+): Pick<
+  Fields<GameState>,
+  | "fixtures"
+  | "litter"
+  | "bins"
+  | "cans"
+  | "bags"
+  | "towels"
+  | "cups"
+  | "linen"
+  | "laundry"
+  | "webs"
+  | "boards"
+  | "keys"
+  | "doors"
+  | "mud"
+> => {
+  const { isInRoom, isGuestRoom } = placesIn(world)
+  const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))
+
+  const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
+  const litter = Object.values(world.rooms).flatMap((room) => room.litter)
+  const litterIds = idsOf(litter)
+  type Lying = Extract<Whereabouts, { kind: "floor" }>
+  /** On a floor of the inn, with its middle in a room, if it is this size. */
+  const isLyingOf = ({ width, height }: Size): Is<Lying> =>
+    where(
+      recordOf<Lying>({ kind: keyOf({ floor: 0 }), x: isWhole, y: isWhole }),
+      ({ x, y }) => isInRoom(middleOf({ x, y, width, height })),
+    )
+  const isCarried = recordOf<Extract<Whereabouts, { kind: "carried" }>>({
+    kind: keyOf({ carried: 0 }),
+    by: isId,
+  })
+  /** On a floor, in hand, or put away, or used or in the wash if it is towels. */
+  const isWhereabouts = (thing: Litter): Is<Whereabouts> => {
+    const isLying = isLyingOf(thing)
+    const isPutAway = recordOf<Extract<Whereabouts, { kind: "putAway" }>>({
+      kind: keyOf({ putAway: 0 }),
+    })
+    const isToReplace = (data: unknown) =>
+      recordOf<Extract<Whereabouts, { kind: "used" }>>({
+        kind: keyOf({ used: 0 }),
+      })(data) ||
+      recordOf<Extract<Whereabouts, { kind: "inWash" }>>({
+        kind: keyOf({ inWash: 0 }),
+      })(data)
+    return (data): data is Whereabouts =>
+      isLying(data) ||
+      isCarried(data) ||
+      isPutAway(data) ||
+      (thing.kind === "towels" && isToReplace(data))
+  }
+  /** Bags, towels, cups or linen of one of these sizes by their ids, which no thing of the inn has. */
+  const isLoose = (
+    sizeOf: (id: string) => Size,
+  ): Is<Readonly<Record<string, Loose>>> => {
+    const isLying = (id: string, at: unknown) => isLyingOf(sizeOf(id))(at)
+    return (data): data is Readonly<Record<string, Loose>> =>
+      isRecord(data) &&
+      Object.keys(data).length <= MOST_IN_LIST &&
+      Object.entries(data).every(
+        ([id, at]) =>
+          isId(id) && !litterIds.has(id) && (isLying(id, at) || isCarried(at)),
+      )
+  }
+  /** As many sheets or towels as there can be: far fewer, but nobody counts on it. */
+  const isStock = whole(0, MOST_IN_LIST)
+  const isLoad = where(
+    recordOf<Load>({
+      ...{ sheets: whole(0, 1), towels: isStock },
+      until: isMinute,
+    }),
+    ({ sheets, towels }) => sheets + towels > 0,
+  )
+  /** Only of rooms that have any */
+  const isLent: Is<Laundry["lent"]> = (data): data is Laundry["lent"] =>
+    isRecord(data) &&
+    Object.entries(data).every(
+      ([room, count]) => isGuestRoom(room) && isStock(count) && count > 0,
+    )
+  const isLaundry = recordOf<Laundry>({
+    ...{ sheets: whole(0, linenIdsOf(world, config).length), towels: isStock },
+    lent: isLent,
+    ...{ washer: orNull(isLoad), dryer: orNull(isLoad) },
+  })
+  /** The same for what says more than where it is. */
+  const isLooseWith =
+    <T>(
+      size: Size,
+      more: Readonly<Record<string, Is<unknown>>>,
+    ): Is<Readonly<Record<string, T>>> =>
+    (data): data is Readonly<Record<string, T>> => {
+      if (!isRecord(data)) return false
+      const places = Object.entries(data).flatMap(([id, each]) => {
+        if (!isRecord(each)) return []
+        if (!Object.entries(more).every(([key, is]) => is(each[key]))) return []
+        const at = Object.entries(each).filter(
+          ([key]) => !Object.hasOwn(more, key),
+        )
+        return [[id, Object.fromEntries(at)] as const]
+      })
+      return (
+        places.length === Object.keys(data).length &&
+        isLoose(() => size)(Object.fromEntries(places))
+      )
+    }
+  const isFixture = ({ type, workSteps }: (typeof fixtures)[number]) =>
+    where(
+      recordOf<FixtureState>({
+        done: isBoolean,
+        work: whole(0, workSteps - 1),
+        linen: maybe(keyOf({ used: 0, none: 0 })),
+      }),
+      // Only a bed has linen, and a used one isn't made before it is stripped.
+      ({ done, work, linen }) =>
+        !(done && work > 0) &&
+        (linen === undefined || (type === "bed" && !done)) &&
+        !(linen === "used" && work > 0),
+    )
+
+  const websOfInn = idsOf(
+    Object.values(world.rooms).flatMap(({ webs = [] }) => webs),
+  )
+  const isSwept = recordOf<Extract<WebState, { work: number }>>({
+    work: whole(1, config.cobweb.workSteps - 1),
+  })
+  const isGone = recordOf<Extract<WebState, { backAt: number }>>({
+    backAt: isMinute,
+  })
+  const isWeb: Is<WebState> = (data): data is WebState =>
+    isSwept(data) || isGone(data)
+
+  const isBegun = recordOf<Exclude<BoardState, string>>({
+    work: whole(1, config.board.workSteps - 1),
+  })
+  const isBoard: Is<BoardState> = (data): data is BoardState =>
+    data === "mended" || isBegun(data)
+
+  const isHolder: Is<KeyHolder> = (data) => data === "rack" || isPerson(data)
+
+  return {
+    fixtures: perId(
+      fixtures.map((fixture) => [fixture.id, isFixture(fixture)]),
+    ),
+    litter: perId(litter.map((thing) => [thing.id, isWhereabouts(thing)])),
+    bins: perId(
+      Object.entries(world.rooms).flatMap(([room, { bin }]) =>
+        bin ? [[room, whole(0, config.binHolds)]] : [],
+      ),
+    ),
+    cans: perId(
+      Object.entries(world.rooms).flatMap(([room, { can }]) =>
+        can ? [[room, whole(0, config.canHolds)]] : [],
+      ),
+    ),
+    bags: isLoose((id) => bagSizeOf(id, config)),
+    towels: isLooseWith<Towels>(config.towel.size, {
+      is: isLinenKind,
+      count: whole(1, MOST_IN_LIST),
+    }),
+    cups: isLoose(() => config.coffee.cupSize),
+    linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
+    laundry: isLaundry,
+    webs: areOf(websOfInn, isWeb),
+    boards: areOf(brokenIn(world), isBoard),
+    keys: perId(Object.keys(world.guestRooms).map((room) => [room, isHolder])),
+    doors: perId(
+      Object.values(world.rooms).flatMap((room) =>
+        room.doors.map(({ id }) => [id, isBoolean]),
+      ),
+    ),
+    mud: listOf(isMud),
+  }
+}

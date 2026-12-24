@@ -1,6 +1,7 @@
 import type { Object3D } from "three"
 import type { Figure } from "./figures"
-import { LAPTOP_AT, UNDER_ARM } from "./poses"
+import { UNDER_ARM } from "./holding"
+import { LAPTOP_AT } from "./seatPoses"
 import { BODY } from "./stance"
 
 /** The same laptop, of which only one is seen at a time. */

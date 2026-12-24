@@ -18,6 +18,7 @@ import { OVER, SERVED, startOf } from "../ending"
 import { bookedInn } from "../bookedInn"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, gameWith } from "../ui/inn"
+import { still } from "./still"
 
 const scene = createInnScene(inn)
 afterAll(() => scene.dispose())
@@ -29,8 +30,7 @@ const at = (step: number, place = BEHIND_DESK): GameState =>
     { ann: { place } },
     { ...SERVED, step, guests: [], doors: { "hallway/lobby": true } },
   )
-const show = (state: GameState) =>
-  scene.show({ previous: state, current: state, alpha: 0 }, "ann")
+const show = (state: GameState) => scene.show(still(state), "ann")
 const childrenSeen = () => {
   const seen: Object3D[] = []
   scene.scene.traverseVisible((object) => {
@@ -130,7 +130,7 @@ describe("the children on the morning after, as they are drawn", () => {
   const step = stepsPerDay + stepsIn(7 * 60 - startMinute, CONFIG)
   const state = at(step)
   const showAt = (seen: GameState, reducedMotion = false) => {
-    const frame = { previous: seen, current: seen, alpha: 0 }
+    const frame = still(seen)
     morning.show(frame, "ann", reducedMotion)
     const meshes: Object3D[] = []
     morning.scene.traverseVisible((object) => {

@@ -1,9 +1,10 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import type { GameState, Maid, Player } from "./state"
-import { bodyOf, isSaidBy } from "./talking"
 import { roomAt, type Rect, type World } from "./world"
+import { isSaidBy } from "./speech"
+import { bodyOf } from "./standing"
 
 /*
  * What Sally says to a player beside her who says something kind, with empty hands
@@ -48,8 +49,7 @@ const grumblesNow = (
 ): readonly LineId[] => {
   if (typeof smokes === "number") return GRUMBLES.smoking
   const { shift } = state.maid
-  const isLate =
-    shift !== undefined && minutesAt(playStepAt(state), config) >= shift.until
+  const isLate = shift !== undefined && timeOf(state, config) >= shift.until
   return isLate && room === undefined ? GRUMBLES.leaving : GRUMBLES.working
 }
 

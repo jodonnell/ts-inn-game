@@ -1,7 +1,7 @@
 # Things: plan
 
 Made from the text at the bottom, which is in the user's own words and wins wherever the two differ. Commits are
-named `Things N: ...`. It builds on `list.md` to `list6.md` and `docs/trash-plan.md`, which are done.
+named `Things N: ...`. It builds on `list.md` to `list6.md` and `docs/done/trash-plan.md`, which are done.
 
 Every new number goes in `CONFIG`, and every chance comes from the seeded random numbers in the state.
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves. An item that only

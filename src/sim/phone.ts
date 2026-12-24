@@ -1,16 +1,23 @@
 import { isUpset } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import {
+  MINUTES_PER_DAY,
+  minutesIntoDay,
+  dayOf,
+  stepsIn,
+  timeOf,
+} from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { toiletOf } from "./jobs"
 import { isUpForMouse } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
-import { shared } from "./shared"
+import { shared, withChanged } from "./shared"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
-import { heardFar, isAsked, withoutTalk } from "./talking"
+import { isAsked, withoutTalk } from "./talking"
 import { middleOf, roomAt, type Place, type World } from "./world"
+import { heardFar } from "./hearing"
 
 /*
  * The phone at the front desk. By day, but for the first, a guest rings it now and then
@@ -68,9 +75,10 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   return {
     ...state,
     phone,
-    players: state.players.map((player) =>
-      player.id === playerId ? { ...player, talk } : player,
-    ),
+    players: withChanged(state.players, playerId, (player) => ({
+      ...player,
+      talk,
+    })),
   }
 }
 
@@ -128,9 +136,9 @@ export const stepPhone = (
   if (!world.phone) return after
   const { fromDay, callsPerDay, comes, until } = config.phone
   const { ringMinutes, tries, again } = config.phone
-  const now = minutesAt(playStepAt(after), config)
+  const now = timeOf(after, config)
   const today = dayOf(now, config)
-  const minuteOfDay = now - today * MINUTES_PER_DAY
+  const minuteOfDay = minutesIntoDay(now, config)
 
   const draw = (range: typeof comes) => {
     const drawn = numberIn(range, random)
@@ -160,9 +168,7 @@ export const stepPhone = (
     )
   }
   const change = (id: string, changed: Partial<Guest>) => {
-    guests = guests.map((guest) =>
-      guest.id === id ? { ...guest, ...changed } : guest,
-    )
+    guests = withChanged(guests, id, (guest) => ({ ...guest, ...changed }))
   }
   /** Nobody has heard out who called: they try again, or give up for now. */
   const miss = (by: string) => {

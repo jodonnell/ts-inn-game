@@ -64,6 +64,23 @@ export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
     moneyOf(state) - wagesOf(state, day, config).pays,
   )
 
+/** What Sally is owed and the mortgage, as one bill. */
+export const eveningBill = (
+  state: Money,
+  day: number,
+  config: Config,
+): Bill => {
+  const wages = wagesOf(state, day, config)
+  const mortgage = mortgageOf(state, day, config)
+  return {
+    today: wages.today + mortgage.today,
+    before: wages.before + mortgage.before,
+    due: wages.due + mortgage.due,
+    pays: wages.pays + mortgage.pays,
+    left: wages.left + mortgage.left,
+  }
+}
+
 /** The same once both are paid, as far as there is money. */
 export const payEvening = <T extends Money>(
   state: T,

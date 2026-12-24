@@ -1,5 +1,5 @@
 import { Group, Matrix4, Vector3, type BufferGeometry, type Mesh } from "three"
-import { MOST_DROPS, type Tool, type ToolKind } from "./poses"
+import { MOST_DROPS, type Tool, type ToolKind } from "./jobPoses"
 
 /** Each part of every tool: its foot, which is at work, and its handle. */
 type Parts<T> = Readonly<

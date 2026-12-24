@@ -4,7 +4,7 @@ import { isAsleep, isInBed } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config, type TraitId } from "@/src/sim/config"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bedtimeOf, tirednessAt } from "@/src/sim/meters"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -14,6 +14,7 @@ import { roomAt } from "@/src/sim/world"
 import { calmInn as world } from "../calmInn"
 import { stayingFriday } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
+import { PRESS } from "./states"
 
 const HOUR = 60
 const DAY = 24 * HOUR
@@ -31,12 +32,6 @@ const { full, restedAt, nearlyRestedAt } = CONFIG.tiredness
 const FRESH = restedAt + CONFIG.tiredness.sleptBadly.to + 100
 
 const DOORS: Config = { ...CONFIG, noise: { door: 100, runStep: 0 } }
-const PRESS: PlayerInput = {
-  ...NO_INPUT,
-  interactPressed: true,
-  interactHeld: true,
-}
-
 const minutesOf = (state: GameState) => minutesAt(playStepAt(state), CONFIG)
 /** The state as it would be at so many minutes since the first midnight. */
 const at = (state: GameState, minutes: number): GameState => ({

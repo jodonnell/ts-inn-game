@@ -1,4 +1,4 @@
-import { smooth } from "./poses"
+import { smooth } from "./easing"
 
 /*
  * Doors that swing open and shut. The game only knows whether each is open,

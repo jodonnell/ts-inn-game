@@ -9,27 +9,18 @@
  * and test/ui/goose.test.ts checks them.
  */
 import { lineOf, speak } from "./throat.mjs"
+import { finished } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
 } from "./wav.mjs"
 
 const PEAK = 0.8
-
-/** As loud as its loudest, and silent at its end. */
-const finished = (samples) => {
-  const seconds = samples.length / RATE
-  const ended = Array.from(
-    samples,
-    (each, i) => each * smooth((seconds - 0.012 - i / RATE) / 0.03),
-  )
-  const most = ended.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return ended.map((each) => (PEAK * each) / most)
-}
 
 /** When the beak claps shut, twice as good as at once, and how hard. */
 const CLAPS = [
@@ -40,8 +31,7 @@ const chomp = () => {
   const noise = createNoise(71)
   const [dull, duller] = [createLowPass(), createLowPass()]
   let round = 0
-  return Array.from({ length: Math.round(0.34 * RATE) }, (_, i) => {
-    const time = i / RATE
+  return samplesOf(0.34, (time) => {
     const clack = CLAPS.reduce(
       (sum, [at, hard]) =>
         sum +
@@ -103,5 +93,5 @@ const yelp = () => {
   })
 }
 
-write("chomp", finished(chomp()))
-write("yelp", finished(yelp()))
+write("chomp", finished(chomp(), PEAK))
+write("yelp", finished(yelp(), PEAK))

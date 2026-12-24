@@ -6,7 +6,7 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { withLinenUsed } from "@/src/sim/linen"
 import { litterIn } from "@/src/sim/litter"
@@ -14,12 +14,14 @@ import { isToMakeUp } from "@/src/sim/makingUp"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { FixtureState, GameState } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
-import { doorIdOf, roomAt, type Place, type Rect } from "@/src/sim/world"
+import { roomAt, type Place, type Rect } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { Story } from "./play"
 import { fridayNight } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { dusted } from "../dusted"
+import { doorIdOf } from "@/src/sim/buildWorld"
+import { HOLD, PRESS } from "./states"
 
 /*
  * The bed of a guest who has checked out: stripped, and made with clean linen. See
@@ -44,9 +46,6 @@ const besideBed = (room: string): Place => {
   return { x: x + width + off, y: y + height - off }
 }
 const BY_BED = besideBed(ROOM)
-
-const PRESS = { ...NO_INPUT, interactPressed: true, interactHeld: true }
-const HOLD: PlayerInput = { ...NO_INPUT, interactHeld: true }
 
 const USED: FixtureState = { done: false, work: 0, linen: "used" }
 const BARE: FixtureState = { done: false, work: 0, linen: "none" }
