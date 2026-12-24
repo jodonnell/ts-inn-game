@@ -7,33 +7,25 @@ import {
   wayToDesk,
   type WayDown,
 } from "./beds"
-import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import type { Config } from "./config"
-import { doorTapOf, passageTowards } from "./doors"
-import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import { wrongIn } from "./faults"
-import {
-  isAtEase,
-  isExpecting,
-  isComingIn,
-  type Around as Met,
-} from "./intruding"
-import { isInScene, isUpForMouse } from "./mice"
-import { trackMud, type Walked } from "./mud"
+import { isInScene } from "./mice"
+import { trackMud } from "./mud"
 import { restingAt } from "./meters"
-import { patienceOf } from "./personalities"
 import { paceOf } from "./hangovers"
 import { seatWith } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
-import { isAtFrontDesk, isTalkedTo } from "./talking"
+import { isTalkedTo } from "./talking"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
-import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
-import { placeOf, roomAt, type Place, type World } from "./world"
+import type { Place, World } from "./world"
+import { walkToGoal } from "./strolling"
+import { stepWait, losePatience, withKeysLeft } from "./patience"
 
 /** What guests see and change as they go about their plans. */
-type Around = Pick<
+export type Around = Pick<
   GameState,
   | "step"
   | "playFrom"
@@ -54,115 +46,6 @@ type Around = Pick<
   | "goose"
   | "power"
 >
-
-/** Walks a step straight to another place in the same room. */
-export const walkTowards = (
-  from: Place,
-  to: Place,
-  { guestSpeed }: Config,
-): Walked => {
-  const [dx, dy] = [to.x - from.x, to.y - from.y]
-  // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
-  const left = Math.sqrt(dx * dx + dy * dy)
-  if (left <= guestSpeed) return { end: to, distance: Math.round(left) }
-  const end = {
-    ...from,
-    x: from.x + Math.round((dx / left) * guestSpeed),
-    y: from.y + Math.round((dy / left) * guestSpeed),
-  }
-  return { end, distance: guestSpeed }
-}
-
-/** Where a guest is after a step towards a goal, and what they did to doors. */
-type Stepped = Walked &
-  Readonly<{
-    place: Place
-    through: Guest["through"]
-    doors: GameState["doors"]
-  }>
-
-/** Where to walk to first: from the row at the desk to the front door, along it. */
-const viaTurn = (world: World, from: Place, to: Place): Place => {
-  const inside = insideFrontDoor(world)
-  const turn = turnAtDesk(world)
-  const isWayOut = to.x === inside?.x && to.y === inside.y
-  const isInRow = from.y === turn?.y && from.x !== turn.x
-  return isWayOut && isInRow ? turn : to
-}
-
-/**
- * A step towards a goal from a room, straight to it or to the door that is the
- * first on the way there, and round what stands in between. Who gets to that
- * door is to go through it next, or is across at once if it has no doorway, as
- * in a made-up inn of rooms apart.
- */
-const walkInRoom = (
-  world: World,
-  from: Place,
-  goal: Place,
-  config: Config,
-): Walked & Readonly<{ place: Place; through: Guest["through"] }> => {
-  const [here, there] = [roomAt(world, from), roomAt(world, goal)]
-  const walkTo = (to: Place) => {
-    const next = roundThings(
-      world,
-      here,
-      from,
-      viaTurn(world, from, to),
-      config,
-    )
-    const walked = walkTowards(from, next, config)
-    return { ...walked, place: walked.end, through: undefined }
-  }
-  if (here === there) return walkTo(goal)
-  const passage = passageTowards(world, here, there)
-  if (!passage) return walkTo(from)
-  const { at, beyond } = passage
-  const walked = walkTo(at)
-  if (walked.end !== at) return walked
-  const to = roomAt(world, beyond)
-  const door = world.rooms[here].doors.find((each) => each.to.room === to)
-  if (!door?.doorway) return { ...walked, place: beyond }
-  return { ...walked, through: { from: here, to, shut: false } }
-}
-
-/**
- * Walks a step of the way to anywhere in the inn. In the way are doors,
- * and what stands in the rooms. Going to another room leads through every room between, in
- * front of one door after another and then through it to in front of it on the
- * other side. A closed door takes them a step to open, and if they opened it, a step
- * to shut behind them, once nobody stands in it. Where no way leads, they stay
- * where they are.
- */
-export const walkToGoal = (
-  world: World,
-  around: Pick<Around, "doors" | "players" | "guests" | "maid">,
-  { place: from, through }: Pick<Guest, "place" | "through">,
-  goal: Place,
-  config: Config,
-): Stepped => {
-  const { doors } = around
-  const still = { end: from, distance: 0, place: from, through, doors }
-  if (!through) return { ...still, ...walkInRoom(world, from, goal, config) }
-  const door = world.rooms[through.from].doors.find(
-    ({ to }) => to.room === through.to,
-  )!
-  const beyond = placeOf(world.rooms, door.to)
-  if (!doors[door.id]) {
-    const opened = { ...doors, [door.id]: true }
-    return { ...still, through: { ...through, shut: true }, doors: opened }
-  }
-  if (from.x !== beyond.x || from.y !== beyond.y) {
-    const walked = walkTowards(from, beyond, config)
-    return { ...still, ...walked, place: walked.end }
-  }
-  if (!through.shut)
-    return { ...still, ...walkInRoom(world, from, goal, config) }
-  // It is closed only once nobody stands in it.
-  if (!doorTapOf(door, around, config)) return still
-  const shut = { ...doors, [door.id]: false }
-  return { ...still, through: undefined, doors: shut }
-}
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
@@ -231,67 +114,6 @@ const inspect = (
   return looked < config.inspectSteps
     ? { ...guest, looked }
     : { ...guest, plan: "return", wrong, looked: 0 }
-}
-
-/**
- * The guest, who may have waited at the desk for another step: for a room, to
- * have a complaint settled, or to check out. That counts from when somebody has first talked to
- * them, so the opening scene doesn't, and never while somebody does.
- */
-const stepWait = (
-  guest: Guest,
-  { players }: Around,
-  { longWaitSteps }: Config,
-): Guest => {
-  const { id, waited } = guest
-  if (isTalkedTo(players, id))
-    return waited === null ? { ...guest, waited: 0 } : guest
-  return isAtFrontDesk(guest) && waited !== null && waited < longWaitSteps
-    ? { ...guest, waited: waited + 1 }
-    : guest
-}
-
-/** A guest who has had enough, and leaves without a room. */
-const giveUp = (
-  { answer: _, kept: __, ...guest }: Guest,
-  step: number,
-): Guest => {
-  void [_, __]
-  const says = { line: "givesUp", since: step + 1 } as const
-  return { ...guest, plan: "leave", room: null, wrong: null, says }
-}
-
-/**
- * The guest, who may have stood at the desk for another step while nobody talked
- * to them. Once they have had enough, they leave: soon if they want a room and
- * have no answer, and much later if they were promised one, were told that
- * somebody will be right with them, or complain. The first guest has
- * nowhere else to go, and stays however long it takes.
- */
-const losePatience = (
-  guest: Guest,
-  { players, step }: Around,
-  config: Config,
-): Guest => {
-  const { id, plan, answer } = guest
-  if (plan !== "wait" && plan !== "complain") return guest
-  if (guest.bitten) return guest
-  if (isTalkedTo(players, id)) return guest
-  if (plan === "complain" || answer === "given" || answer === "told") {
-    // As for `waited`, not before somebody has talked to them.
-    if (guest.waited === null || id === FIRST_GUEST) return guest
-    const kept = (guest.kept ?? 0) + 1
-    return kept < stepsIn(config.keptWaitingMinutes, config)
-      ? { ...guest, kept }
-      : giveUp(guest, step)
-  }
-  const patience = patienceOf(guest, config)
-  const unanswered = Math.min(guest.unanswered + 1, patience)
-  const waiting =
-    unanswered === guest.unanswered ? guest : { ...guest, unanswered }
-  return unanswered < patience || isFirstWaiting(guest)
-    ? waiting
-    : giveUp(waiting, step)
 }
 
 /** Where a guest walks to, or null if there is no such place. */
@@ -432,20 +254,6 @@ const stepGuest = (
   return { ...changeTo(tracked.guest), mud: tracked.mud, doors }
 }
 
-/** The keys, with those on the rack again whose guests have just given up. */
-const withKeysLeft = (
-  keys: GameState["keys"],
-  before: readonly Guest[],
-  after: readonly Guest[],
-): GameState["keys"] =>
-  before.reduce(
-    (left, { room }, i) =>
-      room !== null && after[i].room === null
-        ? { ...left, [room]: "rack" }
-        : left,
-    keys,
-  )
-
 /**
  * The guests, the mud, the doors and the keys after a step, given what is around
  * them by its end. Someone talking to a guest keeps them from walking. They go one
@@ -468,40 +276,4 @@ export const stepGuests = (
   )
   const keys = withKeysLeft(around.keys, around.guests, waiting)
   return { guests, mud, doors, keys }
-}
-
-/**
- * The guests after players have moved, each disturbed if someone came into
- * their room once they had settled in. Who was already there, such as from
- * making the bed while they looked, or in its bathroom, doesn't disturb them,
- * nor does anyone while they are up for a mouse, at ease with visitors, or expect
- * somebody, as they have called for something.
- */
-export const disturbGuests = (
-  world: World,
-  before: GameState["players"],
-  after: Met,
-  config: Config,
-): GameState["guests"] => {
-  const { players, guests } = after
-  return shared(
-    guests,
-    guests.map((guest) => {
-      const { plan, room, disturbed, doing, hungover, wantedQuiet } = guest
-      const knowsAll = disturbed && (!hungover || wantedQuiet)
-      if (plan !== "stay" || knowsAll || room === null) return guest
-      if (isUpForMouse(doing)) return guest
-      const isWalkedInOn = players.some((player) =>
-        isComingIn(world, before, player, room),
-      )
-      return isWalkedInOn &&
-        !isExpecting(after, guest) &&
-        !isAtEase(world, after, guest, config)
-        ? {
-            ...{ ...guest, disturbed: true },
-            ...(hungover && { wantedQuiet: true }),
-          }
-        : guest
-    }),
-  )
 }

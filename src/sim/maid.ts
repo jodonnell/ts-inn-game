@@ -1,6 +1,5 @@
 import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
-import { walkToGoal } from "./guests"
 import {
   canGoOnIn,
   isAtTask,
@@ -18,6 +17,7 @@ import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
 import { isSaidBy } from "./talking"
 import { roomAt, type Place, type World } from "./world"
+import { walkToGoal } from "./strolling"
 
 /*
  * Sally, the old maid whom the inn employs. She misses the first day. On every other

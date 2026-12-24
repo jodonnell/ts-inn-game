@@ -185,3 +185,39 @@ export const startleGuests = (
     }),
   )
 }
+
+/**
+ * The guests after players have moved, each disturbed if someone came into
+ * their room once they had settled in. Who was already there, such as from
+ * making the bed while they looked, or in its bathroom, doesn't disturb them,
+ * nor does anyone while they are up for a mouse, at ease with visitors, or expect
+ * somebody, as they have called for something.
+ */
+export const disturbGuests = (
+  world: World,
+  before: GameState["players"],
+  after: Around,
+  config: Config,
+): GameState["guests"] => {
+  const { players, guests } = after
+  return shared(
+    guests,
+    guests.map((guest) => {
+      const { plan, room, disturbed, doing, hungover, wantedQuiet } = guest
+      const knowsAll = disturbed && (!hungover || wantedQuiet)
+      if (plan !== "stay" || knowsAll || room === null) return guest
+      if (isUpForMouse(doing)) return guest
+      const isWalkedInOn = players.some((player) =>
+        isComingIn(world, before, player, room),
+      )
+      return isWalkedInOn &&
+        !isExpecting(after, guest) &&
+        !isAtEase(world, after, guest, config)
+        ? {
+            ...{ ...guest, disturbed: true },
+            ...(hungover && { wantedQuiet: true }),
+          }
+        : guest
+    }),
+  )
+}

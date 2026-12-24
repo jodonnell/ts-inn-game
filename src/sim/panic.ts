@@ -5,7 +5,6 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { doorOf } from "./doors"
 import { isLeftUndone } from "./faults"
-import { walkToGoal, walkTowards } from "./guests"
 import { isInSuite } from "./intruding"
 import {
   isFleeing,
@@ -23,6 +22,7 @@ import type { GameState, Guest, Mouse, MouseState } from "./state"
 import { isSaidBy } from "./talking"
 import { roundThings } from "./ways"
 import { roomAt, type Place, type Rect, type World, distance } from "./world"
+import { walkToGoal, walkTowards } from "./strolling"
 
 /*
  * A mouse in a guest's room, once in a game. The guest is up unseen behind their door

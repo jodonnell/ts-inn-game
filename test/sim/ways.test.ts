@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { walkTowards } from "@/src/sim/guests"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { lineSteps } from "@/src/sim/talking"
@@ -9,6 +8,7 @@ import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roundThings, turnAtDesk } from "@/src/sim/ways"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { walkTowards } from "@/src/sim/strolling"
 
 const { desk, wayOut, rooms } = world
 const LOBBY = roomAt(world, desk)
