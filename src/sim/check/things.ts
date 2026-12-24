@@ -143,50 +143,27 @@ export const thingsIn = (
     lent: isLent,
     ...{ washer: orNull(isLoad), dryer: orNull(isLoad) },
   })
-  /** The same for linen, which says what it is too, */
-  const isLinen: Is<GameState["linen"]> = (
-    data,
-  ): data is GameState["linen"] => {
-    if (!isRecord(data)) return false
-    const all = Object.entries(data)
-    return (
-      all.every(([, each]) => isRecord(each) && isLinenKind(each.is)) &&
-      isLoose(() => config.linen.size)(
-        Object.fromEntries(
-          all.map(([id, each]) => {
-            const { is: _, ...at } = each as Linen
-            void _
-            return [id, at]
-          }),
-        ),
+  /** The same for what says more than where it is. */
+  const isLooseWith =
+    <T>(
+      size: Size,
+      more: Readonly<Record<string, Is<unknown>>>,
+    ): Is<Readonly<Record<string, T>>> =>
+    (data): data is Readonly<Record<string, T>> => {
+      if (!isRecord(data)) return false
+      const places = Object.entries(data).flatMap(([id, each]) => {
+        if (!isRecord(each)) return []
+        if (!Object.entries(more).every(([key, is]) => is(each[key]))) return []
+        const at = Object.entries(each).filter(
+          ([key]) => !Object.hasOwn(more, key),
+        )
+        return [[id, Object.fromEntries(at)] as const]
+      })
+      return (
+        places.length === Object.keys(data).length &&
+        isLoose(() => size)(Object.fromEntries(places))
       )
-    )
-  }
-  /** and for towels, which say how many they are. */
-  const areTowels: Is<GameState["towels"]> = (
-    data,
-  ): data is GameState["towels"] => {
-    if (!isRecord(data)) return false
-    const all = Object.entries(data)
-    return (
-      all.every(
-        ([, each]) =>
-          isRecord(each) &&
-          isLinenKind(each.is) &&
-          isStock(each.count) &&
-          each.count > 0,
-      ) &&
-      isLoose(() => config.towel.size)(
-        Object.fromEntries(
-          all.map(([id, each]) => {
-            const { is: _, count: __, ...at } = each as Towels
-            void [_, __]
-            return [id, at]
-          }),
-        ),
-      )
-    )
-  }
+    }
   const isFixture = ({ type, workSteps }: (typeof fixtures)[number]) =>
     where(
       recordOf<FixtureState>({
@@ -237,9 +214,12 @@ export const thingsIn = (
       ),
     ),
     bags: isLoose((id) => bagSizeOf(id, config)),
-    towels: areTowels,
+    towels: isLooseWith<Towels>(config.towel.size, {
+      is: isLinenKind,
+      count: whole(1, MOST_IN_LIST),
+    }),
     cups: isLoose(() => config.coffee.cupSize),
-    linen: isLinen,
+    linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),
