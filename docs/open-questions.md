@@ -835,6 +835,7 @@ The plan is `docs/done/list5.md`.
   "Guests who leave". It matters more with three who come. Should they lose patience after a while? Default: no, as before.
   **Settled 2026-12-23: yes, after 2.5 minutes.**
 - (3.2) Should new guests come from Saturday on too? Default: no, so the inn empties over the days.
+  **Settled 2026-12-24: yes. See "Later days".**
 - (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Done since: guests,
   mud and payments are rows in a save, and such games stay under 1800. SAVE_VERSION 51.
 - (3.2) SAVE_VERSION 50 and VERSION 61. Default: so.
@@ -1232,3 +1233,14 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - The first morning after has none before 12:50 PM, for the children and the silence after them. Default: so.
 - They stop as all players are in bed. Default: so.
 - They are a good deal softer than the music of the first day at its worst, for guests to be heard. Default: so.
+
+## Later days
+
+- From the second day on guests come in one at a time between 10:30 AM and 6:30 PM: one for each room that is free by the
+  evening, and every other day one more, who may have to be turned away. They stay for a night or two, so that rooms are
+  soon free again. The numbers are `arrivals.later` in `src/sim/config/guests.ts`. Default: so.
+- Eight to ten calls come a day in place of four to six. It is `callsPerDay` in `src/sim/config/wishes.ts`. Default: so.
+- They still only ask for towels, coffee and a blocked toilet. More kinds of wishes? Default: later.
+- The save code of an inn that nobody cleans can now be some 2100 characters long on the second day, more than the 2000
+  that some chat apps take. That of a game played well gets there after ten days or so, as all that guests have ever paid
+  is in it. Should payments of days that are over become one sum? Default: later.

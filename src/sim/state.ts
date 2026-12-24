@@ -429,7 +429,9 @@ export type Maid = Readonly<{
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
-  /** How many have. */
+  /** The last day for which it was drawn who comes, counted as a guest's days are. */
+  day: number
+  /** How many have, on all days until now. */
   came: number
   /** When each of the others does, in minutes since the game's first midnight, in order. */
   due: readonly number[]

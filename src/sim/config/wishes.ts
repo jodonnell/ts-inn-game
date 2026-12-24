@@ -44,7 +44,7 @@ export const WISHES = {
     oneInPraises: 3,
   },
   /** The phone at the front desk, on which guests call: see phone.ts. */
-  // Four to six on a day, and one guest again after 75 seconds at the earliest. It
+  // Eight to ten on a day, and one guest again after 75 seconds at the earliest. It
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.
   phone: {
@@ -52,7 +52,7 @@ export const WISHES = {
     // Enough goes wrong on the first
     fromDay: 1,
     /** How many guests call on a day: any of these, as likely as another. */
-    callsPerDay: { from: 4, to: 7 },
+    callsPerDay: { from: 8, to: 11 },
     /** Between which times they first do, spread over it, in minutes after midnight. */
     comes: { from: 8 * 60, to: 20 * 60 },
     /** From this time on it rings no more that day. */

@@ -41,13 +41,17 @@ export const rivalsOf = (
         .filter((each) => isAfterRoom(world, each))
     : []
 
-/** The next line after the one they shouted last that nobody else shouts now. */
-const nextLine = (last: LineId | undefined, others: readonly Guest[]) => {
-  const at = QUARREL.findIndex((line) => line === last)
+/**
+ * The next line after the one a guest shouted last that nobody else shouts now, and
+ * that is true of them: nobody is wet on a day without rain.
+ */
+const nextLine = ({ says: last, wet }: Guest, others: readonly Guest[]) => {
+  const at = QUARREL.findIndex((line) => line === last?.line)
   const inTurn = QUARREL.map(
     (_, turn) => QUARREL[(at + 1 + turn) % QUARREL.length],
   )
   const isFree = (line: LineId) =>
+    (wet || line !== "isWettest") &&
     !others.some(({ says }) => says?.line === line)
   return inTurn.find(isFree) ?? inTurn[0]
 }
@@ -70,7 +74,7 @@ export const stepQuarrel = (
         says && isQuarrel(says.line) ? config.quarrel.breathSteps : 0
       if (says && step < says.since + lineSteps(says.line, config) + breath)
         return current
-      const line = nextLine(says?.line, rivals)
+      const line = nextLine(guest, rivals)
       return replaced(current, guest, { ...guest, says: { line, since: step } })
     }, guests),
   )

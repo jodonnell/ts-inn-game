@@ -130,20 +130,20 @@ export const eventsIn = (
   )
 
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
-  const isArrivals = ({ came, due }: Arrivals) => {
-    const { onDays, apart } = config.arrivals
-    // They may have been held back: see firstDay.ts.
-    const comes = { ...config.arrivals.comes, to: config.firstDay.quiet }
-    const dueOn = (day: number) =>
-      due.filter((at) => Math.floor(at / MINUTES_PER_DAY) === day).length
+  const isArrivals = ({ day, came, due }: Arrivals) => {
+    const { onFirst, later, ...first } = config.arrivals
+    const rooms = Object.keys(world.guestRooms).length
+    const most = day > 0 ? rooms + later.extra.to - 1 : onFirst - came
+    // On the first day they may have been held back: see firstDay.ts.
+    const { comes, apart } =
+      day > 0
+        ? later
+        : { ...first, comes: { ...first.comes, to: config.firstDay.quiet } }
     return (
-      came + due.length <= onDays.reduce((sum, each) => sum + each, 0) &&
-      due.every((at) => isIn(comes, at % MINUTES_PER_DAY)) &&
-      due.every((at, i) => i === 0 || at - due[i - 1] >= apart) &&
-      due.every((at) => {
-        const day = Math.floor(at / MINUTES_PER_DAY)
-        return dueOn(day) <= (onDays[day] ?? 0)
-      })
+      due.length <= Math.max(0, most) &&
+      (day > 0 || came <= onFirst) &&
+      due.every((at) => isIn(comes, at - day * MINUTES_PER_DAY)) &&
+      due.every((at, i) => i === 0 || at - due[i - 1] >= apart)
     )
   }
 
@@ -181,6 +181,7 @@ export const eventsIn = (
     visit: orNull(isVisit),
     arrivals: where(
       recordOf<Arrivals>({
+        day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
       }),

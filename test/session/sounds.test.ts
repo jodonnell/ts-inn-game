@@ -1312,7 +1312,7 @@ describe("the children who sleep on the morning after", () => {
         {
           ...{ ...SERVED, step: at(morningAfter.leaves) },
           // No guest goes through it just then.
-          ...{ guests: [], arrivals: { came: 0, due: [] } },
+          ...{ guests: [], arrivals: { day: 0, came: 0, due: [] } },
         },
       ),
     ]

@@ -176,8 +176,11 @@ const greetGuest = async (page: Page) => {
     ),
   })
   await goToLobby(page)
+  // They are soon angry, and then ask in other words.
+  await holdClock([page], true)
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
+  await holdClock([page], false)
   // Over their head, a sentence at a time, as screen readers are told.
   await says(page, "needsRoom")
   await expect(page.locator(".said")).toBeVisible()

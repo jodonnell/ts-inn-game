@@ -20,7 +20,7 @@ const before = (count: number, place = IN_ROOM_1): GameState => {
   const [ann] = game.players
   return {
     ...{ ...game, guests: [], mud: [], players: [{ ...ann, place }] },
-    arrivals: { came: 0, due: game.arrivals.due.slice(0, count) },
+    arrivals: { day: 0, came: 0, due: game.arrivals.due.slice(0, count) },
   }
 }
 
@@ -69,6 +69,18 @@ describe("newcomers who all want a room", () => {
       )
       expect(new Set(lines).size).toBeGreaterThan(2)
     }
+  })
+
+  it("only say how wet they are if it rains", () => {
+    const saysSo = (all: readonly GameState[]) =>
+      all.some((state) =>
+        quarrelling(state).some(({ line }) => line === "isWettest"),
+      )
+    const dry = there[0].guests.map((guest) => ({ ...guest, wet: false }))
+    expect(saysSo(there)).toBe(true)
+    expect(saysSo(until(world, { ...there[0], guests: dry }, isGone))).toBe(
+      false,
+    )
   })
 
   it("are heard behind a shut door", () => {

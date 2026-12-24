@@ -25,7 +25,8 @@ import type { Place, World } from "./world"
 /*
  * New guests come in from the street while play goes on, and ask for a room at the
  * desk, as the walk-in of the opening does. When each comes is drawn as the game
- * starts, and what they are like as they come.
+ * starts for the first day, and for every other as it begins: one for each room that is
+ * free by its evening, and at times one more. What they are like is drawn as they come.
  */
 
 /** Somebody who hopes for a room, before anything has come of it. */
@@ -37,33 +38,67 @@ export const HOPEFUL = {
 /** The id of a new guest, by how many had come once they did. */
 export const newGuestId = (came: number) => `guest-${came}`
 
+/** When so many come on a day, in order, each at least so long after the one before. */
+const drawTimes = (
+  day: number,
+  count: number,
+  { comes, apart }: Readonly<{ comes: TimeRange; apart: number }>,
+  drawnBefore: number,
+): Readonly<{ due: readonly number[]; random: number }> => {
+  let random = drawnBefore
+  // As if none had to be apart, and then each as much later as makes them so
+  const left = { ...comes, to: comes.to - (count - 1) * apart }
+  const due = Array.from({ length: count }, () => {
+    const drawn = numberIn(left, random)
+    random = drawn.random
+    return day * MINUTES_PER_DAY + drawn.value
+  })
+    .toSorted((one, other) => one - other)
+    .map((time, before) => time + before * apart)
+  return { due, random }
+}
+
 /** Who is to come in a new game. Nobody is without a front door to come in by. */
 export const arrivalsFor = (
   world: World,
   seed: number,
-  { arrivals: { onDays, comes, apart } }: Config = CONFIG,
+  { arrivals }: Config = CONFIG,
 ): Arrivals => {
-  if (!insideFrontDoor(world)) return { came: 0, due: [] }
+  if (!insideFrontDoor(world)) return { day: 0, came: 0, due: [] }
   // Another seed than the phone's, so that neither goes by the other
-  let random = seedRandom(seed ^ 0x5eed)
-  const due = onDays.flatMap((count, day) => {
-    // As if none had to be apart, and then each as much later as makes them so
-    const left = { ...comes, to: comes.to - (count - 1) * apart }
-    return Array.from({ length: count }, () => {
-      const drawn = numberIn(left, random)
-      random = drawn.random
-      return day * MINUTES_PER_DAY + drawn.value
-    })
-      .toSorted((one, other) => one - other)
-      .map((time, before) => time + before * apart)
-  })
-  return { came: 0, due }
+  const random = seedRandom(seed ^ 0x5eed)
+  const { due } = drawTimes(0, arrivals.onFirst, arrivals, random)
+  return { day: 0, came: 0, due }
 }
 
 type Around = Pick<
   GameState,
   "step" | "playFrom" | "guests" | "arrivals" | "random"
 >
+
+/** Who is to come on a day after the first, drawn once, as it begins. */
+const planDay = (
+  world: World,
+  { guests, arrivals, random }: Around,
+  now: number,
+  config: Config,
+): Pick<GameState, "arrivals" | "random"> => {
+  const day = dayOf(now, config)
+  if (day <= arrivals.day || !insideFrontDoor(world))
+    return { arrivals, random }
+  const { later } = config.arrivals
+  const free = Object.keys(world.guestRooms).filter(
+    (room) =>
+      !guests.some((guest) => guest.room === room && guest.checksOut > day),
+  )
+  const extra = numberIn(later.extra, random)
+  const count = free.length + extra.value
+  const drawn = drawTimes(day, count, later, extra.random)
+  return {
+    arrivals: { ...arrivals, day, due: drawn.due },
+    random: drawn.random,
+  }
+}
 
 /**
  * The look for somebody new: one that nobody there has, if there is any, and at first
@@ -99,10 +134,11 @@ const newcomer = (
   { step, playFrom, guests, arrivals, random: drawnBefore }: Around,
   config: Config,
 ): Readonly<{ guest: Guest; random: number }> => {
-  const { nights, tired } = config.arrivals
+  const { tired, later } = config.arrivals
   const playStep = playStepAt({ step: step + 1, playFrom })
   const now = minutesAt(playStep, config)
   const [at, today] = [Math.floor(now), dayOf(now, config)]
+  const { nights } = today > 0 ? later : config.arrivals
   const came = arrivals.came + 1
   let random = drawnBefore
   const draw = (range: TimeRange) => {
@@ -156,16 +192,25 @@ export const stepArrivals = (
   state: Around,
   config: Config,
 ): Pick<GameState, "guests" | "arrivals" | "random"> => {
-  const { step, playFrom, guests, arrivals } = state
+  const { step, playFrom, guests } = state
   const now = timeAfter({ step, playFrom }, config)
+  const planned = planDay(world, state, now, config)
+  const { arrivals } = planned
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
-    return { guests, arrivals, random: state.random }
-  const { guest, random } = newcomer(world.wayOut, state, config)
+    return { guests, ...planned }
+  const { guest, random } = newcomer(
+    world.wayOut,
+    { ...state, ...planned },
+    config,
+  )
   const came = arrivals.came + 1
   return stepArrivals(
     world,
-    { ...state, guests: [...guests, guest], arrivals: { came, due }, random },
+    {
+      ...{ ...state, random, guests: [...guests, guest] },
+      arrivals: { ...arrivals, came, due },
+    },
     config,
   )
 }
