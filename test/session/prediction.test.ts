@@ -17,7 +17,10 @@ const left: PlayerInput = { ...NO_INPUT, moveX: -1 }
 const down: PlayerInput = { ...NO_INPUT, moveY: 1 }
 
 /** In the middle of the hallway, with room to walk all ways. */
-const start: Place = inRoom("hallway", { x: 8 * 3200, y: 8 * 3200 })
+const start: Place = inRoom("hallway", {
+  x: 8 * CONFIG.unitsPerTile,
+  y: 8 * CONFIG.unitsPerTile,
+})
 
 const stateWith = (
   place: Place,
@@ -194,7 +197,12 @@ describe("when the answer is another", () => {
     me.do(right)
     expect(me.walked().current.x).toBe(current.x + playerSpeed)
     // They stand, when they are put somewhere else.
-    me.receive(answerOf(stateWith({ ...start, x: start.x + 4 * 3200 }), 5))
+    me.receive(
+      answerOf(
+        stateWith({ ...start, x: start.x + 4 * CONFIG.unitsPerTile }),
+        5,
+      ),
+    )
     expect(me.walked().previous).toEqual(me.walked().current)
   })
 })
@@ -444,7 +452,7 @@ describe("at a door", () => {
 
 describe("in a conversation", () => {
   const { desk } = innWorld
-  const byGuest = { ...desk, x: desk.x - 3200 }
+  const byGuest = { ...desk, x: desk.x - CONFIG.unitsPerTile }
 
   it("walks on from the press that starts it, as the rules will have it", () => {
     const me = startAt(byGuest)

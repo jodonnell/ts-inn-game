@@ -182,7 +182,7 @@ describe("people", () => {
   })
 
   it("face each other while they talk, and not whoever else is there", () => {
-    const places = { ann: moved(-3200, 0), bob: moved(0, 4800) }
+    const places = { ann: moved(-CONFIG.unitsPerTile, 0), bob: moved(0, 4800) }
     const { scene, show } = sceneOf(game(places, { guests: [guestAt(hall)] }))
     const state = game(places, { guests: [guestAt(hall)] })
     const talk = { guest: "gus", line: "needsRoom", since: 0 } as const
@@ -234,7 +234,7 @@ describe("people", () => {
 
   it("take turns to speak, with a hand up", () => {
     const guests = [guestAt(hall)]
-    const state = game({ ann: moved(-3200, 0) }, { guests })
+    const state = game({ ann: moved(-CONFIG.unitsPerTile, 0) }, { guests })
     const talk = { guest: "gus", line: "needsRoom", since: 0 } as const
     const players = [{ ...state.players[0], talk }]
     const { scene, show } = builtInn()

@@ -182,7 +182,7 @@ describe("the inn's scene", () => {
 
   it("has a sign for a room with a name, below its key and clear of the wall", () => {
     const { x, width } = innWorld.guestRooms["room-1"].keySlot
-    const middle = (x + width / 2) / 3200
+    const middle = (x + width / 2) / CONFIG.unitsPerTile
     const state = game({ ann: lobby })
     const seenBelow = (built: () => InnScene) => {
       const { scene, show } = built()
@@ -201,7 +201,7 @@ describe("the inn's scene", () => {
 
   it("has a sign at the key of a reserved room, for as long as it is", () => {
     const { x, width } = innWorld.guestRooms[RESERVED].keySlot
-    const middle = (x + width / 2) / 3200
+    const middle = (x + width / 2) / CONFIG.unitsPerTile
     const { scene, show } = namedInn()
     const seenOn = (step: number) => {
       show(still(game({ ann: lobby }, { step })), "ann")
@@ -218,8 +218,8 @@ describe("the inn's scene", () => {
     show(still(game({ ann: hall })), "ann")
     const seenOn = (room: string, y: number) => {
       const door = hallway.doors.find(({ to }) => to.room === room)!
-      const x = (door.x + door.width / 2) / 3200
-      return seenAt(scene, { x, y, z: door.y / 3200 + 0.1 })
+      const x = (door.x + door.width / 2) / CONFIG.unitsPerTile
+      return seenAt(scene, { x, y, z: door.y / CONFIG.unitsPerTile + 0.1 })
     }
     expect(seenOn("room-3", 1.7)).toBe("door signs")
     expect(seenOn("room-1", 1.7)).toBe("door signs")
@@ -255,11 +255,11 @@ describe("the inn's scene", () => {
         ({ to }) => to.room === room,
       )!
       const middleOf = ({ x, width }: typeof door | typeof keySlot) =>
-        (x + width / 2) / 3200
+        (x + width / 2) / CONFIG.unitsPerTile
       const onDoor = () => {
         if (door.facing !== "north") {
           return cornersNear("door signs", [
-            ...[middleOf(door), 1.72, door.y / 3200 + 0.14],
+            ...[middleOf(door), 1.72, door.y / CONFIG.unitsPerTile + 0.14],
           ])
         }
         // A door in the front wall is low: its number is on its leaf.
@@ -274,7 +274,7 @@ describe("the inn's scene", () => {
         ...[
           middleOf(keySlot),
           1.63,
-          (keySlot.y + keySlot.height) / 3200 + 0.02,
+          (keySlot.y + keySlot.height) / CONFIG.unitsPerTile + 0.02,
         ],
       ])
       const signed = onDoor()
@@ -315,8 +315,8 @@ describe("the inn's scene", () => {
       ({ to }) => to.room === "room-3",
     )!
     const face = {
-      ...{ x: (door.x + door.width / 2) / 3200, y: 1.2 },
-      z: door.y / 3200 + 0.1,
+      ...{ x: (door.x + door.width / 2) / CONFIG.unitsPerTile, y: 1.2 },
+      z: door.y / CONFIG.unitsPerTile + 0.1,
     }
     const state = game({ ann: hall })
     const withDoor = (open: boolean) =>
@@ -343,7 +343,7 @@ describe("the inn's scene", () => {
     })
     const door = innWorld.rooms.hallway.doors.find((each) => each.id === id)!
     expect(leaves).toHaveLength(1)
-    expect(leaves[0].z).toBeCloseTo(door.y / 3200 + 0.03)
+    expect(leaves[0].z).toBeCloseTo(door.y / CONFIG.unitsPerTile + 0.03)
     // The room beyond is drawn, so nothing dark hides it.
     expect(shownIn(scene)).not.toContain("opening")
     // Where it isn't, it is dark.
@@ -538,7 +538,11 @@ describe("the inn's scene", () => {
     const door = innWorld.rooms.hallway.doors.find((each) => each.id === id)!
     const { x, y } = door.doorway!
     // Just inside Room 3, seen through the doorway and under the lintel
-    const inside = { x: x / 3200 + 0.4, y: 0.02, z: y / 3200 - 0.1 }
+    const inside = {
+      x: x / CONFIG.unitsPerTile + 0.4,
+      y: 0.02,
+      z: y / CONFIG.unitsPerTile - 0.1,
+    }
     show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
     expect(seenAt(scene, inside)).toBe("floor")
     // Once it has swung shut
@@ -556,8 +560,8 @@ describe("the inn's scene", () => {
     // In Room 3, by its front wall, where the hallway's tall wall would be
     // in front of it, with its lamps and pictures.
     for (const share of [0.52, 0.6, 0.68, 0.75]) {
-      const x = (floor.x + share * floor.width) / 3200
-      const spot = { x, y: 0, z: y / 3200 - 0.8 }
+      const x = (floor.x + share * floor.width) / CONFIG.unitsPerTile
+      const spot = { x, y: 0, z: y / CONFIG.unitsPerTile - 0.8 }
       show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
       // Or a loose board of it
       expect(["floor", "boards"], `${x}`).toContain(seenAt(scene, spot))
@@ -598,10 +602,10 @@ describe("the inn's scene", () => {
     const door = innWorld.rooms.hallway.doors.find(
       ({ to }) => to.room === "room-1",
     )!
-    const x = (door.x + door.width / 2) / 3200
+    const x = (door.x + door.width / 2) / CONFIG.unitsPerTile
     const state = game({ ann: hall })
     show(still({ ...state, doors: { ...state.doors, [door.id]: true } }), "ann")
-    const onSign = { x, y: 1.2, z: door.y / 3200 + 0.1 }
+    const onSign = { x, y: 1.2, z: door.y / CONFIG.unitsPerTile + 0.1 }
     expect(seenAt(scene, onSign)).not.toBe("name sign")
     scene.updateMatrixWorld()
     const leaf = new Box3().setFromObject(find(scene, `door ${door.id}`))
@@ -615,9 +619,13 @@ describe("the inn's scene", () => {
     const door = innWorld.rooms.hallway.doors.find(
       ({ to }) => to.room === "room-1",
     )!
-    const x = (door.x + door.width / 2) / 3200
+    const x = (door.x + door.width / 2) / CONFIG.unitsPerTile
     const [side, height] = [DOOR.width / 2 - 0.15, 0.7]
-    const knob = { x: x + side, y: height, z: door.y / 3200 + 0.19 }
+    const knob = {
+      x: x + side,
+      y: height,
+      z: door.y / CONFIG.unitsPerTile + 0.19,
+    }
     expect(seenAt(scene, knob)).toBe("leaf")
   })
 
@@ -627,8 +635,8 @@ describe("the inn's scene", () => {
     const door = innWorld.rooms.hallway.doors.find(
       ({ to }) => to.room === room,
     )!
-    const x = (door.x + door.width / 2) / 3200
-    const onCard = { x, y: 0.6, z: door.y / 3200 + 0.1 }
+    const x = (door.x + door.width / 2) / CONFIG.unitsPerTile
+    const onCard = { x, y: 0.6, z: door.y / CONFIG.unitsPerTile + 0.1 }
     const { guestDestination } = innWorld.guestRooms[room]
     const guest = { ...guestAt(guestDestination), room }
     const withGuest = (plan: "inspect" | "stay" | "out") =>

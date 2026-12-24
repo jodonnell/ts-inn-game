@@ -48,7 +48,9 @@ describe("the fire in the stove of the lobby", () => {
       const { scene } = sceneOf(game({ ann: lobby }, { step }))
       const box = new Box3().setFromObject(fireOf(scene))
       const middle = box.getCenter(new Vector3())
-      expect(middle.x).toBeCloseTo((stove.x + stove.width / 2) / 3200)
+      expect(middle.x).toBeCloseTo(
+        (stove.x + stove.width / 2) / CONFIG.unitsPerTile,
+      )
       expect(seenAt(scene, middle)).toBe("fire")
     }
     const { scene } = sceneOf(game({ ann: hall }))

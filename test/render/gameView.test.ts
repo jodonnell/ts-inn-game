@@ -401,7 +401,7 @@ describe("the view of the game", () => {
   it("holds people still with reduced motion, from when it is asked for", () => {
     create()
     const [bed] = innWorld.rooms["room-1"].fixtures
-    const place = { x: bed.x + 3200, y: bed.y + 8100 }
+    const place = { x: bed.x + CONFIG.unitsPerTile, y: bed.y + 8100 }
     const { drawScene } = FakeRenderer.last
     const handsAt = (step: number) => {
       const players = [{ id: "ann", place, workIn: 0 }]

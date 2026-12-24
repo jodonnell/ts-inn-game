@@ -23,7 +23,7 @@ import type { Hanging, Rect } from "@/src/sim/world"
 import { seenAt } from "./looking"
 import { NO_SCENERY } from "@/src/sim/buildWorld"
 
-const TILE = 3200
+const TILE = CONFIG.unitsPerTile
 const plain = new MeshBasicMaterial()
 const rooms = Object.entries(innWorld.rooms)
 

@@ -1,4 +1,5 @@
 import { vi } from "vitest"
+import { CONFIG } from "@/src/sim/config"
 import type { World } from "@/src/sim/world"
 import { quietOf } from "../quietPlan"
 import { buildWorld } from "@/src/sim/buildWorld"
@@ -16,5 +17,5 @@ const door = inn.guestRooms["room-3"].hallwayEntrance
 
 export const innWorld: World = {
   ...inn,
-  playerStarts: [door, { ...door, x: door.x + 3200 }],
+  playerStarts: [door, { ...door, x: door.x + CONFIG.unitsPerTile }],
 }

@@ -426,8 +426,8 @@ describe("stateOf", () => {
     [
       "a player in no room",
       at({
-        x: innWorld.rooms["room-4-bathroom"].x - 2 * 3200,
-        y: inRoom("hallway", { x: 0, y: 12 * 3200 }).y,
+        x: innWorld.rooms["room-4-bathroom"].x - 2 * CONFIG.unitsPerTile,
+        y: inRoom("hallway", { x: 0, y: 12 * CONFIG.unitsPerTile }).y,
       }),
     ],
     ["a player whose place names its room, as before", at({ map: "lobby" })],

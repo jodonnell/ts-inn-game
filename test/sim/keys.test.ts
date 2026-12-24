@@ -567,7 +567,7 @@ describe("keys in random play", () => {
   const right = Math.max(...slots.map(({ x, width }) => x + width))
   const atHooks = {
     x: Math.round((left + right) / 2),
-    y: inRoom("lobby", { x: 0, y: 4.6 * 3200 }).y,
+    y: inRoom("lobby", { x: 0, y: 4.6 * CONFIG.unitsPerTile }).y,
   }
 
   it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {

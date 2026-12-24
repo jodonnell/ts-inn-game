@@ -272,7 +272,7 @@ describe("the lobby", () => {
     expect(y).toBe(doorOf("manager-room").y)
     expect(x).toBeGreaterThan(front.x + front.width)
     // It opens onto the street, as other doors do.
-    const inFront = { x: x + CONFIG.unitsPerTile, y: y + 3200 }
+    const inFront = { x: x + CONFIG.unitsPerTile, y: y + CONFIG.unitsPerTile }
     const game = createGame(innWorld, { seed: 1, players: ["ann"] })
     const state = { ...game, mud: [] }
     const ann = { id: "ann", place: inFront }
@@ -491,7 +491,10 @@ describe("the lobby", () => {
         for (let share = 0; share <= 1; share += 1 / 64) {
           const x = Math.round(from.x + (to.x - from.x) * share)
           const y = Math.round(from.y + (to.y - from.y) * share)
-          expect(isFree(x, y), `${x / 3200}, ${y / 3200}`).toBe(true)
+          expect(
+            isFree(x, y),
+            `${x / CONFIG.unitsPerTile}, ${y / CONFIG.unitsPerTile}`,
+          ).toBe(true)
         }
       }
     }
@@ -1120,7 +1123,7 @@ describe("the inn's layout", () => {
         wall.y,
         wall.width,
         wall.height,
-      ].map((value) => value / 3200)
+      ].map((value) => value / CONFIG.unitsPerTile)
       expect([left, top, width, height].every(Number.isInteger)).toBe(true)
       for (let x = left; x < left + width; x += 1) {
         for (let y = top; y < top + height; y += 1) tiles.add(`${x},${y}`)
@@ -1155,12 +1158,18 @@ describe("the inn's layout", () => {
       const room = largeInn.rooms[map]
       const bathroom = largeInn.rooms[`${map}-bathroom`]
       const { width, height, doors, fixtures } = room
-      expect([width, height]).toEqual([18 * 3200, 16 * 3200])
+      expect([width, height]).toEqual([
+        18 * CONFIG.unitsPerTile,
+        16 * CONFIG.unitsPerTile,
+      ])
       const [walls, furniture] = [
         [...room.walls, ...bathroom.walls],
         [...room.furniture, ...bathroom.furniture],
       ]
-      const [left, top] = [room.x / 3200, room.y / 3200]
+      const [left, top] = [
+        room.x / CONFIG.unitsPerTile,
+        room.y / CONFIG.unitsPerTile,
+      ]
       const blocked = GUEST_ROOM.flatMap((row, y) =>
         [...row].flatMap((tile, x) =>
           tile === "#" ? `${left + x},${top + y}` : [],
@@ -1173,31 +1182,31 @@ describe("the inn's layout", () => {
         {
           // In the front wall, to the hallway
           ...inRoom(map, { x: 25600, y: 44800 }),
-          ...{ width: 6400, height: 3200, facing: "north" },
+          ...{ width: 6400, height: CONFIG.unitsPerTile, facing: "north" },
           to: { room: "hallway", marker: `${map}-door` },
           id: `hallway/${map}`,
           // Through the front wall, where the hallway's door meets it
           doorway: {
             ...inRoom(map, { x: 25600, y: 48000 }),
-            ...{ width: 6400, height: 3200 },
+            ...{ width: 6400, height: CONFIG.unitsPerTile },
           },
         },
         {
           // In the left wall, to the bathroom
           ...inRoom(map, { x: 19200, y: 32000 }),
-          ...{ width: 3200, height: 6400, facing: "east" },
+          ...{ width: CONFIG.unitsPerTile, height: 6400, facing: "east" },
           to: { room: `${map}-bathroom`, marker: "entrance" },
           id: `${map}/${map}-bathroom`,
           doorway: {
             ...inRoom(map, { x: 16000, y: 32000 }),
-            ...{ width: 3200, height: 6400 },
+            ...{ width: CONFIG.unitsPerTile, height: 6400 },
           },
         },
       ])
       expect(bathroom.doors).toEqual([
         {
           ...inRoom(map, { x: 12800, y: 32000 }),
-          ...{ width: 3200, height: 6400, facing: "west" },
+          ...{ width: CONFIG.unitsPerTile, height: 6400, facing: "west" },
           to: { room: map, marker: "bathroom-door" },
           id: `${map}/${map}-bathroom`,
           doorway: doors[1].doorway,
@@ -1293,12 +1302,15 @@ describe("the inn's layout", () => {
       expect(tilesOf(standing).every(isFloor)).toBe(true)
       expect(tilesOf(floors)).toHaveLength(
         floors.reduce(
-          (sum, each) => sum + (each.width * each.height) / 3200 ** 2,
+          (sum, each) =>
+            sum + (each.width * each.height) / CONFIG.unitsPerTile ** 2,
           0,
         ),
       )
       for (const { x, y } of Object.values(markers)) {
-        const tile = [x, y].map((each) => Math.floor(each / 3200))
+        const tile = [x, y].map((each) =>
+          Math.floor(each / CONFIG.unitsPerTile),
+        )
         expect(isFloor(tile.join())).toBe(true)
       }
     }

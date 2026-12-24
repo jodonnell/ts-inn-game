@@ -41,14 +41,16 @@ describe("keys", () => {
     const state = game({ ann: lobby })
     const { scene, show } = sceneOf(state)
     const onHook = spotOf(scene, key)
-    expect(onHook.x).toBeCloseTo((slot.x + slot.width / 2) / 3200)
+    expect(onHook.x).toBeCloseTo(
+      (slot.x + slot.width / 2) / CONFIG.unitsPerTile,
+    )
     const wall = cornerOf("lobby").z + 4
     expect(onHook.z).toBeGreaterThan(wall)
     expect(onHook.z).toBeLessThan(wall + 0.3)
     expect(isInSight(scene, onHook)).toBe(true)
     // Clear of the next
     const next = spotOf(scene, "key of room-4").x
-    expect(next).toBeGreaterThan(onHook.x + slot.width / 3200)
+    expect(next).toBeGreaterThan(onHook.x + slot.width / CONFIG.unitsPerTile)
 
     const keys = {
       ...state.keys,
@@ -335,7 +337,8 @@ describe("keys", () => {
     /** Half a tile to the right of the key's hook */
     const byRack = at(
       "lobby",
-      (slot.x + slot.width / 2 - innWorld.rooms.lobby.x) / 3200 + 0.5,
+      (slot.x + slot.width / 2 - innWorld.rooms.lobby.x) / CONFIG.unitsPerTile +
+        0.5,
       5,
     )
 

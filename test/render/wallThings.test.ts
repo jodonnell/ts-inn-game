@@ -49,7 +49,10 @@ describe("what hangs on the walls", () => {
     const { x, y, width } = innWorld.rooms.lobby.frontDoor!
     const middle = { x: x + width / 2, y }
     for (const side of [-1, 1]) {
-      const pane = { ...middle, x: middle.x + side * 0.33 * 3200 }
+      const pane = {
+        ...middle,
+        x: middle.x + side * 0.33 * CONFIG.unitsPerTile,
+      }
       const at = (height: number) => {
         const spot = toSpace(pane, height)
         return seenAt(scene, { ...spot, z: spot.z + 0.05 })
@@ -82,7 +85,10 @@ describe("what hangs on the walls", () => {
     const { frontDoor, lamps } = innWorld.rooms.lobby
     const middle = frontDoor!.x + frontDoor!.width / 2
     const lanterns = lamps.filter(({ kind }) => kind === "lantern")
-    expect(lanterns.map(({ x }) => x - middle)).toEqual([-3200, 3200])
+    expect(lanterns.map(({ x }) => x - middle)).toEqual([
+      -CONFIG.unitsPerTile,
+      CONFIG.unitsPerTile,
+    ])
     const scene = build("lobby")
     lampSpots(innWorld.rooms.lobby).forEach(({ x, y, z }, i) => {
       const { kind } = innWorld.rooms.lobby.lamps[i]
@@ -155,8 +161,11 @@ describe("what hangs on the walls", () => {
     for (const { keySlot } of Object.values(innWorld.guestRooms)) {
       if (keySlot.room !== map) continue
       const { y } = innWorld.rooms[map]
-      const middle = { x: keySlot.x + keySlot.width / 2, y: y + 4 * 3200 }
-      const before = y / 3200 + 4.2
+      const middle = {
+        x: keySlot.x + keySlot.width / 2,
+        y: y + 4 * CONFIG.unitsPerTile,
+      }
+      const before = y / CONFIG.unitsPerTile + 4.2
       expect(isInSight(scene, { ...toSpace(middle, 1.2), z: before })).toBe(
         true,
       )

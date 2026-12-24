@@ -564,7 +564,10 @@ describe("a whole Saturday morning", () => {
 
   it("ends so too with one at the desk and one who strips a bed", () => {
     const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
-    const place = { x: bed.x - CONFIG.playerHalfSize - 1, y: bed.y + 3200 }
+    const place = {
+      x: bed.x - CONFIG.playerHalfSize - 1,
+      y: bed.y + CONFIG.unitsPerTile,
+    }
     const start = withPlayers(dawn, {
       ann: { place: BY_GUEST },
       bob: { place },

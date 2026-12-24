@@ -152,8 +152,13 @@ describe("the fire in a stove", () => {
     const warmth = shine.inAir(lobby).getObjectByName("warmth") as Mesh
     const box = new Box3().setFromObject(warmth)
     const middle = box.getCenter(new Vector3())
-    expect(middle.x).toBeCloseTo((stove.x + stove.width / 2) / 3200, 0)
-    expect(box.max.z).toBeGreaterThan((stove.y + stove.height) / 3200)
+    expect(middle.x).toBeCloseTo(
+      (stove.x + stove.width / 2) / CONFIG.unitsPerTile,
+      0,
+    )
+    expect(box.max.z).toBeGreaterThan(
+      (stove.y + stove.height) / CONFIG.unitsPerTile,
+    )
     expect(shine.inAir(innWorld.rooms.hallway).getObjectByName("warmth")).toBe(
       undefined,
     )
@@ -182,7 +187,7 @@ describe("the fire in a stove", () => {
     const onFloor = sheetsOf(warmth)
       .flat()
       .filter(({ y }) => y < 0.1)
-    const edge = (stove.y + stove.height) / 3200
+    const edge = (stove.y + stove.height) / CONFIG.unitsPerTile
     const hearth = onFloor.filter(({ z }) => z < edge - 0.05)
     const before = onFloor.filter(({ z }) => z > edge)
     expect(Math.min(...hearth.map(({ y }) => y))).toBeGreaterThan(0.035)
