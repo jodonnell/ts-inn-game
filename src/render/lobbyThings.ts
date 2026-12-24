@@ -10,6 +10,7 @@ import {
   rod,
   spindle,
   surface,
+  turnedSouth,
   varnished,
   WALNUT,
   type Area,
@@ -325,8 +326,8 @@ export const luggageCart = (area: Area): BufferGeometry[] => {
     ...corners.map((spot) =>
       cover(
         // Turned as if it stood, and then laid on its side to roll
-        spindle(
-          { x: 0, z: 0 },
+        turnedSouth(
+          [spot.x, 0.08, spot.z],
           [
             [0, -0.03],
             [0.07, -0.03],
@@ -337,9 +338,7 @@ export const luggageCart = (area: Area): BufferGeometry[] => {
           ],
           0x2a1d1b,
           16,
-        )
-          .rotateX(Math.PI / 2)
-          .translate(spot.x, 0.08, spot.z),
+        ),
         ...(["plain", 0.4] as const),
       ),
     ),

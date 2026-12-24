@@ -6,8 +6,8 @@ import { clockFace } from "./clocks"
 import type { Condition } from "./condition"
 import { faded } from "./wear"
 import {
-  BRASS,
   block,
+  BRASS,
   cover,
   cutout,
   glazed,
@@ -16,6 +16,7 @@ import {
   rod,
   spindle,
   surface,
+  turnedSouth,
   varnished,
   type Corner,
   type Corner3,
@@ -653,8 +654,8 @@ const hooks = (width: number) => {
   )
   const buttons = [0.86, 0.98, 1.1].map((y) =>
     polished(
-      spindle(
-        { x: 0, z: 0 },
+      turnedSouth(
+        [at[0] + 0.1, y, 0.148],
         [
           [0.014, 0],
           [0.014, 0.01],
@@ -662,9 +663,7 @@ const hooks = (width: number) => {
         ],
         BRASS,
         6,
-      )
-        .rotateX(Math.PI / 2)
-        .translate(at[0] + 0.1, y, 0.148),
+      ),
     ),
   )
   const scarf = [-0.028, 0.03].map((by, i) =>

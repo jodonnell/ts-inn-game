@@ -265,6 +265,17 @@ export const spindle = (
     color,
   )
 
+/** The same on its side: its foot is at this spot, and it sticks out to the south. */
+export const turnedSouth = (
+  at: Corner3,
+  profile: readonly Corner[],
+  color: number,
+  sides?: number,
+) =>
+  spindle({ x: 0, z: 0 }, profile, color, sides)
+    .rotateX(Math.PI / 2)
+    .translate(...at)
+
 /**
  * Cloth, leaves and anything else soft: a sheet through the points that `at`
  * gives for `u` and `v` from 0 to 1. Only the side is drawn from which u goes

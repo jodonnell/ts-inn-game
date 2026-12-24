@@ -10,6 +10,7 @@ import {
   rod,
   spindle,
   surface,
+  turnedSouth,
   varnished,
   WALNUT,
   type Area,
@@ -39,17 +40,16 @@ const piping = (through: readonly Corner3[], color: number, steps?: number) =>
 /** A round button that faces south. */
 const button = ([x, y, z]: Corner3, radius: number, color: number) =>
   inCloth(
-    spindle(
-      { x: 0, z: 0 },
+    turnedSouth(
+      [x, y, z],
       [
         [radius, 0],
         [0.7 * radius, 0.5 * radius],
         [0, 0.7 * radius],
       ],
-      ...([color, 6] as const),
-    )
-      .rotateX(Math.PI / 2)
-      .translate(x, y, z),
+      color,
+      6,
+    ),
   )
 
 /** How thick the back of a couch is at its foot, and the lowest it is seen at */

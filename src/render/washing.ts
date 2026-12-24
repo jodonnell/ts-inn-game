@@ -4,7 +4,7 @@ import {
   glazed,
   join,
   polished,
-  spindle,
+  turnedSouth,
   type Area,
   type Corner,
 } from "./shapes"
@@ -42,9 +42,7 @@ export const onFront = (
   color: number,
   sides = 24,
 ) =>
-  spindle({ x: 0, z: 0 }, profile, color, sides)
-    .rotateX(Math.PI / 2)
-    .translate(x + width / 2 + right, height, z + FRONT)
+  turnedSouth([x + width / 2 + right, height, z + FRONT], profile, color, sides)
 
 const machine =
   (kind: Machine) =>
@@ -145,21 +143,16 @@ export const inDrum = ({ x, z, width }: Area) => ({
 export const inWashing = (): BufferGeometry => {
   const { glass } = DOOR
   const lump = (angle: number, out: number, size: number, color: number) =>
-    spindle(
-      { x: 0, z: 0 },
+    turnedSouth(
+      [out * glass * Math.cos(angle), out * glass * Math.sin(angle), 0],
       [
         [size, 0],
         [0.8 * size, 0.012],
         [0, 0.02],
       ],
-      ...([color, 9] as const),
+      color,
+      9,
     )
-      .rotateX(Math.PI / 2)
-      .translate(
-        out * glass * Math.cos(angle),
-        out * glass * Math.sin(angle),
-        0,
-      )
   return join([
     lump(-1.6, 0.42, 0.095, 0xf4f1e8),
     lump(-0.6, 0.55, 0.075, 0xcfdfe8),

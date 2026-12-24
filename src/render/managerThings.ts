@@ -2,14 +2,14 @@ import type { BufferGeometry } from "three"
 import { MANAGER_SUIT } from "./people"
 import { shade } from "./bodies"
 import {
-  BRASS,
   block,
+  BRASS,
   cover,
   cutout,
   polished,
   rod,
-  spindle,
   surface,
+  turnedSouth,
   varnished,
   WALNUT,
   type Corner,
@@ -71,8 +71,8 @@ export const jacket = (width: number): BufferGeometry[] => {
     )
   const button = (y: number) =>
     polished(
-      spindle(
-        { x: 0, z: 0 },
+      turnedSouth(
+        [middle + 0.015, y, 0.122],
         [
           [0.014, 0],
           [0.014, 0.01],
@@ -80,9 +80,7 @@ export const jacket = (width: number): BufferGeometry[] => {
         ],
         BRASS,
         6,
-      )
-        .rotateX(Math.PI / 2)
-        .translate(middle + 0.015, y, 0.122),
+      ),
     )
   return [
     varnished(
@@ -347,8 +345,8 @@ export const noticeboard = (width: number): BufferGeometry[] => {
           0x8fa0ae,
         ),
       ),
-      spindle(
-        { x: 0, z: 0 },
+      turnedSouth(
+        [scale * note[0], middle + note[1] + tall / 2 - 0.028, 0.024],
         [
           [0.013, 0],
           [0.016, 0.012],
@@ -356,9 +354,7 @@ export const noticeboard = (width: number): BufferGeometry[] => {
         ],
         [0xc0392f, 0x2f6a8a, 0xd79b45][i % 3],
         7,
-      )
-        .rotateX(Math.PI / 2)
-        .translate(scale * note[0], middle + note[1] + tall / 2 - 0.028, 0.024),
+      ),
     ]
   })
   return [

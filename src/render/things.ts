@@ -14,6 +14,7 @@ import {
   rod,
   spindle,
   surface,
+  turnedSouth,
   varnished,
   type Area,
   type Corner,
@@ -477,18 +478,17 @@ const numberPlate = (
   color: number,
 ) => [
   enamel(
-    spindle(
-      { x: 0, z: 0 },
+    turnedSouth(
+      [x, y, z],
       [
         [0.15, 0],
         [0.15, 0.03],
         [0.135, 0.045],
         [0, 0.047],
       ],
-      ...([color, 24] as const),
-    )
-      .rotateX(Math.PI / 2)
-      .translate(x, y, z),
+      color,
+      24,
+    ),
   ),
   polished(
     paint(
