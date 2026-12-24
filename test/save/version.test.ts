@@ -5,11 +5,17 @@ import { isRising, isUpset } from "@/src/sim/beds"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Goose,
+  type Guest,
+} from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
@@ -97,6 +103,7 @@ const numbers = () => {
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch, mudPatches },
     hallMudAlong: hallMud.along,
     ...{ closeSteps, answerSteps, replySteps },
+    keptWaitingMinutes: CONFIG.keptWaitingMinutes,
     ...{ backToSleepMinutes, riseSteps },
     ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
     wantsOut: [restless.full, restless.rises],
@@ -106,6 +113,7 @@ const numbers = () => {
     rates: Object.values(traits).map(({ rises, falls }) => [rises, falls]),
     patience: Object.fromEntries(patience) as unknown,
     ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
+    yelpSteps: CONFIG.goose.yelpSteps,
     mouseCostsMore: panic.costsMoreAfter,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
@@ -158,9 +166,6 @@ const SHAPE = [
   "cups.cup-1.room: string",
   "cups.cup-1.x: number",
   "cups.cup-1.y: number",
-  "cups.used-games-2.room: string",
-  "cups.used-games-2.x: number",
-  "cups.used-games-2.y: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
@@ -180,12 +185,37 @@ const SHAPE = [
   "fixtures.bed-5.done: boolean",
   "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.done: boolean",
+  "goose.after.id: string",
+  "goose.after.kind: string",
+  "goose.does: string",
+  "goose.door: string",
+  "goose.last.id: string",
+  "goose.last.kind: string",
+  "goose.place.room: string",
+  "goose.place.x: number",
+  "goose.place.y: number",
+  "goose.since: number",
+  "goose.to.room: string",
+  "goose.to.x: number",
+  "goose.to.y: number",
+  "goose.way[].room: string",
+  "goose.way[].x: number",
+  "goose.way[].y: number",
+  "goose: string",
   "guests[][0]: string",
   "guests[][10]: number",
   "guests[][11]: number",
   "guests[][12].abed: boolean",
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
+  "guests[][12].bitten.back.room: string",
+  "guests[][12].bitten.back.x: number",
+  "guests[][12].bitten.back.y: number",
+  "guests[][12].bitten.returns: boolean",
+  "guests[][12].bitten.steps: number",
+  "guests[][12].bitten.way[].room: string",
+  "guests[][12].bitten.way[].x: number",
+  "guests[][12].bitten.way[].y: number",
   "guests[][12].busyUntil: number",
   "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
@@ -205,10 +235,12 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
+  "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
@@ -310,9 +342,9 @@ const SHAPE = [
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
   "litter.room-1-towels.y: number",
-  "litter.room-3-bottle.room: string",
-  "litter.room-3-bottle.x: number",
-  "litter.room-3-bottle.y: number",
+  "litter.room-3-cards.room: string",
+  "litter.room-3-cards.x: number",
+  "litter.room-3-cards.y: number",
   "litter.room-3-shoe.room: string",
   "litter.room-3-shoe.x: number",
   "litter.room-3-shoe.y: number",
@@ -393,6 +425,9 @@ const SHAPE = [
   "playFrom: null",
   "playFrom: number",
   "players[].away: boolean",
+  "players[].bitten.left: number",
+  "players[].bitten.moveX: number",
+  "players[].bitten.moveY: number",
   "players[].id: string",
   "players[].inBed: number",
   "players[].lastKindWord: string",
@@ -432,7 +467,9 @@ const SHAPE = [
   "visit: null",
   "webs[].backAt: number",
   "webs[].work: number",
+  "wind.again: number",
   "wind.blows: number",
+  "wind.over: number",
   "wind: null",
 ]
 
@@ -640,6 +677,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       players: [{ ...owing, page: "shop", owns: ["runningShoes"] }],
     },
   }
+  // Another guest than the first is kept waiting for a key.
+  const waits = { id: "gus", answer: "given", waited: 1, kept: 1 } as const
+  const kept = { ...first, guests: [{ ...first.guests[0], ...waits }] }
   // The big can has bags in it, and a big one lies by it.
   const withBags: GameState = {
     ...first,
@@ -749,6 +789,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const [good, loose] = innWorld.rooms.hallway.boards!.filter(isBroken)
   const dusted = {
     ...known,
+    // Somebody has seen those.
+    guests: known.guests.map((each) => ({
+      ...each,
+      sawCobwebs: true as const,
+    })),
     webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
     boards: { [good.id]: "mended" as const, [loose.id]: { work: 1 } },
   }
@@ -761,23 +806,35 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ washer: LOAD, dryer: LOAD },
     },
   }
+  // The goose is after them, bites the walk-in and a player, and bangs at a door.
+  const goosed = until(
+    innWorld,
+    sendGoose(innWorld, start),
+    ({ players }) => players[0].said?.choice === "itFollowsMe",
+  )
+  const chased = goosed.findLast(({ goose }) => isLooseGoose(goose))!
+  const bangs: GameState = {
+    ...chased,
+    goose: { ...(chased.goose as Goose), does: "bangs", door: street.id },
+  }
   // The power is out, and is back.
   const { step } = known
   const cuts = [{ out: step, work: 0 }, { back: step }].map((power) => ({
     ...known,
     power,
   }))
-  const windy = { ...known, wind: { blows: step } }
+  const windy = { ...known, wind: { blows: step, again: step, over: step } }
   const visited = [{ told: step }, { served: step, alone: true as const }].map(
     (visit) => ({ ...known, visit }),
   )
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy],
-    ...visited,
+    ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
+    ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
-    ...[askedToSkip(), ...playTogether().history, inBed, shops],
+    ...[askedToSkip(), ...playTogether().history, inBed, shops, kept],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!, withBags],
   ]
@@ -802,7 +859,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 71,
+    version: 74,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -836,6 +893,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "checksOut",
       "checksOutAgain",
       "choosesMaster",
+      "coldAndTired",
       "comeBackLater",
       "complaint",
       "complaintAgain",
@@ -866,6 +924,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
+      "gooseBitMe",
       "hadToGetOut",
       "hasBusToCatch",
       "hasReservation",
@@ -885,6 +944,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "leavesKey",
       "longsToLeave",
       "looksOut",
+      "looksOutLast",
+      "looksOutToo",
       "lovesMornings",
       "machineIsEmpty",
       "mouse",
@@ -979,8 +1040,9 @@ it("has a new version whenever older saves may not fit any more", () => {
         { from: 10, to: 40 },
         { from: 6, to: 14 },
       ],
-      ...{ dashSteps: 140, mouseCostsMore: 150 },
+      ...{ dashSteps: 140, mouseCostsMore: 150, yelpSteps: 24 },
       longWaitSteps: 2400,
+      keptWaitingMinutes: 240,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
       ...{

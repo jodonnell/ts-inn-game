@@ -58,11 +58,18 @@ export const fullnessOf = (
   return share * share * (3 - 2 * share)
 }
 
-/** By how much it can change from one bar to the next: calm comes slowly. */
+/**
+ * By how much it can change from one bar to the next: calm comes slowly, but by a share of
+ * what is left while that is a lot.
+ */
 const RISES = 0.1
-const FALLS = 0.04
-export const levelAfterBar = (level: number, goal: number): number =>
-  goal > level ? Math.min(goal, level + RISES) : Math.max(goal, level - FALLS)
+const FALLS = { least: 0.04, share: 0.2, most: 0.09 }
+export const levelAfterBar = (level: number, goal: number): number => {
+  if (goal > level) return Math.min(goal, level + RISES)
+  const { least, share, most } = FALLS
+  const falls = Math.min(most, Math.max(least, share * (level - goal)))
+  return Math.max(goal, level - falls)
+}
 
 /** The first of the notes that comes at a step or later. */
 const firstFrom = (notes: readonly Note[], step: number): number => {

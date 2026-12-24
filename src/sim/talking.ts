@@ -12,6 +12,7 @@ import {
 } from "./dialogue"
 import { roomsInView, shutDoorBetween, shutDoorsBetween } from "./doors"
 import { wrongIn } from "./faults"
+import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
@@ -127,6 +128,13 @@ const isSo = (
   guestId: string,
   condition: Condition,
 ): boolean => {
+  // The first guest waits for whichever room is made ready, while there is any.
+  const mustStay =
+    state.guests.some((each) => each.id === guestId && isFirstWaiting(each)) &&
+    !isFull(world, state.guests, state)
+  if (condition === "mustStay") return mustStay
+  if (condition === "mayLeave") return !mustStay
+  if (mustStay) return false
   if (condition === "masterIsFree") {
     return (
       !isTaken(state.guests, MASTER_BEDROOM, guestId) &&
@@ -160,7 +168,8 @@ export type Told = Readonly<{ line: LineId; choices: readonly ChoiceId[] }>
 
 /**
  * It is null for someone who isn't talking. The answers are there only once
- * the guest has asked: see `isAsked`.
+ * the guest has asked: see `isAsked`. There are none to a line that is answered by
+ * itself.
  */
 export const toldTo = (
   world: World,
@@ -170,10 +179,27 @@ export const toldTo = (
 ): Told | null => {
   const talk = state.players.find(({ id }) => id === playerId)?.talk
   if (!talk) return null
-  const choices = isAsked(talk, state.step, config)
+  const isToPick =
+    !DIALOGUE[talk.line].answersItself && isAsked(talk, state.step, config)
+  const choices = isToPick
     ? choicesFor(world, state, talk).map(({ id }) => id)
     : []
   return { line: talk.line, choices }
+}
+
+/**
+ * Whether "I'll be right with you" can be said to a line, with the answers that
+ * there are to it: not on the phone or as they check out, and the first guest is only
+ * told that their room is to be cleaned.
+ */
+export const canPutOff = ({ line, choices }: Told) => {
+  const { isByPhone, answersItself } = DIALOGUE[line]
+  return (
+    !isByPhone &&
+    !answersItself &&
+    choices.length > 0 &&
+    !choices.includes("cleanFirst")
+  )
 }
 
 /** Whether a guest stands at the desk in need of something. */
@@ -240,11 +266,11 @@ const TALKS: readonly Guest["plan"][] = [
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
- * have nothing more to say.
+ * have nothing more to say, nor has who runs from the goose.
  */
 export const canTalk = (guest: Guest) => {
-  const { plan, doing } = guest
-  return doing === undefined && TALKS.includes(plan)
+  const { plan, doing, bitten } = guest
+  return doing === undefined && !bitten && TALKS.includes(plan)
 }
 
 /**
@@ -311,10 +337,10 @@ const greetingOf = (guest: Guest, config: Config): LineId =>
  * the desk.
  */
 const setOff = (
-  { answer: _, ...guest }: Guest,
+  { answer: _, kept: __, ...guest }: Guest,
   plan: "walk" | "leave" = "walk",
 ): Guest => {
-  void _
+  void [_, __]
   return { ...guest, plan }
 }
 
@@ -434,8 +460,8 @@ export const isWithinTiles = (
 }
 
 /** Whether a player could be talked to now: they aren't busy otherwise. */
-const isFree = ({ talk, reads, away }: Player) =>
-  !talk && reads === undefined && !away
+const isFree = ({ talk, reads, away, bitten }: Player) =>
+  !talk && reads === undefined && !away && !bitten
 
 /**
  * The state after each guest with something to say has started on it with the
@@ -747,7 +773,7 @@ const isOffCord = (
  * there on the current line, once the guest has asked, answers them: it is said
  * over their head from the step after this one, and the guest's next line
  * from `replySteps` later. A line without any ends by itself once it has been
- * said. One whose guest has had enough and leaves, while it waits for an answer,
+ * said, and one that `answersItself` is answered then. One whose guest has had enough and leaves, while it waits for an answer,
  * is over too.
  *
  * "I'll be right with you", while answers wait, ends it too, even as they walk
@@ -768,7 +794,7 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { isByPhone } = DIALOGUE[talk.line]
+  const { isByPhone, answersItself } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
@@ -777,8 +803,8 @@ export const stepTalk = (
   const guest = state.guests.find(({ id }) => id === talk.guest)
   if (guest?.plan === "leave" && choices.length > 0) return ended
   if (isByPhone && isOffCord(world, player.place, config)) return ended
-  const canPutOff = !isByPhone && choices.length > 0
-  if (choice === "rightWithYou" && canPutOff) {
+  const told = { line: talk.line, choices: choices.map(({ id }) => id) }
+  if (choice === "rightWithYou" && canPutOff(told)) {
     const said = { choice, since: state.step + 1 } as const
     const told = { kind: "told", guest: talk.guest } as const
     return { player: { ...withoutTalk(player), said }, outcome: told }
@@ -794,8 +820,12 @@ export const stepTalk = (
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
-  const isOpen = isAsked(talk, state.step, config)
-  const picked = isOpen ? choices.find(({ id }) => id === choice) : undefined
+  const isOpen = answersItself
+    ? isSaidOut(talk, state.step, config)
+    : isAsked(talk, state.step, config)
+  const picked = isOpen
+    ? choices.find(({ id }) => answersItself || id === choice)
+    : undefined
   if (picked) {
     const since = state.step + 1
     // The guest replies once the answer has been said.

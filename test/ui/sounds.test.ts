@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
+import { GOOSE_CALLS } from "@/src/session/sounds"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "@/src/ui/voice"
 import { listenTo, loudnessOf } from "./listening"
@@ -831,6 +832,17 @@ describe("createSounds", () => {
       )
     })
 
+    it("plays each call of the goose as a part of its file", async () => {
+      sounds = createSounds()
+      sounds.play("goose", { syllable: 6 })
+      await wait()
+      const { sprite } = Howl.of("goose").options
+      expect(Howl.played).toMatchObject([{ name: "goose", sprite: "6" }])
+      expect(Object.values(sprite!)).toEqual(
+        GOOSE_CALLS.map(({ at, length }) => [at, length]),
+      )
+    })
+
     it("has birds that are under the voices", () => {
       sounds = createSounds()
       const loudest = (name: string) =>
@@ -872,7 +884,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(29).fill(true),
+      Array(32).fill(true),
     )
   })
 })

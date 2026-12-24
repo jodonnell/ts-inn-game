@@ -472,7 +472,9 @@ describe("somebody new, in a state from outside", () => {
     expect(later({ came: 0, due })).toBe(true)
     expect(later({ came: 0, due: [] })).toBe(true)
     expect(later({ came: 0, due: [comes.from - 1] })).toBe(false)
-    expect(later({ came: 0, due: [comes.to] })).toBe(false)
+    // As late as others may be held back: see disasters.test.ts.
+    expect(later({ came: 0, due: [CONFIG.firstDay.pileUp] })).toBe(true)
+    expect(later({ came: 0, due: [CONFIG.firstDay.quiet] })).toBe(false)
     expect(later({ came: 1, due })).toBe(false)
     const { from } = comes
     const four = [0, 1, 2, 3].map((which) => from + which * apart)

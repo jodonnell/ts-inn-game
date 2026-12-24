@@ -2,6 +2,7 @@ import type { Config } from "./config"
 import { MASTER_BEDROOM, type LineId } from "./dialogue"
 import { endingAt, endingStartOf } from "./ending"
 import { keyCarriedBy } from "./keys"
+import { ringsBy } from "./ringing"
 import type { GameState, KeyHolder, Keys } from "./state"
 import {
   bodyOf,
@@ -143,51 +144,40 @@ export const helpedThemselves = (
     : state
 }
 
-/** How many steps after somebody has answered them they ring again. */
-const RINGS_AGAIN_AFTER = 200
-/** Each burst has more dings, up to so many, so many steps apart, and comes sooner. */
-const DINGS = { from: 4, to: 10, apart: 4 }
-const BURSTS = { from: 180, sooner: 24, to: 80 }
-
-/** When they ring, and when they say that there is no rush, in steps from when they begin. */
-const ringing = (() => {
-  const longest = 60 * 60
-  const dings: number[] = []
-  const says: number[] = []
-  for (let [start, i] = [0, 0]; start < longest; i += 1) {
-    const count = Math.min(DINGS.to, DINGS.from + i)
-    for (let ding = 0; ding < count; ding += 1)
-      dings.push(start + ding * DINGS.apart)
-    if (i % 2 === 1) says.push(start + count * DINGS.apart)
-    start += Math.max(BURSTS.to, BURSTS.from - i * BURSTS.sooner)
-  }
-  return { dings, says }
-})()
-
 /** The step from which they ring, counted as states are, or null while they don't. */
 const ringsFrom = (state: When, config: Config): number | null => {
   const { playFrom, visit, players } = state
   if (playFrom === null || !isWaiting(state, config)) return null
   if (isTalkedTo(players, VISITOR)) return null
   return visit && "told" in visit
-    ? visit.told + RINGS_AGAIN_AFTER
+    ? visit.told + config.ending.ringsAgainAfter
     : playFrom + endingStartOf("asks", state, config)
 }
 
-/** Whether they have rung the bell of the desk after a step and by this state. */
-export const hasRung = (after: number, state: When, config: Config) => {
+/** How often they have rung the bell of the desk by this state, or 0 while they don't. */
+export const visitorRings = (state: When, config: Config): number => {
   const from = ringsFrom(state, config)
-  return (
-    from !== null &&
-    ringing.dings.some(
-      (ding) => from + ding > after && from + ding <= state.step,
-    )
-  )
+  if (from === null) return 0
+  const { rings } = config.ending
+  return rings.reduce((sum, each, i) => {
+    const until = rings[i + 1]?.from ?? Infinity
+    const steps = Math.min(state.step - from, until - 1) - each.from
+    return sum + ringsBy(steps, each)
+  }, 0)
 }
 
-/** Since when they say that there is no rush, if they have by this state. */
+/**
+ * Since when they say that there is no rush, if they have by this state: after every
+ * third burst, from the second on.
+ */
 export const reassuresSince = (state: When, config: Config): number | null => {
   const from = ringsFrom(state, config)
-  const at = ringing.says.findLast((each) => from! + each <= state.step)
-  return from === null || at === undefined ? null : from + at
+  if (from === null) return null
+  const said = config.ending.rings.flatMap(({ from: begun, ...each }) => {
+    const { every, dings, apart } = each
+    const steps = state.step - from - begun - every - dings * apart
+    const last = Math.floor(steps / (3 * every)) * 3 * every
+    return steps < 0 ? [] : [state.step - steps + last]
+  })
+  return said.at(-1) ?? null
 }

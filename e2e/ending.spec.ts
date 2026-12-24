@@ -20,13 +20,14 @@ declare global {
   }
 }
 
-/** The first evening, as somebody gets to the desk, with nobody having done anything. */
+/** The first evening, as somebody gets to the desk, with nobody else waiting there. */
 const beforeIt = () => {
   let state = createGame(innWorld, { seed: 1, players: ["p1"] })
   while (endingAt(state)?.part !== "asks") state = tick(innWorld, state, {})
   const { players: _, ...inn } = state
   void _
-  return inn
+  // The first guest never leaves, and would be talked to first.
+  return { ...inn, guests: inn.guests.filter(({ plan }) => plan !== "wait") }
 }
 
 /** Has the page write down what comes, as each is gone again before a test looks twice. */

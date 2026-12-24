@@ -7,9 +7,10 @@ import {
   wayToDesk,
   type WayDown,
 } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
+import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import { wrongIn } from "./faults"
 import {
   isAtEase,
@@ -42,6 +43,7 @@ type Around = Pick<
   | "cups"
   | "linen"
   | "doors"
+  | "keys"
   | "guests"
   | "maid"
   | "mud"
@@ -158,10 +160,11 @@ export const walkToGoal = (
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
- * so does one who upsets them.
+ * so does one who upsets them. Whom the goose has just bitten hops first.
  */
-const isWalking = (guest: Guest, { players }: Around) => {
-  const { id, plan } = guest
+const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
+  const { id, plan, bitten } = guest
+  if (bitten && bitten.steps < goose.hopSteps) return false
   const isOnTheirWay =
     plan === "comeIn" ||
     plan === "walk" ||
@@ -178,11 +181,8 @@ const isWalking = (guest: Guest, { players }: Around) => {
 }
 
 /** The first spot where nobody stands, in a row from the bell to its right. */
-const spotAtDesk = (
-  { desk }: World,
-  around: Around,
-  { guestSize }: Config,
-): Place => {
+const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
+  const { guestSize } = config
   const spots = around.guests.map((_, index) => ({
     ...desk,
     x: desk.x + index * guestSize,
@@ -190,9 +190,10 @@ const spotAtDesk = (
   const isFree = (spot: Place) =>
     !around.guests.some(
       (guest) =>
-        !isWalking(guest, around) &&
-        guest.place.x === spot.x &&
-        guest.place.y === spot.y,
+        !isWalking(guest, around, config) &&
+        // Who has run from there comes back.
+        (guest.bitten?.back ?? guest.place).x === spot.x &&
+        (guest.bitten?.back ?? guest.place).y === spot.y,
     )
   return spots.find(isFree) ?? desk
 }
@@ -240,10 +241,22 @@ const stepWait = (
     : guest
 }
 
+/** A guest who has had enough, and leaves without a room. */
+const giveUp = (
+  { answer: _, kept: __, ...guest }: Guest,
+  step: number,
+): Guest => {
+  void [_, __]
+  const says = { line: "givesUp", since: step + 1 } as const
+  return { ...guest, plan: "leave", room: null, wrong: null, says }
+}
+
 /**
- * The guest, who may have wanted a room for another step with no answer, while
- * nobody talked to them. Once they have had enough, they leave. Who has been
- * told that somebody will be right with them has had an answer.
+ * The guest, who may have stood at the desk for another step while nobody talked
+ * to them. Once they have had enough, they leave: soon if they want a room and
+ * have no answer, and much later if they were promised one, were told that
+ * somebody will be right with them, or complain. The first guest has
+ * nowhere else to go, and stays however long it takes.
  */
 const losePatience = (
   guest: Guest,
@@ -251,15 +264,24 @@ const losePatience = (
   config: Config,
 ): Guest => {
   const { id, plan, answer } = guest
-  if (plan !== "wait" || answer === "given" || answer === "told") return guest
+  if (plan !== "wait" && plan !== "complain") return guest
+  if (guest.bitten) return guest
   if (isTalkedTo(players, id)) return guest
+  if (plan === "complain" || answer === "given" || answer === "told") {
+    // As for `waited`, not before somebody has talked to them.
+    if (guest.waited === null || id === FIRST_GUEST) return guest
+    const kept = (guest.kept ?? 0) + 1
+    return kept < stepsIn(config.keptWaitingMinutes, config)
+      ? { ...guest, kept }
+      : giveUp(guest, step)
+  }
   const patience = patienceOf(guest, config)
   const unanswered = Math.min(guest.unanswered + 1, patience)
-  if (unanswered < patience) return { ...guest, unanswered }
-  const { answer: _, ...leaving } = guest
-  void _
-  const says = { line: "givesUp", since: step + 1 } as const
-  return { ...leaving, unanswered, plan: "leave", says }
+  const waiting =
+    unanswered === guest.unanswered ? guest : { ...guest, unanswered }
+  return unanswered < patience || isFirstWaiting(guest)
+    ? waiting
+    : giveUp(waiting, step)
 }
 
 /** Where a guest walks to, or null if there is no such place. */
@@ -355,7 +377,7 @@ const stepGuest = (
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
-  if (!isWalking(guest, state)) return state
+  if (!isWalking(guest, state, config)) return state
   // They have run already: see panic.ts.
   if (isInScene(guest.doing)) return state
 
@@ -399,16 +421,30 @@ const stepGuest = (
   return { ...changeTo(tracked.guest), mud: tracked.mud, doors }
 }
 
+/** The keys, with those on the rack again whose guests have just given up. */
+const withKeysLeft = (
+  keys: GameState["keys"],
+  before: readonly Guest[],
+  after: readonly Guest[],
+): GameState["keys"] =>
+  before.reduce(
+    (left, { room }, i) =>
+      room !== null && after[i].room === null
+        ? { ...left, [room]: "rack" }
+        : left,
+    keys,
+  )
+
 /**
- * The guests and the mud after a step, given what is around them by its end.
- * Someone talking to a guest keeps them from walking. They go one at a time, so
- * two can't take the same spot at the desk.
+ * The guests, the mud, the doors and the keys after a step, given what is around
+ * them by its end. Someone talking to a guest keeps them from walking. They go one
+ * at a time, so two can't take the same spot at the desk.
  */
 export const stepGuests = (
   world: World,
   around: Around,
   config: Config,
-): Pick<GameState, "guests" | "mud" | "doors"> => {
+): Pick<GameState, "guests" | "mud" | "doors" | "keys"> => {
   const waiting = shared(
     around.guests,
     around.guests.map((guest) =>
@@ -419,7 +455,8 @@ export const stepGuests = (
     (state, guest) => stepGuest(world, state, guest, config),
     { ...around, guests: waiting },
   )
-  return { guests, mud, doors }
+  const keys = withKeysLeft(around.keys, around.guests, waiting)
+  return { guests, mud, doors, keys }
 }
 
 /**

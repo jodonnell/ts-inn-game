@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react"
 import type { Controls } from "@/src/session/controls"
+import { canPutOff } from "@/src/sim/talking"
 import type { Picture } from "@/src/render/gameView"
 import {
   Floating,
@@ -33,12 +34,12 @@ type ConversationProps = Readonly<{
  * head, small beside the player's own on the side away from the guest and clear
  * of those words, each
  * with the number that picks it, and under them Q, for "I'll be right with
- * you", which is no answer and is never marked. There is no Q
+ * you", which is no answer and is never marked. There is no Q for the first guest, nor
  * on the phone, where the guest's words are over that. The keys go through the
  * controls, as they do for the rest of the game: see `cursor`.
  */
 export const Conversation = ({
-  told: { choices, other, phone, at },
+  told: { line, choices, other, phone, at },
   words,
   controls,
   playerId,
@@ -117,7 +118,7 @@ export const Conversation = ({
             </li>
           ))}
         </ul>
-        {!phone && (
+        {canPutOff({ line, choices }) && (
           <button
             type="button"
             className="later"

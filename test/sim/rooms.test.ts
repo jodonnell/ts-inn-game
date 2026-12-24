@@ -1,3 +1,4 @@
+import { anyGuestOf } from "../ui/inn"
 import { describe, expect, it } from "vitest"
 import { wayToBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
@@ -1081,7 +1082,9 @@ describe("what a press does behind the desk", () => {
     const press = { ann: { ...NO_INPUT, interactPressed: true } }
     const refuse = { ann: { ...NO_INPUT, choice: "noRoomTonight" as const } }
     const ann = { id: "ann", place: out }
-    let state: GameState = { ...started, players: [ann] }
+    // The first guest can't be turned away.
+    const guests = [anyGuestOf(started)]
+    let state: GameState = { ...started, guests, players: [ann] }
     for (const inputs of [press, {}]) {
       state = tick(innWorld, state, inputs)
     }

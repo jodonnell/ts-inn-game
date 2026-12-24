@@ -10,7 +10,11 @@ import { at, DAY, HOUR } from "./saturday"
 
 const NOON = 12 * HOUR
 const game = createGame(world, { seed: 1, players: ["ann"] })
-const walkIn = game.guests.find(({ plan }) => plan === "wait")!
+/** Not the first guest, who can only be told that their room is to be cleaned. */
+const walkIn: Guest = {
+  ...game.guests.find(({ plan }) => plan === "wait")!,
+  id: "walk-in",
+}
 
 /** Nobody there but the walk-in and those who have these rooms, and all is made up. */
 const inn = (minutes: number, taken: readonly string[] = []): GameState => {

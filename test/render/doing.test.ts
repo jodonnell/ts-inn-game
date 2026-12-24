@@ -198,6 +198,19 @@ describe("what someone is seen doing", () => {
     expect(poseAfter(2, { ...started, players })).toBe("stand")
   })
 
+  it("jumps as the wind throws the front door open, in the lobby alone", () => {
+    const poseIn = (room: string, after: number) => {
+      const place = at(room, 10, 8)
+      const { step } = started
+      const wind = { blows: step - after }
+      const players = [{ id: "ann", place }]
+      return deed({ ...started, players, wind }, "player", "ann").pose
+    }
+    expect(poseIn("lobby", 2)).toBe("jolt")
+    expect(poseIn("lobby", CONFIG.stepsPerSecond)).toBe("stand")
+    expect(poseIn("hallway", 2)).toBe("stand")
+  })
+
   it("is mopping mud, and faces its middle from anywhere beside it", () => {
     const mud = {
       ...{ id: "mud", work: 10, width: 2400, height: 1200 },
@@ -508,6 +521,34 @@ describe("someone with a mouse in their room", () => {
   it("is relieved once they are behind their door again", () => {
     expect(deedAs("calmsDown", interiorEntrance).pose).toBe("relief")
   })
+})
+
+it("has guests who wait tremble at a goose that is near, and only then", () => {
+  const near = { ...guest.place, x: guest.place.x + tile }
+  const withGoose = (goose: GameState["goose"]): GameState => ({
+    ...{ ...started, guests: [{ ...guest, wet: false }], goose },
+  })
+  const goose = { place: near, does: "stalks", since: 0 } as const
+  expect(deed(withGoose(goose), "guest", guest.id)).toMatchObject({
+    ...{ pose: "shiver", towards: near },
+  })
+  const calm = deed(withGoose("notYet"), "guest", guest.id)
+  const far = { ...goose, place: at("hallway", 10, 8) }
+  expect(calm.pose).not.toBe("shiver")
+  expect(deed(withGoose(far), "guest", guest.id)).toEqual(calm)
+})
+
+it("has whom the goose has bitten hold their bum, whatever else they do", () => {
+  const place = innWorld.desk
+  const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
+  const bitten = { left: 5, moveX: 0, moveY: 0 } as const
+  const state = {
+    ...started,
+    guests: [{ ...guest, bitten: { steps: 0 }, gooseBit: "first" as const }],
+    players: [{ id: "ann", place, talk, bitten }],
+  }
+  expect(deed(state, "player", "ann").pose).toBe("yowch")
+  expect(deed(state, "guest", guest.id).pose).toBe("yowch")
 })
 
 it("has a player sweep a cobweb, up close if there is room", () => {

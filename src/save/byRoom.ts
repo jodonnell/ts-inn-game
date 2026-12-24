@@ -3,6 +3,7 @@ import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
+import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import type {
@@ -164,13 +165,36 @@ const PAYMENT_ROW = Object.keys({
 const named = (fields: readonly string[], row: readonly unknown[]) =>
   Object.fromEntries(fields.map((field, i) => [field, row[i]]))
 
+/** Where something is, was or goes, each given another way. */
+const withPlaces = <From, To>(
+  thing: Readonly<{
+    place?: From
+    back?: From
+    to?: From
+    way?: readonly From[]
+  }>,
+  change: (place: From) => To,
+) => ({
+  ...thing,
+  ...(thing.place && { place: change(thing.place) }),
+  ...(thing.back && { back: change(thing.back) }),
+  ...(thing.to && { to: change(thing.to) }),
+  ...(thing.way && { way: thing.way.map(change) }),
+})
+
 /**
  * A guest as what each has, where they are, all else there is to say, and then their
  * meters: how tired they are, how much they want to get out, and how much a coffee if
  * they drink any.
  */
 const guestToRow = (world: World, guest: Guest) => {
-  const { place, tired, restless, craving, ...rest } = guest
+  const { place, tired, restless, craving, bitten, ...given } = guest
+  const rest = {
+    ...given,
+    ...(bitten && {
+      bitten: withPlaces(bitten, (each) => byRoom(world, each)),
+    }),
+  }
   const { room, x, y } = byRoom(world, place)
   const others = Object.entries(butUsual(rest, USUAL_GUEST)).filter(
     ([field]) => !(GUEST_ROW as readonly string[]).includes(field),
@@ -383,6 +407,12 @@ export const placedByRoom = (world: World, state: GameState) => ({
         : mouse,
     ]),
   ),
+  // Nothing is said of it until it has come.
+  goose: isLooseGoose(state.goose)
+    ? withPlaces(state.goose, (place) => byRoom(world, place))
+    : state.goose === "notYet"
+      ? undefined
+      : state.goose,
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -573,7 +603,15 @@ export const placedInInn =
       place: standingSpot(each.place.room, inInn(world, each.place)),
     })
     const guests = asList(state.guests).map((saved) => {
-      const each = guestOfRow(saved)
+      const { bitten, ...guest } = guestOfRow(saved)
+      const each = {
+        ...guest,
+        ...(bitten && {
+          bitten: withPlaces(bitten as Readonly<{ back?: RoomPlace }>, (at) =>
+            inInn(world, at),
+          ),
+        }),
+      }
       // Nobody can stand there.
       return isOffFeet(each)
         ? { ...each, place: inInn(world, each.place) }
@@ -597,6 +635,10 @@ export const placedInInn =
       players: (state.players as readonly Placed[]).map(withPlace),
       guests,
       mice: miceInInn(world, state.mice),
+      goose:
+        typeof state.goose === "object" && state.goose !== null
+          ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
+          : (state.goose ?? "notYet"),
       mud: mudOfRows(state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
