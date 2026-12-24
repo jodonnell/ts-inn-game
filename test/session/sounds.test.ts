@@ -17,6 +17,7 @@ import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
 import { TITLE } from "@/src/sim/ending"
 import { VISITOR } from "@/src/sim/visitor"
+import { bookedInn } from "../bookedInn"
 import { OVER, SERVED, startOf } from "../ending"
 import {
   createGame,
@@ -51,11 +52,11 @@ const STILL: Config = {
 const heardBy = (
   playerId: string,
   states: readonly GameState[],
-  { config = STILL, hush = () => {} } = {},
+  { config = STILL, world = innWorld, hush = () => {} } = {},
 ) => {
   let heard: Sound[] = []
   const listen = createEars({
-    ...{ world: innWorld, playerId, config, hush },
+    ...{ world, playerId, config, hush },
     // Birds call all day: see below.
     play: (sound) => sound !== "birds" && heard.push(sound),
     ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
@@ -1193,5 +1194,38 @@ describe("the wind of the first day", () => {
     ])
     expect(shut).toEqual([[], ["gust"], [], []])
     expect(CONFIG.firstDay.gustSteps).toBe(GUST_SECONDS * CONFIG.stepsPerSecond)
+  })
+})
+
+describe("the children who sleep on the morning after", () => {
+  const { startMinute, stepsPerDay, stepsPerSecond, morningAfter } = CONFIG
+  const at = (minutes: number) =>
+    stepsPerDay + stepsIn(minutes - startMinute, CONFIG)
+  /** How often one is heard in half a minute, and how loud at most. */
+  const snoresFrom = (
+    minutes: number,
+    player: Partial<Player> = {},
+    change: Partial<GameState> = {},
+  ) => {
+    const states = Array.from({ length: 30 * stepsPerSecond }, (_, i) =>
+      gameWith(
+        { ann: { place: innWorld.desk, ...player } },
+        { ...SERVED, step: at(minutes) + i, ...change },
+      ),
+    )
+    return heardBy("ann", states, { world: bookedInn })
+      .flat()
+      .filter((each) => each === "snore").length
+  }
+
+  it("snore, for who is in a room with them, until they get up", () => {
+    const { leaves } = morningAfter
+    const count = snoresFrom(7 * 60)
+    expect(count).toBeGreaterThan(5)
+    expect(count).toBeLessThan(20)
+    expect(snoresFrom(7 * 60, { place: IN_ROOM_3 })).toBe(0)
+    expect(snoresFrom(leaves + 60)).toBe(0)
+    expect(snoresFrom(7 * 60, {}, { visit: null })).toBe(0)
+    expect(snoresFrom(7 * 60, { inBed: 1 })).toBe(0)
   })
 })

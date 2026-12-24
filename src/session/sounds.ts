@@ -11,6 +11,7 @@ import {
   type EndingPart,
 } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/children"
+import { childrenLeftAt } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
@@ -64,6 +65,7 @@ export type Sound =
   | "bus"
   | "childrenBurst"
   | "children"
+  | "snore"
   | "title1"
   | "title2"
   | "title3"
@@ -119,6 +121,9 @@ const CALL = { stormsIn: 4, hisses: 6, charges: 7 }
 const HONKS = [0, 1, 2]
 /** How loud the weather is inside, as a share of how loud it is in the street. */
 const WEATHER_INSIDE = 0.45
+/** How near who sleeps is heard, as for a mouse, and how many steps apart their snores are. */
+const HEARS_SNORES = { loud: 2, silent: 9 }
+export const SNORES_EVERY = 64
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud"]
 
@@ -243,20 +248,23 @@ export const createEars = ({
       return doorOf(world, room)?.id === door
     })
 
-  /** How loud a mouse is that is at a place, from 0 to 1. */
-  const mouseLoudness = (state: GameState, at: Place) => {
+  /** How loud somebody small is who is at a place, from 0 to 1. */
+  const loudnessAt = (
+    state: GameState,
+    at: Place,
+    { loud, silent } = HEARS_MICE,
+  ) => {
     const [ears, room] = [placeIn(state)!, roomIn(state)!]
     if (!roomsInView(world, state.doors, room).includes(roomAt(world, at)))
       return 0
     const far = Math.hypot(ears.x - at.x, ears.y - at.y) / config.unitsPerTile
-    const { loud, silent } = HEARS_MICE
     return Math.min(1, Math.max(0, (silent - far) / (silent - loud)))
   }
   const hearMice = (last: GameState, state: GameState) => {
     for (const [room, mouse] of Object.entries(state.mice)) {
       if (!isLoose(mouse) || !mouse.way) continue
       const before = last.mice[room]
-      const loudness = mouseLoudness(state, mouse.place)
+      const loudness = loudnessAt(state, mouse.place)
       if (loudness === 0) continue
       const fled = isLoose(before) && before.flees && before.way
       if (mouse.flees && !fled) play("squeak", { loudness })
@@ -316,6 +324,24 @@ export const createEars = ({
       play("chomp", { loudness })
       play("yelp", { loudness })
     }
+  }
+
+  /** One of the children who sleep in the inn that morning, now and then. */
+  const hearSnores = (last: GameState, state: GameState) => {
+    const [then, now] = [last, state].map(({ step }) =>
+      Math.floor(step / SNORES_EVERY),
+    )
+    const isUp = state.players.some(
+      ({ id, inBed }) => id === playerId && inBed === undefined,
+    )
+    if (now === then || !isUp || roomIn(state) === undefined) return
+    const loudness = Math.max(
+      0,
+      ...childrenLeftAt(world, state, 0, config)
+        .filter(({ up }) => up === 0)
+        .map(({ place }) => loudnessAt(state, place, HEARS_SNORES)),
+    )
+    if (loudness > 0) play("snore", { loudness })
   }
 
   const ringIn = (state: GameState) => {
@@ -452,6 +478,7 @@ export const createEars = ({
       play(now.doors[door] ? opens : shuts)
     }
     hearMice(last, state)
+    hearSnores(last, state)
     hearGoose(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {

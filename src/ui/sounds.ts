@@ -4,6 +4,7 @@ import bell from "@/assets/sfx/bell.mp3"
 import birds from "@/assets/sfx/birds.wav"
 import bus from "@/assets/sfx/bus.wav"
 import buzz from "@/assets/sfx/buzz.wav"
+import snore from "@/assets/sfx/snore.wav"
 import childrenBurst from "@/assets/sfx/children-burst.wav"
 import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
@@ -85,6 +86,8 @@ const SOUNDS = {
   // children burst in, made by scripts/make-children.mjs,
   childrenBurst: { src: childrenBurst, volume: 0.7, patience: 250 },
   children: { src: children, volume: 0.6, patience: 500 },
+  // They sleep it off all over the inn, made by scripts/make-snore.mjs: softly
+  snore: { src: snore, volume: 0.3, patience: 250 },
   // and an orchestra has a blow for each word, made by scripts/make-title.mjs.
   title1: { src: title1, volume: 0.9, patience: 100 },
   title2: { src: title2, volume: 0.9, patience: 100 },
@@ -372,6 +375,7 @@ export const createSounds = (): Sounds => {
     unlatch: load(SOUNDS.unlatch),
     latch: load(SOUNDS.latch),
     slam: load(SOUNDS.slam),
+    snore: load(SOUNDS.snore),
     squeak: load(SOUNDS.squeak),
     patter: load(SOUNDS.patter),
     goose: load(SOUNDS.goose, GOOSE_SPRITE),
