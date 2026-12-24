@@ -66,7 +66,6 @@ import {
   callOut,
   ignore,
   keepPromises,
-  keptRoomOf,
   letChoose,
   outcomeOf,
   sendBack,
@@ -89,6 +88,7 @@ import { VISITOR } from "./visitor"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
 import { hushed } from "./speech"
+import { keptRoomOf } from "./freeRooms"
 
 type Tick = (
   world: World,

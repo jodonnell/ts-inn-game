@@ -13,7 +13,7 @@ import { patienceOf } from "@/src/sim/personalities"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, isStayingOn } from "@/src/sim/stays"
-import { counterOf, keyToGive, otherRoomFor, toldTo } from "@/src/sim/talking"
+import { counterOf, keyToGive, toldTo } from "@/src/sim/talking"
 import { roomAt, type Place } from "@/src/sim/world"
 import { BY_GUEST, IN_LOBBY } from "../ui/inn"
 import { frozenTick } from "./frozen"
@@ -21,6 +21,7 @@ import { at, DAY, fridayNight, FREE, HOUR, minutesOf, until } from "./saturday"
 import { withoutSally } from "./withoutSally"
 import { fitting } from "./tired"
 import { dusted } from "../dusted"
+import { otherRoomFor } from "@/src/sim/freeRooms"
 
 const { checkOut, wakeToCheckOut } = CONFIG
 /** Without Sally, who would go through doors and make up rooms meanwhile. */

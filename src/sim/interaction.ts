@@ -26,7 +26,6 @@ import { hushTapOf, type HushTap } from "./singing"
 import {
   isBehindCounter,
   isInTalkingReach,
-  keptRoomOf,
   keyToGive,
   talkTapsFrom,
   turnsAway,
@@ -53,6 +52,7 @@ import {
 import { VISITOR } from "./visitor"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
+import { keptRoomOf } from "./freeRooms"
 
 /** What a tap would act on. */
 export type TapTarget =

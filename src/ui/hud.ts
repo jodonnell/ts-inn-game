@@ -20,7 +20,6 @@ import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import {
   isNewAtDesk,
-  keptRoomOf,
   keyToGive,
   OFFERS,
   toldTo,
@@ -67,6 +66,7 @@ import type {
 } from "./words"
 import { isSaidBy } from "@/src/sim/speech"
 import { heardAt } from "@/src/sim/hearing"
+import { keptRoomOf } from "@/src/sim/freeRooms"
 
 /** Someone in the inn. */
 export type Person = Readonly<{
