@@ -1,5 +1,6 @@
 import { timeAfter } from "./clock"
 import type { Config } from "./config"
+import { heldOf, without, firstFree } from "./loose"
 import { seatWith } from "./seats"
 import { withChanged } from "./shared"
 import type { GameState } from "./state"
@@ -30,9 +31,7 @@ export const isUsedCup = (id: string): boolean => id.startsWith(USED)
 
 /** The id of the cup that a player has in hand, full or empty, if any. */
 const cupOf = (cups: Cups, playerId: string): string | undefined =>
-  Object.entries(cups).find(
-    ([, at]) => at.kind === "carried" && at.by === playerId,
-  )?.[0]
+  heldOf(cups, playerId)?.[0]
 
 /** Whether a player has a cup of coffee in hand to bring somebody. */
 export const hasCup = (
@@ -70,11 +69,8 @@ export const withCupsLeft = (
 
 /** The id of the next cup. There is none only while players hold them all. */
 const nextCup = (cups: Cups, config: Config): string | undefined =>
-  cupIdsOf(config).find((id) => !Object.hasOwn(cups, id)) ??
+  firstFree(cupIdsOf(config), cups) ??
   Object.keys(cups).find((id) => !isUsedCup(id) && cups[id].kind === "floor")
-
-const without = (cups: Cups, id: string | undefined): Cups =>
-  Object.fromEntries(Object.entries(cups).filter(([each]) => each !== id))
 
 /** What a tap at the machine does, with empty hands or with a cup. */
 export type MachineTap =

@@ -1,6 +1,7 @@
 import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { linenOf, nextLinenId, strippedIn, type NeedsTap } from "./linen"
+import { without } from "./loose"
 import { cutSince } from "./power"
 import type { GameState, Laundry, Linen, Load, Towels } from "./state"
 import {
@@ -229,13 +230,6 @@ export const stockIn = (
     ...machinesIn(world, state, playerId, room, config),
   ]
 }
-
-/** All of these but the one with this id. */
-const without = <T>(
-  all: Readonly<Record<string, T>>,
-  id: string | undefined,
-): Readonly<Record<string, T>> =>
-  Object.fromEntries(Object.entries(all).filter(([each]) => each !== id))
 
 /**
  * What a player has in hand goes in a machine, and what is in there and done comes out.
