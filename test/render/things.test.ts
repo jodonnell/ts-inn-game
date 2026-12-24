@@ -328,7 +328,7 @@ describe("mud", () => {
 })
 
 describe("a puddle", () => {
-  it("is clear, wet and blue, and lies where mud would", () => {
+  it("is clear, wet and blue, and spreads further than mud", () => {
     const { width, height } = CONFIG.mudPatch
     const tile = CONFIG.unitsPerTile
     const corners = cornersOf(puddle(CONFIG.mudPatch, tile))
@@ -338,10 +338,12 @@ describe("a puddle", () => {
     }
     expect(Math.max(...corners.map(({ gloss }) => gloss))).toBeGreaterThan(1)
     const box = boxOf(corners)
-    expect(box.min.x).toBeGreaterThanOrEqual(-width / tile / 2)
-    expect(box.max.x).toBeLessThanOrEqual(width / tile / 2)
-    expect(box.min.z).toBeGreaterThanOrEqual(-height / tile / 2)
-    expect(box.max.z).toBeLessThanOrEqual(height / tile / 2)
+    expect(box.max.x - box.min.x).toBeGreaterThan((1.3 * width) / tile)
+    expect(box.max.z - box.min.z).toBeGreaterThan((1.3 * height) / tile)
+    // Within the tile and a half that one stands on to mop it
+    expect(
+      Math.max(...[box.max.x, box.max.z, -box.min.x, -box.min.z]),
+    ).toBeLessThan(0.75)
     expect(box.min.y).toBeGreaterThan(RUG_HEIGHT)
   })
 })

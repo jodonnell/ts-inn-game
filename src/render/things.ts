@@ -301,9 +301,15 @@ const HEEL: readonly Corner[] = [
 
 const WATER = { edge: 0x6fa9d6, middle: 0x9fd0f0, light: 0xe8f7ff }
 
-/** Water on the floor, of the size of a patch of mud, which lies on top of any rug. */
+/** How many times as wide, and as deep, as a patch of mud water spreads. */
+const SPREADS = { x: 1.7, z: 1.9 }
+
+/** Water on the floor, around the middle of its patch, which lies on top of any rug. */
 export const puddle = ({ width, height }: Rect, unitsPerTile: number) => {
-  const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
+  const size = {
+    width: (SPREADS.x * width) / unitsPerTile,
+    depth: (SPREADS.z * height) / unitsPerTile,
+  }
   const [left, back] = [-size.width / 2, -size.depth / 2]
   const bottom = RUG_HEIGHT + 0.004
   const over = (share: number): Area => ({
@@ -330,8 +336,8 @@ export const puddle = ({ width, height }: Rect, unitsPerTile: number) => {
         laidOver(splash(12, 0.2), over(0.74)),
         ...([[bottom + 0.005, bottom + 0.008], 0.015, WATER.middle] as const),
       ),
-      gleam(-0.12, -0.06, 0.09),
-      gleam(0.13, 0.05, 0.06),
+      gleam(-0.2, -0.11, 0.14),
+      gleam(0.22, 0.09, 0.1),
     ].map((shape) => cover(shape, "plain", 1.5)),
   )
 }
