@@ -124,6 +124,22 @@ const bentBy = (share: number, stance: Stance): Stance => {
   }
 }
 
+/** Someone who is to be shown, and in which picture. */
+type Showing = Readonly<{
+  who: Who
+  person: Player | Guest
+  /** Where they were in the state before, if they go on from there. */
+  before: Place | undefined
+  frame: Frame
+  /** How far they are on their way. */
+  along: number
+  /** What they walk by themselves, if it isn't all that moves them. */
+  ownWay: Frame["ownWay"]
+  /** The rooms that are drawn. */
+  maps: readonly string[]
+  isCalm: boolean
+}>
+
 /** Who has reserved a room has their key as a guest would. */
 const nameOf = ({ kind, id }: Who) =>
   `${kind === "visitor" ? "guest" : kind} ${id}`
@@ -184,18 +200,16 @@ export const createCrowd = (
     return { since, isHook: false, at: toSpace(place, 0.82, config) }
   }
 
-  const showPerson = (
-    who: Who,
-    person: Player | Guest,
-    before: Place | undefined,
-    frame: Frame,
-    /** How far they are on their way. */
-    along: number,
-    /** What they walk by themselves, if it isn't all that moves them. */
-    ownWay: Frame["ownWay"],
-    maps: readonly string[],
-    reducedMotion: boolean,
-  ) => {
+  const showPerson = ({
+    who,
+    person,
+    before,
+    frame,
+    along,
+    ownWay,
+    maps,
+    isCalm,
+  }: Showing) => {
     const { current } = frame
     const { place } = person
     const walks = ownWay ?? { previous: before ?? place, current: place }
@@ -258,7 +272,7 @@ export const createCrowd = (
     const walked = way.walked - (1 - along) * step
     const isDrunk = "tipsy" in person && person.tipsy !== undefined
     const sway =
-      isDrunk && !reducedMotion ? swayAt(walked, moving.toDoor(here, at)) : null
+      isDrunk && !isCalm ? swayAt(walked, moving.toDoor(here, at)) : null
     const { x, z } = toSpace(at, 0, config)
     const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
     // To their left, by which way they face
@@ -303,7 +317,7 @@ export const createCrowd = (
       {
         // A key and anything else are held up in the same hand.
         // With reduced motion, nobody jumps.
-        pose: pose === "jolt" && reducedMotion ? (deed.calm ?? "scold") : pose,
+        pose: pose === "jolt" && isCalm ? (deed.calm ?? "scold") : pose,
         isWalking: isOnFoot,
         carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
         walked,
@@ -311,12 +325,12 @@ export const createCrowd = (
         ...{ beat, job, reach, gotUpFrom, hand: deed.hand },
       },
       seconds,
-      reducedMotion,
+      isCalm,
     )
     const guest = who.kind === "guest" ? (person as Guest) : null
-    const now = { seconds, isCalm: reducedMotion }
+    const now = { seconds, isCalm }
     const lying = rest(offFeet, {
-      ...{ id: who.id, guest, frame, passed, beat, isCalm: reducedMotion },
+      ...{ id: who.id, guest, frame, passed, beat, isCalm },
       stand: upright({ x, z }, heading, stance),
       isAppalled: pose === "aghast",
     })
@@ -330,7 +344,7 @@ export const createCrowd = (
     const isAtRest =
       isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)
     const isBent = who.kind === "maid" && (isOnFoot || pose === "stand")
-    const bendsIn = reducedMotion ? 0 : BEND
+    const bendsIn = isCalm ? 0 : BEND
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
     const bent = bentBy(smooth(member.bends), lying?.stance ?? stance)
     const upheld = withCarried(bent, member.carrying)
@@ -338,17 +352,16 @@ export const createCrowd = (
     const isSinging =
       guest?.says !== undefined &&
       DIALOGUE[guest.says.line].sung !== undefined &&
-      !reducedMotion
+      !isCalm
     const held = isSinging ? singing(steady, seconds) : steady
-    figure.hold(member.live(held, isAtRest, seconds, reducedMotion))
+    figure.hold(member.live(held, isAtRest, seconds, isCalm))
     placeCup(figure, member.carrying)
     if (cigarette) {
       cigarette.group.visible = pose === "smoke" && !isOnFoot
-      if (cigarette.group.visible)
-        cigarette.show(figure, seconds, reducedMotion)
+      if (cigarette.group.visible) cigarette.show(figure, seconds, isCalm)
     }
     const moment = {
-      ...{ seconds: seconds + beat, isCalm: reducedMotion, job },
+      ...{ seconds: seconds + beat, isCalm, job },
       hand: deed.hand,
     }
     tools?.show(isOnFoot ? null : toolAt(pose, moment))
@@ -427,19 +440,11 @@ export const createCrowd = (
         const before = isJustUp ? undefined : places.get(name)
         const isOwn = kind === "player" && person.id === playerId
         const along = isOwn ? ownAlpha : alpha
-        const way = isOwn ? ownWay : undefined
-        const mesh: SkinnedMesh = showPerson(
-          ...([
-            who,
-            person,
-            before,
-            frame,
-            along,
-            way,
-            maps,
-            reducedMotion,
-          ] as const),
-        )
+        const mesh: SkinnedMesh = showPerson({
+          ...{ who, person, before, frame, along, maps },
+          ownWay: isOwn ? ownWay : undefined,
+          isCalm: reducedMotion,
+        })
         if ("wet" in person && person.id !== VISITOR)
           mesh.geometry = pool.clothesOf(person)
       }
