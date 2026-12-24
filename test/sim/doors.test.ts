@@ -21,8 +21,9 @@ import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inFrontOf, inRoom } from "../places"
 import { dusted } from "../dusted"
-import { NO_SCENERY, doorIdOf } from "@/src/sim/buildWorld"
+import { doorIdOf } from "@/src/sim/buildWorld"
 import { PRESS } from "./states"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
@@ -95,18 +96,11 @@ describe("the doors of the inn", () => {
 })
 
 const room = {
+  ...EMPTY_ROOM,
   x: 0,
   y: 0,
   width: 60000,
   height: 60000,
-  walls: [],
-  furniture: [],
-  floors: [],
-  windows: [],
-  lamps: [],
-  scenery: NO_SCENERY,
-  litter: [],
-  fixtures: [],
 }
 
 /** The den is right of the hall, whose corner is the inn's. */

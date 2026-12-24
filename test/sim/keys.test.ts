@@ -25,8 +25,8 @@ import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
-import { NO_SCENERY } from "@/src/sim/buildWorld"
 import { PRESS } from "./states"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
@@ -53,32 +53,18 @@ const door: InnDoor = {
 const world: World = {
   rooms: {
     hall: {
+      ...EMPTY_ROOM,
       ...size,
       x: 0,
-      walls: [],
-      furniture: [],
-      floors: [],
-      windows: [],
-      lamps: [],
-      scenery: NO_SCENERY,
-      markers: {},
+
       doors: [door],
-      litter: [],
-      fixtures: [],
     },
     den: {
+      ...EMPTY_ROOM,
       ...size,
       x: DEN_X,
-      walls: [],
-      furniture: [],
-      floors: [],
-      windows: [],
-      lamps: [],
-      scenery: NO_SCENERY,
+
       markers: { inside },
-      doors: [],
-      litter: [],
-      fixtures: [],
     },
   },
   playerStarts: [inHall(5000, 5000)],

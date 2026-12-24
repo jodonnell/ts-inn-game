@@ -17,7 +17,7 @@ import { areasOf } from "./areas"
 import { deepFreeze } from "./frozen"
 import { inRoom } from "../places"
 import { dusted } from "../dusted"
-import { NO_SCENERY } from "@/src/sim/buildWorld"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
@@ -70,17 +70,10 @@ const worldWith = (
   den: readonly Fixture[] = [],
 ): World => {
   const room = {
+    ...EMPTY_ROOM,
     y: 0,
     width: 60000,
     height: 60000,
-    walls: [],
-    furniture: [],
-    floors: [],
-    windows: [],
-    lamps: [],
-    scenery: NO_SCENERY,
-    markers: {},
-    litter: [],
   }
   return {
     rooms: {

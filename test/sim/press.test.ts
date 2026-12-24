@@ -4,8 +4,8 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
 import { box, type Fixture, type Place, type World } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { NO_SCENERY } from "@/src/sim/buildWorld"
 import { HOLD, PRESS, TAP } from "./states"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const up = NO_INPUT
 
@@ -24,17 +24,10 @@ const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
 
 /** A door and a bed side by side in the hall, and a bed inside the den. */
 const room = {
+  ...EMPTY_ROOM,
   y: 0,
   width: 60000,
   height: 60000,
-  walls: [],
-  furniture: [],
-  floors: [],
-  windows: [],
-  lamps: [],
-  scenery: NO_SCENERY,
-  litter: [],
-  markers: {},
 }
 const world: World = {
   rooms: {

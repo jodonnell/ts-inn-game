@@ -13,23 +13,15 @@ import {
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
-import { NO_SCENERY } from "@/src/sim/buildWorld"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
+  ...EMPTY_ROOM,
   x: 0,
   y: 0,
   width: 60000,
   height: 60000,
-  walls: [],
-  furniture: [],
-  floors: [],
-  windows: [],
-  lamps: [],
-  scenery: NO_SCENERY,
-  markers: {},
-  doors: [],
-  litter: [],
-  fixtures: [],
+
   ...fields,
 })
 

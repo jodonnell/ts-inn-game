@@ -18,7 +18,7 @@ import { askedAt, saidOut as saidOutAt, type Said } from "./heard"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { atEase, wornOut } from "./tired"
-import { NO_SCENERY } from "@/src/sim/buildWorld"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 /*
  * A small inn with a guest to talk to, for tests of conversations.
@@ -56,46 +56,25 @@ export const door: InnDoor = {
 export const world: World = {
   rooms: {
     hall: {
+      ...EMPTY_ROOM,
       ...size,
       x: 0,
-      walls: [],
-      furniture: [],
-      floors: [],
-      windows: [],
-      lamps: [],
-      scenery: NO_SCENERY,
-      litter: [],
-      markers: {},
+
       doors: [door],
-      fixtures: [],
     },
     den: {
+      ...EMPTY_ROOM,
       ...size,
       x: DEN_X,
-      walls: [],
-      furniture: [],
-      floors: [],
-      windows: [],
-      lamps: [],
-      scenery: NO_SCENERY,
-      litter: [],
+
       markers: { inside },
-      doors: [],
-      fixtures: [],
     },
     loft: {
+      ...EMPTY_ROOM,
       ...size,
       x: LOFT_X,
-      walls: [],
-      furniture: [],
-      floors: [],
-      windows: [],
-      lamps: [],
-      scenery: NO_SCENERY,
-      litter: [],
+
       markers: { inside },
-      doors: [],
-      fixtures: [],
     },
   },
   playerStarts: [inHall(5000, 5000)],

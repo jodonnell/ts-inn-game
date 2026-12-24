@@ -13,8 +13,8 @@ import {
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { inRoom } from "../places"
-import { NO_SCENERY } from "@/src/sim/buildWorld"
 import { HOLD, PRESS } from "./states"
+import { EMPTY_ROOM } from "./emptyRoom"
 
 const fixture = (id: string, x: number, workSteps: number): Fixture => ({
   ...box(x, 20000, 2000, 2000),
@@ -40,19 +40,11 @@ const world: World = {
       room,
       {
         ...{
+          ...EMPTY_ROOM,
           x,
           y: 0,
           width: 90000,
           height: 60000,
-          walls: [],
-          furniture: [],
-          floors: [],
-          windows: [],
-          lamps: [],
-          scenery: NO_SCENERY,
-          markers: {},
-          doors: [],
-          litter: [],
         },
         fixtures,
       },
