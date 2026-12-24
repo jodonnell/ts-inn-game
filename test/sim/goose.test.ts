@@ -7,7 +7,6 @@ import { startOf } from "../ending"
 import { isGooseAbout, isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { distance } from "@/src/sim/scurrying"
 import {
   createGame,
   type GameState,
@@ -18,7 +17,13 @@ import {
 import { stayOf } from "@/src/sim/stays"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { isInStreet, middleOf, roomAt, type Place } from "@/src/sim/world"
+import {
+  isInStreet,
+  middleOf,
+  roomAt,
+  type Place,
+  distance,
+} from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, HOUR, NOBODY_COMES } from "./saturday"

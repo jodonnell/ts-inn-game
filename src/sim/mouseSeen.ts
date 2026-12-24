@@ -1,11 +1,10 @@
 import type { Config } from "./config"
 import { isLoose, isUpForMouse } from "./mice"
 import { isBusy, isLooking } from "./minding"
-import { distance } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 import { withoutSaid } from "./talking"
-import { roomAt, type World } from "./world"
+import { roomAt, type World, distance } from "./world"
 
 /*
  * A guest who sees a mouse run about in the inn is horrified, once a stay: they shriek,

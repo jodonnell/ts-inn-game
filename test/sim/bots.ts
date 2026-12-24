@@ -5,12 +5,18 @@ import { jobsIn } from "@/src/sim/jobs"
 import { isLoose } from "@/src/sim/mice"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as inn } from "@/src/sim/rooms"
-import { distance, floorOf } from "@/src/sim/scurrying"
+import { floorOf } from "@/src/sim/scurrying"
 import type { GameState, Goose } from "@/src/sim/state"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { isInStreet, middleOf, roomAt, type Place } from "@/src/sim/world"
+import {
+  isInStreet,
+  middleOf,
+  roomAt,
+  type Place,
+  distance,
+} from "@/src/sim/world"
 
 /*
  * How some kinds of players play against the goose, and against all that comes with it,

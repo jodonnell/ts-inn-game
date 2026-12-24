@@ -18,6 +18,7 @@ import {
   type Place,
   type Rect,
   type World,
+  distance,
 } from "./world"
 
 /*
@@ -125,10 +126,6 @@ export const SNORES_EVERY = 64
 /** and so long it takes them, as in assets/sfx/snore.wav. */
 export const SNORE_SECONDS = 2.3
 
-// Unlike Math.hypot, Math.sqrt gives the same result in every browser.
-const between = (from: Place, to: Place) =>
-  Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
-
 const mixed = (from: Place, to: Place, share: number): Place => ({
   x: from.x + (to.x - from.x) * share,
   y: from.y + (to.y - from.y) * share,
@@ -136,7 +133,7 @@ const mixed = (from: Place, to: Place, share: number): Place => ({
 
 /** How far a place is from an area, in units. */
 const offArea = ({ x, y }: Place, area: Rect) =>
-  between(
+  distance(
     { x: 0, y: 0 },
     {
       x: Math.max(area.x - x, 0, x - area.x - area.width),
@@ -202,7 +199,7 @@ const inMasterBedroom = (
   const tile = config.unitsPerTile
   const { bathroom } = world.guestRooms[room]
   const steps = way.slice(1).flatMap((to, i) => {
-    const count = Math.ceil(between(way[i], to) / (GRID * tile))
+    const count = Math.ceil(distance(way[i], to) / (GRID * tile))
     return Array.from({ length: count + 1 }, (_, at) =>
       mixed(way[i], to, count === 0 ? 0 : at / count),
     )
@@ -214,14 +211,16 @@ const inMasterBedroom = (
       (spot) =>
         isFree(spot) &&
         doors.every((door) => offArea(spot, door) >= PACKED_OFF.doors * tile) &&
-        steps.every((step) => between(step, spot) >= PACKED_OFF.way * tile),
+        steps.every((step) => distance(step, spot) >= PACKED_OFF.way * tile),
     )
     const { dealt } = deal(spots, spots.length, seedRandom(seed))
     return dealt
       .reduce<Place[]>(
         (taken, spot) =>
           taken.length < count &&
-          taken.every((each) => between(each, spot) >= PACKED_OFF.others * tile)
+          taken.every(
+            (each) => distance(each, spot) >= PACKED_OFF.others * tile,
+          )
             ? [...taken, spot]
             : taken,
         [],
@@ -337,7 +336,7 @@ const sleepersIn = (
           ) >=
             STAR * tile,
       ),
-      (spot) => between(spot, middleOf(rug)),
+      (spot) => distance(spot, middleOf(rug)),
     )
   const inStar = !middle
     ? []
@@ -386,13 +385,13 @@ const sleepersIn = (
   const inHallway = groundOf(world, hallway, config)
   const way = passageTowards(world, hallway, lobby)?.at ?? before
   const spots = byWall(hallway, "back").toSorted(
-    (one, other) => between(one, way) - between(other, way),
+    (one, other) => distance(one, way) - distance(other, way),
   )
   const alongHallway = spots
     .reduce<Place[]>(
       (taken, spot) =>
         taken.length < BY_WALL &&
-        taken.every((each) => between(each, spot) >= APART * tile)
+        taken.every((each) => distance(each, spot) >= APART * tile)
           ? [...taken, spot]
           : taken,
       [],
@@ -421,9 +420,9 @@ const sleepersIn = (
         (spot) =>
           inOwn.isFree(spot) &&
           inOwn.clearOf(spot) >= 0.5 &&
-          taken.every((each) => between(each, spot) >= OFF_DOORS * tile),
+          taken.every((each) => distance(each, spot) >= OFF_DOORS * tile),
       ),
-      (spot) => between(spot, middleOf(ownRug)),
+      (spot) => distance(spot, middleOf(ownRug)),
     )
   const besidePlayers: Sleeper[] = byBed
     ? [{ place: byBed, heading: WEST, on: "floor", sleeps: "onBack" }]
@@ -459,7 +458,7 @@ const messIn = (world: World, room: string, config: Config): Mess => {
     return dealt.reduce<Place[]>(
       (taken, spot) =>
         taken.length < count &&
-        taken.every((each) => between(each, spot) >= MESS.apart * unitsPerTile)
+        taken.every((each) => distance(each, spot) >= MESS.apart * unitsPerTile)
           ? [...taken, spot]
           : taken,
       [],
@@ -496,7 +495,7 @@ const wayBetween = (
   const doors: Way["doors"][number][] = []
   const go = (next: Place) => {
     const last = corners.length - 1
-    const far = between(corners[last], next) / config.unitsPerTile
+    const far = distance(corners[last], next) / config.unitsPerTile
     if (far === 0) return
     corners.push(next)
     lengths.push(lengths[last] + far)
@@ -590,7 +589,7 @@ const planOf = (world: World, config: Config): Plan | null => {
           spotsIn({ ...around, width: size, height: size }, config).filter(
             ground.isFree,
           ),
-          (spot) => between(spot, place),
+          (spot) => distance(spot, place),
         ) ?? place)
     const way = wayBetween(world, stands, wayOut, config)
     return { i, way, wakes: told + i * WAKES_APART }
@@ -835,7 +834,7 @@ const offPerson = (
 ): Place => {
   const room = findRoom(world, place)
   const least = ROLLS * config.unitsPerTile
-  const far = between(person, place)
+  const far = distance(person, place)
   if (far >= least || far === 0 || room === undefined) return place
   const by = mixed(person, place, least / far)
   return groundOf(world, room, config).isFree(by) ? by : place
@@ -990,7 +989,7 @@ export const isSleptIn = (
   isMorningAfter(world, when, config) &&
   asleepAt(world, config).some(
     ({ on, place }) =>
-      on !== "floor" && between(place, down) < config.unitsPerTile,
+      on !== "floor" && distance(place, down) < config.unitsPerTile,
   )
 
 /** Whether any of what they have done to the lobby is left there, on that day. */

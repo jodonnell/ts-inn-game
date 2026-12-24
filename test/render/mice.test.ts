@@ -10,8 +10,7 @@ import {
   type MouseState,
   type Player,
 } from "@/src/sim/state"
-import { distance } from "@/src/sim/scurrying"
-import { roomAt, type Place } from "@/src/sim/world"
+import { roomAt, type Place, distance } from "@/src/sim/world"
 import { shownIn } from "./looking"
 
 const inn = createInnScene(innWorld)

@@ -9,6 +9,7 @@ import {
   type Place,
   type Rect,
   type World,
+  distance,
 } from "./world"
 
 /*
@@ -60,9 +61,6 @@ const isWithin = ({ x, y }: Place, rect: Rect, around = 0) =>
   x < rect.x + rect.width + around &&
   y > rect.y - around &&
   y < rect.y + rect.height + around
-
-export const distance = (one: Place, other: Place) =>
-  Math.sqrt((one.x - other.x) ** 2 + (one.y - other.y) ** 2)
 
 /** How many doors are between each room and the street. */
 const countDoors = (world: World): ReadonlyMap<string, number> => {

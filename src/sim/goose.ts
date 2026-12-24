@@ -5,7 +5,6 @@ import { CONFIG, type Config } from "./config"
 import { endingStartOf } from "./ending"
 import { nearestSays } from "./mouseOut"
 import {
-  distance,
   FAR_PER_TILE,
   floorOf,
   goAlong,
@@ -18,7 +17,14 @@ import {
 import type { GameState, Goose, GooseState, Person } from "./state"
 import { frontDoorOf } from "./visitor"
 import { insideFrontDoor } from "./ways"
-import { isInStreet, middleOf, roomAt, type Place, type World } from "./world"
+import {
+  isInStreet,
+  middleOf,
+  roomAt,
+  type Place,
+  type World,
+  distance,
+} from "./world"
 
 /*
  * The goose is the mouse the other way round: players chase the mouse, and the goose

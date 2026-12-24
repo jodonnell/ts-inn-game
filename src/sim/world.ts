@@ -847,6 +847,11 @@ const findProblems = (
   return problems
 }
 
+/** How far it is from one place to another. */
+export const distance = (from: Point, to: Point): number =>
+  // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
+  Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
+
 /** The place of a marker. */
 export const placeOf = (
   rooms: ByName<RoomMap>,

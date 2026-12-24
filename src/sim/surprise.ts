@@ -4,13 +4,12 @@ import { DIALOGUE, type LineId } from "./dialogue"
 import { isLooseGoose } from "./goose"
 import { isUpForMouse, MOUSE_SCREAMS } from "./mice"
 import { isOut } from "./outings"
-import { distance } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isTalkedTo, withoutSaid } from "./talking"
 import { insideFrontDoor } from "./ways"
 import { openedAt } from "./wind"
-import { isInStreet, roomAt, type Place, type World } from "./world"
+import { isInStreet, roomAt, type Place, type World, distance } from "./world"
 
 /*
  * How guests take what nobody could have seen coming: they stop, gape at it, and one or

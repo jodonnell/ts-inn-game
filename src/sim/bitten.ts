@@ -3,20 +3,20 @@ import type { Config } from "./config"
 import { NO_INPUT } from "./input"
 import { withoutLitterOf } from "./litter"
 import { isUpForMouse } from "./mice"
-import {
-  distance,
-  floorOf,
-  goAlong,
-  reachedFrom,
-  wayTo,
-  type Floor,
-} from "./scurrying"
+import { floorOf, goAlong, reachedFrom, wayTo, type Floor } from "./scurrying"
 import { seatWith } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { isSaidBy } from "./talking"
 import { walk } from "./walking"
-import { findRoom, isInStreet, roomAt, type Place, type World } from "./world"
+import {
+  findRoom,
+  isInStreet,
+  roomAt,
+  type Place,
+  type World,
+  distance,
+} from "./world"
 
 /*
  * What a bite of the goose does. Nobody is hurt. A player yelps, drops what they carry

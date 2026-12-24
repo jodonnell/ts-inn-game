@@ -1,8 +1,7 @@
 import type { SaidId } from "./dialogue"
 import { isLoose } from "./mice"
-import { distance } from "./scurrying"
 import type { GameState, MouseState } from "./state"
-import { isInStreet, type Place, type World } from "./world"
+import { isInStreet, type Place, type World, distance } from "./world"
 
 /*
  * The best that can come of a mouse in the inn: it is chased out of the front door, and
