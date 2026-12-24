@@ -22,6 +22,7 @@ import type { GameState, Guest, Player } from "@/src/sim/state"
 import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
 import { isStuckIn } from "@/src/sim/walking"
 import {
+  middleOf,
   roomAt,
   type Place,
   type Point,
@@ -41,6 +42,7 @@ import type { PoseName } from "./poses"
 import { SIGH, sighOf } from "@/src/sim/morningAfter"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import { isWaiting } from "@/src/sim/visit"
+import { distance } from "./smoothing"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
 import { isSaidBy } from "@/src/sim/speech"
@@ -83,10 +85,6 @@ const edgeOf = ({ x, y, width, height }: Rect, from: Point): Point | null => {
   }
   return point.x === from.x && point.y === from.y ? null : point
 }
-const middleOf = ({ x, y, width, height }: Rect): Point => ({
-  x: x + width / 2,
-  y: y + height / 2,
-})
 
 /** The door of a stove, on the floor. */
 const doorOf = (stove: Rect, { unitsPerTile }: Config): Point => {
@@ -158,9 +156,6 @@ const standsRound = (
     },
   }))
 
-const apart = (one: Point, other: Point) =>
-  Math.hypot(one.x - other.x, one.y - other.y)
-
 /**
  * Where someone is drawn who works on something: up to it, wherever they reached it
  * from. In the order of the state, each has the nearest of these that is left, so few are
@@ -176,7 +171,7 @@ const stepsUpTo = <T extends Stand>(
 ): T | undefined => {
   const nearestOf = (left: readonly T[], { place }: Player): T | undefined =>
     left.toSorted(
-      (one, other) => apart(one.from, place) - apart(other.from, place),
+      (one, other) => distance(one.from, place) - distance(other.from, place),
     )[0]
   let left = stands
   for (const each of state.players) {
@@ -184,7 +179,7 @@ const stepsUpTo = <T extends Stand>(
     if (jobOf(world, state, each, config)?.id !== job.id) continue
     const taken = nearestOf(left, each)
     if (!taken) break
-    const offOf = ({ from }: T) => apart(from, taken.from)
+    const offOf = ({ from }: T) => distance(from, taken.from)
     const others = left.toSorted((one, other) => offOf(other) - offOf(one))
     const roomy = others.filter(
       (stand) => offOf(stand) > ELBOW_ROOM * config.unitsPerTile,
@@ -341,10 +336,7 @@ const nearestTo = (
 ): Point | null => {
   const [nearest] = people
     .filter((each) => !("away" in each && each.away))
-    .map(({ place }) => ({
-      place,
-      far: Math.hypot(place.x - from.x, place.y - from.y),
-    }))
+    .map(({ place }) => ({ place, far: distance(place, from) }))
     .toSorted((one, other) => one.far - other.far)
   return nearest?.place ?? null
 }
@@ -464,7 +456,7 @@ const gooseNear = (
 ): Point | null =>
   isLooseGoose(goose) &&
   roomAt(world, goose.place) === roomAt(world, place) &&
-  apart(goose.place, place) < FEARS_GOOSE_WITHIN * unitsPerTile
+  distance(goose.place, place) < FEARS_GOOSE_WITHIN * unitsPerTile
     ? goose.place
     : null
 
@@ -561,7 +553,7 @@ const appalledBy = (
   config: Config,
 ): Doing => {
   const [nearest] = childrenAt(world, state, 0, config).toSorted(
-    (one, other) => apart(one.place, place) - apart(other.place, place),
+    (one, other) => distance(one.place, place) - distance(other.place, place),
   )
   const all = [...state.guests, ...state.players].map((each) => each.id)
   return {
