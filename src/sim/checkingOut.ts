@@ -25,8 +25,9 @@ export const billOf = (
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
- * their key has it in hand, unless they carry another: then it goes on its hook,
- * as it does with no player. It changes nothing for anyone else.
+ * their key has it in hand, unless they carry another, or the room is kept for somebody
+ * else now: then it goes on its hook, as it does with no player. It changes nothing for
+ * anyone else.
  */
 export const payBill = <
   T extends Pick<GameState, "keys" | "guests" | "payments">,
@@ -36,6 +37,7 @@ export const payBill = <
   playerId: string | null,
   now: number,
   config: Config,
+  kept?: string,
 ): T => {
   const { keys, guests, payments } = state
   const guest = guests.find(({ id }) => id === guestId)
@@ -44,7 +46,9 @@ export const payBill = <
   void _
   const { room } = guest
   const canTake =
-    playerId !== null && keyCarriedBy(keys, playerId) === undefined
+    playerId !== null &&
+    room !== kept &&
+    keyCarriedBy(keys, playerId) === undefined
   const holder: KeyHolder = canTake ? { kind: "player", id: playerId } : "rack"
   return {
     ...state,

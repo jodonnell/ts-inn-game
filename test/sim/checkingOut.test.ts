@@ -257,6 +257,16 @@ describe("a guest who checks out at the desk", () => {
     expect(LEAVER.cameOn).toBe(-1)
   })
 
+  it("hangs up the key of a room that is kept for somebody else", () => {
+    const { [ROOM]: room } = world.guestRooms
+    const kept = { ...room, reservedOn: 1 }
+    const guestRooms = { ...world.guestRooms, [ROOM]: kept }
+    const booked = { ...world, guestRooms }
+    const next = frozenTick(booked, talking, { ann: pick("thankThem") })
+    expect(next.keys[ROOM]).toBe("rack")
+    expect(next.payments).toHaveLength(1)
+  })
+
   it("hangs the key up themselves if the player has another", () => {
     const keys = {
       ...talking.keys,

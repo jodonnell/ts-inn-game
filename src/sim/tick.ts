@@ -280,7 +280,7 @@ const settle = (
         case "answered":
           return payBill(
             answer(current, did.guest, "given"),
-            ...([did.guest, player.id, step + 1, config] as const),
+            ...([did.guest, player.id, step + 1, config, kept] as const),
           )
         case "told":
           return answer(current, did.guest, "told")
