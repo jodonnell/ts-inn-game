@@ -84,6 +84,23 @@ describe("the ending of the first day, over the inn", () => {
     },
   )
 
+  it("has a burst behind each word as it lands, and rays behind the last", async () => {
+    const has = (name: string) =>
+      document.querySelectorAll(`.ending-title .${name}`).length
+    const { show } = await mount(stateIn("black"))
+    expect([has("burst"), has("rays")]).toEqual([0, 0])
+    let before: Element | null = null
+    for (const [i, { part }] of TITLE.entries()) {
+      await show(stateIn(part))
+      expect(has("burst")).toBe(1)
+      expect(has("rays")).toBe(i === TITLE.length - 1 ? 1 : 0)
+      // Another one, as only that begins anew
+      const burst = document.querySelector(".ending-title .burst")
+      expect(burst).not.toBe(before)
+      before = burst
+    }
+  })
+
   it("is dark under the title already, for the report to come out of it", async () => {
     const isDark = () =>
       document.querySelector<HTMLElement>(".night")!.dataset.isDark

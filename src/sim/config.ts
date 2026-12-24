@@ -1275,7 +1275,7 @@ export const CONFIG: Config = {
     // As the goose has bitten somebody, 5 seconds on, and then after 6 more
     ...{ toiletAfter: 100, mouseAfter: 220, floodShoutEvery: 160 },
   },
-  // 37 seconds in all, an hour of the inn's
+  // 36 seconds in all, an hour of the inn's
   ending: {
     from: 20 * 60,
     steps: {
@@ -1289,12 +1289,12 @@ export const CONFIG: Config = {
       quiet: 30,
       // Down the hallway, with time for three guests to look out one after another
       children: 330,
-      black: 30,
-      // They pop up fast: the drums roll into the last as the second still rings.
+      // A breath. The music goes on right after it, for the title to be its end:
+      black: 3,
+      // three beats of it, and five, of 0.4 seconds, and there the last blow rings.
       word1: 24,
-      word2: 38,
-      // It stays for a while
-      word3: 80,
+      word2: 40,
+      word3: 100,
     },
     // 75 seconds, and 40 to fetch the key
     waits: { unanswered: 1500, answered: 800 },

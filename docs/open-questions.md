@@ -1032,6 +1032,10 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with
   stars and reasons, and the report would list Room 1 twice. So they pay for it as they leave, on the second. Default: so.
 - If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
+- The title is the end of the music: strings run up to the cut over its last four beats, INN lands on it, FUCKING three
+  beats later, and SANE after five more, the last of which is silent. That takes 3.4 seconds, and it stays for 5. Default: so.
+- Each word lands with a flash, sparks and a shake. With reduced motion they are only there, with the rays behind them
+  standing still. Default: so.
 - The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
   `CONFIG.ending`. Default: so.
 
@@ -1045,7 +1049,9 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
   key. They are out by 9 AM. The master bedroom is kept for them until then. Default: so.
 - They leave three patches of mud in the lobby, one in the hallway, and three things from their room on the floor. It is
   all there from 4 AM, and no guest minds the things. The mud is as any other. Default: so.
-- Sally stops as she comes in, if any of it still lies in the lobby, and says one line. Default: so.
+- Sally comes in some 7 seconds after the last of them are out, just after players have sighed. She asks what she has
+  missed, doesn't care, and goes out again to smoke until she is due, so she does no more work than on any day. She does so
+  too if the lobby is clean already. Default: so.
 - It is there in a game loaded in between too, but only if somebody was given the key on the first evening. Default: so.
 - The front door slams behind the last of them, which is heard all over the inn. If somebody stands in the doorway just
   then, it stays open and nothing slams. Default: so.

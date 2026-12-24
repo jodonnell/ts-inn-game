@@ -583,16 +583,286 @@
 .ending-title {
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--paper);
+  font-family: Alegreya, "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: max(8.4vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.ending-title p {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.32em;
   place-content: center;
-  color: var(--paper);
-  font-family: Alegreya, "Iowan Old Style", Palatino, Georgia, serif;
-  font-size: max(7.5vw, 3rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+  isolation: isolate;
+  margin: 0;
+}
+
+.ending-title span {
+  position: relative;
+}
+
+.ending-title em,
+.ending-title b {
+  display: inline-block;
+  font-style: normal;
+}
+
+.ending-title span {
+  text-shadow: 0 0 0.35em rgb(255 190 110 / 55%);
+}
+
+.ending-title span:nth-child(2) {
+  color: #ff4a32;
+  text-shadow:
+    0 0 0.1em #2a0400,
+    0 0 0.14em #2a0400,
+    0 0 0.4em rgb(255 60 30 / 80%);
+}
+
+.ending-title span:nth-child(3) {
+  color: #ffd35c;
+  text-shadow:
+    0 0 0.12em #ff8a1e,
+    0 0 0.6em rgb(255 110 20 / 90%);
+}
+
+/* Crooked, each another way */
+.ending-title b:nth-child(1) {
+  rotate: -7deg;
+}
+
+.ending-title b:nth-child(2) {
+  rotate: 5deg;
+  translate: 0 -0.06em;
+}
+
+.ending-title b:nth-child(3) {
+  rotate: -4deg;
+  translate: 0 0.05em;
+}
+
+.ending-title b:nth-child(4) {
+  rotate: 9deg;
+  translate: 0 -0.03em;
+}
+
+/* Behind it all once the last word is there */
+.ending-title .rays {
+  position: absolute;
+  top: calc(50% - 110vmax);
+  left: calc(50% - 110vmax);
+  width: 220vmax;
+  height: 220vmax;
+  background: repeating-conic-gradient(
+    rgb(150 24 14 / 58%) 0deg 9deg,
+    transparent 11deg 20deg
+  );
+  mask-image: radial-gradient(closest-side, #000 5%, transparent 62%);
+}
+
+/* Behind all words, from the middle of the one that lands */
+.ending-title .burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 0;
+  height: 0;
+}
+
+.ending-title .burst i {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ending-title[data-come="1"] p,
+  .ending-title[data-come="3"] p {
+    animation: title-shakes 0.45s linear;
+  }
+
+  /* The same by another name, for it to begin anew */
+  .ending-title[data-come="2"] p {
+    animation: title-shakes-again 0.55s linear;
+  }
+
+  .ending-title[data-come="1"] span:nth-child(1) em,
+  .ending-title[data-come="2"] span:nth-child(2) em {
+    animation: title-slams 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .ending-title[data-come="3"] {
+    animation: title-nears 5s linear;
+  }
+
+  .ending-title[data-come="3"] span:nth-child(3) em {
+    animation: title-slams 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .ending-title[data-come="3"] b {
+    animation: title-raves 0.13s linear 0.3s infinite alternate;
+  }
+
+  .ending-title[data-come="3"] b:nth-child(2n) {
+    animation-duration: 0.17s;
+    animation-direction: alternate-reverse;
+  }
+
+  .ending-title .rays {
+    animation:
+      title-turns 26s linear infinite,
+      title-lights 0.5s ease-out;
+  }
+
+  /* A flash, and a ring that goes out from it */
+  .ending-title .burst::before {
+    position: absolute;
+    inset: -120vmax;
+    background: radial-gradient(
+      closest-side,
+      #fff6dd,
+      rgb(255 150 60 / 70%) 35%,
+      transparent
+    );
+    opacity: 0;
+    animation: title-flashes 0.4s ease-out;
+    content: "";
+  }
+
+  .ending-title .burst::after {
+    position: absolute;
+    inset: -50vmax;
+    border: 1.2vmax solid #ffe2a6;
+    border-radius: 50%;
+    opacity: 0;
+    animation: title-rings 0.6s cubic-bezier(0.1, 0.7, 0.3, 1);
+    content: "";
+  }
+
+  .ending-title .burst i {
+    position: absolute;
+    display: block;
+    width: 5vmax;
+    height: 0.6vmax;
+    border-radius: 1vmax;
+    background: linear-gradient(90deg, transparent, #ffb347 40%, #fff3c4);
+    opacity: 0;
+    animation: title-sparks calc(0.5s + 0.6s * var(--far))
+      cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+}
+
+@keyframes title-slams {
+  from {
+    opacity: 0.4;
+    filter: blur(0.12em);
+    transform: scale(2.6);
+  }
+
+  60% {
+    filter: none;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes title-shakes {
+  12% {
+    transform: translate(-1.6vmax, 1.2vmax) rotate(-1.6deg);
+  }
+
+  30% {
+    transform: translate(1.3vmax, -1vmax) rotate(1.2deg);
+  }
+
+  50% {
+    transform: translate(-0.8vmax, -0.6vmax) rotate(-0.7deg);
+  }
+
+  72% {
+    transform: translate(0.4vmax, 0.4vmax) rotate(0.3deg);
+  }
+}
+
+@keyframes title-shakes-again {
+  12% {
+    transform: translate(1.9vmax, 1.4vmax) rotate(1.9deg);
+  }
+
+  30% {
+    transform: translate(-1.5vmax, -1.2vmax) rotate(-1.4deg);
+  }
+
+  50% {
+    transform: translate(0.9vmax, -0.7vmax) rotate(0.8deg);
+  }
+
+  72% {
+    transform: translate(-0.5vmax, 0.4vmax) rotate(-0.3deg);
+  }
+}
+
+@keyframes title-nears {
+  to {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes title-raves {
+  from {
+    transform: translate(-0.02em, 0.025em) rotate(-2.4deg);
+  }
+
+  to {
+    transform: translate(0.025em, -0.03em) rotate(2.4deg) scale(1.04);
+  }
+}
+
+@keyframes title-turns {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes title-lights {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes title-flashes {
+  from {
+    opacity: 0.85;
+  }
+}
+
+@keyframes title-rings {
+  from {
+    opacity: 1;
+    transform: scale(0.05);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes title-sparks {
+  from {
+    opacity: 1;
+    transform: rotate(var(--turn)) translateX(4vmax);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateX(calc(58vmax * var(--far)))
+      scaleX(0.3);
+  }
 }
 
 /* Dim, as the skip button is */

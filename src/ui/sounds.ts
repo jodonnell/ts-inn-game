@@ -31,9 +31,8 @@ import song from "@/assets/sfx/song.wav"
 import sparks from "@/assets/sfx/sparks.wav"
 import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
-import title1 from "@/assets/sfx/title-1.wav"
-import title2 from "@/assets/sfx/title-2.wav"
-import title3 from "@/assets/sfx/title-3.wav"
+import title from "@/assets/sfx/title.wav"
+import titleRise from "@/assets/sfx/title-rise.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import yelp from "@/assets/sfx/yelp.wav"
@@ -98,10 +97,9 @@ const SOUNDS = {
   children: { src: children, volume: 0.6, patience: 500 },
   // They sleep it off all over the inn, made by scripts/make-snore.mjs: softly
   snore: { src: snore, volume: 0.3, patience: 250 },
-  // and an orchestra has a blow for each word, made by scripts/make-title.mjs.
-  title1: { src: title1, volume: 0.9, patience: 100 },
-  title2: { src: title2, volume: 0.9, patience: 100 },
-  title3: { src: title3, volume: 0.9, patience: 100 },
+  // and the music ends with a blow for each word, made by scripts/make-title.mjs.
+  titleRise: { src: titleRise, volume: 0.8, patience: 100 },
+  title: { src: title, volume: 1, patience: 100 },
 } satisfies Record<Sound, object>
 
 /** The voice's syllables, by their number, as parts of its file. */
@@ -413,9 +411,8 @@ export const createSounds = (): Sounds => {
     bus: load(SOUNDS.bus),
     childrenBurst: load(SOUNDS.childrenBurst),
     children: load(SOUNDS.children),
-    title1: load(SOUNDS.title1),
-    title2: load(SOUNDS.title2),
-    title3: load(SOUNDS.title3),
+    titleRise: load(SOUNDS.titleRise),
+    title: load(SOUNDS.title),
   }
 
   const raining = createLoop(RAIN)

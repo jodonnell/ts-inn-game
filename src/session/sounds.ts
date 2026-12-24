@@ -76,9 +76,8 @@ export type Sound =
   | "children"
   | "snore"
   | "sigh"
-  | "title1"
-  | "title2"
-  | "title3"
+  | "titleRise"
+  | "title"
 
 /**
  * How a sound is played, each as a share of its usual: `loudness`, up to 1, and
@@ -147,8 +146,10 @@ const SPARKING: readonly Job["type"][] = ["fuses"]
 
 /** How long the wind rises in assets/sfx/gust.wav before the door bangs. */
 export const GUST_SECONDS = 1.6
-/** How long the drums roll in assets/sfx/title-3.wav before its blow. */
-export const TITLE_ROLL_SECONDS = 1.35
+/** How long the band runs up to the cut to black in assets/sfx/title-rise.wav. */
+export const TITLE_RISES_SECONDS = 1.6
+/** When the blows of the words come in assets/sfx/title.wav, in seconds. */
+export const TITLE_BLOWS = [0, 1.2, 3.2] as const
 /** How long after the first of the children the rest of their noise begins. */
 const CHILDREN_AFTER_SECONDS = 1.6
 /** How long assets/sfx/children.wav is, which goes on from its end without a seam. */
@@ -473,9 +474,7 @@ export const createEars = ({
   /** What comes with the ending of this game, by when they have been served. */
   const endingCues = (state: GameState): readonly Cue[] => {
     const startOf = (part: EndingPart) => endingStartOf(part, state, config)
-    const [firstWord, secondWord, lastWord] = TITLE.map(({ part }) =>
-      startOf(part),
-    )
+    const [firstWord, , lastWord] = TITLE.map(({ part }) => startOf(part))
     const children = startOf("children")
     const first = children + stepsOf(CHILDREN_AFTER_SECONDS)
     const every = stepsOf(CHILDREN_SECONDS)
@@ -488,9 +487,11 @@ export const createEars = ({
       { step: startOf("headlights"), sound: "bus" },
       { step: children, sound: "childrenBurst" },
       ...noise,
-      { step: firstWord, sound: "title1" },
-      { step: secondWord, sound: "title2" },
-      { step: lastWord - stepsOf(TITLE_ROLL_SECONDS), sound: "title3" },
+      {
+        step: startOf("black") - stepsOf(TITLE_RISES_SECONDS),
+        sound: "titleRise",
+      },
+      { step: firstWord, sound: "title" },
       { step: lastWord, sound: "bell" },
     ]
   }

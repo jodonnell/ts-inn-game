@@ -1,25 +1,26 @@
 /*
- * Makes the three blows of the whole orchestra that the words of the title come with:
+ * Makes the end of the music, which the words of the title come with:
  *
  *   node scripts/make-title.mjs
  *
- * It writes three files, the same every time, at the rate of the music, for the cymbals:
+ * It writes two files, the same every time, at the rate of the music, for the cymbals:
  *
- * - assets/sfx/title-1.wav, INN: E minor, at 0, over after 1.5 s
- * - assets/sfx/title-2.wav, FUCKING: B7, which wants to go home, at 0, over after 1.6 s
- * - assets/sfx/title-3.wav, SANE: drums roll from 0, and at 1.35 comes the biggest,
- *   E minor again and from the lowest to the highest. It rings until 5 s.
+ * - assets/sfx/title-rise.wav: over the last four beats of the music strings run up, and
+ *   drums and a cymbal swell. It breaks off at its top at 1.6, as all goes black.
+ * - assets/sfx/title.wav: the whole orchestra strikes at 0, INN, in E minor. Strings and
+ *   bassoons scurry on with the tune, to B7 at 1.2, FUCKING, which wants to go home. They
+ *   scurry higher and higher over rolling drums, until 2.8. Then there is nothing for a
+ *   beat, and at 3.2 comes the biggest, SANE, which rings until 8.2.
  *
- * They follow the music of scripts/make-mountain-king.mjs, which is in E minor. The first
- * two are cut off, so that there can be real silence before the next.
+ * It is all in time with scripts/make-mountain-king.mjs at its fastest, a beat being 0.4
+ * seconds, and has its tune and its key. `TITLE_BLOWS` in src/session/sounds.ts and
+ * `CONFIG.ending` have the same times.
  */
 import { hz, SR, TAU, writeMono } from "./band.mjs"
 import { lineOf } from "./throat.mjs"
 import { ended, loudest, pressed, roomOf } from "./things.mjs"
 import { createNoise, smooth } from "./wav.mjs"
 
-/** Each louder than the one before */
-const PEAKS = [0.76, 0.83, 0.9]
 const BLOCK = 64
 
 const lowPass = () => {
@@ -227,10 +228,13 @@ const sideDrum = (out, at, size, seed) => {
 }
 
 /** How loud each group is, once each is as loud as the others */
-const MIX = { drums: 0.8, brass: 0.7, strings: 0.45, cymbals: 0.62, roll: 0.5 }
+const MIX = {
+  ...{ drums: 0.8, brass: 0.7, strings: 0.45, cymbals: 0.62 },
+  ...{ roll: 0.38, runs: 0.62, swell: 0.26 },
+}
 
 /** All of it: what each group plays into, put together in a hall */
-const together = (seconds, play, { peak, hall, wet, drive, fall }) => {
+const together = (seconds, play, { peak, hall, wet, drive, fall, hush }) => {
   const groups = Object.fromEntries(
     Object.keys(MIX).map((name) => [
       name,
@@ -244,7 +248,7 @@ const together = (seconds, play, { peak, hall, wet, drive, fall }) => {
       loudest(groups[name], size).forEach((each, i) => void (dry[i] += each))
   const back = roomOf(dry, { seconds: hall, size: 1.9, dull: 4200, rate: SR })
   const all = pressed(
-    dry.map((each, i) => each + wet * back[i]),
+    dry.map((each, i) => (each + wet * back[i]) * hush(i / SR)),
     drive,
   )
   // Those in band.mjs count seconds as 44100 samples; `ended` counts in the game's 22050.
@@ -264,8 +268,13 @@ const hit =
     cymbals(groups.cymbals, at, size, rings, 30)
   }
 
+/** In seconds: a beat, when each blow comes, and from when there is silence before the last. */
+const BEAT = 0.4
+const [ONE, TWO, THREE] = [0, 3 * BEAT, 8 * BEAT]
+const STOPS = THREE - BEAT
+
 const first = hit({
-  ...{ at: 0, held: 0.36, size: 0.85, rings: 0.4 },
+  ...{ at: ONE, held: 0.3, size: 0.85, rings: 0.4 },
   ...{
     low: [28, 40, 47],
     middle: [52, 55],
@@ -274,7 +283,7 @@ const first = hit({
   drums: [40, 47],
 })
 const second = hit({
-  ...{ at: 0, held: 0.42, size: 0.95, rings: 0.42 },
+  ...{ at: TWO, held: 0.32, size: 1, rings: 0.45 },
   ...{
     low: [35, 42, 47],
     middle: [51, 57, 59],
@@ -282,61 +291,127 @@ const second = hit({
   },
   drums: [35, 47],
 })
-const HOME = 1.35
 const last = hit({
-  ...{ at: HOME, held: 1.7, size: 1.1, rings: 1.25 },
+  ...{ at: THREE, held: 1.9, size: 1.35, rings: 1.35 },
   ...{ low: [28, 40, 47, 52], middle: [55, 59, 64, 67, 71] },
   high: [28, 40, 52, 64, 67, 71, 76, 79, 83, 88],
   drums: [40, 47, 28],
 })
-/** Drums roll on the B that leads home, softly at first; then a breath, and the blow. */
-const roll = (groups) => {
-  const louder = lineOf([
-    [0, 0.08],
-    [0.5, 0.22],
-    [1, 0.5],
-    [HOME, 0.75],
-  ])
-  const noise = createNoise(77)
-  for (let time = 0.01, i = 0; time < HOME - 0.06; i += 1) {
-    const size = louder(time) * (0.85 + 0.15 * noise())
-    kettledrum(groups.roll, time, 35 + 12 * (i % 2), 0.5 * size, 200 + i, 0.35)
-    sideDrum(groups.roll, time, 1.5 * size, 400 + i)
-    time += 0.052 * (1 + 0.08 * noise())
+
+/** Strings in three octaves, with a bassoon's bite under them, a note each half of half a beat. */
+const run = (groups, from, notes, loud) =>
+  notes.forEach((note, i) => {
+    const at = from + (i * BEAT) / 4
+    const size = loud(i / notes.length)
+    for (const [k, up] of [-12, 0, 12].entries())
+      for (const each of [0, 1])
+        player(groups.runs, at, 0.13, {
+          ...{ hertz: hz(note + up), slope: 0.75, sway: 0.002 },
+          seed: 7000 + 90 * i + 10 * k + each,
+          bright: (time) => 2400 + 5200 * size * Math.exp(-time / 0.05),
+          loud: (time) =>
+            size *
+            smooth(time / 0.006) *
+            (0.35 + 0.65 * Math.exp(-time / 0.045)) *
+            smooth((0.12 - time) / 0.04),
+        })
+    player(groups.runs, at, 0.11, {
+      ...{ hertz: hz(note - 24), slope: 0.35, sway: 0, seed: 9000 + i },
+      bright: () => 1500,
+      loud: (time) =>
+        1.1 * size * smooth(time / 0.008) * smooth((0.1 - time) / 0.05),
+    })
+  })
+
+/** Drums roll from one time to another, louder as `size` says, skin and wires. */
+const roll = (groups, from, until, size, seed) => {
+  const noise = createNoise(seed)
+  for (let time = from, i = 0; time < until; i += 1) {
+    const loud = size(time) * (0.85 + 0.15 * noise())
+    kettledrum(
+      ...[groups.roll, time, 35 + 12 * (i % 2), 0.5 * loud],
+      ...[seed + 100 + i, 0.35],
+    )
+    sideDrum(groups.roll, time, 1.6 * loud, seed + 400 + i)
+    time += (BEAT / 8) * (1 + 0.06 * noise())
   }
 }
+/** A cymbal that is rolled on, up to its loudest at `until`. */
+const swell = (out, from, until, seed) => {
+  const noise = createNoise(seed)
+  const [high, low] = [lowPass(), lowPass()]
+  const start = Math.round(from * SR)
+  for (let i = 0; i < (until - from) * SR && start + i < out.length; i += 1) {
+    const share = i / SR / (until - from)
+    const hiss = high(noise(), 4000 + 11000 * share)
+    out[start + i] += (hiss - low(hiss, 1800)) * share ** 2.6
+  }
+}
+
+/** The tune, from its keynote: "Hall of the Mountain King" */
+const TUNE = [0, 2, 3, 5, 7, 3, 7]
+const E = 64
+const upTo = (count, low) => Array.from({ length: count }, (_, i) => low + i)
 
 const folder = new URL("../assets/sfx/", import.meta.url)
 const save = (name, samples) =>
   writeMono(new URL(`${name}.wav`, folder), samples, SR)
+
+const RISES = 4 * BEAT
 save(
-  "title-1",
-  together(1.5, first, {
-    peak: PEAKS[0],
-    hall: 0.9,
-    wet: 0.5,
-    drive: 1.4,
-    fall: 0.5,
-  }),
-)
-save(
-  "title-2",
-  together(1.6, second, {
-    peak: PEAKS[1],
-    hall: 0.95,
-    wet: 0.5,
-    drive: 1.5,
-    fall: 0.5,
-  }),
-)
-save(
-  "title-3",
+  "title-rise",
   together(
-    5,
+    RISES,
     (groups) => {
-      roll(groups)
+      run(groups, 0, upTo(16, 60), (share) => 0.25 + 0.75 * share)
+      const louder = lineOf([
+        [0, 0.1],
+        [0.8, 0.35],
+        [RISES, 1],
+      ])
+      roll(groups, 0.01, RISES - 0.03, louder, 50)
+      swell(groups.swell, 0, RISES, 60)
+    },
+    {
+      ...{ peak: 0.85, hall: 0.6, wet: 0.25, drive: 1.3, fall: 0.01 },
+      hush: () => 1,
+    },
+  ),
+)
+save(
+  "title",
+  together(
+    THREE + 5,
+    (groups) => {
+      first(groups)
+      run(groups, ONE + BEAT, [...TUNE.map((step) => E + step), 71], (
+        share,
+      ) => 0.7 + 0.3 * share)
+      second(groups)
+      run(
+        groups,
+        TWO + BEAT,
+        [...upTo(4, 71), ...upTo(4, 74), ...upTo(4, 78)],
+        (share) => 0.65 + 0.35 * share,
+      )
+      const louder = lineOf([
+        [TWO + 0.2, 0.1],
+        [TWO + BEAT, 0.3],
+        [STOPS, 1],
+      ])
+      roll(groups, TWO + 0.2, STOPS - 0.04, louder, 70)
+      swell(groups.swell, TWO + BEAT, STOPS, 80)
       last(groups)
     },
-    { peak: PEAKS[2], hall: 2.4, wet: 0.6, drive: 1.7, fall: 1.4 },
+    {
+      ...{ peak: 0.97, hall: 2.4, wet: 0.5, drive: 1.9, fall: 1.4 },
+      // Cut off, for real silence before the last
+      hush: (time) =>
+        time < STOPS
+          ? 1
+          : time < THREE
+            ? 1 - smooth((time - STOPS) / 0.05)
+            : 1,
+    },
   ),
 )

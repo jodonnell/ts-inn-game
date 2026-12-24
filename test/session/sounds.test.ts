@@ -6,7 +6,8 @@ import {
   GUST_SECONDS,
   HONK_EVERY,
   PATTER_EVERY,
-  TITLE_ROLL_SECONDS,
+  TITLE_BLOWS,
+  TITLE_RISES_SECONDS,
   type HowHeard,
   type Sound,
 } from "@/src/session/sounds"
@@ -468,18 +469,25 @@ describe("the cut to black at the end of the first day", () => {
     )
   }
 
-  it("has a blow for each word of the title, and one ding of the bell with the last", () => {
-    const [first, second, last] = TITLE.map(({ part }) => startOf(part))
+  it("has the title come as the end of the music, which runs up to the cut", () => {
+    const [first, ...others] = TITLE.map(({ part }) => startOf(part))
+    const last = others.at(-1)!
     const heard = heardFrom(black, OVER)
-    const at = (sound: Sound) =>
-      heard.flatMap((each) => (each.sound === sound ? [each.step] : []))
-    expect(at("title1")).toEqual([first])
-    expect(at("title2")).toEqual([second])
-    expect(at("bell")).toEqual([last])
-    // Its drums roll before its blow.
-    const rolls = TITLE_ROLL_SECONDS * CONFIG.stepsPerSecond
-    expect(at("title3")).toEqual([last - rolls])
-    expect(heard).toHaveLength(4)
+    // One recording, in which each word has its blow
+    expect(heard).toEqual([
+      { step: first, sound: "title" },
+      { step: last, sound: "bell" },
+    ])
+    expect([first, ...others]).toEqual(
+      TITLE_BLOWS.map((at) => first + at * CONFIG.stepsPerSecond),
+    )
+    const rises = heardFrom(startOf("children"), black).filter(
+      ({ sound }) => sound === "titleRise",
+    )
+    const step = black - TITLE_RISES_SECONDS * CONFIG.stepsPerSecond
+    expect(rises).toEqual([{ step, sound: "titleRise" }])
+    // No more than a breath between the two
+    expect(first - black).toBeLessThan(CONFIG.stepsPerSecond / 4)
   })
 
   it("has a bus come with the headlights, and children with the door", () => {
