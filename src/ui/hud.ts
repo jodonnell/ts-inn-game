@@ -6,7 +6,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Player } from "@/src/sim/state"
 import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
@@ -141,6 +141,13 @@ export const hudOf = (
   // Nothing is said to who sleeps.
   const inView = isInBed ? [] : roomsInView(world, current.doors, map)
   const isSeen = (place: Place) => inView.includes(roomAt(world, place))
+  const othersHere = (does: (other: Player) => boolean): Person[] =>
+    current.players
+      .filter(
+        ({ id, place }) => id !== playerId && roomAt(world, place) === map,
+      )
+      .filter(does)
+      .map(({ id }) => ({ kind: "player", id }))
   const tapMark = tap && tapMarkOf(world, current, player, tap)
   return {
     clock: scene ? null : clock,
@@ -191,24 +198,9 @@ export const hudOf = (
     chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),
     // Over the head of who gives an answer, it is said.
-    talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
-      talk && !said && id !== playerId && roomAt(world, place) === map
-        ? [{ kind: "player", id }]
-        : [],
-    ),
-    away: current.players.flatMap(({ id, place, away }): Person[] =>
-      away && !scene && id !== playerId && roomAt(world, place) === map
-        ? [{ kind: "player", id }]
-        : [],
-    ),
-    asleep: current.players.flatMap(({ id, place, away, inBed }): Person[] =>
-      inBed !== undefined &&
-      !away &&
-      id !== playerId &&
-      roomAt(world, place) === map
-        ? [{ kind: "player", id }]
-        : [],
-    ),
+    talking: othersHere(({ talk, said }) => Boolean(talk && !said)),
+    away: othersHere(({ away }) => Boolean(away && !scene)),
+    asleep: othersHere(({ away, inBed }) => inBed !== undefined && !away),
     inBed: inBedFor(current, player),
     isLate: !isInBed && isLateNow(current, config),
     ending: endingFor(current, config),
