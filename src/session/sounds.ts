@@ -4,10 +4,10 @@ import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt, stepsIn } from "@/src/sim/clock"
 import { endingAt, endingStartOf, isCutToBlack, TITLE } from "@/src/sim/ending"
-import { roomsInView } from "@/src/sim/doors"
+import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
-import { isDripping } from "@/src/sim/leaks"
 import { litterIn } from "@/src/sim/litter"
+import { isFleeing, isLoose } from "@/src/sim/mice"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
@@ -36,7 +36,9 @@ export type Sound =
   | "rustle"
   | "unlatch"
   | "latch"
-  | "drip"
+  | "slam"
+  | "squeak"
+  | "patter"
   | "birds"
   | "voice"
   | "hum"
@@ -66,10 +68,14 @@ export type HowHeard = Readonly<{
 const CRACKS = 0.5
 /** A door is heard through walls from as near as this, in tiles. */
 const HEARS_DOORS_WITHIN = 4
+/** A mouse is as loud as it can be from within the first, in tiles, and silent from the other. */
+const HEARS_MICE = { loud: 2, silent: 9 }
+/** How many steps its feet patter for, and then again as it runs on. */
+export const PATTER_EVERY = 6
 /** How loud the weather is inside, as a share of how loud it is in the street. */
 const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
-const MOPPED: readonly Job["type"][] = ["mud", "leak"]
+const MOPPED: readonly Job["type"][] = ["mud"]
 
 /** How long the wind rises in assets/sfx/gust.wav before the door bangs. */
 export const GUST_SECONDS = 1.6
@@ -175,6 +181,37 @@ export const createEars = ({
       ({ kind }) => kind === "street",
     )
     return isOutside ? 1 : WEATHER_INSIDE
+  }
+
+  /** Whether a door is slammed: by a guest who has run home through it from a mouse. */
+  const isSlammed = (last: GameState, door: string) =>
+    last.guests.some(({ room, doing }) => {
+      if (room === null || !isFleeing(doing)) return false
+      return doorOf(world, room)?.id === door
+    })
+
+  /** How loud a mouse is that is at a place, from 0 to 1. */
+  const mouseLoudness = (state: GameState, at: Place) => {
+    const [ears, room] = [placeIn(state)!, roomIn(state)!]
+    if (!roomsInView(world, state.doors, room).includes(roomAt(world, at)))
+      return 0
+    const far = Math.hypot(ears.x - at.x, ears.y - at.y) / config.unitsPerTile
+    const { loud, silent } = HEARS_MICE
+    return Math.min(1, Math.max(0, (silent - far) / (silent - loud)))
+  }
+  const hearMice = (last: GameState, state: GameState) => {
+    for (const [room, mouse] of Object.entries(state.mice)) {
+      if (!isLoose(mouse) || !mouse.way) continue
+      const before = last.mice[room]
+      const loudness = mouseLoudness(state, mouse.place)
+      if (loudness === 0) continue
+      const fled = isLoose(before) && before.flees && before.way
+      if (mouse.flees && !fled) play("squeak", { loudness })
+      const [then, now] = [last, state].map(({ step }) =>
+        Math.floor(step / PATTER_EVERY),
+      )
+      if (now > then) play("patter", { loudness })
+    }
   }
 
   const ringIn = (state: GameState) => {
@@ -299,18 +336,15 @@ export const createEars = ({
     const lying = (then: GameState) => litterIn(world, then, room).length
     if (lying(state) < lying(last)) play("rustle")
     for (const door of doorsHeard(last, state, room)) {
-      play(state.doors[door] ? "unlatch" : "latch")
+      const shuts = isSlammed(last, door) ? "slam" : "latch"
+      play(state.doors[door] ? "unlatch" : shuts)
     }
+    hearMice(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
       const loudness = ringHeardAt(world, state.doors, place, config)
       play("bell", { loudness })
-    }
-    const drops = ({ step }: GameState) =>
-      Math.floor(step / config.leak.dripSteps)
-    if (isDripping(state.leaks[room]) && drops(state) > drops(last)) {
-      play("drip")
     }
     const late = playStepAt(state) - mostLate
     const bird = birdBetween(

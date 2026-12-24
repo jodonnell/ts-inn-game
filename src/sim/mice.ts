@@ -1,0 +1,104 @@
+import { isRising } from "./beds"
+import { stepsIn } from "./clock"
+import type { Config } from "./config"
+import type { LineId } from "./dialogue"
+import { nearestInReach } from "./reach"
+import { shared } from "./shared"
+import type { Doing, Fleeing, GameState, Guest, MouseState } from "./state"
+import { bodyOf } from "./talking"
+import { roomAt, type Place, type World } from "./world"
+
+/*
+ * What a mouse in a guest's room means to that guest: panic.ts has what they do about
+ * it, and scurrying.ts how the mouse gets about.
+ */
+
+/** What they scream, the first of them as they burst out of their door, */
+export const MOUSE_SCREAMS = [
+  ...(["mouse", "mouseIsHuge", "mouseLookedAtMe", "mouseOnMyFoot"] as const),
+] as const satisfies readonly LineId[]
+
+/** Whether a mouse is about in the inn now, wherever it is. */
+export const isLoose = (
+  mouse: MouseState | undefined,
+): mouse is Exclude<MouseState, string> => typeof mouse === "object"
+
+/** Whether a guest runs home from a mouse. */
+export const isFleeing = (doing: Doing | undefined): doing is Fleeing =>
+  typeof doing === "object" && "flees" in doing
+
+/** Whether a guest is up because of a mouse in their room, or is about to be. */
+export const isUpForMouse = (doing: Doing | undefined): boolean =>
+  isRising(doing) ? doing.then === "toDoor" : isInScene(doing)
+
+/** Whether they are on their feet for it, and seen to by panic.ts alone. */
+export const isInScene = (doing: Doing | undefined): boolean =>
+  isFleeing(doing) ||
+  doing === "toDoor" ||
+  doing === "panics" ||
+  doing === "trembles" ||
+  doing === "calmsDown"
+
+/**
+ * Whether a guest doesn't leave their room for anything else: they are up for a mouse,
+ * or it is still to come, as players could miss it if they were away.
+ */
+export const isKeptByMouse = (
+  mice: GameState["mice"],
+  { room, doing }: Pick<Guest, "room" | "doing">,
+): boolean => isUpForMouse(doing) || (room !== null && mice[room] === "notYet")
+
+/** What a tap beside a guest in a panic does: they plead for the mouse to be got rid of. */
+export type CalmTap = Readonly<{ kind: "calm"; guest: string }>
+
+/** The guest in the hallway for a mouse whom a player would talk to from here. */
+export const calmTapOf = (
+  world: World,
+  { guests }: Pick<GameState, "guests">,
+  from: Place,
+  config: Config,
+): CalmTap | null => {
+  const room = roomAt(world, from)
+  const near = guests
+    .filter(({ doing }) => doing === "panics" || doing === "trembles")
+    .filter(({ place }) => roomAt(world, place) === room)
+    .map((guest) => ({ ...bodyOf(guest, config), id: guest.id }))
+  const guest = nearestInReach(from, near, config)
+  return guest ? { kind: "calm", guest: guest.id } : null
+}
+
+/** The guests once a player has talked to one of them so, from this step on. */
+export const plead = (
+  guests: GameState["guests"],
+  { guest: id }: CalmTap,
+  since: number,
+): GameState["guests"] =>
+  shared(
+    guests,
+    guests.map((guest) =>
+      guest.id === id ? { ...guest, says: { line: "getItOut", since } } : guest,
+    ),
+  )
+
+type Frightened = Pick<Guest, "mouseSteps" | "helpedAt">
+
+/** How many times over the mouse has cost its guest something by now. */
+export const mouseCostsOf = (
+  { mouseSteps = 0 }: Frightened,
+  config: Config,
+): number =>
+  [config.panic.costsAfter, config.panic.costsMoreAfter].filter(
+    (minutes) => mouseSteps >= stepsIn(minutes, config),
+  ).length
+
+/** How many steps with it are counted: until it costs them no more. */
+export const mostMouseSteps = (config: Config): number =>
+  stepsIn(config.panic.costsMoreAfter, config)
+
+/** Whether it was out of their room so soon that they are pleased. */
+export const isGoneAtOnce = (
+  { mouseSteps = 0, helpedAt }: Frightened,
+  config: Config,
+): boolean =>
+  helpedAt !== undefined &&
+  mouseSteps <= stepsIn(config.panic.atOnceMinutes, config)

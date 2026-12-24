@@ -7,7 +7,7 @@ import {
 import { dayOf, MINUTES_PER_DAY } from "./clock"
 import type { Config } from "./config"
 import { paceOf } from "./hangovers"
-import { isKeptByLeak } from "./leaks"
+import { isKeptByMouse } from "./mice"
 import { bedtimeOf, restingAt } from "./meters"
 import { canStroll } from "./outings"
 import { restlessnessAt } from "./restless"
@@ -38,7 +38,7 @@ export type Next =
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "leaks" | "phone" | "random"
+  "step" | "playFrom" | "players" | "guests" | "mice" | "phone" | "random"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -94,7 +94,7 @@ export const hasTimeFor = (
  * and neither wait for something there nor talk to anybody, also on the phone.
  */
 export const isFree = (
-  { players, leaks, phone }: Around,
+  { players, mice, phone }: Around,
   guest: Guest,
   now: number,
   config: Config,
@@ -109,7 +109,7 @@ export const isFree = (
     !abed &&
     !wants &&
     !isCalling &&
-    !isKeptByLeak(leaks, guest)
+    !isKeptByMouse(mice, guest)
   )
 }
 

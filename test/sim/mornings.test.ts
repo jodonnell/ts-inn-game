@@ -11,7 +11,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
-import { dryInn as world } from "../dryInn"
+import { calmInn as world } from "../calmInn"
 import { stayingFriday } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 

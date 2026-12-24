@@ -17,22 +17,21 @@ import {
   DIALOGUE,
   type HushId,
   type KindWordId,
+  type MouseWordId,
   type LineId,
   type SaidId,
 } from "./dialogue"
 import type { Outburst } from "./intruding"
-import { leakIdOf } from "./jobs"
-import { doorOf, isKeptByLeak, isUpForLeak, repliesUntil } from "./leaks"
+import { doorOf } from "./doors"
+import { isInScene, isKeptByMouse, isUpForMouse, mostMouseSteps } from "./mice"
 import { bagIdOf, bagSizeOf, bigBagIdOf } from "./litter"
 import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
 import { canBeOnPhone, isOnPhone } from "./phone"
 import type { Craving, Meter } from "./meters"
-import { mostLeaked } from "./promises"
 import { isHangoverTime } from "./hangovers"
 import { isHereToParty } from "./purposes"
-import { isWithin } from "./reach"
 import { SONG } from "./singing"
 import { seatWith } from "./seats"
 import { isAtFrontDesk, OFFERS } from "./talking"
@@ -50,7 +49,9 @@ import type {
   GameState,
   Guest,
   KeyHolder,
-  LeakState,
+  Fleeing,
+  Mouse,
+  MouseState,
   Maid,
   Loose,
   Mud,
@@ -83,6 +84,7 @@ import { towelIdsOf } from "./towels"
 import { isLate } from "./wishes"
 import {
   findRoom,
+  roomAt,
   middleOf,
   type Litter,
   type Place,
@@ -186,9 +188,10 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
 const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
+const MOUSE_WORDS: Readonly<Record<MouseWordId, 0>> = { andStayOut: 0 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
-  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH },
+  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...MOUSE_WORDS },
 }
 
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
@@ -231,8 +234,9 @@ const isReason = keyOf<Reason>({
     sawCobwebs: 0,
     sawBrokenFloor: 0,
     doorLeftOpen: 0,
-    leak: 0,
-    leakFixedAtOnce: 0,
+    mouse: 0,
+    mouseGoneAtOnce: 0,
+    sawMouse: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -245,6 +249,10 @@ const isWant = keyOf<Want>({ towel: 0, toilet: 0, coffee: 0 })
 
 const isIn = ({ from, to }: TimeRange, number: number) =>
   number >= from && number < to
+
+/** Whether a guest may be in the hallway for a mouse. */
+const isOutForMouse = (doing: Guest["doing"]) =>
+  isInScene(doing) && doing !== "toDoor" && doing !== "calmsDown"
 
 /**
  * Whoever waits has no room yet, nor does who leaves without ever having had one.
@@ -443,12 +451,12 @@ export const stateOf = (
   })
   const isDoingSimply = keyOf<Extract<Doing, string>>({
     ...{ sleeping: 0, reading: 0, working: 0, toBed: 0, toDesk: 0 },
-    ...{ toDoor: 0, atDoor: 0, standsBy: 0, sitting: 0 },
+    ...{ toDoor: 0, panics: 0, trembles: 0, calmsDown: 0, sitting: 0 },
   })
   const isDroppedSimply = keyOf<Extract<Upset["then"], string>>({
     ...{ reading: 0, working: 0, toBed: 0, toDesk: 0 },
   })
-  /** What they go back to. Nobody drops what they do about a leak. */
+  /** What they go back to. Nobody drops what they do about a mouse. */
   const isDropped = (data: unknown): data is NonNullable<Upset["then"]> =>
     isDroppedSimply(data) ||
     (isRising(data) && data.then !== "toDoor" && data.from !== "seat")
@@ -456,8 +464,11 @@ export const stateOf = (
     upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
     then: maybe(isDropped),
   })
+  const isFleeing = recordOf<Fleeing>({
+    flees: whole(0, config.panic.dashSteps),
+  })
   const isDoing: Is<Doing> = (data) =>
-    isDoingSimply(data) || isUpset(data) || isRising(data)
+    isDoingSimply(data) || isUpset(data) || isRising(data) || isFleeing(data)
 
   const { again, wakes } = config.singing
   /** They sing, or were asked not to. Who has begun again doesn't once more. */
@@ -589,6 +600,7 @@ export const stateOf = (
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
+    sawMouse: maybe(isTrue),
     nearWebs: maybe(whole(1, config.shabby.looks - 1)),
     nearBoards: maybe(whole(1, config.shabby.looks - 1)),
     sawCobwebs: maybe(isTrue),
@@ -597,13 +609,7 @@ export const stateOf = (
     doorLeftOpen: maybe(isTrue),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(whole(0, MOST_STEPS)),
-    leaked: maybe(isWhole),
-    promised: maybe(
-      recordOf<NonNullable<Guest["promised"]>>({
-        fix: keyOf(config.leak.promises),
-        at: whole(0, mostLeaked(undefined, config)),
-      }),
-    ),
+    mouseSteps: maybe(whole(0, mostMouseSteps(config))),
     through: maybe(isThrough),
   })
   const isMinute = whole(0, MOST_DAYS * MINUTES_PER_DAY)
@@ -629,16 +635,16 @@ export const stateOf = (
     ({ here, shift }) => here === undefined || shift !== undefined,
   )
 
-  /** In the room they do something in, or its doorway while it leaks. */
+  /** In the room they do something in, or out in the hallway for a mouse. */
   const isWhereTheyStay = ({
     room,
     doing,
     place,
   }: Guest & { room: string }) => {
     if (findRoom(world, place) === room) return true
-    if (doing !== "atDoor" && doing !== "standsBy") return false
-    const doorway = doorOf(world, room)?.doorway
-    return doorway !== undefined && isWithin(place, doorway)
+    if (!isOutForMouse(doing)) return false
+    const { hallwayEntrance } = world.guestRooms[room]
+    return findRoom(world, place) === roomAt(world, hallwayEntrance)
   }
   /** Who sits, or gets up from there, is in their seat. */
   const isWhereTheySit = (guest: Guest) => {
@@ -664,22 +670,12 @@ export const stateOf = (
     return (
       isWhereTheyStay({ ...guest, room }) &&
       !(isForDesk && wayToDesk(world, room) === null) &&
-      !(isUpForLeak(doing) && !world.guestRooms[room].leak)
+      !(isUpForMouse(doing) && !world.guestRooms[room].mouse)
     )
   }
-  /** Nobody is promised anything before they shout, or stays at the door after it. */
-  const isLeakLikely = ({ room, doing, leaked, promised }: Guest) => {
-    if (leaked === undefined) return promised === undefined
-    if (leaked < 0 || leaked > mostLeaked(promised, config)) return false
-    if (!promised) return true
-    const hasLeak = room !== null && world.guestRooms[room].leak !== undefined
-    const isAtDoor = doing === "atDoor"
-    return (
-      hasLeak &&
-      promised.at <= leaked &&
-      !(isAtDoor && leaked >= repliesUntil(promised, config))
-    )
-  }
+  /** Nobody is out for a mouse, or calms down, before it has frightened them. */
+  const isFrightenedRight = ({ doing, mouseSteps }: Guest) =>
+    mouseSteps !== undefined || !isInScene(doing) || doing === "toDoor"
   /** Only who is drunk sings, and that ends as they come into their room. */
   const isSungRight = ({ says, tipsy, place, room }: Guest) => {
     if (tipsy && findRoom(world, place) === room) return false
@@ -700,7 +696,7 @@ export const stateOf = (
     isLikely(guest) &&
     restsAsleep(guest) &&
     hasOwnRates(guest) &&
-    isLeakLikely(guest) &&
+    isFrightenedRight(guest) &&
     isSungRight(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
     guest.cameOn < guest.checksOut &&
@@ -833,11 +829,16 @@ export const stateOf = (
         !(linen === "used" && work > 0),
     )
 
-  const isDripping = recordOf<Exclude<LeakState, string>>({
-    work: whole(0, config.leak.workSteps - 1),
+  const { sits, breath } = config.mouse
+  const isMouse = recordOf<Mouse>({
+    place: isPlace,
+    random: whole(0, 2 ** 32 - 1),
+    way: maybe(where(listOf(isPlace), (way) => way.length > 0)),
+    flees: maybe(isTrue),
+    sits: whole(0, Math.max(sits.to, breath.to)),
   })
-  const isLeak: Is<LeakState> = (data): data is LeakState =>
-    data === "notYet" || data === "fixed" || isDripping(data)
+  const isMouseState: Is<MouseState> = (data): data is MouseState =>
+    data === "notYet" || data === "gone" || isMouse(data)
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
     out: whole(0, MOST_STEPS),
@@ -924,10 +925,10 @@ export const stateOf = (
         fixtures.map((fixture) => [fixture.id, isFixture(fixture)]),
       ),
     ),
-    leaks: recordOf(
+    mice: recordOf(
       Object.fromEntries(
-        Object.entries(world.guestRooms).flatMap(([room, { leak }]) =>
-          leak ? [[room, isLeak]] : [],
+        Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
+          mouse ? [[room, isMouseState]] : [],
         ),
       ),
     ),
@@ -1036,20 +1037,14 @@ export const stateOf = (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
       )
     })
-  const { payments, leaks, arrivals } = data
+  const { payments, mice, arrivals } = data
   /** Who came in during play is one of as many as have, by their number. */
   const newIds = new Set(
     Array.from({ length: arrivals.came }, (_, i) => newGuestId(i + 1)),
   )
-  const jobs = [
-    ...fixtures,
-    ...Object.keys(leaks).map((room) => ({ id: leakIdOf(room) })),
-  ]
-  /** Nobody is out for a leak that hasn't begun. */
+  /** Nobody is out for a mouse that hasn't come. */
   const isOutTooSoon = ({ room, doing }: Guest) =>
-    (doing === "atDoor" || doing === "standsBy") &&
-    room !== null &&
-    leaks[room] === "notYet"
+    isOutForMouse(doing) && room !== null && mice[room] === "notYet"
   const seats = guests.flatMap(({ seat }) => seat ?? [])
   const { day, calls, rings } = data.phone
   const now = minutesAt(playStepAt(data), config)
@@ -1074,15 +1069,15 @@ export const stateOf = (
     (data.power === null || sinceOf(data.power) <= step) &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
-    idsOf([...jobs, ...mud]).size === jobs.length + mud.length &&
+    idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     !guests.some(isOutTooSoon) &&
-    // Each has a seat of their own, and nobody goes to one while their room leaks.
+    // Each has a seat of their own, and nobody goes to one while a mouse is to come.
     seats.every((id) => seatWith(world, id)) &&
     new Set(seats).size === seats.length &&
     !guests.some(
       (guest) =>
         (guest.seat !== undefined || isDownstairs(guest)) &&
-        isKeptByLeak(leaks, guest),
+        isKeptByMouse(mice, guest),
     ) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     guests.every(({ tired, craving, restless }) =>
@@ -1183,15 +1178,6 @@ export const stateOf = (
       ({ talk }) =>
         (talk?.line !== "complaint" && talk?.line !== "complaintAgain") ||
         !content.has(talk.guest),
-    ) &&
-    // They tell of their leak until they are promised something about it.
-    players.every(
-      ({ talk }) =>
-        talk?.line !== "tellsOfLeak" ||
-        guests.some(
-          ({ id, leaked, promised }) =>
-            id === talk.guest && leaked !== undefined && !promised,
-        ),
     ) &&
     // The report is for who goes to bed.
     players.every(

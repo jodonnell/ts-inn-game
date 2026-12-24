@@ -1,9 +1,10 @@
-import { bedOf, isAsleep, isInBed, isUpset } from "./beds"
+import { bedOf, isAsleep, isInBed } from "./beds"
 import { minuteOfDayAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { KindWordId } from "./dialogue"
 import type { ChatTap } from "./grumbling"
 import { isOut } from "./outings"
+import { isBothered } from "./phone"
 import { isInReach, isWithin, nearest } from "./reach"
 import type { GameState, Player } from "./state"
 import { bodyOf, canTalk, isBehindCounter } from "./talking"
@@ -39,7 +40,7 @@ export const greetTapOf = (
     const { id, place, doing } = guest
     if (canTalk(guest) || players.some(({ talk }) => talk?.guest === id))
       return []
-    if (isOut(guest) || isAsleep(guest) || isUpset(doing)) return []
+    if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)
     const isNear =

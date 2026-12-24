@@ -1,4 +1,3 @@
-import type { PromiseId } from "./dialogue"
 import type { EndingPart } from "./ending"
 import type { ScenePart } from "./scene"
 import type { Tipsy } from "./state"
@@ -238,7 +237,7 @@ export type Config = Readonly<{
     homeBefore: number
     /** and nobody goes for whom that leaves less than so many. */
     atLeast: number
-    /** Who can't go yet for a leak sees again after so many minutes. */
+    /** Who can't go yet for a mouse sees again after so many minutes. */
     again: number
   }>
   /** How much guests want to get out of their room, from 0 to `full`: see restless.ts. */
@@ -450,56 +449,57 @@ export type Config = Readonly<{
    * do again. It must be longer than it takes to say.
    */
   shoutEvery: number
-  /** A leak in the ceiling of a guest room: see leaks.ts. */
-  leak: Readonly<{
+  /** What a guest does about a mouse in their room: see panic.ts. */
+  panic: Readonly<{
+    /** How near to their door along the hallway a player sets it off, in tiles. */
+    passTiles: number
+    /** How far they run in a step. */
+    speed: number
+    /** How many steps they run one way, and how far from their door, in tiles. */
+    legSteps: number
+    reachTiles: number
+    /** How many steps they catch their breath for between two screams. */
+    breathSteps: number
+    /** For how many minutes of the clock they run about, before they only tremble. */
+    lasts: number
+    /** How near the mouse may be to their door for them to go in, in tiles, */
+    shyTiles: number
+    /** and for how many steps they wait for it to go before they dash past it. */
+    dashSteps: number
     /**
-     * How near a player must be to the door that sets it off, in tiles along the
-     * hallway: for the guest whose room leaks to get up, unseen, and then to
-     * open their door and shout. The first is far enough for them to be at their
-     * door by the second, also ahead of someone who runs. The second leaves time
-     * to hear them before that door is opened.
-     */
-    upTiles: number
-    shoutTiles: number
-    /**
-     * They go on with their day, to be called again, once nobody is this near.
-     * It is well past `upTiles`, for them not to go to and fro.
-     */
-    awayTiles: number
-    /**
-     * For how many minutes of the clock they wait behind their door at most.
-     * Then they shout all the same.
-     */
-    waitMinutes: number
-    /** For how many minutes of the clock they shout, if nobody comes in. */
-    callMinutes: number
-    /** How many steps one person takes to fix it. */
-    workSteps: number
-    /**
-     * From how many minutes of the clock after the first shout it costs the guest
-     * some happiness, and from how many as much again.
+     * From how many minutes of the clock with the mouse in their room it costs the
+     * guest some happiness, and from how many as much again.
      */
     costsAfter: number
     costsMoreAfter: number
-    /** The same once a player has promised to fix it, from then on: see promises.ts. */
-    promises: Readonly<
-      Record<
-        PromiseId,
-        Readonly<{ costsAfter: number; costsMoreAfter: number }>
-      >
-    >
-    /**
-     * Within how many minutes of the clock it is to be fixed for a guest to be
-     * pleased, who was promised that it would be right away.
-     */
+    /** Within how many minutes it is to be out for them to be pleased. */
     atOnceMinutes: number
-    /**
-     * For how many minutes of the clock after it was fixed nobody who comes in
-     * upsets them.
-     */
+    /** For how many minutes after that nobody who comes in upsets them. */
     thankfulMinutes: number
-    /** How many steps there are from one drop landing to the next. */
-    dripSteps: number
+  }>
+  /** How a mouse gets about: see scurrying.ts. Distances are in tiles. */
+  mouse: Readonly<{
+    /** How far it runs in a step, about on its own, and from a player */
+    speed: number
+    fleeSpeed: number
+    /** How near a player frightens it, if there is no wall between */
+    frightTiles: number
+    /** How near a guest has to be to see it */
+    seenTiles: number
+    /** How near one is that it would rather not run past, but does if it has to */
+    dodgeTiles: number
+    /** How far it runs in one go, about on its own, and from a player at most */
+    runs: TimeRange
+    fleesTiles: number
+    /**
+     * How much better it likes a place that is a door nearer to the street, counted as
+     * if it were so much further from the players: from a guest's room, which it would
+     * rather stay in, and from anywhere else.
+     */
+    outTiles: Readonly<{ fromRoom: number; fromElsewhere: number }>
+    /** How many steps it sits between two runs, and to catch its breath from a player */
+    sits: TimeRange
+    breath: TimeRange
   }>
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
@@ -551,10 +551,12 @@ export type Config = Readonly<{
     sawBrokenFloor: number
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: number
-    /** A leak in their room, once for each time in `leak` that it lasted. */
-    leak: number
-    /** It was fixed as soon as they were promised. */
-    leakFixedAtOnce: number
+    /** A mouse in their room, once for each time in `panic` that it was there. */
+    mouse: number
+    /** It was out again in no time. */
+    mouseGoneAtOnce: number
+    /** They saw one about in the inn, other than that in their room. It counts once. */
+    sawMouse: number
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: number
     /** They came for a coffee, and there was none. It counts once. */
@@ -701,10 +703,10 @@ export type Config = Readonly<{
   frenzy: Readonly<{
     /** Once a player has seen the walk-in at the desk, */
     guestSeen: number
-    /** while it drips in a guest's room, */
-    leaking: number
-    /** and once that is fixed. */
-    leakFixed: number
+    /** While there is a mouse about, */
+    mouseLoose: number
+    /** and once it is gone. */
+    mouseGone: number
     /** While the mud lies about that the wind has blown in, */
     windy: number
     /** and once it is swept up. */
@@ -967,29 +969,30 @@ export const CONFIG: Config = {
   backToSleepMinutes: 10,
   // 8 seconds
   shoutEvery: 160,
-  // Someone who walks hears the shout a second before they are at the door, and
-  // who runs, half a second. 60 minutes are 38 seconds.
-  leak: {
-    ...{ upTiles: 31, shoutTiles: 6, awayTiles: 37 },
-    ...{ waitMinutes: 60, callMinutes: 60 },
-    // 5 seconds
-    workSteps: 100,
+  panic: {
+    // 160 px a second, twice as fast as guests walk
+    ...{ passTiles: 1, speed: 800 },
+    // 1.5 seconds, and half a second
+    ...{ legSteps: 30, reachTiles: 7, breathSteps: 10 },
+    // 38 seconds
+    lasts: 60,
+    // 7 seconds
+    ...{ shyTiles: 3, dashSteps: 140 },
     // 28 seconds, and 94
     ...{ costsAfter: 45, costsMoreAfter: 150 },
-    promises: {
-      // 28 seconds, and 63
-      rightAway: { costsAfter: 45, costsMoreAfter: 100 },
-      // 94 seconds, and 150: time to make up Room 5 first
-      shortly: { costsAfter: 150, costsMoreAfter: 240 },
-    },
-    // 19 seconds
-    atOnceMinutes: 30,
-    // 19 seconds
-    thankfulMinutes: 30,
-    // 1.5 seconds
-    dripSteps: 30,
+    // 19 seconds each
+    ...{ atOnceMinutes: 30, thankfulMinutes: 30 },
   },
-  // 2 minutes. Fixing the leak and making up Room 5 first takes 70 seconds without
+  // 140 px a second and 220, which is faster than anybody runs, but only for a moment
+  mouse: {
+    ...{ speed: 700, fleeSpeed: 1100, frightTiles: 3, dodgeTiles: 1.5 },
+    seenTiles: 5,
+    ...{ runs: { from: 2, to: 6 }, fleesTiles: 6 },
+    outTiles: { fromRoom: -1, fromElsewhere: 5 },
+    // 0.5 to 2 seconds, and about half a second
+    ...{ sits: { from: 10, to: 40 }, breath: { from: 6, to: 14 } },
+  },
+  // 2 minutes. Chasing the mouse and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
   longWaitSteps: 2400,
   // 60 px, so about 9 tiles in all
@@ -1034,8 +1037,9 @@ export const CONFIG: Config = {
       sawCobwebs: -1,
       sawBrokenFloor: -1,
       doorLeftOpen: -1,
-      leak: -1,
-      leakFixedAtOnce: 1,
+      mouse: -1,
+      mouseGoneAtOnce: 1,
+      sawMouse: -1,
       lateWish: -1,
       noCoffee: -1,
       madeUp: 1,
@@ -1128,8 +1132,8 @@ export const CONFIG: Config = {
   children: { count: 24, apart: 2.5, speed: 3.6, faster: 0.6 },
   frenzy: {
     guestSeen: 0.1,
-    leaking: 0.35,
-    leakFixed: 0.25,
+    mouseLoose: 0.5,
+    mouseGone: 0.25,
     windy: 0.5,
     windSwept: 0.35,
     powerOut: 0.7,

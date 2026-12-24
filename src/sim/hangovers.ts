@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY } from "./clock"
 import type { Config } from "./config"
-import { isUpForLeak } from "./leaks"
+import { isUpForMouse } from "./mice"
 import type { Guest } from "./state"
 
 /*
@@ -33,13 +33,14 @@ export const soberedUp = (guest: Guest, now: number, config: Config): Guest => {
 
 /**
  * How far a guest walks in a step. It is less for who is drunk, and less still
- * with a hangover, which comes only once they are back in their room. A leak has
- * them forget it.
+ * with a hangover, which comes only once they are back in their room. A mouse has
+ * them forget it, and run.
  */
 export const paceOf = (
   { hungover, tipsy, doing }: Guest,
-  { guestSpeed, hangover, singing }: Config,
+  { guestSpeed, hangover, panic, singing }: Config,
 ): number => {
   if (tipsy) return singing.speed
-  return hungover && !isUpForLeak(doing) ? hangover.speed : guestSpeed
+  if (isUpForMouse(doing)) return panic.speed
+  return hungover ? hangover.speed : guestSpeed
 }

@@ -2,7 +2,6 @@ import { randomFrom } from "@/src/sim/random"
 import { TorusGeometry, type BufferGeometry } from "three"
 import type { Rect } from "@/src/sim/world"
 import { middleOf } from "./areas"
-import type { Pattern } from "./patterns"
 import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
@@ -28,9 +27,6 @@ import type { ToolShapes } from "./tools"
  * are in `beds.ts`.
  */
 
-const WATER = { edge: 0x6cc4ee, deep: 0x3f9bd8, light: 0xe4f6ff }
-/** Boards under water are as much darker as this. */
-const DAMP = 0x8d5f3a
 const BRASS = 0xf6c445
 
 /**
@@ -98,54 +94,6 @@ const pool = (
     ),
     flat(inner, top, color),
   ]
-}
-
-/** A thin bright curve on water, around a spot. */
-const ripple = (
-  { x, z }: Readonly<{ x: number; z: number }>,
-  [across, deep]: readonly [number, number],
-  [from, to]: readonly [number, number],
-) =>
-  surface(
-    ...([24, 1] as const),
-    (u, v) => {
-      const way = -(from + (to - from) * u) * 2 * Math.PI
-      // Pointed at its ends
-      const wide = v * 0.02 * (0.1 + 0.9 * Math.sin(Math.PI * u) ** 0.5)
-      return [
-        x + (across - wide) * Math.cos(way),
-        0.023,
-        z + (deep - wide * 0.8) * Math.sin(way),
-      ]
-    },
-    WATER.light,
-  )
-
-/** Water spread over the floor under a leak, which shows through it. */
-export const puddle = (area: Area, floor: Pattern) => {
-  const middle = middleOf(area)
-  const edge = splash(8, 0.13)
-  const wet = (shape: BufferGeometry, gloss: number) =>
-    cover(shape, floor, gloss)
-  return join([
-    wet(flat(laidOver(edge, area), 0.004, DAMP), 1),
-    ...pool(laidOver(edge, area, 0.93), [0.004, 0.018], 0.05, WATER.edge).map(
-      (shape) => wet(shape, 2),
-    ),
-    ...pool(laidOver(edge, area, 0.72), [0.0182, 0.0215], 0.1, WATER.deep).map(
-      (shape) => wet(shape, 2),
-    ),
-    // Where the drop lands
-    ...(
-      [
-        [0.13, 0.085, 0, 0.94],
-        [0.27, 0.17, 0.32, 0.86],
-        [0.42, 0.26, 0.05, 0.3],
-      ] as const
-    ).map(([across, deep, from, to]) =>
-      cover(ripple(middle, [across, deep], [from, to]), "plain", 2),
-    ),
-  ])
 }
 
 /** A drop of water, around its middle. */

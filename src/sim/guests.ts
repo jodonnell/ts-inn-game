@@ -17,7 +17,7 @@ import {
   isComingIn,
   type Around as Met,
 } from "./intruding"
-import { isUpForLeak, spotForLeak } from "./leaks"
+import { isInScene, isUpForMouse } from "./mice"
 import { trackMud, type Walked } from "./mud"
 import { restingAt } from "./meters"
 import { patienceOf } from "./personalities"
@@ -319,22 +319,6 @@ const rise = (
   return { ...guest, doing: doing.then, place, wet: false }
 }
 
-/**
- * Someone who is up for a leak in their room, a step further to where they stand
- * for it: straight, also between the doorway of their open door and the room.
- */
-const walkForLeak = (
-  world: World,
-  guest: Guest,
-  spot: Place,
-  config: Config,
-): Guest => {
-  const { place } = guest
-  if (place.x === spot.x && place.y === spot.y) return guest
-  const next = roundThings(world, guest.room!, place, spot, config)
-  return { ...guest, place: walkTowards(place, next, config).end }
-}
-
 /** What a guest does once they are where they were going. They leave for good. */
 const ARRIVED = {
   comeIn: "wait",
@@ -372,8 +356,8 @@ const stepGuest = (
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
   if (!isWalking(guest, state)) return state
-  const spot = spotForLeak(world, guest)
-  if (spot) return changeTo(walkForLeak(world, guest, spot, config))
+  // They have run already: see panic.ts.
+  if (isInScene(guest.doing)) return state
 
   // Who has settled in goes to bed first, if there is one.
   const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null
@@ -442,7 +426,7 @@ export const stepGuests = (
  * The guests after players have moved, each disturbed if someone came into
  * their room once they had settled in. Who was already there, such as from
  * making the bed while they looked, or in its bathroom, doesn't disturb them,
- * nor does anyone while they are up for a leak, at ease with visitors, or expect
+ * nor does anyone while they are up for a mouse, at ease with visitors, or expect
  * somebody, as they have called for something.
  */
 export const disturbGuests = (
@@ -458,13 +442,13 @@ export const disturbGuests = (
       const { plan, room, disturbed, doing, hungover, wantedQuiet } = guest
       const knowsAll = disturbed && (!hungover || wantedQuiet)
       if (plan !== "stay" || knowsAll || room === null) return guest
-      if (isUpForLeak(doing)) return guest
+      if (isUpForMouse(doing)) return guest
       const isWalkedInOn = players.some((player) =>
         isComingIn(world, before, player, room),
       )
       return isWalkedInOn &&
         !isExpecting(after, guest) &&
-        !isAtEase(after, guest, config)
+        !isAtEase(world, after, guest, config)
         ? {
             ...{ ...guest, disturbed: true },
             ...(hungover && { wantedQuiet: true }),

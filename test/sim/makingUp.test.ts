@@ -93,8 +93,8 @@ const beforeOuting = ({
         holder !== "rack" && isThere(holder.id) ? holder : "rack",
       ]),
     ),
-    leaks: Object.fromEntries(
-      Object.keys(game.leaks).map((room) => [room, "fixed"]),
+    mice: Object.fromEntries(
+      Object.keys(game.mice).map((room) => [room, "gone"]),
     ),
   }
   return at(state, midnight + 9 * HOUR - 1)
@@ -627,7 +627,7 @@ describe("a guest who comes back to their room", () => {
     const { outing: _, ...home } = guest
     void _
     const other: Guest = {
-      ...{ ...home, id: "other", plan: "stay", doing: "standsBy" },
+      ...{ ...home, id: "other", plan: "stay", doing: "reading" },
       ...{ place: world.guestRooms[FRONT].guestDestination, busyUntil: DAY },
       // They don't want to get out of it before they are back.
       restless: { ...atEase.restless, at: DAY },
@@ -681,14 +681,14 @@ describe("the bed of a guest who has come back to it unmade", () => {
 })
 
 describe("a room to make up", () => {
-  it("sets off no leak, though it is the one that did at first", () => {
-    const leaking = Object.keys(world.guestRooms).find(
-      (room) => world.guestRooms[room].leak,
+  it("brings no mouse, though it is the one that did at first", () => {
+    const mousy = Object.keys(world.guestRooms).find(
+      (room) => world.guestRooms[room].mouse,
     )!
-    const { before } = world.guestRooms[leaking].leak!
+    const { before } = world.guestRooms[mousy].mouse!
     const byDoor = world.guestRooms[before].hallwayEntrance
-    const start = beforeOuting({ rooms: [leaking] })
-    const guest = guestIn(start, leaking)
+    const start = beforeOuting({ rooms: [mousy] })
+    const guest = guestIn(start, mousy)
     // They stay in, and the one of the other room is out.
     const { outing: _, ...home } = guest
     void _
@@ -699,11 +699,11 @@ describe("a room to make up", () => {
     const { doing: __, ...other } = out
     void __
     const state = (guests: readonly Guest[]): GameState => ({
-      ...{ ...start, guests, leaks: { [leaking]: "notYet" } },
+      ...{ ...start, guests, mice: { [mousy]: "notYet" } },
       players: [{ id: "ann", place: byDoor }],
     })
     const after = (guests: readonly Guest[]) =>
-      guestIn(frozenTick(world, state(guests), {}), leaking).doing
+      guestIn(frozenTick(world, state(guests), {}), mousy).doing
     expect(wrongIn(world, state([home]), before)).not.toBeNull()
     expect(after([home])).toMatchObject({ then: "toDoor" })
     expect(after([home, other])).toBe("reading")
@@ -714,7 +714,7 @@ describe("a room to make up", () => {
       bags: { "bag-1": { kind: "floor", x, y } as const },
     }
     const next = frozenTick(world, withBag, {})
-    expect(guestIn(next, leaking).doing).toMatchObject({ then: "toDoor" })
+    expect(guestIn(next, mousy).doing).toMatchObject({ then: "toDoor" })
   })
 
   /** What whoever goes to bed on the first day is told. */
@@ -907,7 +907,7 @@ describe.each([1, 2, 3])(
     const alone = withoutSally(world)
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
-      ...{ ...game, mud: [], leaks: { "room-3": "fixed" } },
+      ...{ ...game, mud: [], mice: { "room-3": "gone" } },
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({

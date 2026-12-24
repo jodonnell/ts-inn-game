@@ -552,21 +552,6 @@ describe("what is shown over the game", () => {
     expect(filled()).toBeCloseTo(39 / 80)
   })
 
-  it("shows how far the fixing of a leak is", async () => {
-    const [room, { leak }] = Object.entries(innWorld.guestRooms).find(
-      ([, each]) => each.leak,
-    )!
-    const { x, y, width, height } = leak!.puddle
-    const place = { x: x + width / 2, y: y + height + 1700 }
-    const { workSteps } = CONFIG.leak
-    const fixing = (work: number) =>
-      gameWith({ ann: { place, workIn: 0 } }, { leaks: { [room]: { work } } })
-    await mount(fixing(0))
-    await show(fixing(workSteps / 2), fixing(workSteps / 2 - 1))
-    const bar = screen.getByRole("progressbar", { name: "Fixing the leak" })
-    expect(bar.getAttribute("aria-valuenow")).toBe("50")
-  })
-
   it("shows how far the unblocking of a toilet is", async () => {
     const [walkIn] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
     const [room, { bathroom }] = Object.entries(innWorld.guestRooms).find(
@@ -723,6 +708,64 @@ describe("what is shown over the game", () => {
       expect(typed()).toBe(second)
       expect(going()?.style.translate ?? "").not.toMatch(/-/)
       vi.unstubAllGlobals()
+    })
+
+    describe("in a panic", () => {
+      const scream = createWords("en").line("mouse", NOTHING)
+      /** A guest beside Ann, so many steps into their scream. */
+      const screaming = (steps: number, line: LineId = "mouse") => {
+        const state = after(0)
+        const says = { line, since: state.step }
+        const { place } = state.players[0]
+        return {
+          ...state,
+          step: state.step + steps,
+          players: state.players.map(({ talk: _, ...player }) => {
+            void _
+            return player
+          }),
+          guests: state.guests.map((guest) => ({ ...guest, place, says })),
+        }
+      }
+      const letters = () => [
+        ...document.querySelectorAll<HTMLElement>(".said .bouncing .letter"),
+      ]
+      const isShown = (letter: HTMLElement) =>
+        !letter.classList.contains("unsaid")
+      const allTyped = PER * scream.length
+
+      it("bounces letter by letter, one after the other, as it types out", async () => {
+        await mount(screaming(0))
+        const all = letters()
+        expect(all.map(({ textContent }) => textContent).join("")).toBe(scream)
+        expect(all.filter(isShown)).toHaveLength(1)
+        const turns = all.map(({ style }) => style.getPropertyValue("--turn"))
+        expect(new Set(turns).size).toBe(all.length)
+        await show(screaming(allTyped))
+        // They are the same letters, or they would jump.
+        expect(letters()).toEqual(all)
+        expect(letters().every(isShown)).toBe(true)
+      })
+
+      it("is told to screen readers whole, once", async () => {
+        await mount(screaming(0))
+        expect(aloud()).toBe(scream)
+      })
+
+      it("stands still with reduced motion", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({
+          matches: query === "(prefers-reduced-motion: reduce)",
+        }))
+        await mount(screaming(0))
+        expect(letters()).toEqual([])
+        expect(typed()).toBe(scream)
+        vi.unstubAllGlobals()
+      })
+
+      it("is only for who panics", async () => {
+        await mount(screaming(allTyped, "mouseOut"))
+        expect(letters()).toEqual([])
+      })
     })
 
     describe("in their voice", () => {
@@ -1333,15 +1376,6 @@ describe("what is shown over the game", () => {
       expect(answers.map((each) => each.textContent)).toEqual([
         "1Of course, I'll bring you one.",
         "2I'm on my way!",
-      ])
-    })
-
-    it("has no Q for a guest whose room leaks, as it would be one more promise", async () => {
-      await tell("tellsOfLeak")
-      const answers = screen.getAllByRole("button")
-      expect(answers.map((each) => each.textContent)).toEqual([
-        "1I'll get to it right away.",
-        "2I'll be with you shortly.",
       ])
     })
 

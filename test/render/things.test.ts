@@ -26,7 +26,6 @@ import {
   keyRack,
   keyShape,
   mudPatch,
-  puddle,
 } from "@/src/render/things"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -277,29 +276,10 @@ describe("the manager's own bed", () => {
   })
 })
 
-describe("a leak", () => {
-  const area = { x: -1, z: -0.5, width: 2, depth: 1 }
-  const isBlue = ({ r, b }: Seen) => b > 2 * r
-
-  it("is blue water that one sees the floor through", () => {
-    const corners = cornersOf(puddle(area, "boards"))
-    const water = corners.filter(isBlue)
-    expect(water.length).toBeGreaterThan(0)
-    expect(water.some(({ pattern }) => pattern === "boards")).toBe(true)
-    // It shines more than varnish, and lies flat.
-    expect(Math.max(...water.map(({ gloss }) => gloss))).toBeGreaterThan(1)
-    expect(boxOf(corners).max.y).toBeLessThan(0.04)
-    for (const { up } of corners) expect(up).toBeGreaterThan(0)
-    const { min, max } = boxOf(corners)
-    expect(max.x - min.x).toBeCloseTo(area.width)
-    expect(max.z - min.z).toBeCloseTo(area.depth)
-  })
-
-  it("drops water that is longer than it is wide, and small", () => {
-    const { min, max } = boxOf(cornersOf(drop()))
-    expect(max.y - min.y).toBeGreaterThan(max.x - min.x)
-    expect(max.y - min.y).toBeLessThan(0.4)
-  })
+it("throws up drops of water that are longer than they are wide, and small", () => {
+  const { min, max } = boxOf(cornersOf(drop()))
+  expect(max.y - min.y).toBeGreaterThan(max.x - min.x)
+  expect(max.y - min.y).toBeLessThan(0.4)
 })
 
 describe("mud", () => {

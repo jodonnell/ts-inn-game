@@ -34,8 +34,8 @@ const beforeWork = (seed: number, change: Partial<Guest> = {}): GameState => {
       ...{ ...stayingFriday(guest), worksHere: true as const, checksOut: 9 },
       ...change,
     }))
-  const leaks = { "room-3": "fixed" } as const
-  return { ...game, guests, leaks, mud: [], ...dusted(world) }
+  const mice = { "room-3": "gone" } as const
+  return { ...game, guests, mice, mud: [], ...dusted(world) }
 }
 const SEEDS = Array.from({ length: 12 }, (_, seed) => seed)
 
@@ -262,21 +262,19 @@ describe("seats for others", () => {
   })
 })
 
-it("waits until a leak is fixed, or a towel has come", () => {
+it("waits until a mouse has come and gone, or a towel has come", () => {
   const room = "room-3"
   const game = workday({ rooms: [room] })
   const noon = (state: GameState) => minutesOf(state) >= 12 * HOUR
-  for (const leak of ["notYet", { work: 0 }] as const) {
-    const states = untilSo({ ...game, leaks: { [room]: leak } }, noon, EAGER)
-    expect(planned(states, room)).toHaveLength(1)
-    const fixed = { ...states.at(-1)!, leaks: { [room]: "fixed" } as const }
-    const later = untilSo(
-      fixed,
-      (state) => guestIn(state, room).plan === "sit",
-      NEVER,
-    )
-    expect(minutesOf(later.at(-1)!)).toBeLessThan(17 * HOUR)
-  }
+  const states = untilSo({ ...game, mice: { [room]: "notYet" } }, noon, EAGER)
+  expect(planned(states, room)).toHaveLength(1)
+  const gone = { ...states.at(-1)!, mice: { [room]: "gone" } as const }
+  const later = untilSo(
+    gone,
+    (state) => guestIn(state, room).plan === "sit",
+    NEVER,
+  )
+  expect(minutesOf(later.at(-1)!)).toBeLessThan(17 * HOUR)
   const wants = { what: "towel", since: game.step } as const
   const waits = workday({ change: { calledAt: 0, wants, lateWish: true } })
   expect(planned(untilSo(waits, noon, EAGER))).toHaveLength(1)

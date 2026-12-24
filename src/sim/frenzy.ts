@@ -2,9 +2,9 @@ import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isBlownIn } from "./firstDay"
-import { isDripping } from "./leaks"
 import { endingAt, isLookingOn } from "./ending"
 import { isPowerOut } from "./power"
+import { isLoose } from "./mice"
 import type { GameState } from "./state"
 import { roomAt, type World } from "./world"
 
@@ -28,7 +28,7 @@ export const frenzyOf = (
   if (isLookingOn(state, config))
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
   const { frenzy, firstDay } = config
-  const leaks = Object.values(state.leaks)
+  const mice = Object.values(state.mice)
   const lobby = roomAt(world, world.desk)
   const isWindOver = minutesAt(playStepAt(state), config) >= firstDay.wind
   const isSeen = state.players.some(
@@ -38,8 +38,8 @@ export const frenzyOf = (
   return Math.max(
     0,
     isSeen ? frenzy.guestSeen : 0,
-    leaks.some(isDripping) ? frenzy.leaking : 0,
-    leaks.includes("fixed") ? frenzy.leakFixed : 0,
+    mice.some(isLoose) ? frenzy.mouseLoose : 0,
+    mice.includes("gone") ? frenzy.mouseGone : 0,
     isWindOver ? frenzy.windSwept : 0,
     state.mud.some(isBlownIn) ? frenzy.windy : 0,
     state.power ? frenzy.powerBack : 0,

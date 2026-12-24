@@ -7,7 +7,6 @@ import buzz from "@/assets/sfx/buzz.wav"
 import childrenBurst from "@/assets/sfx/children-burst.wav"
 import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
-import drip from "@/assets/sfx/drip.wav"
 import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -16,10 +15,13 @@ import powerOn from "@/assets/sfx/power-on.wav"
 import powerOut from "@/assets/sfx/power-out.wav"
 import rain from "@/assets/sfx/rain.wav"
 import register from "@/assets/sfx/register.wav"
+import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
+import slam from "@/assets/sfx/slam.wav"
 import song from "@/assets/sfx/song.wav"
+import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import title1 from "@/assets/sfx/title-1.wav"
 import title2 from "@/assets/sfx/title-2.wav"
@@ -48,8 +50,11 @@ const SOUNDS = {
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },
-  // Water that drips on and on in the room one is in
-  drip: { src: drip, volume: 0.2, patience: 250 },
+  // The same door, slammed
+  slam: { src: slam, volume: 0.9, patience: 250 },
+  // A mouse, made by scripts/make-mouse.mjs, with feet that come often, so softly
+  squeak: { src: squeak, volume: 0.45, patience: 150 },
+  patter: { src: patter, volume: 0.3, patience: 100 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250 },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -130,7 +135,7 @@ export type HowPlayed = Readonly<{
 }>
 
 /** Heard so often that they are played a little differently each time. */
-const VARIED: readonly Sound[] = ["unlatch", "latch"]
+const VARIED: readonly Sound[] = ["unlatch", "latch", "squeak", "patter"]
 
 /**
  * How one of those is played as the `count`th of them: up to 4% higher or lower,
@@ -351,7 +356,9 @@ export const createSounds = (): Sounds => {
     rustle: load(SOUNDS.rustle),
     unlatch: load(SOUNDS.unlatch),
     latch: load(SOUNDS.latch),
-    drip: load(SOUNDS.drip),
+    slam: load(SOUNDS.slam),
+    squeak: load(SOUNDS.squeak),
+    patter: load(SOUNDS.patter),
     birds: load(SOUNDS.birds, BIRDS_SPRITE),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
     hum: load(SOUNDS.hum, HUM_SPRITE),

@@ -167,7 +167,7 @@ describe("the night", () => {
 
 describe("the report at the end of the day", () => {
   const paid = (guest: string, room: string, minutes: number) => ({
-    ...{ guest, room, amount: 100, stars: 4, reasons: ["leak"] as const },
+    ...{ guest, room, amount: 100, stars: 4, reasons: ["mouse"] as const },
     paidAt: stepsIn(minutes - CONFIG.startMinute, CONFIG),
   })
   const SATURDAY = 1
@@ -202,8 +202,8 @@ describe("the report at the end of the day", () => {
     expect(dayReportOf(inn, state, SATURDAY, CONFIG)).toMatchObject({
       ...{ taken: 200, takenInAll: 300 },
       checkedOut: [
-        { room: "room-2", amount: 100, stars: 4, reasons: ["leak"] },
-        { room: "room-3", amount: 100, stars: 4, reasons: ["leak"] },
+        { room: "room-2", amount: 100, stars: 4, reasons: ["mouse"] },
+        { room: "room-3", amount: 100, stars: 4, reasons: ["mouse"] },
       ],
     })
     expect(dayReportOf(inn, state, 0, CONFIG).taken).toBe(100)

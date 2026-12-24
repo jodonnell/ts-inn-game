@@ -7,7 +7,7 @@ import type { Words } from "./words"
 /** With one of everything that a report can have on it. */
 const SAMPLE: ReportHud = {
   ...{ taken: 50, takenInAll: 100 },
-  checkedOut: [{ room: "1", amount: 50, stars: 1, reasons: ["leak"] }],
+  checkedOut: [{ room: "1", amount: 50, stars: 1, reasons: ["mouse"] }],
   undone: [{ room: "2", isMaster: false, price: 50 }],
   binsLeft: [],
   revealed: { stars: [1], taken: 50, isAllShown: true, canClose: true },

@@ -1,4 +1,4 @@
-import { isUpForLeak } from "@/src/sim/leaks"
+import { isUpForMouse } from "@/src/sim/mice"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import type { GameState, Want } from "@/src/sim/state"
 import { isStayingOn } from "@/src/sim/stays"
@@ -36,7 +36,7 @@ export const doorCardOf = (
   const staying = guests.filter(isStayingOn)
   const inside = staying.filter(({ plan }) => plan === "stay")
   if (inside.length > 0)
-    return inside.every(({ doing }) => isUpForLeak(doing))
+    return inside.every(({ doing }) => isUpForMouse(doing))
       ? null
       : "do not disturb"
   return isToMakeUp(world, state, room) ? "make up room" : null

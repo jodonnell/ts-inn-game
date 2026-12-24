@@ -5,8 +5,8 @@
  *
  *   node scripts/make-door.mjs
  *
- * It writes assets/sfx/unlatch.wav and latch.wav, the same every time. Change the
- * numbers here, run it again, and test/ui/door.test.ts checks them.
+ * It writes assets/sfx/unlatch.wav, latch.wav and slam.wav, the same every time. Change
+ * the numbers here, run it again, and test/ui/door.test.ts and mouse.test.ts check them.
  */
 import {
   createLowPass,
@@ -127,7 +127,7 @@ const loudest = (samples, peak) => {
 }
 
 /** As loud as its loudest, in a room, and silent at its end. */
-const finished = (samples) => {
+const finished = (samples, peak = PEAK) => {
   const dull = WALLS.map(createLowPass)
   const inRoom = samples.map((each, i) =>
     WALLS.reduce((sum, [late, loud], wall) => {
@@ -138,7 +138,7 @@ const finished = (samples) => {
   const seconds = samples.length / RATE
   return loudest(
     inRoom.map((each, i) => each * smooth((seconds - 0.012 - i / RATE) / 0.12)),
-    PEAK,
+    peak,
   )
 }
 
@@ -183,5 +183,26 @@ const latch = () => {
   return finished(mix(thud, scaled(loudest(airOf(SECONDS, 23), 1), AIR)))
 }
 
+/** Thrown shut by somebody who runs for their life. */
+const slam = () => {
+  const SECONDS = 0.95
+  const SHUT = SWING - 0.09
+  const wood = knocks(SECONDS, 31, [
+    { at: SHUT, long: 0.011, hertz: 420, loud: 1 },
+    { at: SHUT + 0.016, long: 0.008, hertz: 420, loud: 0.7 },
+    // It rattles in its frame.
+    { at: SHUT + 0.055, long: 0.005, hertz: 600, loud: 0.35 },
+    { at: SHUT + 0.1, long: 0.004, hertz: 600, loud: 0.18 },
+  ])
+  const metal = knocks(SECONDS, 32, [
+    { at: SHUT + 0.01, long: 0.003, hertz: 3500, loud: 0.5 },
+    { at: SHUT + 0.06, long: 0.002, hertz: 3000, loud: 0.3 },
+  ])
+  const heavy = WOOD.map((part) => ({ ...part, dies: 2.2 * part.dies }))
+  const thud = loudest(mix(ringing(heavy, wood), ringing(METAL, metal)), 1)
+  return finished(mix(thud, scaled(loudest(airOf(SECONDS, 33), 1), AIR)), 0.95)
+}
+
 write("unlatch", unlatch())
 write("latch", latch())
+write("slam", slam())
