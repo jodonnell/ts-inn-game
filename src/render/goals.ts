@@ -24,7 +24,7 @@ import {
   type Rect,
   type World,
 } from "@/src/sim/world"
-import { areaOf } from "./areas"
+import { areaOf, areaRound } from "./areas"
 import { towelsOnRail } from "./bathroom"
 import { makeBed } from "./beds"
 import { createCamera } from "./camera"
@@ -219,18 +219,14 @@ const SHAPES: Readonly<
 const lyingShapes = (
   config: Config,
 ): Readonly<Record<Carried, () => BufferGeometry>> => {
-  const around = ({ width, height }: Config["bagSize"]): Area => {
-    const size = areaOf({ x: 0, y: 0, width, height }, config)
-    return { ...size, x: -size.width / 2, z: -size.depth / 2 }
-  }
   const spot = { x: 0, z: 0, width: 0, depth: 0 }
   const ofGuests = Object.fromEntries(
     LITTER_KINDS.map((kind) => [kind, () => litterShape(kind, spot)]),
   ) as Record<Litter["kind"], () => BufferGeometry>
   return {
     ...ofGuests,
-    bag: () => bagShape(around(config.bagSize)),
-    bigBag: () => bigBagShape(around(config.bigBagSize)),
+    bag: () => bagShape(areaRound(config.bagSize, config)),
+    bigBag: () => bigBagShape(areaRound(config.bigBagSize, config)),
     cup: () => cupInHand(),
     emptyCup: () => cupInHand(true),
     ...{ usedLinen, wetLinen, cleanLinen },

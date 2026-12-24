@@ -1,7 +1,7 @@
 import type { BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import type { LooseBoard } from "@/src/sim/disrepair"
-import { areaOf, inset } from "./areas"
+import { areaOf, inset, rectangle } from "./areas"
 import { block, cover, flat, surface, type Area, type Corner } from "./shapes"
 
 /*
@@ -16,13 +16,6 @@ const HOLE = { north: 0x4b3529, west: 0x38271f, beam: 0x33241c }
 /** Wood that was never varnished, or not for long. */
 const NEW = 0xb28c62
 const NAIL = 0x2b2523
-
-const rectangle = ({ x, z, width, depth }: Area): Corner[] => [
-  [x, z],
-  [x + width, z],
-  [x + width, z + depth],
-  [x, z + depth],
-]
 
 /** What one sees between two boards: dark, with the sides of those behind it. */
 const hole = ({ x, z, width, depth }: Area) => [

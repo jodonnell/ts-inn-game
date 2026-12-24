@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
 import type { Rug } from "@/src/sim/world"
-import { inset } from "./areas"
+import { inset, rectangle } from "./areas"
 import { block, flat, type Area, type Corner } from "./shapes"
 
 /*
@@ -28,13 +28,6 @@ const LINE = 0.06
 type Felt = Readonly<{ edge: number; line: number; field: number }>
 const BURGUNDY: Felt = { edge: 0x642f33, line: 0xcf9d50, field: 0x833c40 }
 const OLIVE: Felt = { edge: 0x474a30, line: 0xcf9d50, field: 0x636843 }
-
-const rectangle = ({ x, z, width, depth }: Area): Corner[] => [
-  [x, z],
-  [x + width, z],
-  [x + width, z + depth],
-  [x, z + depth],
-]
 
 /** An area with round corners. */
 const rounded = ({ x, z, width, depth }: Area, radius: number): Corner[] => {

@@ -5,7 +5,7 @@ import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
 import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
-import { areaOf } from "./areas"
+import { areaOf, areaRound } from "./areas"
 import { bagShape, bigBagShape } from "./bins"
 import type { Crowd } from "./crowd"
 import {
@@ -82,12 +82,8 @@ export const createLooseThings = (
    * made during play, so each has a mesh only from when it is first seen, of one of two
    * shapes made now.
    */
-  const around = ({ width, height }: Config["bagSize"]) => {
-    const size = areaOf({ x: 0, y: 0, width, height }, config)
-    return { ...size, x: -size.width / 2, z: -size.depth / 2 }
-  }
-  const shapeOfBag = bagShape(around(config.bagSize))
-  const shapeOfBigBag = bigBagShape(around(config.bigBagSize))
+  const shapeOfBag = bagShape(areaRound(config.bagSize, config))
+  const shapeOfBigBag = bigBagShape(areaRound(config.bigBagSize, config))
   const isBig = (id: string) => bagKindOf(id) === "bigBag"
   const bags = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */

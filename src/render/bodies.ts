@@ -22,8 +22,6 @@ import { BODY, SIDES, signOf } from "./stance"
 /** Shades of a colour: darker below 1. */
 export const shade = (color: number, by: number) =>
   new Color(color).multiplyScalar(by).getHex()
-export const blend = (one: number, other: number, share: number) =>
-  new Color(one).lerp(new Color(other), share).getHex()
 
 type Sizes = readonly [x: number, y: number, z: number]
 /**

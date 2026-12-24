@@ -21,7 +21,8 @@ players, and i18next has the words in English and Spanish.
 | `src/ui/`      | Menus, conversations, clock, words, sounds                  | all of the above | react, howler, i18next |
 
 All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports` in `eslint.config.js`), and
-`test/layerRules.test.ts` checks the lint rules.
+`test/layerRules.test.ts` checks the lint rules. Within a folder too, no files may import each other in a circle:
+`test/importCycles.test.ts` sees to that.
 
 ## The rules: `src/sim/`
 

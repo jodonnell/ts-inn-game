@@ -1,7 +1,7 @@
 import type { Config } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
 import type { Floor, Point, Rect, RoomMap } from "@/src/sim/world"
-import type { Area } from "./shapes"
+import type { Area, Corner } from "./shapes"
 
 /*
  * Sums with what things cover of the floor, in tiles.
@@ -14,6 +14,20 @@ export const areaOf = (rect: Rect, { unitsPerTile }: Config): Area => ({
   width: rect.width / unitsPerTile,
   depth: rect.height / unitsPerTile,
 })
+
+/** What something of this size on the map covers, with its middle at the origin. */
+export const areaRound = (
+  { width, height }: Pick<Rect, "width" | "height">,
+  config: Config,
+): Area => areaOf({ x: -width / 2, y: -height / 2, width, height }, config)
+
+/** The corners of an area, for `flat`. */
+export const rectangle = ({ x, z, width, depth }: Area): Corner[] => [
+  [x, z],
+  [x + width, z],
+  [x + width, z + depth],
+  [x, z + depth],
+]
 
 export const middleOf = ({ x, z, width, depth }: Area) => ({
   x: x + width / 2,
