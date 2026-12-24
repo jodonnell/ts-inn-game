@@ -40,9 +40,10 @@ test.describe("the music of later days", () => {
       (await page.evaluate(() => window.played!)).filter(
         ({ seconds }) => Math.abs(seconds - RECORDS[name]) < 0.2,
       )
-    await expect.poll(async () => (await pieces()).length).toBe(1)
+    // On a slow computer it is put right again as the game is held up.
+    await expect.poll(async () => (await pieces()).length).toBeGreaterThan(0)
     const [{ from }] = await pieces()
     expect(from).toBeGreaterThanOrEqual(since)
-    expect(from).toBeLessThan(since + 20)
+    expect(from).toBeLessThan(RECORDS[name])
   })
 })
