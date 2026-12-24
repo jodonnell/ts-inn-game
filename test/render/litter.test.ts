@@ -69,7 +69,7 @@ describe("a bin", () => {
     expect(can.max.y).toBeCloseTo(BIN_RIM, 1)
     expect(BIN_RIM).toBeGreaterThan(0.35)
     expect(BIN_RIM).toBeLessThan(0.6)
-    expect(can.max.x - can.min.x).toBeLessThan(0.75 * area.width)
+    expect(can.max.x - can.min.x).toBeLessThan(0.75)
   })
 
   it("shows the rubbish in it higher the more there is, inside it", () => {

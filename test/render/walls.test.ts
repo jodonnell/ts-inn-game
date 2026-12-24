@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
-import { areaOf, overlap } from "@/src/render/areas"
+import { areaOf, middleOf, overlap, withoutAll } from "@/src/render/areas"
+import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
+import { BIN_RIM, BIN_TOP } from "@/src/render/litter"
 import type { Area } from "@/src/render/shapes"
 import {
   DOOR,
@@ -13,6 +15,7 @@ import {
 } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
+import { SIZED_INNS } from "../sizedInns"
 
 const { hallway, "room-3": bedroom } = innWorld.rooms
 const rooms = Object.entries(innWorld.rooms)
@@ -314,4 +317,41 @@ describe("the wall between two rooms that a door joins", () => {
     expect(over[0].bottom).toBeCloseTo(DOOR.height)
     expect(over[0].area.width).toBeCloseTo(DOOR.width)
   })
+})
+
+describe.each(SIZED_INNS)("the bins of the guest rooms with %s", (_, world) => {
+  it.each(Object.keys(world.guestRooms))(
+    "has no wall hide that of %s, with its doors open or shut",
+    (map) => {
+      const room = world.rooms[map]
+      const { x, z } = middleOf(areaOf(room.bin!, CONFIG))
+      const beyond = room.doors.map(({ to }) => world.rooms[to.room])
+      const shared = sharedWalls(world, map).flatMap(({ areas }) => areas)
+      // This room's own wall is drawn where it shares one with the room beyond.
+      const walls = [
+        ...drawnWalls(room),
+        ...beyond.flatMap((each) =>
+          drawnWalls(each).flatMap((wall) =>
+            withoutAll([wall.area], shared).map((area) => ({ ...wall, area })),
+          ),
+        ),
+      ]
+      // Its foot, and its rim as far to the left and the right as one sees it
+      const aside = BIN_TOP * Math.SQRT1_2
+      const spots = [
+        { x, y: 0, z },
+        { x: x - aside, y: BIN_RIM, z: z + aside },
+        { x: x + aside, y: BIN_RIM, z: z - aside },
+      ]
+      // On the way to the camera: as far east as south
+      const hiding = walls.filter(({ area, height }) =>
+        spots.some(({ x, y, z }) => {
+          const from = Math.max(0, area.x - x, area.z - z)
+          const to = Math.min(area.x + area.width - x, area.z + area.depth - z)
+          return from < to && y + from / HIDDEN_PER_HEIGHT < height
+        }),
+      )
+      expect(hiding).toEqual([])
+    },
+  )
 })
