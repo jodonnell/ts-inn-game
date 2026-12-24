@@ -283,9 +283,9 @@ const largeRoom: Omit<GuestRoomShape, "landings"> = {
     "at-desk": { x: 8.8, y: 8.8 },
     "bathroom-door": { x: 8, y: 11 },
   },
-  // By the right wall, past the foot of the bed: out of the way, and far from
-  // the door and where the guest settles
-  bin: { ...box(16, 11, 1, 1), startsWith: 0 },
+  // Along the right wall, past the foot of the bed: out of the way, and far from
+  // the door and where the guest settles. No wall hides it from the camera there.
+  bin: { ...box(16, 11.25, 0.5, 0.5), startsWith: 0 },
   bed: box(13, 7, 2, 2),
 }
 
@@ -300,7 +300,9 @@ const smallRoom: Omit<GuestRoomShape, "landings"> = {
   walls: [
     box(6, 4, 8, 3), // back wall
     box(14, 4, 1, 11), // right wall
-    box(6, 15, 8, 1), // front wall
+    // Front wall, past the corner: from there on the hallway's stands tall, and would
+    // hide the bin with the door open
+    box(6, 15, 9, 1),
     box(5, 5, 1, 10), // left wall, the bathroom's right wall
   ],
   furniture: [
@@ -347,8 +349,9 @@ const smallRoom: Omit<GuestRoomShape, "landings"> = {
     "at-desk": { x: 8.8, y: 8.8 },
     "bathroom-door": { x: 8, y: 11 },
   },
-  // In the corner far from the door
-  bin: { ...box(13, 14, 1, 1), startsWith: 0 },
+  // Near the corner far from the door, but clear of its walls: they would hide it
+  // from the camera
+  bin: { ...box(12.8, 14.12, 0.5, 0.5), startsWith: 0 },
   bed: box(10.7, 7, 2, 2),
 }
 
@@ -414,8 +417,8 @@ const largeRoomInFront: Omit<GuestRoomShape, "landings"> = {
     "at-desk": { x: 8.8, y: 8.2 },
     "bathroom-door": { x: 8, y: 6 },
   },
-  // As in the other rooms: by the right wall, far from the door and the guest
-  bin: { ...box(16, 5, 1, 1), startsWith: 0 },
+  // As in the other rooms: along the right wall, far from the door and the guest
+  bin: { ...box(16, 5.25, 0.5, 0.5), startsWith: 0 },
   bed: box(13, 1, 2, 2),
 }
 
@@ -466,8 +469,8 @@ const smallRoomInFront: Omit<GuestRoomShape, "landings"> = {
     "at-desk": { x: 8.8, y: 8.2 },
     "bathroom-door": { x: 8, y: 6 },
   },
-  // In the corner far from the door and the guest
-  bin: { ...box(13, 8, 1, 1), startsWith: 0 },
+  // Near the corner far from the door and the guest, clear of its walls
+  bin: { ...box(13.1, 8.05, 0.5, 0.5), startsWith: 0 },
   bed: box(10.7, 1, 2, 2),
 }
 
@@ -567,7 +570,7 @@ const largeLandings: Landings = {
   ],
   pillow: [
     { x: 12.3, y: 10.2 },
-    { x: 15.1, y: 11.1 },
+    { x: 14.6, y: 11.35 },
   ],
   bottle: [
     { x: 13.1, y: 12.8 },
@@ -594,7 +597,7 @@ const largeLandingsInFront: Landings = {
   ],
   pillow: [
     { x: 12.3, y: 4.2 },
-    { x: 15.1, y: 5.1 },
+    { x: 14.6, y: 5.35 },
   ],
   bottle: [
     { x: 13.1, y: 6.8 },
@@ -963,7 +966,7 @@ const street: RoomPlan = {
 
 /** Past the foot of the bed, off the ways between the bed, the desk and the door */
 const PUDDLES: Readonly<Record<RoomSize, Rect>> = {
-  small: box(11.4, 12.1, 1.8, 1.1),
+  small: box(11.3, 12.1, 1.8, 1.1),
   large: box(12, 12.5, 1.8, 1.1),
 }
 

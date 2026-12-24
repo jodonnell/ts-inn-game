@@ -1747,7 +1747,9 @@ describe("the inn's layout", () => {
           tile === "#" ? `${left + x},${top + y}` : [],
         ),
       )
-      expect(tilesOf([...walls, ...furniture])).toEqual(blocked.sort())
+      expect(tilesOf([...walls, ...furniture.map(onTiles)])).toEqual(
+        blocked.sort(),
+      )
       expect(doors).toEqual([
         {
           // In the front wall, to the hallway
@@ -1823,7 +1825,9 @@ describe("the inn's layout", () => {
           tile === "#" ? `${left + x},${top + y}` : [],
         ),
       )
-      expect(tilesOf([...walls, ...furniture])).toEqual(blocked.sort())
+      expect(tilesOf([...walls, ...furniture.map(onTiles)])).toEqual(
+        blocked.sort(),
+      )
       /** So many tiles from the bedroom's corner */
       const at = (x: number, y: number, width: number, height: number) => ({
         ...inRoom(map, { x: x * TILE, y: y * TILE }),
