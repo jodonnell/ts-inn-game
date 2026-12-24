@@ -1066,3 +1066,5 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 - At most two go on at once before 5 PM. With two still open past its time, the next waits for one of them to be dealt
   with, or until 5 PM, when everything may go wrong at once. The mouse is the one that keeps no time: it comes as players
   pass its room, also as a third. Default: so.
+- Once somebody has left the bedroom the music stays up as they go back in there, as soon as the soaked guest has talked
+  to them. Default: so.

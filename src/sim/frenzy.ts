@@ -30,11 +30,16 @@ export const frenzyOf = (
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
   const { frenzy } = config
   const mice = Object.values(state.mice)
-  const lobby = roomAt(world, world.desk)
   const isWindOver = state.wind?.over !== undefined
-  const isSeen = state.players.some(
-    ({ place }) => roomAt(world, place) === lobby,
+  // Who has left the room they slept in has come by the desk.
+  const bedrooms = world.playerStarts.map((place) => roomAt(world, place))
+  const isUnmet = state.guests.some(
+    ({ wasHere, cameLater, waited }) =>
+      !wasHere && !cameLater && waited === null,
   )
+  const isSeen =
+    !isUnmet ||
+    state.players.some(({ place }) => !bedrooms.includes(roomAt(world, place)))
   // The worst of all that goes on, and of what is over: it never gets calm again.
   return Math.max(
     0,

@@ -6,7 +6,7 @@ import { frenzyOf } from "@/src/sim/frenzy"
 import { tick } from "@/src/sim/tick"
 import type { GameState, MouseState } from "@/src/sim/state"
 import { quietInn as innWorld } from "../quietInn"
-import { gameWith, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
+import { gameWith, IN_HALLWAY, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
 
 /** How frantic it is with ann somewhere, and bob in bed or beside her. */
 const frenzyWith = (change: Partial<GameState> = {}, place = IN_LOBBY) =>
@@ -30,6 +30,17 @@ it("picks up for everybody when only one of two is in the lobby", () => {
     bob: { place: IN_LOBBY },
   }
   expect(frenzyOf(innWorld, gameWith(both))).toBe(frenzyWith())
+})
+
+it("stays up once somebody has seen the guest, wherever they go then", () => {
+  const seen = frenzyWith()
+  // Up the hallway, without a word to them
+  expect(frenzyWith({}, IN_HALLWAY)).toBe(seen)
+  // And back to bed, once they have talked
+  const [walkIn, ...others] = gameWith({}).guests
+  const heard = { guests: [{ ...walkIn, waited: 0 }, ...others] }
+  expect(frenzyWith(heard, IN_MANAGER_ROOM)).toBe(seen)
+  expect(frenzyWith({ guests: others }, IN_MANAGER_ROOM)).toBe(seen)
 })
 
 it("jumps as a guest screams about a mouse, and eases once it is gone, but not back to calm", () => {
