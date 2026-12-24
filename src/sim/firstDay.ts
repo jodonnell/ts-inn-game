@@ -1,6 +1,7 @@
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { endingStartOf } from "./ending"
+import { goesOn } from "./laundry"
 import { withPatch } from "./mud"
 import { cutPower, isPowerOut } from "./power"
 import type { GameState, Mud } from "./state"
@@ -94,6 +95,9 @@ export const stepFirstDay = (
     return cutPower(state)
   // Nobody has seen to it all evening, but the ending is to be seen.
   if (now === endingStartOf("headlights", config) && isPowerOut(state))
-    return { ...state, power: { back: state.step } }
+    return {
+      ...{ ...state, power: { back: state.step } },
+      laundry: goesOn(state, config),
+    }
   return state
 }
