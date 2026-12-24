@@ -84,7 +84,13 @@ import {
 } from "./poses"
 import { putInHand } from "./phone"
 import { placeLaptop, type Laptop } from "./laptop"
-import { distance, goRound, placeBetween, turnTowards } from "./smoothing"
+import {
+  distance,
+  goRound,
+  placeBetween,
+  turnBetween,
+  turnTowards,
+} from "./smoothing"
 import { toSpace } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
@@ -597,8 +603,7 @@ export const createCrowd = (
     if (towards) {
       const { hip, turn } = lying
       const { x, z } = toSpace(towards, 0, config)
-      const way = Math.atan2(x - hip.x, z - hip.z) - turn
-      const round = way - 2 * Math.PI * Math.round(way / (2 * Math.PI))
+      const round = turnBetween(turn, Math.atan2(x - hip.x, z - hip.z))
       const wanted = MathUtils.clamp(round, -GLANCE.most, GLANCE.most)
       // From one side to the other by the front, not through their back
       member.glance =

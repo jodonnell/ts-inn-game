@@ -11,6 +11,7 @@ import { lerp, lerpSpot, smooth } from "./easing"
 import { CUT_SECONDS } from "./opening"
 import { armTowards, poseAt, SEATED, type Moment, type PoseName } from "./poses"
 import type { Area } from "./shapes"
+import { turnBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { BODY, HEAD, standing, type Leg, type OwnSpot } from "./stance"
 import { strideOf, walkAt } from "./stride"
@@ -406,10 +407,7 @@ export const risingTo = (from: Lying, to: Lying, share: number): Lying =>
   mixLying(from, to, smooth(share))
 
 /** The same way to face, so that it is the short way round to another. */
-const nearTurn = (turn: number, to: number) => {
-  const round = 2 * Math.PI
-  return turn - round * Math.round((turn - to) / round)
-}
+const nearTurn = (turn: number, to: number) => to + turnBetween(to, turn)
 
 /** How long a guest takes to get into bed. */
 export const TO_BED_SECONDS = 1.2

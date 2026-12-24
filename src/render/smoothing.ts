@@ -62,6 +62,12 @@ export const goRound = (
   return to
 }
 
+/** How far it is from facing one way to facing another, the short way round. */
+export const turnBetween = (from: number, to: number) => {
+  const turns = (to - from) / (2 * Math.PI)
+  return (turns - Math.round(turns)) * 2 * Math.PI
+}
+
 /** In this many seconds someone turns two thirds of the way. */
 const TURNING = 0.065
 /** Less than this can't be seen, so they are there. */
@@ -76,8 +82,6 @@ export const turnTowards = (
   to: number,
   seconds: number,
 ): number => {
-  const turns = (to - from) / (2 * Math.PI)
-  const left = (turns - Math.round(turns)) * 2 * Math.PI
-  const still = left * Math.exp(-seconds / TURNING)
+  const still = turnBetween(from, to) * Math.exp(-seconds / TURNING)
   return Math.abs(still) < FACING ? to : to - still
 }

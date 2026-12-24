@@ -11,6 +11,7 @@ import {
 } from "./animalMoves"
 import { lerp, smooth } from "./easing"
 import { chance } from "./life"
+import { turnBetween } from "./smoothing"
 import { signOf, type Leg } from "./stance"
 
 /*
@@ -263,8 +264,7 @@ const createTail = () => {
 
   return (now: number, passed: number): number[] => {
     // The short way, also where a whole turn starts again
-    const turns = (now - heading) / (2 * Math.PI)
-    heading += (turns - Math.round(turns)) * 2 * Math.PI
+    heading += turnBetween(heading, now)
     const share = 1 - Math.exp(-passed / LAG)
     let ahead = heading
     return parts.map((from, i) => {
