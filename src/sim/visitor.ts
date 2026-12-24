@@ -35,19 +35,21 @@ export const frontDoorOf = (world: World): InnDoor | undefined => {
 const lengthOf = (from: Place, to: Place) =>
   Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
 
-/** The way from the front door to the end of the desk, straight along the carpet. */
-const wayIn = (world: World): readonly Place[] => {
+/** They pass those who wait at the desk at so many tiles. */
+const PASSES = 0.85
+
+/** The way from the front door to the bell, along the desk and round who waits there. */
+const wayIn = (world: World, config: Config): readonly Place[] => {
   const door = frontDoorOf(world)
   const inside = insideFrontDoor(world)
   if (!door || !inside || !world.counter) return []
-  const { behind } = world.counter
-  // At its end, clear of the guests, who wait in a row from the bell
-  const atDesk = { x: behind.x + behind.width, y: world.desk.y }
+  const { desk } = world
+  // To the left of the bell, as the guests wait in a row to the right of it
+  const atBell = { x: desk.x - config.guestSize, y: desk.y }
+  const y = desk.y + Math.round(PASSES * config.unitsPerTile)
   return [
-    { x: inside.x, y: door.y },
-    inside,
-    { x: inside.x, y: atDesk.y },
-    atDesk,
+    ...[{ x: inside.x, y: door.y }, inside],
+    ...[{ x: inside.x, y }, { x: atBell.x, y }, atBell],
   ]
 }
 
@@ -92,7 +94,7 @@ export const visitorAt = (
   const leaves = leaderAt(world, state, config)
   if (leaves) return { place: leaves, isAtDoor: false }
   const shareOf = now && SHARES[now.part]
-  const way = shareOf ? wayIn(world) : []
+  const way = shareOf ? wayIn(world, config) : []
   if (!now || !shareOf || way.length === 0) return null
   const { place, far } = along(way, shareOf(now.share))
   // From the threshold to right inside

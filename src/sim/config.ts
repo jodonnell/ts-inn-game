@@ -1274,11 +1274,11 @@ export const CONFIG: Config = {
     from: 20 * 60,
     steps: {
       headlights: 50,
-      comesIn: 65,
+      comesIn: 95,
       // Also when nothing is said, as if they had a look at the key
       looks: 40,
       getsKids: 50,
-      goesOut: 55,
+      goesOut: 80,
       // Two beats
       quiet: 30,
       // Down to the far end of the hallway, with time to fill it

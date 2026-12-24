@@ -219,15 +219,29 @@ describe("the one who has reserved a room", () => {
   const placeIn = (part: EndingPart) =>
     visitorAt(inn, step(before(part, [BOB])), CONFIG)
 
-  it("comes in to the desk, clear of the guests' first spot, and goes again", () => {
+  it("comes in to the bell, on the side of it where no guest waits, and goes again", () => {
     expect(placeIn("headlights")).toBeNull()
     expect(placeIn("comesIn")?.isAtDoor).toBe(true)
     const { place, isAtDoor } = placeIn("asks")!
     expect(isAtDoor).toBe(false)
     expect(place.y).toBe(inn.desk.y)
-    expect(place.x - inn.desk.x).toBeGreaterThan(CONFIG.guestSize)
+    // The guests' first spot is at the bell, and the others are to the right of it.
+    const beside = inn.desk.x - place.x
+    expect(beside).toBeGreaterThanOrEqual(CONFIG.guestSize)
+    expect(beside).toBeLessThan(1.5 * CONFIG.guestSize)
     expect(placeIn("getsKids")?.place).toEqual(place)
     expect(placeIn("quiet")).toBeNull()
+  })
+
+  it("goes round those who wait in a row at the desk", () => {
+    const { desk } = inn
+    for (const state of toTheEnd(before("comesIn", [BOB]))) {
+      const { place } = visitorAt(inn, state, CONFIG) ?? {}
+      const isInRow =
+        place && place.x >= desk.x && place.x < desk.x + 4 * CONFIG.guestSize
+      if (isInRow)
+        expect(place.y - desk.y).toBeGreaterThan(CONFIG.guestSize / 2)
+    }
   })
 
   it("walks through nothing, and never jumps", () => {
