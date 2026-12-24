@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
   createEars,
+  CHILDREN_SECONDS,
+  GUST_SECONDS,
   HONK_EVERY,
-  TITLE_ROLL_SECONDS,
   PATTER_EVERY,
+  TITLE_ROLL_SECONDS,
   type HowHeard,
   type Sound,
 } from "@/src/session/sounds"
@@ -384,8 +386,13 @@ describe("the cut to black at the end of the first day", () => {
     expect(bus).toEqual([{ step: endingStartOf("headlights"), sound: "bus" }])
     const bursts = { step: endingStartOf("children"), sound: "childrenBurst" }
     expect(burst).toEqual([bursts])
-    expect(more).toHaveLength(1)
+    // It is a recording of so long, which goes on from its end until the cut.
+    const steps = CHILDREN_SECONDS * CONFIG.stepsPerSecond
     expect(more[0].step).toBeGreaterThan(bursts.step)
+    more
+      .slice(1)
+      .forEach(({ step }, i) => expect(step - more[i].step).toBe(steps))
+    expect(black - more.at(-1)!.step).toBeLessThanOrEqual(steps)
   })
 
   it("has no rain and no phone in it", () => {
@@ -1089,5 +1096,16 @@ describe("the electricity", () => {
       ...[by(102, { back: 102 }), by(103, { back: 102 })],
     ])
     expect(heard).toEqual([[], ["powerOut"], [], ["powerOn"], []])
+  })
+})
+
+describe("the wind of the first day", () => {
+  it("is heard to rise, once, for as long before its bang as the rules have it", () => {
+    const by = (step: number, wind: GameState["wind"]) =>
+      gameWith({ ann: { place: IN_ROOM_1 } }, { step, wind })
+    const wind = { blows: 100 + CONFIG.firstDay.gustSteps }
+    const heard = heardBy("ann", [by(99, null), by(100, wind), by(101, wind)])
+    expect(heard).toEqual([[], ["gust"], []])
+    expect(CONFIG.firstDay.gustSteps).toBe(GUST_SECONDS * CONFIG.stepsPerSecond)
   })
 })

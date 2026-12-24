@@ -9,6 +9,7 @@ import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import chomp from "@/assets/sfx/chomp.wav"
 import goose from "@/assets/sfx/goose.wav"
+import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
 import mopping from "@/assets/sfx/mopping.wav"
@@ -74,6 +75,8 @@ const SOUNDS = {
   song: { src: song, volume: 0.24, patience: 100 },
   // A payment in the report on a day, made by scripts/make-register.mjs
   register: { src: register, volume: 0.45, patience: 250 },
+  // The wind, which bangs the front door open: made by scripts/make-gust.mjs
+  gust: { src: gust, volume: 0.8, patience: 250 },
   // All that hums runs down, and starts again: made by scripts/make-power.mjs
   powerOut: { src: powerOut, volume: 0.8, patience: 250 },
   powerOn: { src: powerOn, volume: 0.8, patience: 250 },
@@ -379,6 +382,7 @@ export const createSounds = (): Sounds => {
     hum: load(SOUNDS.hum, HUM_SPRITE),
     song: load(SOUNDS.song, SONG_SPRITE),
     register: load(SOUNDS.register),
+    gust: load(SOUNDS.gust),
     powerOut: load(SOUNDS.powerOut),
     powerOn: load(SOUNDS.powerOn),
     bus: load(SOUNDS.bus),

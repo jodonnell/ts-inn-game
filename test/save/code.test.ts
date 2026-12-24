@@ -75,7 +75,8 @@ it("is so in a full inn too, with mud that nobody mops up", async () => {
   expect(mostGuests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
   // More than two guests leave, though none lies over another
   expect(mostMud).toBeGreaterThan(2 * CONFIG.mudPatches)
-  expect(Math.max(...lengths)).toBeLessThan(1800)
+  // With what the wind has blown in: see firstDay.ts. A chat message takes 2000.
+  expect(Math.max(...lengths)).toBeLessThan(1900)
 })
 
 it("says which game it is", async () => {

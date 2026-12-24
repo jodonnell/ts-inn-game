@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { endingStartOf, type EndingPart } from "@/src/sim/ending"
 import { frenzyOf } from "@/src/sim/frenzy"
+import { tick } from "@/src/sim/tick"
 import type { GameState, MouseState } from "@/src/sim/state"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
@@ -78,4 +79,32 @@ it("jumps as the power goes out, and eases once it is back, but not to where it 
   expect(out - before).toBeGreaterThan(0.15)
   expect(back).toBeLessThan(out)
   expect(back).toBeGreaterThan(before)
+})
+
+it("jumps as the wind blows the door open, and eases once its mud is gone", () => {
+  const wind = { blows: 1000 }
+  const start = {
+    ...gameWith({ ann: { place: IN_LOBBY } }, { step: 999, mud: [] }),
+    ...{ mice: { "room-3": "gone" } as const, wind },
+  }
+  const after = tick(innWorld, start, {})
+  const [calm, windy, swept] = [start, after, { ...after, mud: [] }].map(
+    (state) => frenzyOf(innWorld, state)!,
+  )
+  expect(windy - calm).toBeGreaterThan(0.15)
+  expect(swept).toBeLessThan(windy)
+  expect(swept).toBeGreaterThan(calm)
+})
+
+it("jumps as a crowd comes in by day, and eases once they are all seen to", () => {
+  const { arrivals, startMinute } = CONFIG
+  const start = stepsIn(arrivals.comes.from - startMinute, CONFIG)
+  let state = gameWith({ ann: { place: IN_MANAGER_ROOM } }, { step: start - 1 })
+  const calm = frenzyOf(innWorld, state)!
+  while (state.arrivals.came === 0) state = tick(innWorld, state, {})
+  const crowded = frenzyOf(innWorld, state)!
+  const seenTo = frenzyOf(innWorld, { ...state, guests: [] })!
+  expect(crowded - calm).toBeGreaterThan(0.15)
+  expect(seenTo).toBeLessThan(crowded)
+  expect(seenTo).toBeGreaterThan(calm)
 })

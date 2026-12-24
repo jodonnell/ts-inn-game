@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest"
-import { createChildren } from "@/src/sim/children"
+import { childrenAt, hallwayFlungAt, watchedAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
 import { ENDING_PARTS, endingStartOf } from "@/src/sim/ending"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { roomAt } from "@/src/sim/world"
+import { findRoom, roomAt, type Place } from "@/src/sim/world"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann"] })
-const childrenAt = createChildren(innWorld, CONFIG)
 const START = endingStartOf("children")
 const LONG = CONFIG.ending.steps.children
+const LOBBY = roomAt(innWorld, innWorld.desk)
 const all = Array.from({ length: LONG }, (_, i) =>
-  childrenAt({ ...game, step: START + i }),
+  childrenAt(innWorld, { ...game, step: START + i }, 0, CONFIG),
 )
 const last = all[LONG - 1]
 
@@ -24,7 +23,7 @@ describe("the children at the end of the first day", () => {
     for (const part of ENDING_PARTS) {
       if (part === "children") continue
       const state = { ...game, step: endingStartOf(part) }
-      expect(childrenAt(state)).toEqual([])
+      expect(childrenAt(innWorld, state, 0, CONFIG)).toEqual([])
     }
   })
 
@@ -58,13 +57,24 @@ describe("the children at the end of the first day", () => {
   })
 
   it("run around everywhere in the lobby, and through nothing that stands there", () => {
-    const lobby = innWorld.rooms[roomAt(innWorld, innWorld.desk)]
-    const solid = [...lobby.walls, ...lobby.furniture, ...lobby.fixtures]
-    // Once they are through the door, which is in a wall
-    const door = frontDoorOf(innWorld)!
+    const lobby = innWorld.rooms[LOBBY]
+    const solid = [lobby, innWorld.rooms.hallway].flatMap(
+      ({ walls, furniture, fixtures }) => [...walls, ...furniture, ...fixtures],
+    )
+    // Once they are through a door, which is in a wall
+    const isInDoorway = ({ x, y }: Place) =>
+      lobby.doors.some(({ doorway: way }) => {
+        if (!way) return false
+        const [right, down] = [x - way.x, y - way.y]
+        const { width, height } = way
+        const deep = CONFIG.unitsPerTile
+        return way.width < way.height
+          ? down >= 0 && down <= height && Math.abs(right) <= deep + width
+          : right >= 0 && right <= width && down >= -deep && down <= height
+      })
     const places = all
       .flatMap((each) => each.map(({ place }) => place))
-      .filter(({ y }) => y >= door.y)
+      .filter((place) => !isInDoorway(place))
     for (const { x, y } of places) {
       const hit = solid.find(
         (thing) =>
@@ -95,11 +105,96 @@ describe("the children at the end of the first day", () => {
     }
   })
 
+  it("run on down the hallway to its far end, while others stay in the lobby", () => {
+    const { stepsPerSecond } = CONFIG
+    const inHallway = all.map(
+      (each) =>
+        each.filter(({ place }) => findRoom(innWorld, place) === "hallway")
+          .length,
+    )
+    const first = inHallway.findIndex((count) => count > 0)
+    expect(first).toBeGreaterThan(0)
+    // The door has opened before the first of them is in it.
+    expect(hallwayFlungAt(innWorld, CONFIG)).toBeLessThan(
+      first / stepsPerSecond,
+    )
+    expect(inHallway.at(-1)).toBeGreaterThan(CONFIG.children.count / 2)
+    expect(inHallway.at(-1)).toBeLessThan(CONFIG.children.count)
+    const [floor] = innWorld.rooms.hallway.floors
+    const farEnd = floor.x + floor.width / 4
+    expect(last.filter(({ place }) => place.x < farEnd).length).toBeGreaterThan(
+      8,
+    )
+    // They are all over what the picture shows of it by then, and not in a heap.
+    const middle = floor.x + 0.2 * floor.width
+    const beyond = last.filter(
+      ({ place }) => place.x > middle && place.x < floor.x + 0.45 * floor.width,
+    )
+    expect(beyond.length).toBeGreaterThan(8)
+  })
+
+  it("are looked at in the lobby, and then followed down the hallway", () => {
+    const seen = all.map((_, i) =>
+      watchedAt(innWorld, { ...game, step: START + i }, 0, false, CONFIG),
+    )
+    const from = seen.findIndex((place) => place !== null)
+    // First one sees them run out by the door.
+    expect(from / CONFIG.stepsPerSecond).toBeGreaterThan(
+      hallwayFlungAt(innWorld, CONFIG),
+    )
+    const followed = seen.slice(from).map((place) => place!)
+    for (const place of followed)
+      expect(roomAt(innWorld, place)).toBe("hallway")
+    followed
+      .slice(1)
+      .forEach(({ x }, i) => expect(x).toBeLessThanOrEqual(followed[i].x))
+    const inView = (i: number) =>
+      all[i].filter(
+        ({ place }) =>
+          findRoom(innWorld, place) === "hallway" &&
+          Math.abs(place.x - seen[i]!.x) < 9 * CONFIG.unitsPerTile,
+      ).length
+    expect(inView(LONG - 1)).toBeGreaterThan(CONFIG.children.count / 3)
+    // With reduced motion the picture stands still there.
+    const still = all
+      .map((_, i) =>
+        watchedAt(innWorld, { ...game, step: START + i }, 0, true, CONFIG),
+      )
+      .filter((place) => place !== null)
+    expect(new Set(still.map(({ x }) => x)).size).toBe(1)
+    const after = { ...game, step: endingStartOf("black") }
+    expect(watchedAt(innWorld, after, 0, false, CONFIG)).toBeNull()
+  })
+
+  it("swerve round people, and run through nobody", () => {
+    const { unitsPerTile } = CONFIG
+    const [guest] = game.guests
+    // Right in the way of one in each of the two rooms
+    const spots = ["lobby", "hallway"].map((room) => {
+      const way = all.flatMap((each) =>
+        each.filter(({ place }) => findRoom(innWorld, place) === room),
+      )
+      const { x, y } = way[Math.floor(way.length / 2)].place
+      return { x: Math.round(x), y: Math.round(y) }
+    })
+    const state = {
+      ...game,
+      players: [{ ...game.players[0], place: spots[0] }],
+      guests: [{ ...guest, place: spots[1] }],
+    }
+    for (let i = 0; i < LONG; i += 1) {
+      const now = childrenAt(innWorld, { ...state, step: START + i }, 0, CONFIG)
+      for (const { place } of now)
+        for (const spot of spots)
+          expect(
+            Math.hypot(place.x - spot.x, place.y - spot.y) / unitsPerTile,
+          ).toBeGreaterThan(0.45)
+    }
+  })
+
   it("are at the same places in every window, also between two steps", () => {
-    const other = createChildren(innWorld, CONFIG)
     const state = { ...game, step: START + 50 }
-    expect(other(state)).toEqual(childrenAt(state))
-    const [between, next] = [other(state, 1), all[51]]
-    expect(between[0].ran).toBeCloseTo(next[0].ran)
+    const [between] = childrenAt(innWorld, state, 1, CONFIG)
+    expect(between.ran).toBeCloseTo(all[51][0].ran)
   })
 })

@@ -805,6 +805,11 @@ export type GameState = Readonly<{
   /** It is null until it goes out for the first time: see power.ts. */
   power: Power | null
   /**
+   * The step at which the wind blows the front door open, or did. It is null until it
+   * rises: see firstDay.ts.
+   */
+  wind: Readonly<{ blows: number }> | null
+  /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.
    */
@@ -906,6 +911,7 @@ export const createGame = (
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,
+    wind: null,
     webs: {},
     boards: {},
     keys: Object.fromEntries(

@@ -1,9 +1,11 @@
 import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
+import { isBlownIn } from "./firstDay"
 import { endingAt, isLookingOn } from "./ending"
-import { isLoose } from "./mice"
 import { isPowerOut } from "./power"
+import { isLoose } from "./mice"
+import { isNewWithoutRoom } from "./talking"
 import type { GameState } from "./state"
 import { roomAt, type World } from "./world"
 
@@ -26,15 +28,24 @@ export const frenzyOf = (
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   if (isLookingOn(state, config))
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
-  const { guestSeen, mouseLoose, mouseGone, powerOut, powerBack } =
-    config.frenzy
-  if (state.power) return isPowerOut(state) ? powerOut : powerBack
+  const { frenzy } = config
   const mice = Object.values(state.mice)
-  if (mice.some(isLoose)) return mouseLoose
-  if (mice.includes("gone")) return mouseGone
   const lobby = roomAt(world, world.desk)
+  const hasBlown = state.wind !== null && state.step >= state.wind.blows
   const isSeen = state.players.some(
     ({ place }) => roomAt(world, place) === lobby,
   )
-  return isSeen ? guestSeen : 0
+  // The worst of all that goes on, and of what is over: it never gets calm again.
+  return Math.max(
+    0,
+    isSeen ? frenzy.guestSeen : 0,
+    mice.some(isLoose) ? frenzy.mouseLoose : 0,
+    mice.includes("gone") ? frenzy.mouseGone : 0,
+    hasBlown ? frenzy.windSwept : 0,
+    state.mud.some(isBlownIn) ? frenzy.windy : 0,
+    state.guests.some(isNewWithoutRoom) ? frenzy.crowd : 0,
+    state.arrivals.came > 0 ? frenzy.crowdGone : 0,
+    state.power ? frenzy.powerBack : 0,
+    isPowerOut(state) ? frenzy.powerOut : 0,
+  )
 }

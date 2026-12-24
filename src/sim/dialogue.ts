@@ -64,6 +64,11 @@ export type LineId =
   | "getOutNow"
   | "whyStillHere"
   | "leaveMeAlone"
+  /** Shouted by guests in their rooms while the power is out: see outage.ts. */
+  | "whoTurnedOffTheLights"
+  | "cannotSeeMyHand"
+  | "stubbedMyToe"
+  | "tryTheFuseBox"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -79,11 +84,6 @@ export type LineId =
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
-  /** Shouted by guests in their rooms while the power is out: see outage.ts. */
-  | "whoTurnedOffTheLights"
-  | "cannotSeeMyHand"
-  | "stubbedMyToe"
-  | "tryTheFuseBox"
   /** Said at the desk by one who checks out: see checkingOut.ts. */
   | "checksOut"
   /** The same in short, by one who was left with no answer. */
@@ -178,6 +178,12 @@ export type LineId =
   | "roomReady"
   | "wontMind"
   | "getsTheKids"
+  /** Cried as those run through the inn: see uproar.ts. */
+  | "whatThe"
+  | "whoseAreThese"
+  | "askedForQuiet"
+  | "thereAreMore"
+  | "looksOut"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -351,6 +357,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOutNow: { choices: [], isShouted: true },
   whyStillHere: { choices: [], isShouted: true },
   leaveMeAlone: { choices: [], isShouted: true },
+  whoTurnedOffTheLights: { choices: [], isShouted: true },
+  cannotSeeMyHand: { choices: [], isShouted: true },
+  stubbedMyToe: { choices: [], isShouted: true },
+  tryTheFuseBox: { choices: [], isShouted: true },
   mouse: SCREAM,
   mouseIsHuge: SCREAM,
   mouseLookedAtMe: SCREAM,
@@ -361,10 +371,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   gooseBitMe: { choices: [], isShouted: true, isPanicked: true },
   mouseOut: { choices: [], isShouted: true },
   mouseOutAtOnce: { choices: [], isShouted: true },
-  whoTurnedOffTheLights: { choices: [], isShouted: true },
-  cannotSeeMyHand: { choices: [], isShouted: true },
-  stubbedMyToe: { choices: [], isShouted: true },
-  tryTheFuseBox: { choices: [], isShouted: true },
   checksOut: CHECKS_OUT,
   checksOutAgain: CHECKS_OUT,
   goodbyeHappy: { choices: [] },
@@ -457,6 +463,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   roomReady: { choices: [] },
   wontMind: { choices: [] },
   getsTheKids: { choices: [] },
+  whatThe: { choices: [] },
+  whoseAreThese: { choices: [] },
+  askedForQuiet: { choices: [] },
+  thereAreMore: { choices: [] },
+  looksOut: { choices: [] },
 }
 
 /**
@@ -489,7 +500,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],
   settledIn: [43, 25],
-  needsRoomToday: [6, 27, 26],
+  needsRoomToday: [28, 36, 32],
   turnedAwayToday: [14, 29],
   assignedToday: [22, 26, 24],
   reassignedToday: [31, 28, 16],
@@ -508,6 +519,10 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   getOutNow: [11],
   whyStillHere: [25],
   leaveMeAlone: [19],
+  whoTurnedOffTheLights: [27],
+  cannotSeeMyHand: [24],
+  stubbedMyToe: [41],
+  tryTheFuseBox: [34],
   mouse: [14],
   mouseIsHuge: [14],
   mouseLookedAtMe: [16],
@@ -518,10 +533,6 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   gooseBitMe: [19, 35],
   mouseOut: [11, 19],
   mouseOutAtOnce: [23, 25],
-  whoTurnedOffTheLights: [27],
-  cannotSeeMyHand: [24],
-  stubbedMyToe: [41],
-  tryTheFuseBox: [34],
   checksOut: [28, 42],
   checksOutAgain: [40],
   goodbyeHappy: [28, 8],
@@ -596,4 +607,9 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   roomReady: [33],
   wontMind: [21],
   getsTheKids: [34],
+  whatThe: [11],
+  whoseAreThese: [17],
+  askedForQuiet: [31],
+  thereAreMore: [16],
+  looksOut: [10],
 }

@@ -406,9 +406,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Now all I want is to sleep.",
       ],
       needsRoomToday: [
-        "Hello!",
-        "I've come a long way today.",
-        "Do you have a room for me?",
+        "The road's under water!",
+        "I'm soaked to my underwear.",
+        "I want the master bedroom!",
       ],
       turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
       assignedToday: [
@@ -435,6 +435,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getOutNow: ["Get out!!!"],
       whyStillHere: ["Why are you still here???"],
       leaveMeAlone: ["Leave me alone!!!"],
+      whoTurnedOffTheLights: ["Who turned off the lights?!"],
+      cannotSeeMyHand: ["I can't see my own hand!"],
+      stubbedMyToe: ["Ow! My toe! Who put a bed here?!"],
+      tryTheFuseBox: ["Has anybody tried the fuse box?!"],
       mouse: ["MOUUUUUUUSE!"],
       mouseIsHuge: ["IT'S HUUUUUGE!"],
       mouseLookedAtMe: ["IT LOOKED AT ME!"],
@@ -445,10 +449,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
       mouseOut: ["Is it gone?", "Finally. Thank you."],
       mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
-      whoTurnedOffTheLights: ["Who turned off the lights?!"],
-      cannotSeeMyHand: ["I can't see my own hand!"],
-      stubbedMyToe: ["Ow! My toe! Who put a bed here?!"],
-      tryTheFuseBox: ["Has anybody tried the fuse box?!"],
       checksOut: [
         "I'm checking out.",
         "Here's my key, and {{bill}} for the room.",
@@ -550,6 +550,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomReady: ["Hi! Is my room ready?"],
       wontMind: ["Oh, they won't mind."],
       getsTheKids: ["Great, let me just get the kids."],
+      whatThe: ["What the—"],
+      whoseAreThese: ["WHOSE ARE THESE?!"],
+      askedForQuiet: ["I asked for a QUIET room!"],
+      thereAreMore: ["There are MORE?!"],
+      looksOut: ["Nope."],
     },
     complaint: {
       bed: [
@@ -1079,9 +1084,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Ahora solo quiero dormir.",
       ],
       needsRoomToday: [
-        "¡Hola!",
-        "Hoy vengo de muy lejos.",
-        "¿Tiene una habitación para mí?",
+        "¡La carretera está inundada!",
+        "Tengo mojada hasta la ropa interior.",
+        "¡Quiero la habitación principal!",
       ],
       turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
       assignedToday: [
@@ -1112,6 +1117,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getOutNow: ["¡¡¡Fuera!!!"],
       whyStillHere: ["¿¿¿Por qué sigue aquí???"],
       leaveMeAlone: ["¡¡¡Déjeme en paz!!!"],
+      whoTurnedOffTheLights: ["¿¡Quién ha apagado la luz!?"],
+      cannotSeeMyHand: ["¡No me veo ni la mano!"],
+      stubbedMyToe: ["¡Ay, mi pie! ¿¡Quién puso aquí una cama!?"],
+      tryTheFuseBox: ["¿¡Alguien ha mirado los fusibles!?"],
       mouse: ["¡UN RATÓÓÓÓÓN!"],
       mouseIsHuge: ["¡ES ENOOOORME!"],
       mouseLookedAtMe: ["¡ME HA MIRADO!"],
@@ -1125,10 +1134,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
       mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
       mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
-      whoTurnedOffTheLights: ["¿¡Quién ha apagado la luz!?"],
-      cannotSeeMyHand: ["¡No me veo ni la mano!"],
-      stubbedMyToe: ["¡Ay, mi pie! ¿¡Quién puso aquí una cama!?"],
-      tryTheFuseBox: ["¿¡Alguien ha mirado los fusibles!?"],
       checksOut: [
         "Vengo a dejar la habitación.",
         "Aquí tiene la llave y {{bill}} por la estancia.",
@@ -1227,6 +1232,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomReady: ["¡Hola! ¿Está lista mi habitación?"],
       wontMind: ["Ah, no les importará."],
       getsTheKids: ["¡Genial! Voy a buscar a los niños."],
+      whatThe: ["¿Pero qué…?"],
+      whoseAreThese: ["¡¿DE QUIÉN SON?!"],
+      askedForQuiet: ["¡Pedí una habitación TRANQUILA!"],
+      thereAreMore: ["¡¿HAY MÁS?!"],
+      looksOut: ["Ni hablar."],
     },
     complaint: {
       bed: [

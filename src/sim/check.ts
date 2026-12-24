@@ -906,6 +906,9 @@ export const stateOf = (
   })
   const isPower: Is<Power> = (data): data is Power =>
     isPowerCut(data) || isPowerBack(data)
+  const isWind = recordOf<NonNullable<GameState["wind"]>>({
+    blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
+  })
   /** The step since whose state it is out, or back. */
   const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
@@ -1015,6 +1018,7 @@ export const stateOf = (
       work: whole(0, config.fire.workSteps - 1),
     }),
     power: orNull(isPower),
+    wind: orNull(isWind),
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),
     keys: recordOf(
@@ -1121,6 +1125,8 @@ export const stateOf = (
     players.length > 0 &&
     data.fire.fed <= now &&
     (data.power === null || sinceOf(data.power) <= step) &&
+    (data.wind === null ||
+      data.wind.blows <= step + config.firstDay.gustSteps) &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&

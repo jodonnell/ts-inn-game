@@ -1,22 +1,16 @@
 import type { Connection } from "./connection"
 
 /**
- * Two windows only play together if both have this one number. Raise it with
- * any change that has them send something else, or play or show the same game
- * another way: the messages, the state, the rules, the rooms or the numbers.
- * test/net/version.test.ts fails after most of those.
- *
- * 10 is out. 11 is a guest disturbed by somebody coming into their room, and
- * 12 bathrooms as rooms of their own. 13 is things carried and bins, 14 bags
- * taken out of bins, and 15 the street, with its big bin: docs/trash-plan.md.
+ * Two windows only play together if both have this one. It follows from the files of
+ * the rules, so nobody has to raise it: see rulesVersion.ts.
  */
-export const VERSION = 94
+export const VERSION: string = import.meta.env.VITE_RULES_VERSION
 
 /** Every version says hello like this, for others to know it by. */
-type Hello = Readonly<{ kind: "hello"; version: number }>
+type Hello = Readonly<{ kind: "hello"; version: string }>
 
 type GreetOptions = Readonly<{
-  version?: number
+  version?: string
   /** The other window has the same version. */
   onAgree: () => void
   /** It has another, so the link is of no use. It's told the same. */

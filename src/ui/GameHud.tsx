@@ -135,11 +135,29 @@ export const GameHud = ({
     return () => onMenu?.(false)
   }, [isOpen, onMenu])
   if (!hud) return null
+  const sayings = (
+    <div className="sayings" aria-live="polite">
+      {hud.saying.map((said) => (
+        <Said
+          // Its own for each line, so that each is said from its start.
+          key={`${said.by.kind} ${said.by.id} ${"line" in said ? said.line : said.choice} ${said.since}`}
+          said={said}
+          world={playing.world}
+          playerId={playing.playerId}
+          words={words}
+          pictures={pictures}
+          play={playing.play}
+          cut={playing.cut}
+        />
+      ))}
+    </div>
+  )
   if (hud.ending) {
     const { title } = hud.ending
     return (
       <div className="hud">
         <Night hud={hud} words={words} friend={friend ?? ""} />
+        {sayings}
         {title !== null && <Title come={title} />}
       </div>
     )
@@ -211,21 +229,7 @@ export const GameHud = ({
           <Progress job={job} words={words} pictures={pictures} />
         </Floating>
       ))}
-      <div className="sayings" aria-live="polite">
-        {hud.saying.map((said) => (
-          <Said
-            // Its own for each line, so that each is said from its start.
-            key={`${said.by.kind} ${said.by.id} ${"line" in said ? said.line : said.choice} ${said.since}`}
-            said={said}
-            world={playing.world}
-            playerId={playing.playerId}
-            words={words}
-            pictures={pictures}
-            play={playing.play}
-            cut={playing.cut}
-          />
-        ))}
-      </div>
+      {sayings}
       {hud.chomped.map((person) => (
         <Floating
           key={`${person.kind} ${person.id}`}

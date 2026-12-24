@@ -995,14 +995,28 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 - At 8 PM everybody is put in the lobby at once, behind the desk, whatever they do and wherever they are, and again as
   the children come. Walking there would take too long, and who isn't there would miss the joke. Default: so.
+- The children run on down the hallway, and the picture follows them there for all players alike, 4 seconds after they
+  burst in. With reduced motion it cuts to the far end and stands still. Default: so.
+- The inn is held up while they run, for 12 seconds: guests stare, and go on with their evening in the black after it. How
+  they back away, cry out and look out of their rooms is only drawn (`uproar.ts`), so nobody minds it later. Default: so.
+- Who is asleep looks out too. Default: so.
 - The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with
   stars and reasons, and the report would list Room 1 twice. Should the children pay after all? Default: no.
-- A game saved before this between 8 PM and 8:53 PM on the first day, with nobody in bed yet, comes in the middle of it. One in
+- A game saved before this between 8 and 9 PM on the first day, with nobody in bed yet, comes in the middle of it. One in
   which somebody is in bed, or that is later, goes on as before. Default: so.
 - If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
 - The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
   `CONFIG.ending`. Default: so.
-- There is no sound yet of the car, of the children, or of the crashes with the title. Default: they come with the music.
+
+## The wind of the first day
+
+- From 11:30 AM on, once somebody is in the lobby, and at 1 PM if nobody was, it throws the front door open, blows mud over the lobby, and puts the fire out. The door stays open until
+  somebody shuts it. Default: so.
+- The music calms down once that mud is mopped up, not once the door is shut. Default: so.
+- There are no leaves in it yet, only mud. Default: later.
+- With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
+  now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.
+  Default: so.
 
 ## The mouse in Room 3
 
@@ -1056,3 +1070,10 @@ in `src/sim/goose.ts` does, whenever it is called.
 - (1) Nobody can hurt it or scare it off. Should a broom do something? Default: no.
 - (2) Guests in line turn to it and tremble while it is near, but stay where they are. Default: so.
 - (3) With reduced motion nobody hops, and "CHOMP!" stands still. Default: so.
+
+## The three soaked guests
+
+- The three who come in on the first day all come at about 1:30 PM, a second or so apart, and ask for the master
+  bedroom, which is reserved. Default: so.
+- Who gets no room leaves as anybody does: turned away, or after 20 to 45 minutes of the clock. Default: so.
+- SAVE_VERSION 69, as older games have them due at other times.

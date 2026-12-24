@@ -154,7 +154,8 @@ describe("which guests go out", () => {
 })
 
 describe("a guest who goes out", () => {
-  const start = beforeOuting(2 * HOUR)
+  // Back before the wind blows the front door open
+  const start = beforeOuting(HOUR)
   const guest = guestIn(start, ROOM)
   const { id } = guest
   const trip = tripFrom(start, id)
@@ -183,8 +184,8 @@ describe("a guest who goes out", () => {
       minutesOf,
     )
     expect(minutesOf(during("goOut")[0])).toBeGreaterThanOrEqual(9 * HOUR)
-    expect(came - left).toBeGreaterThan(2 * HOUR - 2)
-    expect(came - left).toBeLessThan(2 * HOUR + 2)
+    expect(came - left).toBeGreaterThan(HOUR - 2)
+    expect(came - left).toBeLessThan(HOUR + 2)
   })
 
   it("walks round all there is, and shuts the doors behind them", () => {

@@ -183,6 +183,10 @@ export const isAtFrontDesk = ({ plan }: Pick<Guest, "plan">) =>
 export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
   plan === "wait" && cameLater === true
 
+/** Whether they came in during play, and are on their way to the desk, or wait there. */
+export const isNewWithoutRoom = (guest: Guest) =>
+  isNewAtDesk(guest) || (guest.cameLater === true && guest.plan === "comeIn")
+
 /** The counter that a guest waits in front of, if they do. */
 export const counterOf = (world: World, guest: Guest) => {
   const { place } = guest

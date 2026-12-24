@@ -34,7 +34,7 @@ import {
   type Point,
   type World,
 } from "@/src/sim/world"
-import { angered, createActor, type Reach } from "./acting"
+import { angered, appalled, createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import {
   carryingSide,
@@ -175,6 +175,8 @@ type Member = {
   anger: number
   /** and which way they look for that. */
   glance: number
+  /** How appalled one who sits is at the children who run past, from 0 to 1. */
+  shock: number
   /** A key they have is in their hand, and not put away. */
   isKeyOut: boolean
   /** How they were drawn last, if they were on their feet. */
@@ -418,6 +420,7 @@ export const createCrowd = (
         sips: 0,
         anger: 0,
         glance: 0,
+        shock: 0,
       },
       bends: 0,
       ...{ tools, live: createLife(rhythmOf(who.id)) },
@@ -785,7 +788,7 @@ export const createCrowd = (
     const isUp = who.kind === "guest" && !isOffFeet(person as Guest)
     const gotUpFrom = isUp ? member.lying : undefined
     // The two who talk take turns, and so may two at the same job.
-    const beat = who.kind === "guest" ? TURN_SECONDS / 2 : (deed.ahead ?? 0)
+    const beat = deed.ahead ?? (who.kind === "guest" ? TURN_SECONDS / 2 : 0)
     const stance = member.actor.act(
       {
         // A key and anything else are held up in the same hand.
@@ -830,10 +833,18 @@ export const createCrowd = (
               ? sittingInSeat(seat, goesDown.from, down, share)
               : goingToBed(goesDown.from, down, share, now)
           : down
-    const lying =
+    const angry =
       calm && guest
         ? beAngry(member, guest, calm, frame, passed, reducedMotion)
         : calm
+    const isAppalled = Boolean(calm) && pose === "aghast"
+    const appals = reducedMotion ? 0 : ANGER.up
+    member.shock = nearing(member.shock, isAppalled ? 1 : 0, passed, appals)
+    const shocked = { ...now, seconds: seconds + beat }
+    const lying = angry && {
+      ...angry,
+      stance: appalled(angry.stance, member.shock, shocked),
+    }
     if (!calm) member.anger = 0
     member.isLying = Boolean(lying)
     member.lying = lying?.stance

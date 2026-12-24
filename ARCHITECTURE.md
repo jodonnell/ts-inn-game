@@ -190,7 +190,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
   and the reasons for them.
   The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
-  step alone. `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state.
+  step alone. `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
+  nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard.
   From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
   out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
   money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
@@ -246,7 +247,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are
   linked directly. A build can name its own broker and relay: see `broker.ts`.
 - All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`.
-- Both sides must have the same `VERSION` (`hello.ts`). Raise it when the game changes; a test reminds you.
+- Both sides must have the same `VERSION` (`hello.ts`). It follows from the files of the rules (`rulesVersion.ts`), so
+  nobody has to raise it.
 - A friend who drops out is `away`, and can come back to their place.
 - `?seat=1` and `?seat=2` play in two windows of one browser, without a network, for trying things out.
 

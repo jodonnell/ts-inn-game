@@ -93,6 +93,30 @@ export const angered = (
   return share <= 0 ? calm : mix(calm, angry, smooth(share))
 }
 
+/** How far up someone pulls their feet who sits, for nobody to run over them. */
+const OFF_THE_FLOOR = 0.17
+
+/** Someone who sits like this, and so far throws up their hands and pulls up their legs. */
+export const appalled = (
+  calm: Stance,
+  share: number,
+  moment: Moment,
+): Stance => {
+  if (share <= 0) return calm
+  const { arms, face } = poseAt("aghast", moment)
+  const { left, right } = calm.legs
+  const upped = (leg: Stance["legs"]["left"]) => ({
+    ...leg,
+    up: leg.up + OFF_THE_FLOOR,
+  })
+  const stance: Stance = {
+    ...{ ...calm, arms, face },
+    legs: { left: upped(left), right: upped(right) },
+    body: { ...calm.body, lean: calm.body.lean - 0.1 },
+  }
+  return mix(calm, stance, smooth(share))
+}
+
 /** A hand on its way to something and back. */
 export type Reach = Readonly<{
   side: Side

@@ -732,7 +732,15 @@ export type Config = Readonly<{
     clapAfter: number
   }>
   /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
-  firstDay: Readonly<{ powerOut: number }>
+  firstDay: Readonly<{
+    /** The wind, from now on, as soon as somebody is in the lobby, */
+    wind: number
+    /** and by now also if nobody is. */
+    windBy: number
+    /** How many steps it rises for before the door flies open. */
+    gustSteps: number
+    powerOut: number
+  }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
     /** When it begins, in minutes after midnight. */
@@ -756,10 +764,18 @@ export type Config = Readonly<{
   frenzy: Readonly<{
     /** Once a player has seen the walk-in at the desk, */
     guestSeen: number
-    /** while there is a mouse about, */
+    /** While there is a mouse about, */
     mouseLoose: number
     /** and once it is gone. */
     mouseGone: number
+    /** While the mud lies about that the wind has blown in, */
+    windy: number
+    /** and once it is swept up. */
+    windSwept: number
+    /** While those who come in by day want a room, */
+    crowd: number
+    /** and once each has one, or has left. */
+    crowdGone: number
     /** While the power is out, */
     powerOut: number
     /** and once it is back. */
@@ -929,7 +945,9 @@ export const CONFIG: Config = {
   },
   // From 1 to 5 PM, up since 7 AM to 9 or so. 45 minutes are 28 seconds.
   arrivals: {
-    ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 }, apart: 45 },
+    // All three at once, just over a second apart
+    onDays: [3],
+    ...{ comes: { from: 13 * 60 + 30, to: 13 * 60 + 38 }, apart: 2 },
     ...{ nights: { from: 1, to: 4 }, tired: { from: 32_000, to: 50_000 } },
     ...{ looks: 9, fresh: 4 },
   },
@@ -1173,15 +1191,12 @@ export const CONFIG: Config = {
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },
-  frenzy: {
-    guestSeen: 0.1,
-    mouseLoose: 0.5,
-    mouseGone: 0.25,
-    powerOut: 0.7,
-    powerBack: 0.45,
+  firstDay: {
+    // It is over before the crowd comes: see arrivals. It rises for 1.6 seconds.
+    ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
+    powerOut: 15 * 60 + 30,
   },
-  // 33 seconds in all, 53 minutes of the inn's
-  firstDay: { powerOut: 15 * 60 + 30 },
+  // 37 seconds in all, an hour of the inn's
   ending: {
     from: 20 * 60,
     steps: {
@@ -1194,7 +1209,8 @@ export const CONFIG: Config = {
       goesOut: 55,
       // Two beats
       quiet: 30,
-      children: 160,
+      // Down to the far end of the hallway, with time to fill it
+      children: 236,
       black: 30,
       // They pop up fast: the drums roll into the last as the second still rings.
       word1: 24,
@@ -1203,8 +1219,19 @@ export const CONFIG: Config = {
       word3: 80,
     },
   },
-  // All are in after 3 seconds. A player walks at 3.75 tiles a second, and runs faster.
-  children: { count: 24, apart: 2.5, speed: 3.6, faster: 0.6 },
+  // All are in after 3.5 seconds. A player walks at 3.75 tiles a second, and runs faster.
+  children: { count: 42, apart: 1.6, speed: 3.8, faster: 0.8 },
+  frenzy: {
+    guestSeen: 0.1,
+    mouseLoose: 0.5,
+    mouseGone: 0.25,
+    windy: 0.5,
+    windSwept: 0.35,
+    crowd: 0.6,
+    crowdGone: 0.4,
+    powerOut: 0.7,
+    powerBack: 0.45,
+  },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just
     // before it gets light, about 3 minutes later

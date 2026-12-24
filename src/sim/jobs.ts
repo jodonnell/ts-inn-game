@@ -129,8 +129,8 @@ const isSleptIn = ({ guests }: GameState, room: string) =>
   guests.some((guest) => guest.room === room && isInBed(guest))
 
 /**
- * What still needs work in a room: its fixtures first,
- * its toilet, its fire, its fuse box, its mud, its cobwebs, and its broken boards.
+ * What still needs work in a room: its fixtures first, its toilet,
+ * its fire, its fuse box, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,

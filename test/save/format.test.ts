@@ -591,12 +591,16 @@ it.each([
   // dried, cobwebs that can be swept, floorboards that can be repaired, and Sally, who
   // comes in, works and can be talked to
   ...[62, 63, 64, 65, 66],
-  // The last before the power could go out, and before the leak became a mouse
+  // The last before the power could go out, and the leak became a mouse
   67,
-  // The last before the goose
+  // The last in which those who come in by day come at other times
   68,
+  // The last in which the wind waits for nobody
+  69,
+  // The last before the goose
+  70,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(69)
+  expect(SAVE_VERSION).toBe(71)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
