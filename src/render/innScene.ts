@@ -114,6 +114,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
+import { createGeese } from "./geese"
 import { createMice } from "./mice"
 import { flashAt, inStorm, litBy } from "./storm"
 import { createSurfaces } from "./surfaces"
@@ -594,7 +595,8 @@ export const createInnScene = (
   }
 
   const mice = createMice(world, config, personMaterial)
-  inn.add(mice.group)
+  const geese = createGeese(world, config, personMaterial)
+  inn.add(mice.group, geese.group)
 
   /** The phone at the front desk, and its handset. */
   const addPhone = (area: Rect) => {
@@ -1399,6 +1401,7 @@ export const createInnScene = (
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
       mice.show(frame, shown, seconds, reducedMotion)
+      geese.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -1441,7 +1444,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, goalMarks],
+        ...[crowd, children, mice, geese, goalMarks],
       ]
       for (const each of all) {
         each.dispose()
