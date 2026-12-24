@@ -1,3 +1,4 @@
+import { frontDoorOf } from "@/src/sim/visitor"
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
 import { endingStartOf } from "@/src/sim/ending"
@@ -27,7 +28,8 @@ import {
   BY_HOOK_1,
   BY_BED,
   BY_MANAGER_DOOR,
-  gameWith,
+  anyGuestOf,
+  gameWith as gameOf,
   IN_HALLWAY,
   IN_LOBBY,
   IN_ROOM_1,
@@ -36,6 +38,12 @@ import {
 } from "./inn"
 import { inFrontOf, inRoom } from "../places"
 import { aTowel, towelsOf } from "../sim/towelsOf"
+
+/** As in the game, but with a guest at the desk who isn't the first. */
+const gameWith: typeof gameOf = (players, change = {}) => {
+  const game = gameOf(players)
+  return { ...game, guests: [anyGuestOf(game)], ...change }
+}
 
 const hudFor = (
   current: GameState,
@@ -51,6 +59,39 @@ const annHas = { kind: "player", id: "ann" } as const
 const ON_RACK = gameWith({}).keys
 const [guest] = gameWith({}).guests
 const [MANAGERS_FLOOR] = innWorld.rooms["manager-room"].floors
+
+it("has the bang at the front door as the wind throws it open, for who sees it", () => {
+  const state = gameWith({ ann: { place: BY_GUEST } }, { step: 1000 })
+  const blown = (blows: number, again?: number) =>
+    hudFor({ ...state, wind: { blows, ...(again && { again }) } })?.banged
+  const { x, y } = frontDoorOf(innWorld)!
+  expect(blown(1000)).toMatchObject({ x, y })
+  expect(blown(500, 995)).toMatchObject({ x, y })
+  expect(blown(1001)).toBeNull()
+  expect(blown(900)).toBeNull()
+  const away = gameWith({ ann: { place: IN_ROOM_1 } }, { step: 1000 })
+  expect(hudFor({ ...away, wind: { blows: 1000 } })?.banged).toBeNull()
+})
+
+it("has the word for a bite by whom the goose has just bitten, in view", () => {
+  const bitten = { left: CONFIG.goose.yelpSteps, moveX: 0, moveY: 0 } as const
+  const guests = [
+    { ...guest, gooseBit: "first" as const, bitten: { steps: 0 } },
+  ]
+  const state = gameWith({ ann: { place: BY_GUEST, bitten } }, { guests })
+  expect(hudFor(state)?.chomped).toEqual([
+    annHas,
+    { kind: "guest", id: guest.id },
+  ])
+  // It is there only for a moment, and not through walls.
+  const later = gameWith(
+    { ann: { place: BY_GUEST, bitten: { ...bitten, left: 1 } } },
+    { guests: [{ ...guests[0], bitten: { steps: 100 } }] },
+  )
+  expect(hudFor(later)?.chomped).toEqual([])
+  const away = gameWith({ ann: { place: IN_ROOM_1 } }, { guests })
+  expect(hudFor(away)?.chomped).toEqual([])
+})
 
 describe("the hints", () => {
   it("are for what the player themself can do", () => {
@@ -624,7 +665,7 @@ describe("jobs under way", () => {
 })
 
 describe("a conversation", () => {
-  const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
+  const talk = { guest: "gus", line: "needsRoom", since: 0 } as const
   // The guest has just asked.
   const state = gameWith(
     {
@@ -700,7 +741,7 @@ describe("a conversation", () => {
 
   it("has what the guest says heard by all in the room, from when it began", () => {
     const said = {
-      by: { kind: "guest", id: "soaked-guest" },
+      by: { kind: "guest", id: "gus" },
       line: "needsRoom",
       since: talk.since,
       about: { bill: 0, wrong: null, room: "" },

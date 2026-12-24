@@ -429,8 +429,8 @@ const throughDoors = () => {
 /**
  * Goes from room to room, a bit about in each, and tells of every step. They
  * go on to a room they have been in least, so they get all over the inn
- * whatever its plan. They turn the guest away if they come to talk to them by
- * mistake.
+ * whatever its plan. They give the guest the last answer there is if they come to talk to
+ * them by mistake.
  */
 const wanderer = (
   id: string,
@@ -530,7 +530,7 @@ it.each(DELAYS)(
       }),
     )
     // Long enough to have been all over the inn, out in the street too, with
-    // a stop to turn the guest away when they ask on the way.
+    // a stop to answer the guest when they ask on the way.
     await pass(180_000)
     expect(rooms.size).toBe(Object.keys(innWorld.rooms).length)
   },
@@ -595,7 +595,7 @@ it("has the player in window 2 hear what is in the room they see", async () => {
     const way = stepTo(nearest, me.place)
     return { ...way, interactPressed: tap?.kind === "pickUp" }
   })
-  // The guest asks them on the way, and they stop to turn them away.
+  // The guest asks them on the way, and they stop to answer them.
   for (let time = 0; time < 80_000; time += 10) {
     await pass(10)
     const [seen, told] = [two.drawn(), two.last().players[1].place]
@@ -622,7 +622,7 @@ it.each(DELAYS)(
     two.follow(
       // A stall as they go through a door can put them back twice: most seeds
       // meet one at some delay. See docs/open-questions.md, talking 9.
-      wanderer("p2", 5, (state, input) => {
+      wanderer("p2", 17, (state, input) => {
         const me = state.players[1]
         const { place } = me
         const from = before ?? place

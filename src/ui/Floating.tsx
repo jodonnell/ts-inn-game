@@ -23,15 +23,22 @@ export const HEAD_HEIGHT = 1.6
 /** How far things stay from the window's edges, in CSS pixels. */
 const MARGIN = 8
 
-/** Over someone's head, right where they are drawn. */
+/** About where the goose bites, in tiles. */
+const BITE_HEIGHT = 0.6
+
+/** Over someone's head, right where they are drawn, or at another height of them. */
 export const overPerson =
-  (person: Person): Anchor =>
+  (person: Person, height = HEAD_HEIGHT): Anchor =>
   ({ frame: { previous, current, alpha }, view }) => {
     const place = placeOf(current, person)
     if (!place) return null
     const drawn = placeBetween(placeOf(previous, person), place, alpha)
-    return toScreen(view, toSpace(drawn, HEAD_HEIGHT))
+    return toScreen(view, toSpace(drawn, height))
   }
+
+/** Where the goose has bitten somebody. */
+export const atBite = (person: Person): Anchor =>
+  overPerson(person, BITE_HEIGHT)
 
 /** Over the head of who stands in a place. */
 export const overPlace = (place: Place): Anchor => {

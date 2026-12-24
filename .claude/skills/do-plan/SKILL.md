@@ -27,12 +27,12 @@ Spawn a fresh `general-purpose` agent with the **implementer brief** below, fill
 Run the checks yourself:
 
 ```
-npm run prettier; npm run lint; npm run typecheck; npm run test
+npm run prettier; npm run lint; npm run typecheck; npm run test:changed
 npm run build
 npm run test:e2e:only -- <the specs that cover what changed>
 ```
 
-The whole browser suite runs once at the end of the plan (see below), not after each item, as `AGENTS.md` says.
+The whole unit and browser suites run once at the end of the plan (see below), not after each item, as `AGENTS.md` says.
 
 If anything fails, send the failure output to the implementer with SendMessage, so it keeps its context, and ask it to fix the problem. Re-run the checks.
 
@@ -66,8 +66,8 @@ Tell the user in one or two lines what the item added and any notable decision, 
 
 ## Stop when
 
-- Every item is checked. Run the whole browser suite, `npm run test:e2e`; rerun alone any spec that failed, and fix
-  any that still fails, test first, as one more commit. Then give a short summary of the whole run.
+- Every item is checked. Run both whole suites, `npm run test` and `npm run test:e2e`; rerun alone any test that failed, and
+  fix any that still fails, test first, as one more commit. Then give a short summary of the whole run.
 - The plan says to stop here.
 - An item keeps failing after 2 fix rounds. Commit nothing broken: explain where it's stuck and what you need.
 - The user interrupts.
@@ -103,9 +103,9 @@ Rules:
   world or CONFIG, not written as numbers.
 - Never use git stash (the stash is shared between worktrees).
 - Never weaken a test, lint rule or type check to make something pass.
-- Use npm. Before finishing, run `npm run prettier; npm run lint; npm run typecheck; npm run test`,
+- Use npm. Before finishing, run `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`,
   `npm run build`, and the browser specs that cover what you changed (`npm run test:e2e:only -- e2e/<spec>`),
-  and make them pass. Not the whole browser suite.
+  and make them pass. Not the whole unit or browser suite.
 - For anything visible, check it in a headless browser with the project's Playwright; never open a visible window. Keep scripts and screenshots in the session scratchpad, never
   in the project. Stop any dev server you started, by its process id, when done.
 - If the item leaves a design decision open, choose a sensible default and keep going. Check
@@ -141,7 +141,7 @@ Check, in order of importance:
 6. For drawing: the causes of hitches listed in docs/graphics-upgrade-plan.md.
 7. Only then: clarity and simplicity problems worth fixing now.
 
-Don't modify any files. Run the checks (`npm run lint; npm run typecheck; npm run test; npm run build`)
+Don't modify any files. Run the checks (`npm run lint; npm run typecheck; npm run test:changed; npm run build`)
 if useful, and only the browser specs that cover the change. Don't run `npm run prettier`: it rewrites files.
 
 Reply with findings ranked most important first. Mark each as MUST-FIX or NICE-TO-HAVE, with

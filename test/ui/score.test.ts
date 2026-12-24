@@ -1,4 +1,6 @@
 import { expect, it } from "vitest"
+import { stepsIn } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
 import {
   fullnessOf,
   levelAfterBar,
@@ -82,6 +84,19 @@ it("goes up by a little each bar, and comes down more slowly, without going past
     [0.12, 0.1],
   ])
     expect(levelAfterBar(from, to)).toBe(to)
+})
+
+it("comes down from its loudest by day to the quiet of the evening before that is over", () => {
+  const { frenzy, firstDay, ending } = CONFIG
+  const steps = stepsIn(ending.from - firstDay.quiet, CONFIG)
+  let level = frenzy.powerOut
+  let seconds = 0
+  while (level > frenzy.quiet) {
+    // A bar has four beats.
+    seconds += (4 * 60) / speedAt(level)
+    level = levelAfterBar(level, frenzy.quiet)
+  }
+  expect(seconds).toBeLessThan(steps / CONFIG.stepsPerSecond)
 })
 
 it("has a crash for the band to come in with, all at once", () => {

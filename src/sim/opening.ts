@@ -2,6 +2,7 @@ import { HOPEFUL } from "./arrivals"
 import { BED_SIDES, spotInBed } from "./beds"
 import { MINUTES_PER_DAY } from "./clock"
 import { CONFIG, type Config, type TimeRange } from "./config"
+import { FIRST_GUEST } from "./firstGuest"
 import { walkTowards } from "./guests"
 import { ratesIn, traitsFor } from "./meters"
 import { soaked, trackMud } from "./mud"
@@ -61,7 +62,7 @@ const wayIn = (world: World): readonly Place[] => {
 
 /** One walk-in, on their way to the desk from here. */
 const walkInAt = (place: Place): Someone => ({
-  id: "soaked-guest",
+  id: FIRST_GUEST,
   look: 0,
   personality: "ordinary",
   // They stay for the night to come: until the next day.

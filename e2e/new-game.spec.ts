@@ -1,4 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
+import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
@@ -135,7 +136,7 @@ test("shows no words for what E does, only a light, and tells screen readers", a
   const hiding = await page.addStyleTag({
     content: "canvas, .clock, .open-menu, .mark { visibility: hidden }",
   })
-  // The guest gives up if it takes long. Before that they say so over their
+  // The guest calls out if it takes long, over their
   // head, which is no word for E: so at a moment when they say nothing.
   await expect(async () => {
     await holdClock([page], true)
@@ -151,21 +152,28 @@ test("shows no words for what E does, only a light, and tells screen readers", a
 
   // Nor is there any on the answers of a conversation, and nothing ends it.
   await page.keyboard.press("e")
-  await expect(marked(page)).toHaveAccessibleName(
-    "I have room 5 for you. 50.",
-    {
-      timeout: ASKED_MS,
-    },
-  )
+  // There is one thing to say to the first guest.
+  const answer = "Yes, I just need to go clean the room real quick."
+  await expect(marked(page)).toHaveAccessibleName(answer, {
+    timeout: ASKED_MS,
+  })
   await expect(saysOnlyE).toHaveCount(0)
-  await answersWithE(page, "I have room 5 for you. 50.")
+  await answersWithE(page, answer)
   await expect(page.getByRole("button")).toHaveCount(0)
   await expect(saysOnlyE).toHaveCount(0)
 })
 
-/** Behind the front desk, greets the guest across it. */
+/** Any guest who asks for a room: the first one never leaves, or has a choice. */
+const GUS = "gus"
+
+/** Behind the front desk, greets a guest across it, who isn't the first. */
 const greetGuest = async (page: Page) => {
-  await startAt(page, frontOf("manager-room", "lobby"))
+  const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
+  await startAt(page, frontOf("manager-room", "lobby"), {
+    guests: guests.map((guest) =>
+      guest.id === FIRST_GUEST ? { ...guest, id: GUS } : guest,
+    ),
+  })
   await goToLobby(page)
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
@@ -293,7 +301,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await page.keyboard.press("e")
   await says(page, "assigned")
   const { keys } = await getState(page)
-  expect(keys["room-5"]).toEqual({ kind: "guest", id: "soaked-guest" })
+  expect(keys["room-5"]).toEqual({ kind: "guest", id: GUS })
   await hearOut(page)
 })
 

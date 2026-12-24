@@ -7,6 +7,8 @@ import buzz from "@/assets/sfx/buzz.wav"
 import childrenBurst from "@/assets/sfx/children-burst.wav"
 import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
+import chomp from "@/assets/sfx/chomp.wav"
+import goose from "@/assets/sfx/goose.wav"
 import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -29,8 +31,9 @@ import title2 from "@/assets/sfx/title-2.wav"
 import title3 from "@/assets/sfx/title-3.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
+import yelp from "@/assets/sfx/yelp.wav"
 import { CALLS } from "@/src/session/outdoors"
-import type { Sound } from "@/src/session/sounds"
+import { GOOSE_CALLS, type Sound } from "@/src/session/sounds"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
 
 /**
@@ -56,6 +59,10 @@ const SOUNDS = {
   // A mouse, made by scripts/make-mouse.mjs, with feet that come often, so softly
   squeak: { src: squeak, volume: 0.45, patience: 150 },
   patter: { src: patter, volume: 0.3, patience: 100 },
+  // A goose, made by scripts/make-goose.mjs, its bite, and who is bitten, by make-bite.mjs
+  goose: { src: goose, volume: 0.6, patience: 200 },
+  chomp: { src: chomp, volume: 0.9, patience: 150 },
+  yelp: { src: yelp, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250 },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -107,6 +114,14 @@ const HUM_SPRITE = Object.fromEntries(
 /** The birds' calls, */
 const BIRDS_SPRITE = Object.fromEntries(
   CALLS.map(({ at, length }, i): [string, [number, number]] => [
+    String(i),
+    [at, length],
+  ]),
+)
+
+/** those of the goose, */
+const GOOSE_SPRITE = Object.fromEntries(
+  GOOSE_CALLS.map(({ at, length }, i): [string, [number, number]] => [
     String(i),
     [at, length],
   ]),
@@ -364,6 +379,9 @@ export const createSounds = (): Sounds => {
     slam: load(SOUNDS.slam),
     squeak: load(SOUNDS.squeak),
     patter: load(SOUNDS.patter),
+    goose: load(SOUNDS.goose, GOOSE_SPRITE),
+    chomp: load(SOUNDS.chomp),
+    yelp: load(SOUNDS.yelp),
     birds: load(SOUNDS.birds, BIRDS_SPRITE),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
     hum: load(SOUNDS.hum, HUM_SPRITE),
