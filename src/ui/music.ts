@@ -1,5 +1,6 @@
 import high from "@/assets/music/high.wav"
 import low from "@/assets/music/low.wav"
+import { createLoader } from "./recordings"
 import {
   fullnessOf,
   levelAfterBar,
@@ -47,28 +48,8 @@ const LET_GO = 0.04
 /** The funk is muffled while all is calm, as if from behind a door, and opens up. */
 const MUFFLED = { from: 700, to: 19_000, openAt: 0.6 }
 
-const loadNotes = async (): Promise<Notes> => {
-  // Any context can play what this one decodes, also one made later.
-  const decoder = new OfflineAudioContext(1, 1, 44_100)
-  const load = async (url: string) => {
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`No music: ${response.status}`)
-    return decoder.decodeAudioData(await response.arrayBuffer())
-  }
-  const [lows, highs] = await Promise.all([load(low), load(high)])
-  return { low: lows, high: highs }
-}
-
-let loading: Promise<Notes> | undefined
 /** Loads the notes, once, so that they are there by the time a game starts. */
-export const preloadMusic = (): Promise<Notes> => {
-  if (!loading) {
-    loading = loadNotes()
-    // Whoever plays them is told as well. The next one to ask tries again.
-    loading.catch(() => (loading = undefined))
-  }
-  return loading
-}
+export const preloadMusic: () => Promise<Notes> = createLoader({ low, high })
 
 /** What a small room does to a sound: four echoes, each softer each time round. */
 const roomIn = (context: AudioContext): AudioBuffer => {
