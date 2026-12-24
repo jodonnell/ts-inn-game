@@ -11,12 +11,7 @@ import {
   type EndingPart,
 } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
-import {
-  childrenLeftAt,
-  leavingOf,
-  sighOf,
-  SNORES_EVERY,
-} from "@/src/sim/morningAfter"
+import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, toiletOf, workOn, type Job } from "@/src/sim/jobs"
@@ -42,6 +37,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "./bell"
+import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
 /**
  * What can be heard in the inn. A voice is said a syllable at a time, and a tune

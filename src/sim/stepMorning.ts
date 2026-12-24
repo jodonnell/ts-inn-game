@@ -5,7 +5,6 @@ import { thingOf } from "./litter"
 import {
   doorsForThem,
   isAllOver,
-  KIDS,
   leavesNow,
   messAt,
   paysFor,
@@ -14,6 +13,7 @@ import { withPatch } from "./mud"
 import type { GameState, Mud } from "./state"
 import { VISITOR } from "./visitor"
 import type { World } from "./world"
+import { KIDS } from "./morningPlan"
 
 /*
  * What the morning after the ending of the first day does to the inn: see

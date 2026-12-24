@@ -10,7 +10,7 @@ import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { writeSave } from "@/src/save/format"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
-import { asleepAt, SNORES_EVERY } from "@/src/sim/morningAfter"
+import { asleepAt } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -27,6 +27,7 @@ import { createFakeChannels } from "./net/fakeChannel"
 import { createFakeNetwork } from "./net/fakeNetwork"
 import { FakeRenderer } from "./render/fakeRenderer"
 import { Howl, Howler, resetHowler } from "./ui/fakeHowler"
+import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
 vi.mock("howler", () => import("./ui/fakeHowler"))
 

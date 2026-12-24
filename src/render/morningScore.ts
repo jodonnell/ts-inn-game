@@ -1,11 +1,8 @@
 import lengths from "@/assets/music/morning.json"
 import heard from "@/assets/music/snores.json"
 import { CONFIG } from "@/src/sim/config"
-import {
-  SNORE_SECONDS,
-  SNORES_EVERY,
-  type Leaving,
-} from "@/src/sim/morningAfter"
+import type { Leaving } from "@/src/sim/morningAfter"
+import { SNORE_SECONDS, SNORES_EVERY } from "@/src/sim/morningPlan"
 
 /*
  * What is in the music of the morning after the first day, and when: the pieces that

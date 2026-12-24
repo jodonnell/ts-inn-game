@@ -1,6 +1,6 @@
-import type { ChildLeft, Sleeps, SleepsOn } from "@/src/sim/morningAfter"
 import { mix } from "./acting"
 import { standing, type Leg, type Stance } from "./stance"
+import type { ChildLeft, Sleeps, SleepsOn } from "@/src/sim/morningPlan"
 
 /*
  * How the children sleep all over the inn on the morning after the first day, and get

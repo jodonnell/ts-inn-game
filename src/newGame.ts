@@ -18,7 +18,7 @@ import { createEars } from "./session/sounds"
 import { createZoom } from "./session/zoom"
 import { CONFIG } from "./sim/config"
 import { frenzyOf } from "./sim/frenzy"
-import { leavingOf, SNORE_SECONDS } from "./sim/morningAfter"
+import { leavingOf } from "./sim/morningAfter"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -29,6 +29,7 @@ import { createMusic, preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
 import { createSounds } from "./ui/sounds"
 import { createWords, localeOf } from "./ui/words"
+import { SNORE_SECONDS } from "./sim/morningPlan"
 
 declare global {
   interface Window {

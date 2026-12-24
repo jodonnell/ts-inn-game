@@ -8,11 +8,7 @@ import {
 } from "three"
 import { childrenAt } from "@/src/sim/children"
 import type { Config } from "@/src/sim/config"
-import {
-  childrenLeftAt,
-  leavingOf,
-  type ChildLeft,
-} from "@/src/sim/morningAfter"
+import { childrenLeftAt, leavingOf } from "@/src/sim/morningAfter"
 import type { GameState } from "@/src/sim/state"
 import { findRoom, type World } from "@/src/sim/world"
 import {
@@ -42,6 +38,7 @@ import { lyingAt } from "./sleeping"
 import { toSpace } from "./space"
 import { SIDES, signOf, type Arm, type Side, type Stance } from "./stance"
 import { strideOf, walkAt } from "./stride"
+import type { ChildLeft } from "@/src/sim/morningPlan"
 
 /*
  * The children who pour into the inn at the end of the first day, and sleep all over it
