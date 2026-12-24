@@ -1,13 +1,20 @@
 import { expect, it } from "vitest"
-import { BLACKOUT, blackoutOf, clunksAt } from "@/src/sim/blackout"
+import {
+  BLACKOUT,
+  blackoutOf,
+  clunksAt,
+  stepBlackout,
+} from "@/src/sim/blackout"
 import { CONFIG } from "@/src/sim/config"
 import { frenzyOf } from "@/src/sim/frenzy"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutPower } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import type { World } from "@/src/sim/world"
 import { nearnessOf } from "@/src/sim/storm"
 import { quietInn as world } from "../quietInn"
-import { gameWith, IN_LOBBY } from "../ui/inn"
+import { gameWith, IN_HALLWAY, IN_LOBBY } from "../ui/inn"
 
 /*
  * The moment the power goes out: see blackout.ts.
@@ -70,4 +77,47 @@ it("has the music go on until it is black, and then slam in with the first shout
   expect(new Set(music.slice(black, over))).toEqual(new Set([null]))
   expect(music[over]).toBeGreaterThan(calm! + 0.15)
   expect(CONFIG.power.firstShout).toBe(over)
+})
+
+/** Everything that players have said in the seconds after it went out, and when. */
+const saidAfter = (
+  change: Partial<GameState>,
+  inn: World = world,
+): Record<string, number[]> => {
+  let state: GameState = { ...after(0), ...change }
+  const said: Record<string, number[]> = {}
+  for (let i = 0; i < (BLACKOUT.says + 4) * SECOND; i += 1) {
+    state = tick(inn, state, {})
+    for (const { id, said: word } of state.players)
+      if (word?.choice === "theLights")
+        said[id] = [...new Set([...(said[id] ?? []), word.since - OUT])]
+  }
+  return said
+}
+const both = gameWith({
+  ann: { place: IN_LOBBY },
+  bob: { place: IN_HALLWAY },
+}).players
+
+it("has every player say what to do, once, soon after the first shout", () => {
+  const at = [BLACKOUT.says * SECOND]
+  expect(saidAfter({ players: both })).toEqual({ ann: at, bob: at })
+  expect(at[0]).toBeGreaterThan(CONFIG.power.firstShout)
+})
+
+it("isn't said by who is away or talks, nor once the power is back", () => {
+  const [ann, bob] = both
+  const now = after(BLACKOUT.says * SECOND)
+  const saying = (change: Partial<GameState>, inn: World = world) =>
+    stepBlackout(inn, { ...now, players: both, ...change }, CONFIG)
+      .filter(({ said }) => said)
+      .map(({ id }) => id)
+  expect(saying({})).toEqual(["ann", "bob"])
+  const talk = { guest: "guest-1", line: "mouse", since: 0 } as const
+  expect(saying({ players: [{ ...ann, talk }, bob] })).toEqual(["bob"])
+  expect(saying({ players: [{ ...ann, away: true }, bob] })).toEqual(["bob"])
+  expect(saying({ power: { back: now.step - 1 } })).toEqual([])
+  const { fuseBox: _, ...without } = world
+  void _
+  expect(saying({}, without)).toEqual([])
 })

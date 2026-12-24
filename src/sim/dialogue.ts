@@ -230,8 +230,11 @@ export type HushId = "keepItDown"
 /** What a player calls after a mouse that is out of the inn: see mouseOut.ts. */
 export type MouseWordId = "andStayOut"
 
+/** What a player says once the power has gone out: see blackout.ts. */
+export type PowerWordId = "theLights"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId
+export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId | PowerWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =

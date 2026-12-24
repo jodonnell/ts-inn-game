@@ -1,6 +1,8 @@
 import type { Config } from "./config"
+import { nearestSays } from "./mouseOut"
 import { cutSince } from "./power"
 import type { GameState } from "./state"
+import { middleOf, type World } from "./world"
 
 /*
  * The moment the power goes out: a short scene that nobody can miss. Lightning strikes
@@ -11,11 +13,11 @@ import type { GameState } from "./state"
 
 /**
  * In seconds from the strike: when lamps go out for good, each with a clunk and the
- * furthest first, and until when it is black after the last.
+ * furthest first, until when it is black after the last, and when players say what to do.
  * assets/sfx/power-out.wav has its clunks then too: see scripts/make-power.mjs.
  */
 export const BLACKOUT = {
-  ...{ clunks: [2, 2.2, 2.4, 2.6], over: 3.5 },
+  ...{ clunks: [2, 2.2, 2.4, 2.6], over: 3.5, says: 5 },
 } as const
 
 /** How many clunks there have been after so many seconds. */
@@ -32,4 +34,18 @@ export const blackoutOf = (
   const seconds = (step - out) / stepsPerSecond
   if (seconds >= BLACKOUT.over) return null
   return clunksAt(seconds) < BLACKOUT.clunks.length ? "failing" : "black"
+}
+
+/** The players at the end of a step: each says once what is to be done about it. */
+export const stepBlackout = (
+  world: World,
+  { step, power, players }: Pick<GameState, "step" | "power" | "players">,
+  { stepsPerSecond }: Config,
+): GameState["players"] => {
+  const out = cutSince(power)
+  const { fuseBox } = world
+  if (out === undefined || !fuseBox) return players
+  if (step !== out + BLACKOUT.says * stepsPerSecond) return players
+  const at = middleOf(fuseBox)
+  return players.flatMap((each) => nearestSays([each], at, "theLights", step))
 }

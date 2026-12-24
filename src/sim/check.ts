@@ -18,6 +18,7 @@ import {
   type HushId,
   type KindWordId,
   type MouseWordId,
+  type PowerWordId,
   type LineId,
   type SaidId,
 } from "./dialogue"
@@ -189,9 +190,10 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
 }
 const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
 const MOUSE_WORDS: Readonly<Record<MouseWordId, 0>> = { andStayOut: 0 }
+const POWER_WORDS: Readonly<Record<PowerWordId, 0>> = { theLights: 0 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
-  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...MOUSE_WORDS },
+  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...MOUSE_WORDS, ...POWER_WORDS },
 }
 
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"

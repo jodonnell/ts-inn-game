@@ -983,7 +983,8 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - The moment itself takes 3.5 seconds, the same for all players. Lightning strikes right outside, with its thunder at
   once. The lamps sag twice and surge, and from 2 seconds on they go out in four steps, each with a clunk, the furthest
   from whoever looks on first. From 2.6 seconds all is black, with no sound at all, the music neither. Then the first
-  guest shouts, the lamp of the fuse box starts to blink, and the music slams in. Default: so.
+  guest shouts, the lamp of the fuse box starts to blink, and the music slams in. A second and a half later every player
+  says "The lights! …The fuse box!". Default: so.
 - The light never changes more than three times in a second then. With reduced motion there is one soft flash, and the
   lamps only fade. Default: so.
 - Lightning strikes again 5 to 6.5 seconds after the first strike, and then every 5 to 8 seconds until the power is back, each

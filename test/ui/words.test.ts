@@ -329,6 +329,12 @@ it("has a player see off a mouse that they got out of the inn", () => {
   ).toEqual(["And stay out!", "¡Y no vuelvas!"])
 })
 
+it("has a player know what to do when the lights go out", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("theLights", null)),
+  ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
+})
+
 it("has a guest on the phone say which room they are in, and what they want", () => {
   const said = LOCALES.map((each) =>
     createWords(each).line("asksForTowel", { ...ABOUT, room: "4" }),

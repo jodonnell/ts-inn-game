@@ -22,6 +22,7 @@ import { greet } from "./kindWords"
 import { stripBed, withBedsMade, type NeedsTap, type StripTap } from "./linen"
 import { tapLaundry, type LaundryTap } from "./laundry"
 import { isLookingOn } from "./ending"
+import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepLeftOpen } from "./leftOpen"
 import {
@@ -503,7 +504,8 @@ const stepPlay = (
   const seen = { ...rested, ...swept, boards, ...powered, guests: about }
   const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
   const loud = { ...shown, guests: stepShouts(world, shown, config) }
-  return wakeUp(stepMaid(world, loud, config), config)
+  const told = { ...loud, players: stepBlackout(world, loud, config) }
+  return wakeUp(stepMaid(world, told, config), config)
 }
 
 /**

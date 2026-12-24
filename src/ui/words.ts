@@ -599,6 +599,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       safeTravels: "Safe travels!",
       keepItDown: "Shh! People are sleeping.",
       andStayOut: "And stay out!",
+      theLights: "The lights! …The fuse box!",
     },
     report: {
       undone: "Left undone",
@@ -1272,6 +1273,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       safeTravels: "¡Que tenga un buen viaje!",
       keepItDown: "¡Chis! Hay gente durmiendo.",
       andStayOut: "¡Y no vuelvas!",
+      theLights: "¡La luz! …¡Los fusibles!",
     },
     report: {
       undone: "Quedó pendiente",
