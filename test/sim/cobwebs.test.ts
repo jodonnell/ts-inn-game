@@ -4,6 +4,7 @@ import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { Web } from "@/src/sim/disrepair"
+import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn } from "@/src/sim/jobs"
 import { isInReach } from "@/src/sim/reach"
@@ -110,6 +111,13 @@ describe("a cobweb that was swept", () => {
     expect(hangs(watched)).toBe(false)
     const left = { ...watched, players: away.players }
     expect(hangs(run(left, 1, () => ({})))).toBe(true)
+  })
+
+  it("is back in a room with only somebody whose window is gone", () => {
+    const late = at(swept, goneOf(swept) + 60)
+    const gone = run(late, 1, () => ({ ann: { ...NO_INPUT, away: "briefly" } }))
+    expect(roomAt(world, gone.players[0].place)).toBe(ROOM)
+    expect(hangs(gone)).toBe(true)
   })
 
   it("is so in a save, and so is one that is being swept", () => {
