@@ -1144,6 +1144,8 @@ seconds later a toilet runs over in a guest's room, and 6 seconds after that the
 - (1) Some of the water runs out under the bathroom's door into the room, and under the room's door into the hallway. Those
   puddles shrink with the level, and are only to be seen. Default: so.
 - (1) The water is about up to people's ankles: a real inch could hardly be seen. It slows nobody down. Default: so.
+- (1) It is heard to run, more softly in the hallway than in the bathroom, and has a long gurgle as the last of it goes.
+  It is silent at night. Nobody has listened to it yet but the tests. Default: so.
 - (1) With reduced motion the water stands still, and only its level moves. Default: so.
 - (1) If its guest checks out the next day before anybody saw to it, the water goes with them, as the wish does. Default: so.
 - (1) SAVE_VERSION 75, as older saves can have patches of that water. How deep it is follows from the work on the wish of

@@ -10,6 +10,8 @@ import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import chomp from "@/assets/sfx/chomp.wav"
 import goose from "@/assets/sfx/goose.wav"
+import drain from "@/assets/sfx/drain.wav"
+import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
 import lastLamp from "@/assets/sfx/last-lamp.wav"
@@ -84,6 +86,8 @@ const SOUNDS = {
   powerOut: { src: powerOut, volume: 0.8, patience: 250 },
   powerOn: { src: powerOn, volume: 0.8, patience: 250 },
   lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
+  // The last water of a flood, made by scripts/make-flood.mjs
+  drain: { src: drain, volume: 0.6, patience: 250 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
   bus: { src: bus, volume: 0.5, patience: 500 },
   // children burst in, made by scripts/make-children.mjs,
@@ -190,6 +194,8 @@ const RING = { src: ring, volume: 0.5, fadeMs: 0 }
 const MOPPING = { src: mopping, volume: 0.25, fadeMs: 100 }
 /** The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it. */
 const SPARKS = { src: sparks, volume: 0.2, fadeMs: 60 }
+/** A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near. */
+const FLOOD = { src: flood, volume: 0.25, fadeMs: 250 }
 /** Outdoors when it is dry: made by scripts/make-air.mjs, and always there, */
 const AIR = { src: air, volume: 0.25, fadeMs: 800 }
 /** and by scripts/make-crickets.mjs, at night. They are high, so softer. */
@@ -219,6 +225,8 @@ export type Sounds = Readonly<{
   mop: (loudness: number) => void
   /** And for the fuse box, while somebody is at it. */
   spark: (loudness: number) => void
+  /** And for the water of a toilet that has run over. */
+  flood: (loudness: number) => void
   /** For the air outdoors, which comes and goes as gently as the rain does, */
   air: (loudness: number) => void
   /** and for the crickets. */
@@ -397,6 +405,7 @@ export const createSounds = (): Sounds => {
     powerOut: load(SOUNDS.powerOut),
     powerOn: load(SOUNDS.powerOn),
     lastLamp: load(SOUNDS.lastLamp),
+    drain: load(SOUNDS.drain),
     bus: load(SOUNDS.bus),
     childrenBurst: load(SOUNDS.childrenBurst),
     children: load(SOUNDS.children),
@@ -409,9 +418,10 @@ export const createSounds = (): Sounds => {
   const ringing = createLoop(RING)
   const mopped = createLoop(MOPPING)
   const sparking = createLoop(SPARKS)
+  const flooding = createLoop(FLOOD)
   const airy = createLoop(AIR)
   const chirping = createLoop(CRICKETS)
-  const loops = [raining, ringing, mopped, sparking, airy, chirping]
+  const loops = [raining, ringing, mopped, sparking, flooding, airy, chirping]
 
   // Safari may allow sound only if it is asked within the press that starts the
   // game, and not at the first sound, a moment later. Blocked, it just waits.
@@ -456,6 +466,7 @@ export const createSounds = (): Sounds => {
     ring: ringing.tell,
     mop: mopped.tell,
     spark: sparking.tell,
+    flood: flooding.tell,
     air: airy.tell,
     crickets: chirping.tell,
     quiet: () => loops.forEach(({ tell }) => tell(0)),

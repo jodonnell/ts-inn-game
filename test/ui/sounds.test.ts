@@ -813,6 +813,41 @@ describe("createSounds", () => {
     })
   })
 
+  describe("a flood", () => {
+    const flood = () => Howl.of("flood")
+    const loudest = (name: string, volume: number) =>
+      volume * Math.max(...loudnessOf(listenTo(name)))
+
+    it("runs on in one loop, under the voices, until it is drained", async () => {
+      sounds = createSounds()
+      expect(flood().options.loop).toBe(true)
+      sounds.flood(1)
+      await wait(1000)
+      expect(Howl.started).toEqual(["flood"])
+      const volume = flood().volume(Howl.lastId)
+      expect(volume).toBeGreaterThan(0)
+      expect(loudest("flood", volume)).toBeLessThan(
+        loudest("voice", Howl.of("voice").options.volume!),
+      )
+      sounds.flood(0)
+      await wait(1000)
+      expect(flood().playing()).toBe(false)
+    })
+
+    it("ends in a gurgle that is louder than the water ran", async () => {
+      sounds = createSounds()
+      sounds.flood(1)
+      await wait(1000)
+      const running = loudest("flood", flood().volume(Howl.lastId))
+      sounds.play("drain")
+      await wait()
+      expect(Howl.started).toEqual(["flood", "drain"])
+      expect(
+        loudest("drain", Howl.of("drain").options.volume!),
+      ).toBeGreaterThan(1.5 * running)
+    })
+  })
+
   describe("outdoors when it is dry", () => {
     /** How loud something is that goes on by itself, once it has got there. */
     const settled = async (
@@ -886,23 +921,25 @@ describe("createSounds", () => {
     sounds.ring(1)
     sounds.mop(1)
     sounds.spark(1)
+    sounds.flood(1)
     sounds.air(1)
     sounds.crickets(1)
     await wait(2000)
     sounds.quiet()
     await wait(2000)
     const playing = () =>
-      ["rain", "ring", "mopping", "sparks", "air", "crickets"].filter((name) =>
-        Howl.of(name).playing(),
+      ["rain", "ring", "mopping", "sparks", "flood", "air", "crickets"].filter(
+        (name) => Howl.of(name).playing(),
       )
     expect(playing()).toEqual([])
     sounds.rain(1)
     sounds.ring(1)
     sounds.mop(1)
     sounds.spark(1)
+    sounds.flood(1)
     sounds.air(1)
     sounds.crickets(1)
-    expect(playing()).toHaveLength(6)
+    expect(playing()).toHaveLength(7)
   })
 
   it("stops and unloads everything when it is disposed of", async () => {
@@ -915,7 +952,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(35).fill(true),
+      Array(37).fill(true),
     )
   })
 })

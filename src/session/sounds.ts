@@ -14,8 +14,9 @@ import { watchedAt } from "@/src/sim/lookingOut"
 import { childrenLeftAt, leavingOf } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
-import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
+import { jobsIn, toiletOf, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
+import { floodIn } from "@/src/sim/flood"
 import { isFleeing, isLoose } from "@/src/sim/mice"
 import { isLooseGoose } from "@/src/sim/goose"
 import { frontDoorOf } from "@/src/sim/visitor"
@@ -30,7 +31,7 @@ import {
   strikesOf,
   type Strike,
 } from "@/src/sim/storm"
-import { roomAt, type Place, type World } from "@/src/sim/world"
+import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { strikesWith } from "@/src/sim/lightning"
 import { isPowerOut } from "@/src/sim/power"
@@ -65,6 +66,7 @@ export type Sound =
   | "lastLamp"
   | "powerOn"
   | "bus"
+  | "drain"
   | "childrenBurst"
   | "children"
   | "snore"
@@ -94,6 +96,13 @@ export const PATTER_EVERY = 6
 const HEARS_GOOSE = { loud: 4, silent: 18, throughWalls: 0.3 }
 /** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
 export const HONK_EVERY = 0.72
+/**
+ * So is the water of a toilet that has run over, which is this much softer by the time
+ * it is nearly gone. It gurgles down if so little of it was left before, of 1.
+ */
+const HEARS_FLOOD = { loud: 3, silent: 16, throughWalls: 0.35 }
+const FLOOD_SOFTENS = 0.5
+const LAST_OF_FLOOD = 0.25
 /** How many steps are between two bangs at a door. */
 const BANGS_EVERY = 10
 /**
@@ -165,6 +174,8 @@ type EarsOptions = Readonly<{
   mop: (loudness: number) => void
   /** The same for the fuse box, which is 0 while nobody in the room is at it. */
   spark: (loudness: number) => void
+  /** The same for the water of a toilet that has run over, which is 0 once it is dry. */
+  flood: (loudness: number) => void
   /** The same for the air outdoors when it doesn't rain, */
   air: (loudness: number) => void
   /** and for the crickets on such a night. */
@@ -194,6 +205,7 @@ export const createEars = ({
   ring,
   mop,
   spark,
+  flood,
   air,
   crickets,
   hush,
@@ -297,17 +309,23 @@ export const createEars = ({
     }
   }
 
-  /** How loud the goose, or whom it bites, is at a place, from 0 to 1. */
-  const gooseLoudness = (state: GameState, at: Place) => {
+  /** How loud something is that is heard through walls too, from 0 to 1. */
+  const throughWallsAt = (
+    state: GameState,
+    at: Place,
+    { loud, silent, throughWalls }: typeof HEARS_GOOSE,
+  ) => {
     const [ears, room] = [placeIn(state)!, roomIn(state)!]
     const isInView = roomsInView(world, state.doors, room).includes(
       roomAt(world, at),
     )
     const far = Math.hypot(ears.x - at.x, ears.y - at.y) / config.unitsPerTile
-    const { loud, silent, throughWalls } = HEARS_GOOSE
     const near = Math.min(1, Math.max(0, (silent - far) / (silent - loud)))
     return isInView ? near : throughWalls * near
   }
+  /** How loud the goose, or whom it bites, is at a place. */
+  const gooseLoudness = (state: GameState, at: Place) =>
+    throughWallsAt(state, at, HEARS_GOOSE)
   const hearGoose = (last: GameState, state: GameState) => {
     const { goose } = state
     if (!isLooseGoose(goose)) return
@@ -345,6 +363,35 @@ export const createEars = ({
       if (loudness === 0) continue
       play("chomp", { loudness })
       play("yelp", { loudness })
+    }
+  }
+
+  /** How loud water would be that runs over the toilet of a guest room. */
+  const toiletLoudness = (state: GameState, room: string) => {
+    const toilet = toiletOf(world, room)
+    return toilet ? throughWallsAt(state, middleOf(toilet), HEARS_FLOOD) : 0
+  }
+  /** How loud the water is that does. */
+  const floodHeard = (state: GameState) => {
+    if (roomIn(state) === undefined || isNight(state)) return 0
+    return Math.max(
+      0,
+      ...state.guests.map(({ room }) => {
+        const level = room === null ? 0 : floodIn(state, room, config)
+        if (room === null || level === 0) return 0
+        const share = 1 - FLOOD_SOFTENS * (1 - level)
+        return share * toiletLoudness(state, room)
+      }),
+    )
+  }
+  /** The last of it as it goes down, but not if it left with its guest. */
+  const hearDrain = (last: GameState, state: GameState) => {
+    for (const { room } of state.guests) {
+      if (room === null || floodIn(state, room, config) > 0) continue
+      const before = floodIn(last, room, config)
+      if (before === 0 || before > LAST_OF_FLOOD) continue
+      const loudness = toiletLoudness(state, room)
+      if (loudness > 0) play("drain", { loudness })
     }
   }
 
@@ -482,6 +529,7 @@ export const createEars = ({
       !isSilent && last && isWorkedOn(jobs, last, state)
     mop(isWorking(MOPPED) ? 1 : 0)
     spark(isWorking(SPARKING) ? 1 : 0)
+    flood(isSilent ? 0 : floodHeard(state))
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
@@ -522,6 +570,7 @@ export const createEars = ({
     hearMice(last, state)
     hearSnores(last, state)
     hearGoose(last, state)
+    hearDrain(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
