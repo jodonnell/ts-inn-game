@@ -9,7 +9,7 @@ import { jobsIn, type Job } from "@/src/sim/jobs"
 import type { GameState } from "@/src/sim/state"
 import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
-import { roomAt, type Rect, type World } from "@/src/sim/world"
+import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { CheckedOut, TapHint } from "./words"
 import { areaOf, type Person } from "./hud/places"
@@ -140,6 +140,7 @@ export const hudOf = (
   const isInBed = player.inBed !== undefined
   // Nothing is said to who sleeps.
   const inView = isInBed ? [] : roomsInView(world, current.doors, map)
+  const isSeen = (place: Place) => inView.includes(roomAt(world, place))
   const tapMark = tap && tapMarkOf(world, current, player, tap)
   return {
     clock: scene ? null : clock,
@@ -149,12 +150,10 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
-    checkingOut: checkingOutFor(world, current, inView),
+    checkingOut: checkingOutFor(world, current, isSeen),
     isNewAtDesk: current.guests.some(
       (guest) =>
-        isNewAtDesk(guest) &&
-        guest.answer !== "given" &&
-        !inView.includes(roomAt(world, guest.place)),
+        isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
     ),
     checkedOut: checkedOutFor(world, current, config),
     report: reportFor(world, current, player, config),
@@ -178,19 +177,19 @@ export const hudOf = (
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
     saying: isLookingOn(current, config)
-      ? criedIn(world, current, inView, config)
+      ? criedIn(world, current, isSeen, config)
       : [
           ...current.players.flatMap((each) =>
-            saidBy(world, current, each, inView, config),
+            saidBy(world, current, each, isSeen, config),
           ),
           ...(isInBed ? [] : current.guests).flatMap((each) =>
-            calledBy(world, current, each, player, inView, config),
+            calledBy(world, current, each, player, isSeen, config),
           ),
-          ...grumbledBy(world, current, inView, config),
-          ...askedFor(world, current, inView, config),
+          ...grumbledBy(current, isSeen, config),
+          ...askedFor(world, current, isSeen, config),
         ],
-    chomped: isInBed ? [] : chompedIn(world, current, inView, config),
-    banged: bangedIn(world, current, inView),
+    chomped: isInBed ? [] : chompedIn(current, isSeen, config),
+    banged: bangedIn(world, current, isSeen),
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
       talk && !said && id !== playerId && roomAt(world, place) === map

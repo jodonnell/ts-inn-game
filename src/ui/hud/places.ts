@@ -25,6 +25,9 @@ export const placeOf = (
     : (kind === "player" ? players : guests).find((each) => each.id === id)
         ?.place
 
+/** Whether a place is in a room that the player sees into. */
+export type IsSeen = (place: Place) => boolean
+
 export const areaOf = ({ x, y, width, height }: Rect): Rect => ({
   x,
   y,

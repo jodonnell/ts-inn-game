@@ -21,6 +21,7 @@ import {
   VISITOR_THERE,
   areaOf,
   numberOf,
+  type IsSeen,
   type Person,
 } from "./places"
 import { heardAt } from "@/src/sim/hearing"
@@ -117,7 +118,7 @@ export const saidBy = (
   world: World,
   state: GameState,
   { id, place, talk, said: answered, inBed }: Player,
-  inView: readonly string[],
+  isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
   const isVisitor = talk?.guest === VISITOR
@@ -127,11 +128,7 @@ export const saidBy = (
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =
-    talk &&
-    talk.since <= state.step &&
-    about &&
-    from &&
-    inView.includes(roomAt(world, from))
+    talk && talk.since <= state.step && about && from && isSeen(from)
       ? [
           {
             by: at ? VISITOR_THERE : { kind: "guest", id: talk.guest },
@@ -144,7 +141,7 @@ export const saidBy = (
   const said =
     answered ??
     (sighs ? { choice: "neverAgain" as const, since: sigh.says } : undefined)
-  if (!said || !inView.includes(roomAt(world, place))) return theirs
+  if (!said || !isSeen(place)) return theirs
   const { choice, since } = said
   const room = answered?.room
   const other = offered(world, room, config)
@@ -166,7 +163,7 @@ export const calledBy = (
   state: GameState,
   guest: Guest,
   viewer: Player,
-  inView: readonly string[],
+  isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
   const { id, says, place } = guest
@@ -177,7 +174,7 @@ export const calledBy = (
     about: aboutOf(world, guest, config),
   }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
-  if (inView.includes(there)) return [said]
+  if (isSeen(place)) return [said]
   const { doors } = state
   const { sung, isShouted } = DIALOGUE[says.line]
   // These come from further away, by the first door on the way.
@@ -196,7 +193,7 @@ const CRIES_WITHIN = 9
 export const criedIn = (
   world: World,
   state: GameState,
-  inView: readonly string[],
+  isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
   const watched = watchedAt(world, state, 0, false, config)
@@ -208,7 +205,7 @@ export const criedIn = (
       says &&
       endingAt(state, 0, config)?.part === "children" &&
       isShown(place) &&
-      inView.includes(roomAt(world, place))
+      isSeen(place)
     if (!isCry) return []
     const about = aboutOf(world, { ...guest, id, place }, config)
     return [{ by: { kind: "guest", id }, ...says, about, isLoud: true }]
@@ -217,9 +214,8 @@ export const criedIn = (
 
 /** What Sally grumbles to a player, for whoever is in a room in view. */
 export const grumbledBy = (
-  world: World,
   { maid, step }: GameState,
-  inView: readonly string[],
+  isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
   const { place, says } = maid.here ?? {}
@@ -227,23 +223,19 @@ export const grumbledBy = (
     return []
   // She speaks of no room or bill of her own.
   const about = ABOUT_NOBODY
-  return inView.includes(roomAt(world, place))
-    ? [{ by: SALLY_THERE, ...says, about }]
-    : []
+  return isSeen(place) ? [{ by: SALLY_THERE, ...says, about }] : []
 }
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */
 export const askedFor = (
   world: World,
   state: GameState,
-  inView: readonly string[],
+  isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
   const at = visitorAt(world, state, config)?.place
   const says = saidByVisitor(world, state, config)
   if (!at || !says || isSaidBy(says, state.step, config)) return []
   const about = ABOUT_NOBODY
-  return inView.includes(roomAt(world, at))
-    ? [{ by: VISITOR_THERE, ...says, at, about }]
-    : []
+  return isSeen(at) ? [{ by: VISITOR_THERE, ...says, at, about }] : []
 }
