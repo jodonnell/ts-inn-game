@@ -1002,3 +1002,13 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
 - The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
   `CONFIG.ending`. Default: so.
+
+## The wind of the first day
+
+- At 11:30 AM it throws the front door open, blows mud over the lobby, and puts the fire out. The door stays open until
+  somebody shuts it. Default: so.
+- The music calms down once that mud is mopped up, not once the door is shut. Default: so.
+- There are no leaves in it yet, only mud. Default: later.
+- With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
+  now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.
+  Default: so.

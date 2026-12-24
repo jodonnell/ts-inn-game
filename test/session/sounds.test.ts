@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
   createEars,
+  GUST_SECONDS,
   TITLE_ROLL_SECONDS,
   type HowHeard,
   type Sound,
@@ -972,5 +973,19 @@ describe("the electricity", () => {
       ...[by(102, { back: 102 }), by(103, { back: 102 })],
     ])
     expect(heard).toEqual([[], ["powerOut"], [], ["powerOn"], []])
+  })
+})
+
+describe("the wind of the first day", () => {
+  it("rises for as long before the door is thrown open as its sound does", () => {
+    const { firstDay, startMinute } = CONFIG
+    const blows = stepsIn(firstDay.wind - startMinute, CONFIG)
+    const steps = Array.from({ length: 60 }, (_, i) => blows - 50 + i)
+    const heard = heardBy(
+      "ann",
+      steps.map((step) => gameWith({ ann: { place: IN_ROOM_1 } }, { step })),
+    )
+    const at = steps.filter((_, i) => heard[i].includes("gust"))
+    expect(at).toEqual([blows - GUST_SECONDS * CONFIG.stepsPerSecond])
   })
 })

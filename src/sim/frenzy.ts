@@ -1,6 +1,7 @@
 import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
+import { isBlownIn } from "./firstDay"
 import { isDripping } from "./leaks"
 import { endingAt, isLookingOn } from "./ending"
 import { isPowerOut } from "./power"
@@ -26,14 +27,22 @@ export const frenzyOf = (
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   if (isLookingOn(state, config))
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
-  const { guestSeen, leaking, leakFixed, powerOut, powerBack } = config.frenzy
-  if (state.power) return isPowerOut(state) ? powerOut : powerBack
+  const { frenzy, firstDay } = config
   const leaks = Object.values(state.leaks)
-  if (leaks.some(isDripping)) return leaking
-  if (leaks.includes("fixed")) return leakFixed
   const lobby = roomAt(world, world.desk)
+  const isWindOver = minutesAt(playStepAt(state), config) >= firstDay.wind
   const isSeen = state.players.some(
     ({ place }) => roomAt(world, place) === lobby,
   )
-  return isSeen ? guestSeen : 0
+  // The worst of all that goes on, and of what is over: it never gets calm again.
+  return Math.max(
+    0,
+    isSeen ? frenzy.guestSeen : 0,
+    leaks.some(isDripping) ? frenzy.leaking : 0,
+    leaks.includes("fixed") ? frenzy.leakFixed : 0,
+    isWindOver ? frenzy.windSwept : 0,
+    state.mud.some(isBlownIn) ? frenzy.windy : 0,
+    state.power ? frenzy.powerBack : 0,
+    isPowerOut(state) ? frenzy.powerOut : 0,
+  )
 }

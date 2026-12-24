@@ -2,7 +2,7 @@ import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { playStepAt } from "@/src/sim/clock"
+import { playStepAt, stepsIn } from "@/src/sim/clock"
 import { endingAt, endingStartOf, isCutToBlack, TITLE } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
@@ -42,6 +42,7 @@ export type Sound =
   | "hum"
   | "song"
   | "register"
+  | "gust"
   | "powerOut"
   | "powerOn"
   | "bus"
@@ -70,6 +71,8 @@ const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "leak"]
 
+/** How long the wind rises in assets/sfx/gust.wav before the door bangs. */
+export const GUST_SECONDS = 1.6
 /** How long the drums roll in assets/sfx/title-3.wav before its blow. */
 export const TITLE_ROLL_SECONDS = 1.35
 /** How long after the first of the children the rest of their noise begins. */
@@ -237,6 +240,14 @@ export const createEars = ({
       ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
     ],
     play: thunderOf(storm),
+    wind: [
+      {
+        step:
+          stepsIn(config.firstDay.wind - config.startMinute, config) -
+          stepsOf(GUST_SECONDS),
+        sound: "gust",
+      },
+    ] satisfies Cue[],
     ending: [
       { step: endingStartOf("headlights", config), sound: "bus" },
       { step: children, sound: "childrenBurst" },
@@ -319,6 +330,8 @@ export const createEars = ({
             : thunderOf(strikesWith(storm, state, config)),
           ...([playStepAt(last), playStepAt(state)] as const),
         )
+    const gust = dueIn(cues.wind, playStepAt(last), playStepAt(state))
+    if (gust && !isScene) play(gust)
     if (isPowerOut(last) !== isPowerOut(state)) {
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }

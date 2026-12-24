@@ -677,7 +677,7 @@ export type Config = Readonly<{
     clapAfter: number
   }>
   /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
-  firstDay: Readonly<{ powerOut: number }>
+  firstDay: Readonly<{ wind: number; powerOut: number }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
     /** When it begins, in minutes after midnight. */
@@ -705,6 +705,10 @@ export type Config = Readonly<{
     leaking: number
     /** and once that is fixed. */
     leakFixed: number
+    /** While the mud lies about that the wind has blown in, */
+    windy: number
+    /** and once it is swept up. */
+    windSwept: number
     /** While the power is out, */
     powerOut: number
     /** and once it is back. */
@@ -1098,7 +1102,7 @@ export const CONFIG: Config = {
     clapAfter: 12,
   },
   // 33 seconds in all, 53 minutes of the inn's
-  firstDay: { powerOut: 15 * 60 + 30 },
+  firstDay: { wind: 11 * 60 + 30, powerOut: 15 * 60 + 30 },
   ending: {
     from: 20 * 60,
     steps: {
@@ -1126,6 +1130,8 @@ export const CONFIG: Config = {
     guestSeen: 0.1,
     leaking: 0.35,
     leakFixed: 0.25,
+    windy: 0.5,
+    windSwept: 0.35,
     powerOut: 0.7,
     powerBack: 0.45,
   },

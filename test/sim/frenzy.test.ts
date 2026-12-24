@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { endingStartOf, type EndingPart } from "@/src/sim/ending"
 import { frenzyOf } from "@/src/sim/frenzy"
+import { tick } from "@/src/sim/tick"
 import type { GameState, LeakState } from "@/src/sim/state"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
@@ -76,4 +77,20 @@ it("jumps as the power goes out, and eases once it is back, but not to where it 
   expect(out - before).toBeGreaterThan(0.15)
   expect(back).toBeLessThan(out)
   expect(back).toBeGreaterThan(before)
+})
+
+it("jumps as the wind blows the door open, and eases once its mud is gone", () => {
+  const { firstDay, startMinute } = CONFIG
+  const blows = stepsIn(firstDay.wind - startMinute, CONFIG)
+  const before = {
+    ...gameWith({ ann: { place: IN_LOBBY } }, { step: blows - 1, mud: [] }),
+    leaks: { "room-3": "fixed" } as const,
+  }
+  const after = tick(innWorld, before, {})
+  const [calm, windy, swept] = [before, after, { ...after, mud: [] }].map(
+    (state) => frenzyOf(innWorld, state)!,
+  )
+  expect(windy - calm).toBeGreaterThan(0.15)
+  expect(swept).toBeLessThan(windy)
+  expect(swept).toBeGreaterThan(calm)
 })

@@ -58,7 +58,10 @@ const patchAt = (
 })
 
 /** The mud with one more patch, unless that would lie over any of it. */
-const withPatch = (mud: GameState["mud"], patch: Mud): GameState["mud"] =>
+export const withPatch = (
+  mud: GameState["mud"],
+  patch: Mud,
+): GameState["mud"] =>
   mud.some((there) => isOverlapping(there, patch)) ? mud : [...mud, patch]
 
 /** Where a step took them over the distance at which they leave their next, or null. */

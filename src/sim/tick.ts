@@ -503,7 +503,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   if (state.playFrom === null) return stepScene(state, inputs, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
   const played = stepPlay(world, state, given, config)
-  let next = stepEnding(world, stepFirstDay(played, config), config)
+  let next = stepEnding(world, stepFirstDay(world, played, config), config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
     next = stepPlay(world, next, onlyAway(inputs), config)
