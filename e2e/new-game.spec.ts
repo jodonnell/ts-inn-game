@@ -3,6 +3,7 @@ import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
 import { createWords, type AboutGuest } from "@/src/ui/words"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { holdClock, test } from "./helpers/fastGame"
@@ -347,18 +348,30 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
     "BODY",
   )
 
-  // They walk out once they have said so, and are gone from the street.
+  // They walk out once they have said so, and are gone from the street. They are
+  // there for less than a second of a fast game, which a busy page would miss if
+  // it only looked now and then: so it is told of each state.
+  await page.evaluate(() => {
+    const places: Place[] = []
+    Object.assign(window, { __placesOfWalkIn: places })
+    window.__newGameTestApi!.watch(({ guests }) => {
+      const walkIn = guests.find(({ wasHere }) => !wasHere)
+      if (walkIn) places.push(walkIn.place)
+    })
+  })
   await hearOut(page)
   await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
   const walkIn = async () =>
     // The others were staying already, some of them awake by now.
     (await getState(page)).guests.find(({ wasHere }) => !wasHere)
   expect((await walkIn())?.plan).toBe("leave")
-  // They are in the street for less than a second of a fast game.
-  await expect
-    .poll(async () => roomOf((await walkIn())?.place), { intervals: [50] })
-    .toBe(roomOf(innWorld.wayOut))
   await expect.poll(walkIn).toBeUndefined()
+  const last = await page.evaluate(() =>
+    (window as unknown as { __placesOfWalkIn: Place[] }).__placesOfWalkIn.at(
+      -1,
+    ),
+  )
+  expect(roomOf(last)).toBe(roomOf(innWorld.wayOut))
 })
 
 test("fits the window again when its size changes", async ({ page }) => {
