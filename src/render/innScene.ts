@@ -23,7 +23,6 @@ import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
 import type {
   GameState,
-  Player,
   KeyHolder,
   Laundry,
   Linen,
@@ -88,31 +87,35 @@ import { createChildrenView } from "./children"
 import { watchedAt } from "@/src/sim/children"
 import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
-import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
+import {
+  openLaptop,
+  phoneInHand,
+  screenShapes,
+  shutLaptop,
+  smallLampSpots,
+} from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, showDisrepair, showDoors, standingDoors } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { join } from "./shapes"
-import { createShine, fireAt, fireShapes } from "./shine"
+import { createShine, EVERYWHERE, fireAt, fireShapes } from "./shine"
 import { stoveDoorOf } from "./stove"
 import {
   ALARM,
-  beamOf,
-  beltTorch,
+  blinkAt,
   fuseBox,
   fuseLamp,
   fuseLampAt,
   lampOfFuses,
   madeOut,
-  poweredAt,
+  lightsAt,
+  stillLit,
   STOVE,
-  TORCH,
-  torchesOnAt,
-  torchGlass,
-  torchOf,
+  type LightsNow,
 } from "./powerCut"
 import { strikesWith } from "@/src/sim/lightning"
+import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
@@ -139,7 +142,7 @@ import {
 } from "./things"
 import { toolMeshes } from "./tools"
 import { aged, seedOf } from "./wear"
-import { buildWallThings } from "./wallThings"
+import { buildWallThings, lampSpots } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
 
 export type InnScene = Readonly<{
@@ -246,10 +249,14 @@ export const createInnScene = (
   ) => {
     const played = playStepAt(current, alpha)
     const out = cutSince(current.power)
+    const cut = out === undefined ? undefined : out - (current.playFrom ?? 0)
     const own = flashAt(
-      strikesWith(strikes.play, current, config),
+      // The one that puts the power out is part of that moment: see `lightsAt`.
+      strikesWith(strikes.play, current, config).filter(
+        ({ step }) => step !== cut,
+      ),
       ...([played, isCalm, config] as const),
-      out === undefined ? undefined : out - (current.playFrom ?? 0),
+      cut,
     )
     if (left === 0) return own
     // Where the scene was cut, it strikes no more.
@@ -262,36 +269,69 @@ export const createInnScene = (
   }
   /** Of phones: each is there only while it is on. */
   const screens: Mesh[] = []
-  const showLight = (frame: Frame, isCalm: boolean) => {
+  /** Where the player stood as lamps began to go out, and since when the power is out. */
+  let goingOut: Readonly<{ out: number; at: SpacePoint }> | null = null
+  /** Within which circle lamps are on, seen from a place in one of these rooms. */
+  const litAround = (
+    power: GameState["power"],
+    clunks: number,
+    at: SpacePoint | null,
+    maps: readonly string[],
+  ) => {
+    const out = cutSince(power)
+    if (out === undefined || clunks === 0 || !at) return EVERYWHERE
+    if (goingOut?.out !== out) goingOut = { out, at }
+    const lamps = maps.flatMap((map) => {
+      const room = world.rooms[map]
+      return [...lampSpots(room), ...smallLampSpots(room)]
+    })
+    return stillLit(goingOut.at, lamps, clunks)
+  }
+  /**
+   * From where a player stands, if anywhere, who sees these rooms. Gives what light there
+   * is while the power goes out, or comes back.
+   */
+  const showLight = (
+    frame: Frame,
+    isCalm: boolean,
+    at: SpacePoint | null,
+    maps: readonly string[],
+  ) => {
     const { current, alpha } = frame
     const { lit, left, phone } = openingAt(current, alpha, config)
     const step = current.step + alpha
     const played = playStepAt(current, alpha)
-    const powered = poweredAt(current.power, step, isCalm, config)
-    const flash = flashIn(frame, left, isCalm)
+    const now = lightsAt(current.power, step, isCalm, config)
+    const struck = flashIn(frame, left, isCalm)
+    const flash = {
+      room: Math.max(struck.room, now.flash),
+      sky: Math.max(struck.sky, now.flash),
+    }
     const stormy = madeOut(
       inStorm(
-        litBy(daylightAt(minuteOfDayAt(played, config)), powered),
+        litBy(daylightAt(minuteOfDayAt(played, config)), now.around),
         stormStrengthAt(played, config),
         flash,
-        lit * powered,
+        lit * now.around,
         clockAt(played, config).night,
       ),
-      powered,
-      flash.room,
+      now,
+      isPowerOut(current) ? flash.room : 0,
     )
     const ending = endingAt(current, alpha, config)
     const daylight = withHeadlights(stormy, ending, isCalm)
-    lights.follow(daylight)
+    const within = litAround(current.power, now.clunks, at, maps)
+    lights.follow(daylight, within)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : step / config.stepsPerSecond
-    shine.follow(daylight, seconds)
+    shine.follow(daylight, seconds, within)
     shine.burn(seconds, isFireLow(current, config))
     surroundings.follow(daylight, seconds)
     shine.lightScreens(phone)
     screens.forEach((screen) => {
       screen.visible = phone > 0
     })
+    return now
   }
 
   /**
@@ -1233,8 +1273,9 @@ export const createInnScene = (
     const { guests } = state
     const dark = suites
       .filter(({ map }) => {
-        // Every room is as dark then.
-        if (isPowerOut(state)) return false
+        // Every room is as dark then, once the lamps have failed.
+        if (isPowerOut(state) && blackoutOf(state, config) !== "failing")
+          return false
         const staying = guests.filter(
           ({ plan, room }) => plan === "stay" && room === map,
         )
@@ -1281,76 +1322,43 @@ export const createInnScene = (
       }),
   )
 
-  const torchShapes = { body: beltTorch(), glass: torchGlass() }
-  /** The torch on the belt of each player, by their ids: there only while it is on. */
-  const torches = new Map<string, Mesh>()
-  // To be ready before anyone has one
-  crowd.spares.add(
-    meshOf(torchShapes.body, "spare"),
-    meshOf(torchShapes.glass, "spare", shine.torch),
-  )
-  const torchOn = (id: string) => {
-    const found = torches.get(id)
-    if (found) return found
-    const mesh = meshOf(torchShapes.body, `torch ${id}`)
-    const glass = meshOf(torchShapes.glass, "torch glass", shine.torch)
-    mesh.castShadow = glass.castShadow = false
-    mesh.add(glass)
-    torches.set(id, mesh)
-    inn.add(mesh)
-    return mesh
-  }
   /**
    * What light there is in the rooms in view while the power is out, besides that of the
-   * windows: the torch of whose picture it is counts most.
+   * windows. The fuse box has the first, for whoever looks for it.
    */
-  const showTorches = (
+  const showGlows = (
     { current, alpha }: Frame,
-    playerId: string,
     maps: readonly string[],
     isCalm: boolean,
+    { lamps, sight }: LightsNow,
   ) => {
-    for (const torch of torches.values()) torch.visible = false
-    const step = current.step + alpha
-    const seconds = isCalm ? 0 : step / config.stepsPerSecond
-    const isOut = isPowerOut(current)
-    const level = torchesOnAt(current.power, step, config)
-    const pulse = 0.65 + 0.35 * Math.cos((seconds * 2 * Math.PI) / 1.8)
-    const [color, brightness] = lampOfFuses(isOut, pulse)
-    shine.lightFuses(color, brightness, level)
-    if (!isOut) return lights.carry([])
-    const own = ({ id }: Player) => (id === playerId ? 0 : 1)
-    const carried = current.players
-      .toSorted((one, other) => own(one) - own(other))
-      .flatMap((player) => {
-        const map = roomAt(world, player.place)
-        const bearer = maps.includes(map) && crowd.standingAt(player.id)
-        if (!bearer) return []
-        const mesh = torchOn(player.id)
-        mesh.visible = true
-        mesh.position.copy(torchOf(bearer))
-        mesh.rotation.y = bearer.heading
-        return [
-          {
-            ...TORCH,
-            map,
-            at: beamOf(bearer, world.rooms[map].floors, config),
-            level,
-          },
-        ]
-      })
+    const seconds = isCalm ? 0 : (current.step + alpha) / config.stepsPerSecond
+    const out = cutSince(current.power)
+    const moment = blackoutOf(current, config)
+    if (out === undefined || moment === "failing") {
+      shine.lightFuses(...lampOfFuses(false, Math.min(1, lamps)))
+      return lights.carry([])
+    }
+    // The first thing to be seen in the black, and so on from there
+    const since = seconds - out / config.stepsPerSecond - BLACKOUT.over
+    const blink = isCalm ? 1 : blinkAt(since)
+    const red = moment === "black" ? 0 : blink
+    shine.lightFuses(...lampOfFuses(true, red))
     const fires = isFireLow(current, config)
       ? []
-      : stoves.map((each) => ({ ...STOVE, ...each, level: fireAt(seconds) }))
-    const alarm = fuses ? [{ ...ALARM, ...fuses, level: pulse }] : []
-    lights.carry(
-      [...carried, ...alarm, ...fires]
-        .filter(({ map }) => maps.includes(map))
-        .map(({ map, level, strength, ...glow }) => ({
-          ...{ ...glow, room: world.rooms[map] },
-          strength: strength * level,
-        })),
-    )
+      : stoves.map((each) => ({
+          ...STOVE,
+          ...each,
+          level: sight * fireAt(seconds),
+        }))
+    const alarm = fuses ? [{ ...ALARM, ...fuses, level: red }] : []
+    const glows = [...alarm, ...fires]
+      .filter(({ map }) => maps.includes(map))
+      .map(({ map, level, strength, ...glow }) => ({
+        ...{ ...glow, room: world.rooms[map] },
+        strength: strength * level,
+      }))
+    lights.carry(glows)
   }
 
   /** On where what this player has in hand goes. */
@@ -1391,7 +1399,8 @@ export const createInnScene = (
       }
       // Before the lights, which are off there
       showDark(current, shown)
-      showLight(frame, reducedMotion)
+      const spot = viewer ? toSpace(viewer.place, 0, config) : null
+      const now = showLight(frame, reducedMotion, spot, shown)
       inn.visible = viewer !== undefined
       if (!viewer || map === undefined) return undefined
       rooms.forEach((room, name) => {
@@ -1431,7 +1440,7 @@ export const createInnScene = (
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)
       showThings(current, shown, map)
-      showTorches(frame, playerId, shown, reducedMotion)
+      showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       for (const { room, mesh } of reservedSigns)
         mesh.visible = isReserved(world, current, room, config)
@@ -1465,7 +1474,6 @@ export const createInnScene = (
       })
       // Bags come and go, and their shape is kept for the next.
       shapes.add(shapeOfBag).add(shapeOfBigBag)
-      shapes.add(torchShapes.body).add(torchShapes.glass)
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],

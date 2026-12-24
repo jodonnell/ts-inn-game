@@ -1,6 +1,7 @@
 import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
+import { blackoutOf } from "./blackout"
 import { openDisasters } from "./disasters"
 import { endingAt, isLookingOn } from "./ending"
 import { isGooseAbout } from "./goose"
@@ -30,6 +31,8 @@ export const frenzyOf = (
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   if (isLookingOn(state, config))
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
+  const goingOut = blackoutOf(state, config)
+  if (goingOut === "black") return null
   const { frenzy, firstDay, startMinute } = config
   const isEvening =
     playStepAt(state) >= stepsIn(firstDay.quiet - startMinute, config)
@@ -57,8 +60,9 @@ export const frenzyOf = (
       : 0,
     state.guests.some(isNewWithoutRoom) ? frenzy.crowd : 0,
     state.arrivals.came > 0 ? frenzy.crowdGone : 0,
-    state.power ? frenzy.powerBack : 0,
-    isPowerOut(state) ? frenzy.powerOut : 0,
+    // While the lamps only fail, it goes on as it was.
+    state.power && !goingOut ? frenzy.powerBack : 0,
+    isPowerOut(state) && !goingOut ? frenzy.powerOut : 0,
     state.goose === "gone" ? frenzy.gooseGone : 0,
     isGooseAbout(state) ? frenzy.goose : 0,
   )

@@ -20,8 +20,13 @@ import {
   PLAINEST,
   QUALITY_STEPS,
 } from "./quality"
-import { createGlide, createZoomEase, shakeAt, viewFrom } from "./view"
-import { openedAt } from "@/src/sim/wind"
+import {
+  bangedAt,
+  createGlide,
+  createZoomEase,
+  shakeAt,
+  viewFrom,
+} from "./view"
 
 /** More pixels than this to a CSS pixel can't be told apart. */
 const SHARPEST = 2
@@ -94,11 +99,10 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
 }
 
 const NO_SHAKE = { x: 0, y: 0 }
-/** The picture shakes as the wind throws the front door open. */
 const shakeIn = ({ current, alpha }: Frame) => {
-  const opened = openedAt(current)
-  if (opened === null) return NO_SHAKE
-  return shakeAt((current.step - opened + alpha) / CONFIG.stepsPerSecond)
+  const banged = bangedAt(current)
+  if (banged === null) return NO_SHAKE
+  return shakeAt((current.step - banged + alpha) / CONFIG.stepsPerSecond)
 }
 
 /**

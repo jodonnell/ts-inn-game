@@ -24,6 +24,7 @@ import {
   type Strike,
 } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { blackoutOf } from "@/src/sim/blackout"
 import { strikesWith } from "@/src/sim/lightning"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
@@ -54,6 +55,7 @@ export type Sound =
   | "register"
   | "gust"
   | "powerOut"
+  | "lastLamp"
   | "powerOn"
   | "bus"
   | "childrenBurst"
@@ -156,8 +158,8 @@ type EarsOptions = Readonly<{
   crickets: (loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
-   * called as play begins, for nothing of a skipped scene to be heard in it, and as
-   * the first day is cut to black.
+   * called as play begins, for nothing of a skipped scene to be heard in it, as the
+   * first day is cut to black, and as the last lamp goes out when the power does.
    */
   hush: () => void
   config?: Config
@@ -426,18 +428,30 @@ export const createEars = ({
     const last = before
     before = state
     const isBlack = isCutToBlack(state, config)
-    const weather = isBlack ? 0 : weatherIn(state)
+    const isDark = blackoutOf(state, config) === "black"
+    const isSilent = isBlack || isDark
+    const weather = isSilent ? 0 : weatherIn(state)
     const outdoors = outdoorsAt(playStepAt(state), config)
     rain(weather * stormStrengthAt(playStepAt(state), config))
     air(weather * outdoors.air)
     crickets(weather * outdoors.crickets)
-    ring(isBlack ? 0 : ringIn(state))
-    mop(last && isWorkedOn(MOPPED, last, state) ? 1 : 0)
-    spark(last && isWorkedOn(SPARKING, last, state) ? 1 : 0)
+    ring(isSilent ? 0 : ringIn(state))
+    const isWorking = (jobs: typeof MOPPED) =>
+      !isSilent && last && isWorkedOn(jobs, last, state)
+    mop(isWorking(MOPPED) ? 1 : 0)
+    spark(isWorking(SPARKING) ? 1 : 0)
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
       if (last) playEnding(last, state)
+      return
+    }
+    // The last lamp is all there is to hear of the dark at first.
+    if (isDark) {
+      if (last && blackoutOf(last, config) !== "black") {
+        hush()
+        play("lastLamp")
+      }
       return
     }
     // They sleep through it, and it goes by too fast to be heard.

@@ -35,6 +35,9 @@ const LEAD = 0.05
 /** The same at a jump, which is to be heard with what it is for. */
 const AT_JUMP = 0.02
 
+/** After no more than so many seconds of silence it comes back in as at a jump. */
+const BEAT_OF_SILENCE = 1.2
+
 /** How fast loudness changes, in seconds, and how long until all is silent. */
 const EASE = 0.06
 const SILENT_AFTER = 0.3
@@ -94,7 +97,7 @@ export type Music = Readonly<{
   /**
    * How frantic it is from now on, from 0 to 1, or null for no music. Call it as often
    * as you like: the music gets there in its own time, by whole bars. Only at a sudden
-   * jump is it there at once, and begins anew.
+   * jump is it there at once, and begins anew, and so it is after a beat of silence.
    */
   follow: (frenzy: number | null) => void
   /** Silences it until it is told of again: for a game that stands still. */
@@ -167,6 +170,10 @@ export const createMusic = ({
   let step = 0
   /** Until when notes are in line, or null while it doesn't play. */
   let until: number | null = null
+  /** When it was last told to be silent, after it had played. */
+  let silentSince = -Infinity
+  /** Whether it begins with the crash of a jump. */
+  let slamsIn = false
   const voices = new Set<AudioBufferSourceNode>()
 
   const ease = ({ gain }: GainNode, value: number) => {
@@ -223,6 +230,7 @@ export const createMusic = ({
     setLevel(goal!, when)
     speed = speedAt(level)
     step = 0
+    slamsIn = false
     for (const note of score.crash) playNote(note, when)
     return when
   }
@@ -258,7 +266,7 @@ export const createMusic = ({
       setLoudness()
       setLevel(level, now)
     }
-    if (goal - level >= JUMP) until = jump(now + AT_JUMP)
+    if (goal - level >= JUMP || slamsIn) until = jump(now + AT_JUMP)
     // After a hitch it goes on from here, and doesn't catch up.
     if (until < now) until = now + LEAD
     while (until < now + AHEAD) until += playMoment(until)
@@ -273,7 +281,9 @@ export const createMusic = ({
         level = now
         speed = speedAt(level)
         step = 0
+        slamsIn = context.currentTime - silentSince <= BEAT_OF_SILENCE
       }
+      if (goal !== null && now === null) silentSince = context.currentTime
       goal = now
     },
     pause() {

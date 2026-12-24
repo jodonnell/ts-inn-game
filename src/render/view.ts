@@ -1,4 +1,7 @@
 import { CONFIG, type Config } from "@/src/sim/config"
+import { cutSince } from "@/src/sim/power"
+import type { GameState } from "@/src/sim/state"
+import { openedAt } from "@/src/sim/wind"
 import {
   roomAt,
   type Place,
@@ -157,6 +160,19 @@ export const createGlide = () => {
       seconds,
     )
   }
+}
+
+/**
+ * The step of the last bang that shakes the picture, or null: the wind throws the front
+ * door open, or lightning right outside puts the power out.
+ */
+export const bangedAt = (
+  state: Pick<GameState, "step" | "wind" | "power">,
+): number | null => {
+  const bangs = [openedAt(state), cutSince(state.power)].filter(
+    (at) => at !== null && at !== undefined,
+  )
+  return bangs.length > 0 ? Math.max(...bangs) : null
 }
 
 /** How the picture shakes: for so long, so far at first, in tiles, and so fast. */

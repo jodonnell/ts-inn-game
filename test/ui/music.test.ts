@@ -177,6 +177,32 @@ describe("createMusic", () => {
         if (when + 0.1 > crash) expect(stopsAt).toBeLessThanOrEqual(crash)
     })
 
+    it("slams back in after a beat of silence", async () => {
+      await begin(0.6)
+      music.follow(null)
+      await pass(0.9)
+      const now = audio.currentTime
+      const before = audio.started.length
+      music.follow(0.7)
+      await pass(3)
+      const [crash, ...more] = timesOf(CRASH)
+      expect(more).toEqual([])
+      expect(crash - now).toBeLessThan(0.1)
+      const beat = audio.started
+        .slice(before)
+        .find(({ offset }) => offset === BEAT)
+      expect(beat?.when).toBeCloseTo(crash)
+    })
+
+    it("begins without a crash after a longer one", async () => {
+      await begin(0.6)
+      music.follow(null)
+      await pass(1.5)
+      music.follow(1)
+      await pass(3)
+      expect(timesOf(CRASH)).toEqual([])
+    })
+
     it("calms down without a crash, which takes some bars", async () => {
       const now = await begin(0.6)
       music.follow(0)

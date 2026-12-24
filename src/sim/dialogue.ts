@@ -243,8 +243,11 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
-/** What a player calls after a mouse that is out of the inn, and at the wind: see mouseOut.ts and wind.ts. */
-export type OwnWordId = "andStayOut" | "theDoor" | "andStayShut"
+/**
+ * What a player calls after a mouse that is out of the inn, at the wind, and once the
+ * power has gone out: see mouseOut.ts, wind.ts and blackout.ts.
+ */
+export type OwnWordId = "andStayOut" | "theDoor" | "andStayShut" | "theLights"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is

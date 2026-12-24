@@ -1,7 +1,7 @@
-import { Color, Vector3, type BufferGeometry } from "three"
+import { Color, type BufferGeometry } from "three"
+import { BLACKOUT, clunksAt } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Power } from "@/src/sim/state"
-import type { Rect } from "@/src/sim/world"
 import {
   ball,
   block,
@@ -9,17 +9,17 @@ import {
   cutout,
   join,
   polished,
-  post,
   rod,
   type Corner,
 } from "./shapes"
 import type { Daylight, Shine } from "./daylight"
-import { toSpace, type SpacePoint } from "./space"
+import { EVERYWHERE, type Circle } from "./shine"
+import type { SpacePoint } from "./space"
 import { WALL_HEIGHT } from "./view"
 
 /*
- * How the inn looks while its power is out: the torches that players then have on their
- * belts, and the fuse box, whose lamp turns red. See src/sim/power.ts.
+ * How the inn looks while its power is out: the light there still is, and
+ * the fuse box, whose lamp blinks red. See src/sim/power.ts.
  */
 
 const smooth = (share: number) => {
@@ -27,49 +27,158 @@ const smooth = (share: number) => {
   return inside * inside * (3 - 2 * inside)
 }
 
+/** How bright something is over time: [seconds, share], and even from each to the next. */
+type Course = readonly (readonly [at: number, level: number])[]
+const levelIn = (course: Course, seconds: number): number => {
+  const next = course.findIndex(([at]) => at > seconds)
+  if (next === -1) return course.at(-1)![1]
+  if (next === 0) return course[0][1]
+  const [[from, before], [to, after]] = [course[next - 1], course[next]]
+  return before + (after - before) * smooth((seconds - from) / (to - from))
+}
+
+const OUT_AT = BLACKOUT.clunks.at(-1)!
+
+/**
+ * How bright the lamps are, and the lightning that puts them out, by seconds since that
+ * strikes. They sag twice and surge, and then go out one after the other. The light never
+ * changes more than three times in a second: more than that can make people ill.
+ */
+const GOING: Readonly<Record<"lamps" | "flash", Course>> = {
+  lamps: [
+    ...([
+      [0.1, 1],
+      [0.35, 0.15],
+      [0.6, 0.2],
+      [0.8, 0.85],
+    ] as const),
+    ...([
+      [1.1, 0.85],
+      [1.25, 0.1],
+      [1.55, 0.15],
+      [1.7, 1.4],
+    ] as const),
+    ...([
+      [OUT_AT - 0.03, 1.4],
+      [OUT_AT, 0],
+    ] as const),
+  ],
+  flash: [
+    ...([
+      [0, 0],
+      [0.05, 1],
+      [0.2, 0.85],
+      [0.55, 0],
+    ] as const),
+  ],
+}
+/** With reduced motion there is a soft flash, and all of them fade at once. */
+const GOING_CALM: typeof GOING = {
+  lamps: [
+    [0.8, 1],
+    [OUT_AT, 0],
+  ],
+  flash: [
+    [0, 0],
+    [0.5, 0.3],
+    [1.4, 0],
+  ],
+}
+/** How much of the lamps' light is left around after each clunk. */
+const LEFT = [1, 0.78, 0.55, 0.32, 0]
+/** One sees more and more of the dark, once it is no longer black. */
+const SIGHT: Course = [
+  [BLACKOUT.over, 0],
+  [BLACKOUT.over + 1.1, 1],
+]
+
 /**
  * How bright the lamps are as the power comes back, by seconds: they come on, drop once
  * and then stay. That is fewer changes than may bother anyone who minds flashes.
  */
-const FLICKER = [
-  [0, 0],
-  [0.1, 0.75],
-  [0.22, 0.12],
-  [0.55, 0.2],
-  [0.95, 1],
-] as const
+const COMING: Course = [
+  ...([
+    [0, 0],
+    [0.1, 0.75],
+    [0.22, 0.12],
+    [0.55, 0.2],
+    [0.95, 1],
+  ] as const),
+]
 /** With reduced motion they only come on. */
-const CALM = [
+const COMING_CALM: Course = [
   [0, 0],
   [1, 1],
-] as const
+]
 
-/**
- * How much of their light the lamps have in some step, from 0 to 1: all of it but for
- * while the power is out, and as it comes back.
- */
-export const poweredAt = (
+/** What there is to see by, each from 0 to 1. */
+export type LightsNow = Readonly<{
+  /** How bright those lamps are that are on, which is over 1 in a surge, */
+  lamps: number
+  /** and how much of their light there is around. */
+  around: number
+  /** How many clunks there have been, each with lamps that went out: see `stillLit`. */
+  clunks: number
+  /** Of the lightning that puts the power out. */
+  flash: number
+  /** How much one sees of what light there is else. */
+  sight: number
+}>
+const ALL_ON: LightsNow = {
+  ...{ lamps: 1, around: 1, clunks: 0, flash: 0, sight: 1 },
+}
+
+export const lightsAt = (
   power: Power | null,
   step: number,
   isCalm: boolean,
   { stepsPerSecond }: Config = CONFIG,
-): number => {
-  if (power === null) return 1
-  if ("out" in power) return 0
-  const seconds = (step - power.back) / stepsPerSecond
-  const keys = isCalm ? CALM : FLICKER
-  const next = keys.findIndex(([at]) => at > seconds)
-  if (next === -1) return 1
-  if (next === 0) return 0
-  const [[from, before], [to, after]] = [keys[next - 1], keys[next]]
-  return before + (after - before) * smooth((seconds - from) / (to - from))
+): LightsNow => {
+  if (power === null) return ALL_ON
+  if ("back" in power) {
+    const seconds = (step - power.back) / stepsPerSecond
+    const lamps = levelIn(isCalm ? COMING_CALM : COMING, seconds)
+    return { ...ALL_ON, lamps, around: lamps }
+  }
+  const seconds = (step - power.out) / stepsPerSecond
+  const course = isCalm ? GOING_CALM : GOING
+  const lamps = levelIn(course.lamps, seconds)
+  const clunks = isCalm ? 0 : clunksAt(seconds)
+  return {
+    ...{ lamps, clunks, around: Math.min(1, lamps) * LEFT[clunks] },
+    flash: levelIn(course.flash, seconds),
+    sight: seconds < OUT_AT ? 1 : levelIn(SIGHT, seconds),
+  }
+}
+
+/** Lamps nearer to each other than this go out at once, in tiles. */
+const AS_ONE = 0.3
+/**
+ * Within which circle lamps are still on after so many clunks, for who stands there when
+ * they begin to go out: only the nearest is until the last.
+ */
+export const stillLit = (
+  { x, z }: Readonly<{ x: number; z: number }>,
+  lamps: readonly SpacePoint[],
+  clunks: number,
+): Circle => {
+  if (clunks === 0) return EVERYWHERE
+  const away = lamps
+    .map((lamp) => Math.hypot(lamp.x - x, lamp.z - z))
+    .toSorted((one, other) => one - other)
+  const left = Math.max(1, BLACKOUT.clunks.length - clunks)
+  const next = away.findIndex(
+    (each, i) => i >= left && each - away[i - 1] >= AS_ONE,
+  )
+  if (next === -1) return EVERYWHERE
+  return { x, z, radius: (away[next - 1] + away[next]) / 2 }
 }
 
 /**
  * More of the light around than the opening scene has with its lamps off, as people have
- * to find their way in this.
+ * to find their way in this. It is as pale and cold as moonlight.
  */
-const AROUND = { sky: 0.3, key: 0.25 }
+const AROUND = { sky: 0.38, key: 0.28, color: new Color(0x92b6ff), share: 0.6 }
 /**
  * What a flash adds to that. It is as cold as light gets, and most of it casts shadows:
  * for a moment one sees all of a room, however far its windows are.
@@ -78,119 +187,54 @@ const FLASH = {
   ...{ color: new Color(0x86b4ff), ground: new Color(0x4f7ddd) },
   ...{ sky: 3.2, key: 9, sun: 26 },
 }
+/** How much of the light around is left while all is black. */
+const BLACK = 0.02
 
-/** The light with the lamps on for so much, and so much of a flash, from 0 to 1. */
+/** The light as it is with the lamps so, and so much of a flash, from 0 to 1. */
 export const madeOut = (
   light: Daylight,
-  powered: number,
+  { lamps, around, sight }: LightsNow,
   flash = 0,
 ): Daylight => {
-  if (powered === 1) return light
-  const unlit = 1 - powered
-  const struck = flash * unlit
-  const lit = ({ color, strength }: Shine, around: number, more: number) => {
-    const sum = strength + around * unlit + more * struck
-    const share = (more * struck) / sum
-    return { color: color.clone().lerp(FLASH.color, share), strength: sum }
+  if (lamps === 1 && around === 1 && flash === 0) return light
+  const seen = BLACK + (1 - BLACK) * sight
+  const lit = ({ color, strength }: Shine, more: number, struck: number) => {
+    const sum = strength + more * (1 - around) + struck * flash
+    const share = sum > 0 ? (struck * flash) / sum : 0
+    return {
+      color: color
+        .clone()
+        .lerp(AROUND.color, AROUND.share * (1 - around))
+        .lerp(FLASH.color, share),
+      strength: sum * seen,
+    }
   }
+  const dimmed = (color: Color) => color.clone().multiplyScalar(seen)
   return {
     ...light,
     sky: {
       ...lit(light.sky, AROUND.sky, FLASH.sky),
-      ground: light.sky.ground.clone().lerp(FLASH.ground, struck),
+      ground: light.sky.ground.clone().lerp(FLASH.ground, flash),
     },
     key: lit(light.key, AROUND.key, FLASH.key),
-    // None in the dark, so as not to divide by it
-    sun: struck > 0 ? lit(light.sun, 0, FLASH.sun) : light.sun,
+    sun: lit(light.sun, 0, FLASH.sun),
+    glow: { ...light.glow, strength: light.glow.strength * seen },
+    pane: { high: dimmed(light.pane.high), low: dimmed(light.pane.low) },
+    outside: dimmed(light.outside),
+    // They were dimmed by what is around already.
+    lamps: around > 0 ? (light.lamps * lamps) / around : 0,
   }
 }
-
-/** Seconds after the cut before torches come on, and how long that takes. */
-const TORCH_ON = { after: 0.5, takes: 0.7 }
-
-/** How far torches are on, from 0 to 1. The lamps coming on put them out at once. */
-export const torchesOnAt = (
-  power: Power | null,
-  step: number,
-  { stepsPerSecond }: Config = CONFIG,
-): number =>
-  power !== null && "out" in power
-    ? smooth(
-        ((step - power.out) / stepsPerSecond - TORCH_ON.after) / TORCH_ON.takes,
-      )
-    : 0
 
 /** A light that is not one of the lamps: how it shines, and how far in tiles. */
-export const TORCH = { color: 0xffe3b8, strength: 3.2, reach: 6 }
 export const STOVE = { color: 0xff8a3c, strength: 5, reach: 6 }
-export const ALARM = { color: 0xff2a1a, strength: 1.6, reach: 2.6 }
+export const ALARM = { color: 0xff2a1a, strength: 7, reach: 5 }
 
-/**
- * Where a torch shines from: before who has it on them, on the side that the camera is on,
- * for it to light what one sees of them. `off` is how far from walls it stays, or it would
- * shine from behind them.
- */
-const BEAM = { ahead: 0.55, up: 1.2, toCamera: 0.4, off: 0.3 }
-/** And where it hangs: on their belt, on the right. */
-const BELT = { ahead: 0.12, aside: 0.24, up: 0.6 }
-
-const from = (
-  { x, z }: Readonly<{ x: number; z: number }>,
-  heading: number,
-  {
-    ahead,
-    aside = 0,
-    up,
-  }: Readonly<{ ahead: number; aside?: number; up: number }>,
-): SpacePoint => {
-  const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
-  return {
-    x: x + ahead * sin - aside * cos,
-    y: up,
-    z: z + ahead * cos + aside * sin,
-  }
-}
-export type Bearer = Readonly<{ at: Vector3; heading: number }>
-/** In a room with these floors. */
-export const beamOf = (
-  { at, heading }: Bearer,
-  floors: readonly Rect[],
-  config: Config = CONFIG,
-): SpacePoint => {
-  const { x, y, z } = from(at, heading, BEAM)
-  const { toCamera, off } = BEAM
-  const ends = floors.flatMap((floor) => [
-    toSpace(floor, 0, config),
-    toSpace(
-      { x: floor.x + floor.width, y: floor.y + floor.height },
-      ...([0, config] as const),
-    ),
-  ])
-  const inside = (to: number, among: readonly number[]) =>
-    Math.max(Math.min(...among) + off, Math.min(to, Math.max(...among) - off))
-  return {
-    x: inside(
-      x + toCamera,
-      ends.map((end) => end.x),
-    ),
-    y,
-    z: inside(
-      z + toCamera,
-      ends.map((end) => end.z),
-    ),
-  }
-}
-export const torchOf = ({ at, heading }: Bearer) => from(at, heading, BELT)
-
-/** A small torch, hanging down, from the clip at its top. */
-export const beltTorch = (): BufferGeometry =>
-  join([
-    polished(post({ x: 0, z: 0 }, 0.024, 0.024, -0.12, 0.12, 0x39434d)),
-    polished(post({ x: 0, z: 0 }, 0.042, 0.03, -0.16, 0.05, 0xc9a14a)),
-  ])
-/** Its glass, which shines. */
-export const torchGlass = (): BufferGeometry =>
-  post({ x: 0, z: 0 }, 0.036, 0.036, -0.175, 0.016, 0xffffff)
+/** The lamp of the fuse box goes on and off once in so many seconds: slowly enough for all. */
+const BLINK_SECONDS = 1.5
+/** How bright it is after so many, from 0 to 1. */
+export const blinkAt = (seconds: number): number =>
+  smooth(0.5 + 0.9 * Math.cos((seconds * 2 * Math.PI) / BLINK_SECONDS))
 
 /** The parts of the fuse box: how big it is, and how high over the floor. */
 const BOX = { half: 0.21, bottom: 1.2, height: 0.5, deep: 0.13 }
@@ -267,9 +311,12 @@ export const fuseLamp = (
   return ball({ x, z }, y, 0.034, 0xffffff)
 }
 
-/** The colour of that lamp, and how bright it is: it pulses while the power is out. */
-export const lampOfFuses = (isOut: boolean, pulse: number) =>
-  isOut ? ([0xff2a1a, 2.4 * pulse] as const) : ([0x4fd06a, 0.8] as const)
+/** The colour of that lamp, and how bright it is: it blinks while the power is out. */
+export const lampOfFuses = (
+  isOut: boolean,
+  share: number,
+): [color: number, level: number] =>
+  isOut ? [0xff2a1a, 4 * share] : [0x4fd06a, 0.8 * share]
 
 /** Its lamp, over the sign: green, or red while the power is out. */
 export const fuseLampAt = ({
