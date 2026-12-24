@@ -238,7 +238,8 @@ const doneByPlayer = (
   player: Player,
   config: Config,
 ): Doing => {
-  const { talk, place } = player
+  const { talk, place, bitten } = player
+  if (bitten) return { ...STANDING, pose: "yowch" }
   if (talk && world.phone && isOnPhone(player)) {
     return { ...STANDING, pose: "onPhone", towards: middleOf(world.phone) }
   }
@@ -376,6 +377,7 @@ const doneByGuest = (
 ): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
+  if (guest.bitten) return { ...STANDING, pose: "yowch" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),

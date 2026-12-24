@@ -775,6 +775,33 @@ const panic = (moment: Moment): Stance => {
   }
 }
 
+/** Bitten from behind: they hop, with both hands on their bum, and yelp. */
+const yowch = (moment: Moment): Stance => {
+  const hops = 2.2
+  const up = 0.22 * Math.max(0, sway(moment, hops))
+  const wince = sway(moment, 2 * hops)
+  const body = { lean: 0.16, twist: 0, roll: 0.05 * wince, rise: up }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * 0.12,
+        y: 0.45 + body.rise,
+        z: -0.2,
+      }),
+      1.2,
+    ),
+    legs: {
+      left: { ahead: 0.06, up, toes: 0.5 * Math.min(1, 5 * up) },
+      right: { ahead: -0.06, up, toes: 0.5 * Math.min(1, 5 * up) },
+    },
+    body,
+    head: { turn: 0.1 * wince, nod: -0.28, tilt: 0.06 * wince },
+    face: { eyes: 1.4, brows: 1, worry: 1, smile: -1, open: 1 },
+  }
+}
+
 /** Arms crossed, chin up, tapping with a foot. */
 const cross = (moment: Moment): Stance => {
   const tap = Math.max(0, sway(moment, 2.2))
@@ -1185,7 +1212,7 @@ const POSES = {
   // After running for too long
   ...{ puff },
   // Feelings
-  ...{ shiver, relief, dismay, panic, cross, slump, jolt, scold },
+  ...{ shiver, relief, dismay, panic, yowch, cross, slump, jolt, scold },
   // In bed, and out of it
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
   // At the desk of their room
