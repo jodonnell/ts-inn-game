@@ -238,6 +238,30 @@ describe("the children on the morning after, as they are drawn", () => {
     expect(open(SOLO + 2.5)).toBe(0)
   })
 
+  it("twitch one after another with the notes, across the room", () => {
+    const notes = HEARD.asleep.notes.slice(0, 6)
+    const heightsAt = (note: number, reducedMotion: boolean) =>
+      showAt(inMusic(note), reducedMotion).map(
+        ({ name, position }) => [name, position] as const,
+      )
+    const across = notes.map((note) => {
+      const still = new Map(
+        heightsAt(note, true).map(([name, { y }]) => [name, y]),
+      )
+      const [[name, { x, z }]] = heightsAt(note, false).toSorted(
+        ([one, { y: a }], [other, { y: b }]) =>
+          b - still.get(other)! - (a - still.get(one)!),
+      )
+      return { name, along: x - z }
+    })
+    expect(new Set(across.map(({ name }) => name)).size).toBe(notes.length)
+    // From one side of the picture to the other, and then from the first again
+    const back = across.filter(
+      ({ along }, i) => i > 0 && along < across[i - 1].along,
+    )
+    expect(back.length).toBeLessThanOrEqual(1)
+  })
+
   it("are gone again once they have left", () => {
     expect(showAt({ ...state, visit: null })).toEqual([])
   })

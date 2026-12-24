@@ -74,6 +74,67 @@ describe("how the children breathe", () => {
   })
 })
 
+describe("how the children twitch in their sleep", () => {
+  const MANY = 8
+  const PIECES = Object.entries(HEARD) as [
+    keyof typeof LENGTHS,
+    (typeof HEARD)["asleep"],
+  ][]
+  const twitching = (since: number, count = MANY) =>
+    Array.from({ length: count }, (_, i) => rest(since).twitches(i, count))
+
+  it("is another one with each note of the tune, right on it", () => {
+    let last = -1
+    for (const [name, { notes }] of PIECES)
+      for (const note of notes) {
+        const all = twitching(begins(name) + note)
+        const who = all.findIndex((each) => each > 0.99)
+        expect(who, `${name} ${note}`).toBeGreaterThan(-1)
+        expect(all.filter((each) => each > 0.99).length).toBe(1)
+        expect(who).not.toBe(last)
+        last = who
+      }
+  })
+
+  it("goes through all of them in turn, from one side of the room to the other", () => {
+    const { notes } = HEARD.asleep
+    const turns = notes
+      .slice(0, 2 * MANY)
+      .map((note) => twitching(STARTS + note).indexOf(1))
+    for (const [i, who] of turns.slice(1).entries())
+      expect(who).toBe((turns[i] + 1) % MANY)
+  })
+
+  it("leaves one who is alone in a room some rest", () => {
+    const [first, second] = HEARD.asleep.notes
+    expect(rest(STARTS + first).twitches(0, 1)).toBe(1)
+    expect(rest(STARTS + second).twitches(0, 1)).toBeLessThan(0.5)
+  })
+
+  it("is all of them together on the drums, once there are any", () => {
+    for (const [name, { thumps }] of PIECES)
+      for (const thump of thumps)
+        expect(rest(begins(name) + thump).bounce).toBeCloseTo(1)
+    const [note] = HEARD.asleep.notes
+    expect(rest(STARTS + note).bounce).toBe(0)
+  })
+
+  it("is nobody while the tune comes that wakes them, or without music", () => {
+    const again = begins("awake") + HEARD.awake.king[0]
+    const stills = [
+      ...[STARTS + KING, STARTS + KING + 1, HUSH, ALONE],
+      ...[again, again + 1, LONG - 1],
+    ]
+    for (const since of stills) {
+      expect(Math.max(...twitching(since)), String(since)).toBeLessThan(0.5)
+      expect(rest(since).bounce).toBeLessThan(0.5)
+    }
+    expect(Math.max(...twitching(HUSH))).toBe(0)
+    expect(restAt(null, 12).twitches(0, 1)).toBe(0)
+    expect(restAt(null, 12).bounce).toBe(0)
+  })
+})
+
 describe("how the children stir", () => {
   const first = STARTS + KING + 0.3
 

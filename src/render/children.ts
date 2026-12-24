@@ -352,6 +352,9 @@ const trottingAt = (ran: number, pace: number): Stance => {
   return { ...stance, face: { ...stance.face, eyes: 0.55, open: 0.2 } }
 }
 
+/** How far to the right of the picture a place is, which is seen from a corner. */
+const alongOf = ({ x, y }: ChildLeft["place"]) => x - y
+
 /** The one of them who whistles in their sleep is the star of the lobby. */
 const isWhistler = ({ on }: Pick<ChildLeft, "on">) => on === "desk"
 
@@ -434,7 +437,9 @@ export const createChildrenView = (
     child: ChildLeft,
     /** How many children in their room come before them. */
     rank: number,
-    { snored, isAlone, stirs }: Rest,
+    /** Which of how many they are there, across the picture. */
+    [nth, count]: readonly [nth: number, count: number],
+    { snored, isAlone, stirs, twitches, bounce }: Rest,
     isCalm: boolean,
   ) => {
     const { heading, up, ran, pace, which } = child
@@ -444,6 +449,8 @@ export const createChildrenView = (
       breath: isCalm ? 0 : breathAt(since),
       // Who whistles sleeps through it all.
       stirs: whistles ? [0, 0] : stirs(rank),
+      twitch: isCalm ? 0 : twitches(nth, count),
+      bounce: isCalm ? 0 : bounce,
     })
     const { stance, lift, ahead, tip, swells, winks } = lying
     if (whistles) {
@@ -486,6 +493,14 @@ export const createChildrenView = (
       )
       /** How many are awake to it in each room so far. */
       const listening = new Map<string, number>()
+      /** Who is in each room, from the left of the picture to its right. */
+      const across = new Map<string | undefined, ChildLeft[]>()
+      for (const each of left.toSorted(
+        (one, other) => alongOf(one.place) - alongOf(other.place),
+      )) {
+        const room = findRoom(world, each.place)
+        across.set(room, [...(across.get(room) ?? []), each])
+      }
       figures.forEach((figure, i) => {
         const { mesh, hold } = figure
         const asleep = left.find(({ which }) => which === i)
@@ -496,7 +511,9 @@ export const createChildrenView = (
         if (asleep) {
           const rank = listening.get(room) ?? 0
           if (!isWhistler(asleep)) listening.set(room, rank + 1)
-          return showLeft(figure, asleep, rank, rest, isCalm)
+          const all = across.get(room)!
+          const turn = [all.indexOf(asleep), all.length] as const
+          return showLeft(figure, asleep, rank, turn, rest, isCalm)
         }
         const { x, z } = toSpace(child.place, 0, config)
         mesh.position.set(x, 0, z)

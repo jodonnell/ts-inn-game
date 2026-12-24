@@ -27,6 +27,9 @@ export type Slumber = Readonly<{
   breath: number
   /** How far they have opened one eye, and the other. */
   stirs: readonly [one: number, other: number]
+  /** How far they are into a twitch, and off what they lie on, from 0 to 1. */
+  twitch: number
+  bounce: number
 }>
 
 /** How high it is that they sleep on, for one as tall as a grown-up. */
@@ -43,6 +46,11 @@ const THICK = 0.17
 const TILT = 0.2
 /** A deep breath makes a small chest so much bigger. */
 const SWELLS = 0.2
+
+/** So much higher the drums throw them all. */
+const BOUNCES = 0.09
+/** Under a table there is only so much room to be thrown up. */
+const UNDER = 0.05
 
 const ASLEEP: Stance["face"] = {
   ...{ eyes: 0, brows: 0, worry: 0, smile: 0.3, open: 0.35 },
@@ -128,20 +136,83 @@ const stirring = (stance: Stance, share: number, isOnBack: boolean): Stance => {
   return mix(stance, listens, share)
 }
 
+type Thrown = Readonly<{ stance: Stance; lift: number; tip: number }>
+
+/**
+ * As far as a twitch takes them: each has one of their own. They bolt half up, throw
+ * their legs or an arm in the air, or a hiccup throws all of them.
+ */
+const twitched = (stance: Stance, tip: number, which: number): Thrown => {
+  const { arms, legs, body, head, face } = stance
+  const isLying = tip !== 0
+  /** Up from the floor, on whichever side they lie. */
+  const up = tip > 0 ? -1 : 1
+  const side = which % 2 === 0 ? "left" : "right"
+  const startled = { ...stance, face: { ...face, brows: 0.6, open: 1 } }
+  const upright = isLying ? body : { ...body, lean: -0.1, roll: 0 }
+  const kick = { ahead: 0.28 * up, up: 0.16, toes: -0.3 }
+  const fling = {
+    ...{ forward: up * (isLying ? 1.5 : 2.6), out: 0.5 },
+    ...{ reach: 1, elbow: 0.3 },
+  }
+  const bolts = isLying ? 0.95 * Math.sign(-tip) : 0
+  switch (which % 4) {
+    case 0:
+      return {
+        stance: { ...startled, body: upright, legs: bothLegs(kick) },
+        ...{ lift: 0.5, tip: -0.25 * bolts },
+      }
+    case 1:
+      return {
+        stance: {
+          ...startled,
+          body: upright,
+          arms: { ...arms, [side]: fling },
+        },
+        ...{ lift: 0.38, tip: 0.6 * bolts },
+      }
+    case 2:
+      return {
+        stance: {
+          ...startled,
+          body: upright,
+          head: { turn: -head.turn, nod: -0.2, tilt: -1.5 * head.tilt },
+        },
+        ...{ lift: isLying ? 0.05 : 0.38, tip: bolts },
+      }
+    default:
+      return {
+        stance: {
+          ...startled,
+          body: { ...upright, roll: -2 * body.roll },
+          legs: { ...legs, [side]: kick },
+          arms: { left: fling, right: fling },
+        },
+        ...{ lift: 0.6, tip: 0 },
+      }
+  }
+}
+
 /** How a child is held who sleeps, or is so far up from it. */
 export const lyingAt = (
   { sleeps, on, up, which }: Pick<ChildLeft, "sleeps" | "on" | "up" | "which">,
-  { breath, stirs: [one, other] }: Slumber,
+  { breath, stirs: [one, other], twitch, bounce }: Slumber,
 ): Lying => {
   const { stance, lift, ahead, tip } = lyingBy(sleeps, breath, which)
+  const most = twitched(stance, tip, which)
+  const isUnder = on === "under"
+  const thrown =
+    BOUNCES * bounce * (isUnder ? 0.5 : 1) +
+    (isUnder ? UNDER : most.lift) * twitch
   const down = 1 - up
-  const stirred = stirring(stance, one, tip < 0)
+  const jerked = mix(stance, most.stance, twitch)
+  const stirred = stirring(jerked, one, tip < 0)
   return {
     stance: mix(stirred, standing(), up),
     ...{
-      lift: down * (lift + HEIGHT[on]),
+      lift: down * (lift + thrown + HEIGHT[on]),
       ahead: down * ahead,
-      tip: down * tip,
+      tip: down * (tip + (isUnder ? 0 : most.tip * twitch)),
       swells: down * SWELLS * breath,
       winks: down * other + up,
     },

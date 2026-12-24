@@ -217,7 +217,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the front door shuts behind the last of them, and `src/ui/morningMood.ts` lines the pieces up from that end. While it
   is heard the snores of the game are silent, as it has its own. `src/render/morningScore.ts` knows when each of those
   is, from `assets/music/snores.json`, which the script of the music writes down: the children breathe with them, the
-  one on the desk blows a bubble as he whistles, and all others open their eyes at the notes that nearly wake them.
+  one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
+  whistler open their eyes at the notes that nearly wake them.
   Once they are gone players sigh (`sighOf`), and only then is the visit over.
   From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
   out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the

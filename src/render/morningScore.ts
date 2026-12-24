@@ -9,7 +9,7 @@ import {
 
 /*
  * What is in the music of the morning after the first day, and when: the pieces that
- * src/ui/morningMood.ts plays, and in them the snores and the notes that the children go
+ * src/ui/morningMood.ts plays, and in them the snores, notes and drums that the children go
  * by who sleep in the inn. scripts/make-morning-mood.mjs writes down both. They are lined
  * up from the end, as the last beat is when the front door shuts behind the children.
  */
@@ -68,6 +68,16 @@ export const blowsAt = (since: number) => {
 /** An eye opens in so many seconds, and shuts again, and each a bit after another. */
 const EYE = { opens: 0.12, shuts: 0.3, apart: 0.03, most: 0.3 }
 
+/** Who twitches is on their way up for so many seconds before a note, and down after. */
+const TWITCH = { up: 0.1, down: 0.42 }
+const BOUNCE = { up: 0.1, down: 0.3 }
+/** With fewer in a room than this, nobody twitches at some of the notes. */
+const FEWEST = 4
+
+/** How far up something is that comes right at a time, so many seconds after that. */
+const jolt = (since: number, { up, down }: typeof TWITCH) =>
+  since < 0 ? smooth(1 + since / up) : 1 - smooth(since / down)
+
 export type Rest = Readonly<{
   /** How many seconds ago the last snore of each of the three began. */
   snored: readonly number[]
@@ -75,6 +85,13 @@ export type Rest = Readonly<{
   isAlone: boolean
   /** How far the first and so on in a room has opened one eye, and the other. */
   stirs: (rank: number) => readonly [one: number, other: number]
+  /**
+   * How far each of so many in a room is into a twitch: they take turns, one with each
+   * note of the tune.
+   */
+  twitches: (nth: number, count: number) => number
+  /** How far all of them are off what they lie on, by the drums. */
+  bounce: number
 }>
 
 /** All there is to hear, in seconds since players got up. */
@@ -93,6 +110,8 @@ const scoreFor = (seconds: number) => {
       all(({ snores }) => snores[voice]),
     ),
     alone: all(({ alone }) => alone),
+    notes: all(({ notes }) => notes),
+    thumps: all(({ thumps }) => thumps),
     /** The notes that wake them, apart for each time that the tune comes. */
     kings: piecesFor(seconds)
       .map(({ name, before }) =>
@@ -114,29 +133,43 @@ export const restAt = (leaving: Leaving | null, seconds: number): Rest => {
   const every = SNORES_EVERY / CONFIG.stepsPerSecond
   const own = seconds % every
   if (!leaving)
-    return { snored: [own, own, own], isAlone: false, stirs: () => [0, 0] }
+    return {
+      ...{ snored: [own, own, own], isAlone: false, bounce: 0 },
+      ...{ stirs: () => [0, 0], twitches: () => 0 },
+    }
   const { since: now, left } = leaving
   const whole = now + left
   if (!known || Math.abs(known.seconds - whole) > 0.001) known = scoreFor(whole)
-  const { starts, snores, alone, kings } = known
+  const { starts, snores, alone, kings, thumps } = known
+  /** The notes that somebody still twitches at, or already. */
+  const near = known.notes.flatMap((time, turn) =>
+    time - now < TWITCH.up && now - time < TWITCH.down
+      ? [{ turn, share: jolt(now - time, TWITCH) }]
+      : [],
+  )
   // The game has none that would run on into the music.
   const isOwn = now - own + SNORE_SECONDS <= starts
   const snored = snores.map((times) =>
     Math.min(lastOf(times, now), isOwn ? own : Infinity),
   )
-  const notes = kings.findLast(([first]) => first <= now)
-  const over = notes && alone.find((time) => time > notes[0])
+  const wakes = kings.findLast(([first]) => first <= now)
+  const over = wakes && alone.find((time) => time > wakes[0])
   const relief = over === undefined ? Infinity : over + BREATHES.out
   return {
     snored,
     isAlone: alone.some((time) => lastOf([time], now) < SNORE_SECONDS),
+    bounce: Math.max(0, ...thumps.map((time) => jolt(now - time, BOUNCE))),
+    twitches: (nth, count) =>
+      near
+        .filter(({ turn }) => turn % Math.max(count, FEWEST) === nth)
+        .reduce((most, { share }) => Math.max(most, share), 0),
     stirs(rank) {
-      if (!notes) return [0, 0]
-      const last = notes.length - 1
+      if (!wakes) return [0, 0]
+      const last = wakes.length - 1
       const late = Math.min(EYE.most, rank * EYE.apart)
       const shuts = 1 - smooth((now - relief - late) / EYE.shuts)
       const openAt = (note: number) =>
-        smooth((now - notes[note]) / EYE.opens) * shuts
+        smooth((now - wakes[note]) / EYE.opens) * shuts
       return [openAt(Math.min(rank, last)), openAt(last)]
     },
   }

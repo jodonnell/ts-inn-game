@@ -1067,6 +1067,12 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - With somebody standing in the front door, the music is cut off all the same, without a slam. Default: so.
 - With the music turned down to quiet, its snores are quieter too. Default: so.
 - With the music off, the children still breathe and stir by its time, and not by the snores of the game. Default: so.
+- With each note of the tune another child is thrown up in their sleep, one after the other across each room, each in
+  their own way: they bolt half up, or throw their legs or arms in the air. Default: so.
+- Once the groove has drums, all of them bounce a little on those too. Default: so.
+- While the tune comes that wakes them nobody is thrown up, and not after it comes again either. With reduced motion
+  nobody is at all. Default: so.
+- With fewer than four children in a room, nobody there is thrown up at some of the notes. Default: so.
 - Players sigh in the silence after the door, wherever they are, and say "Never. Again." Who walks or works just then
   is heard, but isn't seen to. Default: so.
 - Who whistles in the music sleeps on the desk in the lobby: nobody in another room sees his bubble. Default: so.

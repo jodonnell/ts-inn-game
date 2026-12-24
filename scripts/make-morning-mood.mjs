@@ -11,8 +11,9 @@
  *   the groove can go round for as long as the children sleep. What still rings at the end of
  *   the first two is in them too, for the next to begin over it.
  * - morning.json: how many seconds after each of them the next one begins
- * - snores.json: when in each piece who snores does, and the notes come at which the
- *   children stir, for them to be seen to: see src/render/morningScore.ts
+ * - snores.json: when in each piece who snores does, the notes come at which the
+ *   children stir, and those of the tune and the drums at which they twitch in their
+ *   sleep, for them to be seen to: see src/render/morningScore.ts
  *
  * The last one ends at its last beat, where a door slams instead of the chord.
  */
@@ -301,6 +302,23 @@ const KINGS = [at(SCARE) + 3, at(E + 2) + 5].map((from) =>
   KING.map((_, i) => from + i),
 )
 
+/** Before the king comes again they twitch, and not from then on. */
+const isBeforeKings = (step) =>
+  (step < KINGS[0][0] || step >= at(C)) && step < KINGS[1][0]
+/** The notes of the tune, and from the groove on also the beats between them. */
+const NOTES = [
+  ...new Set([
+    ...[A, B, C, D, E].flatMap((bar) => TUNE.map(([step]) => at(bar) + step)),
+    ...Array.from({ length: at(BUILD - C) }, (_, i) => at(C) + i),
+  ]),
+]
+  .filter(isBeforeKings)
+  .toSorted((one, other) => one - other)
+/** The kick and the brush of the groove. */
+const THUMPS = Array.from({ length: BUILD - C }, (_, i) => at(C + i))
+  .flatMap((step) => [step, step + 3])
+  .filter(isBeforeKings)
+
 const tune = (bar, notes, play) =>
   notes.forEach(([s, n, l], i) => play(at(bar) + s, n, l, i))
 const PARTS = {
@@ -516,6 +534,8 @@ for (const [name, piece] of Object.entries(PIECES)) {
     snores: SNORES.map((steps) => timesIn(piece, steps)),
     alone: timesIn(piece, [ALONE]),
     king: timesIn(piece, KINGS.flat()),
+    notes: timesIn(piece, NOTES),
+    thumps: timesIn(piece, THUMPS),
   }
   seconds[name] = Number((at(piece.until - piece.from) * EIGHTH).toFixed(3))
 }
