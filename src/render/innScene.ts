@@ -9,7 +9,7 @@ import {
   type Object3D,
 } from "three"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
-import { isAsleep, wayToDesk } from "@/src/sim/beds"
+import { isAsleep } from "@/src/sim/beds"
 import { isFireLow } from "@/src/sim/fire"
 import { CONFIG } from "@/src/sim/config"
 import { isRunning } from "@/src/sim/laundry"
@@ -17,30 +17,24 @@ import { isOnPhone } from "@/src/sim/phone"
 import { endingAt } from "@/src/sim/ending"
 import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
-import type {
-  GameState,
-  KeyHolder,
-  Laundry,
-  Whereabouts,
-} from "@/src/sim/state"
+import type { GameState, KeyHolder } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import {
   middleOf,
   roomAt,
-  type Fixture,
   type Place,
   type Rect,
   type World,
 } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { createBedViews } from "./bedViews"
-import { coffeeMachine } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
+import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import { secondsOf, type Frame } from "./frame"
 import { TOPS } from "./furniture"
@@ -51,15 +45,11 @@ import { bedsIn, inBedAt } from "./inBed"
 import { createInnRooms } from "./innRooms"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createProps } from "./props"
-import { atDeskAt } from "./sitting"
 import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLeaves, createLeavesShape, gustsOf } from "./leaves"
 import { createLights } from "./lights"
-import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
-import { stockOf } from "./supplies"
 import { inDrum, inWashing, machineLamp } from "./washing"
-import { bagsIn, rubbishIn } from "./bins"
 import { createChildrenView } from "./children"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
@@ -69,7 +59,6 @@ import { smallLampSpots } from "./ornaments"
 import type { Quality } from "./quality"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
-import { join } from "./shapes"
 import { createShine, EVERYWHERE, fireAt } from "./shine"
 import { stoveDoorOf } from "./stove"
 import {
@@ -107,7 +96,6 @@ import {
 } from "./doorSigns"
 import { KEY_COLORS, keyRack, keyShape, reservedSign } from "./keys"
 import { mudPatch } from "./mud"
-import { aged, seedOf } from "./wear"
 import { lampSpots } from "./windowsAndLamps"
 import { doorPlaces } from "./walls"
 
@@ -144,9 +132,6 @@ const TURNS_PER_SECOND = 0.6
 const CHEST = { height: 0.5, reach: 0.6 }
 /** Where at least someone's head is. */
 const HEAD = { height: 0.8, reach: 0.3 }
-
-/** How far the middle of a laptop is ahead of the hips of who works at it. */
-const LAPTOP_AHEAD = 0.4
 
 /** What the cards on the doors of guest rooms say, in the player's language. */
 export type DoorCards = Readonly<{
@@ -307,48 +292,10 @@ export const createInnScene = (
   const children = createChildrenView(world, personMaterial, config)
   inn.add(children.group)
 
-  /** Draws each fixture as it is now, and each thing on a floor. */
-  const fixtures: ((state: GameState) => void)[] = []
   const showBeds = createBedViews(stage, crowd, conditionIn)
-  const addCoffeeMachine = (map: string, fixture: Fixture) => {
-    const { id } = fixture
-    const area = areaOf(fixture, config)
-    const own = materialOf(map)
-    const isOld = conditionIn(map).furniture === "worn"
-    const shapeOf = (isFull: boolean) => {
-      const shapes = coffeeMachine(area, isFull)
-      return join(isOld ? aged(shapes, seedOf(area), { isOdd: false }) : shapes)
-    }
-    const empty = meshOf(shapeOf(false), `${id}: empty`, own)
-    const full = meshOf(shapeOf(true), `${id}: full`, own)
-    roomOf(map).group.add(empty, full)
-    fixtures.push(({ fixtures: states }) => {
-      empty.visible = !states[id].done
-      full.visible = states[id].done
-    })
-  }
-  for (const [map, room] of Object.entries(world.rooms)) {
-    room.fixtures
-      .filter(({ type }) => type === "coffee")
-      .forEach((machine) => addCoffeeMachine(map, machine))
-  }
-
-  /** The laptop on the desk of each guest room, while somebody works at it. */
-  for (const map of Object.keys(world.guestRooms)) {
-    const way = wayToDesk(world, map)
-    if (!way) continue
-    const laptop = props.makeLaptop(`${map}: laptop`, materialOf(map))
-    const { hip } = atDeskAt(way.down, { seconds: 0, isCalm: true }, config)
-    laptop.position.set(
-      ...([hip.x - LAPTOP_AHEAD, TOPS["writing-desk"], hip.z] as const),
-    )
-    roomOf(map).group.add(laptop)
-    fixtures.push(({ guests }) => {
-      laptop.visible = guests.some(
-        ({ id, room }) => room === map && crowd.isWorking(id),
-      )
-    })
-  }
+  const showFixtures = createFixtureViews(
+    ...([stage, props.makeLaptop, crowd.isWorking, conditionIn] as const),
+  )
 
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
@@ -385,88 +332,6 @@ export const createInnScene = (
     }
   }
   const showPhone = world.phone && addPhone(world.phone)
-
-  /** What is in each bin, drawn by how much there is, by its room's light. */
-  for (const [map, { bin }] of Object.entries(world.rooms)) {
-    if (!bin) continue
-    const area = areaOf(bin, config)
-    const own = materialOf(map)
-    const levels = Array.from({ length: config.binHolds }, (_, index) => {
-      const count = index + 1
-      const shape = rubbishIn(area, count, config.binHolds)
-      return meshOf(shape, `${map}: ${count} in the bin`, own)
-    })
-    roomOf(map).group.add(...levels)
-    fixtures.push(({ bins }) => {
-      levels.forEach((level, index) => {
-        level.visible = bins[map] === index + 1
-      })
-    })
-  }
-
-  /** The same for the bags in each big can. */
-  for (const [map, { can }] of Object.entries(world.rooms)) {
-    if (!can) continue
-    const area = areaOf(can, config)
-    const levels = Array.from({ length: config.canHolds }, (_, index) => {
-      const count = index + 1
-      const shape = bagsIn(area, count, config.canHolds)
-      return meshOf(shape, `${map}: ${count} in the can`, materialOf(map))
-    })
-    roomOf(map).group.add(...levels)
-    fixtures.push(({ cans }) => {
-      levels.forEach((level, index) => {
-        level.visible = cans[map] === index + 1
-      })
-    })
-  }
-
-  /**
-   * The towels on each guest room's rail, while they are nowhere else: clean, or used
-   * and left by who has checked out.
-   */
-  for (const [map, { bathroom }] of Object.entries(world.guestRooms)) {
-    const rail = bathroom === undefined ? undefined : world.rooms[bathroom].rail
-    if (bathroom === undefined || !rail) continue
-    const place = areaOf(rail, config)
-    const name = `${bathroom}: towels on the rail`
-    const clean = meshOf(towelsOnRail(place), name, materialOf(bathroom))
-    const used = meshOf(
-      ...([usedTowelsOnRail(place), `${name}, used`] as const),
-      materialOf(bathroom),
-    )
-    roomOf(bathroom).group.add(clean, used)
-    const towels = world.rooms[map].litter.filter(
-      ({ kind }) => kind === "towels",
-    )
-    const areAll = (
-      { litter }: Pick<GameState, "litter">,
-      wanted: Whereabouts["kind"],
-    ) => towels.every(({ id }) => litter[id].kind === wanted)
-    fixtures.push((state) => {
-      clean.visible = areAll(state, "putAway")
-      used.visible = areAll(state, "used")
-    })
-  }
-
-  /** The sheets and the towels on their shelves in the supply closet, one by one. */
-  for (const [map, { furniture }] of Object.entries(world.rooms))
-    for (const [kind, name, countIn] of [
-      ["linens", "sheets", ({ sheets }: Laundry) => sheets],
-      ["towels", "towels", ({ towels }: Laundry) => towels],
-    ] as const) {
-      const shelves = furniture.find((piece) => piece.kind === kind)
-      if (!shelves) continue
-      const stock = stockOf(kind, areaOf(shelves, config)).map((shape, i) =>
-        meshOf(shape, `${name} on the shelf, ${i + 1}`, materialOf(map)),
-      )
-      roomOf(map).group.add(...stock)
-      fixtures.push(({ laundry }) => {
-        stock.forEach((mesh, i) => {
-          mesh.visible = i < countIn(laundry)
-        })
-      })
-    }
 
   /** What the washer and the dryer have in them, and their lamps. */
   const machines = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
@@ -948,7 +813,7 @@ export const createInnScene = (
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
-      fixtures.forEach((showFixture) => showFixture(drawn))
+      showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
