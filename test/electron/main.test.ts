@@ -102,4 +102,41 @@ describe("electron main process", () => {
     )
     expect(mocks.mainWindow.webContents.openDevTools).not.toHaveBeenCalled()
   })
+
+  it("shows the window also if it is ready before the page has loaded", async () => {
+    const mocks = createElectronMocks()
+    const { mainWindow } = mocks
+    mainWindow.loadURL.mockImplementation(() => {
+      for (const [event, listener] of mainWindow.once.mock.calls as [
+        string,
+        () => void,
+      ][])
+        if (event === "ready-to-show") listener()
+      return Promise.resolve()
+    })
+    vi.doMock("electron", () => mocks)
+
+    await import("../../electron/main.js")
+    await Promise.resolve()
+
+    expect(mainWindow.show).toHaveBeenCalledOnce()
+  })
+
+  it("tells of a page that fails to load at first", async () => {
+    const mocks = createElectronMocks()
+    const { mainWindow } = mocks
+    const heard: string[] = []
+    mainWindow.loadURL.mockImplementation(() => {
+      heard.push(
+        ...mainWindow.webContents.on.mock.calls.map(([event]) => String(event)),
+      )
+      return Promise.resolve()
+    })
+    vi.doMock("electron", () => mocks)
+
+    await import("../../electron/main.js")
+    await Promise.resolve()
+
+    expect(heard).toContain("did-fail-load")
+  })
 })
