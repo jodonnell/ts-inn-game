@@ -51,9 +51,9 @@ const hushed = (guest: Guest, step: number, config: Config): Guest => {
 }
 
 /** Whether a guest is up or lies awake in their room, and doesn't shout already. */
-const isInTheDark = (
+export const canShoutFromRoom = (
   world: World,
-  { step, players }: Around,
+  { step, players }: Pick<GameState, "step" | "players">,
   { id, plan, room, place, doing, says }: Guest,
   config: Config,
 ) =>
@@ -88,7 +88,7 @@ export const stepShouts = (
   const turn = (step - since - firstShout) / shoutEvery
   if (turn < 0 || !Number.isInteger(turn)) return guests
   const awake = guests.filter((guest) =>
-    isInTheDark(world, after, guest, config),
+    canShoutFromRoom(world, after, guest, config),
   )
   if (awake.length === 0) return guests
   const { id } = awake[turn % awake.length]

@@ -1014,8 +1014,9 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
   somebody shuts it. Default: so.
 - The music calms down once that mud is mopped up, not once the door is shut. Default: so.
 - There are no leaves in it yet, only mud. Default: later.
-- With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
-  now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.
+- With the wind's mud, the longest save code of a full inn that nobody cleans has close to 1900 characters, which is its
+  goal instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere, as the
+  water of the first afternoon does: a save says whose toilet it is from, and not where each patch lies.
   Default: so.
 
 ## The mouse in Room 3
@@ -1049,16 +1050,16 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 ## The goose that attacks
 
 Asked for on 2026-12-23, as the opposite of the mouse: you chase the mouse, and the goose chases you. It storms in by the
-front door, bites whom it catches, and is gone once it is led out of that door again. Nothing sends it in yet: `sendGoose`
-in `src/sim/goose.ts` does, whenever it is called.
+front door, bites whom it catches, and is gone once it is led out of that door again. It comes with all else that goes
+wrong late on the first day: see below.
 
 - (1) It goes for a guest in the lobby first, or else for whoever is nearest, to show what it does. It hisses for about a second
   before every charge, that one too, but guests never step aside. Default: so.
 - (1) It has no random numbers: from the same state it always does the same. Default: so.
 - (1) A bitten player drops what they carry, but keeps a room key, as keys go to nobody but guests and the rack. Default: so.
 - (1) A talk that a bite ends isn't the player walking off, so it costs nothing with that guest. Default: so.
-- (1) A bite costs a guest a star once a stay, and tells of itself in the report. Each guest it bites costs one, so left alone for
-  its whole visit it costs a few. Is that too dear? Default: so.
+- (1) A bite costs a star only with the first guest whom it bites, and tells of itself in their report. Those bitten later run
+  off and complain, and that is all. Default: so.
 - (1) A guest it bites runs up to their room if they have one. Who waits at the desk hides elsewhere in the lobby for about 5
   seconds, and comes back to their place in line. Default: so.
 - (1) It never bites Sally, or a guest in their own room. A player is safe in bed, or while away. Default: so.
@@ -1070,6 +1071,25 @@ in `src/sim/goose.ts` does, whenever it is called.
 - (1) Nobody can hurt it or scare it off. Should a broom do something? Default: no.
 - (2) Guests in line turn to it and tremble while it is near, but stay where they are. Default: so.
 - (3) With reduced motion nobody hops, and "CHOMP!" stands still. Default: so.
+
+## All at once, late on the first day
+
+Asked for on 2026-12-23: from 5 PM on, once somebody is in the lobby, and at 5:30 PM if nobody was, the goose storms in. 5
+seconds later a toilet runs over in a guest's room, and 6 seconds after that the mouse is back.
+
+- (1) Of the guests who are awake in their room, the first listed has the toilet. If there is none it is one who is out or
+  asleep, and then nobody shouts of it. Default: so.
+- (1) The water lies in three places, from the toilet to the hallway outside the room, and is mopped up like mud. It comes once,
+  and no more follows while the toilet is blocked. Default: so.
+- (1) Their guest shouts of it every 8 seconds until it is seen to. That is heard all over the inn, over the door on the way
+  there, as nobody in the lobby would know of it otherwise. Default: so.
+- (1) It counts as a call: somebody who was just ringing the desk for something else shouts instead, and it is late, and
+  costs them happiness, just as late as a call for a toilet. Default: so.
+- (1) The mouse comes in by the front door, runs into the lobby, and is the same one as before. Its guest makes no second
+  scene. One that was never chased out simply is still there. Default: so.
+- (1) If its guest is out in the hallway because of it just then, it is left as it is. Default: so.
+- (1) Nothing has to be done for the ending to come at 7:15 PM. The water and the toilet stay for the night if nobody saw to
+  them. Default: so.
 
 ## The three soaked guests
 

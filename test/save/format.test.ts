@@ -7,6 +7,7 @@ import {
   writeSave,
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
+import { waterFrom } from "@/src/sim/pileUp"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -88,9 +89,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
     webs: _______,
     boards: ________,
     goose: _________,
+    pileUp: __________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
+  void __________
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -270,6 +273,44 @@ it("has a row for each patch of mud, with what is as for the one before left out
     [5, x, y],
   ])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("says of water only from whose toilet it is, and which patch of it", () => {
+  const [room] = Object.keys(innWorld.guestRooms)
+  const size = { ...CONFIG.mudPatch, work: 0 }
+  const [first, second] = waterFrom(innWorld, room, CONFIG).map(
+    (place, i): Mud => ({ ...size, ...place, id: `mud-${20 + i}-water` }),
+  )
+  const mud = [
+    first,
+    { ...second, work: 3 },
+    { ...second, x: second.x + 1, id: "mud-30-water" },
+  ]
+  const state = { ...game, mud }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: { mud: unknown[] }
+  }
+  expect(saved.mud[0]).toEqual([20, room, 0])
+  // One that is unlike others says where it lies.
+  expect(saved.mud[1]).toHaveLength(6)
+  expect(saved.mud[2]).toEqual([9, expect.any(Number), expect.any(Number)])
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  const moved = innMovedBy({ x: 1, y: 2 })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
+  for (const row of [
+    [20, room, 9],
+    [20, "nowhere", 0],
+    [20, room, -1],
+  ]) {
+    const { state: all, ...rest } = JSON.parse(writeSave(state)) as {
+      state: object
+    }
+    const bad = JSON.stringify({ ...rest, state: { ...all, mud: [row] } })
+    expect(readSave(bad)).toMatchObject({ ok: false })
+  }
 })
 
 it("keeps a key that isn't with the guest of its room, or on the rack without one", () => {

@@ -19,6 +19,7 @@ import {
   HOUR,
   minutesOf,
   NOBODY_COMES,
+  PILE_UP_OVER,
   stayingFriday,
   until,
 } from "./saturday"
@@ -560,6 +561,8 @@ describe.each([
   const game = createGame(world, { seed, players: ["ann", "bob"] })
   const start: GameState = {
     ...{ ...game, mud: [], mice: { "room-3": "gone" } },
+    // What goes wrong in the afternoon is long over: one with that shouts, and doesn't ring.
+    ...PILE_UP_OVER,
     // Nobody waits at the desk, which would keep it from ringing: the walk-in has gone
     // elsewhere, and nobody else comes. Those who would leave stay a night more.
     ...NOBODY_COMES,

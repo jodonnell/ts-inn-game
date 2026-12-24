@@ -1019,6 +1019,7 @@ export const stateOf = (
     }),
     power: orNull(isPower),
     wind: orNull(isWind),
+    pileUp: maybe(isWhole),
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),
     keys: recordOf(
@@ -1125,6 +1126,7 @@ export const stateOf = (
     players.length > 0 &&
     data.fire.fed <= now &&
     (data.power === null || sinceOf(data.power) <= step) &&
+    (data.pileUp === undefined || data.pileUp <= step) &&
     (data.wind === null ||
       data.wind.blows <= step + config.firstDay.gustSteps) &&
     ids.player.size === players.length &&

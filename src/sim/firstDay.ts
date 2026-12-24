@@ -2,6 +2,7 @@ import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { endingStartOf } from "./ending"
 import { withPatch } from "./mud"
+import { stepPileUp } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
 import type { GameState, Mud } from "./state"
 import { frontDoorOf } from "./visitor"
@@ -87,7 +88,7 @@ export const stepFirstDay = (
   config: Config,
 ): GameState => {
   if (before.playFrom === null) return before
-  const state = stepWind(world, before, config)
+  const state = stepPileUp(world, stepWind(world, before, config), config)
   const now = playStepAt(state)
   const { firstDay, startMinute } = config
   if (now === stepsIn(firstDay.powerOut - startMinute, config))

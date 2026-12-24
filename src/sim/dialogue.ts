@@ -69,6 +69,10 @@ export type LineId =
   | "cannotSeeMyHand"
   | "stubbedMyToe"
   | "tryTheFuseBox"
+  /** Shouted by one whose toilet runs over: see pileUp.ts. */
+  | "toiletRunsOver"
+  | "waterEverywhere"
+  | "bringAMop"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -266,10 +270,10 @@ export type Line = Readonly<{
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
-   * It is heard from further away, and an alarm from further yet: see `heardAt`
-   * in talking.ts.
+   * It is heard from further away, an alarm from further yet, and one or two lines
+   * all over the inn: see `heardAt` in talking.ts.
    */
-  isShouted?: true | "alarm"
+  isShouted?: true | "alarm" | "everywhere"
   /** It is screamed in a panic: its letters bounce up and down. */
   isPanicked?: true
   /** It is a tune, hummed and not spoken. */
@@ -314,6 +318,8 @@ const CHECKS_OUT: Line = {
 
 /** Of a mouse, heard far through the hallway. */
 const SCREAM = { choices: [], isShouted: "alarm", isPanicked: true } as const
+
+const FLOOD: Line = { choices: [], isShouted: "everywhere", isPanicked: true }
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
@@ -361,6 +367,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   cannotSeeMyHand: { choices: [], isShouted: true },
   stubbedMyToe: { choices: [], isShouted: true },
   tryTheFuseBox: { choices: [], isShouted: true },
+  toiletRunsOver: FLOOD,
+  waterEverywhere: FLOOD,
+  bringAMop: FLOOD,
   mouse: SCREAM,
   mouseIsHuge: SCREAM,
   mouseLookedAtMe: SCREAM,
@@ -523,6 +532,9 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   cannotSeeMyHand: [24],
   stubbedMyToe: [41],
   tryTheFuseBox: [34],
+  toiletRunsOver: [30],
+  waterEverywhere: [34],
+  bringAMop: [27],
   mouse: [14],
   mouseIsHuge: [14],
   mouseLookedAtMe: [16],

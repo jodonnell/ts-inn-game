@@ -9,6 +9,7 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { waterFrom } from "@/src/sim/pileUp"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -404,6 +405,7 @@ const SHAPE = [
   "mice.room-3: string",
   "mud[][0]: number",
   "mud[][1]: number",
+  "mud[][1]: string",
   "mud[][2]: number",
   "mud[][3]: string",
   "mud[][4]: string",
@@ -423,6 +425,7 @@ const SHAPE = [
   "phone.random: number",
   "phone.rings.by: string",
   "phone.rings.since: number",
+  "pileUp: number",
   "playFrom: null",
   "playFrom: number",
   "players[].away: boolean",
@@ -811,8 +814,14 @@ it("has a new version whenever older saves may not fit any more", () => {
     power,
   }))
   const windy = { ...known, wind: { blows: step } }
+  const flooded = {
+    ...{ ...known, pileUp: step },
+    mud: waterFrom(innWorld, "room-1", CONFIG).map((place, i) => ({
+      ...{ ...CONFIG.mudPatch, ...place, id: `mud-${i}-water`, work: 0 },
+    })),
+  }
   const states = [
-    ...[dusted, ...linens, washing, ...maids, ...cuts, windy],
+    ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     { ...chased, goose: "gone" as const },
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -870,6 +879,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bringAMop",
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",
@@ -970,6 +980,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stubbedMyToe",
       "thanksOnPhone",
       "thereAreMore",
+      "toiletRunsOver",
       "toiletWorks",
       "toiletWorksLate",
       "triesToSleep",
@@ -979,6 +990,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waterEverywhere",
       "whatAreYouDoing",
       "whatKindOfInn",
       "whatThe",

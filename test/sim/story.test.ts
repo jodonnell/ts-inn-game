@@ -32,7 +32,7 @@ import { isInBed } from "@/src/sim/beds"
 import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
 import { withoutSally } from "./withoutSally"
-import { NOBODY_COMES } from "./saturday"
+import { NOBODY_COMES, PILE_UP_OVER } from "./saturday"
 import { wellKept } from "../dusted"
 
 const innWorld = wellKept(quietInn)
@@ -547,7 +547,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
   it("is still there to be told after hours, with nothing new but a long wait", () => {
     const story = new Story(["ann"])
     story.play({ ann: (me) => letDown(me, story) })
-    const before = { ...story.state, ...NOBODY_COMES }
+    const before = { ...story.state, ...NOBODY_COMES, ...PILE_UP_OVER }
     story.state = before
     const alone = withoutSally(innWorld)
     for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
@@ -564,7 +564,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
     // Nor does it matter whether Sally's day has begun.
     expect(story.state).toEqual({
       ...{ ...before, step, random, guests, phone, maid, players, power },
-      ...{ doors, mud, fire, wind },
+      ...{ doors, mud, fire, wind, pileUp: undefined },
     })
     const [ann] = before.players
     // Just asked, so its answers show.

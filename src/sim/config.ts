@@ -740,6 +740,14 @@ export type Config = Readonly<{
     /** How many steps it rises for before the door flies open. */
     gustSteps: number
     powerOut: number
+    /** When all goes wrong at once: from now on, and by now, in the same way. */
+    pileUp: number
+    pileUpBy: number
+    /** So many steps after the goose a toilet runs over, and the mouse is back. */
+    toiletAfter: number
+    mouseAfter: number
+    /** How many steps are between two shouts about the toilet. */
+    floodShoutEvery: number
   }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
@@ -1199,6 +1207,9 @@ export const CONFIG: Config = {
     // It is over before the crowd comes: see arrivals. It rises for 1.6 seconds.
     ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
     powerOut: 15 * 60 + 30,
+    ...{ pileUp: 17 * 60, pileUpBy: 17 * 60 + 30 },
+    // As the goose has bitten somebody, 5 seconds on, and then after 6 more
+    ...{ toiletAfter: 100, mouseAfter: 220, floodShoutEvery: 160 },
   },
   // 37 seconds in all, an hour of the inn's
   ending: {

@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
+import { WATER, waterFrom } from "@/src/sim/pileUp"
 import { isWithin } from "@/src/sim/reach"
 import type {
   FixtureState,
@@ -252,10 +253,22 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
   return others
 }
 
+/** From which guest room water is, and which patch of that: see pileUp.ts. */
+const waterAt = (world: World, { x, y }: Place) =>
+  Object.keys(world.guestRooms)
+    .map((room) => ({
+      room,
+      which: waterFrom(world, room, CONFIG).findIndex(
+        (each) => each.x === x && each.y === y,
+      ),
+    }))
+    .find(({ which }) => which >= 0)
+
 /**
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
+ * Water from a toilet has a guest room and a number instead, which say where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {
   let last: Readonly<{ step: number; room?: string; by?: string }> = { step: 0 }
@@ -267,21 +280,42 @@ const mudToRows = (world: World, mud: GameState["mud"]) => {
     const step = Number(at)
     const after = step - last.step
     const others = unusualOf(patch)
+    const isUsual = Object.keys(others).length === 0
     const isAsBefore = room === last.room && by === last.by
     last = { step, room, by }
-    return isAsBefore && Object.keys(others).length === 0
+    const water = isUsual && by === WATER ? waterAt(world, patch) : undefined
+    if (water) return [after, water.room, water.which]
+    return isAsBefore && isUsual
       ? [after, x, y]
       : [after, x, y, room, by, others]
   })
 }
 
+/** Where that patch of water is. It throws if this inn has none such. */
+const waterOf = (world: World, whose: string, which: unknown): RoomPlace => {
+  const places = Object.hasOwn(world.guestRooms, whose)
+    ? waterFrom(world, whose, CONFIG)
+    : []
+  const place = places[which as number] as Place | undefined
+  if (!place) throw new Error("No such water")
+  return byRoom(world, place, middleOf({ ...CONFIG.mudPatch, ...place }))
+}
+
 /** The same patches again, still by their room. It throws if a row says too little. */
-const mudOfRows = (saved: unknown): readonly RoomPlace[] => {
+const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
   let last: Readonly<{ step: number; room?: unknown; by?: unknown }> = {
     step: 0,
   }
   return asList(saved).map((each) => {
-    const [first, x, y, ...rest] = asList(each, 3, 5, 6)
+    const [first, second, third, ...rest] = asList(each, 3, 5, 6)
+    const isOfWater = typeof second === "string"
+    const {
+      room: whose,
+      x,
+      y,
+    } = isOfWater
+      ? waterOf(world, second, third)
+      : { room: undefined, x: second, y: third }
     const patch = (id: string, room: unknown, others: unknown) =>
       ({
         ...USUAL_MUD,
@@ -297,7 +331,11 @@ const mudOfRows = (saved: unknown): readonly RoomPlace[] => {
     }
     if (!Number.isInteger(first)) throw new Error("No step")
     const [room, by, others] =
-      rest.length > 0 ? asList(rest, 3) : [last.room, last.by, {}]
+      rest.length > 0
+        ? asList(rest, 3)
+        : isOfWater
+          ? [whose, WATER, {}]
+          : [last.room, last.by, {}]
     if (typeof by !== "string") throw new Error("Nobody left it")
     last = { step: last.step + (first as number), room, by }
     return patch(`mud-${last.step}-${by}`, room, others) as RoomPlace
@@ -639,7 +677,7 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
-      mud: mudOfRows(state.mud).flatMap((each) => {
+      mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
