@@ -6,15 +6,18 @@
  *   node scripts/make-riffs.mjs folder canon       only this one
  *   node scripts/make-riffs.mjs folder canon flute only this layer of it
  *   node scripts/make-riffs.mjs --game             those that the game plays
+ *   node scripts/make-riffs.mjs --game cellar lake only these of them
  *
  * The game's go to assets/music, and end instead of going round. How long they are, in
  * seconds, goes to records.json there. The others are written only where that is asked for. Each
  * is a loop, the same every time: an MP3, which goes on into its start again for a moment, and a JSON file that says which layers are heard
  * when. It needs ffmpeg with LAME: FFMPEG says where it is, if it isn't in the PATH.
  */
-import { spawnSync } from "node:child_process"
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
+import { execFile, spawnSync } from "node:child_process"
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
 import { SR } from "./band.mjs"
 import { loudnessOf, perform } from "./orchestra.mjs"
 
@@ -27,17 +30,35 @@ if (!folder) {
 /** What the game plays, by src/session/records.ts, and how long each rings at its end */
 const RECORDS = ["longwinter", "rainrecord", "cellar", "corridor"]
 const RINGS = 4
-const makeRecords = async () => {
-  const into = new URL("../assets/music/", import.meta.url)
-  const lengths = {}
-  for (const name of RECORDS) {
-    const { default: piece } = await import(`./riffs/${name}.mjs`)
-    const { mix, seconds } = perform(piece, undefined, RINGS)
-    write(new URL(`${name}.mp3`, into).pathname, mix, 0)
-    lengths[name] = Number(seconds.toFixed(3))
+const MUSIC = new URL("../assets/music/", import.meta.url)
+/** Makes one of them, and says how long it is. */
+const makeRecord = async (name) => {
+  const { default: piece } = await import(`./riffs/${name}.mjs`)
+  const { mix, seconds } = perform(piece, undefined, RINGS)
+  write(fileURLToPath(new URL(`${name}.mp3`, MUSIC)), mix, 0)
+  console.log(seconds.toFixed(3))
+}
+/** So many are made at once, each by a program of its own. */
+const AT_ONCE = 3
+const makeRecords = async (names) => {
+  const strange = names.find((name) => !RECORDS.includes(name))
+  if (strange) throw new Error(`The game doesn't play ${strange}`)
+  const file = new URL("records.json", MUSIC)
+  const lengths = JSON.parse(readFileSync(file, "utf8"))
+  const left = [...names]
+  const work = async () => {
+    for (let name = left.shift(); name; name = left.shift()) {
+      const { stdout } = await promisify(execFile)(process.execPath, [
+        ...[fileURLToPath(import.meta.url), "--record", name],
+      ])
+      lengths[name] = Number(stdout)
+      console.log(`${name}: ${lengths[name]} seconds`)
+    }
   }
-  writeFileSync(new URL("records.json", into), `${JSON.stringify(lengths)}\n`)
-  console.log(lengths)
+  await Promise.all(Array.from({ length: AT_ONCE }, work))
+  const all = RECORDS.filter((name) => name in lengths)
+  const sorted = Object.fromEntries(all.map((name) => [name, lengths[name]]))
+  writeFileSync(file, `${JSON.stringify(sorted)}\n`)
 }
 
 /** A little of the start comes again at the end, as an MP3 isn't cut off to the sample. */
@@ -59,8 +80,12 @@ const write = (path, stereo, again = AGAIN) => {
   if (status !== 0) throw new Error(String(stderr))
 }
 
+if (folder === "--record") {
+  await makeRecord(wanted)
+  process.exit(0)
+}
 if (folder === "--game") {
-  await makeRecords()
+  await makeRecords(wanted ? [wanted, ...only] : RECORDS)
   process.exit(0)
 }
 mkdirSync(folder, { recursive: true })
