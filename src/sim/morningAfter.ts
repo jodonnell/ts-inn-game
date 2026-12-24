@@ -1,5 +1,5 @@
+import { bedOf, offOf, wayToBed } from "./beds"
 import { isNight } from "./bedtime"
-import { offOf } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -39,6 +39,10 @@ export type SleepsOn =
   | "armchair"
   | "cart"
   | "games"
+  /** The bed of who brought them, across their feet. */
+  | "bed"
+  /** The chair of a writing desk. */
+  | "chair"
 
 /** How a child sleeps. */
 export type Sleeps =
@@ -87,6 +91,10 @@ const APART = 0.6
 const BY_WALL = 3
 /** Nobody treads on who lies on the floor: they roll so far away, in tiles. */
 const ROLLS = 0.62
+/** So many lie on the floor of the master bedroom, and of its bathroom, */
+const PACKED = { bedroom: 18, bathroom: 2 }
+/** this far from each other, from its doors, and from the way out of the bed, in tiles. */
+const PACKED_OFF = { others: 1, doors: 0.8, way: 0.7 }
 /** Spots are looked for so far apart, in tiles. */
 const GRID = 0.25
 
@@ -107,7 +115,7 @@ const PACE = { leads: 3, follows: 4 }
 const GETS_UP = 0.7
 const WAKES_APART = 0.06
 /** So many seconds after who brought them, and one after another, they are at the door. */
-const FILE = { first: 0.6, apart: 0.32 }
+const FILE = { first: 0.6, apart: 0.16 }
 /** So many seconds before and after them a door is open. */
 const DOOR = 0.3
 
@@ -178,8 +186,86 @@ const leastOf = <T>(all: readonly T[], sizeOf: (one: T) => number) =>
     undefined,
   )
 
+/** Who sleeps round who brought them, but not in the way that those go to the door. */
+const inMasterBedroom = (
+  world: World,
+  room: string,
+  way: readonly Place[],
+  config: Config,
+): readonly Sleeper[] => {
+  const tile = config.unitsPerTile
+  const { bathroom } = world.guestRooms[room]
+  const steps = way.slice(1).flatMap((to, i) => {
+    const count = Math.ceil(between(way[i], to) / (GRID * tile))
+    return Array.from({ length: count + 1 }, (_, at) =>
+      mixed(way[i], to, count === 0 ? 0 : at / count),
+    )
+  })
+  const packed = (place: string, count: number, seed: number) => {
+    const { floor, isFree } = groundOf(world, place, config)
+    const { doors } = world.rooms[place]
+    const spots = spotsIn(floor, config).filter(
+      (spot) =>
+        isFree(spot) &&
+        doors.every((door) => offArea(spot, door) >= PACKED_OFF.doors * tile) &&
+        steps.every((step) => between(step, spot) >= PACKED_OFF.way * tile),
+    )
+    const { dealt } = deal(spots, spots.length, seedRandom(seed))
+    return dealt
+      .reduce<Place[]>(
+        (taken, spot) =>
+          taken.length < count &&
+          taken.every((each) => between(each, spot) >= PACKED_OFF.others * tile)
+            ? [...taken, spot]
+            : taken,
+        [],
+      )
+      .map((spot, i): Sleeper => ({
+        // Every which way
+        ...{ place: spot, heading: (i * 2.4) % (2 * Math.PI), on: "floor" },
+        sleeps: i % 5 === 4 ? "sits" : i % 2 === 0 ? "onBack" : "onFront",
+      }))
+  }
+  const onFloor = packed(room, PACKED.bedroom, 7)
+  // Over those of them who lie flat
+  const onTop = onFloor
+    .filter(({ sleeps }) => sleeps !== "sits")
+    .slice(0, 1)
+    .map(({ place, heading }): Sleeper => ({
+      ...{ place, heading: heading + 0.4 * Math.PI, on: "heap" },
+      sleeps: "onFront",
+    }))
+  const bed = bedOf(world, room)
+  const onBed: Sleeper[] = bed
+    ? [0.62, 0.88].map((share, i) => ({
+        place: {
+          x: Math.round(bed.x + bed.width / 2),
+          y: Math.round(bed.y + share * bed.height),
+        },
+        ...{ heading: i === 0 ? EAST : WEST, on: "bed" },
+        sleeps: i === 0 ? "onFront" : "onBack",
+      }))
+    : []
+  const atDesk = world.rooms[room].furniture
+    .filter(({ kind }) => kind === "desk-chair")
+    .map((chair): Sleeper => ({
+      // Over the desk
+      ...{ place: middleOf(chair), heading: WEST, on: "chair" },
+      sleeps: "slumps",
+    }))
+  return [
+    ...[...onFloor, ...onTop, ...onBed, ...atDesk],
+    ...(bathroom === undefined ? [] : packed(bathroom, PACKED.bathroom, 8)),
+  ]
+}
+
 /** Where all of them sleep: worked out from what stands in the inn. */
-const sleepersIn = (world: World, config: Config): readonly Sleeper[] => {
+const sleepersIn = (
+  world: World,
+  /** How who brought them goes to the desk. */
+  wayOfLeader: readonly Place[],
+  config: Config,
+): readonly Sleeper[] => {
   const { rooms, desk, counter, guestRooms, playerStarts } = world
   const tile = config.unitsPerTile
   const lobby = roomAt(world, desk)
@@ -341,6 +427,7 @@ const sleepersIn = (world: World, config: Config): readonly Sleeper[] => {
     ...(counter ? onDesk : []),
     ...[...onSettee, ...onChairs, ...onCart, ...atGames, ...underTable],
     ...[...inStar, ...standing, ...alongHallway, across, ...besidePlayers],
+    ...inMasterBedroom(world, master, wayOfLeader, config),
   ]
 }
 
@@ -445,6 +532,8 @@ type Plan = Readonly<{
   sleepers: readonly Sleeper[]
   /** For each of them, when they wake, where they then stand, and how they leave. */
   leaves: readonly (Walk & Readonly<{ wakes: number }>)[]
+  /** Where who brought them lies until they come out, if there is a bed. */
+  bed: Place | null
   comes: Walk
   goes: Walk
   /** When the one who brought them speaks, and when all are gone, in seconds. */
@@ -463,15 +552,16 @@ const planOf = (world: World, config: Config): Plan | null => {
   const { wayOut, counter } = world
   const inside = insideFrontDoor(world)
   if (!reserved || !wayOut || !counter || !inside) return null
-  const sleepers = sleepersIn(world, config)
   const { behind } = counter
   // At the end of the desk, clear of the guests, who wait in a row from the bell
   const atDesk = { x: behind.x + behind.width, y: world.desk.y }
   const { interiorEntrance } = world.guestRooms[reserved.room]
+  const inBed = wayToBed(world, {}, reserved.room, interiorEntrance, config)
   const comes = {
-    way: wayBetween(world, interiorEntrance, atDesk, config),
+    way: wayBetween(world, inBed?.beside ?? interiorEntrance, atDesk, config),
     ...{ from: 0, pace: PACE.leads },
   }
+  const sleepers = sleepersIn(world, comes.way.corners, config)
   const speaks = longOf(comes.way) / PACE.leads
   const told = speaks + lineSteps(SAYS, config) / config.stepsPerSecond
   const goes = {
@@ -537,7 +627,11 @@ const planOf = (world: World, config: Config): Plan | null => {
     ...doors.map(({ until }) => until),
   )
   const mess = messIn(world, reserved.room, config)
-  return { mess, sleepers, leaves, comes, goes, speaks, over, shuts, doors }
+  const bed = inBed?.down ?? null
+  return {
+    ...{ mess, sleepers, leaves, bed, comes, goes },
+    ...{ speaks, over, shuts, doors },
+  }
 }
 
 const known = new WeakMap<
@@ -728,7 +822,29 @@ export const childrenLeftAt = (
   })
 }
 
-/** Where whoever brought them is, once they have come out of their room, or null. */
+/** Who brought them, while they are in bed. */
+export type InBed = Readonly<{
+  room: string
+  place: Place
+  /** How many steps they have been getting up for, or null while they sleep. */
+  rises: number | null
+}>
+
+export const leaderInBed = (
+  world: World,
+  when: When,
+  config: Config,
+): InBed | null => {
+  const now = nowIn(world, when, 0, config)
+  if (!now?.plan.bed || when.step >= now.leaves) return null
+  const rises = config.riseSteps + 1 - (now.leaves - when.step)
+  return {
+    ...{ room: reservedIn(world)!.room, place: now.plan.bed },
+    rises: rises > 0 ? rises : null,
+  }
+}
+
+/** Where whoever brought them is, once they are up, or null. */
 export const leaderAt = (
   world: World,
   when: When,

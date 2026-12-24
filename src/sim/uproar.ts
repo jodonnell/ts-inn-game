@@ -1,11 +1,12 @@
 import { isOffFeet } from "./beds"
-import { hallwayDoorOf, hallwayFlungAt, isFreeOf, passesAt } from "./children"
+import { hallwayDoorOf, hallwayFlungAt, isFreeOf } from "./children"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
+import { isInTheWay, looksOut, type LookingOut } from "./lookingOut"
 import { isOut } from "./outings"
 import type { GameState, Guest } from "./state"
-import { isSaidBy } from "./talking"
+import { lineSteps } from "./talking"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
 
@@ -21,11 +22,6 @@ export const CRIES = [
   ...(["whatThe", "whoseAreThese", "askedForQuiet", "thereAreMore"] as const),
 ] as const satisfies readonly LineId[]
 
-/** What guests say who look out of their rooms, one after the other. */
-export const LOOKS_AT_THEM = [
-  ...(["looksOut", "looksOutToo", "looksOutLast"] as const),
-] as const satisfies readonly LineId[]
-
 /** How many seconds it takes people to see what comes. */
 const NOTICES = 0.3
 /** Guests back away so fast, in tiles a second, but take so long at least. */
@@ -38,12 +34,11 @@ const OFF_DOORS = 0.6
 /** The first cry comes so many seconds after they see it, and the next so much later. */
 const CRIES_AFTER = 0.35
 const CRIES_EVERY = 3.3
-/** So many take turns with that, so that no two cry the same at once. */
+/** So many take turns with that, and no more, so that one can read it. */
 const TURNS = 3
-/** From how long before the first child runs past until when they look out, in seconds, */
-const LOOKS_OUT = { from: -0.7, until: 0.9 }
-/** with this said by then. They are at their door for so long around it. */
-const SAYS_AFTER = 0.25
+/** It stays for so many seconds after it has been said. */
+const CRY_STAYS = 0.9
+/** Who looks out is at their door for so many seconds around it. */
 const AT_DOOR = 1
 
 /** Where somebody backs away to from here, against a wall or a piece of furniture. */
@@ -88,17 +83,6 @@ const refugeFrom = (world: World, from: Place, config: Config): Place => {
   return best?.place ?? from
 }
 
-/** Whether a place is where the children run by the end, or outside the front door. */
-const isInTheWay = (world: World, place: Place) => {
-  const room = findRoom(world, place)
-  return (
-    room !== undefined &&
-    world.rooms[room].floors.some(({ kind }) =>
-      ["lobby", "hallway", "street"].includes(kind),
-    )
-  )
-}
-
 /** After how many seconds somebody there sees the children. */
 const noticesAt = (world: World, place: Place, config: Config) => {
   const door = hallwayDoorOf(world)
@@ -114,20 +98,22 @@ const doorOut = (world: World, room: string) => {
 
 type Now = Readonly<{ state: GameState; seconds: number; config: Config }>
 
-/** What somebody cries by now, if it isn't said already. */
+/** What somebody cries by now, for as long as it is to be read. */
 const saysNow = (
   line: LineId,
-  at: number,
+  [at, stays]: readonly [at: number, stays: number],
   { state, seconds, config }: Now,
 ): Pick<Guest, "says"> => {
   const { stepsPerSecond } = config
   const start = state.step - Math.round(seconds * stepsPerSecond)
-  const says = { line, since: start + Math.ceil(at * stepsPerSecond) }
-  const isNow = says.since <= state.step && !isSaidBy(says, state.step, config)
-  return isNow ? { says } : {}
+  const since = start + Math.ceil(at * stepsPerSecond)
+  const until = since + lineSteps(line, config) + stays * stepsPerSecond
+  return since <= state.step && state.step < until
+    ? { says: { line, since } }
+    : {}
 }
 
-/** A guest who is in the lobby or the hallway. */
+/** A guest who is in the lobby or the hallway, as the first, second and so on there. */
 const inTheWay = (
   world: World,
   guest: Guest,
@@ -137,14 +123,12 @@ const inTheWay = (
   const { config, seconds } = now
   const gone = seconds - noticesAt(world, guest.place, config)
   if (gone < 0) return guest
-  const place = which % TURNS
-  const turn = (place * CRIES_EVERY) / TURNS + CRIES_AFTER
+  const turn = (which * CRIES_EVERY) / TURNS + CRIES_AFTER
   const cry = Math.max(0, Math.floor((gone - turn) / CRIES_EVERY))
-  // Those with the same turn are two lines apart, which is long enough for any line.
-  const nth = cry * TURNS + place + 2 * Math.floor(which / TURNS)
-  const line = CRIES[nth % CRIES.length]
+  const line = CRIES[(cry * TURNS + which) % CRIES.length]
   const at = seconds - gone + turn + cry * CRIES_EVERY
-  const crying = { ...guest, ...saysNow(line, at, now) }
+  const crying =
+    which < TURNS ? { ...guest, ...saysNow(line, [at, CRY_STAYS], now) } : guest
   if (isOffFeet(guest)) return crying
   const { x, y } = guest.place
   const to = refugeFrom(world, guest.place, config)
@@ -159,68 +143,48 @@ const inTheWay = (
   }
 }
 
-/** For how long around it a guest looks out, by when the first child comes past. */
-const looksOutAt = (world: World, room: string, config: Config) => {
-  const { hallwayEntrance } = world.guestRooms[room]
-  const passes = passesAt(world, hallwayEntrance, config)
-  return { from: passes + LOOKS_OUT.from, until: passes + LOOKS_OUT.until }
-}
-
 type Seen = Pick<GameState, "guests" | "doors">
 
-/** The guests of a shut room, one of whom opens its door, looks out and shuts it. */
+/** With somebody at the door of their room, which they open, and shut again. */
 const lookingOut = (
   world: World,
   { guests, doors }: Seen,
-  guest: Guest,
-  line: LineId,
+  { guest: id, room, line, from, until, saysAt }: LookingOut,
   now: Now,
 ): Seen => {
-  const { room } = guest
-  const door = room === null ? undefined : doorOut(world, room)
-  if (room === null || !door || doors[door.id]) return { guests, doors }
-  const { seconds, config } = now
-  const { from, until } = looksOutAt(world, room, config)
+  const door = doorOut(world, room)
+  const { seconds } = now
   // By then they stand there, and nobody sees how they went.
-  if (seconds < from - AT_DOOR || seconds > until + AT_DOOR)
+  if (!door || seconds < from - AT_DOOR || seconds > until + AT_DOOR)
     return { guests, doors }
-  const { doing: _, ...up } = guest
-  void _
-  const there: Guest = {
-    ...up,
-    place: world.guestRooms[room].interiorEntrance,
-    ...saysNow(line, from + SAYS_AFTER, now),
-  }
   const isOpen = seconds >= from && seconds < until
   return {
-    guests: guests.map((each) => (each.id === guest.id ? there : each)),
+    guests: guests.map((guest) => {
+      if (guest.id !== id) return guest
+      const { doing: _, ...up } = guest
+      void _
+      return {
+        ...{ ...up, place: world.guestRooms[room].interiorEntrance },
+        ...(isOpen && saysNow(line, [saysAt, until - saysAt], now)),
+      }
+    }),
     doors: isOpen ? { ...doors, [door.id]: true } : doors,
   }
 }
 
 const seenIn = (world: World, state: GameState, now: Now): GameState => {
-  const guests = state.guests.map((guest, which) => {
+  const there = state.guests
+    .filter((guest) => !isOut(guest) && isInTheWay(world, guest.place))
+    .map(({ id }) => id)
+  const guests = state.guests.map((guest) => {
     if (isOut(guest)) return guest
     const { says: _, ...silent } = guest
     void _
-    return isInTheWay(world, guest.place)
-      ? inTheWay(world, silent, which, now)
-      : silent
+    const which = there.indexOf(guest.id)
+    return which === -1 ? silent : inTheWay(world, silent, which, now)
   })
-  const looking = guests
-    .filter((guest) => !isOut(guest) && !isInTheWay(world, guest.place))
-    .flatMap(({ id, room }) => {
-      const door = room === null ? undefined : doorOut(world, room)
-      if (room === null || !door || state.doors[door.id]) return []
-      return [{ id, from: looksOutAt(world, room, now.config).from }]
-    })
-    .toSorted((one, other) => one.from - other.from)
-  const seen = looking.reduce<Seen>(
-    (before, { id }, nth) => {
-      const guest = guests.find((each) => each.id === id)!
-      const line = LOOKS_AT_THEM[nth % LOOKS_AT_THEM.length]
-      return lookingOut(world, before, guest, line, now)
-    },
+  const seen = looksOut(world, state, now.config).reduce<Seen>(
+    (before, look) => lookingOut(world, before, look, now),
     { guests, doors: state.doors },
   )
   return { ...state, ...seen }

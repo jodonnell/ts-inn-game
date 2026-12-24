@@ -1,4 +1,5 @@
 import { isInBed } from "./beds"
+import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
@@ -125,8 +126,14 @@ const boardsIn = (
 export const isChore = ({ type }: Pick<Job, "type">): boolean =>
   type === "web" || type === "board"
 
-const isSleptIn = ({ guests }: GameState, room: string) =>
-  guests.some((guest) => guest.room === room && isInBed(guest))
+const isSleptIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+) =>
+  state.guests.some((guest) => guest.room === room && isInBed(guest)) ||
+  leaderInBed(world, state, config)?.room === room
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
@@ -143,7 +150,9 @@ export const jobsIn = (
     // A used one is stripped first: see linen.ts.
     .filter(({ id }) => state.fixtures[id].linen !== "used")
     // Nobody makes a bed that somebody lies in.
-    .filter(({ type }) => type !== "bed" || !isSleptIn(state, room))
+    .filter(
+      ({ type }) => type !== "bed" || !isSleptIn(world, state, room, config),
+    )
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...toiletsIn(world, state, room, config),
   ...firesIn(world, state, room, config),

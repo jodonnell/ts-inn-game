@@ -2,12 +2,18 @@ import { goAway, comeBack } from "./away"
 import { goToBed } from "./bedtime"
 import { hallwayDoorOf, hallwayFlungAt } from "./children"
 import type { Config } from "./config"
-import { endingAt, isFrom, isLookingOn, isEndingOver } from "./ending"
+import {
+  endingAt,
+  isBellTaken,
+  isEndingOver,
+  isFrom,
+  isLookingOn,
+} from "./ending"
 import { isInDoorway } from "./doors"
 import { inputOf, type Inputs } from "./input"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
-import { hushed, withoutTalk } from "./talking"
+import { hushed, isAtFrontDesk, withoutTalk } from "./talking"
 import { helpedThemselves } from "./visit"
 import { frontDoorOf, visitorAt } from "./visitor"
 import { roomAt, type InnDoor, type World } from "./world"
@@ -130,6 +136,37 @@ const flung = (
   return { ...doors, [door.id]: isOpen }
 }
 
+/**
+ * Those who wait at the desk move up along it for who has reserved a room: whoever stands
+ * at the bell, or where another stands already, goes on to the next spot of the row.
+ */
+const movedUp = (
+  { desk }: World,
+  state: GameState,
+  config: Config,
+): GameState["guests"] => {
+  const { guests } = state
+  if (!isBellTaken(state, config)) return guests
+  const { guestSize, guestSpeed } = config
+  const isInRow = ({ plan, place, bitten }: Guest) =>
+    isAtFrontDesk({ plan }) && !bitten && place.y === desk.y
+  return shared(
+    guests,
+    guests.map((guest, i) => {
+      const { place } = guest
+      const spots = (place.x - desk.x) / guestSize
+      if (!isInRow(guest) || spots < 0) return guest
+      const isShared = guests
+        .slice(0, i)
+        .some((each) => isInRow(each) && each.place.x === place.x)
+      if (spots >= 1 && Number.isInteger(spots) && !isShared) return guest
+      const next = desk.x + (Math.floor(spots) + 1) * guestSize
+      const x = Math.min(next, place.x + guestSpeed)
+      return { ...guest, place: { ...place, x } }
+    }),
+  )
+}
+
 /** The state after a step of play, with what the ending does in it. */
 export const stepEnding = (
   world: World,
@@ -160,7 +197,8 @@ export const stepEnding = (
     }))
     return { ...state, doors, players }
   }
-  if (!isLookingOn(state, config)) return { ...state, doors }
+  if (!isLookingOn(state, config))
+    return { ...state, doors, guests: movedUp(world, state, config) }
   const players = gathered(world, state.players).map(lookingOn)
   return { ...{ ...state, doors }, players: shared(state.players, players) }
 }

@@ -38,7 +38,7 @@ import {
   isLookingOn,
   TITLE,
 } from "@/src/sim/ending"
-import { watchedAt } from "@/src/sim/children"
+import { watchedAt } from "@/src/sim/lookingOut"
 import { hasTheirKey } from "@/src/sim/visit"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import {
@@ -358,7 +358,6 @@ const criedIn = (
     const isCry =
       says &&
       endingAt(state, 0, config)?.part === "children" &&
-      !isSaidBy(says, state.step, config) &&
       isShown(place) &&
       inView.includes(roomAt(world, place))
     if (!isCry) return []

@@ -27,6 +27,7 @@ import { seatWith } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./talking"
+import { isBellTaken } from "./ending"
 import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
 import { placeOf, roomAt, type Place, type World } from "./world"
 
@@ -35,6 +36,7 @@ type Around = Pick<
   GameState,
   | "step"
   | "playFrom"
+  | "visit"
   | "players"
   | "fixtures"
   | "litter"
@@ -180,12 +182,16 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
   return isOnTheirWay && !isTalkedTo(players, id)
 }
 
-/** The first spot where nobody stands, in a row from the bell to its right. */
+/**
+ * The first spot where nobody stands, in a row from the bell to its right. The one at the
+ * bell isn't theirs while it is for who has reserved a room.
+ */
 const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
   const { guestSize } = config
+  const first = isBellTaken(around, config) ? 1 : 0
   const spots = around.guests.map((_, index) => ({
     ...desk,
-    x: desk.x + index * guestSize,
+    x: desk.x + (first + index) * guestSize,
   }))
   const isFree = (spot: Place) =>
     !around.guests.some(
@@ -195,7 +201,7 @@ const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
         (guest.bitten?.back ?? guest.place).x === spot.x &&
         (guest.bitten?.back ?? guest.place).y === spot.y,
     )
-  return spots.find(isFree) ?? desk
+  return spots.find(isFree) ?? spots[0] ?? desk
 }
 
 /**

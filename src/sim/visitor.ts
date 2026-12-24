@@ -2,8 +2,8 @@ import type { Config } from "./config"
 import { MASTER_BEDROOM, type LineId } from "./dialogue"
 import { endingAt, endingStartOf, type EndingPart } from "./ending"
 import { wrongIn } from "./faults"
-import { leaderAt, saidByLeader } from "./morningAfter"
-import type { GameState } from "./state"
+import { leaderAt, leaderInBed, saidByLeader } from "./morningAfter"
+import type { GameState, Guest } from "./state"
 import { reassuresSince } from "./visit"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type InnDoor, type Place, type World } from "./world"
@@ -35,19 +35,19 @@ export const frontDoorOf = (world: World): InnDoor | undefined => {
 const lengthOf = (from: Place, to: Place) =>
   Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
 
-/** The way from the front door to the end of the desk, straight along the carpet. */
-const wayIn = (world: World): readonly Place[] => {
+/** They pass those who wait at the desk at so many tiles. */
+const PASSES = 0.85
+
+/** The way from the front door to the bell, along the desk and round who waits there. */
+const wayIn = (world: World, config: Config): readonly Place[] => {
   const door = frontDoorOf(world)
   const inside = insideFrontDoor(world)
   if (!door || !inside || !world.counter) return []
-  const { behind } = world.counter
-  // At its end, clear of the guests, who wait in a row from the bell
-  const atDesk = { x: behind.x + behind.width, y: world.desk.y }
+  const { desk } = world
+  const y = desk.y + Math.round(PASSES * config.unitsPerTile)
   return [
-    { x: inside.x, y: door.y },
-    inside,
-    { x: inside.x, y: atDesk.y },
-    atDesk,
+    ...[{ x: inside.x, y: door.y }, inside],
+    ...[{ x: inside.x, y }, { x: desk.x, y }, desk],
   ]
 }
 
@@ -92,7 +92,7 @@ export const visitorAt = (
   const leaves = leaderAt(world, state, config)
   if (leaves) return { place: leaves, isAtDoor: false }
   const shareOf = now && SHARES[now.part]
-  const way = shareOf ? wayIn(world) : []
+  const way = shareOf ? wayIn(world, config) : []
   if (!now || !shareOf || way.length === 0) return null
   const { place, far } = along(way, shareOf(now.share))
   // From the threshold to right inside
@@ -125,4 +125,33 @@ export const saidByVisitor = (
   if (part === "looks" || part === "getsKids")
     return { line: "getsTheKids", since: since(isReady ? "looks" : "getsKids") }
   return saidByLeader(world, state, config)
+}
+
+/** They as a guest, for who draws one. */
+const AS_GUEST = {
+  ...{ id: VISITOR, look: 0, plan: "stay" },
+  ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+  tired: { level: 0, at: 0, rises: 0, falls: 0, isFalling: true },
+  restless: { level: 0, at: 0, rises: 0 },
+  ...{ cameOn: 0, checksOut: 1, asked: false, moved: false, wrong: null },
+  ...{ looked: 0, wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
+} as const satisfies Omit<Guest, "place" | "room">
+
+/**
+ * A state as it is drawn on the morning after: with them among the guests while they are
+ * in bed, as they lie there and get up like one. It is the same state at any other time.
+ */
+export const withVisitorInBed = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const inBed = leaderInBed(world, state, config)
+  if (!inBed) return state
+  const { room, place, rises } = inBed
+  const guest: Guest = {
+    ...{ ...AS_GUEST, room, place },
+    doing: rises === null ? "sleeping" : { rises, from: "bed", then: "toDoor" },
+  }
+  return { ...state, guests: [...state.guests, guest] }
 }

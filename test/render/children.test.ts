@@ -1,13 +1,16 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three"
 import { JOINTS } from "@/src/render/figures"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { VISITOR } from "@/src/sim/visitor"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { childrenLeftAt } from "@/src/sim/morningAfter"
-import { childrenAt, watchedAt } from "@/src/sim/children"
+import { childrenAt } from "@/src/sim/children"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, Guest } from "@/src/sim/state"
+import { watchedAt } from "@/src/sim/lookingOut"
 import { findRoom, roomAt } from "@/src/sim/world"
 import { OVER, SERVED, startOf } from "../ending"
 import { bookedInn } from "../bookedInn"
@@ -146,6 +149,29 @@ describe("the children on the morning after, as they are drawn", () => {
     const heights = seen.map(({ position }) => position.y)
     expect(Math.max(...heights)).toBeGreaterThan(0.6)
     expect(Math.min(...heights)).toBeLessThan(0.2)
+  })
+
+  it("lie all round who brought them, who is in bed under the quilt", () => {
+    const { interiorEntrance: place, hallwayEntrance } =
+      bookedInn.guestRooms[MASTER_BEDROOM]
+    const seen = showAt({ ...state, players: [{ id: "ann", place }] })
+    expect(seen.length).toBeGreaterThan(12)
+    const visitor = () => {
+      let found: Object3D | undefined
+      morning.scene.traverseVisible((object) => {
+        if (object.name === VISITOR) found = object
+      })
+      return found
+    }
+    // On their back
+    expect(Math.abs(visitor()!.rotation.x)).toBeGreaterThan(1)
+    const quilts: string[] = []
+    morning.scene.traverseVisible(({ name }) => {
+      if (name.endsWith(": slept in")) quilts.push(name)
+    })
+    expect(quilts).toHaveLength(1)
+    showAt({ ...state, players: [{ id: "ann", place: hallwayEntrance }] })
+    expect(visitor()).toBeUndefined()
   })
 
   it("are gone again once they have left", () => {

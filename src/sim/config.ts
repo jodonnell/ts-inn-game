@@ -807,6 +807,8 @@ export type Config = Readonly<{
     /** How fast they run at first, in tiles a second, and how much faster each second. */
     speed: number
     faster: number
+    /** They run no faster than this. */
+    most: number
   }>
   /** When the children leave the morning after, in minutes after midnight: see morningAfter.ts. */
   morningAfter: Readonly<{ leaves: number }>
@@ -1274,15 +1276,15 @@ export const CONFIG: Config = {
     from: 20 * 60,
     steps: {
       headlights: 50,
-      comesIn: 65,
+      comesIn: 95,
       // Also when nothing is said, as if they had a look at the key
       looks: 40,
       getsKids: 50,
-      goesOut: 55,
+      goesOut: 80,
       // Two beats
       quiet: 30,
-      // Down to the far end of the hallway, with time to fill it
-      children: 236,
+      // Down the hallway, with time for three guests to look out one after another
+      children: 330,
       black: 30,
       // They pop up fast: the drums roll into the last as the second still rings.
       word1: 24,
@@ -1301,9 +1303,9 @@ export const CONFIG: Config = {
     ringsAgainAfter: 200,
   },
   // All are in after 3.5 seconds. A player walks at 3.75 tiles a second, and runs faster.
-  children: { count: 42, apart: 1.6, speed: 3.8, faster: 0.8 },
-  // It takes them more than half an hour, some 23 seconds, and they are out by 9 AM.
-  morningAfter: { leaves: 8 * 60 + 15 },
+  children: { count: 42, apart: 1.6, speed: 3.8, faster: 0.8, most: 13 },
+  // It takes them more than half an hour, some 28 seconds, and they are out by 9 AM.
+  morningAfter: { leaves: 8 * 60 + 10 },
   frenzy: {
     guestSeen: 0.1,
     mouseLoose: 0.5,

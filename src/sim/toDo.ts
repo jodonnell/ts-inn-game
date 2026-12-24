@@ -4,6 +4,8 @@ import { suiteOf } from "./housework"
 import { canAct } from "./interaction"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import { isToMakeUp } from "./makingUp"
+import { isMorningAfter } from "./morningAfter"
+import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { isRailBare, usedOnRailIn } from "./towels"
 import { roomAt, type World } from "./world"
@@ -80,6 +82,9 @@ export const toDoFor = (
   if (
     own === undefined ||
     !canAct(state, player) ||
+    // The children sleep there, and all is to do again once they have gone.
+    (isMorningAfter(world, state, config) &&
+      isReserved(world, state, own, config)) ||
     !isToMakeUp(world, state, own)
   )
     return NOTHING

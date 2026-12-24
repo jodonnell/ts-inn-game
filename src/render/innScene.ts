@@ -85,7 +85,8 @@ import {
   wetTowels,
 } from "./litter"
 import { createChildrenView } from "./children"
-import { watchedAt } from "@/src/sim/children"
+import { withVisitorInBed } from "@/src/sim/visitor"
+import { watchedAt } from "@/src/sim/lookingOut"
 import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
 import {
@@ -1437,10 +1438,14 @@ export const createInnScene = (
       showLeaves(frame, shown, reducedMotion)
       showTime(frame)
       showBedding(frame, reducedMotion)
-      crowd.show(frame, playerId, shown, reducedMotion)
+      const [drawnBefore, drawn] = [previous, current].map((state) =>
+        withVisitorInBed(world, state, config),
+      )
+      const withAll = { ...frame, previous: drawnBefore, current: drawn }
+      crowd.show(withAll, playerId, shown, reducedMotion)
       children.show(current, alpha, shown, reducedMotion ? null : seconds)
       // After the crowd, as it knows who has lain down
-      fixtures.forEach((showFixture) => showFixture(current))
+      fixtures.forEach((showFixture) => showFixture(drawn))
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
