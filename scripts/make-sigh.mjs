@@ -64,6 +64,7 @@ write(
   "sigh",
   Array.from(
     samples,
-    (each, i) => ((PEAK * each) / most) * smooth((SECONDS - 0.02 - i / RATE) / 0.1),
+    (each, i) =>
+      ((PEAK * each) / most) * smooth((SECONDS - 0.02 - i / RATE) / 0.1),
   ),
 )

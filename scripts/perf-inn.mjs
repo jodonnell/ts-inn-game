@@ -35,7 +35,7 @@
  * - The size of the picture during `work`, and at the end. If the last is under
  *   2520x1575 (or 1260x1575 for two), the automatic quality has lowered it.
  */
-/* global console, HTMLCanvasElement, KeyboardEvent, performance, setInterval, setTimeout, URL */
+/* global HTMLCanvasElement, KeyboardEvent */
 import process from "node:process"
 import { chromium } from "@playwright/test"
 

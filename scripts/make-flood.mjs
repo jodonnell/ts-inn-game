@@ -106,17 +106,20 @@ const makeDrain = () => {
   const noise = createNoise(83)
   const chance = () => (noise() + 1) / 2
   const [one, two, under] = Array.from({ length: 3 }, createLowPass)
-  for (let at = 0.02; at < GULPS.until; ) {
+  for (let at = 0.02; at < GULPS.until;) {
     const share = at / GULPS.until
     const every = GULPS.first + (GULPS.last - GULPS.first) * share
     addBubble(samples, {
       ...{ at, slide: 0.9, seconds: every * 1.15 },
-      hertz: GULPS.from * (GULPS.to / GULPS.from) ** share * (0.9 + 0.2 * chance()),
+      hertz:
+        GULPS.from * (GULPS.to / GULPS.from) ** share * (0.9 + 0.2 * chance()),
       size: 0.5 + 0.3 * chance(),
     })
     at += every * (0.9 + 0.2 * chance())
   }
-  LAST.forEach((each) => addBubble(samples, { ...each, seconds: 0.26, slide: 1 }))
+  LAST.forEach((each) =>
+    addBubble(samples, { ...each, seconds: 0.26, slide: 1 }),
+  )
   return peakedAt(
     DRAIN.peak,
     samples.map((each, i) => {

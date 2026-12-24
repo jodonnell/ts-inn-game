@@ -15,7 +15,7 @@
  *   a heavy clunk at 0.32. The hum starts at once, with a buzz, and rises until 1.9; then
  *   it fades away, as nobody hears it for long. The light can come at 0.32.
  */
-import { createResonance, lineOf } from "./throat.mjs"
+import { createResonance } from "./throat.mjs"
 import { ended, loudest, pressed, put, roomOf, struck } from "./things.mjs"
 import {
   createLowPass,

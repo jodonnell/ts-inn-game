@@ -1,5 +1,4 @@
 /* What the scripts that make sounds share. */
-/* global console */
 import { writeFileSync } from "node:fs"
 
 /** Samples a second: enough, as none of them has anything over 10 kHz to lose. */

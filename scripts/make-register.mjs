@@ -7,7 +7,14 @@
  * It writes assets/sfx/register.wav, the same every time. Change the numbers here, run
  * it again, and test/ui/register.test.ts checks what it is still to be.
  */
-import { createLowPass, createNoise, RATE, smooth, swell, write } from "./wav.mjs"
+import {
+  createLowPass,
+  createNoise,
+  RATE,
+  smooth,
+  swell,
+  write,
+} from "./wav.mjs"
 
 const SECONDS = 1.1
 const PEAK = 0.7

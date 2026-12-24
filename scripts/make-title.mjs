@@ -384,9 +384,12 @@ save(
     THREE + 5,
     (groups) => {
       first(groups)
-      run(groups, ONE + BEAT, [...TUNE.map((step) => E + step), 71], (
-        share,
-      ) => 0.7 + 0.3 * share)
+      run(
+        groups,
+        ONE + BEAT,
+        [...TUNE.map((step) => E + step), 71],
+        (share) => 0.7 + 0.3 * share,
+      )
       second(groups)
       run(
         groups,
@@ -407,11 +410,7 @@ save(
       ...{ peak: 0.97, hall: 2.4, wet: 0.5, drive: 1.9, fall: 1.4 },
       // Cut off, for real silence before the last
       hush: (time) =>
-        time < STOPS
-          ? 1
-          : time < THREE
-            ? 1 - smooth((time - STOPS) / 0.05)
-            : 1,
+        time < STOPS ? 1 : time < THREE ? 1 - smooth((time - STOPS) / 0.05) : 1,
     },
   ),
 )

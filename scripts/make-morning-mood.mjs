@@ -17,7 +17,6 @@
  *
  * The last one ends at its last beat, where a door slams instead of the chord.
  */
-/* global console, process, Buffer */
 import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
 import { createBand, gate, hz, saw, SR, svf, TAU } from "./band.mjs"
@@ -376,9 +375,7 @@ const PARTS = {
     )
   },
   king() {
-    KING.forEach((n, i) =>
-      b.pizz(KINGS[0][i], 40 + n, 2.3 + i * 0.12, 0.1),
-    )
+    KING.forEach((n, i) => b.pizz(KINGS[0][i], 40 + n, 2.3 + i * 0.12, 0.1))
     // Again, nearer, with the band looking the other way
     KING.forEach((n, i) => {
       b.pizz(KINGS[1][i], 52 + n, 1.5, 0.5)
@@ -522,9 +519,7 @@ const write = (name, [left, right]) => {
 const timesIn = ({ from, until }, steps) =>
   steps
     .filter((step) => step >= at(from) && step < at(until))
-    .map((step) =>
-      Number(((step - at(from) + sway(step)) * EIGHTH).toFixed(3)),
-    )
+    .map((step) => Number(((step - at(from) + sway(step)) * EIGHTH).toFixed(3)))
 
 const seconds = {}
 const heard = {}

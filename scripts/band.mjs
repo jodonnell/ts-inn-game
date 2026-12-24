@@ -2,7 +2,6 @@
  * A small band for the scripts that make music: instruments that play into a loop,
  * the same every time. A step is a sixteenth note, and a pitch is a MIDI number.
  */
-/* global Buffer */
 import { writeFileSync } from "node:fs"
 
 /** Samples a second: more than the game's sounds have, for the cymbals. */

@@ -13,14 +13,7 @@
  */
 import { createResonance, lineOf } from "./throat.mjs"
 import { ended, loudest, pressed, put, roomOf, struck } from "./things.mjs"
-import {
-  createLowPass,
-  createNoise,
-  RATE,
-  smooth,
-  swell,
-  write,
-} from "./wav.mjs"
+import { createLowPass, createNoise, RATE, swell, write } from "./wav.mjs"
 
 const SECONDS = 4.4
 const PEAK = 0.88
