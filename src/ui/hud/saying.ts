@@ -7,7 +7,8 @@ import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
-import { saidByVisitor, visitorAt } from "@/src/sim/visitor"
+import { visitorAt } from "@/src/sim/visitor"
+import { saidByVisitor } from "@/src/sim/visit"
 import {
   middleOf,
   roomAt,

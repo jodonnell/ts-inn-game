@@ -17,12 +17,8 @@ import { toDoFor } from "@/src/sim/toDo"
 import { litterIn } from "@/src/sim/litter"
 import { isReserved } from "@/src/sim/reserved"
 import type { GameState, Guest } from "@/src/sim/state"
-import {
-  frontDoorOf,
-  saidByVisitor,
-  visitorAt,
-  withVisitorInBed,
-} from "@/src/sim/visitor"
+import { frontDoorOf, visitorAt, withVisitorInBed } from "@/src/sim/visitor"
+import { saidByVisitor } from "@/src/sim/visit"
 import { VISITOR } from "@/src/sim/ending"
 import { findRoom, middleOf, roomAt } from "@/src/sim/world"
 import { bookedInn as inn } from "../bookedInn"

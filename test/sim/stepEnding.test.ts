@@ -18,7 +18,8 @@ import {
   type KeyHolder,
   type Player,
 } from "@/src/sim/state"
-import { frontDoorOf, saidByVisitor, visitorAt } from "@/src/sim/visitor"
+import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
+import { saidByVisitor } from "@/src/sim/visit"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { toldTo } from "@/src/sim/talking"
 import { roomAt } from "@/src/sim/world"

@@ -1,7 +1,9 @@
 import type { Config } from "./config"
 import { MASTER_BEDROOM, type LineId } from "./dialogue"
-import { endingAt, endingStartOf, VISITOR } from "./ending"
+import { endingAt, endingStartOf, VISITOR, type EndingPart } from "./ending"
+import { wrongIn } from "./faults"
 import { keyCarriedBy } from "./keys"
+import { saidByLeader } from "./morningAfter"
 import { ringsBy } from "./ringing"
 import { withChanged } from "./shared"
 import type { GameState, KeyHolder, Keys } from "./state"
@@ -176,4 +178,32 @@ export const reassuresSince = (state: When, config: Config): number | null => {
     return steps < 0 ? [] : [state.step - steps + last]
   })
   return said.at(-1) ?? null
+}
+
+/**
+ * What they say with nobody talking to them, since the step it began, or null for
+ * nothing. They look whether their room is ready by the state as it is.
+ */
+export const saidByVisitor = (
+  world: World,
+  state: GameState,
+  config: Config,
+): Readonly<{ line: LineId; since: number }> | null => {
+  const part = endingAt(state, 0, config)?.part
+  const since = (from: EndingPart) =>
+    state.playFrom! + endingStartOf(from, state, config)
+  if (part === "asks") {
+    const reassures = reassuresSince(state, config)
+    return reassures === null ? null : { line: "noRush", since: reassures }
+  }
+  const { visit } = state
+  const isAlone = visit !== null && "alone" in visit
+  if (part === "looks" && isAlone)
+    return { line: "helpsHimself", since: since("looks") }
+  const isReady = !isAlone && wrongIn(world, state, MASTER_BEDROOM) === null
+  if (part === "looks" && !isReady)
+    return { line: "wontMind", since: since("looks") }
+  if (part === "looks" || part === "getsKids")
+    return { line: "getsTheKids", since: since(isReady ? "looks" : "getsKids") }
+  return saidByLeader(world, state, config)
 }

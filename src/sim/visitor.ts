@@ -1,18 +1,15 @@
 import type { Config } from "./config"
-import { MASTER_BEDROOM, type LineId } from "./dialogue"
-import { endingAt, endingStartOf, VISITOR, type EndingPart } from "./ending"
-import { wrongIn } from "./faults"
-import { leaderAt, leaderInBed, saidByLeader } from "./morningAfter"
+import { endingAt, VISITOR, type EndingPart } from "./ending"
+import { leaderAt, leaderInBed } from "./morningAfter"
 import type { GameState, Guest } from "./state"
-import { reassuresSince } from "./visit"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type InnDoor, type Place, type World } from "./world"
 
 /*
  * Who has reserved the master bedroom, in the ending of the first day: see ending.ts,
  * and as they leave the morning after: see morningAfter.ts.
- * They are no guest, and where they are follows from the step. How a player serves them
- * is in visit.ts.
+ * They are no guest, and where they are follows from the step. How a player serves them,
+ * and what they say, is in visit.ts.
  */
 
 /** Where they are. */
@@ -94,34 +91,6 @@ export const visitorAt = (
   const { place, far } = along(way, shareOf(now.share))
   // From the threshold to right inside
   return { place, isAtDoor: far < lengthOf(way[0], way[1]) }
-}
-
-/**
- * What they say with nobody talking to them, since the step it began, or null for
- * nothing. They look whether their room is ready by the state as it is.
- */
-export const saidByVisitor = (
-  world: World,
-  state: GameState,
-  config: Config,
-): Readonly<{ line: LineId; since: number }> | null => {
-  const part = endingAt(state, 0, config)?.part
-  const since = (from: EndingPart) =>
-    state.playFrom! + endingStartOf(from, state, config)
-  if (part === "asks") {
-    const reassures = reassuresSince(state, config)
-    return reassures === null ? null : { line: "noRush", since: reassures }
-  }
-  const { visit } = state
-  const isAlone = visit !== null && "alone" in visit
-  if (part === "looks" && isAlone)
-    return { line: "helpsHimself", since: since("looks") }
-  const isReady = !isAlone && wrongIn(world, state, MASTER_BEDROOM) === null
-  if (part === "looks" && !isReady)
-    return { line: "wontMind", since: since("looks") }
-  if (part === "looks" || part === "getsKids")
-    return { line: "getsTheKids", since: since(isReady ? "looks" : "getsKids") }
-  return saidByLeader(world, state, config)
 }
 
 /** They as a guest, for who draws one. */
