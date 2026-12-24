@@ -5,7 +5,7 @@ import { withoutLitterOf } from "./litter"
 import { isUpForMouse } from "./mice"
 import { floorOf, goAlong, reachedFrom, wayTo, type Floor } from "./scurrying"
 import { seatWith } from "./seats"
-import { shared } from "./shared"
+import { shared, withChanged } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { isSaidBy } from "./talking"
 import { walk } from "./walking"
@@ -212,9 +212,7 @@ export const biteGuest = (
   })
   return {
     ...state,
-    guests: state.guests.map((guest) =>
-      guest.id === id ? bite(guest) : guest,
-    ),
+    guests: withChanged(state.guests, id, bite),
   }
 }
 

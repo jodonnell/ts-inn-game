@@ -3,7 +3,7 @@ import { timeAfter } from "./clock"
 import type { Config, TimeRange } from "./config"
 import { restingAt } from "./meters"
 import { numberIn } from "./random"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { Doing, Errand, GameState, Guest, Rising } from "./state"
 import type { World } from "./world"
 
@@ -96,8 +96,7 @@ export const stepDays = (
 
   // One at a time, so that two can't take to the same desk
   const after = guests.reduce<readonly Guest[]>(
-    (all, guest) =>
-      all.map((each) => (each === guest ? stepDay(guest, all) : each)),
+    (all, guest) => replaced(all, guest, stepDay(guest, all)),
     guests,
   )
   return { guests: shared(guests, after), random }

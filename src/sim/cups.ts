@@ -1,6 +1,7 @@
 import { timeAfter } from "./clock"
 import type { Config } from "./config"
 import { seatWith } from "./seats"
+import { withChanged } from "./shared"
 import type { GameState } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
 import type { Fixture, Place, World } from "./world"
@@ -155,8 +156,7 @@ export const tapCup = <T extends Pick<GameState, "cups" | "guests">>(
   return {
     ...state,
     cups: withoutCupOf(cups, playerId),
-    guests: guests.map((guest) => {
-      if (guest.id !== tap.guest) return guest
+    guests: withChanged(guests, tap.guest, (guest) => {
       const served = withWishGranted(world, guest, step, config)
       const { craving } = served
       return craving

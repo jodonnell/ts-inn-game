@@ -5,7 +5,7 @@ import { workAfter } from "./jobs"
 import { goesOn } from "./laundry"
 import { isRemark } from "./passingBy"
 import { cutSince, FUSES, isPowerOut, workOnFuses } from "./power"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isSaidBy, withoutSaid, isInTalk } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
@@ -110,7 +110,8 @@ export const stepShouts = (
   const shouts = awake[turn % awake.length]
   const { inRoom, elsewhere } = TURNS[turn % TURNS.length]
   const line = isInRoom(world, shouts) ? inRoom : elsewhere
-  return guests.map((guest) =>
-    guest === shouts ? { ...guest, says: { line, since: step } } : guest,
-  )
+  return replaced(guests, shouts, {
+    ...shouts,
+    says: { line, since: step },
+  })
 }

@@ -7,6 +7,7 @@ import { isInSuite } from "./intruding"
 import { offWork } from "./outings"
 import { isHereToParty } from "./purposes"
 import { numberIn } from "./random"
+import { replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isAtWork, isOnOuting } from "./stays"
 import { looseIn, strew, strewSome } from "./strewing"
@@ -170,7 +171,7 @@ export const stepRooms = <T extends Rooms>(
     )
     const withGuest = <S extends T>(from: S, changed: Guest): S => ({
       ...from,
-      guests: from.guests.map((each) => (each === guest ? changed : each)),
+      guests: replaced(from.guests, guest, changed),
     })
     const isEmpty = !isShared(world, after.guests, guest)
     if (guest.shift && guest.plan === "stay" && now >= guest.shift.until) {

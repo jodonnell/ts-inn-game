@@ -24,7 +24,7 @@ import { restingAt } from "./meters"
 import { patienceOf } from "./personalities"
 import { paceOf } from "./hangovers"
 import { seatWith } from "./seats"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./talking"
 import { isBellTaken } from "./ending"
@@ -377,7 +377,7 @@ const stepGuest = (
     guestSpeed === usual.guestSpeed ? usual : { ...usual, guestSpeed }
   const changeTo = (changed: Guest): Around => ({
     ...state,
-    guests: state.guests.map((each) => (each === guest ? changed : each)),
+    guests: replaced(state.guests, guest, changed),
   })
   const gone = () => state.guests.filter((each) => each !== guest)
   const now = timeAfter(state, config)

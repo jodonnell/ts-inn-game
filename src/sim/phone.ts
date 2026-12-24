@@ -12,7 +12,7 @@ import { toiletOf } from "./jobs"
 import { isUpForMouse } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
-import { shared } from "./shared"
+import { shared, withChanged } from "./shared"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
 import { heardFar, isAsked, withoutTalk } from "./talking"
@@ -74,9 +74,10 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   return {
     ...state,
     phone,
-    players: state.players.map((player) =>
-      player.id === playerId ? { ...player, talk } : player,
-    ),
+    players: withChanged(state.players, playerId, (player) => ({
+      ...player,
+      talk,
+    })),
   }
 }
 
@@ -166,9 +167,7 @@ export const stepPhone = (
     )
   }
   const change = (id: string, changed: Partial<Guest>) => {
-    guests = guests.map((guest) =>
-      guest.id === id ? { ...guest, ...changed } : guest,
-    )
+    guests = withChanged(guests, id, (guest) => ({ ...guest, ...changed }))
   }
   /** Nobody has heard out who called: they try again, or give up for now. */
   const miss = (by: string) => {

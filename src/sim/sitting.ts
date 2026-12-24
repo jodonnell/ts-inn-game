@@ -14,7 +14,7 @@ import {
   type Around,
 } from "./routine"
 import { seatWith, type Seat } from "./seats"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
@@ -183,7 +183,7 @@ export const stepSitting = (
     return {
       ...around,
       random: next.random,
-      guests: around.guests.map((each) => (each === guest ? next.guest : each)),
+      guests: replaced(around.guests, guest, next.guest),
     }
   }, state)
   return { guests: shared(state.guests, guests), random }

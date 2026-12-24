@@ -18,7 +18,7 @@ import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { isInReach, isWithin } from "./reach"
 import { isReserved, type When } from "./reserved"
-import { shared } from "./shared"
+import { shared, replaced, withChanged } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
 import { visitorAt } from "./visitor"
@@ -398,7 +398,7 @@ const handKey = <T extends Handover>(
       ...(guest.room !== null && { [guest.room]: "rack" }),
       [room]: holder,
     },
-    guests: guests.map((each) => (each === guest ? settled : each)),
+    guests: replaced(guests, guest, settled),
   }
 }
 
@@ -424,9 +424,10 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
     ...given,
-    players: state.players.map((player) =>
-      player.id === playerId ? { ...player, talk } : player,
-    ),
+    players: withChanged(state.players, playerId, (player) => ({
+      ...player,
+      talk,
+    })),
   }
 }
 
@@ -574,9 +575,10 @@ export const answer = <T extends Pick<GameState, "guests">>(
   state.guests.some(({ id, answer }) => id === guestId && answer !== given)
     ? {
         ...state,
-        guests: state.guests.map((guest) =>
-          guest.id === guestId ? { ...guest, answer: given } : guest,
-        ),
+        guests: withChanged(state.guests, guestId, (guest) => ({
+          ...guest,
+          answer: given,
+        })),
       }
     : state
 
@@ -619,8 +621,7 @@ export const ignore = <T extends Pick<GameState, "guests">>(
   config: Config,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) => {
-    if (guest.id !== guestId) return guest
+  guests: withChanged(state.guests, guestId, (guest) => {
     const { unanswered } = guest
     const patience = patienceOf(guest, config)
     const snubbed = Math.min(unanswered + snubOf(guest, config), patience)
@@ -641,10 +642,8 @@ export const turnAway = <T extends Pick<GameState, "guests">>(
   guestId: string,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId && guest.plan === "wait"
-      ? setOff(guest, "leave")
-      : guest,
+  guests: withChanged(state.guests, guestId, (guest) =>
+    guest.plan === "wait" ? setOff(guest, "leave") : guest,
   ),
 })
 
@@ -654,9 +653,10 @@ export const letChoose = <T extends Pick<GameState, "guests">>(
   guestId: string,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId ? { ...guest, asked: true } : guest,
-  ),
+  guests: withChanged(state.guests, guestId, (guest) => ({
+    ...guest,
+    asked: true,
+  })),
 })
 
 /** A guest who complains goes to their room again, and looks at it anew. */
@@ -665,8 +665,8 @@ export const sendBack = <T extends Pick<GameState, "guests">>(
   guestId: string,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId && guest.plan === "complain" ? setOff(guest) : guest,
+  guests: withChanged(state.guests, guestId, (guest) =>
+    guest.plan === "complain" ? setOff(guest) : guest,
   ),
 })
 

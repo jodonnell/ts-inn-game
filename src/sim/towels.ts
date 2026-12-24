@@ -1,4 +1,5 @@
 import type { Config } from "./config"
+import { withChanged } from "./shared"
 import type { GameState, Towels } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
 import type { Litter, Place, Rect, World } from "./world"
@@ -239,10 +240,8 @@ export const tapTowel = <
       laundry: { ...laundry, lent: { ...lent, [room]: (lent[room] ?? 0) + 1 } },
     }),
     towels: withoutOneOf(towels, playerId),
-    guests: guests.map((guest) =>
-      guest.id === tap.guest
-        ? withWishGranted(world, guest, step, config)
-        : guest,
+    guests: withChanged(guests, tap.guest, (guest) =>
+      withWishGranted(world, guest, step, config),
     ),
   }
 }

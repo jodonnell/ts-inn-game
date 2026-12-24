@@ -4,7 +4,7 @@ import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
 import { withLinenUsed } from "./linen"
 import { patienceOf } from "./personalities"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
 import { isStayingOn, reasonsOf, starsOf } from "./stays"
 import { isTalkedTo } from "./talking"
@@ -53,9 +53,7 @@ export const payBill = <
   return {
     ...state,
     keys: { ...keys, [room]: holder },
-    guests: guests.map((each) =>
-      each === guest ? { ...leaving, plan: "leave" } : each,
-    ),
+    guests: replaced(guests, guest, { ...leaving, plan: "leave" }),
     payments: [
       ...payments,
       {
@@ -124,7 +122,7 @@ const stepGuest = (
   const now = timeAfter(state, config)
   const withGuest = (changed: Guest): Around => ({
     ...state,
-    guests: state.guests.map((each) => (each === guest ? changed : each)),
+    guests: replaced(state.guests, guest, changed),
   })
   if (guest.plan === "checkOut") {
     const patience = patienceOf(guest, config)

@@ -4,7 +4,7 @@ import { DIALOGUE, type LineId } from "./dialogue"
 import { isLooseGoose } from "./goose"
 import { isUpForMouse, MOUSE_SCREAMS } from "./mice"
 import { isOut } from "./outings"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isTalkedTo, withoutSaid } from "./talking"
 import { insideFrontDoor } from "./ways"
@@ -164,9 +164,7 @@ export const stepSurprise = (
         .toSorted((one, other) => farFrom(one) - farFrom(other))
       const shouter = there[turn % there.length] as Guest | undefined
       const says = { line: shouts[turn].line, since: step }
-      return shouter
-        ? before.map((each) => (each === shouter ? { ...each, says } : each))
-        : before
+      return shouter ? replaced(before, shouter, { ...shouter, says }) : before
     },
     guests,
   )

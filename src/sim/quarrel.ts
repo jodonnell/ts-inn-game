@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { shared } from "./shared"
+import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isNewWithoutRoom, isSaidBy, isTalkedTo, lineSteps } from "./talking"
 import { isInStreet, type World } from "./world"
@@ -70,9 +70,7 @@ export const stepQuarrel = (
       if (says && step < says.since + lineSteps(says.line, config) + breath)
         return current
       const line = nextLine(says?.line, rivals)
-      return current.map((each) =>
-        each === guest ? { ...guest, says: { line, since: step } } : each,
-      )
+      return replaced(current, guest, { ...guest, says: { line, since: step } })
     }, guests),
   )
 
