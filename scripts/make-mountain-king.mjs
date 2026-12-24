@@ -1,424 +1,337 @@
 /*
- * Makes the music of the first day: Grieg's "In the Hall of the Mountain King", which
- * gets funkier as the day gets more frantic:
+ * Makes the music of the first day: Grieg's "In the Hall of the Mountain King" over a dusty
+ * break, which gets fuller and faster as the day gets more frantic:
  *
  *   node scripts/make-mountain-king.mjs
  *
  * It writes no recording but single notes, each different one once, and a score of when
  * they are played. So src/ui/music.ts can play it at any speed and as full as it likes:
  *
- * - assets/music/low.wav and high.wav: the notes, those with nothing high at half the rate
+ * - assets/music/low.flac and high.flac: the notes, those with nothing high at half the rate
  * - assets/music/score.json: see `Score` in src/ui/score.ts
+ *
+ * It needs ffmpeg: FFMPEG says where it is, if it isn't in the PATH. An MP3 would be smaller,
+ * but starts a moment late in some browsers, which would cut into every note.
+ *
+ * It has the instruments of the music of the later days, and is in the same hall.
  */
-/* global console */
+/* global console, process, Buffer */
+import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
-import { chordAt, createBand, SR, TAU, writeMono } from "./band.mjs"
+import { createBand, SR } from "./band.mjs"
+import {
+  borrowerOf,
+  chords,
+  createKit,
+  createOrchestra,
+  cutUnder,
+  loudnessOf,
+  moved,
+  playBreak,
+  roughen,
+  tune,
+  warm,
+} from "./orchestra.mjs"
 
-/** The speed that held notes are measured at, in beats a minute */
-const BPM = 102
-const SWING = 0.17
-const notesOf = {}
-let playing = null
-const band = createBand({
-  ...{ bpm: BPM, swing: SWING, bars: 32 },
-  onNote: (note) => void notesOf[playing].push(note),
-})
-const { S16, N, rnd, put, bass, piano, clav, rhodes, brass, kick, snare, hat } =
-  band
-const { pizz, bassoon } = band
+/** The slowest it is ever played, in beats a minute, so that no held note is too short */
+const BPM = 86
+const SWING = 0.12
 
-// [step in 16ths, semitones over the root, length]
-const TUNE = [
-  [0, 0, 2],
-  [2, 2, 2],
-  [4, 3, 2],
-  [6, 5, 2],
-  [8, 7, 2],
-  [10, 3, 2],
-  [12, 7, 4],
-  [16, 6, 2],
-  [18, 2, 2],
-  [20, 6, 4],
-  [24, 5, 2],
-  [26, 1, 2],
-  [28, 5, 4],
-  [32, 0, 2],
-  [34, 2, 2],
-  [36, 3, 2],
-  [38, 5, 2],
-  [40, 7, 2],
-  [42, 3, 2],
-  [44, 7, 2],
-  [46, 12, 2],
-  [48, 10, 2],
-  [50, 7, 2],
-  [52, 3, 2],
-  [54, 7, 2],
-  [56, 10, 6],
-]
-// The same, with some notes pushed ahead of the beat
-const FUNKY = [
-  [0, 0, 1],
-  [2, 2, 1],
-  [3, 3, 2],
-  [6, 5, 1],
-  [7, 7, 2],
-  [10, 3, 1],
-  [11, 7, 4],
-  [16, 6, 1],
-  [18, 2, 1],
-  [19, 6, 3],
-  [24, 5, 1],
-  [26, 1, 1],
-  [27, 5, 3],
-  [32, 0, 1],
-  [34, 2, 1],
-  [35, 3, 2],
-  [38, 5, 1],
-  [39, 7, 2],
-  [42, 3, 1],
-  [43, 7, 2],
-  [46, 12, 2],
-  [48, 10, 2],
-  [51, 7, 1],
-  [52, 3, 1],
-  [54, 7, 1],
-  [55, 10, 5],
-]
-const HALF = [
-  [0, 0, 2],
-  [2, 2, 2],
-  [4, 4, 2],
-  [6, 5, 2],
-  [8, 7, 2],
-  [10, 4, 2],
-  [12, 7, 4],
-  [16, 8, 2],
-  [18, 4, 2],
-  [20, 8, 4],
-  [24, 7, 2],
-  [26, 4, 2],
-  [28, 7, 4],
-]
-const MIDDLE = [...HALF, ...HALF.map(([s, n, l]) => [s + 32, n, l])]
-const E1 = 28
-const Em9 = [62, 66, 67, 71],
-  Fs7 = [61, 64, 66, 70],
-  F7 = [60, 63, 65, 69],
-  G6 = [62, 64, 67, 71],
-  B7 = [63, 66, 69, 74],
-  Baug = [63, 67, 69, 75]
-// Chords as [step, voicing, bass root]
-const CH_A = [
-  [0, Em9, 28],
-  [16, Fs7, 30],
-  [24, F7, 29],
-  [32, Em9, 28],
-  [48, G6, 31],
-  [56, B7, 35],
-]
-const CH_B = [
-  [0, B7, 35],
-  [16, Baug, 35],
-  [24, B7, 35],
-  [32, B7, 35],
-  [48, Baug, 35],
-  [56, B7, 35],
-]
-
-function groove(o, ch) {
-  for (let b = 0; b < 8; b++) {
-    const r = chordAt(ch, b * 8)[2],
-      s = o + b * 8
-    const lick =
-      b % 2
-        ? [
-            [0, 0, 1],
-            [2, 12, 1],
-            [3, 10, 1],
-            [5, 7, 1],
-            [6, 10, 2],
-          ]
-        : [
-            [0, 0, 3],
-            [3, 12, 1],
-            [6, 0, 1],
-            [7, 0, 1],
-          ]
-    for (const [k, n, l] of lick) bass(s + k, r + n, l, k ? 0.8 : 1)
-  }
-}
-function comp(o, ch, g = 1) {
-  for (let b = 0; b < 4; b++)
-    for (const [k, l, v] of [
-      [2, 1, 1],
-      [3, 1, 0.5],
-      [6, 1, 0.9],
-      [9, 1, 0.6],
-      [11, 1, 1],
-      [14, 1, 0.8],
-    ]) {
-      clav(o + b * 16 + k, chordAt(ch, b * 16 + k)[1].slice(0, 3), l, v * g)
-    }
-}
-const pads = (o, ch, g = 1) =>
-  ch.forEach(([s, v], i) =>
-    rhodes(o + s, v, ((ch[i + 1]?.[0] ?? 64) - s) * 0.85, g),
-  )
-const lead = (o, tune, root, g = 1, oct = false) =>
-  tune.forEach(([s, n, l]) => {
-    piano(o + s, root + n, l, g)
-    if (oct) piano(o + s, root + n + 12, l, g * 0.55, 0.1)
-  })
-const stabs = (o, ch) => {
-  for (const s of [14, 30, 46, 59, 62])
-    brass(
-      o + s,
-      chordAt(ch, Math.min(63, s + 2))[1].map((n) => n + 0),
-      s === 59 ? 1 : 2,
-    )
-}
+/* What is played */
 
 /** Steps in a phrase of four bars */
 const P = 64
-const PLAIN = new Map([
-  [Em9, [59, 64, 67]],
-  [Fs7, [58, 61, 66]],
-  [F7, [57, 60, 65]],
-  [G6, [59, 62, 67]],
-  [B7, [59, 63, 66]],
-  [Baug, [59, 63, 67]],
-])
-function oompah(o, ch, g = 1) {
-  for (let b = 0; b < 16; b++) {
-    const [, v, r] = chordAt(ch, b * 4)
-    if (b % 2 === 0) pizz(o + b * 4, r + 12, 1.2 * g, 0)
-    else for (const m of PLAIN.get(v)) pizz(o + b * 4, m, 0.6 * g)
-  }
+const CREEPS = tune(
+  `E4:2 F#4:2 G4:2 A4:2 B4:2 G4:2 B4:4 | A#4:2 F#4:2 A#4:4 A4:2 F4:2 A4:4
+   E4:2 F#4:2 G4:2 A4:2 B4:2 G4:2 B4:2 E5:2 | D5:2 B4:2 G4:2 B4:2 D5:8`,
+  P,
+)
+const UP =
+  "B4:2 C#5:2 D#5:2 E5:2 F#5:2 D#5:2 F#5:4 G5:2 D#5:2 G5:4 F#5:2 D#5:2 F#5:4"
+const DARK = {
+  list: chords("Em:16 F#7:8 F7:8 Em:16 G6:8 Bm7:8", P),
+  notes: CREEPS,
+  // Ours: somebody who has seen him
+  long: tune("G5:12 E5:4 | F#5:8 A5:8 | G5:12 B5:4 | D6:8 B5:8", P),
 }
-const FORM = [CH_A, CH_A, CH_B, CH_A, CH_A, CH_B, CH_B, CH_A]
-/** The tune over a phrase, from the E that it is on */
-const tuneOf = (ch) =>
-  ch === CH_B ? MIDDLE.map(([s, n, l]) => [s, n + 7, l]) : TUNE
-const each = (play) => FORM.forEach((ch, i) => play(i * P, ch, i))
-const bars = (play) =>
-  each((o, ch) => {
-    for (let b = 0; b < 4; b++) play(o + b * 16, b, ch)
-  })
-/** The bassoon goes up an octave now and then, for the loop to be less of the same. */
-const isHigh = (i) => i === 3 || i === 6
+const HIGH = {
+  list: chords("B7:16 Baug:8 B7:8 B7:16 Baug:8 B7:8", P),
+  notes: tune(`${UP} ${UP}`, P),
+  long: tune("D#5:12 F#5:4 | G5:8 F#5:8 | B5:12 A5:4 | G5:8 F#5:8", P),
+}
+const FORM = [DARK, DARK, HIGH, DARK, DARK, HIGH, HIGH, DARK]
+const STEPS = FORM.length * P
 
 /**
  * Every part, which plays all the way through: how full it is, is up to who plays it.
  * `from` and `to` are how frantic it is as the part begins to be heard, and as it is all
- * there. `adds` is how many decibels louder all of it gets with it, as an ear has it.
+ * there. The rest is as in the layers of `perform` in scripts/orchestra.mjs.
  */
-const PARTS = {
-  strings: {
-    ...{ from: -1, to: 0 },
-    play: () =>
-      each((o, ch) => {
-        oompah(o, ch, 0.7)
-        tuneOf(ch).forEach(([s, n]) => pizz(o + s, 40 + n, 1.2, 0))
+const partsFor = (kit) => {
+  /** Chords that are bowed or sung anew in the middle of a bar */
+  const halves = (list) =>
+    list.flatMap((chord) =>
+      Array.from({ length: chord.steps / 8 }, (_, i) => ({
+        ...{ ...chord, at: chord.at + 8 * i, steps: 8 },
+      })),
+    )
+  const { play, line, pad, arp, low, chop, beat, inner, roll } = kit
+  const each = (f) => () => FORM.forEach((round, i) => f(i * P, round, i))
+  return {
+    strings: {
+      ...{ from: -1, to: 0, level: -2, cut: 50, hall: 0.35 },
+      play: each((o, { list, notes }) => {
+        line("pizz", o, notes, 1.2, { up: -12, pan: 0 })
+        chop("pizz", o, list, "....o.......o...", { low: 57, count: 3, g: 0.8 })
       }),
-  },
-  bassoon: {
-    ...{ from: 0, to: 0.1, adds: 1.6 },
-    play: () =>
-      each((o, ch, i) =>
-        tuneOf(ch).forEach(([s, n, l]) =>
-          bassoon(o + s, (isHigh(i) ? 52 : 40) + n, l),
-        ),
+    },
+    bassoon: {
+      ...{ from: 0, to: 0.1, level: -5, rough: 0.7, hall: 0.35 },
+      play: each((o, { notes }) => line("bassoon", o, notes, 1)),
+    },
+    break: {
+      ...{ from: 0.06, to: 0.22, level: 2, leads: 0.5 },
+      ...{ cut: 35, rough: 1.6, hall: 0.12 },
+      play: each((o, _, i) => playBreak(kit, o, 4, { rushes: i % 2 === 1 })),
+    },
+    piano: {
+      ...{ from: 0.05, to: 0.18, level: -7, rough: 1.2, hall: 0.3 },
+      play: each((o, { list }) =>
+        chop("piano", o, list, "x...o...x...o...", {
+          low: 52,
+          count: 3,
+          long: 3.4,
+        }),
       ),
-  },
-  pads: {
-    ...{ from: 0.05, to: 0.2, adds: 0.9 },
-    play: () => each((o, ch) => pads(o, ch)),
-  },
-  piano: {
-    ...{ from: 0.12, to: 0.28, adds: 2 },
-    play: () => each((o, ch) => lead(o, tuneOf(ch), 64)),
-  },
-  hats: {
-    ...{ from: 0.15, to: 0.32, adds: 0.35 },
-    play: () =>
-      bars((s, b) => {
-        for (let i = 0; i < 16; i++)
-          hat(s + i, [1, 0.4, 0.75, 0.45][i % 4], i === 14 && b % 2 === 1)
+    },
+    bass: {
+      ...{ from: 0.16, to: 0.32, level: -2, cut: 28, hall: 0 },
+      play: each((o, { list }) => {
+        low("bass", o, list, [
+          [0, 1, 3],
+          [3, 8, 1, 0.7],
+          [6, 1, 1, 0.8],
+          [8, 1, 2, 0.9],
+          [11, 8, 1, 0.6],
+          [14, 5, 1, 0.7],
+        ])
+        low("sub", o, list, [
+          [0, 1, 7, 0.5],
+          [8, 1, 7, 0.5],
+        ])
       }),
-  },
-  bass: {
-    ...{ from: 0.2, to: 0.4, adds: 1.4 },
-    play: () => each((o, ch) => groove(o, ch)),
-  },
-  kick: {
-    ...{ from: 0.25, to: 0.38, adds: 1 },
-    play: () =>
-      bars((s, b) => {
-        for (const k of b % 2 ? [0, 3, 10] : [0, 7, 10])
-          kick(s + k, k ? 0.8 : 1)
+    },
+    cellos: {
+      ...{ from: 0.2, to: 0.34, level: -4, cut: 60, hall: 0.35 },
+      play: each((o, { notes }) =>
+        line("celliShort", o, notes, 1, { up: -12, pan: 0.2 }),
+      ),
+    },
+    pads: {
+      ...{ from: 0.26, to: 0.42, level: -8, hall: 0.6 },
+      play: each((o, { list }) =>
+        pad("violas", o, halves(list), { low: 56, count: 3 }),
+      ),
+    },
+    solo: {
+      ...{ from: 0.32, to: 0.46, level: -3, hall: 0.8 },
+      play: each((o, { long }) => line("solo", o, long, 1, { pan: -0.1 })),
+    },
+    violas: {
+      ...{ from: 0.36, to: 0.5, level: -5, hall: 0.35 },
+      play: each((o, { notes }) =>
+        line("violasShort", o, notes, 1, { pan: -0.2 }),
+      ),
+    },
+    violins: {
+      ...{ from: 0.42, to: 0.58, level: -3, hall: 0.4 },
+      play: each((o, { notes }) =>
+        line("violinsShort", o, notes, 1, { up: 12, pan: -0.4 }),
+      ),
+    },
+    inner: {
+      ...{ from: 0.46, to: 0.62, level: -7, hall: 0.5 },
+      play: each((o, { list }) =>
+        inner("celli", o, halves(list), { from: 53 }),
+      ),
+    },
+    sweep: {
+      ...{ from: 0.52, to: 0.7, level: -3, hall: 0.7 },
+      play: each((o, { long }) => line("violins", o, long, 1, { pan: 0.2 })),
+    },
+    brass: {
+      ...{ from: 0.62, to: 0.82, level: -7, rough: 0.6, hall: 0.5 },
+      play: each((o, { list }) =>
+        chop("brass", o, list, "..............x. ..............xx", {
+          low: 52,
+          count: 4,
+          long: 2,
+        }),
+      ),
+    },
+    adrift: {
+      ...{ from: 0.66, to: 0.8, level: -9, hall: 0.6 },
+      play: each((o, { list }) =>
+        arp("violinsShort", o, list, {
+          low: 71,
+          order: [2, 0, 1, -1, 0],
+          pan: 0.6,
+        }),
+      ),
+    },
+    ghosts: {
+      ...{ from: 0.7, to: 0.9, level: -8, hall: 1 },
+      play: each((o, { list }) =>
+        pad("choir", o, halves(list), { low: 57, count: 3 }),
+      ),
+    },
+    horns: {
+      ...{ from: 0.78, to: 0.95, level: -5, rough: 0.6, hall: 0.5 },
+      play: each((o, { notes }) => line("horn", o, notes, 1, { up: -12 })),
+    },
+    madness: {
+      ...{ from: 0.82, to: 1, level: -4, cut: 28, hall: 0.6 },
+      play: each((o, { notes }) => {
+        line("violinsShort", o, moved(notes, 24), 1.3, { pan: 0.4 })
+        beat("tambourine", o, P, "x-o-x-o-")
+        beat("ride", o, P, "x.o.")
+        play.crash(o)
+        play.bigDrum(o)
+        play.scratch(o + P / 2 - 4, 4, 2)
+        roll("timpani", o + P, 16, 0.9)
       }),
-  },
-  snare: {
-    ...{ from: 0.33, to: 0.55, adds: 0.8 },
-    play: () =>
-      bars((s, b) => {
-        for (const k of [4, 12]) snare(s + k)
-        for (const k of [7, 9, 15]) snare(s + k, 0.16)
-        if (b === 3)
-          [10, 11, 13, 14].forEach((k, i) => snare(s + k, 0.3 + i * 0.1))
-      }),
-  },
-  octave: {
-    ...{ from: 0.45, to: 0.62, adds: 0.6 },
-    play: () => each((o, ch) => lead(o, tuneOf(ch), 76)),
-  },
-  clav: {
-    ...{ from: 0.52, to: 0.72, adds: 1 },
-    play: () => each((o, ch) => comp(o, ch)),
-  },
-  brass: {
-    ...{ from: 0.65, to: 0.85, adds: 1 },
-    play: () => each(stabs),
-  },
-  madness: {
-    ...{ from: 0.8, to: 1, adds: 1.8 },
-    play: () => each(madness),
-  },
-}
-
-function madness(o, ch) {
-  const up = ch === CH_B
-  // The tune again, pushed ahead of the beat and far too high
-  const tune = up
-    ? MIDDLE.map(([s, n, l], k) => [k % 3 === 2 && s ? s - 1 : s, n, l])
-    : FUNKY
-  lead(o, tune, up ? 83 : 76, 1.2)
-  tune.forEach(([s, n, l], k) => {
-    brass(o + s, [(up ? 59 : 64) + n], l, 1.1)
-    if (k % 2) clav(o + s + 1, [(up ? 71 : 76) + n], 1, 1.1)
-  })
-  const cowbell = (t) =>
-    (Math.sign(Math.sin(TAU * 540 * t)) + Math.sign(Math.sin(TAU * 810 * t))) *
-    Math.exp(-t / 0.035)
-  for (let b = 0; b < 32; b++)
-    put(o + b * 2, 0.12, b % 4 ? 0.07 : 0.12, 0.35, 0.1, cowbell)
-  const crash = (t) => rnd() * Math.exp(-t / 0.4)
-  put(o, 1.5, 0.16, -0.2, 0.3, crash)
-  // A siren into the next phrase, and a roll
-  let phase = 0
-  const secs = 8 * S16
-  const siren = (t) => {
-    const hertz = 330 * 4 ** (t / secs) + 25 * Math.sin(50 * t)
-    phase += (TAU * hertz) / SR
-    return (Math.sin(phase) + 0.3 * Math.sin(3 * phase)) * Math.min(1, t * 3)
+    },
   }
-  put(o + 56, secs, 0.07, 0, 0.5, siren)
-  for (let k = 0; k < 8; k++) snare(o + 56 + k, 0.2 + k * 0.06)
 }
 
 /**
  * What is played on top as the band comes in at a sudden jump. Each is as loud as in
  * the part it is named by.
  */
-const CRASH = {
-  snare: () => snare(0, 1.2),
-  kick: () => kick(0),
-  brass: () => brass(0, [52, 59, 64, 67, 71], 3, 1.5),
-  madness: () => put(0, 1.5, 0.3, 0, 0.3, (t) => rnd() * Math.exp(-t / 0.4)),
-}
-
-/** How loud something is to an ear: ITU-R BS.1770 */
-const loudness = (samples) => {
-  let [a1, a2, b1, b2, sum] = [0, 0, 0, 0, 0]
-  for (const x of samples) {
-    const w = x + 1.69065929318241 * a1 - 0.73248077421585 * a2
-    const y =
-      1.53512485958697 * w - 2.69169618940638 * a1 + 1.19839281085285 * a2
-    ;[a2, a1] = [a1, w]
-    const u = y + 1.99004745483398 * b1 - 0.99007225036621 * b2
-    const z = u - 2 * b1 + b2
-    ;[b2, b1] = [b1, u]
-    sum += z * z
-  }
-  return sum / samples.length
-}
-
-/** Those that are made of noise differ each time: this many of each are enough. */
-const VARIANTS = 3
-/** Notes that are the same for this long, in seconds, are the same but for their end. */
-const ALIKE = 0.05
-const isNoisy = (f) => /rnd/.test(f.toString())
-/** Held for as long as the score says. Others are struck, and just ring. */
-const isHeld = (f) => /gate|phase/.test(f.toString())
-/** Those with nothing above 10 kHz */
-const isLow = (f) => !isNoisy(f) && !/sign/.test(f.toString())
-
-const sounds = []
-const ids = new Map()
-const soundOf = ({ secs, f }) => {
-  const n = Math.round(secs * SR)
-  const source = f.toString()
-  if (isNoisy(f)) {
-    const seen = ids.get(source + n) ?? { ids: [], next: 0 }
-    ids.set(source + n, seen)
-    if (seen.ids.length === VARIANTS) return seen.ids[seen.next++ % VARIANTS]
-    seen.ids.push(sounds.length)
-  }
-  const x = Float64Array.from({ length: n }, (_, i) => f(i / SR))
-  const start = x.subarray(0, Math.round(ALIKE * SR))
-  const key = source + start.map((v) => Math.round(v * 1e4)).join()
-  const known = isNoisy(f) ? undefined : ids.get(key)
-  if (known !== undefined) {
-    // The longest is kept, as the others are the same, ended sooner.
-    if (n > sounds[known].x.length) sounds[known].x = x
-    return known
-  }
-  if (!isNoisy(f)) ids.set(key, sounds.length)
-  return sounds.push({ x, held: isHeld(f), low: isLow(f) }) - 1
-}
-
-const names = Object.keys(PARTS)
-for (const name of names) {
-  playing = name
-  notesOf[name] = []
-  PARTS[name].play()
-}
-const playedIn = (name) => `crash ${name}`
-for (const [name, play] of Object.entries(CRASH)) {
-  playing = playedIn(name)
-  notesOf[playing] = []
-  play()
-}
-const swung = (s) => s + (Math.floor(s) % 2 ? SWING : 0)
-const scored = names.map((name) =>
-  notesOf[name].map((note) => ({ ...note, sound: soundOf(note) })),
-)
-const crashed = Object.fromEntries(
-  Object.keys(CRASH).map((name) => [
-    name,
-    notesOf[playedIn(name)].map((note) => ({ ...note, sound: soundOf(note) })),
-  ]),
-)
-const mix = new Float64Array(N)
-let total = 0
-const trims = names.map((name, part) => {
-  const x = new Float64Array(N)
-  for (const { step, secs, gain, sound } of scored[part]) {
-    const from = Math.round(swung(step) * S16 * SR)
-    const { x: note, held } = sounds[sound]
-    const n = held ? Math.min(note.length, Math.round(secs * SR)) : note.length
-    for (let i = 0; i < n; i++) x[(from + i) % N] += note[i] * gain
-  }
-  const { adds } = PARTS[name]
-  const next = adds === undefined ? loudness(x) : total * 10 ** (adds / 10)
-  const trim = Math.sqrt((next - total) / loudness(x))
-  total = next
-  for (let i = 0; i < N; i++) mix[i] += x[i] * trim
-  console.log(name, "x", trim.toFixed(2))
-  return trim
+const crashFor = ({ play }) => ({
+  break: () => {
+    play.oldKick(0)
+    play.highSnare(0)
+  },
+  brass: () => play.brass(0, [52, 59, 64, 67, 71], 3, 1.5),
+  madness: () => {
+    play.crash(0, 1.6)
+    play.bigDrum(0, 1.2)
+  },
 })
-const peak = mix.reduce((most, v) => Math.max(most, Math.abs(v)), 0)
+
+/* How it is written down */
+
+/** Only what is made of noise has anything to lose above 10 kHz. */
+const NOISY = /^(hiss|oldSnare|highSnare|scratch|swell)/
+/** Those are the same for every length but for their end, and held as the score says. */
+const BORROWED = /^(piano|bassoon|bass|brass) (\d+),([\d.]+)/
+const HELD = /^(\w+ \d+) ([\d.]+)$/
+/** What is held rings on for this long, in seconds. */
+const RINGS = 0.1
+/** The same drum is never the same twice, and many players differ from left to right. */
+const NOISES = 3
+const SIDES = 2
+const IS_WIDE = /^(violins|violas|celli)/
+const variantsOf = (key) =>
+  NOISY.test(key) ? NOISES : IS_WIDE.test(key) ? SIDES : 1
+
+const asked = []
+const band = createBand({
+  ...{ bpm: BPM, bars: 1 },
+  onNote: (note) => asked.push(note),
+})
+let seed = 11
+const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+
+/** All different sounds, by what they are, and the notes of the part that is played */
+const sounds = new Map()
+let notes = []
+let part = null
+const soundOf = (key, secs, make) => {
+  const { cut = 140, rough = 0 } = part
+  const [, name, m] = BORROWED.exec(key) ?? []
+  const [, held, steps] = HELD.exec(key) ?? []
+  // How hard a bass is plucked is a sound of its own.
+  const own = name ? `${name} ${m} ${key.split(" ").slice(2).join(" ")}` : key
+  const isHeld = Boolean(name) || Number(steps) > 0
+  const id = `${cut} ${rough} ${Number(steps) > 0 ? held : own}`
+  const known = sounds.get(id) ?? {
+    ...{
+      id,
+      isHeld,
+      cut,
+      rough,
+      isNoisy: NOISY.test(key),
+      variants: variantsOf(key),
+    },
+    ...{ secs: 0, make: null, uses: 0 },
+  }
+  sounds.set(id, known)
+  // The longest is made, as the others are the same, ended sooner.
+  if (secs > known.secs) Object.assign(known, { secs, make })
+  const lasts =
+    Number(steps) > 0 ? Number(steps) * band.S16 * 0.96 + RINGS : secs
+  return { sound: known, which: known.uses++ % known.variants, lasts }
+}
+const put = (key, step, secs, gain, pan, send, make) =>
+  notes.push({ step, gain, pan, send, ...soundOf(key, secs, make) })
+const borrow = borrowerOf(band, asked, put)
+const kit = createKit(createOrchestra({ band, put, borrow, random }), put)
+
+const PARTS = partsFor(kit)
+const names = Object.keys(PARTS)
+const written = (name, play) => {
+  notes = []
+  part = PARTS[name]
+  play()
+  return notes
+}
+const scored = names.map((name) => written(name, PARTS[name].play))
+const crashed = Object.entries(crashFor(kit)).map(([name, play]) => [
+  names.indexOf(name),
+  written(name, play),
+])
+
+/** Each as it is heard, but for how loud, with `takes` of it */
+for (const sound of sounds.values()) {
+  const { make, secs, cut, rough, uses, variants } = sound
+  sound.takes = Array.from({ length: Math.min(uses, variants) }, () => {
+    const f = make()
+    const count = Math.round(secs * SR)
+    const x = Float64Array.from(
+      { length: count },
+      (_, i) => f(i / SR, i) * Math.min(1, (count - i) / 200),
+    )
+    cutUnder(x, cut)
+    if (rough) roughen(x, rough)
+    warm(x)
+    return { x }
+  })
+}
+
+const swung = (s) => s + (Math.floor(s) % 2 ? SWING : 0)
+const N = Math.round(STEPS * band.S16 * SR)
+/** How much louder each part is than it was made, for it to be as loud as it should be */
+const trims = scored.map((all, i) => {
+  const { level } = PARTS[names[i]]
+  const sides = [new Float64Array(N), new Float64Array(N)]
+  for (const { step, gain, pan, sound, which, lasts } of all) {
+    const from = Math.round(swung(step) * band.S16 * SR)
+    const { x } = sound.takes[which]
+    const count = sound.isHeld
+      ? Math.min(x.length, Math.round(lasts * SR))
+      : x.length
+    const angle = ((pan + 1) * Math.PI) / 4
+    const [left, right] = [gain * Math.cos(angle), gain * Math.sin(angle)]
+    for (let k = 0; k < count; k++) {
+      const at = (((from + k) % N) + N) % N
+      sides[0][at] += x[k] * left
+      sides[1][at] += x[k] * right
+    }
+  }
+  return 10 ** ((level - loudnessOf(sides)) / 20)
+})
 
 /** Lets through what is below 10 kHz, for half the rate. */
 const SOFTEN = Array.from({ length: 47 }, (_, i) => {
@@ -433,57 +346,74 @@ const halved = (x) =>
 const FADE = 0.004
 const GAP = 0.01
 const files = { low: { rate: SR / 2, x: [] }, high: { rate: SR, x: [] } }
-const kept = sounds.map(({ x, held, low }) => {
-  const file = low ? "low" : "high"
-  const { rate, x: all } = files[file]
-  const samples = low ? halved(x) : x
-  const most = samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0)
-  let end = samples.length
-  while (Math.abs(samples[end - 1]) < most * 0.003) end -= 1
-  const start = all.length / rate
-  for (let i = 0; i < end; i++)
-    all.push((samples[i] / most) * Math.min(1, (end - i) / (FADE * rate)))
-  for (let i = 0; i < GAP * rate; i++) all.push(0)
-  return { file, start, seconds: end / rate, held, most }
-})
+const kept = []
+for (const { takes, isNoisy, isHeld } of sounds.values())
+  for (const take of takes) {
+    const file = isNoisy ? "high" : "low"
+    const { rate, x: all } = files[file]
+    const samples = isNoisy ? take.x : halved(take.x)
+    const most = samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0)
+    let end = samples.length
+    while (Math.abs(samples[end - 1]) < most * 0.003) end -= 1
+    const start = all.length / rate
+    for (let i = 0; i < end; i++)
+      all.push((samples[i] / most) * Math.min(1, (end - i) / (FADE * rate)))
+    for (let i = 0; i < GAP * rate; i++) all.push(0)
+    Object.assign(take, { most, id: kept.length })
+    kept.push({ file, start, seconds: end / rate, isHeld })
+  }
+const writeFlac = (path, x, rate) => {
+  const samples = Int16Array.from(x, (v) => Math.round(v * 32767 * 0.98))
+  const { status, error, stderr } = spawnSync(
+    process.env.FFMPEG ?? "ffmpeg",
+    [
+      ...["-y", "-loglevel", "error", "-f", "s16le", "-ar", rate, "-ac", 1],
+      ...["-i", "-", "-compression_level", 12, "-bitexact", path],
+    ].map(String),
+    { input: Buffer.from(samples.buffer) },
+  )
+  if (error) throw error
+  if (status !== 0) throw new Error(String(stderr))
+}
 const folder = new URL("../assets/music/", import.meta.url)
 for (const [name, { rate, x }] of Object.entries(files))
-  writeMono(new URL(`${name}.wav`, folder), x, rate)
+  writeFlac(new URL(`${name}.flac`, folder).pathname, x, rate)
 
-const crash = Object.keys(CRASH).flatMap((name) =>
-  crashed[name].map((note) => ({ ...note, trim: trims[names.indexOf(name)] })),
-)
-
+/** For it to be as loud as the rest of the game expects, from calm to frantic */
+const LOUDNESS = 0.045
 const round = (value, digits) => Number(value.toFixed(digits))
 /** In the order they come in, as `Note` in src/ui/score.ts */
-const written = (notes, at = swung) =>
-  notes
-    .map(({ step, secs, gain, pan, send, sound, trim }) => [
-      ...[round(at(step), 3), sound],
-      round((gain * trim * kept[sound].most * 0.95) / peak, 5),
-      ...[round(secs, 3), pan && round(pan, 2), send],
-    ])
-    .sort(([one], [other]) => one - other)
-const score = {
-  ...{ bpm: BPM, steps: FORM.length * P },
-  sounds: kept.map(({ file, start, seconds, held }) => [
-    ...[file, round(start, 5), round(seconds, 4), held ? 1 : 0],
-  ]),
-  parts: names.map((name, part) => ({
-    ...{ name, from: PARTS[name].from, to: PARTS[name].to },
-    notes: written(
-      scored[part].map((note) => ({ ...note, trim: trims[part] })),
-    ),
-  })),
+const rowsOf = (all, index, at) => {
+  const { hall = 0.25 } = PARTS[names[index]]
+  return all.map(({ step, gain, pan, send, sound, which, lasts }) => {
+    const { most, id } = sound.takes[which]
+    return [
+      ...[round(at(step), 3), id],
+      round(gain * trims[index] * most * LOUDNESS, 5),
+      ...[round(lasts, 3), round(pan, 2), round(3 * hall * send, 2)],
+    ]
+  })
 }
+const inOrder = (rows) => rows.sort(([one], [other]) => one - other)
 const lines = (rows) => rows.map((row) => JSON.stringify(row)).join(",\n")
+const parts = names.map((name, i) => {
+  const { from, to, leads } = PARTS[name]
+  const rows = inOrder(
+    rowsOf(scored[i], i, (step) => swung((step + STEPS) % STEPS)),
+  )
+  const head = JSON.stringify({ name, from, to, leads }).slice(0, -1)
+  return `${head},"notes":[\n${lines(rows)}\n]}`
+})
+const crash = crashed.flatMap(([i, all]) => rowsOf(all, i, () => 0))
+const heard = kept.map(({ file, start, seconds, isHeld }) => [
+  ...[file, round(start, 5), round(seconds, 4), isHeld ? 1 : 0],
+])
 writeFileSync(
   new URL("score.json", folder),
-  `{"bpm":${score.bpm},"steps":${score.steps},"sounds":[\n${lines(score.sounds)}\n],"parts":[\n${score.parts
-    .map(
-      ({ notes, ...part }) =>
-        `${JSON.stringify(part).slice(0, -1)},"notes":[\n${lines(notes)}\n]}`,
-    )
-    .join(",\n")}\n],"crash":[\n${lines(written(crash, (s) => s))}\n]}\n`,
+  `{"bpm":${BPM},"steps":${STEPS},"sounds":[\n${lines(heard)}\n],"parts":[\n${parts.join(",\n")}\n],"crash":[\n${lines(crash)}\n]}\n`,
 )
-console.log({ sounds: sounds.length, notes: scored.flat().length })
+console.log({
+  sounds: kept.length,
+  notes: scored.flat().length,
+  seconds: Object.values(files).map(({ rate, x }) => x.length / rate),
+})

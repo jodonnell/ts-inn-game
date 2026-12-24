@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createMusic, preloadMusic, type Music } from "@/src/ui/music"
 import { speedAt, type Note, type Score } from "@/src/ui/score"
-import { FakeAudio, loudnessAt } from "./fakeAudio"
+import { FakeAudio, loudnessAt, wayOf, type FakeSource } from "./fakeAudio"
 
 describe("createMusic", () => {
   let audio: FakeAudio
@@ -212,6 +212,88 @@ describe("createMusic", () => {
       expect(timesOf(BAND, audio.currentTime - 5)).toEqual([])
       expect(timesOf(CRASH)).toEqual([])
     })
+  })
+
+  describe("with drums that lead", () => {
+    const [DRUM, TUNE] = [0, 1]
+    const LEADS = 0.5
+    /** A hit on the first beat of a bar, a soft one on the third, and a held note. */
+    const drummed: Score = {
+      ...{ bpm: 100, steps: 16 },
+      sounds: [DRUM, TUNE].map((at) => ["low", at, 0.1, 0]),
+      parts: [
+        {
+          ...{ name: "drums", from: 0.2, to: 0.6, leads: LEADS },
+          notes: [
+            [0, DRUM, 1, 0.1, 0, 0],
+            [8, DRUM, 0.2, 0.1, 0, 0],
+          ],
+        },
+        { name: "tune", from: -1, to: 0, notes: [[4, TUNE, 1, 2, 0, 0]] },
+      ],
+      crash: [],
+    }
+    const playAt = async (frenzy: number) => {
+      music.dispose()
+      audio = new FakeAudio()
+      music = open(undefined, drummed)
+      music.follow(frenzy)
+      await pass(5)
+    }
+    const played = (sound: number) =>
+      audio.started.filter(({ offset }) => offset === sound)
+    /** How soft what is on the way of a sound is told to be, from a time on */
+    const toldAt = (source: FakeSource, when: number) =>
+      wayOf(source)
+        .flatMap(({ gain }) => gain.told)
+        .filter((each) => Math.abs(each.when - when) < 1e-6)
+        .map(({ value }) => value)
+
+    it("has all others give way at each hit, by how hard it is, and come back", async () => {
+      await playAt(1)
+      const [tune] = played(TUNE)
+      const [hard, soft] = played(DRUM).map(({ when }) => toldAt(tune, when))
+      expect(hard).toEqual([1 - LEADS])
+      expect(soft[0]).toBeGreaterThan(hard[0])
+      expect(soft[0]).toBeLessThan(1)
+      expect(loudnessAt(tune, audio.destination)).toBeGreaterThan(0)
+      const [{ when }] = played(DRUM)
+      const back = wayOf(tune)
+        .flatMap(({ gain }) => gain.told)
+        .find((each) => each.when > when + 1e-6 && each.value === 1)
+      expect(back!.when).toBeLessThan(when + 0.2)
+    })
+
+    it("doesn't have the drums give way to themselves", async () => {
+      await playAt(1)
+      const [drum] = played(DRUM)
+      expect(toldAt(drum, drum.when)).toEqual([])
+    })
+
+    it("has them give way less while the drums are only coming in", async () => {
+      await playAt(0.4)
+      const [tune] = played(TUNE)
+      const [first] = toldAt(tune, played(DRUM)[0].when)
+      expect(first).toBeCloseTo(1 - LEADS / 2)
+    })
+  })
+
+  it("rings in a hall, wide, for a good while, and is gone by its end", async () => {
+    music.follow(1)
+    await pass(1)
+    const [hall] = audio.started
+      .flatMap(wayOf)
+      .flatMap(({ buffer }) => (buffer ? [buffer as AudioBuffer] : []))
+    const [left, right] = [0, 1].map((side) => hall.getChannelData(side))
+    const { sampleRate } = audio
+    const loudest = (from: number, to: number) =>
+      Math.max(...left.slice(from * sampleRate, to * sampleRate).map(Math.abs))
+    const most = loudest(0, 1)
+    expect(loudest(1, 1.3)).toBeGreaterThan(0.005 * most)
+    expect(loudest(left.length / sampleRate - 0.1, Infinity)).toBeLessThan(
+      0.005 * most,
+    )
+    expect(left).not.toEqual(right)
   })
 
   it("starts as frantic as it is, as in a game that is gone on with", async () => {

@@ -869,7 +869,7 @@ export const hallOf = (x, seconds) => {
 }
 
 /** Takes away what is under so many hertz, so that only the bass is low. */
-const cutUnder = (x, hertz) => {
+export const cutUnder = (x, hertz) => {
   const share = 1 - Math.exp((-TAU * hertz) / SR)
   let [a, b] = [0, 0]
   for (let i = 0; i < x.length; i++) {
@@ -908,12 +908,12 @@ export const borrowerOf =
 
 /** Fuller below so many hertz and softer above, as the rest of the game's music is */
 const TONE = { low: 130, fuller: 1.35, high: 3000, softer: 0.66 }
-const warm = (x) => {
+export const warm = (x) => {
   const { low, fuller, high, softer } = TONE
   const [slow, fast] = [low, high].map((f) => 1 - Math.exp((-TAU * f) / SR))
   let [a, b] = [0, 0]
   for (let i = -SR; i < x.length; i++) {
-    const v = x[(i + x.length) % x.length]
+    const v = x[i < 0 ? ((i % x.length) + x.length) % x.length : i]
     a += slow * (v - a)
     b += fast * (v - b)
     if (i >= 0) x[i] = fuller * a + (b - a) + softer * (v - b)

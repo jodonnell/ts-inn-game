@@ -1,9 +1,10 @@
-import high from "@/assets/music/high.wav"
-import low from "@/assets/music/low.wav"
+import high from "@/assets/music/high.flac"
+import low from "@/assets/music/low.flac"
 import { createLoader } from "./recordings"
 import {
   fullnessOf,
   levelAfterBar,
+  loudestOf,
   notesIn,
   SCORE,
   speedAt,
@@ -45,31 +46,47 @@ const SILENT_AFTER = 0.3
 /** What is held is let go in this many seconds. */
 const LET_GO = 0.04
 
-/** The funk is muffled while all is calm, as if from behind a door, and opens up. */
+/** How fast the others give way at a hit of the drums, for how long, and come back. */
+const GIVES_WAY = { in: 0.003, for: 0.04, out: 0.07 }
+
+/** The band is muffled while all is calm, as if from behind a door, and opens up. */
 const MUFFLED = { from: 700, to: 19_000, openAt: 0.6 }
 
 /** Loads the notes, once, so that they are there by the time a game starts. */
 export const preloadMusic: () => Promise<Notes> = createLoader({ low, high })
 
-/** What a small room does to a sound: four echoes, each softer each time round. */
-const roomIn = (context: AudioContext): AudioBuffer => {
+/** The hall that the music of the later days is in too: see scripts/orchestra.mjs. */
+const HALL = {
+  ...{ seconds: 2.2, length: 2.6, late: 0.018, soft: 0.55 },
+  /** How long each of its echoes takes to come round, in seconds */
+  lines: [...[0.0352, 0.0424, 0.0485, 0.0544, 0.0614, 0.0683, 0.0748, 0.0818]],
+}
+const hallIn = (context: AudioContext): AudioBuffer => {
   const { sampleRate } = context
-  const length = Math.round(1.1 * sampleRate)
-  const buffer = context.createBuffer(2, length, sampleRate)
-  for (const side of [0, 1]) {
-    const samples = buffer.getChannelData(side)
-    for (const ms of [25.3, 29, 32.2, 35.3]) {
-      const seconds = (ms + 0.5 * side) / 1000
-      const line = new Float32Array(Math.round(seconds * sampleRate))
-      let soft = 0
-      for (let i = 0; i < length; i += 1) {
-        const at = i % line.length
-        const heard = line[at]
-        soft = 0.6 * heard + 0.4 * soft
-        line[at] = (i === 0 ? 1 : 0) + 0.76 * soft
-        samples[i] += 0.2 * heard
-      }
-    }
+  const { seconds, length, late, soft, lines } = HALL
+  const count = Math.round(length * sampleRate)
+  const buffer = context.createBuffer(2, count, sampleRate)
+  const sides = [0, 1].map((side) => buffer.getChannelData(side))
+  const echoes = lines.map(
+    (each) => new Float32Array(Math.round(each * sampleRate)),
+  )
+  const keeps = lines.map((each) => 10 ** ((-3 * each) / seconds))
+  const kept = lines.map(() => 0)
+  const start = Math.round(late * sampleRate)
+  for (let i = 0; i < count; i += 1) {
+    const heard = echoes.map((echo, k) => {
+      kept[k] += soft * (echo[i % echo.length] - kept[k])
+      return kept[k] * keeps[k]
+    })
+    const all = heard.reduce((sum, each) => sum + each, 0)
+    echoes.forEach((echo, k) => {
+      echo[i % echo.length] = (i === start ? 1 : 0) + heard[k] - all / 4
+    })
+    sides.forEach((samples, side) => {
+      samples[i] =
+        0.35 *
+        (heard[side] - heard[side + 2] + heard[side + 4] - heard[side + 6])
+    })
   }
   return buffer
 }
@@ -86,6 +103,14 @@ export type Music = Readonly<{
   /** As a share of its usual loudness. */
   setVolume: (share: number) => void
   dispose: () => void
+}>
+
+/** How a note of a part is played. What `leads` has the others give way to it. */
+type How = Readonly<{
+  fullness?: number
+  isMuffled?: boolean
+  /** By which share, times how loud the note is */
+  leads?: number
 }>
 
 type MusicOptions = Readonly<{
@@ -114,24 +139,36 @@ export const createMusic = ({
   limiter.attack.value = 0.002
   limiter.release.value = 0.12
   limiter.connect(out).connect(context.destination)
-  const muffler = context.createBiquadFilter()
-  muffler.type = "lowpass"
-  muffler.Q.value = 0.5
-  muffler.connect(limiter)
+  /** All but the drums, which it gives way to */
+  const others = context.createGain()
+  others.connect(limiter)
+  const mufflerTo = (next: AudioNode) => {
+    const muffler = context.createBiquadFilter()
+    muffler.type = "lowpass"
+    muffler.Q.value = 0.5
+    muffler.connect(next)
+    return muffler
+  }
+  const mufflers = { others: mufflerTo(others), drums: mufflerTo(limiter) }
   const room = context.createConvolver()
   room.normalize = false
-  room.buffer = roomIn(context)
+  room.buffer = hallIn(context)
   room.connect(limiter)
 
   const places = new Map<string, StereoPannerNode>()
   /** Where notes from one side and with as much echo go. */
-  const placeFor = (isMuffled: boolean, pan: number, echo: number) => {
-    const key = `${isMuffled} ${pan} ${echo}`
+  const placeFor = (
+    { isMuffled = false, leads = 0 }: How,
+    pan: number,
+    echo: number,
+  ) => {
+    const key = `${isMuffled} ${leads > 0} ${pan} ${echo}`
     const known = places.get(key)
     if (known) return known
     const place = context.createStereoPanner()
     place.pan.value = pan
-    place.connect(isMuffled ? muffler : limiter)
+    if (isMuffled) place.connect(mufflers[leads > 0 ? "drums" : "others"])
+    else place.connect(leads > 0 ? limiter : others)
     if (echo > 0) {
       const sent = context.createGain()
       sent.gain.value = echo
@@ -170,15 +207,25 @@ export const createMusic = ({
       from * (to / from) ** open,
       0.45 * context.sampleRate,
     )
-    muffler.frequency.setTargetAtTime(hertz, when, EASE)
+    for (const { frequency } of Object.values(mufflers))
+      frequency.setTargetAtTime(hertz, when, EASE)
+  }
+
+  /** Has all but the drums be softer by such a share for a moment. */
+  const giveWay = (share: number, when: number) => {
+    const { in: goes, for: lasts, out: comes } = GIVES_WAY
+    others.gain.setTargetAtTime(1 - share, when, goes)
+    others.gain.setTargetAtTime(1, when + lasts, comes)
   }
 
   const playNote = (
     [, id, full, held, pan, echo]: Note,
     when: number,
-    { fullness = 1, isMuffled = false } = {},
+    how: How = {},
   ) => {
+    const { fullness = 1, leads = 0 } = how
     const loudness = full * fullness
+    if (leads > 0) giveWay(leads * loudness, when)
     const [file, start, length, isHeld] = score.sounds[id]
     const source = context.createBufferSource()
     const own = context.createGain()
@@ -189,7 +236,7 @@ export const createMusic = ({
       own.gain.setValueAtTime(loudness, when + Math.max(0, lasts - LET_GO))
       own.gain.linearRampToValueAtTime(0, when + lasts)
     }
-    source.connect(own).connect(placeFor(isMuffled, pan, echo))
+    source.connect(own).connect(placeFor(how, pan, echo))
     source.start(when, start, lasts)
     voices.add(source)
     source.onended = () => {
@@ -228,8 +275,9 @@ export const createMusic = ({
     for (const part of score.parts) {
       const fullness = fullnessOf(part, level)
       if (fullness === 0) continue
-      // The strings and the bassoon are the classical ones, and always clear.
-      const how = { fullness, isMuffled: part.from > 0 }
+      // The strings and the bassoon are there from the start, and always clear.
+      const leads = (part.leads ?? 0) / loudestOf(part)
+      const how = { fullness, isMuffled: part.from > 0, leads }
       for (const { note, after } of notesIn(part.notes, step, AT_ONCE, score))
         playNote(note, when + after * stepSeconds(), how)
     }
