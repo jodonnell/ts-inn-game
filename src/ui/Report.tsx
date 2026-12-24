@@ -1,9 +1,8 @@
 import { Fragment, type ReactNode } from "react"
 import type { Controls } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
-import { sizeFor } from "./brass"
 import type { ReportHud } from "./hud/evening"
-import { Line, Sign, units } from "./Sign"
+import { Line, Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
 
 /** How high each line on the paper is. */
@@ -44,31 +43,27 @@ type ReportProps = Readonly<{
 }>
 
 /** What guests paid, which counts up on screen. */
-const Takings = ({
+const Paid = ({
   report: { taken, takenInAll, revealed },
   words,
 }: Omit<ReportProps, "controls">) => {
-  const isMore = takenInAll > taken
   const all = words.money(taken)
+  const inAll = {
+    label: words.report("takenInAll"),
+    amount: words.money(takenInAll),
+    isShown: revealed.isAllShown,
+  }
   return (
-    <div className="takings" data-has-more={isMore}>
-      <dt>{words.report("taken")}</dt>
-      <dd
-        className="taken"
-        style={{ fontSize: units(sizeFor(all, isMore ? 112 : 136, 400, 0.5)) }}
-      >
-        <span className="read-out">{all}</span>
-        <span className="counted" aria-hidden="true">
-          {words.money(revealed.taken)}
-        </span>
-      </dd>
-      {isMore && (
-        <div className="in-all" data-is-shown={revealed.isAllShown}>
-          <dt>{words.report("takenInAll")}</dt>
-          <dd>{words.money(takenInAll)}</dd>
-        </div>
-      )}
-    </div>
+    <Takings
+      label={words.report("taken")}
+      amount={all}
+      under={takenInAll > taken ? inAll : undefined}
+    >
+      <span className="read-out">{all}</span>
+      <span className="counted" aria-hidden="true">
+        {words.money(revealed.taken)}
+      </span>
+    </Takings>
   )
 }
 
@@ -148,7 +143,7 @@ export const Report = ({ report, words, controls }: ReportProps) => (
     canClose={report.revealed.canClose}
     controls={controls}
   >
-    <Takings report={report} words={words} />
+    <Paid report={report} words={words} />
     <Paper report={report} words={words} />
   </Sign>
 )

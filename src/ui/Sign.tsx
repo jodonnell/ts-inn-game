@@ -47,6 +47,39 @@ export const Line = ({
   </dd>
 )
 
+type TakingsProps = Readonly<{
+  label: string
+  /** The sum, for which its letters are as large as there is room. */
+  amount: string
+  /** Another sum under it, for which it is smaller. */
+  under?: Readonly<{ label: string; amount: string; isShown?: boolean }>
+  /** What shows the sum, if it isn't only written. */
+  children?: ReactNode
+}>
+/** The sum at the top of a sign, beside the coins. */
+export const Takings = ({
+  label,
+  amount,
+  under,
+  children = amount,
+}: TakingsProps) => (
+  <div className="takings">
+    <dt>{label}</dt>
+    <dd
+      className="taken"
+      style={{ fontSize: units(sizeFor(amount, under ? 112 : 136, 400, 0.5)) }}
+    >
+      {children}
+    </dd>
+    {under && (
+      <div className="in-all" data-is-shown={under.isShown}>
+        <dt>{under.label}</dt>
+        <dd>{under.amount}</dd>
+      </div>
+    )}
+  </div>
+)
+
 type SignProps = Readonly<{
   heading: string
   /** How high all that is on its paper is. */
