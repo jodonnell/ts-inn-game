@@ -44,12 +44,10 @@ const wayIn = (world: World, config: Config): readonly Place[] => {
   const inside = insideFrontDoor(world)
   if (!door || !inside || !world.counter) return []
   const { desk } = world
-  // To the left of the bell, as the guests wait in a row to the right of it
-  const atBell = { x: desk.x - config.guestSize, y: desk.y }
   const y = desk.y + Math.round(PASSES * config.unitsPerTile)
   return [
     ...[{ x: inside.x, y: door.y }, inside],
-    ...[{ x: inside.x, y }, { x: atBell.x, y }, atBell],
+    ...[{ x: inside.x, y }, { x: desk.x, y }, desk],
   ]
 }
 

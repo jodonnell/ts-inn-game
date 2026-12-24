@@ -219,18 +219,52 @@ describe("the one who has reserved a room", () => {
   const placeIn = (part: EndingPart) =>
     visitorAt(inn, step(before(part, [BOB])), CONFIG)
 
-  it("comes in to the bell, on the side of it where no guest waits, and goes again", () => {
+  it("comes in to the bell, and goes again", () => {
     expect(placeIn("headlights")).toBeNull()
     expect(placeIn("comesIn")?.isAtDoor).toBe(true)
     const { place, isAtDoor } = placeIn("asks")!
     expect(isAtDoor).toBe(false)
-    expect(place.y).toBe(inn.desk.y)
-    // The guests' first spot is at the bell, and the others are to the right of it.
-    const beside = inn.desk.x - place.x
-    expect(beside).toBeGreaterThanOrEqual(CONFIG.guestSize)
-    expect(beside).toBeLessThan(1.5 * CONFIG.guestSize)
+    expect(place).toEqual(inn.desk)
     expect(placeIn("getsKids")?.place).toEqual(place)
     expect(placeIn("quiet")).toBeNull()
+  })
+
+  it("has the bell to themselves: guests who wait there move up for them", () => {
+    const { desk } = inn
+    const start = before("headlights", [BOB])
+    const { doing: _, ...up } = start.guests[0]
+    void _
+    // Three in a row from the bell, and the last as new as the first
+    const waiting = [0, 1, 2].map((spot): Guest => ({
+      ...{ ...up, id: `waits-${spot}`, room: null, plan: "wait", waited: 0 },
+      place: { ...desk, x: desk.x + spot * CONFIG.guestSize },
+    }))
+    const states = toTheEnd({ ...start, guests: waiting })
+    const there = states.filter((state) => endingAt(state)?.part === "asks")
+    // Who has waited for too long walks off past the others.
+    const rowIn = ({ guests }: GameState) =>
+      guests.filter(({ plan }) => plan === "wait")
+    expect(rowIn(there[0])).toHaveLength(waiting.length)
+    for (const state of there) {
+      const visitor = visitorAt(inn, state, CONFIG)!.place
+      const row = rowIn(state)
+      const all = [visitor, ...row.map(({ place }) => place)]
+      all.forEach((one, i) =>
+        all.slice(i + 1).forEach((other) => {
+          const far = Math.hypot(one.x - other.x, one.y - other.y)
+          expect(far).toBeGreaterThanOrEqual(CONFIG.guestSize)
+        }),
+      )
+    }
+    // They walk there, and don't jump.
+    states.slice(1).forEach(({ guests }, i) => {
+      for (const { id, place } of guests) {
+        const was = states[i].guests.find((guest) => guest.id === id)!.place
+        expect(Math.abs(place.x - was.x)).toBeLessThanOrEqual(
+          CONFIG.playerSpeed,
+        )
+      }
+    })
   })
 
   it("goes round those who wait in a row at the desk", () => {
@@ -238,7 +272,7 @@ describe("the one who has reserved a room", () => {
     for (const state of toTheEnd(before("comesIn", [BOB]))) {
       const { place } = visitorAt(inn, state, CONFIG) ?? {}
       const isInRow =
-        place && place.x >= desk.x && place.x < desk.x + 4 * CONFIG.guestSize
+        place && place.x > desk.x && place.x < desk.x + 4 * CONFIG.guestSize
       if (isInRow)
         expect(place.y - desk.y).toBeGreaterThan(CONFIG.guestSize / 2)
     }

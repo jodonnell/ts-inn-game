@@ -157,6 +157,12 @@ export const isFrom = (moment: EndingMoment | null, part: EndingPart) =>
   moment !== null &&
   ENDING_PARTS.indexOf(moment.part) >= ENDING_PARTS.indexOf(part)
 
+/** Whether the bell is for who has reserved a room, from when they drive up until they go. */
+export const isBellTaken = (state: When, config: Config = CONFIG): boolean => {
+  const now = endingAt(state, 0, config)
+  return now !== null && !isFrom(now, "quiet")
+}
+
 /** Whether players only look on: from when all is quiet until they are in bed. */
 export const isLookingOn = (state: When, config: Config = CONFIG): boolean =>
   isFrom(endingAt(state, 0, config), "quiet")

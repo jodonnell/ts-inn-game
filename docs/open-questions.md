@@ -1014,6 +1014,8 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 - At 8 PM somebody comes to the desk for the master bedroom, and rings until a player serves them, as a guest: with a
   tap to talk, and one with the key in hand to give it. The game goes on meanwhile. Default: so.
+- They wait right at the bell. From when they drive up until they go, guests queue from the next spot on, and who
+  stands at the bell already moves up. Default: so.
 - Its key can be taken from its hook from when they walk in, and not before. Default: so.
 - They help themselves to it after 75 seconds without an answer, or 40 seconds after the first. Default: so.
 - They don't mind anything, so there is no wrong answer, and no star or money comes of it. Default: so.
