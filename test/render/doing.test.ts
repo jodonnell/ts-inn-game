@@ -506,6 +506,34 @@ describe("someone with a mouse in their room", () => {
   })
 })
 
+it("has guests who wait tremble at a goose that is near, and only then", () => {
+  const near = { ...guest.place, x: guest.place.x + tile }
+  const withGoose = (goose: GameState["goose"]): GameState => ({
+    ...{ ...started, guests: [{ ...guest, wet: false }], goose },
+  })
+  const goose = { place: near, does: "stalks", since: 0 } as const
+  expect(deed(withGoose(goose), "guest", guest.id)).toMatchObject({
+    ...{ pose: "shiver", towards: near },
+  })
+  const calm = deed(withGoose("notYet"), "guest", guest.id)
+  const far = { ...goose, place: at("hallway", 10, 8) }
+  expect(calm.pose).not.toBe("shiver")
+  expect(deed(withGoose(far), "guest", guest.id)).toEqual(calm)
+})
+
+it("has whom the goose has bitten hold their bum, whatever else they do", () => {
+  const place = innWorld.desk
+  const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
+  const bitten = { left: 5, moveX: 0, moveY: 0 } as const
+  const state = {
+    ...started,
+    guests: [{ ...guest, bitten: { steps: 0 }, gooseBit: "first" as const }],
+    players: [{ id: "ann", place, talk, bitten }],
+  }
+  expect(deed(state, "player", "ann").pose).toBe("yowch")
+  expect(deed(state, "guest", guest.id).pose).toBe("yowch")
+})
+
 it("has a player sweep a cobweb, up close if there is room", () => {
   const [web] = innWorld.rooms.lobby.webs!
   const place = { x: web.x + web.width, y: web.y + web.height }

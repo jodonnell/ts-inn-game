@@ -501,6 +501,57 @@ export type Config = Readonly<{
     sits: TimeRange
     breath: TimeRange
   }>
+  /**
+   * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
+   * goes so far in a step in each mood, and distances are in tiles.
+   */
+  goose: Readonly<{
+    stormSpeed: number
+    /** A little more than who walks, and less than who runs */
+    speed: number
+    chargeSpeed: number
+    backSpeed: number
+    strutSpeed: number
+    leaveSpeed: number
+    /** How many steps it honks as it has come in, and once it has bitten somebody */
+    honkSteps: number
+    boastSteps: number
+    /** After how many steps it looks again for who is nearest */
+    looksSteps: number
+    /** How much nearer players seem to it, and whom it is after already */
+    likesPlayers: number
+    sticksTo: number
+    /** How much further whom it has bitten last does */
+    spares: number
+    /** How much nearer a guest in the lobby seems before its first bite */
+    startsWith: number
+    /** How near it gets before it hisses, for how long, and then how far it charges */
+    hissTiles: number
+    hissSteps: number
+    chargeTiles: number
+    /** For how many steps it hisses on once it has made up its mind where to charge */
+    locksSteps: number
+    /** How near its way has to be to a player, and to the guest whom it is after */
+    biteTiles: number
+    guestTiles: number
+    /** For how many steps it stands there after a miss */
+    skidSteps: number
+    /** How far it backs off after a bite */
+    backsOff: number
+    /** For how many steps it bangs at a door until that is open */
+    bangSteps: number
+    /** How far from the front door it doesn't come back */
+    goneTiles: number
+    /** At which minute of the day it has had enough */
+    leavesAt: number
+    /** For how many steps a player can do nothing, and is pushed on */
+    yelpSteps: number
+    pushSteps: number
+    /** For how many steps a guest hops, and runs, and is back at the desk after how many */
+    hopSteps: number
+    runsSteps: number
+    hidesSteps: number
+  }>
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -557,6 +608,8 @@ export type Config = Readonly<{
     mouseGoneAtOnce: number
     /** They saw one about in the inn, other than that in their room. It counts once. */
     sawMouse: number
+    /** The goose has bitten them. */
+    gooseBit: number
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: number
     /** They came for a coffee, and there was none. It counts once. */
@@ -731,6 +784,10 @@ export type Config = Readonly<{
     powerOut: number
     /** and once it is back. */
     powerBack: number
+    /** While the goose is about, */
+    goose: number
+    /** and once it is gone. */
+    gooseGone: number
   }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
@@ -1010,6 +1067,24 @@ export const CONFIG: Config = {
     // 0.5 to 2 seconds, and about half a second
     ...{ sits: { from: 10, to: 40 }, breath: { from: 6, to: 14 } },
   },
+  goose: {
+    // 220 px a second, 138 and 360, and slowly again
+    ...{ stormSpeed: 1100, speed: 690, chargeSpeed: 1800 },
+    ...{ backSpeed: 500, strutSpeed: 500, leaveSpeed: 1400 },
+    // 0.7 seconds, and 3
+    ...{ honkSteps: 14, boastSteps: 60, looksSteps: 10 },
+    ...{ likesPlayers: 10, sticksTo: 2, spares: 6, startsWith: 40 },
+    // Nearly a second
+    ...{ hissTiles: 3, hissSteps: 18, locksSteps: 6, chargeTiles: 10 },
+    ...{ biteTiles: 0.7, guestTiles: 1.5, skidSteps: 36, backsOff: 5 },
+    // 4 seconds
+    ...{ bangSteps: 80, goneTiles: 6 },
+    leavesAt: 19 * 60 + 15,
+    // A bit more than a second
+    ...{ yelpSteps: 24, pushSteps: 8 },
+    // 0.8 seconds, 10, and 5
+    ...{ hopSteps: 16, runsSteps: 200, hidesSteps: 100 },
+  },
   // 2 minutes. Chasing the mouse and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
   longWaitSteps: 2400,
@@ -1058,6 +1133,7 @@ export const CONFIG: Config = {
       mouse: -1,
       mouseGoneAtOnce: 1,
       sawMouse: -1,
+      gooseBit: -1,
       lateWish: -1,
       noCoffee: -1,
       madeUp: 1,
@@ -1165,6 +1241,8 @@ export const CONFIG: Config = {
     crowdGone: 0.4,
     powerOut: 0.7,
     powerBack: 0.45,
+    goose: 0.85,
+    gooseGone: 0.5,
   },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just

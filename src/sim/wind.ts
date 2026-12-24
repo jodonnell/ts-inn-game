@@ -1,6 +1,6 @@
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
-import { callOut } from "./mouseOut"
+import { nearestSays } from "./mouseOut"
 import { withPatch } from "./mud"
 import type { GameState, Guest, Mud } from "./state"
 import { frontDoorOf } from "./visitor"
@@ -35,7 +35,7 @@ export const hasBlown = ({ step, wind }: Pick<GameState, "step" | "wind">) =>
   wind !== null && step >= wind.blows
 
 /** The step at which it last threw the door open, if it has. */
-const openedAt = ({ step, wind }: Pick<GameState, "step" | "wind">) => {
+export const openedAt = ({ step, wind }: Pick<GameState, "step" | "wind">) => {
   if (!wind || step < wind.blows) return null
   return wind.again !== undefined && step >= wind.again
     ? wind.again
@@ -102,6 +102,11 @@ const throwOpen = (
   }),
 })
 
+const isLobbyEmpty = (world: World, { players }: GameState) => {
+  const lobby = roomAt(world, world.desk)
+  return !players.some(({ place }) => roomAt(world, place) === lobby)
+}
+
 /** The first time it brings mud, and blows out the fire. */
 const blowIn = (world: World, state: GameState, config: Config): GameState => {
   const now = Math.floor(minutesAt(playStepAt(state), config))
@@ -110,14 +115,14 @@ const blowIn = (world: World, state: GameState, config: Config): GameState => {
     ...state,
     mud: mudBlownIn(world, state, config),
     fire: { ...state.fire, fed },
-    players: callOut(
-      state.players.filter(
-        ({ place }) => roomAt(world, place) === roomAt(world, world.desk),
-      ),
-      state,
-      insideFrontDoor(world)!,
-      "theDoor",
-    ),
+    players: isLobbyEmpty(world, state)
+      ? state.players
+      : nearestSays(
+          state.players,
+          insideFrontDoor(world)!,
+          "theDoor",
+          state.step,
+        ),
   }
 }
 
@@ -147,11 +152,8 @@ const rise = (world: World, state: GameState, config: Config): GameState => {
   )
   const now = playStepAt(state)
   if (now < from || now > by) return state
-  const lobby = roomAt(world, world.desk)
-  const isSeen = state.players.some(
-    ({ place }) => roomAt(world, place) === lobby,
-  )
-  if (now < by && (!isSeen || isDoorInUse(world, state))) return state
+  if (now < by && (isLobbyEmpty(world, state) || isDoorInUse(world, state)))
+    return state
   return { ...state, wind: { blows: state.step + firstDay.gustSteps } }
 }
 
@@ -178,5 +180,5 @@ export const stepWind = (
     return { ...state, wind: { ...wind, again: step + gustSteps } }
   if (step < wind.again) return state
   const inside = insideFrontDoor(world)!
-  return { ...over, players: callOut(players, state, inside, "andStayShut") }
+  return { ...over, players: nearestSays(players, inside, "andStayShut", step) }
 }

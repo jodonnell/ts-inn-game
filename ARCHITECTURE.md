@@ -150,6 +150,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
   Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
   Until then no noise wakes them and nobody disturbs them.
+  A goose can be sent in by the front door (`sendGoose` in `goose.ts`), once a game. Until then `GameState.goose` is
+  "notYet", and afterwards "gone". What it does goes by phases, each with the step since which it lasts: it storms in and
+  bites a guest, stalks the nearest person along the ways of the mouse, hisses, and charges in a straight line that it chose
+  before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
+  it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
+  before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
   Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
   seconds after a player opened it or went out of the room, with no player in there or near enough to close it by
   then. A door that only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they

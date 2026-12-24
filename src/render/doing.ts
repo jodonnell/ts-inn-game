@@ -11,6 +11,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
+import { isLooseGoose } from "@/src/sim/goose"
 import { isFleeing } from "@/src/sim/mice"
 import { moodOf } from "@/src/sim/personalities"
 import type { Job } from "@/src/sim/jobs"
@@ -18,7 +19,13 @@ import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
 import { isStuckIn } from "@/src/sim/walking"
-import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
+import {
+  roomAt,
+  type Place,
+  type Point,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import { sweptAt } from "./cobwebs"
 import {
   FEEDS_FROM,
@@ -240,7 +247,8 @@ const doneByPlayer = (
   player: Player,
   config: Config,
 ): Doing => {
-  const { talk, place } = player
+  const { talk, place, bitten } = player
+  if (bitten) return { ...STANDING, pose: "yowch" }
   if (talk && world.phone && isOnPhone(player)) {
     return { ...STANDING, pose: "onPhone", towards: middleOf(world.phone) }
   }
@@ -370,6 +378,22 @@ export const outrageOf = (
   }
 }
 
+/** From this near, guests who wait look at nothing but the goose, in tiles. */
+const FEARS_GOOSE_WITHIN = 7
+
+/** The goose, if it is near somebody, and in the same room. */
+const gooseNear = (
+  world: World,
+  { goose }: GameState,
+  place: Place,
+  { unitsPerTile }: Config,
+): Point | null =>
+  isLooseGoose(goose) &&
+  roomAt(world, goose.place) === roomAt(world, place) &&
+  apart(goose.place, place) < FEARS_GOOSE_WITHIN * unitsPerTile
+    ? goose.place
+    : null
+
 const doneByGuest = (
   world: World,
   state: GameState,
@@ -378,6 +402,7 @@ const doneByGuest = (
 ): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
+  if (guest.bitten) return { ...STANDING, pose: "yowch" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
@@ -405,6 +430,9 @@ const doneByGuest = (
       towards: machine ? edgeOf(machine, place) : null,
     }
   }
+  const goose = gooseNear(world, state, place, config)
+  if (goose && isAtFrontDesk(guest))
+    return { ...STANDING, pose: "shiver", towards: goose }
   if (isAtFrontDesk(guest)) {
     const isCross = plan === "complain" || moodOf(guest, config) !== "calm"
     const pose = isCross ? "cross" : wet ? "shiver" : "stand"

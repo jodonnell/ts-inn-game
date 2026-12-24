@@ -304,6 +304,8 @@ type Language = Readonly<{
   hold: string
   unfinished: string
   talking: string
+  /** As the goose bites somebody */
+  chomp: string
   away: string
   asleep: string
   /** That it is late enough to go to bed. */
@@ -444,6 +446,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getItOut: ["GET IT OUT! GET IT OUT!"],
       mouseComes: ["AAAAH! IT'S AFTER ME!"],
       sawMouse: ["EEEEEK! A MOUSE!"],
+      gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
       mouseOut: ["Is it gone?", "Finally. Thank you."],
       mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
       checksOut: [
@@ -603,6 +606,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       andStayOut: "And stay out!",
       theDoor: "THE DOOR!",
       andStayShut: "And stay SHUT!",
+      ouch: "OWWW! My behind!",
+      itFollowsMe: "It follows me! To the front door!",
+      shutTheDoor: "It's out! Quick, shut the door!",
     },
     report: {
       undone: "Left undone",
@@ -644,6 +650,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       mouse: "There was a mouse in their room.",
       mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
       sawMouse: "They saw a mouse running about the inn.",
+      gooseBit: "A goose bit them.",
       lateWish: "What they asked for came late, or not at all.",
       noCoffee: "They came for a coffee, and the machine was empty.",
       madeUp: "Their room was made up while they were out.",
@@ -817,6 +824,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     hold: "Hold",
     unfinished: "Unfinished",
     talking: "Talking",
+    chomp: "CHOMP!",
     away: "Away",
     asleep: "In bed",
     bedtime: "It's getting late. You can go to bed in your room.",
@@ -1124,6 +1132,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getItOut: ["¡SÁQUELO! ¡SÁQUELO!"],
       mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
       sawMouse: ["¡AAAH! ¡UN RATÓN!"],
+      gooseBitMe: [
+        "¡AAAY! ¡MI TRASERO!",
+        "¡Sáquelo por la puerta de la calle!",
+      ],
       mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
       mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
       checksOut: [
@@ -1280,6 +1292,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       andStayOut: "¡Y no vuelvas!",
       theDoor: "¡LA PUERTA!",
       andStayShut: "¡Y no te abras más!",
+      ouch: "¡AAAY! ¡Mi trasero!",
+      itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
+      shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
     },
     report: {
       undone: "Quedó pendiente",
@@ -1321,6 +1336,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       mouse: "Había un ratón en su habitación.",
       mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
       sawMouse: "Vio un ratón suelto por la posada.",
+      gooseBit: "Le mordió un ganso.",
       lateWish: "Lo que pidió llegó tarde o no llegó.",
       noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
       madeUp: "Arreglaron su habitación mientras estaba fuera.",
@@ -1497,6 +1513,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     hold: "Mantén",
     unfinished: "Sin terminar",
     talking: "Hablando",
+    chomp: "¡ÑACA!",
     away: "Ausente",
     asleep: "En la cama",
     bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
@@ -1786,6 +1803,7 @@ export const createWords = (locale: Locale) => {
     /** A job with some work done that nobody is working on. */
     unfinished: () => i18n.t("unfinished"),
     talking: () => i18n.t("talking"),
+    chomp: () => i18n.t("chomp"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
     /** Over a player who is in bed. */

@@ -4,6 +4,7 @@ import {
   createEars,
   CHILDREN_SECONDS,
   GUST_SECONDS,
+  HONK_EVERY,
   PATTER_EVERY,
   TITLE_ROLL_SECONDS,
   type HowHeard,
@@ -18,9 +19,13 @@ import { endingOverAt, endingStartOf, TITLE } from "@/src/sim/ending"
 import {
   createGame,
   type GameState,
+  type Goose,
   type Guest,
   type Mouse,
+  type Player,
 } from "@/src/sim/state"
+import { frontDoorOf } from "@/src/sim/visitor"
+import { insideFrontDoor } from "@/src/sim/ways"
 import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
@@ -826,6 +831,92 @@ describe("thunder", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(heardBy("cat", [at(111), at(112)], { config })).toEqual([[], []])
+  })
+})
+
+describe("the goose", () => {
+  const { place } = { place: innWorld.desk }
+  const about = (
+    step: number,
+    goose: Partial<Goose> | "notYet" | "gone",
+    {
+      ann = {},
+      ...change
+    }: Partial<GameState> & { ann?: Partial<Player> } = {},
+  ) =>
+    gameWith(
+      { ann: { place, ...ann }, bob: { place: IN_ROOM_1 } },
+      {
+        step,
+        goose:
+          typeof goose === "string"
+            ? goose
+            : { ...{ place, does: "stalks", since: 1 }, ...goose },
+        ...change,
+      },
+    )
+  const steps = Array.from({ length: 30 }, (_, i) => i + 1)
+  const heardAs = (does: Goose["does"], who = "ann") =>
+    heardBy(who, [
+      about(0, "notYet"),
+      ...steps.map((step) => about(step, { does })),
+    ]).flat()
+
+  it("honks as often as its beak opens, and hisses once before it charges", () => {
+    const often = steps.length / CONFIG.stepsPerSecond / HONK_EVERY
+    const honks = heardAs("honks").filter((sound) => sound === "goose")
+    expect(Math.abs(honks.length - often)).toBeLessThanOrEqual(1)
+    expect(heardAs("hisses")).toEqual(["goose"])
+    expect(heardAs("stalks")).toEqual([])
+  })
+
+  it("is heard far less through walls, and so is its bite", () => {
+    const loudnessFor = (playerId: string) => {
+      const heard: number[] = []
+      const listen = createEars({
+        ...{ world: innWorld, playerId, config: STILL, hush() {} },
+        play(sound, how) {
+          if (sound === "goose" || sound === "chomp") heard.push(how!.loudness!)
+        },
+        ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
+      })
+      const bitten = { left: 20, moveX: 0, moveY: 0 } as const
+      listen(about(0, "notYet"))
+      listen(about(1, { does: "hisses" }, { ann: { bitten } }))
+      return heard
+    }
+    const [near, behind] = ["ann", "bob"].map(loudnessFor)
+    expect(near).toEqual([1, 1])
+    for (const loudness of behind) expect(loudness).toBeLessThan(0.4)
+  })
+
+  it("bangs at a door over and over", () => {
+    const bangs = heardAs("bangs").filter((sound) => sound === "slam")
+    expect(bangs.length).toBeGreaterThan(1)
+  })
+
+  it("bites with a chomp, and whoever it was yelps", () => {
+    const bitten = { left: 20, moveX: 0, moveY: 0 } as const
+    const states = [1, 2, 3].map((step) =>
+      about(step, {}, step > 1 ? { ann: { bitten } } : {}),
+    )
+    expect(heardBy("ann", states).flat()).toEqual(["chomp", "yelp"])
+  })
+
+  it("throws the front door open as it comes in", () => {
+    const { id } = frontDoorOf(innWorld)!
+    const shut = about(0, "notYet")
+    const open = about(
+      1,
+      { does: "storms" },
+      { doors: { ...shut.doors, [id]: true } },
+    )
+    const near = { ann: { place: insideFrontDoor(innWorld)! } }
+    const heard = heardBy("ann", [
+      { ...shut, players: [{ ...shut.players[0], ...near.ann }] },
+      { ...open, players: [{ ...open.players[0], ...near.ann }] },
+    ])
+    expect(heard.flat()).toContain("slam")
   })
 })
 

@@ -56,6 +56,11 @@ export type Player = Readonly<{
    */
   lastKindWord?: KindWordId
   /**
+   * The goose has just bitten them: for how many steps they can do nothing yet, and
+   * which way they are pushed: see bitten.ts. It is missing otherwise.
+   */
+  bitten?: Readonly<{ left: number; moveX: -1 | 0 | 1; moveY: -1 | 0 | 1 }>
+  /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
    */
@@ -117,6 +122,45 @@ export type Mouse = Readonly<{
   /** For how many steps it still sits. It is 0 while it runs. */
   sits: number
 }>
+
+/** Somebody in the inn, by their id. */
+export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
+
+/** The goose that is after everybody: see goose.ts. */
+export type Goose = Readonly<{
+  place: Place
+  /**
+   * It storms in, and honks. Then it goes after somebody, warns them, and charges, or
+   * bangs at a shut door that is in its way. Who gets away has it stand there for a
+   * moment, and from who doesn't it backs off, to honk again. At last it struts out by
+   * itself, or it is shut out, and leaves.
+   */
+  does:
+    | "storms"
+    | "honks"
+    | "stalks"
+    | "hisses"
+    | "charges"
+    | "skids"
+    | "gloats"
+    | "bangs"
+    | "struts"
+    | "leaves"
+  /** The step of the first state in which it does. */
+  since: number
+  /** Whom it is after, and whom it has bitten last. Each is missing if there is nobody. */
+  after?: Person
+  last?: Person
+  /** Where it charges to, straight ahead. It is missing if it doesn't. */
+  to?: Place
+  /** The corners of its way, the next one first. It is missing while it has none. */
+  way?: readonly Place[]
+  /** The door that it bangs at. It is missing if it doesn't. */
+  door?: string
+}>
+
+/** The goose, once it has come: before that, and once it is gone for good, only so much. */
+export type GooseState = "notYet" | Goose | "gone"
 
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
@@ -577,6 +621,22 @@ export type Guest = Readonly<{
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
   /**
+   * The goose has bitten them, as the first guest or later. Only the first minds it, as
+   * nobody knows by then how to be rid of it. It is missing until it has, and stays.
+   */
+  gooseBit?: "first" | "later"
+  /**
+   * They hop, and then run from it: for how many steps they have since then. Who was
+   * waiting at the desk is to be back there, and has the way they run now, away from
+   * it or back: see bitten.ts. It is missing otherwise.
+   */
+  bitten?: Readonly<{
+    steps: number
+    back?: Place
+    way?: readonly Place[]
+    returns?: true
+  }>
+  /**
    * How many times they have looked around with a cobweb near them, and with a broken
    * floorboard: see shabbiness.ts. Each is missing until they have, and once they mind.
    */
@@ -715,6 +775,7 @@ export type GameState = Readonly<{
   fixtures: Readonly<Record<string, FixtureState>>
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
+  goose: GooseState
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -830,6 +891,7 @@ export const createGame = (
         mouse ? [[room, "notYet"]] : [],
       ),
     ),
+    goose: "notYet",
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
         room.litter.map(({ id, x, y, startsAway }) => [

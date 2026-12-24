@@ -87,9 +87,10 @@ it("says which version of saves it is, and where everybody is by their room", ()
     laundry: ______,
     webs: _______,
     boards: ________,
+    goose: _________,
     ...there
   } = apart
-  void [_, __, ___, ____, _____, ______, _______, ________]
+  void [_, __, ___, ____, _____, ______, _______, ________, _________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -596,8 +597,10 @@ it.each([
   68,
   // The last in which the wind waits for nobody
   69,
+  // The last before the goose
+  70,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(70)
+  expect(SAVE_VERSION).toBe(71)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

@@ -605,6 +605,19 @@ describe("what is shown over the game", () => {
     isOnlyTheBar()
   })
 
+  it.each([
+    ["en", "CHOMP!"],
+    ["es", "¡ÑACA!"],
+  ] as const)("has the word for a bite, in %s", async (locale, word) => {
+    const left = CONFIG.goose.yelpSteps
+    const bitten = { left, moveX: 0, moveY: 0 } as const
+    const container = await mount(
+      gameWith({ ann: { place: IN_HALLWAY, bitten } }),
+      locale,
+    )
+    expect(container.querySelector(".chomp")?.textContent).toBe(word)
+  })
+
   it("shows that others listen to a guest, and what the guest says", async () => {
     await mount(telling("needsRoom"), "en", "bob")
     expect(screen.getAllByRole("img", { name: "Talking" })).toHaveLength(1)

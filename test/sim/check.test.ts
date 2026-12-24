@@ -996,6 +996,50 @@ describe("a guest up and about in their room", () => {
     Object.keys(start.keys).map((each) => [each, "rack"] as const),
   )
 
+  it("can have the goose about, whatever it does, but only as it can be", () => {
+    const withGoose = (state: unknown) =>
+      ({ ...start, goose: state }) as GameState
+    const person = { kind: "guest", id: start.guests[0].id }
+    const goose = { place: hallwayEntrance, does: "stalks", since: 0 }
+    for (const state of [
+      ...["notYet", "gone", goose],
+      ...[
+        { ...goose, after: person, last: person, way: [interiorEntrance] },
+        { ...goose, does: "charges", to: interiorEntrance },
+        { ...goose, does: "bangs", door: Object.keys(start.doors)[0] },
+      ],
+    ])
+      expect(isTaken(withGoose(state))).toBe(true)
+    for (const state of [
+      ...[undefined, null, {}, "calm"],
+      ...[
+        { ...goose, place: { x: -1e9, y: 0 } },
+        { ...goose, does: "sleeps" },
+        { ...goose, after: "ann" },
+        { ...goose, way: [] },
+        { ...goose, door: "cellar" },
+      ],
+    ])
+      expect(isTaken(withGoose(state))).toBe(false)
+  })
+
+  it("runs from the goose only once it has bitten them", () => {
+    const place = interiorEntrance
+    const bitten = { steps: 0 }
+    const doing = "toBed" as const
+    const has = (gooseBit?: "first" | "later" | true) =>
+      isTaken(
+        withThem({
+          doing,
+          place,
+          bitten,
+          ...(gooseBit && { gooseBit }),
+        } as object),
+      )
+    const bites = [has("first"), has("later"), has(true), has()]
+    expect(bites).toEqual([true, true, false, false])
+  })
+
   it("can have a mouse of the inn, about or not, and no other", () => {
     expect(mouse).toBeDefined()
     const { sits } = CONFIG.mouse

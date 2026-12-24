@@ -97,6 +97,18 @@ it("jumps as the wind blows the door open, and eases once that is shut and its m
   expect(swept).toBeGreaterThan(calm)
 })
 
+it("is nearly at its most with a goose about, and eases once it is gone, above all before", () => {
+  const before = { power: { back: 0 } }
+  const about = { place: IN_LOBBY, does: "stalks", since: 0 } as const
+  const [none, loose, gone] = (["notYet", about, "gone"] as const).map(
+    (goose) => frenzyWith({ ...before, goose })!,
+  )
+  expect(loose - none).toBeGreaterThan(0.3)
+  expect(loose).toBeLessThan(1)
+  expect(gone).toBeLessThan(loose)
+  expect(gone).toBeGreaterThan(none)
+})
+
 it("jumps as a crowd comes in by day, and eases once they are all seen to", () => {
   const { arrivals, startMinute } = CONFIG
   const start = stepsIn(arrivals.comes.from - startMinute, CONFIG)
