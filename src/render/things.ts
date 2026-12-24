@@ -299,6 +299,43 @@ const HEEL: readonly Corner[] = [
   [-0.68, -0.58],
 ]
 
+const WATER = { edge: 0x6fa9d6, middle: 0x9fd0f0, light: 0xe8f7ff }
+
+/** Water on the floor, of the size of a patch of mud, which lies on top of any rug. */
+export const puddle = ({ width, height }: Rect, unitsPerTile: number) => {
+  const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
+  const [left, back] = [-size.width / 2, -size.depth / 2]
+  const bottom = RUG_HEIGHT + 0.004
+  const over = (share: number): Area => ({
+    ...{ x: left * share, z: back * share },
+    ...{ width: size.width * share, depth: size.depth * share },
+  })
+  const gleam = (x: number, z: number, long: number) =>
+    flat(
+      [
+        [x - long, z + 0.004],
+        [x, z - 0.01],
+        [x + long, z],
+        [x, z + 0.012],
+      ],
+      ...([bottom + 0.012, WATER.light] as const),
+    )
+  return join(
+    [
+      ...pool(
+        laidOver(splash(14, 0.16), over(1)),
+        ...([[bottom, bottom + 0.005], 0.02, WATER.edge] as const),
+      ),
+      ...pool(
+        laidOver(splash(12, 0.2), over(0.74)),
+        ...([[bottom + 0.005, bottom + 0.008], 0.015, WATER.middle] as const),
+      ),
+      gleam(-0.12, -0.06, 0.09),
+      gleam(0.13, 0.05, 0.06),
+    ].map((shape) => cover(shape, "plain", 1.5)),
+  )
+}
+
 const MUD = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
 
 /**
