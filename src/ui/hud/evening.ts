@@ -1,5 +1,5 @@
 import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
-import { moneyOf, mortgageOf, wagesOf } from "@/src/sim/money"
+import { eveningBill, moneyOf, mortgageOf, wagesOf } from "@/src/sim/money"
 import { buyableFor, hasItem, itemsIn } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
@@ -74,14 +74,11 @@ export const mortgageFor = (
 ): MortgageHud | null => {
   if (pageOf(player) !== "mortgage") return null
   const day = player.inBed ?? 0
-  const mortgage = mortgageOf(state, day, config)
-  const wages = wagesOf(state, day, config)
+  const { before, due, pays, left } = eveningBill(state, day, config)
   return {
-    ...{ mortgage: mortgage.today, wages: wages.today },
-    before: mortgage.before + wages.before,
-    due: mortgage.due + wages.due,
-    pays: mortgage.pays + wages.pays,
-    left: mortgage.left + wages.left,
+    mortgage: mortgageOf(state, day, config).today,
+    wages: wagesOf(state, day, config).today,
+    ...{ before, due, pays, left },
     ...{ money: moneyOf(state), canClose: player.reads === 0 },
   }
 }
