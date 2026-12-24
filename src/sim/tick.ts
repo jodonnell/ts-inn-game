@@ -75,6 +75,103 @@ const stepHeldUp = (
     : next
 }
 
+/** What the rules of a step go by besides the state as it is by then. */
+type Moment = Readonly<{
+  /** The state as the step began. */
+  before: GameState
+  /** The doors once players had used them, and guests hadn't. */
+  pressed: GameState["doors"]
+  /** The guests as they were before they walked. */
+  atRest: GameState["guests"]
+  /** The ids of the jobs worked on. */
+  worked: readonly string[]
+  /** What time it is after the step. */
+  minutes: number
+}>
+
+/** One rule of a step: what it changes of the state so far. */
+type Rule<When> = (
+  world: World,
+  state: GameState,
+  config: Config,
+  when: When,
+) => Partial<GameState>
+
+const follow = <When>(
+  rules: readonly Rule<When>[],
+  world: World,
+  state: GameState,
+  config: Config,
+  when: When,
+): GameState =>
+  rules.reduce(
+    (now, rule) => ({ ...now, ...rule(world, now, config, when) }),
+    state,
+  )
+
+/**
+ * What happens once players have acted, up to where guests walk. The step isn't counted
+ * yet: these rules add it themselves. They are in order, as each goes by what those before
+ * it have changed, and draws the random numbers after theirs.
+ */
+const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
+  (world, state, config, { worked }) => ({
+    guests: stepToilets(world, state, worked, config),
+  }),
+  // Before guests use doors, which wakes nobody
+  (world, state, config, { before }) =>
+    stepSleepers(world, before, state, config),
+  stepSitting,
+  stepCoffee,
+  stepDays,
+  stepMice,
+  stepCheckOuts,
+  (_, state, config) => stepOutings(state, config),
+  stepArrivals,
+]
+
+/** And what happens after they have walked, with the step counted. These are in order too. */
+const AFTER_WALKING: readonly Rule<Moment>[] = [
+  (world, state, config, { atRest }) => stepRooms(world, atRest, state, config),
+  (world, state, config, { before }) => ({
+    guests: disturbGuests(world, before.players, state, config),
+  }),
+  (world, state, config, { before }) => ({
+    guests: startleGuests(world, before.players, state, config),
+  }),
+  (world, state, config, { before }) =>
+    stepSinging(world, before.guests, state, config),
+  (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
+  (world, state, config) => ({ guests: stepMinding(world, state, config) }),
+  (world, state, config, { before, pressed }) => ({
+    guests: stepLeftOpen(world, before, pressed, state, config),
+  }),
+  (world, state, config, { before }) => ({
+    guests: stepPassing(world, before, state, config),
+  }),
+  (world, state, config, { before }) =>
+    stepPhone(world, before.phone, state, config),
+  (_, state, config) => ({ guests: stepWishes(state, config) }),
+  (_, state, config) => ({ guests: turnMeters(state, config) }),
+  (_, state, config, { before }) => ({
+    guests: turnRestless(before.guests, state, config),
+  }),
+  (world, state, config, { worked, minutes }) =>
+    stepWebs(world, state, worked, minutes, config),
+  (world, state, config, { worked }) => ({
+    boards: stepBoards(world, state, worked, config),
+  }),
+  (_, state, config, { worked }) => stepPower(state, worked, config),
+  (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
+  (world, state, config) => ({ guests: stepShouts(world, state, config) }),
+  (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
+  (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
+  (world, state, config) => ({ players: stepBlackout(world, state, config) }),
+  stepMaid,
+  stepMorning,
+  (_, state, config) => wakeUp(state, config),
+]
+
 /**
  * One step of play. Everyone chooses what to do from the state as the step began, so their order
  * doesn't matter for walking, doors or work. It matters only when several act
@@ -100,151 +197,33 @@ const stepPlay = (
     worked === null ? [] : [{ by: player.id, job: worked }],
   )
   const now = state.step + 1
-  const asked = speakUp(
-    world,
-    keepPromises(world, settle(world, state, stepped, config), state),
-    now,
-    config,
-    keptRoomOf(world, state),
-  )
-  const called = callOut(world, asked, now, config)
   const minutes = timeAfter(state, config)
-  const jobs = stepJobs(
-    ...([
-      world,
-      { ...state, fixtures: called.fixtures },
-      worked,
-      config,
-    ] as const),
-  )
-  const settled = {
+  const settled = settle(world, state, stepped, config)
+  const promised = keepPromises(world, settled, state)
+  const kept = keptRoomOf(world, state)
+  const asked = speakUp(world, promised, now, config, kept)
+  const called = { ...state, ...callOut(world, asked, now, config) }
+  const jobs = stepJobs(world, called, worked, config)
+  const acted = {
     ...withBedsMade(world, called, called.fixtures, jobs.fixtures, workers),
-    guests: stepToilets(
-      ...([
-        world,
-        {
-          step: state.step,
-          playFrom: state.playFrom,
-          guests: called.guests,
-        },
-        worked,
-        config,
-      ] as const),
-    ),
-  }
-  // Before guests use doors, which wakes nobody
-  const sleepers = stepSleepers(world, state, settled, config)
-  const { step, playFrom } = state
-  const { players, phone, visit } = settled
-  const down = stepSitting(
-    world,
-    {
-      ...{ step, playFrom, visit, players, phone },
-      ...{ mice: state.mice, ...sleepers },
-    },
-    config,
-  )
-  const { fixtures, ...served } = stepCoffee(
-    world,
-    { step, playFrom, ...down, fixtures: jobs.fixtures },
-    config,
-  )
-  const days = stepDays(world, { step, playFrom, ...served }, config)
-  const { guests: up, ...panic } = stepMice(
-    world,
-    {
-      ...{ ...settled, step, playFrom, fixtures },
-      ...{ mice: state.mice, guests: days.guests },
-    },
-    config,
-  )
-  const { keys, payments, ...left } = stepCheckOuts(
-    world,
-    { ...settled, step, playFrom, fixtures, guests: up },
-    config,
-  )
-  const outings = stepOutings(
-    {
-      ...{ step, playFrom, mice: panic.mice, guests: left.guests },
-      random: days.random,
-    },
-    config,
-  )
-  const {
-    guests: out,
-    arrivals,
-    random,
-  } = stepArrivals(
-    world,
-    { step, playFrom, arrivals: state.arrivals, ...outings },
-    config,
-  )
-  const around = {
-    ...{ ...settled, ...jobs, ...panic, ...left },
-    ...{ step, playFrom, keys, guests: out },
-    ...{ wind: state.wind, goose: state.goose, power: state.power },
-  }
-  const guests = stepGuests(world, around, config)
-  const walked = {
-    ...state,
-    ...settled,
     ...jobs,
-    ...{ mice: panic.mice, fixtures: left.fixtures },
-    ...{ litter: left.litter, laundry: left.laundry },
-    payments,
-    ...guests,
-    ...{ arrivals, random },
-    cups: withCupsLeft(
-      world,
-      state.guests,
-      { ...settled, guests: out },
-      config,
-    ),
     fire: stepFire(state, worked, minutes, config),
-    step: state.step + 1,
-    players: shared(
-      state.players,
-      seeOff(world, state.mice, {
-        ...{ step: state.step + 1, mice: panic.mice },
-        players: settled.players,
-      }),
-    ),
   }
-  const next = stepRooms(world, out, walked, config)
-  const disturbed = disturbGuests(world, state.players, next, config)
-  const startled = startleGuests(
-    ...([
-      world,
-      state.players,
-      { ...next, guests: disturbed },
-      config,
-    ] as const),
-  )
-  const upset = { ...next, guests: startled }
-  const near = { ...upset, ...stepSinging(world, state.guests, upset, config) }
-  const shrieked = { ...near, guests: stepMouseSeen(world, near, config) }
-  const minded = { ...shrieked, guests: stepMinding(world, shrieked, config) }
-  const met = {
-    ...minded,
-    guests: stepLeftOpen(world, state, settled.doors, minded, config),
+  const about = follow(BEFORE_WALKING, world, acted, config, {
+    ...{ before: state, worked },
+  })
+  const walked = {
+    ...{ ...about, ...stepGuests(world, about, config), step: now },
+    cups: withCupsLeft(world, state.guests, about, config),
   }
-  const all = { ...met, guests: stepPassing(world, state, met, config) }
-  const phoned = stepPhone(world, state.phone, all, config)
-  const calling = { ...all, ...phoned }
-  const wanting = { ...calling, guests: stepWishes(calling, config) }
-  const rested = { ...wanting, guests: turnMeters(wanting, config) }
-  const about = turnRestless(state.guests, rested, config)
-  const swept = stepWebs(world, rested, worked, minutes, config)
-  const boards = stepBoards(world, rested, worked, config)
-  const powered = stepPower(rested, worked, config)
-  const seen = { ...rested, ...swept, boards, ...powered, guests: about }
-  const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
-  const loud = { ...shown, guests: stepShouts(world, shown, config) }
-  const stunned = { ...loud, guests: stepSurprise(world, loud, config) }
-  const rowdy = { ...stunned, guests: stepQuarrel(world, stunned, config) }
-  const told = { ...rowdy, players: stepBlackout(world, rowdy, config) }
-  const cleaned = stepMaid(world, told, config)
-  return wakeUp(stepMorning(world, cleaned, config), config)
+  const seenOff = {
+    ...walked,
+    players: shared(state.players, seeOff(world, state.mice, walked)),
+  }
+  return follow(AFTER_WALKING, world, seenOff, config, {
+    ...{ before: state, pressed: called.doors, atRest: about.guests },
+    ...{ worked, minutes },
+  })
 }
 
 /**
