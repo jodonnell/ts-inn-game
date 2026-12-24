@@ -541,8 +541,10 @@ describe("startGame", () => {
       new MouseEvent("mousedown", { button: 0, bubbles: true }),
     )
     // Only running tires.
-    await vi.waitFor(() =>
-      expect(stateNow()?.players[0].tired).toBeGreaterThan(0),
+    await vi.waitFor(
+      () => expect(stateNow()?.players[0].tired).toBeGreaterThan(0),
+      // Long, for a computer that is busy with other tests.
+      { timeout: 10_000 },
     )
   })
 

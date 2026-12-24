@@ -1,6 +1,7 @@
 import { isNight } from "./bedtime"
-import { dayOf, minutesAt, playStepAt } from "./clock"
+import { dayOf, minutesAt, playStepAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
+import { openDisasters } from "./disasters"
 import { endingAt, isLookingOn } from "./ending"
 import { isGooseAbout } from "./goose"
 import { isPowerOut } from "./power"
@@ -29,14 +30,22 @@ export const frenzyOf = (
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   if (isLookingOn(state, config))
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
-  const { frenzy } = config
+  const { frenzy, firstDay, startMinute } = config
+  const isEvening =
+    playStepAt(state) >= stepsIn(firstDay.quiet - startMinute, config)
+  if (isEvening && openDisasters(state).length === 0) return frenzy.quiet
   const mice = Object.values(state.mice)
-  const lobby = roomAt(world, world.desk)
   const isWindOver = state.wind?.over !== undefined
-  const isSeen = state.players.some(
-    ({ place }) => roomAt(world, place) === lobby,
+  // Who has left the room they slept in has come by the desk.
+  const bedrooms = world.playerStarts.map((place) => roomAt(world, place))
+  const isUnmet = state.guests.some(
+    ({ wasHere, cameLater, waited }) =>
+      !wasHere && !cameLater && waited === null,
   )
-  // The worst of all that goes on, and of what is over: it never gets calm again.
+  const isSeen =
+    !isUnmet ||
+    state.players.some(({ place }) => !bedrooms.includes(roomAt(world, place)))
+  // The worst of all that goes on, and of what is over: it gets no calmer before that.
   return Math.max(
     0,
     isSeen ? frenzy.guestSeen : 0,

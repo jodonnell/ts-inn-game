@@ -369,6 +369,8 @@ export type Config = Readonly<{
   }>
   /** The phone at the front desk, on which guests call: see phone.ts. */
   phone: Readonly<{
+    /** Nobody calls before this day, counted from the first, which is 0. */
+    fromDay: number
     /** How many guests call on a day: any of these, as likely as another. */
     callsPerDay: TimeRange
     /** Between which times they first do, spread over it, in minutes after midnight. */
@@ -754,7 +756,16 @@ export type Config = Readonly<{
     gustEvery: number
     /** and when it dies down by itself. */
     windOver: number
+    /** By now those who come in by day are there, whatever else is still wrong: see `arrivals`. */
+    crowdBy: number
+    /** The power goes out from now on, once all that was wrong before is dealt with, */
     powerOut: number
+    /** and by now even if it isn't. */
+    powerBy: number
+    /** From now on any number of things may go wrong at once, and before at most two. */
+    pileUp: number
+    /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
+    quiet: number
   }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
@@ -799,6 +810,8 @@ export type Config = Readonly<{
     goose: number
     /** and once it is gone. */
     gooseGone: number
+    /** In the evening, once nothing is wrong any more. */
+    quiet: number
   }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
@@ -1013,6 +1026,8 @@ export const CONFIG: Config = {
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.
   phone: {
+    // Enough goes wrong on the first
+    fromDay: 1,
     callsPerDay: { from: 4, to: 7 },
     comes: { from: 8 * 60, to: 20 * 60 },
     until: 21 * 60,
@@ -1219,7 +1234,9 @@ export const CONFIG: Config = {
     ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
     // Every 8 seconds
     ...{ gustEvery: 160, windOver: 15 * 60 },
-    powerOut: 15 * 60 + 30,
+    crowdBy: 14 * 60 + 30,
+    ...{ powerOut: 15 * 60 + 30, powerBy: 16 * 60 + 15 },
+    ...{ pileUp: 17 * 60, quiet: 19 * 60 + 15 },
   },
   // 37 seconds in all, an hour of the inn's
   ending: {
@@ -1258,6 +1275,8 @@ export const CONFIG: Config = {
     powerBack: 0.45,
     goose: 0.85,
     gooseGone: 0.5,
+    // The strings, and hardly more
+    quiet: 0.05,
   },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just
