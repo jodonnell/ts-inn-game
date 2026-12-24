@@ -1123,7 +1123,10 @@ describe("startGame", () => {
       await vi.waitFor(() =>
         expect(screen.getByText(/^Bo has left/)).toBeDefined(),
       )
-      expect(stateNow()).toMatchObject({ players: [{}, { away: true }] })
+      // The news is there at once, and the state has it from its next step.
+      await vi.waitFor(() =>
+        expect(stateNow()).toMatchObject({ players: [{}, { away: true }] }),
+      )
       expect(document.querySelector(".news .code")!.textContent).toBe(code)
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
     })
