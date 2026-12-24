@@ -342,6 +342,11 @@ export type Config = Readonly<{
     /** How tired they are, asleep, as the game starts. */
     atStart: TimeRange
   }>
+  /** Newcomers who shout at each other over a room: see quarrel.ts. */
+  quarrel: Readonly<{
+    /** How many steps each catches their breath for between two shouts. */
+    breathSteps: number
+  }>
   /** Whoever comes home from a party, drunk: see singing.ts. */
   singing: Readonly<{
     /** How far they walk in a step, in place of `guestSpeed`. */
@@ -1032,6 +1037,8 @@ export const CONFIG: Config = {
     ...{ speed: 280, until: 16 * 60, restedAt: 0 },
     atStart: { from: 52_000, to: 72_000 },
   },
+  // A fifth of a second
+  quarrel: { breathSteps: 4 },
   // 64 px a second, half a second, and 4 to 8 seconds
   singing: {
     ...{ speed: 320, breathSteps: 10 },

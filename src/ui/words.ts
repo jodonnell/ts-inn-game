@@ -576,6 +576,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       looksOut: ["Nope."],
       looksOutToo: ["What the FUCK?!"],
       looksOutLast: ["Oh god."],
+      wantsMaster: ["I WANT THE MASTER BEDROOM!"],
+      wasHereFirst: ["I WAS HERE FIRST!"],
+      noIWas: ["NO, I WAS!"],
+      isWettest: ["I'm the wettest one here!"],
+      toBackOfLine: ["Get to the back of the line!"],
+      stopShoving: ["Stop SHOVING me!"],
+      heldDoorForYou: ["I held the DOOR for you!"],
+      hasBadBack: ["I have a bad BACK!"],
+      overDeadBody: ["Over my dead body!"],
     },
     complaint: {
       bed: [
@@ -1287,6 +1296,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       looksOut: ["Ni hablar."],
       looksOutToo: ["¿¡Pero qué COÑO!?"],
       looksOutLast: ["Ay, Dios mío."],
+      wantsMaster: ["¡QUIERO LA HABITACIÓN PRINCIPAL!"],
+      wasHereFirst: ["¡YO LLEGUÉ PRIMERO!"],
+      noIWas: ["¡NO, FUI YO!"],
+      isWettest: ["¡Aquí nadie chorrea más que yo!"],
+      toBackOfLine: ["¡Póngase a la COLA!"],
+      stopShoving: ["¡Deje de EMPUJARME!"],
+      heldDoorForYou: ["¡Si le aguanté la PUERTA!"],
+      hasBadBack: ["¡A mí me duele la ESPALDA!"],
+      overDeadBody: ["¡Por encima de mi cadáver!"],
     },
     complaint: {
       bed: [

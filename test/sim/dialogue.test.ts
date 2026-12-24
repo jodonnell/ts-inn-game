@@ -10,6 +10,7 @@ import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
+import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
@@ -63,6 +64,7 @@ describe("the dialogue", () => {
       "sleptWell",
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
+      ...QUARREL,
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

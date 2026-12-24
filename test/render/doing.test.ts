@@ -8,6 +8,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
 import { quietInn as innWorld } from "../quietInn"
+import { lineSteps } from "@/src/sim/talking"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
@@ -304,6 +305,21 @@ describe("what someone is seen doing", () => {
       expect(guestWith({ plan: "wait", wet: true }).pose).toBe("shiver")
       expect(guestWith({ plan: "wait", wet: false }).pose).toBe("stand")
       expect(guestWith({ plan: "stay", room: "room-3" }).pose).toBe("stand")
+    })
+
+    it("is scolding whoever wants the same room, and cross in between", () => {
+      const { x, y } = guest.place
+      const says = { line: "wasHereFirst", since: 0 } as const
+      const other = { ...guest, id: "pat", place: { x: x + tile, y } }
+      const guests = [guest, other].map((each): Guest => ({
+        ...{ ...each, plan: "wait", cameLater: true, wet: true, says },
+      }))
+      const at = (step: number, those = guests) =>
+        deed({ ...started, step, guests: those }, "guest", guest.id)
+      const over = lineSteps(says.line, CONFIG)
+      expect(at(0)).toMatchObject({ pose: "scold", towards: other.place })
+      expect(at(over)).toMatchObject({ pose: "cross", towards: other.place })
+      expect(at(0, guests.slice(0, 1)).pose).toBe("shiver")
     })
 
     it("is facing the counter while they wait in front of it", () => {

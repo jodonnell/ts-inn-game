@@ -44,6 +44,7 @@ import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepPower, stepShouts } from "./outage"
+import { stepQuarrel } from "./quarrel"
 import { stepOutings } from "./outings"
 import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
@@ -561,7 +562,8 @@ const stepPlay = (
   const seen = { ...rested, ...swept, boards, ...powered, guests: about }
   const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
   const loud = { ...shown, guests: stepShouts(world, shown, config) }
-  const told = { ...loud, players: stepBlackout(world, loud, config) }
+  const rowdy = { ...loud, guests: stepQuarrel(world, loud, config) }
+  const told = { ...rowdy, players: stepBlackout(world, rowdy, config) }
   const cleaned = stepMaid(world, told, config)
   return wakeUp(stepMorning(world, cleaned, config), config)
 }
