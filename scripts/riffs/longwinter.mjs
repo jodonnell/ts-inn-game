@@ -187,10 +187,6 @@ export default {
             play.scratch(at * P - steps, steps, times)
         },
       },
-      "the needle": {
-        ...{ level: -19, hall: 0 },
-        play: () => on([0, 1, 2, 3, 4, 5, 6], (o) => play.crackle(o, P)),
-      },
     }
   },
 }

@@ -171,10 +171,6 @@ export default {
           for (const at of [1, 3, 5]) play.scratch(at * P - 4, 4, 2)
         },
       },
-      "the needle": {
-        ...{ level: -19, hall: 0 },
-        play: () => on([0, 1, 2, 3, 4, 5, 6], (o) => play.crackle(o, P)),
-      },
     }
   },
 }

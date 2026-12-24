@@ -192,12 +192,6 @@ export default {
           on([2, 8], (o) => play.swell(o, 32))
         },
       },
-      "the needle": {
-        ...{ level: -20, hall: 0 },
-        play: () => {
-          for (let i = 0; i < 12; i += 2) play.crackle(i * P, 2 * P)
-        },
-      },
     }
   },
 }
