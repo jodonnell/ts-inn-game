@@ -75,7 +75,7 @@ export const clockFace = (width: number): BufferGeometry[] => {
 }
 
 /** Both point up from the middle of their clock. */
-export const clockHands = (width: number) => {
+const clockHands = (width: number) => {
   const hand = (long: number, wide: number) =>
     join([
       block(
@@ -87,7 +87,7 @@ export const clockHands = (width: number) => {
 }
 
 /** The clocks of a room, with where the hands of each go round. */
-export const clocksIn = ({ scenery }: RoomMap) =>
+const clocksIn = ({ scenery }: RoomMap) =>
   scenery.hanging
     .filter(({ kind }) => kind === "clock")
     .map((clock) => {

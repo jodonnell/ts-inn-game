@@ -41,7 +41,7 @@ const IVORY = 0xf3e6c8
 export const TURN = 0.55
 
 /** Where its handset lies: the middle of that is so high over the desk. */
-export const CRADLE = 0.195
+const CRADLE = 0.195
 
 const DIAL: readonly Corner[] = [
   [0.078, 0],
@@ -159,7 +159,7 @@ export const handset = (): BufferGeometry =>
 const SHAKE = { turn: 0.035, up: 0.012, perSecond: 11 }
 
 /** How it is so many seconds after it began to ring, at rest between the rings. */
-export const shakenAt = (seconds: number) => {
+const shakenAt = (seconds: number) => {
   const now = seconds % RING.every
   const isRinging = RING.bursts.some(([from, to]) => now >= from && now < to)
   if (!isRinging) return { turn: 0, up: 0 }

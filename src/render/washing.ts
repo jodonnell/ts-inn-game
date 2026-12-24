@@ -123,7 +123,7 @@ const LAMPS = {
 } as const
 
 /** One of the lamps of a machine while it is on. */
-export const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
+const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
   const { right, color } = LAMPS[lamp]
   return onFront(
     ...([area, [right, 0.775]] as const),
@@ -137,7 +137,7 @@ export const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
 }
 
 /** Where the middle of what is in a machine is, seen through its door. */
-export const inDrum = ({ x, z, width }: Area) => ({
+const inDrum = ({ x, z, width }: Area) => ({
   ...{ x: x + width / 2, y: DOOR.height, z: z + FRONT + 0.04 },
 })
 
@@ -145,7 +145,7 @@ export const inDrum = ({ x, z, width }: Area) => ({
  * Sheets and towels pressed to the glass, around the middle of it, to turn about that. They are
  * all to one side of it, so that one sees them turn.
  */
-export const inWashing = (): BufferGeometry => {
+const inWashing = (): BufferGeometry => {
   const { glass } = DOOR
   const lump = (angle: number, out: number, size: number, color: number) =>
     turnedSouth(

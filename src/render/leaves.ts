@@ -239,7 +239,7 @@ const leafShape = () =>
   )
 
 /** All leaves in one shape, which is written anew as they move. */
-export const createLeavesShape = () => {
+const createLeavesShape = () => {
   const one = leafShape()
   const [places, normals] = [
     one.getAttribute("position"),
