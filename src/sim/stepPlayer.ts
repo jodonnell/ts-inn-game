@@ -1,0 +1,148 @@
+import { comeBack, goAway } from "./away"
+import { goToBed, stepInBed } from "./bedtime"
+import { stepYelp } from "./bitten"
+import type { Config } from "./config"
+import type { DoorTap } from "./doors"
+import { canChat, type ChatTap } from "./grumbling"
+import type { HandlingTap } from "./handling"
+import type { PlayerInput } from "./input"
+import { answersWithInteract, interactionsOf } from "./interaction"
+import type { KeyTap } from "./keys"
+import { greet } from "./kindWords"
+import type { CalmTap } from "./mice"
+import type { PhoneTap } from "./phone"
+import { stepPress } from "./press"
+import { stepReader, type PageDeed } from "./report"
+import { go, rest } from "./running"
+import { saysHush, type HushTap } from "./singing"
+import type { GameState, Player } from "./state"
+import {
+  outcomeOf,
+  stepTalk,
+  withoutTalk,
+  type Outcome,
+  type TalkTap,
+} from "./talking"
+import type { World } from "./world"
+
+/*
+ * What one player does in a step: they walk, talk, work or read, and act from where that
+ * took them.
+ */
+
+/** The same player if that is already so. Nothing is kept for no press. */
+const withWorkIn = (player: Player, workIn: number | undefined): Player => {
+  const { workIn: before, ...idle } = player
+  if (before === workIn) return player
+  return workIn === undefined ? idle : { ...idle, workIn }
+}
+
+/** What a player does in a step. Only `player` is theirs alone to change. */
+export type Stepped = Readonly<{
+  player: Player
+  /** The id of the job they worked on. */
+  worked: string | null
+  /** What they did to what others can use too, in order, still to be settled. */
+  did: readonly Did[]
+}>
+
+export type Did =
+  | KeyTap
+  | TalkTap
+  | HandlingTap
+  | DoorTap
+  | PhoneTap
+  | HushTap
+  | CalmTap
+  | ChatTap
+  | Outcome
+  | PageDeed
+  | Readonly<{ kind: "leave" }>
+
+/**
+ * Walks or runs, and then acts from where that took the player. Someone who talks
+ * goes on with that meanwhile, and someone with a page open only reads.
+ */
+export const stepPlayer = (
+  world: World,
+  state: GameState,
+  before: Player,
+  input: PlayerInput,
+  config: Config,
+): Stepped => {
+  if (input.away) {
+    const did = input.away === "forGood" ? [{ kind: "leave" as const }] : []
+    return { player: goAway(before, input.away), worked: null, did }
+  }
+  const player = comeBack(before)
+  if (player.reads !== undefined) {
+    return { ...stepReader(state, rest(player), input, config), worked: null }
+  }
+  if (player.inBed !== undefined) {
+    return { player: stepInBed(state, player, input), worked: null, did: [] }
+  }
+  // Nor goes on a talk with a guest whom it has bitten.
+  const { bitten } = player
+  const isTalkOver =
+    player.talk &&
+    (bitten ||
+      state.guests.some(
+        (each) => each.id === player.talk?.guest && each.bitten,
+      ))
+  if (bitten || isTalkOver) {
+    const outcome = player.talk ? outcomeOf(player.talk) : null
+    const over = isTalkOver ? withoutTalk(player) : player
+    return {
+      player: bitten ? stepYelp(world, state, over, bitten, config) : over,
+      worked: null,
+      did: outcome ? [outcome] : [],
+    }
+  }
+  const walked = go(world, state.doors, player, input, config)
+  const { talk, workIn } = walked
+  const talked = talk
+    ? stepTalk(world, state, walked, talk, input, config)
+    : { player: walked, outcome: null }
+  const said = talked.outcome ? [talked.outcome] : []
+  // Beside their guest, with nothing else to use, a press can only be to answer.
+  const isToAnswer =
+    talk &&
+    input.interactPressed &&
+    answersWithInteract(world, state, walked, config)
+  if (isToAnswer || (!input.interactPressed && workIn === undefined)) {
+    const player = isToAnswer
+      ? withWorkIn(talked.player, undefined)
+      : talked.player
+    return { player, worked: null, did: said }
+  }
+  const can = interactionsOf(world, state, walked, config)
+  const press = stepPress(workIn, input, can, config)
+  const pressed = withWorkIn(talked.player, press.workIn)
+  const worked = press.action === "work" && can.hold ? can.hold.id : null
+  const tap = press.action === "tap" ? can.tap : null
+  if (tap?.kind === "greet") {
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: said }
+  }
+  if (tap?.kind === "chat") {
+    if (!canChat(state, pressed, config))
+      return { player: pressed, worked: null, did: said }
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: [...said, tap] }
+  }
+  const isBedtime = tap?.kind === "goToBed"
+  // These cut short what a guest is saying, and what comes of that still does.
+  const isCut = isBedtime || tap?.kind === "answerPhone" || tap?.kind === "talk"
+  const cut = isCut && pressed.talk ? outcomeOf(pressed.talk) : null
+  const did = cut ? [...said, cut] : said
+  if (isBedtime) {
+    const player = goToBed(state, withoutTalk(pressed), config)
+    return { player, worked: null, did }
+  }
+  // A key comes too late for a talk that this step has ended.
+  if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
+    return { player: pressed, worked, did }
+  }
+  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  return { player: acts, worked, did: [...did, tap] }
+}
