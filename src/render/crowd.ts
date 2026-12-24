@@ -2,22 +2,10 @@ import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
 import { speedInShoes } from "@/src/sim/shop"
-import {
-  beforeUpset,
-  isAsleep,
-  isAtDesk,
-  isInBed,
-  isInSeat,
-  isOffFeet,
-  isRising,
-  isUpset,
-  wayToBed,
-  wayToDesk,
-} from "@/src/sim/beds"
+import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { paceOf } from "@/src/sim/hangovers"
-import { seatWith } from "@/src/sim/seats"
 import { isAtWork } from "@/src/sim/stays"
 import {
   middleOf,
@@ -26,7 +14,7 @@ import {
   type Point,
   type World,
 } from "@/src/sim/world"
-import { angered, appalled, createActor, type Reach } from "./acting"
+import { createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import {
   placeCup,
@@ -35,49 +23,17 @@ import {
   withNothing,
   type Carrying,
 } from "./carrying"
-import {
-  carryingSide,
-  deedOf,
-  outrageOf,
-  STARTLED_SECONDS,
-  type Who,
-} from "./doing"
+import { carryingSide, deedOf, type Who } from "./doing"
 import { nearing, smooth } from "./easing"
 import { createFigurePool, type Equipped, type MakeProps } from "./figurePool"
 import type { Figure } from "./figures"
 import { secondsOf, type Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
-import {
-  asleepAt,
-  atDeskAt,
-  bedsIn,
-  COVERED,
-  gettingOutOfBed,
-  goingToBed,
-  inBedAt,
-  inSeatAt,
-  layDown,
-  leavingSeat,
-  risingTo,
-  sittingDown,
-  sittingInSeat,
-  sittingUpAt,
-  sleeperOf,
-  standingUp,
-  TO_BED_SECONDS,
-  TO_DESK_SECONDS,
-  upright,
-  type Lying,
-} from "./inBed"
-import { createLife, isReadingAt, rhythmOf } from "./life"
+import { layDown, upright } from "./inBed"
+import { createLife, rhythmOf } from "./life"
+import { createRest, isPhoneSeen, onFeet, type OffFeet } from "./offFeet"
 import { toolAt, TURN_SECONDS } from "./poses"
-import {
-  distance,
-  goRound,
-  placeBetween,
-  turnBetween,
-  turnTowards,
-} from "./smoothing"
+import { distance, goRound, placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
@@ -105,20 +61,11 @@ const IN_HAND = createCamera()
 export const keyIn = (figure: Figure, side: Side, to: Vector3) =>
   figure.handAt(side, to).add(IN_HAND)
 
-/** A guest who is woken sits up in so many seconds, and lies down again in these. */
-const SIT_UP = { up: 0.35, down: 1 }
-/** Who wakes by themselves takes their time, and then to take up their phone. */
-const SIT_UP_CALMLY = 1
-const TAKE_PHONE = 0.6
+/** Who is old bends over as they walk off, and stands up again, in so many seconds. */
+const BEND = 0.6
+
 /** From how far up on they have pushed the quilt down. */
 const UNCOVERED = 0.15
-/** Who is walked in on drops their phone, and is as angry as they get, in these. */
-const DROP_PHONE = 0.15
-const ANGER = { up: 0.12, down: 0.5 }
-/** How long one shouts who lies or sits, in seconds, while they shake a fist. */
-const SHOUTS = 2
-/** How far round they look, and how fast, by its share in a second. */
-const GLANCE = { most: 1.5, speed: 12 }
 
 /** Someone as they are drawn. */
 type Member = {
@@ -132,35 +79,10 @@ type Member = {
   /** How many tiles they have walked. */
   walked: number
   isWalking: boolean
-  /** They are in bed or on a chair, or get up, with no key in their hands. */
-  isLying: boolean
-  /** How they were drawn then. */
-  lying: Stance | undefined
-  /** They sit in the lobby, and have sat down. */
-  isSeated: boolean
-  /** They sit at their desk, and have sat down. */
-  isWorking: boolean
-  /** They have lain down so far that the quilt is over them. */
-  isUnderQuilt: boolean
-  /** How far a guest has sat up in bed, from 0 to 1. */
-  isUp: number
-  /** How far one who is awake there or sits has taken up their phone, from 0 to 1. */
-  reads: number
+  offFeet: OffFeet
   carrying: Carrying
-  /** How angry one who lies or sits is at who walked in, from 0 to 1, */
-  anger: number
-  /** and which way they look for that. */
-  glance: number
-  /** How appalled one who sits is at the children who run past, from 0 to 1. */
-  shock: number
   /** A key they have is in their hand, and not put away. */
   isKeyOut: boolean
-  /** How they were drawn last, if they were on their feet. */
-  stood: Lying | undefined
-  /** Which way they were drawn last, if they weren't. */
-  lay: number
-  /** A guest who was seen as they lay or sat down: from when, and how they stood. */
-  goesDown: Readonly<{ since: number; from: Lying }> | undefined
   /** Which way they face, and which way they are turning to. */
   heading: number
   wanted: number
@@ -249,22 +171,12 @@ export const createCrowd = (
     group.add(figure.mesh)
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
-      ...{ isWalking: false, isLying: false, isKeyOut: false },
-      lying: undefined,
-      ...{ isWorking: false, isSeated: false },
-      isUnderQuilt: false,
-      ...{
-        isUp: 0,
-        reads: 0,
-        anger: 0,
-        glance: 0,
-        shock: 0,
-      },
+      ...{ isWalking: false, isKeyOut: false },
+      offFeet: onFeet(),
       bends: 0,
       live: createLife(rhythmOf(who.id)),
       carrying: withNothing(),
       ...{ own: seen, at: seen },
-      ...{ stood: undefined, goesDown: undefined, lay: 0 },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
     }
     members.set(nameOf(who), member)
@@ -300,72 +212,7 @@ export const createCrowd = (
     return came > (walks + runs) / 2 ? runs : walks
   }
 
-  const beds = bedsIn(world, config)
-  /** The seat that a guest sits in, or gets up from. */
-  const seatOf = (guest: Guest) =>
-    isInSeat(guest) ? seatWith(world, guest.seat) : undefined
-  /** How someone is who is in bed or on a chair, or gets up from there. */
-  const lyingOf = (
-    { id, kind }: Who,
-    frame: Frame,
-    /** How far they have sat up, and taken up their phone, if they are a guest. */
-    { isUp, reads }: Pick<Member, "isUp" | "reads">,
-    isCalm: boolean,
-  ) => {
-    const { current, alpha } = frame
-    if (kind === "guest") {
-      const guest = current.guests.find((each) => each.id === id)
-      if (!guest || !isOffFeet(guest)) return null
-      const { place, says } = guest
-      const seconds = secondsOf(frame, config)
-      const moment = { seconds, isCalm }
-      if (isAtDesk(guest)) return atDeskAt(place, moment, config)
-      const seat = seatOf(guest)
-      const works = isAtWork(guest)
-      if (seat) return inSeatAt(seat, { reads, works }, moment, config)
-      const { lying } = asleepAt(place, moment, config)
-      if (isUp === 0) return lying
-      const since = says
-        ? seconds - says.since / config.stepsPerSecond
-        : Infinity
-      const up = sittingUpAt(place, { since, reads }, moment, config)
-      return risingTo(lying, up.lying, isUp)
-    }
-    const bed = beds.find((each) => sleeperOf(each, current)?.id === id)
-    return bed ? inBedAt(bed, current, alpha, isCalm, config)?.lying : null
-  }
-
-  /** How far a guest has got up, from 0 to 1: with reduced motion, all at once. */
-  const risenBy = (guest: Guest, alpha: number, isCalm: boolean) => {
-    const doing = beforeUpset(guest.doing)
-    if (!isRising(doing)) return 0
-    // The step after the last of these, they stand. Who is angry is held up.
-    const gone = isUpset(guest.doing) ? 0 : alpha
-    const share = (doing.rises - 1 + gone) / (config.riseSteps - 1)
-    return isCalm ? 1 : Math.max(0, share)
-  }
-  /** A guest who gets up from how they lay or sat, to stand beside there. */
-  const risingFrom = (
-    from: Lying,
-    guest: Guest,
-    { doors }: GameState,
-    share: number,
-    moment: Parameters<typeof gettingOutOfBed>[3],
-  ) => {
-    const seat = seatOf(guest)
-    if (seat) return leavingSeat(seat, from, share, config)
-    const room = roomAt(world, guest.place)
-    const isFromDesk = isAtDesk(guest)
-    const way = isFromDesk
-      ? wayToDesk(world, room)
-      : wayToBed(world, doors, room, guest.place, config)
-    if (!way) return from
-    const beside = toSpace(way.beside, 0, config)
-    return isFromDesk
-      ? standingUp(from, beside, share)
-      : gettingOutOfBed(from, beside, share, moment)
-  }
-
+  const rest = createRest(world, config)
   const handings = createHandings()
   /** Keys that change hands now. */
   let passing: readonly Handing[] = []
@@ -393,83 +240,6 @@ export const createCrowd = (
     return { since, isHook: false, at: toSpace(place, 0.82, config) }
   }
 
-  /** Has a guest in bed sit up while they are awake, and take up their phone. */
-  const sitUp = (
-    member: Member,
-    person: Player | Guest,
-    passed: number,
-    isCalm: boolean,
-  ) => {
-    if ("doing" in person && isInSeat(person)) {
-      const reads =
-        member.isSeated &&
-        !isAtWork(person) &&
-        person.cup === undefined &&
-        !isRising(person.doing) &&
-        isReadingAt(rhythmOf(person.id), member.last)
-      const over = isCalm ? 0 : TAKE_PHONE
-      member.reads = nearing(member.reads, reads ? 1 : 0, passed, over)
-      return
-    }
-    if (!("doing" in person) || !isInBed(person)) {
-      member.isUp = member.reads = 0
-      return
-    }
-    const isReading = person.doing === "reading"
-    const isAwake = !isAsleep(person)
-    if (isAwake) {
-      const takes = isUpset(person.doing) ? DROP_PHONE : TAKE_PHONE
-      const over = isCalm || member.isUp === 0 ? 0 : takes
-      member.reads = nearing(member.reads, isReading ? 1 : 0, passed, over)
-    }
-    const up = isReading ? SIT_UP_CALMLY : SIT_UP.up
-    const over = isCalm ? 0 : isAwake ? up : SIT_UP.down
-    member.isUp = nearing(member.isUp, isAwake ? 1 : 0, passed, over)
-  }
-  /** Has a guest who lies or sits be angry at who walked in on them. */
-  const beAngry = (
-    member: Member,
-    guest: Guest,
-    lying: Lying,
-    { current, alpha }: Frame,
-    passed: number,
-    isCalm: boolean,
-  ): Lying => {
-    const outrage = outrageOf(world, current, guest, config)
-    const { towards, since = Infinity, isStart } = outrage ?? {}
-    const later = since + alpha / config.stepsPerSecond
-    if (towards) {
-      const { hip, turn } = lying
-      const { x, z } = toSpace(towards, 0, config)
-      const round = turnBetween(turn, Math.atan2(x - hip.x, z - hip.z))
-      const wanted = MathUtils.clamp(round, -GLANCE.most, GLANCE.most)
-      // From one side to the other by the front, not through their back
-      member.glance =
-        member.anger === 0
-          ? wanted
-          : MathUtils.damp(member.glance, wanted, GLANCE.speed, passed)
-    }
-    const over = isCalm ? 0 : outrage ? ANGER.up : ANGER.down
-    member.anger = nearing(member.anger, outrage ? 1 : 0, passed, over)
-    if (member.anger === 0) return lying
-    const starts =
-      isStart && !isCalm
-        ? smooth(later / 0.12) * smooth((STARTLED_SECONDS - later) / 0.2)
-        : 0
-    const from = isStart ? STARTLED_SECONDS - 0.2 : 0
-    const shouts =
-      smooth((later - from) / 0.2) * smooth((from + SHOUTS - later) / 0.3)
-    const anger = {
-      ...{ share: member.anger, starts, shouts, turn: member.glance },
-      // In bed, that would roll them over.
-      twists: lying.tip === 0,
-    }
-    const moment = { seconds: member.last, isCalm }
-    return { ...lying, stance: angered(lying.stance, anger, moment) }
-  }
-  const isPhoneSeen = ({ isUnderQuilt, isSeated, isUp, reads }: Member) =>
-    (isUnderQuilt && Math.min(isUp, reads) > 0.5) || (isSeated && reads > 0.5)
-
   const showPerson = (
     who: Who,
     person: Player | Guest,
@@ -482,14 +252,14 @@ export const createCrowd = (
     maps: readonly string[],
     reducedMotion: boolean,
   ) => {
-    const { alpha, current } = frame
+    const { current } = frame
     const { place } = person
     const way = ownWay ?? { previous: before ?? place, current: place }
     const here = roomAt(world, place)
     const reached = { ...way.current, room: here }
     const first = { ...way.previous, room: roomAt(world, before ?? place) }
     const member = members.get(nameOf(who)) ?? join(who, first)
-    const { seen, figure } = member
+    const { seen, figure, offFeet } = member
     // Who has reserved a room lies in bed as a guest, and gets up as themselves.
     const isUp =
       who.kind === "visitor" ||
@@ -498,9 +268,9 @@ export const createCrowd = (
       if (x === from.x && y === from.y) return
       member.wanted = Math.atan2(x - from.x, y - from.y)
     }
-    if (isUp && member.isLying) {
+    if (isUp && offFeet.isLying) {
       // They have just got up, and go on from how they stand.
-      member.heading = member.wanted = member.lay
+      member.heading = member.wanted = offFeet.lay
     } else if (seen.room !== here) {
       member.heading = member.wanted = headingFrom(seen.room, here)
       member.actor = createActor()
@@ -616,7 +386,7 @@ export const createCrowd = (
     const speed = isStepping
       ? config.playerSpeed
       : speedOf(who, person, (step * config.unitsPerTile) / steps)
-    const gotUpFrom = isUp ? member.lying : undefined
+    const gotUpFrom = isUp ? offFeet.lying : undefined
     // The two who talk take turns, and so may two at the same job.
     const beat = deed.ahead ?? (who.kind === "guest" ? TURN_SECONDS / 2 : 0)
     const stance = member.actor.act(
@@ -633,68 +403,24 @@ export const createCrowd = (
       seconds,
       reducedMotion,
     )
-    sitUp(member, person, passed, reducedMotion)
     const guest = who.kind === "guest" ? (person as Guest) : null
-    const isDesk = guest !== null && isAtDesk(guest)
-    const down = lyingOf(who, frame, member, reducedMotion)
-    if (!down) {
-      member.stood = upright({ x, z }, member.heading, stance)
-      member.goesDown = undefined
-    } else if (guest && !member.isLying && member.stood) {
-      // It goes on from the picture before, if there was one.
-      const since = seconds - passed
-      member.goesDown = { since, from: member.stood }
-    }
-    const risen = guest ? risenBy(guest, alpha, reducedMotion) : 0
-    const { goesDown } = member
-    const seat = guest ? seatOf(guest) : undefined
-    const takes = isDesk || seat ? TO_DESK_SECONDS : TO_BED_SECONDS
-    const share =
-      goesDown && !reducedMotion ? (seconds - goesDown.since) / takes : 1
     const now = { seconds, isCalm: reducedMotion }
-    const calm = !down
-      ? down
-      : guest && risen > 0
-        ? risingFrom(down, guest, current, risen, now)
-        : goesDown && share < 1
-          ? isDesk
-            ? sittingDown(goesDown.from, down, share)
-            : seat
-              ? sittingInSeat(seat, goesDown.from, down, share)
-              : goingToBed(goesDown.from, down, share, now)
-          : down
-    const angry =
-      calm && guest
-        ? beAngry(member, guest, calm, frame, passed, reducedMotion)
-        : calm
-    const isAppalled = Boolean(calm) && pose === "aghast"
-    const appals = reducedMotion ? 0 : ANGER.up
-    member.shock = nearing(member.shock, isAppalled ? 1 : 0, passed, appals)
-    const shocked = { ...now, seconds: seconds + beat }
-    const lying = angry && {
-      ...angry,
-      stance: appalled(angry.stance, member.shock, shocked),
-    }
-    if (!calm) member.anger = 0
-    member.isLying = Boolean(lying)
-    member.lying = lying?.stance
-    member.lay = lying?.turn ?? 0
-    member.isUnderQuilt =
-      Boolean(down) && !isDesk && !seat && Math.min(share, 1 - risen) >= COVERED
-    const isDown = share >= 1 && !isRising(beforeUpset(guest?.doing))
-    member.isSeated = seat !== undefined && isDown
-    member.isWorking = isDesk && isDown
+    const lying = rest(offFeet, {
+      ...{ id: who.id, guest, frame, passed, beat, isCalm: reducedMotion },
+      stand: upright({ x, z }, heading, stance),
+      isAppalled: pose === "aghast",
+    })
     const { phone, cigarette, tools } = figure
-    if (phone) phone.visible = isPhoneSeen(member)
-    const { isSeated } = member
+    if (phone) phone.visible = isPhoneSeen(offFeet)
+    const { isSeated, reads } = offFeet
     showCarried(member.carrying, figure, guest, { ...now, passed, isSeated })
     if (lying) layDown(mesh, lying)
     const hasNothing = !guest || (guest.cup === undefined && !isAtWork(guest))
-    const isLookingRound = isSeated && member.reads === 0 && hasNothing
+    const isLookingRound = isSeated && reads === 0 && hasNothing
     const isAtRest =
       isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)
     const isBent = who.kind === "maid" && (isOnFoot || pose === "stand")
-    const bendsIn = reducedMotion ? 0 : TAKE_PHONE
+    const bendsIn = reducedMotion ? 0 : BEND
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
     const bent = bentBy(smooth(member.bends), lying?.stance ?? stance)
     const upheld = withCarried(bent, member.carrying)
@@ -819,7 +545,11 @@ export const createCrowd = (
     },
     keyOf(who) {
       const member = members.get(nameOf(who))
-      if (!member?.figure.mesh.visible || member.isLying || !member.isKeyOut)
+      if (
+        !member?.figure.mesh.visible ||
+        member.offFeet.isLying ||
+        !member.isKeyOut
+      )
         return null
       const { figure, inRight } = member
       figure.mesh.updateWorldMatrix(true, true)
@@ -837,18 +567,20 @@ export const createCrowd = (
     },
     feet: () =>
       [...members.values()]
-        .filter(({ figure, isLying }) => figure.mesh.visible && !isLying)
+        .filter(
+          ({ figure, offFeet }) => figure.mesh.visible && !offFeet.isLying,
+        )
         .map(({ figure, isWalking }) => {
           const { x, z } = figure.mesh.position
           return { x, z, isWalking }
         }),
     underQuilt(id) {
-      const member = members.get(nameOf({ kind: "guest", id }))
-      if (!member?.isUnderQuilt) return null
-      return member.isUp > UNCOVERED ? "sittingUp" : "asleep"
+      const { offFeet } = members.get(nameOf({ kind: "guest", id })) ?? {}
+      if (!offFeet?.isUnderQuilt) return null
+      return offFeet.isUp > UNCOVERED ? "sittingUp" : "asleep"
     },
     isWorking: (id) =>
-      Boolean(members.get(nameOf({ kind: "guest", id }))?.isWorking),
+      Boolean(members.get(nameOf({ kind: "guest", id }))?.offFeet.isWorking),
     dispose: pool.dispose,
   }
 }
