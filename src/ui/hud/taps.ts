@@ -1,5 +1,5 @@
 import { freeBedIn } from "@/src/sim/bedtime"
-import { CONFIG } from "@/src/sim/config"
+import type { Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
@@ -46,6 +46,7 @@ export const tapMarkOf = (
   state: GameState,
   player: Player,
   tap: TapTarget,
+  config: Config,
 ): Mark | null => {
   const room = roomAt(world, player.place)
   const here = world.rooms[room]
@@ -88,9 +89,9 @@ export const tapMarkOf = (
       return { kind: "rail", id: room, area: areaOf(here.rail!) }
     // The light would shine through what is said.
     case "chat":
-      return canChat(state, player, CONFIG) ? SALLY_THERE : null
+      return canChat(state, player, config) ? SALLY_THERE : null
     case "talk": {
-      const at = visitorAt(world, state, CONFIG)?.place
+      const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }

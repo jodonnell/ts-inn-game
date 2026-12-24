@@ -8,7 +8,7 @@ import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { MASTER_BEDROOM, type ChoiceId, type LineId } from "@/src/sim/dialogue"
-import type { EndingPart } from "@/src/sim/ending"
+import { endingStartOf, type EndingPart } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
@@ -52,9 +52,10 @@ const hudFor = (
   current: GameState,
   playerId = "ann",
   previous: GameState = current,
+  config = CONFIG,
 ) => {
   const frame = deepFreeze({ previous, current, alpha: 0.5 })
-  return hudOf(innWorld, frame, playerId, CONFIG)
+  return hudOf(innWorld, frame, playerId, config)
 }
 
 const annHas = { kind: "player", id: "ann" } as const
@@ -1003,6 +1004,14 @@ describe("Sally, beside a player", () => {
     expect(hudFor(sayingSince(6))?.marks).toEqual([])
   })
 
+  it("is marked again as soon as she has spoken by the config of the game", () => {
+    const sentence = { steps: 1, stepsPerCharacter: 0 }
+    const quick = { ...CONFIG, sentence }
+    const step = 5 + lineSteps("ohMyBack", quick)
+    const said = { ...sayingSince(5), step }
+    expect(hudFor(said, "ann", said, quick)?.marks).toEqual([by])
+  })
+
   it("has what she grumbles over her head, from when she begins until it is said", () => {
     expect(hudFor(sayingSince(5))?.saying).toMatchObject([
       { by, line: "ohMyBack", since: 5 },
@@ -1040,6 +1049,17 @@ describe("the one who has reserved a room", () => {
       [MASTER_BEDROOM]: { kind: "player", id: "ann" } as const,
     }
     expect(hudFor({ ...asks, keys })?.tap).toMatchObject({ kind: "giveKey" })
+  })
+
+  it("is marked where they are by the config of the game", () => {
+    const { ending } = CONFIG
+    const comesIn = Math.floor(ending.steps.comesIn / 2)
+    const steps = { ...ending.steps, comesIn }
+    const quick = { ...CONFIG, ending: { ...ending, steps } }
+    const step = endingStartOf("asks", SERVED, quick)
+    const asks = { ...stateIn("asks", true), step }
+    const marks = [{ kind: "visitor", id: VISITOR, at }]
+    expect(hudFor(asks, "ann", asks, quick)?.marks).toEqual(marks)
   })
 
   it("has what they ask over their head, and answers beside who hears it", () => {

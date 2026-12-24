@@ -148,7 +148,7 @@ export const hudOf = (
       )
       .filter(does)
       .map(({ id }) => ({ kind: "player", id }))
-  const tapMark = tap && tapMarkOf(world, current, player, tap)
+  const tapMark = tap && tapMarkOf(world, current, player, tap, config)
   return {
     clock: scene ? null : clock,
     money: moneyOf(current),
