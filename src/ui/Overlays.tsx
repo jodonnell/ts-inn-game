@@ -1,8 +1,16 @@
 import { useRef, type ReactNode } from "react"
 import type { Frame } from "@/src/render/frame"
 import { workOn } from "@/src/sim/jobs"
-import { atBite, Floating, overMark, overPerson, underJob } from "./Floating"
+import {
+  atBite,
+  Floating,
+  overMark,
+  overPerson,
+  underJob,
+  type Anchor,
+} from "./Floating"
 import type { Hud, StartedJob } from "./hud"
+import type { Person } from "./hud/places"
 import { useEachPicture, type Pictures } from "./pictures"
 import type { Words } from "./words"
 
@@ -45,6 +53,27 @@ const Progress = ({
   )
 }
 
+type OverProps = Readonly<{ pictures: Pictures; children: ReactNode }>
+
+/** A word in large letters beside where it happens, which is heard as well. */
+const Bang = ({ by, pictures, children }: OverProps & { by: Anchor }) => (
+  <Floating pictures={pictures} by={by} side="right">
+    <p className="chomp" aria-hidden="true">
+      {children}
+    </p>
+  </Floating>
+)
+
+const NoteOver = ({
+  person,
+  pictures,
+  children,
+}: OverProps & { person: Person }) => (
+  <Floating pictures={pictures} by={overPerson(person)}>
+    <p className="away note">{children}</p>
+  </Floating>
+)
+
 type OverlaysProps = Readonly<{
   hud: Hud
   words: Words
@@ -77,23 +106,18 @@ export const Overlays = ({ hud, words, pictures, children }: OverlaysProps) => (
     ))}
     {children}
     {hud.chomped.map((person) => (
-      <Floating
+      <Bang
         key={`${person.kind} ${person.id}`}
-        pictures={pictures}
         by={atBite(person)}
-        side="right"
+        pictures={pictures}
       >
-        <p className="chomp" aria-hidden="true">
-          {words.chomp()}
-        </p>
-      </Floating>
+        {words.chomp()}
+      </Bang>
     ))}
     {hud.banged && (
-      <Floating pictures={pictures} by={underJob(hud.banged)} side="right">
-        <p className="chomp" aria-hidden="true">
-          {words.bang()}
-        </p>
-      </Floating>
+      <Bang by={underJob(hud.banged)} pictures={pictures}>
+        {words.bang()}
+      </Bang>
     )}
     {hud.talking.map((person) => (
       <Floating
@@ -109,14 +133,14 @@ export const Overlays = ({ hud, words, pictures, children }: OverlaysProps) => (
       </Floating>
     ))}
     {hud.away.map((person) => (
-      <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
-        <p className="away note">{words.away()}</p>
-      </Floating>
+      <NoteOver key={person.id} {...{ person, pictures }}>
+        {words.away()}
+      </NoteOver>
     ))}
     {hud.asleep.map((person) => (
-      <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
-        <p className="away note">{words.asleep()}</p>
-      </Floating>
+      <NoteOver key={person.id} {...{ person, pictures }}>
+        {words.asleep()}
+      </NoteOver>
     ))}
   </>
 )
