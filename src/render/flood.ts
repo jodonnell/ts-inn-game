@@ -5,7 +5,6 @@ import {
   Group,
   LatheGeometry,
   MathUtils,
-  Mesh,
   MeshLambertMaterial,
   Vector2,
   Vector3,
@@ -19,6 +18,7 @@ import { floorOf, reachedFrom, wayTo } from "@/src/sim/scurrying"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { secondsOf, type Frame } from "./frame"
+import { readyMesh } from "./readyMesh"
 import { RUG_HEIGHT } from "./rugs"
 import { replaceIn } from "./shaders"
 import { toSpace } from "./space"
@@ -439,11 +439,9 @@ export const createFloodView = (
   light(material)
   const group = new Group()
   const meshOf = (shape: BufferGeometry, kind: keyof typeof KIND) => {
-    const mesh = new Mesh(ofKind(shape, KIND[kind]), material)
-    mesh.name = kind === "sheet" ? "flood" : kind
-    mesh.receiveShadow = true
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
+    const name = kind === "sheet" ? "flood" : kind
+    const water = ofKind(shape, KIND[kind])
+    const mesh = readyMesh(water, material, name, { receives: true })
     // What is in it is what one sees.
     mesh.raycast = () => {}
     group.add(mesh)

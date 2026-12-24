@@ -8,6 +8,7 @@ import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createMouse, makeMouseShape } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
+import { makeReady, SHADED } from "./readyMesh"
 import { distance } from "./smoothing"
 
 /*
@@ -36,10 +37,7 @@ export const createMice = (
       if (!mouse) return []
       const body = createMouse(shape, makeMaterial())
       const { mesh } = body
-      mesh.name = `${room}: mouse`
-      mesh.castShadow = mesh.receiveShadow = true
-      // So that the graphics card can take it in before it is in view.
-      mesh.frustumCulled = false
+      makeReady(mesh, `${room}: mouse`, SHADED)
       group.add(mesh)
       const follow = createTrack(config)
       return [{ ...{ room, body, follow }, act: createMouseActor(i + 1) }]

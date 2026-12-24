@@ -30,6 +30,7 @@ import { createPatchwork } from "./patchwork"
 import { partsByWall } from "./inView"
 import { wallBodies, wallFaceShapes, wallShapes } from "./panelling"
 import type { Pattern } from "./patterns"
+import { readyMesh, SHADED } from "./readyMesh"
 import { rugsOf } from "./rugs"
 import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
 import { WALL_THICKNESS } from "./view"
@@ -421,13 +422,8 @@ export const buildRoom = (
   const leaves: HungLeaf[] = []
   doorsOf.set(group, leaves)
   const addMesh = (to: Group, name: string, shape: BufferGeometry) => {
-    const mesh = new Mesh(shape, material)
-    mesh.name = name
-    mesh.castShadow = !SHADOWLESS.includes(name)
-    mesh.receiveShadow = true
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
-    to.add(mesh)
+    const casts = !SHADOWLESS.includes(name)
+    to.add(readyMesh(shape, material, name, { casts, receives: true }))
   }
   const addParts = (
     to: Group,
@@ -506,26 +502,17 @@ export const buildRoom = (
     const pivot = new Group()
     pivot.name = `door ${id}`
     pivot.position.set(turning.hinge.x, 0, turning.hinge.z)
-    const opening = turning.opening && new Mesh(turning.opening, material)
+    const opening =
+      turning.opening && readyMesh(turning.opening, material, "opening")
     if (opening) {
-      opening.name = "opening"
       opening.visible = false
-      opening.frustumCulled = false
       group.add(opening)
     }
     leaves.push({ id, pivot, turn: turning.turn, isThrough, opening, frame })
-    const leaf = new Mesh(join(turning.shapes), material)
-    leaf.name = "leaf"
-    leaf.castShadow = true
-    leaf.receiveShadow = true
-    leaf.frustumCulled = false
-    pivot.add(leaf)
+    pivot.add(readyMesh(join(turning.shapes), material, "leaf", SHADED))
     if (turning.glass) {
-      const glass = new Mesh(join(turning.glass), pane)
-      glass.name = "panes"
-      glass.receiveShadow = true
-      glass.frustumCulled = false
-      pivot.add(glass)
+      const glass = join(turning.glass)
+      pivot.add(readyMesh(glass, pane, "panes", { receives: true }))
     }
     group.add(pivot)
   }

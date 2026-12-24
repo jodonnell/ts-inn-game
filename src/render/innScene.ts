@@ -69,6 +69,7 @@ import { partsByWall, setsInView } from "./inView"
 import { createLeaves, createLeavesShape, gustsOf } from "./leaves"
 import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
+import { readyMesh, SHADED } from "./readyMesh"
 import { stockOf } from "./supplies"
 import { inDrum, inWashing, machineLamp } from "./washing"
 import {
@@ -349,13 +350,8 @@ export const createInnScene = (
   )
   const materialOf = (map: string) => materials.get(map)!
   const meshOf = (shape: BufferGeometry, name: string, own = material) => {
-    const mesh = new Mesh(shape, own)
-    mesh.name = name
-    mesh.castShadow = true
-    mesh.receiveShadow = true
+    const mesh = readyMesh(shape, own, name, SHADED)
     shadeWindowLight(mesh)
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
     return mesh
   }
 
@@ -410,10 +406,7 @@ export const createInnScene = (
       shape: BufferGeometry,
       own: ShaderMaterial,
     ) => {
-      const mesh = new Mesh(shape, own)
-      mesh.name = name
-      // So that the graphics card can take it in before it is in view.
-      mesh.frustumCulled = false
+      const mesh = readyMesh(shape, own, name)
       group.add(mesh)
       return mesh
     }
@@ -435,10 +428,8 @@ export const createInnScene = (
   /** A laptop with its screen on. */
   const makeLaptop = (name: string, own = material) => {
     const laptop = meshOf(laptopShapes.laptop, name, own)
-    const screen = new Mesh(laptopShapes.screen, shine.handScreen)
-    screen.name = "laptop screen"
-    screen.frustumCulled = false
-    laptop.add(screen)
+    const { screen } = laptopShapes
+    laptop.add(readyMesh(screen, shine.handScreen, "laptop screen"))
     return laptop
   }
   const smoked = cigaretteShapes()
@@ -455,10 +446,8 @@ export const createInnScene = (
       tools: () => toolMeshes(shapesOfTools, meshOf),
       phone() {
         const phone = meshOf(phoneShapes.phone, "phone")
-        const screen = new Mesh(phoneShapes.screen, shine.handScreen)
-        screen.name = "phone screen"
-        screen.frustumCulled = false
-        phone.add(screen)
+        const { screen } = phoneShapes
+        phone.add(readyMesh(screen, shine.handScreen, "phone screen"))
         return phone
       },
       laptop: () => ({

@@ -84,6 +84,7 @@ import {
 } from "./poses"
 import { putInHand } from "./phone"
 import { placeLaptop, type Laptop } from "./laptop"
+import { makeReady, SHADED } from "./readyMesh"
 import {
   distance,
   goRound,
@@ -315,10 +316,8 @@ export const createCrowd = (
   const makeFigure = (shape: BufferGeometry) => {
     const figure = createFigure(shape, make.material())
     const { mesh } = figure
-    mesh.castShadow = mesh.receiveShadow = true
+    makeReady(mesh, "spare", SHADED)
     shadeWindowLight(mesh)
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
     figures.push(figure)
     return figure
   }
@@ -365,11 +364,7 @@ export const createCrowd = (
   for (const shape of [...shapes.sleepers, inBed, dry, wet])
     putAway(guestLook, makeGuest(shape))
   // They get dressed during play: the graphics card is to have these by then.
-  for (const shape of shapes.dressed) {
-    const { mesh } = makeFigure(shape)
-    mesh.name = "spare"
-    spares.add(mesh)
-  }
+  for (const shape of shapes.dressed) spares.add(makeFigure(shape).mesh)
 
   /**
    * The look for a player who comes into the game, which they keep: the first

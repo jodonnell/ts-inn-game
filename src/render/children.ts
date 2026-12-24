@@ -1,6 +1,5 @@
 import {
   Group,
-  Mesh,
   MeshPhongMaterial,
   SphereGeometry,
   type BufferGeometry,
@@ -33,6 +32,7 @@ import { lerp } from "./easing"
 import { createFigure, type Figure } from "./figures"
 import { brows, makeHead, wisps, type Head } from "./heads"
 import { blowsAt, breathAt, restAt, WHISTLES, type Rest } from "./morningScore"
+import { makeReady, readyMesh, SHADED } from "./readyMesh"
 import { cover, join, rod, spindle, type Corner3 } from "./shapes"
 import { lyingAt } from "./sleeping"
 import { toSpace } from "./space"
@@ -399,16 +399,15 @@ export const createChildrenView = (
   const group = new Group()
   let shapes: readonly BufferGeometry[] = []
   let figures: readonly Figure[] = []
-  const bubble = new Mesh(
+  const bubble = readyMesh(
     new SphereGeometry(1, 20, 14),
     new MeshPhongMaterial({
       ...{ color: BUBBLE.color, emissive: 0x7fae6a, shininess: 140 },
       ...{ specular: 0xffffff, transparent: true, opacity: 0.72 },
       depthWrite: false,
     }),
+    "snot bubble",
   )
-  bubble.name = "snot bubble"
-  bubble.frustumCulled = false
   const prepare = () => {
     if (figures.length > 0) return
     shapes = LOOKS.map(makeChild)
@@ -416,11 +415,9 @@ export const createChildrenView = (
       const shape = shapes[i % shapes.length]
       const figure = createFigure(shape, makeMaterial(), HEAD_SIZE)
       const { mesh } = figure
-      mesh.name = `child ${i + 1}`
+      makeReady(mesh, `child ${i + 1}`, SHADED)
       // No two of a look are as tall.
       mesh.scale.setScalar(SIZE * (1 + 0.07 * ((i * 5) % 4) - 0.1))
-      mesh.castShadow = mesh.receiveShadow = true
-      mesh.frustumCulled = false
       // So that they are tipped over the way they are headed
       mesh.rotation.order = "YXZ"
       group.add(mesh)

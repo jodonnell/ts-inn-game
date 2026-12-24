@@ -8,7 +8,6 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
-  Mesh,
   PlaneGeometry,
   ShaderMaterial,
   Vector2,
@@ -22,6 +21,7 @@ import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
 import { SOLID } from "./furniture"
 import { smallLampSpots } from "./ornaments"
+import { readyMesh } from "./readyMesh"
 import { RUG_HEIGHT } from "./rugs"
 import type { Area } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
@@ -548,9 +548,7 @@ export const createShine = () => {
         shape: BufferGeometry,
         material: ShaderMaterial,
       ) => {
-        const mesh = new Mesh(shape, material)
-        mesh.name = name
-        mesh.frustumCulled = false
+        const mesh = readyMesh(shape, material, name)
         // It is only light: what is behind it is what one sees.
         mesh.raycast = () => {}
         mesh.renderOrder = 1

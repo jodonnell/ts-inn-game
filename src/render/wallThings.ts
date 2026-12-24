@@ -1,7 +1,6 @@
 import {
   CatmullRomCurve3,
   Group,
-  Mesh,
   PlaneGeometry,
   TubeGeometry,
   Vector3,
@@ -12,6 +11,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { CONFIG } from "@/src/sim/config"
 import type { Lamp, OnWall, RoomMap, Window } from "@/src/sim/world"
 import { glowingShapes } from "./ornaments"
+import { readyMesh } from "./readyMesh"
 import {
   ball,
   block,
@@ -302,13 +302,10 @@ export const buildWallThings = (
   const group = new Group()
   const add = (name: string, shapes: BufferGeometry[], material: Material) => {
     if (shapes.length === 0) return
-    const mesh = new Mesh(facingCamera(mergeGeometries(shapes)), material)
+    const shape = facingCamera(mergeGeometries(shapes))
     shapes.forEach((shape) => shape.dispose())
-    mesh.name = name
-    mesh.receiveShadow = material === solid
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
-    group.add(mesh)
+    const receives = material === solid
+    group.add(readyMesh(shape, material, name, { receives }))
   }
   add("windows", windows.map(frameShape), solid)
   add("panes", windows.map(glassShape), pane)

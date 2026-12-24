@@ -5,7 +5,6 @@ import {
   Group,
   LessEqualDepth,
   LinearFilter,
-  Mesh,
   PlaneGeometry,
   RGFormat,
   ShaderMaterial,
@@ -46,6 +45,7 @@ import {
   wetTowels,
 } from "./litter"
 import { OUTLINE_REACH, outlineOf } from "./outline"
+import { readyMesh } from "./readyMesh"
 import { ball, join, post, type Area } from "./shapes"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
@@ -357,10 +357,7 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
       drawn.set(picture, lines)
       const mark = new Group()
       for (const material of lines.materials) {
-        const mesh = new Mesh(lines.sheet, material)
-        mesh.name = `${prefix}${name}`
-        // So that the graphics card can take it in before it is in view.
-        mesh.frustumCulled = false
+        const mesh = readyMesh(lines.sheet, material, `${prefix}${name}`)
         // It is only light: what is behind it is what one sees.
         mesh.raycast = () => {}
         mesh.renderOrder = 2
