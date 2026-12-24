@@ -758,12 +758,15 @@ const BREAK = [
   ["x.x.......x.....", "....x..-.-....x."],
   ["..xx......x.....", ".-..x..-.-....x."],
 ]
-/** Such a break for so many bars, with a hurried end if it `rushes` */
+/**
+ * Such a break for so many bars, with a hurried end if it `rushes`. Its `pattern` has the
+ * kick and the snare of each of four bars.
+ */
 export const playBreak = ({ play, beat }, o, bars, how = {}) => {
-  const { cymbal = "oldHat", rushes = true, g = 1 } = how
+  const { cymbal = "oldHat", rushes = true, g = 1, pattern = BREAK } = how
   for (let bar = 0; bar < bars; bar++) {
     const from = o + bar * 16
-    const [kick, snare] = BREAK[bar % 4]
+    const [kick, snare] = pattern[bar % 4]
     const isLast = rushes && bar === bars - 1
     const steps = isLast ? 8 : 16
     beat("oldKick", from, steps, kick, g)
