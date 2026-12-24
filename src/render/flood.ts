@@ -17,6 +17,7 @@ import { toiletOf } from "@/src/sim/jobs"
 import { floorOf, reachedFrom, wayTo } from "@/src/sim/scurrying"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
+import { isWithin } from "@/src/sim/reach"
 import { secondsOf, type Frame } from "./frame"
 import { readyMesh } from "./readyMesh"
 import { RUG_HEIGHT } from "./rugs"
@@ -359,14 +360,7 @@ const seepAt = (
   const door = doors.find(({ to }) => to.room === from)
   if (!door) return []
   const middle = middleOf(door)
-  const floor =
-    floors.find(
-      ({ x, y, width, height }) =>
-        entrance.x >= x &&
-        entrance.x <= x + width &&
-        entrance.y >= y &&
-        entrance.y <= y + height,
-    ) ?? floors[0]
+  const floor = floors.find((floor) => isWithin(entrance, floor)) ?? floors[0]
   const at = (x: number, y: number, turn: number): Seep[] => {
     const spot = toSpace({ x, y }, 0, config)
     const thick = Math.min(door.width, door.height) / config.unitsPerTile

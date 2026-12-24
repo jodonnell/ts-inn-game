@@ -7,7 +7,8 @@ import {
   Vector4,
   type Material,
 } from "three"
-import type { Floor, Lamp, RoomMap } from "@/src/sim/world"
+import type { Floor, RoomMap } from "@/src/sim/world"
+import { floorBefore } from "./areas"
 import type { Daylight } from "./daylight"
 import { replaceIn } from "./shaders"
 import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
@@ -43,16 +44,6 @@ const LAMPS_IN: Readonly<
   // A gas lamp in the open, with nothing near it to light
   street: { color: 0xffc98a, strength: 6 },
 }
-
-/** The floor that a lamp hangs over: the edge of it is its wall. */
-const floorUnder = ({ floors }: RoomMap, { x, y }: Lamp) =>
-  floors.find(
-    (floor) =>
-      x >= floor.x &&
-      x <= floor.x + floor.width &&
-      y >= floor.y &&
-      y <= floor.y + floor.height,
-  )?.kind ?? "hallway"
 
 const sum = (counts: readonly number[]) =>
   counts.reduce((total, count) => total + count, 0)
@@ -307,7 +298,7 @@ export const createLights = (
         const bounds = boundsOf(each)
         return each.lamps.map((lamp, index) => ({
           ...{ lamp, spot: spots[index], bounds, room: each },
-          look: LAMPS_IN[floorUnder(each, lamp)],
+          look: LAMPS_IN[floorBefore(each, lamp)],
         }))
       })
       strengths = all.map(({ look }) => look.strength)

@@ -1,5 +1,6 @@
 import type { Config } from "@/src/sim/config"
-import type { Rect } from "@/src/sim/world"
+import { isWithin } from "@/src/sim/reach"
+import type { Floor, Point, Rect, RoomMap } from "@/src/sim/world"
 import type { Area } from "./shapes"
 
 /*
@@ -78,3 +79,7 @@ export const withoutAll = (
     (left, cut) => left.flatMap((area) => without(area, cut)),
     [...areas],
   )
+
+/** The kind of floor before something on a wall, which is at the edge of it. */
+export const floorBefore = ({ floors }: RoomMap, spot: Point): Floor["kind"] =>
+  floors.find((floor) => isWithin(spot, floor))?.kind ?? "hallway"

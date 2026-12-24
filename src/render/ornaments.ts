@@ -1,6 +1,7 @@
 import type { BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { OnTop, RoomMap } from "@/src/sim/world"
+import { isWithin } from "@/src/sim/reach"
 import { flowers, pottedPlant } from "./foliage"
 import { TOPS } from "./furniture"
 import {
@@ -429,13 +430,9 @@ const MAKERS: Readonly<
   fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, undefined, seed),
 }
 
-const heightUnder = (room: RoomMap, { x, y }: OnTop) => {
-  const under = [...room.furniture, ...room.scenery.standing].find(
-    (piece) =>
-      x >= piece.x &&
-      x <= piece.x + piece.width &&
-      y >= piece.y &&
-      y <= piece.y + piece.height,
+const heightUnder = (room: RoomMap, spot: OnTop) => {
+  const under = [...room.furniture, ...room.scenery.standing].find((piece) =>
+    isWithin(spot, piece),
   )
   return (TOPS as Partial<Record<string, number>>)[under?.kind ?? ""] ?? 0
 }

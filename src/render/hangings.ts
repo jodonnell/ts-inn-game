@@ -2,6 +2,7 @@ import { randomFrom } from "@/src/sim/random"
 import { RingGeometry, type BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { Floor, Hanging, RoomMap } from "@/src/sim/world"
+import { floorBefore } from "./areas"
 import { clockFace } from "./clocks"
 import type { Condition } from "./condition"
 import { faded } from "./wear"
@@ -783,16 +784,6 @@ const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
   }
 }
 
-/** The kind of floor in front of a piece, which starts at its wall. */
-const kindOf = ({ floors }: RoomMap, { x, y }: Hanging) =>
-  floors.find(
-    (floor) =>
-      x >= floor.x &&
-      x <= floor.x + floor.width &&
-      y >= floor.y &&
-      y <= floor.y + floor.height,
-  )?.kind ?? "hallway"
-
 /** How far off straight a picture hangs, one way or the other, in radians. */
 const ASKEW = { least: 0.045, most: 0.13 }
 /** What it hangs from, over its middle. */
@@ -819,7 +810,7 @@ export const hangingShapes = (
   condition: Condition = "good",
 ): BufferGeometry[] =>
   room.scenery.hanging.flatMap((piece) => {
-    const shapes = shapesOf(piece, whole, kindOf(room, piece))
+    const shapes = shapesOf(piece, whole, floorBefore(room, piece))
     const worn =
       condition === "worn"
         ? shapes.map((each) => neglected(each, piece))
