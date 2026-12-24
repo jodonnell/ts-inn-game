@@ -26,7 +26,7 @@ export const hears =
     players.some(({ talk }) => talk?.line === line)
 
 /**
- * Gives the guest room 1. One who was promised a room already only says that
+ * Gives the guest room 1. One who was told to wait already only says that
  * they wait for the key.
  */
 function* giveRoom1(me: Person, isPromised = false): Script {
@@ -35,8 +35,8 @@ function* giveRoom1(me: Person, isPromised = false): Script {
     yield* me.hearOut("waitsForKey")
   } else {
     yield* me.hear("needsRoom")
-    yield* me.answer("offerRoom5")
-    yield* me.hearOut("willWait")
+    yield* me.answer("cleanFirst")
+    yield* me.hearOut("coldAndTired")
   }
   yield* me.goAndTap(hookOf("room-1"))
   yield* me.meetTheGuest()
@@ -78,7 +78,7 @@ export const playTogether = (world?: World) => {
       yield* me.waitUntil("Bob is at the bed", ({ fixtures }) => {
         return fixtures["bed-1"].work > 0
       })
-      // Bob promised them a room as he passed.
+      // Bob told them to wait as he passed.
       yield* giveRoom1(me, true)
       yield* me.waitUntil("the guest is back", planIs("complain"))
       yield* me.waitUntil("the key is back", ({ keys }) => {
@@ -90,8 +90,8 @@ export const playTogether = (world?: World) => {
       // The guest asks him first, as he passes on his way.
       yield* me.meetTheGuest()
       yield* me.hear("needsRoom")
-      yield* me.answer("offerRoom5")
-      yield* me.hearOut("willWait")
+      yield* me.answer("cleanFirst")
+      yield* me.hearOut("coldAndTired")
       yield* me.goThroughDoorTo("room-1")
       yield* me.goTo(theBed)
       yield* me.holdUntil("Ann is done talking", hears("waitsForKey"))

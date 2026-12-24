@@ -20,7 +20,8 @@ import {
   PLAINEST,
   QUALITY_STEPS,
 } from "./quality"
-import { createGlide, createZoomEase, viewFrom } from "./view"
+import { createGlide, createZoomEase, shakeAt, viewFrom } from "./view"
+import { openedAt } from "@/src/sim/wind"
 
 /** More pixels than this to a CSS pixel can't be told apart. */
 const SHARPEST = 2
@@ -90,6 +91,14 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
     names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER,
   )
   return isDrawnBySoftware(String(name))
+}
+
+const NO_SHAKE = { x: 0, y: 0 }
+/** The picture shakes as the wind throws the front door open. */
+const shakeIn = ({ current, alpha }: Frame) => {
+  const opened = openedAt(current)
+  if (opened === null) return NO_SHAKE
+  return shakeAt((current.step - opened + alpha) / CONFIG.stepsPerSecond)
 }
 
 /**
@@ -224,7 +233,12 @@ export const createGameView = ({
         viewFrom(world, place, size, zoom),
         ...([roomAt(world, place), at / 1000, motion.matches] as const),
       )
-    if (view) aimCamera(camera, view)
+    const { x, y } = motion.matches ? NO_SHAKE : shakeIn(frame)
+    if (view)
+      aimCamera(camera, {
+        ...view,
+        centre: { x: view.centre.x + x, y: view.centre.y + y },
+      })
     const spots = view
       ? [place.x, place.y, view.centre.x, view.centre.y, view.pixelsPerTile]
       : []

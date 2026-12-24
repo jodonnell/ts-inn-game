@@ -47,6 +47,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   none to offer, and who is turned away then says that it is full. It costs nothing.
   An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
+  Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was offered a room, was told to wait or complains leaves once they were kept
+  waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `guests.ts`).
   A guest's `look` is a number in the state, for `people.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
@@ -165,7 +167,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
   what they are here for, or to what they want now (`clues.ts`), which never names it. Who is unhappy gives none.
-  By day one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
+  By day, but for the first, one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
   what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
   does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
   change nothing else that is drawn.
@@ -191,6 +193,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
   and the reasons for them.
+  What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
+  going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
+  up to a time, and at most two go on at once until the late afternoon. A new one goes in its list too, as the quiet of
+  the evening (`frenzy.ts`) comes once that is empty.
   The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
   step alone. `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
   nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard.

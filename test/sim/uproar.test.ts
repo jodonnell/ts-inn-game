@@ -149,6 +149,21 @@ describe("people as the children come", () => {
     expect(seen[LAST].guests[0].place).toEqual(inBed.place)
   })
 
+  it("each say something else as they look out, the first of them that it is none of theirs", () => {
+    const rooms = ["room-4", "room-3", "room-2"]
+    const guests = rooms.map((room) =>
+      guestAt(room, inn.guestRooms[room].guestDestination, { room }),
+    )
+    const said = seenWith(guests).flatMap((state) =>
+      state.guests.flatMap(({ says }) => says?.line ?? []),
+    )
+    expect([...new Set(said)]).toEqual([
+      "looksOut",
+      "looksOutToo",
+      "looksOutLast",
+    ])
+  })
+
   it("stay in their seats, and those who are out are nowhere", () => {
     const [seat] = inn.seats
     const sits = guestAt("sits", seat.down, {

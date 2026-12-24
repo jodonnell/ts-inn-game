@@ -13,8 +13,8 @@ import { heardFar, isAsked, withoutTalk } from "./talking"
 import { middleOf, roomAt, type Place, type World } from "./world"
 
 /*
- * The phone at the front desk. By day a guest rings it now and then from their
- * room, to ask for something. Whoever takes the call hears them out there, and from
+ * The phone at the front desk. By day, but for the first, a guest rings it now and then
+ * from their room, to ask for something. Whoever takes the call hears them out there, and from
  * then on the state keeps what the guest wants. If nobody does, they try again
  * later, a few times. There is one line: nobody calls while it rings, or while
  * somebody is on it.
@@ -126,7 +126,8 @@ export const stepPhone = (
   let { guests, players } = after
   let { random, day, calls, rings, last } = after.phone
   if (!world.phone) return after
-  const { callsPerDay, comes, until, ringMinutes, tries, again } = config.phone
+  const { fromDay, callsPerDay, comes, until } = config.phone
+  const { ringMinutes, tries, again } = config.phone
   const now = minutesAt(playStepAt(after), config)
   const today = dayOf(now, config)
   const minuteOfDay = now - today * MINUTES_PER_DAY
@@ -175,7 +176,7 @@ export const stepPhone = (
     })
   }
 
-  if (day < today && minuteOfDay >= comes.from) {
+  if (today >= fromDay && day < today && minuteOfDay >= comes.from) {
     day = today
     rings = undefined
     // Each in a part of the day of its own, so that none of it goes without

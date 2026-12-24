@@ -194,6 +194,19 @@ describe("what someone is seen doing", () => {
     expect(poseAfter(2, { ...started, players })).toBe("stand")
   })
 
+  it("jumps as the wind throws the front door open, in the lobby alone", () => {
+    const poseIn = (room: string, after: number) => {
+      const place = at(room, 10, 8)
+      const { step } = started
+      const wind = { blows: step - after }
+      const players = [{ id: "ann", place }]
+      return deed({ ...started, players, wind }, "player", "ann").pose
+    }
+    expect(poseIn("lobby", 2)).toBe("jolt")
+    expect(poseIn("lobby", CONFIG.stepsPerSecond)).toBe("stand")
+    expect(poseIn("hallway", 2)).toBe("stand")
+  })
+
   it("is mopping mud, and faces its middle from anywhere beside it", () => {
     const mud = {
       ...{ id: "mud", work: 10, width: 2400, height: 1200 },

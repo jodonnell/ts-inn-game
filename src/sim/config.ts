@@ -142,6 +142,11 @@ export type Config = Readonly<{
    * again. It must be longer than it takes to say.
    */
   callEvery: number
+  /**
+   * How the first guest rings the bell while nobody comes, once they are impatient:
+   * twice, `apart` steps from each other, and again after `every` steps.
+   */
+  impatientBell: Readonly<{ every: number; apart: number }>
   /** How near somebody must be for a guest to call out to them, in tiles. */
   callTiles: number
   /** How near a player a guest passes by to say something to them, in tiles. */
@@ -364,6 +369,8 @@ export type Config = Readonly<{
   }>
   /** The phone at the front desk, on which guests call: see phone.ts. */
   phone: Readonly<{
+    /** Nobody calls before this day, counted from the first, which is 0. */
+    fromDay: number
     /** How many guests call on a day: any of these, as likely as another. */
     callsPerDay: TimeRange
     /** Between which times they first do, spread over it, in minutes after midnight. */
@@ -552,6 +559,12 @@ export type Config = Readonly<{
     runsSteps: number
     hidesSteps: number
   }>
+  /**
+   * How long a guest stands at the desk for a room they were promised, or to have
+   * a complaint settled, before they leave, in minutes of the clock. It must be
+   * longer than `longWaitSteps`.
+   */
+  keptWaitingMinutes: number
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -739,15 +752,30 @@ export type Config = Readonly<{
     windBy: number
     /** How many steps it rises for before the door flies open. */
     gustSteps: number
+    /** How many steps apart gusts are for as long as the door is open, */
+    gustEvery: number
+    /** and when it dies down by itself. */
+    windOver: number
+    /** By now those who come in by day are there, whatever else is still wrong: see `arrivals`. */
+    crowdBy: number
+    /** The power goes out from now on, once all that was wrong before is dealt with, */
     powerOut: number
-    /** When all goes wrong at once: from now on, and by now, in the same way. */
+    /** and by now even if it isn't. */
+    powerBy: number
+    /**
+     * From now on any number of things may go wrong at once, and before at most two. Then
+     * all does, see pileUp.ts, as soon as somebody is in the lobby,
+     */
     pileUp: number
+    /** and by now also if nobody is. */
     pileUpBy: number
     /** So many steps after the goose a toilet runs over, and the mouse is back. */
     toiletAfter: number
     mouseAfter: number
     /** How many steps are between two shouts about the toilet. */
     floodShoutEvery: number
+    /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
+    quiet: number
   }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
@@ -792,6 +820,8 @@ export type Config = Readonly<{
     goose: number
     /** and once it is gone. */
     gooseGone: number
+    /** In the evening, once nothing is wrong any more. */
+    quiet: number
   }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
@@ -848,6 +878,8 @@ export const CONFIG: Config = {
   },
   // 4 seconds
   callEvery: 80,
+  // 6 seconds, so first 12 seconds into play, and 0.7
+  impatientBell: { every: 120, apart: 14 },
   // Further than they start talking from, and near enough to be made out
   callTiles: 6,
   // Near enough to be heard well, and read before they are gone
@@ -1004,6 +1036,8 @@ export const CONFIG: Config = {
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.
   phone: {
+    // Enough goes wrong on the first
+    fromDay: 1,
     callsPerDay: { from: 4, to: 7 },
     comes: { from: 8 * 60, to: 20 * 60 },
     until: 21 * 60,
@@ -1092,6 +1126,8 @@ export const CONFIG: Config = {
   // 2 minutes. Chasing the mouse and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
   longWaitSteps: 2400,
+  // 2.5 minutes: a bit over twice those 70 seconds
+  keptWaitingMinutes: 240,
   // 60 px, so about 9 tiles in all
   mudEvery: 6000,
   mudPatches: 4,
@@ -1206,8 +1242,11 @@ export const CONFIG: Config = {
   firstDay: {
     // It is over before the crowd comes: see arrivals. It rises for 1.6 seconds.
     ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
-    powerOut: 15 * 60 + 30,
-    ...{ pileUp: 17 * 60, pileUpBy: 17 * 60 + 30 },
+    // Every 8 seconds
+    ...{ gustEvery: 160, windOver: 15 * 60 },
+    crowdBy: 14 * 60 + 30,
+    ...{ powerOut: 15 * 60 + 30, powerBy: 16 * 60 + 15 },
+    ...{ pileUp: 17 * 60, pileUpBy: 17 * 60 + 30, quiet: 19 * 60 + 15 },
     // As the goose has bitten somebody, 5 seconds on, and then after 6 more
     ...{ toiletAfter: 100, mouseAfter: 220, floodShoutEvery: 160 },
   },
@@ -1248,6 +1287,8 @@ export const CONFIG: Config = {
     powerBack: 0.45,
     goose: 0.85,
     gooseGone: 0.5,
+    // The strings, and hardly more
+    quiet: 0.05,
   },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just

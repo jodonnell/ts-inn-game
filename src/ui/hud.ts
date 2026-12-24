@@ -1,3 +1,5 @@
+import { frontDoorOf } from "@/src/sim/visitor"
+import { openedAt } from "@/src/sim/wind"
 import type { Frame } from "@/src/render/frame"
 import { isBellRung } from "@/src/session/bell"
 import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
@@ -201,6 +203,21 @@ const chompedIn = (
       .filter(isSeen)
       .map(({ id }) => ({ kind: "guest" as const, id })),
   ]
+}
+
+/** For how many steps the bang is there. */
+const BANG_STEPS = 24
+
+/** The front door, just as the wind throws it open. */
+const bangedIn = (
+  world: World,
+  state: GameState,
+  inView: readonly string[],
+): Rect | null => {
+  const opened = openedAt(state)
+  const isNow = opened !== null && state.step - opened < BANG_STEPS
+  const isSeen = inView.includes(roomAt(world, world.desk))
+  return (isNow && isSeen && frontDoorOf(world)) || null
 }
 
 /** A room that is offered to a guest, by its name. */
@@ -741,6 +758,8 @@ export type Hud = Readonly<{
   saying: readonly SaidHud[]
   /** Whom the goose has just bitten, for the word that says so. */
   chomped: readonly Person[]
+  /** The front door, for the bang as the wind throws it open. */
+  banged: Rect | null
   /** Everyone else in their room who is listening to a guest. */
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
@@ -904,6 +923,7 @@ export const hudOf = (
           ...askedFor(world, current, inView, config),
         ],
     chomped: isInBed ? [] : chompedIn(world, current, inView, config),
+    banged: bangedIn(world, current, inView),
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
       talk && !said && id !== playerId && roomAt(world, place) === map

@@ -18,7 +18,7 @@ import {
   type GooseWordId,
   type HushId,
   type KindWordId,
-  type MouseWordId,
+  type OwnWordId,
   type LineId,
   type SaidId,
 } from "./dialogue"
@@ -196,10 +196,12 @@ const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }
-const MOUSE_WORDS: Readonly<Record<MouseWordId, 0>> = { andStayOut: 0 }
+const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
+  ...{ andStayOut: 0, theDoor: 0, andStayShut: 0 },
+}
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
-  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...MOUSE_WORDS, ...GOOSE_WORDS },
+  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
 }
 
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
@@ -279,7 +281,7 @@ const isOutForMouse = (doing: Guest["doing"]) =>
  */
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
-  if (answer && !isAtFrontDesk(guest)) return false
+  if ((answer || guest.kept) && !isAtFrontDesk(guest)) return false
   if (answer === "letDown" && plan !== "wait") return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
@@ -611,6 +613,7 @@ export const stateOf = (
         ...{ none: 0, given: 0, told: 0, letDown: 0 },
       }),
     ),
+    kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
     says: maybe(isSaid),
     passed: maybe(isTrue),
     lastOutburst: maybe(isOutburst),
@@ -908,6 +911,8 @@ export const stateOf = (
     isPowerCut(data) || isPowerBack(data)
   const isWind = recordOf<NonNullable<GameState["wind"]>>({
     blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
+    again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
+    over: maybe(whole(0, MOST_STEPS)),
   })
   /** The step since whose state it is out, or back. */
   const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
@@ -957,7 +962,9 @@ export const stateOf = (
 
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
   const isArrivals = ({ came, due }: Arrivals) => {
-    const { onDays, comes, apart } = config.arrivals
+    const { onDays, apart } = config.arrivals
+    // They may have been held back: see firstDay.ts.
+    const comes = { ...config.arrivals.comes, to: config.firstDay.quiet }
     const dueOn = (day: number) =>
       due.filter((at) => Math.floor(at / MINUTES_PER_DAY) === day).length
     return (
@@ -1121,14 +1128,19 @@ export const stateOf = (
   const linenCarriers = [linen, towels].flatMap(carriersOf)
   const payers = new Set(payments.map(({ guest }) => guest))
   const content = idsOf(guests.filter(({ wrong }) => wrong === null))
+  const isWindInTime = (wind: GameState["wind"]) => {
+    if (!wind) return true
+    const { blows, again = blows, over = step } = wind
+    const latest = step + config.firstDay.gustSteps
+    return blows <= latest && again <= latest && over <= step
+  }
   const isRight =
     (playFrom === null || playFrom <= step) &&
     players.length > 0 &&
     data.fire.fed <= now &&
     (data.power === null || sinceOf(data.power) <= step) &&
     (data.pileUp === undefined || data.pileUp <= step) &&
-    (data.wind === null ||
-      data.wind.blows <= step + config.firstDay.gustSteps) &&
+    isWindInTime(data.wind) &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&

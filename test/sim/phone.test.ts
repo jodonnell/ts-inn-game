@@ -13,16 +13,7 @@ import { heardAt, toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
-import {
-  at,
-  DAY,
-  HOUR,
-  minutesOf,
-  NOBODY_COMES,
-  PILE_UP_OVER,
-  stayingFriday,
-  until,
-} from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
 
@@ -435,12 +426,20 @@ describe("a guest who is to call", () => {
 })
 
 describe("the calls of a day", () => {
-  const morning = at(aboutToCall({ ann: APART }), rules.comes.from - 5)
-  const drawn = (random: number) => {
-    const start = { ...morning, phone: { random, day: -1, calls: [] } }
-    return until(world, start, ({ phone }) => phone.day === 0).at(-1)!.phone
-      .calls
-  }
+  const morningOf = (day: number, random = 1): GameState => ({
+    ...at(aboutToCall({ ann: APART }), day * DAY + rules.comes.from - 5),
+    phone: { random, day: -1, calls: [] },
+  })
+  const drawn = (random: number) =>
+    after(morningOf(1, random), stepsIn(10, CONFIG))
+      .at(-1)!
+      .phone.calls.map((call) => ({ ...call, at: call.at - DAY }))
+
+  it("are none on the first, on which enough goes wrong", () => {
+    const start = morningOf(0)
+    const evening = rules.until - minutesOf(start)
+    expect(after(start, stepsIn(evening, CONFIG)).some(rings)).toBe(false)
+  })
 
   it("are several, and spread over it, so that no part of it has none", () => {
     for (const random of [1, 2, 3, 4, 5, 6, 7, 8]) {
@@ -550,107 +549,112 @@ describe("how loud the phone is", () => {
 })
 
 /*
- * Whole days in the real inn, from its first step on. Nobody goes to the phone
- * but where it says so.
+ * Whole days in the real inn, from the night before the first calls on. Nobody goes to
+ * the phone but where it says so.
  */
+const stayingOver = (guest: Guest): Guest => {
+  const checksOut = Math.max(guest.checksOut, 2)
+  const alarm = guest.alarm! + (checksOut - guest.checksOut) * DAY
+  return { ...guest, checksOut, alarm }
+}
 describe.each([
   { seed: 1, takes: true },
   { seed: 2, takes: false },
   { seed: 3, takes: true },
-])("the first days with seed $seed, calls taken: $takes", ({ seed, takes }) => {
-  const game = createGame(world, { seed, players: ["ann", "bob"] })
-  const start: GameState = {
-    ...{ ...game, mud: [], mice: { "room-3": "gone" } },
-    // What goes wrong in the afternoon is long over: one with that shouts, and doesn't ring.
-    ...PILE_UP_OVER,
-    // Nobody waits at the desk, which would keep it from ringing: the walk-in has gone
-    // elsewhere, and nobody else comes. Those who would leave stay a night more.
-    ...NOBODY_COMES,
-    guests: game.guests.filter(({ wasHere }) => wasHere).map(stayingFriday),
-    players: [
-      { id: "ann", place: BEHIND },
-      { id: "bob", place: world.guestRooms["room-4"].hallwayEntrance },
-    ],
-  }
-  const inputsOf = (state: GameState): Inputs => {
-    if (!takes) return {}
-    const [ann] = state.players
-    const { choices } = toldTo(world, state, "ann") ?? { choices: [] }
-    if (choices.length > 0) return { ann: { ...NO_INPUT, choice: choices[0] } }
-    return rings(state) && !ann.talk ? { ann: PRESS } : {}
-  }
-  const states = until(
-    world,
-    start,
-    (s) => minutesOf(s) >= 2 * DAY + CONFIG.newDay,
-    {
-      inputs: inputsOf,
-      latest: 3 * DAY,
-    },
-  )
-  const starts = states.filter(
-    (state, i) => i > 0 && rings(state) && !rings(states[i - 1]),
-  )
-
-  it("have several calls on the first, by day, from who can call", () => {
-    const first = starts.filter((state) => minutesOf(state) < DAY)
-    expect(first.length).toBeGreaterThanOrEqual(4)
-    for (const state of starts) {
-      const minute = minutesOf(state) % DAY
-      expect(minute).toBeGreaterThanOrEqual(rules.comes.from)
-      expect(minute).toBeLessThan(rules.until + 1)
-      const { plan, doing } = guestOf(state, state.phone.rings!.by)
-      expect(plan).toBe("stay")
-      expect(["reading", "working"]).toContain(doing)
+])(
+  "the days of calls with seed $seed, calls taken: $takes",
+  ({ seed, takes }) => {
+    const night = fridayNight(world, { seed, players: ["ann", "bob"] })
+    const start: GameState = {
+      ...night,
+      // Those who would leave on Saturday stay a night more.
+      guests: night.guests.map(stayingOver),
+      players: [
+        { id: "ann", place: BEHIND },
+        { id: "bob", place: world.guestRooms["room-4"].hallwayEntrance },
+      ],
     }
-  })
-
-  it("have nobody get through twice in a row, or on two lines at once", () => {
-    const wishes = states.flatMap((state, i) =>
-      state.guests.flatMap(({ id, wants }) => {
-        const was = i > 0 && guestOf(states[i - 1], id)?.wants
-        return wants && !was ? [{ id, wants, at: minutesOf(state) }] : []
-      }),
+    const inputsOf = (state: GameState): Inputs => {
+      if (!takes) return {}
+      const [ann] = state.players
+      const { choices } = toldTo(world, state, "ann") ?? { choices: [] }
+      if (choices.length > 0)
+        return { ann: { ...NO_INPUT, choice: choices[0] } }
+      return rings(state) && !ann.talk ? { ann: PRESS } : {}
+    }
+    const states = until(
+      world,
+      start,
+      (s) => minutesOf(s) >= 3 * DAY + CONFIG.newDay,
+      {
+        inputs: inputsOf,
+        latest: 4 * DAY,
+      },
     )
-    expect(wishes.length > 0).toBe(takes)
-    wishes.slice(1).forEach(({ wants, id, at: then }, i) => {
-      expect(wants.what).not.toBe(wishes[i].wants.what)
-      const before = wishes.slice(0, i + 1).findLast((wish) => wish.id === id)
-      if (before) expect(then - before.at).toBeGreaterThanOrEqual(rules.apart)
+    const starts = states.filter(
+      (state, i) => i > 0 && rings(state) && !rings(states[i - 1]),
+    )
+
+    it("have several calls, by day, from who can call", () => {
+      const first = starts.filter((state) => minutesOf(state) < 2 * DAY)
+      expect(first.length).toBeGreaterThanOrEqual(3)
+      for (const state of starts) {
+        const minute = minutesOf(state) % DAY
+        expect(minute).toBeGreaterThanOrEqual(rules.comes.from)
+        expect(minute).toBeLessThan(rules.until + 1)
+        const { plan, doing } = guestOf(state, state.phone.rings!.by)
+        expect(plan).toBe("stay")
+        expect(["reading", "working"]).toContain(doing)
+      }
     })
-    for (const state of states)
-      if (rings(state)) expect(state.players.some(isOnPhone)).toBe(false)
-  })
 
-  it("leave nobody stuck, with those who check out gone", () => {
-    const last = states.at(-1)!
-    expect(last.payments).toHaveLength(
-      start.guests.filter(({ checksOut }) => checksOut <= 1).length,
-    )
-    expect(last.players.every(({ talk }) => !talk)).toBe(true)
-    expect(rings(last)).toBe(false)
-    for (const guest of last.guests)
-      expect(roomAt(world, guest.place)).toBe(guest.room)
-  })
+    it("have nobody get through twice in a row, or on two lines at once", () => {
+      const wishes = states.flatMap((state, i) =>
+        state.guests.flatMap(({ id, wants }) => {
+          const was = i > 0 && guestOf(states[i - 1], id)?.wants
+          return wants && !was ? [{ id, wants, at: minutesOf(state) }] : []
+        }),
+      )
+      expect(wishes.length > 0).toBe(takes)
+      wishes.slice(1).forEach(({ wants, id, at: then }, i) => {
+        expect(wants.what).not.toBe(wishes[i].wants.what)
+        const before = wishes.slice(0, i + 1).findLast((wish) => wish.id === id)
+        if (before) expect(then - before.at).toBeGreaterThanOrEqual(rules.apart)
+      })
+      for (const state of states)
+        if (rings(state)) expect(state.players.some(isOnPhone)).toBe(false)
+    })
 
-  it("make states that others take, and that go on when saved", () => {
-    const some = states.filter(
-      (state, i) =>
-        i % 400 === 0 ||
-        // Who takes it does so at once.
-        (rings(state) && (takes || i % 20 === 0)) ||
-        (state.players[0].talk && i % 20 === 0),
-    )
-    for (const state of some) {
-      expect(stateOf(state, world)).toBe(state)
-      const read = readSave(writeSave(state), { world })
-      if (!read.ok) throw new Error("It can't be read")
-      expect(read.state).toEqual(state)
-    }
-    expect(some.some(rings)).toBe(true)
-    expect(dayOf(minutesOf(states.at(-1)!), CONFIG)).toBe(2)
-  })
-})
+    it("leave nobody stuck, with those who check out gone", () => {
+      const last = states.at(-1)!
+      expect(last.payments).toHaveLength(
+        start.guests.filter(({ checksOut }) => checksOut <= 2).length,
+      )
+      expect(last.players.every(({ talk }) => !talk)).toBe(true)
+      expect(rings(last)).toBe(false)
+      for (const guest of last.guests)
+        expect(roomAt(world, guest.place)).toBe(guest.room)
+    })
+
+    it("make states that others take, and that go on when saved", () => {
+      const some = states.filter(
+        (state, i) =>
+          i % 400 === 0 ||
+          // Who takes it does so at once.
+          (rings(state) && (takes || i % 20 === 0)) ||
+          (state.players[0].talk && i % 20 === 0),
+      )
+      for (const state of some) {
+        expect(stateOf(state, world)).toBe(state)
+        const read = readSave(writeSave(state), { world })
+        if (!read.ok) throw new Error("It can't be read")
+        expect(read.state).toEqual(state)
+      }
+      expect(some.some(rings)).toBe(true)
+      expect(dayOf(minutesOf(states.at(-1)!), CONFIG)).toBe(3)
+    })
+  },
+)
 
 it("goes on from a save in mid-ring and in mid-call as without it", () => {
   const mid = after(ringing(), 5).at(-1)!

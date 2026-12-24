@@ -242,6 +242,13 @@ export const GameHud = ({
           </p>
         </Floating>
       ))}
+      {hud.banged && (
+        <Floating pictures={pictures} by={underJob(hud.banged)} side="right">
+          <p className="chomp" aria-hidden="true">
+            {words.bang()}
+          </p>
+        </Floating>
+      )}
       {hud.talking.map((person) => (
         <Floating
           key={`${person.kind} ${person.id}`}

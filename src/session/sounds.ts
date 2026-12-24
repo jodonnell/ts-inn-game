@@ -14,6 +14,7 @@ import { isLooseGoose } from "@/src/sim/goose"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
+import { gustSince } from "@/src/sim/wind"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import {
@@ -476,7 +477,8 @@ export const createEars = ({
             : thunderOf(strikesWith(storm, state, config)),
           ...([playStepAt(last), playStepAt(state)] as const),
         )
-    if (state.wind && !last.wind) play("gust")
+    const gust = gustSince(state, config)
+    if (gust !== null && gust !== gustSince(last, config)) play("gust")
     if (isPowerOut(last) !== isPowerOut(state)) {
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }

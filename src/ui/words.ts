@@ -306,6 +306,7 @@ type Language = Readonly<{
   talking: string
   /** As the goose bites somebody */
   chomp: string
+  bang: string
   away: string
   asleep: string
   /** That it is late enough to go to bed. */
@@ -350,6 +351,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "and haven't slept all night.",
         "Do you have a room?",
       ],
+      coldAndTired: ["Great, but please hurry.", "I'm so cold and tired."],
       needsRoomAgain: ["A room, please?"],
       needsRoomImpatient: ["Hellooo??", "Do you have a room or not?"],
       needsRoomAngry: [
@@ -558,6 +560,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       askedForQuiet: ["I asked for a QUIET room!"],
       thereAreMore: ["There are MORE?!"],
       looksOut: ["Nope."],
+      looksOutToo: ["What the FUCK?!"],
+      looksOutLast: ["Oh god."],
     },
     complaint: {
       bed: [
@@ -576,6 +580,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
     },
     choice: {
+      cleanFirst: "Yes, I just need to go clean the room real quick.",
       offerRoom5: "I have room 5 for you. 50.",
       offerRoom: "I have room {{room}} for you. {{price}}.",
       offerMaster: "I have the master bedroom for you. 90.",
@@ -585,7 +590,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomIsReady: "Your room is ready now.",
       offerOther: "Room {{room}} is ready now.",
       thankThem: "Thank you for staying with us.",
-      wishWell: "Have a safe trip!",
       bringTowel: "Of course, I'll bring you one.",
       bringCoffee: "Of course, one coffee coming up.",
       seeToIt: "Oh dear. I'll see to it.",
@@ -605,6 +609,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       safeTravels: "Safe travels!",
       keepItDown: "Shh! People are sleeping.",
       andStayOut: "And stay out!",
+      theDoor: "THE DOOR!",
+      andStayShut: "And stay SHUT!",
       ouch: "OWWW! My behind!",
       itFollowsMe: "It follows me! To the front door!",
       shutTheDoor: "It's out! Quick, shut the door!",
@@ -824,6 +830,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Unfinished",
     talking: "Talking",
     chomp: "CHOMP!",
+    bang: "BANG!",
     away: "Away",
     asleep: "In bed",
     bedtime: "It's getting late. You can go to bed in your room.",
@@ -1028,6 +1035,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Estoy empapado",
         "y no he dormido en toda la noche.",
         "¿Tiene una habitación?",
+      ],
+      coldAndTired: [
+        "Estupendo, pero dese prisa.",
+        "Tengo mucho frío y sueño.",
       ],
       needsRoomAgain: ["¿Una habitación, por favor?"],
       needsRoomImpatient: ["¿Holaaa?", "¿Tiene alguna habitación o no?"],
@@ -1243,6 +1254,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       askedForQuiet: ["¡Pedí una habitación TRANQUILA!"],
       thereAreMore: ["¡¿HAY MÁS?!"],
       looksOut: ["Ni hablar."],
+      looksOutToo: ["¿¡Pero qué COÑO!?"],
+      looksOutLast: ["Ay, Dios mío."],
     },
     complaint: {
       bed: [
@@ -1261,6 +1274,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
     },
     choice: {
+      cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
       offerRoom5: "Tengo la habitación 5 para usted. 50.",
       offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
       offerMaster: "Tengo la habitación principal para usted. 90.",
@@ -1270,7 +1284,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomIsReady: "Su habitación ya está lista.",
       offerOther: "La habitación {{room}} ya está lista.",
       thankThem: "Gracias por alojarse con nosotros.",
-      wishWell: "¡Buen viaje!",
       bringTowel: "Claro, ahora mismo le llevo una.",
       bringCoffee: "Claro, ahora le subo uno.",
       seeToIt: "Vaya. Ahora lo arreglo.",
@@ -1290,6 +1303,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       safeTravels: "¡Que tenga un buen viaje!",
       keepItDown: "¡Chis! Hay gente durmiendo.",
       andStayOut: "¡Y no vuelvas!",
+      theDoor: "¡LA PUERTA!",
+      andStayShut: "¡Y no te abras más!",
       ouch: "¡AAAY! ¡Mi trasero!",
       itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
       shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
@@ -1512,6 +1527,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Sin terminar",
     talking: "Hablando",
     chomp: "¡ÑACA!",
+    bang: "¡PUM!",
     away: "Ausente",
     asleep: "En la cama",
     bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
@@ -1802,6 +1818,7 @@ export const createWords = (locale: Locale) => {
     unfinished: () => i18n.t("unfinished"),
     talking: () => i18n.t("talking"),
     chomp: () => i18n.t("chomp"),
+    bang: () => i18n.t("bang"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
     /** Over a player who is in bed. */

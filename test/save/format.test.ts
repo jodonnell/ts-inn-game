@@ -16,6 +16,7 @@ import {
   type Mud,
   type Payment,
 } from "@/src/sim/state"
+import { blownTo } from "@/src/sim/wind"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
 import { at, DAY, minutesOf } from "../sim/saturday"
@@ -273,6 +274,25 @@ it("has a row for each patch of mud, with what is as for the one before left out
     [5, x, y],
   ])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("says of what the wind has blown in only which patch of it", () => {
+  const mud = blownTo(innWorld, CONFIG).map((place, i): Mud => ({
+    ...{ ...CONFIG.mudPatch, ...place, id: `mud-${20 + i}-wind`, work: 0 },
+  }))
+  const state = { ...game, mud }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: { mud: unknown[] }
+  }
+  expect(saved.mud.slice(0, 2)).toEqual([
+    [20, "wind", 0],
+    [1, "wind", 1],
+  ])
+  const moved = innMovedBy({ x: 1, y: 2 })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
 })
 
 it("says of water only from whose toilet it is, and which patch of it", () => {
@@ -640,8 +660,10 @@ it.each([
   69,
   // The last before the goose
   70,
+  // The last before guests who were promised a room left in the end
+  71,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(71)
+  expect(SAVE_VERSION).toBe(72)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

@@ -298,6 +298,12 @@ export type Shift = Readonly<{ from: number; until: number }>
 export type Fire = Readonly<{ fed: number; work: number }>
 
 /**
+ * The steps at which the wind blows the front door open, or did, once and `again`, after
+ * somebody has shut it. It is `over` since that one, once it is shut for good.
+ */
+export type Wind = Readonly<{ blows: number; again?: number; over?: number }>
+
+/**
  * The electricity: since which step's state it is out, and how many steps of work the fuse
  * box has had, or since which it is back.
  */
@@ -568,6 +574,13 @@ export type Guest = Readonly<{
    */
   answer?: "none" | "given" | "told" | "letDown"
   /**
+   * How many steps they have been kept waiting at the desk, while nobody talked to
+   * them: for a room, once they were answered, or with a complaint. They leave
+   * after `keptWaitingMinutes`. It is missing before that, and again once they set
+   * off for a room, and always for the first guest, who never leaves.
+   */
+  kept?: number
+  /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
    * says so. One who is upset shouts, until they are calm again, and so does
@@ -807,11 +820,8 @@ export type GameState = Readonly<{
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */
   power: Power | null
-  /**
-   * The step at which the wind blows the front door open, or did. It is null until it
-   * rises: see firstDay.ts.
-   */
-  wind: Readonly<{ blows: number }> | null
+  /** The wind of the first day. It is null until it rises: see wind.ts. */
+  wind: Wind | null
   /**
    * The step in which all goes wrong at once on the first day. It is missing until then:
    * see pileUp.ts.

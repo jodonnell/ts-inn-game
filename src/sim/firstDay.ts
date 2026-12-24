@@ -1,84 +1,51 @@
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
+import { mayBegin } from "./disasters"
 import { endingStartOf } from "./ending"
-import { withPatch } from "./mud"
 import { stepPileUp } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
-import type { GameState, Mud } from "./state"
-import { frontDoorOf } from "./visitor"
-import { insideFrontDoor } from "./ways"
-import { isOverlapping, roomAt, type World } from "./world"
+import type { GameState } from "./state"
+import { stepWind } from "./wind"
+import type { World } from "./world"
 
 /*
  * What goes wrong on the first day, and when. It follows from the state alone, so it is
  * the same for every player. How it ends is in ending.ts.
  */
 
-/** Where the wind blows mud to, in tiles from right inside the front door. */
-const BLOWN_TO = [
-  { x: 0, y: 0.9 },
-  { x: -1.6, y: 2.2 },
-  { x: 1, y: 2.4 },
-  { x: -3, y: 3.4 },
-  { x: 0.3, y: 4.2 },
-  { x: -1.4, y: 5.4 },
-  { x: 1, y: 6.4 },
-  { x: -5.4, y: 3.8 },
-] as const
-
-/** Who it is by, as what a guest leaves is by them: a save has short words for that. */
-const BY_WIND = "-wind"
-/** Whether it was the wind that brought this mud in. */
-export const isBlownIn = ({ id }: Mud): boolean => id.endsWith(BY_WIND)
-
-/** The front door flies open, with mud all over the lobby, and the fire is blown out. */
-const blowOpen = (
+/** The wind, once it may rise. */
+const windIfDue = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  const [door, inside] = [frontDoorOf(world), insideFrontDoor(world)]
-  if (!door || !inside) return state
-  const { furniture } = world.rooms[roomAt(world, world.desk)]
-  const { mudPatch, unitsPerTile, fire } = config
-  const mud = BLOWN_TO.map(({ x, y }, i): Mud => ({
-    ...{ id: `mud-${state.step + i}${BY_WIND}`, work: 0 },
-    ...{ width: mudPatch.width, height: mudPatch.height },
-    x: inside.x + Math.round(x * unitsPerTile) + mudPatch.x,
-    y: inside.y + Math.round(y * unitsPerTile) + mudPatch.y,
-  }))
-    .filter((patch) => !furniture.some((each) => isOverlapping(each, patch)))
-    .reduce(withPatch, state.mud)
-  const burnedDown =
-    Math.floor(minutesAt(playStepAt(state), config)) - fire.lasts
-  return {
-    ...{ ...state, mud },
-    doors: { ...state.doors, [door.id]: true },
-    fire: {
-      ...state.fire,
-      fed: Math.max(0, Math.min(state.fire.fed, burnedDown)),
-    },
-  }
+  const { wind: from, windBy: by } = config.firstDay
+  const isHeld = !state.wind && !mayBegin(state, { from, by }, config)
+  return isHeld ? state : stepWind(world, state, config)
 }
 
-/** The wind rises once somebody is in the lobby to see what it does, but not too late. */
-const stepWind = (
-  world: World,
-  state: GameState,
-  config: Config,
-): GameState => {
-  const { firstDay, startMinute } = config
-  const { step, wind, players } = state
-  if (wind) return step === wind.blows ? blowOpen(world, state, config) : state
-  const [from, by] = [firstDay.wind, firstDay.windBy].map((minute) =>
-    stepsIn(minute - startMinute, config),
-  )
-  const now = playStepAt(state)
-  if (now < from || now > by) return state
-  const lobby = roomAt(world, world.desk)
-  const isSeen = players.some(({ place }) => roomAt(world, place) === lobby)
-  if (!isSeen && now < by) return state
-  return { ...state, wind: { blows: step + firstDay.gustSteps } }
+/** Those who are to come in from the street stay away for as long as they aren't to begin. */
+const holdCrowd = (state: GameState, config: Config): GameState => {
+  const { came, due } = state.arrivals
+  const [first] = due
+  const next = minutesAt(playStepAt(state) + 1, config)
+  if (came > 0 || first === undefined || next < first) return state
+  const { arrivals, firstDay } = config
+  const when = { from: arrivals.comes.from, by: firstDay.crowdBy }
+  if (mayBegin(state, when, config)) return state
+  // All of them, so that they still come one behind the other
+  const later = Math.floor(next) + 1 - first
+  const held = due.map((time) => time + later)
+  return { ...state, arrivals: { came, due: held } }
+}
+
+/** Whether lightning is to put the power out now: after the crowd, and only once. */
+const isPowerDue = (state: GameState, config: Config): boolean => {
+  const { powerOut: from, powerBy: by, quiet } = config.firstDay
+  const isTooLate =
+    playStepAt(state) >= stepsIn(quiet - config.startMinute, config)
+  const isInTurn = state.power === null && state.arrivals.due.length === 0
+  return isInTurn && !isTooLate && mayBegin(state, { from, by }, config)
 }
 
 /** The state after a step of play, with what goes wrong in it. */
@@ -88,13 +55,14 @@ export const stepFirstDay = (
   config: Config,
 ): GameState => {
   if (before.playFrom === null) return before
-  const state = stepPileUp(world, stepWind(world, before, config), config)
-  const now = playStepAt(state)
-  const { firstDay, startMinute } = config
-  if (now === stepsIn(firstDay.powerOut - startMinute, config))
-    return cutPower(state)
+  const held = holdCrowd(windIfDue(world, before, config), config)
+  const state = stepPileUp(world, held, config)
+  if (isPowerDue(state, config)) return cutPower(state)
   // Nobody has seen to it all evening, but the ending is to be seen.
-  if (now === endingStartOf("headlights", config) && isPowerOut(state))
+  if (
+    playStepAt(state) === endingStartOf("headlights", config) &&
+    isPowerOut(state)
+  )
     return { ...state, power: { back: state.step } }
   return state
 }

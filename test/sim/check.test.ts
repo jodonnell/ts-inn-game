@@ -313,6 +313,34 @@ describe("stateOf", () => {
     },
   )
 
+  const longest = stepsIn(CONFIG.keptWaitingMinutes, CONFIG)
+  const keptFor = (kept: number, change: Partial<Guest> = {}) => ({
+    ...state,
+    players: [ann, bob],
+    // The first guest never leaves, so it is another.
+    keys: { ...state.keys, "room-3": { kind: "guest", id: "gus" } as const },
+    guests: [
+      {
+        ...{ ...guest, id: "gus", plan: "complain", wrong: "bed" },
+        ...{ kept, ...change },
+      } as Guest,
+    ],
+  })
+
+  it("takes a guest who is kept waiting, only at the desk and until they leave", () => {
+    const last = keptFor(longest - 1)
+    expect(read(copy(last))).toEqual(last)
+    expect(read(copy(keptFor(longest)))).toBeNull()
+    expect(read(copy(keptFor(1, { plan: "walk" })))).toBeNull()
+  })
+
+  it("takes one who has had enough, and leaves without their room", () => {
+    const place = innWorld.desk
+    const left = tick(innWorld, keptFor(longest - 1, { place }), {})
+    expect(left.guests[0]).toMatchObject({ plan: "leave", room: null })
+    expect(read(copy(left))).toEqual(left)
+  })
+
   /** Ann is in bed, with the report open. */
   const reading = {
     ...game,

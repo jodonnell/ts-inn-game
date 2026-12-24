@@ -18,6 +18,7 @@ import type {
 } from "@/src/sim/state"
 import { firstLaundry } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
+import { blownTo, WIND } from "@/src/sim/wind"
 import {
   findRoom,
   middleOf,
@@ -253,22 +254,34 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
   return others
 }
 
-/** From which guest room water is, and which patch of that: see pileUp.ts. */
-const waterAt = (world: World, { x, y }: Place) =>
-  Object.keys(world.guestRooms)
-    .map((room) => ({
-      room,
-      which: waterFrom(world, room, CONFIG).findIndex(
+/** Where all lies that comes from a guest room's toilet, or that the wind blows in. */
+const spotsOf = (world: World, whose: string): readonly Place[] => {
+  if (whose === WIND) return blownTo(world, CONFIG)
+  return Object.hasOwn(world.guestRooms, whose)
+    ? waterFrom(world, whose, CONFIG)
+    : []
+}
+
+/** Whose spot this is, and which of theirs, if a patch by them lies at one. */
+const spotAt = (world: World, by: string, { x, y }: Place) => {
+  const all =
+    by === WATER ? Object.keys(world.guestRooms) : by === WIND ? [WIND] : []
+  return all
+    .map((whose) => ({
+      whose,
+      which: spotsOf(world, whose).findIndex(
         (each) => each.x === x && each.y === y,
       ),
     }))
     .find(({ which }) => which >= 0)
+}
 
 /**
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
- * Water from a toilet has a guest room and a number instead, which say where it is.
+ * Water from a toilet has its guest room and a number instead, and what the wind has blown
+ * in the wind and a number, which say where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {
   let last: Readonly<{ step: number; room?: string; by?: string }> = { step: 0 }
@@ -283,21 +296,22 @@ const mudToRows = (world: World, mud: GameState["mud"]) => {
     const isUsual = Object.keys(others).length === 0
     const isAsBefore = room === last.room && by === last.by
     last = { step, room, by }
-    const water = isUsual && by === WATER ? waterAt(world, patch) : undefined
-    if (water) return [after, water.room, water.which]
+    const spot = isUsual ? spotAt(world, by, patch) : undefined
+    if (spot) return [after, spot.whose, spot.which]
     return isAsBefore && isUsual
       ? [after, x, y]
       : [after, x, y, room, by, others]
   })
 }
 
-/** Where that patch of water is. It throws if this inn has none such. */
-const waterOf = (world: World, whose: string, which: unknown): RoomPlace => {
-  const places = Object.hasOwn(world.guestRooms, whose)
-    ? waterFrom(world, whose, CONFIG)
-    : []
-  const place = places[which as number] as Place | undefined
-  if (!place) throw new Error("No such water")
+/** Where that spot is. It throws if this inn has none such. */
+const placeOfSpot = (
+  world: World,
+  whose: string,
+  which: unknown,
+): RoomPlace => {
+  const place = spotsOf(world, whose)[which as number] as Place | undefined
+  if (!place) throw new Error("No such spot")
   return byRoom(world, place, middleOf({ ...CONFIG.mudPatch, ...place }))
 }
 
@@ -308,13 +322,13 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
   }
   return asList(saved).map((each) => {
     const [first, second, third, ...rest] = asList(each, 3, 5, 6)
-    const isOfWater = typeof second === "string"
+    const isAtSpot = typeof second === "string"
     const {
       room: whose,
       x,
       y,
-    } = isOfWater
-      ? waterOf(world, second, third)
+    } = isAtSpot
+      ? placeOfSpot(world, second, third)
       : { room: undefined, x: second, y: third }
     const patch = (id: string, room: unknown, others: unknown) =>
       ({
@@ -333,8 +347,8 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
     const [room, by, others] =
       rest.length > 0
         ? asList(rest, 3)
-        : isOfWater
-          ? [whose, WATER, {}]
+        : isAtSpot
+          ? [whose, second === WIND ? WIND : WATER, {}]
           : [last.room, last.by, {}]
     if (typeof by !== "string") throw new Error("Nobody left it")
     last = { step: last.step + (first as number), room, by }

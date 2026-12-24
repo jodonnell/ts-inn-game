@@ -176,6 +176,40 @@ describe("the bell", () => {
     expect(heardBy("ann", states)).toEqual([[], [], ["bell"], []])
   })
 
+  describe("as nobody comes to the first guest", () => {
+    const { impatientBell, personalities, stepsPerSecond } = CONFIG
+    const [first] = newGame.guests
+    const { impatientAt } = personalities[first.personality]
+    /** Every step of play for a minute, in which they are left to wait. */
+    const waiting = (change: Partial<Guest> = {}, player = {}) =>
+      Array.from({ length: 60 * stepsPerSecond }, (_, step) =>
+        gameWith(
+          { ann: { place: IN_MANAGER_ROOM, ...player } },
+          { step, guests: [{ ...first, unanswered: step, ...change }] },
+        ),
+      )
+    const ringsIn = (states: readonly GameState[]) =>
+      heardBy("ann", states).flatMap((heard, step) =>
+        heard.includes("bell") ? [step] : [],
+      )
+
+    it("rings twice, over and over, from 10 to 20 seconds in", () => {
+      const [one, two, three, four] = ringsIn(waiting())
+      expect(one).toBeGreaterThanOrEqual(stepsIn(impatientAt, CONFIG))
+      expect(one).toBeGreaterThanOrEqual(10 * stepsPerSecond)
+      expect(one).toBeLessThanOrEqual(20 * stepsPerSecond)
+      expect(two - one).toBe(impatientBell.apart)
+      expect(three - one).toBe(impatientBell.every)
+      expect(four - two).toBe(impatientBell.every)
+    })
+
+    it("stops once somebody talks to them, or has answered them", () => {
+      const talk = { guest: first.id, line: "needsRoom", since: 0 } as const
+      expect(ringsIn(waiting({}, { talk }))).toEqual([])
+      expect(ringsIn(waiting({ answer: "given" }))).toEqual([])
+    })
+  })
+
   describe("as a guest checks out", () => {
     const { personality } = newGame.guests[0]
     const { impatientAt, angryAt } = CONFIG.personalities[personality]
@@ -1106,6 +1140,13 @@ describe("the wind of the first day", () => {
     const wind = { blows: 100 + CONFIG.firstDay.gustSteps }
     const heard = heardBy("ann", [by(99, null), by(100, wind), by(101, wind)])
     expect(heard).toEqual([[], ["gust"], []])
+    // And again as somebody has shut the door, but no more once it is over
+    const again = { ...wind, again: 200 + CONFIG.firstDay.gustSteps }
+    const shut = heardBy("ann", [
+      ...[by(200, wind), by(201, again), by(202, { ...again, over: 202 })],
+      by(203, { ...again, over: 202 }),
+    ])
+    expect(shut).toEqual([[], ["gust"], [], []])
     expect(CONFIG.firstDay.gustSteps).toBe(GUST_SECONDS * CONFIG.stepsPerSecond)
   })
 })

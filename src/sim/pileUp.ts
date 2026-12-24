@@ -1,6 +1,7 @@
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
+import { mayBegin } from "./disasters"
 import { endingStartOf } from "./ending"
 import { sendGoose } from "./goose"
 import { toiletOf } from "./jobs"
@@ -199,15 +200,14 @@ const bringMouse = (
 
 /** It begins once somebody is in the lobby to see the goose come in, but not too late. */
 const isDue = (world: World, state: GameState, config: Config): boolean => {
-  const { firstDay, startMinute } = config
-  const [from, by] = [firstDay.pileUp, firstDay.pileUpBy].map((minute) =>
-    stepsIn(minute - startMinute, config),
-  )
+  const { pileUp: from, pileUpBy: by } = config.firstDay
+  const last = stepsIn(by - config.startMinute, config)
   const now = playStepAt(state)
-  if (state.pileUp !== undefined || now < from || now > by) return false
+  if (state.pileUp !== undefined || now > last) return false
+  if (!mayBegin(state, { from, by }, config)) return false
   const lobby = roomAt(world, world.desk)
   return (
-    now === by ||
+    now === last ||
     state.players.some(
       ({ away, place }) => !away && roomAt(world, place) === lobby,
     )
