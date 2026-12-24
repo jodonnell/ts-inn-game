@@ -29,7 +29,8 @@ import type { ToolShapes } from "./tools"
  * are in `beds.ts`.
  */
 
-const BRASS = 0xf6c445
+/** Brighter than other brass, as keys are what players look for. */
+const KEY_BRASS = 0xf6c445
 
 /**
  * An uneven outline that just fits from -1 to 1 both ways. `wobble` is how far
@@ -262,7 +263,7 @@ const poker = () => ({
       ],
       ...([0.018, IRON, 1] as const),
     ),
-    polished(stub(0.03, 0.93, 1, BRASS)),
+    polished(stub(0.03, 0.93, 1, KEY_BRASS)),
   ]),
 })
 
@@ -493,7 +494,7 @@ const numberPlate = (
   polished(
     paint(
       new TorusGeometry(0.15, 0.014, 6, 28).translate(x, y, z + 0.025),
-      BRASS,
+      KEY_BRASS,
     ),
   ),
   ...numberOf(label, [x, y, z + 0.048], 0.17, 0xfffaf0),
@@ -603,10 +604,10 @@ export const wantsCoffeeSign = (
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */
 export const keyShape = (color: number, label: string) => {
   const ring = (x: number, y: number, radius: number, thick: number) =>
-    paint(new TorusGeometry(radius, thick, 8, 18).translate(x, y, 0), BRASS)
+    paint(new TorusGeometry(radius, thick, 8, 18).translate(x, y, 0), KEY_BRASS)
   const bar = (
     ...[x, y, width, height]: readonly [number, number, number, number]
-  ) => block({ x, z: -0.028, width, depth: 0.056 }, y, height, BRASS, 0.012)
+  ) => block({ x, z: -0.028, width, depth: 0.056 }, y, height, KEY_BRASS, 0.012)
   const collar = (y: number) =>
     spindle(
       { x: 0, z: 0 },
@@ -615,7 +616,7 @@ export const keyShape = (color: number, label: string) => {
         [0.052, y],
         [0.03, y + 0.022],
       ],
-      ...([BRASS, 10] as const),
+      ...([KEY_BRASS, 10] as const),
     )
   return join([
     ...[
@@ -631,7 +632,7 @@ export const keyShape = (color: number, label: string) => {
           [0.03, -0.43],
           [0.034, -0.11],
         ],
-        ...([BRASS, 10] as const),
+        ...([KEY_BRASS, 10] as const),
       ),
       bar(0.01, -0.42, 0.14, 0.055),
       bar(0.01, -0.335, 0.115, 0.05),
@@ -678,7 +679,7 @@ const hungSign = ({ x, y, z }: Hook, words: string, rim: number) => {
             [x + aside, top - 0.02, out + 0.02],
             [x + aside, bottom, z + 0.06],
           ],
-          ...([0.016, BRASS, 1] as const),
+          ...([0.016, KEY_BRASS, 1] as const),
         ),
       ),
     ),
@@ -758,7 +759,7 @@ export const keyRack = (hooks: readonly (Signed & Hook)[]) => {
             [x, y + 0.075, z + 0.15],
             [x, y + 0.12, z + 0.165],
           ],
-          ...([0.02, BRASS, 8] as const),
+          ...([0.02, KEY_BRASS, 8] as const),
         ),
       ),
     ]),
