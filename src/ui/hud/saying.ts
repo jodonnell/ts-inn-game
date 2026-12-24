@@ -1,0 +1,249 @@
+import type { Config } from "@/src/sim/config"
+import { DIALOGUE, type LineId, type SaidId } from "@/src/sim/dialogue"
+import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
+import { billOf } from "@/src/sim/checkingOut"
+import type { GameState, Guest, Player } from "@/src/sim/state"
+import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
+import { endingAt } from "@/src/sim/ending"
+import { watchedAt } from "@/src/sim/lookingOut"
+import { sighOf } from "@/src/sim/morningAfter"
+import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
+import {
+  middleOf,
+  roomAt,
+  type Place,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
+import type { AboutGuest, OtherRoom } from "../words"
+import { SALLY_THERE, VISITOR_THERE, areaOf, type Person } from "./places"
+import { heardAt } from "@/src/sim/hearing"
+import { isSaidBy } from "@/src/sim/speech"
+
+/** What a guest tells a player, and all there is to say about it. */
+export type ToldHud = Told &
+  Readonly<{
+    about: AboutGuest
+    other: OtherRoom | null
+    /** The phone that the guest is on, unless they are there. */
+    phone?: Rect
+    /** Where they stand, if they are no guest. */
+    at?: Place
+  }>
+
+/** What the words of somebody say of them who has no room and no bill of their own. */
+const ABOUT_NOBODY: AboutGuest = { bill: 0, wrong: null, room: "" }
+
+/** What a guest's words say of them. */
+const aboutOf = (
+  { guestRooms }: World,
+  guest: Guest,
+  config: Config,
+): AboutGuest => ({
+  bill: billOf(guest, config),
+  wrong: guest.wrong,
+  room: guest.room === null ? "" : guestRooms[guest.room].keySlot.label,
+})
+
+/** The phone at the front desk, if a line comes out of it. */
+const phoneOf = ({ phone }: World, line: LineId) =>
+  phone && DIALOGUE[line].isByPhone ? { phone: areaOf(phone) } : {}
+
+/**
+ * What someone says over their head, since the step it began: a line of a
+ * guest, or the answer a player gave, or something kind they said.
+ */
+export type SaidHud = Readonly<{
+  by: Person | typeof VISITOR_THERE
+  since: number
+  /** Where they stand who say it, if they are nobody of the inn. */
+  at?: Place
+  /** It is heard from wherever one is, as the picture has gone there. */
+  isLoud?: true
+  /** The shut door that it is heard through, if it is shouted behind one. */
+  door?: Rect
+  /** The phone that it comes out of, if who says it is on the phone. */
+  phone?: Rect
+}> &
+  (
+    | Readonly<{ line: LineId; about: AboutGuest }>
+    | Readonly<{ choice: SaidId; other: OtherRoom | null }>
+  )
+
+/** A room that is offered to a guest, by its name. */
+const offered = (
+  world: World,
+  room: string | null | undefined,
+  { roomPrices }: Config,
+): OtherRoom | null =>
+  room
+    ? { room: world.guestRooms[room].keySlot.label, price: roomPrices[room] }
+    : null
+
+export const toldFor = (
+  world: World,
+  state: GameState,
+  viewer: Player,
+  config: Config,
+): ToldHud | null => {
+  const told = toldTo(world, state, viewer.id, config)
+  if (told && viewer.talk?.guest === VISITOR) {
+    const at = visitorAt(world, state, config)?.place
+    return at ? { ...told, about: ABOUT_NOBODY, other: null, at } : null
+  }
+  const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
+  if (!told || !guest) return null
+  const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
+  return {
+    ...told,
+    ...phoneOf(world, told.line),
+    about: aboutOf(world, guest, config),
+    other: offered(world, rooms.find(Boolean), config),
+  }
+}
+
+const lineOf = ({ line, since }: NonNullable<Player["talk"]>) => ({
+  line,
+  since,
+})
+
+/**
+ * What a player and the guest they talk to say, over their heads, for whoever
+ * is in a room in view. On the phone, what the guest says is over that. A guest's reply
+ * to an answer is said from when it begins, once the answer has been said. A room
+ * that was offered is still the one named if somebody else gets it meanwhile.
+ */
+export const saidBy = (
+  world: World,
+  state: GameState,
+  { id, place, talk, said: answered, inBed }: Player,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const isVisitor = talk?.guest === VISITOR
+  const at = isVisitor ? visitorAt(world, state, config)?.place : undefined
+  const guest = state.guests.find((each) => each.id === talk?.guest)
+  const about = at ? ABOUT_NOBODY : guest && aboutOf(world, guest, config)
+  const onPhone = talk && phoneOf(world, talk.line)
+  const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
+  const theirs: SaidHud[] =
+    talk &&
+    talk.since <= state.step &&
+    about &&
+    from &&
+    inView.includes(roomAt(world, from))
+      ? [
+          {
+            by: at ? VISITOR_THERE : { kind: "guest", id: talk.guest },
+            ...{ ...lineOf(talk), ...onPhone, ...(at && { at }), about },
+          },
+        ]
+      : []
+  const sigh = talk || inBed !== undefined ? null : sighOf(world, state, config)
+  const sighs = sigh !== null && sigh.says <= state.step
+  const said =
+    answered ??
+    (sighs ? { choice: "neverAgain" as const, since: sigh.says } : undefined)
+  if (!said || !inView.includes(roomAt(world, place))) return theirs
+  const { choice, since } = said
+  const room = answered?.room
+  const other = offered(world, room, config)
+  return [...theirs, { by: { kind: "player", id }, choice, since, other }]
+}
+
+/** The door of a room that is first on the way to another. */
+const firstDoorTo = (world: World, here: string, there: string) => {
+  const first = doorTowards(world, here, [there])
+  return world.rooms[here].doors.find(({ id }) => id === first)
+}
+
+/**
+ * What a guest says with nobody talking to them, until it has been said: in a
+ * room in view, or shouted or sung so that the viewer hears it through a shut door.
+ */
+export const calledBy = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  viewer: Player,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const { id, says, place } = guest
+  if (!says || isSaidBy(says, state.step, config)) return []
+  const said: SaidHud = {
+    by: { kind: "guest", id },
+    ...says,
+    about: aboutOf(world, guest, config),
+  }
+  const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
+  if (inView.includes(there)) return [said]
+  const { doors } = state
+  const { sung, isShouted } = DIALOGUE[says.line]
+  // These come from further away, by the first door on the way.
+  const door =
+    sung || isShouted === "everywhere"
+      ? firstDoorTo(world, here, there)
+      : shutDoorBetween(world, doors, here, there)
+  const heard = heardAt(world, doors, viewer.place, place, config, says.line)
+  return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
+}
+
+/** So many tiles along the hallway are in the picture, to both sides. */
+const CRIES_WITHIN = 9
+
+/** What guests cry at the children, for all who look on, and nothing else. */
+export const criedIn = (
+  world: World,
+  state: GameState,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const watched = watchedAt(world, state, 0, false, config)
+  /** Whether that is in the picture, once it has gone down the hallway. */
+  const isShown = ({ x }: Place) =>
+    !watched || Math.abs(x - watched.x) < CRIES_WITHIN * config.unitsPerTile
+  return state.guests.flatMap(({ id, says, place, ...guest }) => {
+    const isCry =
+      says &&
+      endingAt(state, 0, config)?.part === "children" &&
+      isShown(place) &&
+      inView.includes(roomAt(world, place))
+    if (!isCry) return []
+    const about = aboutOf(world, { ...guest, id, place }, config)
+    return [{ by: { kind: "guest", id }, ...says, about, isLoud: true }]
+  })
+}
+
+/** What Sally grumbles to a player, for whoever is in a room in view. */
+export const grumbledBy = (
+  world: World,
+  { maid, step }: GameState,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const { place, says } = maid.here ?? {}
+  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+    return []
+  // She speaks of no room or bill of her own.
+  const about = ABOUT_NOBODY
+  return inView.includes(roomAt(world, place))
+    ? [{ by: SALLY_THERE, ...says, about }]
+    : []
+}
+
+/** What the one says who has reserved a room, for whoever is in a room in view. */
+export const askedFor = (
+  world: World,
+  state: GameState,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const at = visitorAt(world, state, config)?.place
+  const says = saidByVisitor(world, state, config)
+  if (!at || !says || isSaidBy(says, state.step, config)) return []
+  const about = ABOUT_NOBODY
+  return inView.includes(roomAt(world, at))
+    ? [{ by: VISITOR_THERE, ...says, at, about }]
+    : []
+}

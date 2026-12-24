@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react"
 import type { Controls } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
 import { sizeFor } from "./brass"
-import type { ReportHud } from "./hud"
+import type { ReportHud } from "./hud/evening"
 import { Line, Sign, units } from "./Sign"
 import type { Words } from "./words"
 

@@ -1,4 +1,4 @@
-import type { TextsHud } from "./hud"
+import type { TextsHud } from "./hud/scene"
 import type { TextId, Words } from "./words"
 
 /** Who sent each text, and when. Names are the same in every language. */

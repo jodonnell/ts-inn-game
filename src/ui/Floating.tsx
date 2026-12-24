@@ -11,7 +11,8 @@ import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
 import { middleOf, type Place, type Rect, type World } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
-import { placeOf, type Mark, type Person } from "./hud"
+import { placeOf, type Person } from "./hud/places"
+import type { Mark } from "./hud/taps"
 import { useEachPicture, type Pictures } from "./pictures"
 
 /** The point in the window that something is by, or null to hide it. */

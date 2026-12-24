@@ -11,7 +11,8 @@ import {
   overPhone,
   overPlace,
 } from "./Floating"
-import { placeOf, type Person, type SaidHud } from "./hud"
+import { placeOf, type Person } from "./hud/places"
+import type { SaidHud } from "./hud/saying"
 import { useEachPicture, type Pictures } from "./pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"

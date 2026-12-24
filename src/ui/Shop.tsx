@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import { sizeFor } from "./brass"
-import type { ItemHud, ShopHud } from "./hud"
+import type { ItemHud, ShopHud } from "./hud/evening"
 import { Sign, units } from "./Sign"
 import type { Words } from "./words"
 

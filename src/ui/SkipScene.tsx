@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import type { SceneHud } from "./hud"
+import type { SceneHud } from "./hud/scene"
 import type { Words } from "./words"
 
 /** A mouse that moves less than this, in pixels, was only bumped. */

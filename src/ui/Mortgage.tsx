@@ -1,6 +1,6 @@
 import type { Controls } from "@/src/session/controls"
 import { sizeFor } from "./brass"
-import type { MortgageHud } from "./hud"
+import type { MortgageHud } from "./hud/evening"
 import { Line, Sign, units } from "./Sign"
 import type { Words } from "./words"
 
