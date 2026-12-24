@@ -1072,7 +1072,7 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - There are no leaves in it yet, only mud. Default: later.
 - With the wind's mud, the longest save code of a full inn that nobody cleans has close to 1900 characters, which is its
   goal instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere, as the
-  mud of the wind and the water of the first afternoon do: a save says whose they are, and not where each patch lies.
+  mud of the wind does: a save says whose they are, and not where each patch lies.
   Default: so.
 
 ## The mouse in Room 3
@@ -1135,8 +1135,15 @@ seconds later a toilet runs over in a guest's room, and 6 seconds after that the
 
 - (1) Of the guests who are awake in their room, the first listed has the toilet. If there is none it is one who is out or
   asleep, and then nobody shouts of it. Default: so.
-- (1) The water lies in three places, from the toilet to the hallway outside the room, and is mopped up like mud. It comes once,
-  and no more follows while the toilet is blocked. Default: so.
+- (1) Changed on 2026-12-24, as asked: the whole floor of that bathroom is under water, and holding E is all there is to do.
+  The level goes down while somebody holds and stays where it is while nobody does. Once it is dry the toilet works.
+  Nothing is left to mop up. Default: so.
+- (1) One can hold E anywhere in that bathroom, and is drawn at the toilet with a plunger, as at any blocked toilet. Default: so.
+- (1) It takes one player 6 seconds, and two together 3 (`CONFIG.toilet.floodSteps`), as other jobs do. An ordinary
+  blocked toilet still takes 4, and is still forgotten bit by bit if one lets go. Default: so.
+- (1) If its guest checks out the next day before anybody saw to it, the water goes with them, as the wish does. Default: so.
+- (1) SAVE_VERSION 75, as older saves can have patches of that water. How deep it is follows from the work on the wish of
+  the guest, so a save has nothing new in it. Default: so.
 - (1) Their guest shouts of it every 8 seconds until it is seen to. That is heard all over the inn, over the door on the way
   there, as nobody in the lobby would know of it otherwise. Default: so.
 - (1) It counts as a call: somebody who was just ringing the desk for something else shouts instead, and it is late, and

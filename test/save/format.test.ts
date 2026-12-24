@@ -7,7 +7,6 @@ import {
   writeSave,
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
-import { waterFrom } from "@/src/sim/pileUp"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -293,37 +292,10 @@ it("says of what the wind has blown in only which patch of it", () => {
     ok: true,
     state: movedInto(innWorld, moved, state),
   })
-})
-
-it("says of water only from whose toilet it is, and which patch of it", () => {
-  const [room] = Object.keys(innWorld.guestRooms)
-  const size = { ...CONFIG.mudPatch, work: 0 }
-  const [first, second] = waterFrom(innWorld, room, CONFIG).map(
-    (place, i): Mud => ({ ...size, ...place, id: `mud-${20 + i}-water` }),
-  )
-  const mud = [
-    first,
-    { ...second, work: 3 },
-    { ...second, x: second.x + 1, id: "mud-30-water" },
-  ]
-  const state = { ...game, mud }
-  const { state: saved } = JSON.parse(writeSave(state)) as {
-    state: { mud: unknown[] }
-  }
-  expect(saved.mud[0]).toEqual([20, room, 0])
-  // One that is unlike others says where it lies.
-  expect(saved.mud[1]).toHaveLength(6)
-  expect(saved.mud[2]).toEqual([9, expect.any(Number), expect.any(Number)])
-  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  const moved = innMovedBy({ x: 1, y: 2 })
-  expect(readSave(writeSave(state), { world: moved })).toEqual({
-    ok: true,
-    state: movedInto(innWorld, moved, state),
-  })
   for (const row of [
-    [20, room, 9],
-    [20, "nowhere", 0],
-    [20, room, -1],
+    [20, "wind", mud.length],
+    [20, "room-1", 0],
+    [20, "wind", -1],
   ]) {
     const { state: all, ...rest } = JSON.parse(writeSave(state)) as {
       state: object
@@ -665,7 +637,7 @@ it.each([
   // The last in which nobody waited at the desk for the reserved room
   73,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(74)
+  expect(SAVE_VERSION).toBe(75)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

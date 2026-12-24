@@ -217,17 +217,11 @@ const isOnWay = (
   return false
 }
 
-/** Those of the pile-up that are left: the toilet, and then the water, the nearest first. */
+/** The toilets that are left to see to. */
 const wetJobs = (state: GameState) =>
   Object.keys(inn.rooms)
     .flatMap((room) => jobsIn(inn, state, room, CONFIG))
-    .filter(({ type, id }) => type === "toilet" || id.endsWith("-water"))
-    .toSorted((one, other) => {
-      const farTo = (job: typeof one) =>
-        distance(middleOf(job), state.players[0].place) -
-        (job.type === "toilet" ? 1e6 : 0)
-      return farTo(one) - farTo(other)
-    })
+    .filter(({ type }) => type === "toilet")
 
 /** Round the mouse to its far side from the way out, and then at it. */
 const drives = (state: GameState, mouse: Place): PlayerInput => {
@@ -254,7 +248,7 @@ const drives = (state: GameState, mouse: Place): PlayerInput => {
     : input
 }
 
-/** Somebody quick, who gets the goose out, then sees to the toilet and the water, and then the mouse. */
+/** Somebody quick, who gets the goose out, then sees to the toilet, and then the mouse. */
 export const copes: Bot = (state, seed) => {
   const { goose, players, mice, pileUp } = state
   const [{ place }] = players
@@ -263,11 +257,8 @@ export const copes: Bot = (state, seed) => {
     return luresFrom(pileUp)(state, seed)
   const [job] = wetJobs(state)
   if (job) {
-    // Right over the water, as a door nearer than that is what they would use.
     const isThere =
-      (job.type === "toilet"
-        ? isInReach(place, job, CONFIG)
-        : distance(place, middleOf(job)) < 0.7 * TILE) &&
+      isInReach(place, job, CONFIG) &&
       jobsIn(inn, state, roomAt(inn, place), CONFIG).some(
         ({ id }) => id === job.id,
       )

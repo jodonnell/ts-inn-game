@@ -156,6 +156,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Until then no noise wakes them and nobody disturbs them.
   Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
   of all over the inn, and the mouse is back. `GameState.pileUp` is the step in which it began, until the ending.
+  That toilet floods its whole bathroom (`flood.ts`). It is the job of any blocked toilet, but longer, worked on from
+  anywhere in there, and never undone by itself. How deep the water is follows from how far that job is (`floodIn`).
   The goose comes in by the front door (`sendGoose` in `goose.ts`), once a game. Until then `GameState.goose` is
   "notYet", and afterwards "gone". What it does goes by phases, each with the step since which it lasts: it storms in and
   bites a guest, stalks the nearest person along the ways of the mouse, hisses, and charges in a straight line that it chose

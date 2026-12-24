@@ -3,35 +3,23 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { mayBegin } from "./disasters"
 import { endingStartOf } from "./ending"
+import { isFlooded } from "./flood"
 import { sendGoose } from "./goose"
 import { toiletOf } from "./jobs"
 import { isLoose, isUpForMouse } from "./mice"
-import { withPatch } from "./mud"
 import { canShoutFromRoom } from "./outage"
 import { randomBelow } from "./random"
 import { floorOf, reachedFrom, wayTo } from "./scurrying"
-import type { GameState, Guest, Mouse, Mud } from "./state"
+import type { GameState, Guest, Mouse } from "./state"
 import { isSaidBy } from "./talking"
 import { insideFrontDoor } from "./ways"
-import {
-  isOverlapping,
-  middleOf,
-  roomAt,
-  type Place,
-  type World,
-} from "./world"
+import { roomAt, type Place, type World } from "./world"
 
 /*
  * The late afternoon of the first day, when everything goes wrong at once: a goose
  * storms in, a toilet runs over, and the mouse is back. All of it can be seen to, one
  * by one, and nothing of it is in the way of the ending.
  */
-
-/** Who the water on the floor is by, in the id of its patch. */
-export const WATER = "water"
-/** Whether a patch is water, and no mud. */
-export const isWater = ({ id }: Pick<Mud, "id">): boolean =>
-  id.endsWith(`-${WATER}`)
 
 /** What the guest shouts whose toilet runs over, one after the other. */
 export const FLOOD_SHOUTS = [
@@ -41,13 +29,6 @@ export const FLOOD_SHOUTS = [
 /** The step in which the toilet runs over, if the pile-up has begun. */
 const floodAt = ({ pileUp }: GameState, { firstDay }: Config) =>
   pileUp === undefined ? undefined : pileUp + firstDay.toiletAfter
-
-/** Whether this is the guest whose toilet runs over, and nobody has seen to it. */
-export const isFlooded = (
-  state: GameState,
-  { wants }: Guest,
-  config: Config,
-): boolean => wants?.what === "toilet" && wants.since === floodAt(state, config)
 
 /** Whose toilet it is: of who can shout for help, if there is anybody. */
 const floodedOf = (world: World, state: GameState, config: Config) => {
@@ -69,48 +50,16 @@ const floodedOf = (world: World, state: GameState, config: Config) => {
   )
 }
 
-/**
- * Where water from the toilet of a guest room lies: before that, in the room, and in the
- * hallway, but nowhere under furniture.
- */
-export const waterFrom = (
-  world: World,
-  room: string,
-  { mudPatch, unitsPerTile }: Config,
-): readonly Place[] => {
-  const toilet = toiletOf(world, room)
-  if (!toilet) return []
-  const { hallwayEntrance, interiorEntrance } = world.guestRooms[room]
-  const beforeToilet = {
-    x: middleOf(toilet).x,
-    y: toilet.y + toilet.height + unitsPerTile / 2,
-  }
-  return [beforeToilet, interiorEntrance, hallwayEntrance]
-    .map(({ x, y }) => ({ x: x + mudPatch.x, y: y + mudPatch.y }))
-    .filter((place) => {
-      const patch = { ...mudPatch, ...place }
-      const { furniture } = world.rooms[roomAt(world, middleOf(patch))]
-      return !furniture.some((each) => isOverlapping(each, patch))
-    })
-}
-
-/** The toilet runs over, and the water gets as far as the hallway. */
+/** The toilet runs over, and floods the bathroom: see flood.ts. */
 const flood = (world: World, state: GameState, config: Config): GameState => {
   const { step } = state
   const guest = floodedOf(world, state, config)
   if (!guest) return state
-  const { width, height } = config.mudPatch
-  const mud = waterFrom(world, guest.room!, config)
-    .map((place, i): Mud => ({
-      ...{ ...place, width, height },
-      ...{ id: `mud-${step + i}-${WATER}`, work: 0 },
-    }))
-    .reduce(withPatch, state.mud)
   // Who was about to ring the desk, or tried to, shouts instead.
   const { rings, calls, ...phone } = state.phone
   const isRinging = rings !== undefined && rings.by !== guest.id
   return {
-    ...{ ...state, mud },
+    ...state,
     phone: {
       ...{ ...phone, calls: calls.filter(({ by }) => by !== guest.id) },
       ...(isRinging && { rings }),

@@ -413,7 +413,11 @@ export type Config = Readonly<{
     size: Readonly<{ width: number; height: number }>
   }>
   /** A toilet that they say is blocked: how many steps one person works on it. */
-  toilet: Readonly<{ workSteps: number }>
+  toilet: Readonly<{
+    workSteps: number
+    /** And on the one that runs over, until all of its water is gone. */
+    floodSteps: number
+  }>
   /**
    * How many minutes the fire in the lobby burns well once there is wood on it, and
    * how many steps one person takes to put some on: see fire.ts.
@@ -1082,7 +1086,7 @@ export const CONFIG: Config = {
   },
   towel: { mostOut: 8, size: { width: 2000, height: 1400 } },
   // 4 seconds
-  toilet: { workSteps: 80 },
+  toilet: { workSteps: 80, floodSteps: 120 },
   // A bit less than two minutes of play, and 3 seconds
   fire: { lasts: 180, workSteps: 60 },
   // 3.5 seconds, and a shout out of the black, see blackout.ts, and then every 6

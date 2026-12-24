@@ -271,6 +271,9 @@ export const canAct = (
  * it, though not from behind the counter. During the opening scene interact only asks
  * to skip that: see scene.ts.
  *
+ * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
+ * flood.ts.
+ *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -292,13 +295,15 @@ export const interactionsOf = (
     ({ id, type }) =>
       !(isAtHook && type === "fire") && !lacksSheets.includes(id),
   )
-  const [chore, needed] = [true, false].map((isOne) =>
+  const flood = jobs.find(({ floods }) => floods)
+  const [chore, near] = [true, false].map((isOne) =>
     nearestInReach(
       player.place,
       jobs.filter((job) => isChore(job) === isOne),
       config,
     ),
   )
+  const needed = flood ?? near
   if (needed) return { tap, hold: needed }
   if (tap && tap.kind !== "putDown") return { tap, hold: null }
   // Beside the guest who talks to them, a press is to answer.

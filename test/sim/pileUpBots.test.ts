@@ -2,7 +2,6 @@ import { expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
-import { isWater } from "@/src/sim/pileUp"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -18,7 +17,6 @@ const { pileUp: FROM, mouseAfter } = CONFIG.firstDay
 const isLeft = {
   goose: ({ goose }) => isLooseGoose(goose),
   toilet: ({ guests }) => guests.some(({ wants }) => wants?.what === "toilet"),
-  water: ({ mud }) => mud.some(isWater),
   mouse: ({ mice }) => Object.values(mice).some(isLoose),
 } satisfies Record<string, (state: GameState) => boolean>
 type Part = keyof typeof isLeft
@@ -54,5 +52,4 @@ it("can all be seen to by one who is quick, and not by one who does nothing", ()
   const idle = play(stands, 1, leavesAt)
   expect(idle.goose).toBeUndefined()
   expect(idle.toilet).toBeUndefined()
-  expect(idle.water).toBeUndefined()
 }, 120_000)
