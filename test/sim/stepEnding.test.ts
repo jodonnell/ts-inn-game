@@ -155,6 +155,28 @@ describe("the ending of the first day, in the inn", () => {
     expect(gone.players[0].away).toBe(true)
   })
 
+  it("holds up guests also after a player has left for good, who puts down what they have", () => {
+    const [walker, ...others] = fridayNight(inn).guests
+    const { doing: _, ...up } = walker
+    void _
+    const place = inn.guestRooms["room-3"].hallwayEntrance
+    const guest = { ...up, plan: "goOut" as const, place }
+    const start = before("children", [ANN, BOB])
+    const inputs: Inputs = { bob: { ...NO_INPUT, away: "forGood" } }
+    let state: GameState = {
+      ...{ ...start, guests: [guest, ...others] },
+      keys: { ...start.keys, "room-2": { kind: "player", id: "bob" } },
+    }
+    // The step in which the children come is still one of play.
+    state = step(state)
+    const held = state.guests[0].place
+    for (let i = 0; i < 5; i += 1) {
+      state = step(state, inputs)
+      expect(state.keys["room-2"]).toBe("rack")
+      expect(state.guests[0].place).toEqual(held)
+    }
+  })
+
   it("ends with everybody in bed, with the report on the day open", () => {
     const [ann, bob] = [ANN, { ...BOB, away: true as const }]
     const inputs: Inputs = { bob: { ...NO_INPUT, away: "briefly" } }

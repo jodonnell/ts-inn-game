@@ -16,7 +16,7 @@ import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
-import { isHeldUp, stepEnding, stepHeldUp } from "./stepEnding"
+import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
 import { stepFire, stepJobs } from "./jobs"
 import { plead, type CalmTap } from "./mice"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
@@ -381,6 +381,24 @@ const settle = (
   )
 }
 
+/** A step in which the inn is held up. Who leaves for good puts down what they have, as ever. */
+const stepHeldUp = (
+  world: World,
+  state: GameState,
+  inputs: Inputs,
+  config: Config,
+): GameState => {
+  const next = heldUp(state, inputs, config)
+  const stepped = next.players.map((player): Stepped => {
+    const isLeaving = inputOf(inputs, player.id).away === "forGood"
+    const did = isLeaving ? [{ kind: "leave" as const }] : []
+    return { player, worked: null, did }
+  })
+  return stepped.some(({ did }) => did.length > 0)
+    ? { ...next, ...settle(world, next, stepped, config) }
+    : next
+}
+
 /**
  * One step of play. Everyone chooses what to do from the state as the step began, so their order
  * doesn't matter for walking, doors or work. It matters only when several act
@@ -552,14 +570,9 @@ const stepPlay = (
 export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   if (state.playFrom === null) return stepScene(state, inputs, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
-  const isLeaving = state.players.some(
-    ({ id }) => inputOf(inputs, id).away === "forGood",
-  )
-  // Who leaves for good puts down what they have, as ever.
-  const played =
-    isHeldUp(state, config) && !isLeaving
-      ? stepHeldUp(state, given, config)
-      : stepPlay(world, state, given, config)
+  const played = isHeldUp(state, config)
+    ? stepHeldUp(world, state, given, config)
+    : stepPlay(world, state, given, config)
   const chased = stepGoose(world, played, config)
   let next = stepEnding(world, stepFirstDay(world, chased, config), config)
   if (!isNight(state)) return next

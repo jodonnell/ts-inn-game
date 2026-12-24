@@ -4,7 +4,7 @@ import { minutesAt, MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { stepHeldUp } from "@/src/sim/stepEnding"
+import { heldUp } from "@/src/sim/stepEnding"
 import { tick } from "@/src/sim/tick"
 import { partyNight, singerOf } from "./party"
 import { fitting } from "./tired"
@@ -68,7 +68,7 @@ it.each([
   let state = begin()
   expect(stateOf(state, innWorld)).not.toBeNull()
   for (let i = 0; i < CONFIG.ending.steps.children; i += 1) {
-    state = stepHeldUp(state, {}, CONFIG)
+    state = heldUp(state, {}, CONFIG)
     expect(stateOf(state, innWorld), `after ${i} steps`).not.toBeNull()
   }
 })

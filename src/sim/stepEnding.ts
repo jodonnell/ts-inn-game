@@ -69,7 +69,7 @@ export const isHeldUp = (state: GameState, config: Config) =>
   endingAt(state, 0, config)?.part === "children"
 
 /** The guest with what they wait for a step later, as nobody could see to it in this one. */
-const heldUp = (guest: Guest): Guest => {
+const putOff = (guest: Guest): Guest => {
   const { wants, tipsy } = guest
   if (!wants && tipsy?.hushed === undefined) return guest
   return {
@@ -86,7 +86,7 @@ const heldUp = (guest: Guest): Guest => {
  * anything then but drop out and come back. Whatever would be over after so many steps
  * takes one more, or the state would be one that can't be: see check.ts.
  */
-export const stepHeldUp = (
+export const heldUp = (
   state: GameState,
   inputs: Inputs,
   config: Config,
@@ -102,7 +102,7 @@ export const stepHeldUp = (
     ...(rings && {
       phone: { ...phone, rings: { ...rings, since: rings.since + 1 } },
     }),
-    guests: shared(guests, guests.map(heldUp)),
+    guests: shared(guests, guests.map(putOff)),
     players: shared(state.players, players),
   }
 }
