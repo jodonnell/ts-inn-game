@@ -305,6 +305,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   a part mended is the good one, and tests build both. That is only looks, and nothing of it is in the state. Where
   cobwebs hang and which boards are loose is up to the rules: `disrepair.ts` in `src/sim/` works it out from the room as
   the world is built, so a room that moves or changes keeps some.
+- The water of a flooded bathroom is one sheet that moves by the time alone (`flood.ts`), as high as the rules say it is
+  deep, with what runs over the bowl and what runs out under two doors. All of it has one material, made at the start.
 - Cobwebs are swept by holding E (`cobwebs.ts` in `src/sim/`), and each is back a day or two later, once no player is in
   its room. The state has only those that are swept or being swept. Broken floorboards are repaired
   the same way, but for good (`boards.ts`). Both are nearly everywhere, so they are chores

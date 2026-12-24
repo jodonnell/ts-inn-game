@@ -207,7 +207,7 @@ export const PLUNGES_FROM = 0.7
 /** Where on its handle the hands are, up from the cup, and where that ends. */
 const PLUNGER_HELD = { left: 0.46, right: 0.56, end: 0.61 }
 
-/** In so many seconds a toilet is plunged once, from pump to pop: twice at the job. */
+/** In so many seconds a toilet is plunged once, from pump to pop: twice if it is blocked. */
 export const PLUNGES_IN = CONFIG.toilet.workSteps / CONFIG.stepsPerSecond / 2
 
 /** How a plunger is, and who has it, at some time of a go. */

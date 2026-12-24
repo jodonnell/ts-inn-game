@@ -225,6 +225,8 @@ export type Crowd = Readonly<{
   keyOf: (who: Who) => Vector3 | null
   /** Where a player who is on the phone has its handset, and which way they face. */
   handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
+  /** Where everybody is drawn who can be seen on their feet, and whether they walk. */
+  feet: () => readonly Readonly<{ x: number; z: number; isWalking: boolean }>[]
   /**
    * Whether the quilt lies over a guest with this id who sleeps, or is down to
    * the lap of one who sits up in bed, as they are drawn, or neither.
@@ -1039,6 +1041,13 @@ export const createCrowd = (
       figure.mesh.updateWorldMatrix(true, true)
       return { at: figure.handAt("right", new Vector3()), heading }
     },
+    feet: () =>
+      [...members.values()]
+        .filter(({ figure, isLying }) => figure.mesh.visible && !isLying)
+        .map(({ figure, isWalking }) => {
+          const { x, z } = figure.mesh.position
+          return { x, z, isWalking }
+        }),
     underQuilt(id) {
       const member = members.get(nameOf({ kind: "guest", id }))
       if (!member?.isUnderQuilt) return null

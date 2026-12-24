@@ -49,6 +49,7 @@ import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
+import { createFloodView } from "./flood"
 import type { Frame } from "./frame"
 import { TOPS } from "./furniture"
 import { createGoalMarks } from "./goals"
@@ -639,7 +640,8 @@ export const createInnScene = (
 
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
-  inn.add(mice.group, geese.group)
+  const flood = createFloodView(world, (water) => lights.light(water), config)
+  inn.add(mice.group, geese.group, flood.group)
 
   /** The phone at the front desk, and its handset. */
   const addPhone = (area: Rect) => {
@@ -1437,6 +1439,7 @@ export const createInnScene = (
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
       children.show(current, alpha, shown, reducedMotion ? null : seconds)
+      flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(drawn))
       mice.show(frame, shown, seconds, reducedMotion)
@@ -1483,7 +1486,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves],
+        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
       ]
       for (const each of all) {
         each.dispose()

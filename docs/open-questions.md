@@ -1141,6 +1141,10 @@ seconds later a toilet runs over in a guest's room, and 6 seconds after that the
 - (1) One can hold E anywhere in that bathroom, and is drawn at the toilet with a plunger, as at any blocked toilet. Default: so.
 - (1) It takes one player 6 seconds, and two together 3 (`CONFIG.toilet.floodSteps`), as other jobs do. An ordinary
   blocked toilet still takes 4, and is still forgotten bit by bit if one lets go. Default: so.
+- (1) Some of the water runs out under the bathroom's door into the room, and under the room's door into the hallway. Those
+  puddles shrink with the level, and are only to be seen. Default: so.
+- (1) The water is about up to people's ankles: a real inch could hardly be seen. It slows nobody down. Default: so.
+- (1) With reduced motion the water stands still, and only its level moves. Default: so.
 - (1) If its guest checks out the next day before anybody saw to it, the water goes with them, as the wish does. Default: so.
 - (1) SAVE_VERSION 75, as older saves can have patches of that water. How deep it is follows from the work on the wish of
   the guest, so a save has nothing new in it. Default: so.

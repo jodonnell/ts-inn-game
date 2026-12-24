@@ -108,6 +108,36 @@ describe("how far someone leans into it as they go", () => {
   })
 })
 
+it("tells where those on their feet are drawn, and who of them walks", () => {
+  const crowd = makeCrowd()
+  const stateAt = (step: number): GameState => ({
+    ...{ ...base, step, guests: [] },
+    players: [
+      { id: "ann", place: { ...start, x: start.x + playerSpeed * step } },
+      { id: "bob", place: start },
+    ],
+  })
+  for (let step = 1; step <= 5; step += 1) {
+    const [previous, current] = [stateAt(step - 1), stateAt(step)]
+    crowd.show({ previous, current, alpha: 1 }, "ann", ["hallway"], false)
+  }
+  const feet = crowd.feet()
+  expect(feet).toHaveLength(2)
+  for (const [id, isWalking] of [
+    ["ann", true],
+    ["bob", false],
+  ] as const) {
+    const { x, z } = crowd.group.getObjectByName(id)!.position
+    expect(feet).toContainEqual({ x, z, isWalking })
+  }
+  // Nobody of those who are not in view
+  const state = stateAt(5)
+  const frame = { previous: state, current: state, alpha: 1 }
+  crowd.show(frame, "ann", ["lobby"], false)
+  expect(crowd.feet()).toEqual([])
+  crowd.dispose()
+})
+
 describe("who comes home from a party", () => {
   const { unitsPerTile, singing } = CONFIG
   const lobbyDoor = innWorld.rooms.hallway.markers["lobby-door"]
