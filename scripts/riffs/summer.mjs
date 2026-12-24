@@ -16,13 +16,13 @@ const FLOOD = chords(
   P,
 )
 const FORM = [STORM, STORM, FLOOD, STORM, FLOOD, FLOOD, STORM]
-const FALLS = tune(
+export const FALLS = tune(
   "G5:1 F5:1 Eb5:1 D5:1 C5:1 Bb4:1 A4:1 G4:1 A4:1 Bb4:1 C5:1 D5:1",
   12,
 )
-const FLASH = tune("D6:1 C6:1 Bb5:1 A5:1 G5:1 F5:1 Eb5:1 D5:1", 8)
+export const FLASH = tune("D6:1 C6:1 Bb5:1 A5:1 G5:1 F5:1 Eb5:1 D5:1", 8)
 // Ours: somebody at a window
-const LONG = tune(
+export const LONG = tune(
   `D5:18 Eb5:6 | F5:18 D5:6 | G5:24 | F5:12 D5:12
    Eb5:18 G5:6 | Bb5:18 G5:6 | A5:12 C6:12 | F#5:12 A5:12`,
   P,

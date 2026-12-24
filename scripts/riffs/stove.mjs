@@ -6,20 +6,20 @@ import { chords, tune } from "../orchestra.mjs"
 
 /** Steps in a round of eight bars */
 const P = 128
-const FIRE = chords(
+export const FIRE = chords(
   "Eb:16 Bb/D:16 Cm7:16 Gm/Bb:16 Abmaj7:16 Eb/G:16 Fm7:16 Bb7sus:8 Bb7:8",
   P,
 )
-const WINDOW = chords(
+export const WINDOW = chords(
   "Cm:16 Gm/Bb:16 Abmaj7:16 Eb/G:16 Fm7:16 Cm/Eb:16 Abmaj7:16 Bb:16",
   P,
 )
-const WARM = tune(
+export const WARM = tune(
   `Bb4:4 G5:8 F5:2 Eb5:2 | F5:6 D5:2 Bb4:8 | Eb5:4 G5:4 Bb5:6 Ab5:2 | G5:12 D5:4
    C5:4 Eb5:4 Ab5:6 G5:2 | G5:8 Bb4:4 Eb5:4 | F5:6 G5:2 Ab5:4 C5:4 | Eb5:8 D5:8`,
   P,
 )
-const COLD = tune(
+export const COLD = tune(
   `G5:10 Eb5:2 C5:4 | D5:12 Bb4:4 | C5:4 Eb5:4 G5:8 | Bb5:10 G5:6
    Ab5:8 C6:8 | G5:12 Eb5:4 | C5:6 Eb5:6 Ab5:4 | F5:8 D5:8`,
   P,

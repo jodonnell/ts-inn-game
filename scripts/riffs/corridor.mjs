@@ -6,17 +6,17 @@ import { chords, playBreak, tune } from "../orchestra.mjs"
 
 /** Steps in a round of eight bars */
 const P = 128
-const SINKS = chords(
+export const SINKS = chords(
   "Em/G:16 B7/F#:16 B7b5/F:16 E7:16 Am/E:16 F#m7b5:16 B7b5/F:16 B7:16",
   P,
 )
-const SIGH = tune(
+export const SIGH = tune(
   `B4:12 C5:4 | B4:12 C5:4 | B4:12 C5:4 | B4:12 Bb4:4
    A4:12 B4:4 | A4:12 B4:4 | A4:12 B4:4 | A4:8 F#4:8`,
   P,
 )
 // Ours, for whoever answers from the far end
-const ANSWER = tune(
+export const ANSWER = tune(
   `r:8 E5:4 G5:4 | F#5:12 D#5:4 | r:8 F5:4 A5:4 | G#5:12 E5:4
    r:8 E5:4 C5:4 | r:4 C5:4 E5:8 | D#5:12 F5:4 | F#5:8 D#5:8`,
   P,
