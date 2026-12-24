@@ -1052,3 +1052,9 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
   bedroom, which is reserved. Default: so.
 - Who gets no room leaves as anybody does: turned away, or after 20 to 45 minutes of the clock. Default: so.
 - SAVE_VERSION 69, as older games have them due at other times.
+
+## The pace of the first day
+
+- No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
+  then either. The first call comes on Saturday. Default: so.
+- In a game saved during the first day before this, the calls of that day still come. Default: so.

@@ -364,6 +364,8 @@ export type Config = Readonly<{
   }>
   /** The phone at the front desk, on which guests call: see phone.ts. */
   phone: Readonly<{
+    /** Nobody calls before this day, counted from the first, which is 0. */
+    fromDay: number
     /** How many guests call on a day: any of these, as likely as another. */
     callsPerDay: TimeRange
     /** Between which times they first do, spread over it, in minutes after midnight. */
@@ -939,6 +941,8 @@ export const CONFIG: Config = {
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.
   phone: {
+    // Enough goes wrong on the first
+    fromDay: 1,
     callsPerDay: { from: 4, to: 7 },
     comes: { from: 8 * 60, to: 20 * 60 },
     until: 21 * 60,

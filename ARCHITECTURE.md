@@ -157,7 +157,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
   what they are here for, or to what they want now (`clues.ts`), which never names it. Who is unhappy gives none.
-  By day one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
+  By day, but for the first, one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
   what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
   does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
   change nothing else that is drawn.
