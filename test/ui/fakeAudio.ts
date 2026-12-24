@@ -7,8 +7,11 @@ class FakeParam {
   value = 1
   /** What it was last told to become, however slowly. */
   goal = 1
-  setTargetAtTime(value: number) {
+  /** What it was told to go to little by little, and from when on. */
+  readonly told: { value: number; when: number }[] = []
+  setTargetAtTime(value: number, when: number) {
     this.goal = value
+    this.told.push({ value, when })
   }
   setValueAtTime(value: number) {
     this.goal = value
@@ -75,10 +78,19 @@ export class FakeAudio {
   createConvolver = () => new FakeNode()
   createDynamicsCompressor = () => new FakeNode()
   createBufferSource = () => new FakeSource(this)
-  createBuffer = (_channels: number, length: number) => ({
-    getChannelData: () => new Float32Array(length),
-  })
+  createBuffer = (channels: number, length: number) => {
+    const sides = Array.from(
+      { length: channels },
+      () => new Float32Array(length),
+    )
+    return { getChannelData: (side: number) => sides[side] }
+  }
 }
+
+/** All that a sound goes through before it is heard. */
+export const wayOf = (node: FakeNode): readonly FakeNode[] => [
+  ...new Set(node.outputs.flatMap((next) => [next, ...wayOf(next)])),
+]
 
 /** How loud something is by the time it is heard, by what all on its way is told. */
 export const loudnessAt = (node: FakeNode, end: FakeNode): number =>

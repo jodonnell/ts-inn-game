@@ -27,6 +27,8 @@ export type Part = Readonly<{
   /** How frantic it is as the part begins to be heard, and as it is all there. */
   from: number
   to: number
+  /** By which share all others give way at its loudest notes, if they do. */
+  leads?: number
   /** In the order of their steps. */
   notes: readonly Note[]
 }>
@@ -45,7 +47,7 @@ export type Score = Readonly<{
 export const SCORE = scored as unknown as Score
 
 /** In beats a minute. It picks up more and more. */
-const SPEED = { calm: 92, frantic: 152, bend: 1.3 }
+const SPEED = { calm: 86, frantic: 152, bend: 2 }
 export const speedAt = (frenzy: number): number =>
   SPEED.calm + (SPEED.frantic - SPEED.calm) * frenzy ** SPEED.bend
 
@@ -69,6 +71,16 @@ export const levelAfterBar = (level: number, goal: number): number => {
   const { least, share, most } = FALLS
   const falls = Math.min(most, Math.max(least, share * (level - goal)))
   return Math.max(goal, level - falls)
+}
+
+const loudest = new WeakMap<Part, number>()
+/** How loud the loudest note of a part is. */
+export const loudestOf = (part: Part): number => {
+  const known = loudest.get(part)
+  if (known !== undefined) return known
+  const most = part.notes.reduce((max, [, , loud]) => Math.max(max, loud), 0)
+  loudest.set(part, most)
+  return most
 }
 
 /** The first of the notes that comes at a step or later. */

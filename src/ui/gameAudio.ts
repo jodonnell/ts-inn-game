@@ -1,11 +1,13 @@
 import { Howler } from "howler"
 import type { MusicSetting } from "@/src/session/memory"
+import { recordAt } from "@/src/session/records"
 import { createEars } from "@/src/session/sounds"
 import type { Game } from "@/src/session/localGame"
 import { CONFIG } from "@/src/sim/config"
 import { frenzyOf } from "@/src/sim/frenzy"
 import { leavingOf } from "@/src/sim/morningAfter"
 import type { World } from "@/src/sim/world"
+import { createJukebox } from "./jukebox"
 import { createMorningMood } from "./morningMood"
 import { createMusic } from "./music"
 import { createSounds } from "./sounds"
@@ -39,14 +41,17 @@ export const createGameAudio = ({
   const context = Howler.ctx as AudioContext | null
   const music = context && createMusic({ context })
   const mood = context && createMorningMood({ context })
+  const jukebox = context && createJukebox({ context })
   const setVolume = (setting: MusicSetting) => {
     music?.setVolume(MUSIC_VOLUMES[setting])
     mood?.setVolume(MUSIC_VOLUMES[setting])
+    jukebox?.setVolume(MUSIC_VOLUMES[setting])
   }
   setVolume(setting)
   watch((state) => {
     music?.follow(frenzyOf(world, state))
     mood?.follow(leavingOf(world, state, CONFIG))
+    jukebox?.follow(recordAt(state))
   })
   // After the music, which has snores of its own, and none is to run on into it.
   const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
@@ -60,11 +65,13 @@ export const createGameAudio = ({
       sounds.quiet()
       music?.pause()
       mood?.pause()
+      jukebox?.pause()
     },
     dispose() {
       sounds.dispose()
       music?.dispose()
       mood?.dispose()
+      jukebox?.dispose()
     },
   }
 }

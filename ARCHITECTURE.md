@@ -303,6 +303,8 @@ is heard the snores of the game are silent, as it has its own. `src/render/morni
 is, from `assets/music/snores.json`, which the script of the music writes down: the children breathe with them, the
 one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
 whistler open their eyes at the notes that nearly wake them.
+Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
+how far it is, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
 Once they are gone players sigh (`sighOf`), and only then is the visit over.
 
 ### Bedtime and the report

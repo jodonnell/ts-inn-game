@@ -103,3 +103,8 @@ it("has a crash for the band to come in with, all at once", () => {
   expect(SCORE.crash.length).toBeGreaterThan(0)
   for (const [step] of SCORE.crash) expect(step).toBe(0)
 })
+
+it("has the others give way to the drums, and to nothing else", () => {
+  const leading = SCORE.parts.filter(({ leads }) => leads !== undefined)
+  expect(leading.map(({ name }) => name)).toEqual(["break"])
+})
