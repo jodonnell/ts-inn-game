@@ -39,10 +39,9 @@ import {
   type World,
 } from "@/src/sim/world"
 import { areaOf } from "./areas"
-import { coffeeMachine, cupInHand } from "./coffee"
+import { coffeeMachine } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { conditionOf, type Condition } from "./condition"
-import { cigaretteShapes, CLOUDS, createCigarette } from "./cigarette"
 import { SALLY } from "@/src/sim/housework"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
@@ -65,13 +64,13 @@ import {
 import { asleepAt, sittingUpAt } from "./guestBed"
 import { bedsIn, inBedAt } from "./inBed"
 import { createInnRooms } from "./innRooms"
+import { createProps } from "./props"
 import { atDeskAt } from "./sitting"
 import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLeaves, createLeavesShape, gustsOf } from "./leaves"
 import { createLights } from "./lights"
 import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
-import { readyMesh } from "./readyMesh"
 import { stockOf } from "./supplies"
 import { inDrum, inWashing, machineLamp } from "./washing"
 import { bagShape, bagsIn, bigBagShape, rubbishIn } from "./bins"
@@ -89,12 +88,7 @@ import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
-import {
-  openLaptop,
-  phoneInHand,
-  shutLaptop,
-  smallLampSpots,
-} from "./ornaments"
+import { smallLampSpots } from "./ornaments"
 import type { Quality } from "./quality"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
@@ -136,8 +130,6 @@ import {
 } from "./doorSigns"
 import { KEY_COLORS, keyRack, keyShape, reservedSign } from "./keys"
 import { mudPatch } from "./mud"
-import { toolShapes } from "./toolShapes"
-import { toolMeshes } from "./tools"
 import { aged, seedOf } from "./wear"
 import { lampSpots } from "./windowsAndLamps"
 import { doorPlaces } from "./walls"
@@ -339,20 +331,7 @@ export const createInnScene = (
   )
   const { meshOf, materialOf, roomOf } = stage
 
-  const shapesOfTools = toolShapes()
-  const phoneShapes = phoneInHand()
-  const laptopShapes = openLaptop()
-  const shutShape = shutLaptop()
-  const cupShape = cupInHand()
-  const emptyShape = cupInHand(true)
-  /** A laptop with its screen on. */
-  const makeLaptop = (name: string, own = material) => {
-    const laptop = meshOf(laptopShapes.laptop, name, own)
-    const { screen } = laptopShapes
-    laptop.add(readyMesh(screen, shine.handScreen, "laptop screen"))
-    return laptop
-  }
-  const smoked = cigaretteShapes()
+  const props = createProps(stage, shine)
   /** Makes one for a person: see `makeMaterial`. */
   const personMaterial = () => {
     const cloth = surfaces.makeMaterial()
@@ -361,26 +340,7 @@ export const createInnScene = (
   }
   const crowd = createCrowd(
     world,
-    {
-      material: personMaterial,
-      tools: () => toolMeshes(shapesOfTools, meshOf),
-      phone() {
-        const phone = meshOf(phoneShapes.phone, "phone")
-        const { screen } = phoneShapes
-        phone.add(readyMesh(screen, shine.handScreen, "phone screen"))
-        return phone
-      },
-      laptop: () => ({
-        open: makeLaptop("laptop, open"),
-        shut: meshOf(shutShape, "laptop, shut"),
-      }),
-      cup: () => meshOf(cupShape, "cup"),
-      cigarette: () =>
-        createCigarette(
-          meshOf(smoked.stick, "cigarette"),
-          Array.from({ length: CLOUDS }, () => meshOf(smoked.cloud, "smoke")),
-        ),
-    },
+    { material: personMaterial, ...props.inHand },
     config,
   )
   inn.add(crowd.group, crowd.spares)
@@ -534,7 +494,7 @@ export const createInnScene = (
   for (const map of Object.keys(world.guestRooms)) {
     const way = wayToDesk(world, map)
     if (!way) continue
-    const laptop = makeLaptop(`${map}: laptop`, materialOf(map))
+    const laptop = props.makeLaptop(`${map}: laptop`, materialOf(map))
     const { hip } = atDeskAt(way.down, { seconds: 0, isCalm: true }, config)
     laptop.position.set(
       ...([hip.x - LAPTOP_AHEAD, TOPS["writing-desk"], hip.z] as const),
@@ -810,10 +770,10 @@ export const createInnScene = (
     fromHand: BIG_BAG_FROM_HAND,
   }
   const cupKind: LooseKind = {
-    ...{ shape: cupShape, size: config.coffee.cupSize },
+    ...{ shape: props.cup, size: config.coffee.cupSize },
     fromHand: CUP_FROM_HAND,
   }
-  const usedCupKind: LooseKind = { ...cupKind, shape: emptyShape }
+  const usedCupKind: LooseKind = { ...cupKind, shape: props.emptyCup }
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
    * and loses it once it is gone.
@@ -1162,7 +1122,7 @@ export const createInnScene = (
   // Those that nothing may be using yet.
   crowd.spares.add(
     ...[
-      ...[mudShape, shapeOfBag, shapeOfBigBag, emptyShape],
+      ...[mudShape, shapeOfBag, shapeOfBigBag, props.emptyCup],
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
     ].map((shape) => meshOf(shape, "spare")),
   )
