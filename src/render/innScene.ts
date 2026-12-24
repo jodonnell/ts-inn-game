@@ -3,7 +3,6 @@ import {
   Group,
   Mesh,
   Scene,
-  type Material,
   SkinnedMesh,
   type BufferGeometry,
   type Object3D,
@@ -25,7 +24,7 @@ import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import { createPhoneView } from "./deskPhone"
-import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
+import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import { secondsOf, type Frame } from "./frame"
@@ -77,22 +76,11 @@ import { createMice } from "./mice"
 import { flashAt, inStorm, litBy } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
-import {
-  blockedToiletSign,
-  doNotDisturbSign,
-  doorName,
-  doorSigns,
-  frontDoorSign,
-  makeUpRoomSign,
-  wantsCoffeeSign,
-  wantsTowelSign,
-} from "./doorSigns"
 import { mudPatch } from "./mud"
 import { createMachineViews } from "./washing"
 import { lampSpots } from "./windowsAndLamps"
-import { doorPlaces } from "./walls"
 
-export type { RoomNames }
+export type { DoorCards, RoomNames }
 
 export type InnScene = Readonly<{
   scene: Scene
@@ -119,16 +107,6 @@ export type InnScene = Readonly<{
 const CHEST = { height: 0.5, reach: 0.6 }
 /** Where at least someone's head is. */
 const HEAD = { height: 0.8, reach: 0.3 }
-
-/** What the cards on the doors of guest rooms say, in the player's language. */
-export type DoorCards = Readonly<{
-  /** Of a guest who has settled in, */
-  doNotDisturb: string
-  /** and of one who is out for a while, until their room is made up. */
-  makeUpRoom: string
-  /** And the sign at the key of a room that is kept for somebody. */
-  reserved: string
-}>
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (
@@ -298,71 +276,7 @@ export const createInnScene = (
 
   const hooks = hooksIn(stage, roomNames)
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
-  /** The cards on the door of each guest room, of which one shows at most. */
-  const cards: Readonly<{
-    room: string
-    card: DoorCard
-    mesh: Object3D
-  }>[] = []
-  /** Hangs all of them on the leaf of a door, which they turn with. */
-  const hangCards = (
-    leaf: Object3D,
-    door: Readonly<{ room: string; middle: number; wall: number }>,
-    own: Material,
-  ) => {
-    const { x, z } = leaf.position
-    const { doNotDisturb, makeUpRoom } = doorCards
-    const shapes: Readonly<Record<DoorCard, BufferGeometry>> = {
-      "do not disturb": doNotDisturbSign(door, doNotDisturb),
-      "wants a towel": wantsTowelSign(door),
-      "toilet is blocked": blockedToiletSign(door),
-      "wants a coffee": wantsCoffeeSign(door),
-      "make up room": makeUpRoomSign(door, makeUpRoom),
-    }
-    for (const card of DOOR_CARDS) {
-      const mesh = meshOf(shapes[card].translate(-x, 0, -z), card, own)
-      leaf.add(mesh)
-      cards.push({ room: door.room, card, mesh })
-    }
-  }
-  for (const [map, inside] of Object.entries(world.rooms)) {
-    // In the same order, the front door among them
-    const places = doorPlaces(inside, config)
-    const signed = inside.doors.flatMap(({ to, id }, i) => {
-      const hook = hooks.find(({ room }) => room === to.room)
-      const { facing, middle, wall } = places[i]
-      return hook ? [{ ...hook, middle, wall, id, facing }] : []
-    })
-    const room = roomOf(map)
-    // Nothing is over a door in a wall at the front, as that wall is low: all is
-    // on the side of its leaf that is seen.
-    for (const door of signed.filter(({ facing }) => facing === "north")) {
-      const leaf = room.leafOf(door.id)
-      const { x, z } = leaf.position
-      const at = { ...door, wall: z }
-      const own = materialOf(map)
-      const sign = frontDoorSign(at).translate(-x, 0, -z)
-      leaf.add(meshOf(sign, "door signs", own))
-      hangCards(leaf, at, own)
-    }
-    const doors = signed.filter(({ facing }) => facing === "south")
-    if (doors.length === 0) continue
-    // Each with the wall it is on
-    const walls = new Set(doors.map(({ id }) => room.sideOf(id)))
-    for (const wall of walls) {
-      const onIt = doors.filter(({ id }) => room.sideOf(id) === wall)
-      wall.add(meshOf(doorSigns(onIt), "door signs", materialOf(map)))
-    }
-    for (const door of doors) {
-      // On the leaf, which turns on its hinge
-      const leaf = room.leafOf(door.id)
-      hangCards(leaf, door, materialOf(map))
-      if (!door.name) continue
-      const { x, z } = leaf.position
-      const sign = doorName(door, door.name).translate(-x, 0, -z)
-      leaf.add(meshOf(sign, "name sign", materialOf(map)))
-    }
-  }
+  const showCards = createDoorSignViews(stage, hooks, doorCards)
 
   /** The doors in low walls, now that their signs are on them. */
   const seeThrough = createSeeThrough(
@@ -639,8 +553,7 @@ export const createInnScene = (
       showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showReserved(current)
-      for (const { room, card, mesh } of cards)
-        mesh.visible = doorCardOf(world, current, room) === card
+      showCards(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
