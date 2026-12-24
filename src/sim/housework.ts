@@ -46,6 +46,7 @@ import {
   type ShelfTap,
   type TakeUsedTap,
 } from "./towels"
+import { widerBy } from "./ways"
 import {
   findRoom,
   middleOf,
@@ -519,11 +520,6 @@ export const isAtTask = (
   { at, room }: Task,
   config: Config,
 ): boolean => findRoom(world, place) === room && isInReach(place, at, config)
-
-const widerBy = (off: number, { x, y, width, height }: Rect): Rect => ({
-  ...{ x: x - off, y: y - off },
-  ...{ width: width + 2 * off, height: height + 2 * off },
-})
 
 /**
  * Where she stands for a task: the spot nearest to the middle of what it is about

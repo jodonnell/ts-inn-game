@@ -6,6 +6,7 @@ import type { LineId } from "./dialogue"
 import { doorOf } from "./doors"
 import { isLeftUndone } from "./faults"
 import { walkToGoal, walkTowards } from "./guests"
+import { isInSuite } from "./intruding"
 import {
   isFleeing,
   isGoneAtOnce,
@@ -224,11 +225,6 @@ const runThrough = (
   }
 }
 
-const isInSuite = (world: World, room: string, { place }: Mouse) => {
-  const here = roomAt(world, place)
-  return here === room || here === world.guestRooms[room].bathroom
-}
-
 /** What they scream next, by what they did last. */
 const nextScream = (last: LineId | undefined, step: number): LineId => {
   const [first, ...others] = MOUSE_SCREAMS
@@ -338,7 +334,7 @@ const stepScene = (
     return { guest: { ...calm, doing: "toBed" }, doors: around.doors }
   }
   const isBedtime = isNight(around) || isLate(guest, around, config)
-  if (mouse && isInSuite(world, room, mouse) && !isBedtime) {
+  if (mouse && isInSuite(world, room, mouse.place) && !isBedtime) {
     const { helpedAt: _, ...frightened } = guest
     void _
     const { mouseSteps: before = 0 } = guest
