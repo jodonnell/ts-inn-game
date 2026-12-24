@@ -589,6 +589,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       enjoyYourStay: "Enjoy your stay!",
       safeTravels: "Safe travels!",
       keepItDown: "Shh! People are sleeping.",
+      andStayOut: "And stay out!",
     },
     report: {
       undone: "Left undone",
@@ -1250,6 +1251,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       enjoyYourStay: "¡Disfrute de su estancia!",
       safeTravels: "¡Que tenga un buen viaje!",
       keepItDown: "¡Chis! Hay gente durmiendo.",
+      andStayOut: "¡Y no vuelvas!",
     },
     report: {
       undone: "Quedó pendiente",

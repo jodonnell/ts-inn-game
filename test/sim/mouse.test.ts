@@ -12,6 +12,7 @@ import { CONFIG, type TraitId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
+import { seeOff } from "@/src/sim/mouseOut"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -555,4 +556,70 @@ it("makes states that others take, and that are saved as they are", () => {
     expect(read.state).toEqual(state)
   }
   expect(roomAt(innWorld, guestIn(home).place)).toBe(ROOM)
+})
+
+describe("a mouse that gets out of the front door", () => {
+  const markerOf = (from: string, to: string) => {
+    const door = rooms[from].doors.find((each) => each.to.room === to)!
+    return { door, there: rooms[to].markers[door.to.marker] }
+  }
+  const { door: front, there: beyond } = markerOf("lobby", "street")
+  const { there: inFront } = markerOf("street", "lobby")
+  /** It is about to run out of the open door, with Ann behind it and Bob far off. */
+  const leaving: GameState = {
+    ...withPlayers(chasedOut, { x: inFront.x, y: inFront.y + TILE }, FAR),
+    doors: { ...chasedOut.doors, [front.id]: true },
+    mice: {
+      [ROOM]: {
+        ...{ place: inFront, random: 7, sits: 0, flees: true },
+        way: [beyond],
+      },
+    },
+  }
+  const isInTheStreet = (state: GameState) => {
+    const mouse = mouseIn(state)
+    return isLoose(state) && roomOf(mouse as Mouse) === "street"
+  }
+
+  it("is seen off by whoever is nearest, once", () => {
+    const states = statesUntil(leaving, isInTheStreet)
+    const now = states.at(-1)!
+    const said = { choice: "andStayOut", since: now.step }
+    expect(now.players.map((player) => player.said)).toEqual([said, undefined])
+    expect(states.at(-2)!.players[0].said).toBeUndefined()
+    const later = statesUntil(now, (state) => mouseIn(state) === "gone")
+    for (const { players } of later) {
+      const word = players[0].said
+      expect(word === undefined || word.since === now.step).toBe(true)
+    }
+  })
+
+  it("isn't by who talks to a guest, who would lose what they said", () => {
+    const talk = {
+      guest: guestIn(leaving).id,
+      line: "mouse",
+      since: 0,
+    } as const
+    const [ann, bob] = leaving.players
+    const talking = { ...leaving, players: [{ ...ann, talk }, bob] }
+    const now = seeOff(innWorld, talking.mice, {
+      ...talking,
+      mice: { [ROOM]: { ...(mouseIn(leaving) as Mouse), place: beyond } },
+    })
+    expect(now.map(({ said }) => said?.choice)).toEqual([
+      undefined,
+      "andStayOut",
+    ])
+  })
+
+  it("isn't by who is away", () => {
+    const [ann, bob] = leaving.players
+    const alone = {
+      ...leaving,
+      players: [{ ...ann, away: true as const }, bob],
+    }
+    const still: Inputs = { ann: { ...NO_INPUT, away: "briefly" } }
+    const now = statesUntil(alone, isInTheStreet, still).at(-1)!
+    expect(now.players[0].said).toBeUndefined()
+  })
 })

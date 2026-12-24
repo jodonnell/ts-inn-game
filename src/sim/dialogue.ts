@@ -216,8 +216,11 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** What a player calls after a mouse that is out of the inn: see mouseOut.ts. */
+export type MouseWordId = "andStayOut"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId
+export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =

@@ -39,6 +39,7 @@ import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepOutings } from "./outings"
+import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
 import { stepPassing } from "./passingBy"
@@ -461,7 +462,13 @@ const stepPlay = (
     ),
     fire: stepFire(state, worked, minutes, config),
     step: state.step + 1,
-    players: shared(state.players, settled.players),
+    players: shared(
+      state.players,
+      seeOff(world, state.mice, {
+        ...{ step: state.step + 1, mice: panic.mice },
+        players: settled.players,
+      }),
+    ),
   }
   const next = stepRooms(world, out, walked, config)
   const disturbed = disturbGuests(world, state.players, next, config)
