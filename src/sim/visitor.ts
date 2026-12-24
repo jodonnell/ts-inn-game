@@ -2,8 +2,8 @@ import type { Config } from "./config"
 import { MASTER_BEDROOM, type LineId } from "./dialogue"
 import { endingAt, endingStartOf, type EndingPart } from "./ending"
 import { wrongIn } from "./faults"
-import { leaderAt, saidByLeader } from "./morningAfter"
-import type { GameState } from "./state"
+import { leaderAt, leaderInBed, saidByLeader } from "./morningAfter"
+import type { GameState, Guest } from "./state"
 import { reassuresSince } from "./visit"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type InnDoor, type Place, type World } from "./world"
@@ -125,4 +125,33 @@ export const saidByVisitor = (
   if (part === "looks" || part === "getsKids")
     return { line: "getsTheKids", since: since(isReady ? "looks" : "getsKids") }
   return saidByLeader(world, state, config)
+}
+
+/** They as a guest, for who draws one. */
+const AS_GUEST = {
+  ...{ id: VISITOR, look: 0, plan: "stay" },
+  ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+  tired: { level: 0, at: 0, rises: 0, falls: 0, isFalling: true },
+  restless: { level: 0, at: 0, rises: 0 },
+  ...{ cameOn: 0, checksOut: 1, asked: false, moved: false, wrong: null },
+  ...{ looked: 0, wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
+} as const satisfies Omit<Guest, "place" | "room">
+
+/**
+ * A state as it is drawn on the morning after: with them among the guests while they are
+ * in bed, as they lie there and get up like one. It is the same state at any other time.
+ */
+export const withVisitorInBed = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const inBed = leaderInBed(world, state, config)
+  if (!inBed) return state
+  const { room, place, rises } = inBed
+  const guest: Guest = {
+    ...{ ...AS_GUEST, room, place },
+    doing: rises === null ? "sleeping" : { rises, from: "bed", then: "toDoor" },
+  }
+  return { ...state, guests: [...state.guests, guest] }
 }

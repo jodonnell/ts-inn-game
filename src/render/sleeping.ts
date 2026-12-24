@@ -22,6 +22,7 @@ export type Lying = Readonly<{
 const HEIGHT: Readonly<Record<SleepsOn, number>> = {
   ...{ floor: 0.02, under: 0.02, heap: 0.34, games: 0.02 },
   ...{ desk: 1.42, settee: 0.6, armchair: 0.6, cart: 0.42 },
+  ...{ bed: 1.2, chair: 0.02 },
 }
 /** From their feet to the middle of who lies. */
 const MIDDLE = 0.7

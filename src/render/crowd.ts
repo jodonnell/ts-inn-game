@@ -375,10 +375,11 @@ export const createCrowd = (
    * that nobody has, or the fewest do. What guests look like is in the state, so
    * that every window shows the same.
    */
-  const pickLook = ({ kind }: Who) => {
+  const pickLook = ({ kind, id }: Who) => {
+    // Also while they are in bed, as a guest is
+    if (id === VISITOR) return visitorLook
     if (kind === "guest") return guestLook
     if (kind === "maid") return maidLook
-    if (kind === "visitor") return visitorLook
     const taken = [...members.values()].map(({ look }) => look)
     const wearers = (look: number) =>
       taken.filter((each) => each === look).length
@@ -1000,7 +1001,7 @@ export const createCrowd = (
             reducedMotion,
           ] as const),
         )
-        if (!("wet" in person)) continue
+        if (!("wet" in person) || person.id === VISITOR) continue
         // In bed they are in their pyjamas, and else dressed.
         if (person.look > 0) {
           const worn = isInBed(person) ? shapes.sleepers : shapes.dressed

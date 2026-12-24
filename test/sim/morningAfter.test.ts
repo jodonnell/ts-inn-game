@@ -9,6 +9,8 @@ import {
   childrenLeftAt,
   isMorningAfter,
 } from "@/src/sim/morningAfter"
+import { jobsIn } from "@/src/sim/jobs"
+import { toDoFor } from "@/src/sim/toDo"
 import { litterIn } from "@/src/sim/litter"
 import { isReserved } from "@/src/sim/reserved"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -17,6 +19,7 @@ import {
   saidByVisitor,
   VISITOR,
   visitorAt,
+  withVisitorInBed,
 } from "@/src/sim/visitor"
 import { findRoom, middleOf, roomAt } from "@/src/sim/world"
 import { bookedInn as inn } from "../bookedInn"
@@ -85,6 +88,40 @@ describe("the children on the morning after", () => {
         expect(isFreeOf(inn, place, CONFIG)).toBe(true)
   })
 
+  it("pack the master bedroom, on everything in it, and are in its bathroom too", () => {
+    const { bathroom } = inn.guestRooms[MASTER_BEDROOM]
+    const all = childrenIn(then(MORNING))
+    expect(all.length).toBeLessThanOrEqual(CONFIG.children.count)
+    const inRoom = (room: string) =>
+      all.filter(({ place }) => findRoom(inn, place) === room)
+    const there = inRoom(MASTER_BEDROOM)
+    expect(there.length).toBeGreaterThan(12)
+    expect(inRoom(bathroom!).length).toBeGreaterThan(0)
+    expect(new Set(there.map(({ on }) => on))).toEqual(
+      new Set(["floor", "heap", "bed", "chair"]),
+    )
+    // Those on the floor lie beside each other, and in nothing.
+    const { walls, furniture, fixtures } = inn.rooms[MASTER_BEDROOM]
+    const onFloor = there.filter(({ on }) => on === "floor")
+    onFloor.forEach(({ place }, i) => {
+      for (const { x, y, width, height } of [
+        ...walls,
+        ...furniture,
+        ...fixtures,
+      ])
+        expect(
+          place.x > x &&
+            place.x < x + width &&
+            place.y > y &&
+            place.y < y + height,
+        ).toBe(false)
+      for (const other of onFloor.slice(i + 1))
+        expect(
+          Math.hypot(place.x - other.place.x, place.y - other.place.y),
+        ).toBeGreaterThan(CONFIG.unitsPerTile / 2)
+    })
+  })
+
   it("leave no room without anybody seeing to a door", () => {
     const door = frontDoorOf(inn)!
     for (const { on, place } of childrenIn(then(MORNING))) {
@@ -119,6 +156,65 @@ describe("the children on the morning after", () => {
       (_, i) => i % 40 === 0,
     ))
       expect(stateOf(JSON.parse(JSON.stringify(state)), inn)).toEqual(state)
+  })
+})
+
+describe("who brought the children", () => {
+  const bed = inn.rooms[MASTER_BEDROOM].fixtures.find(
+    ({ type }) => type === "bed",
+  )!
+  const inBed = (state: GameState) =>
+    withVisitorInBed(inn, state, CONFIG).guests.find(({ id }) => id === VISITOR)
+
+  it("is asleep in the bed of the master bedroom until it is time", () => {
+    const { place, doing, room } = inBed(then(MORNING))!
+    expect(doing).toBe("sleeping")
+    expect(room).toBe(MASTER_BEDROOM)
+    expect(place.x > bed.x && place.x < bed.x + bed.width).toBe(true)
+    expect(place.y > bed.y && place.y < bed.y + bed.height).toBe(true)
+    // They are no guest of the game, and in no other morning.
+    expect(then(MORNING).guests.map(({ id }) => id)).not.toContain(VISITOR)
+    for (const other of [
+      { ...then(MORNING), visit: null },
+      then(MORNING + DAY),
+    ])
+      expect(withVisitorInBed(inn, other, CONFIG)).toBe(other)
+  })
+
+  it("gets up beside it, and walks from there", () => {
+    const from = then(DAY + CONFIG.morningAfter.leaves - 3)
+    const states = [from]
+    while (!visitorAt(inn, states.at(-1)!, CONFIG))
+      states.push(frozenTick(inn, states.at(-1)!))
+    const { doing } = inBed(states.at(-2)!)!
+    expect(doing).toMatchObject({ rises: CONFIG.riseSteps, from: "bed" })
+    const up = states.at(-1)!
+    expect(inBed(up)).toBeUndefined()
+    const { place } = visitorAt(inn, up, CONFIG)!
+    expect(roomAt(inn, place)).toBe(MASTER_BEDROOM)
+    const far = Math.max(bed.x - place.x, place.x - bed.x - bed.width)
+    expect(far).toBeGreaterThan(0)
+    expect(far).toBeLessThan(CONFIG.unitsPerTile)
+  })
+
+  it("has nobody make the bed they lie in, or see what is left to do there", () => {
+    const place = inn.guestRooms[MASTER_BEDROOM].interiorEntrance
+    const unmade = (state: GameState): GameState => ({
+      ...state,
+      players: [{ id: "ann", place }],
+      fixtures: { ...state.fixtures, [bed.id]: { done: false, work: 0 } },
+    })
+    const isJob = (state: GameState) =>
+      jobsIn(inn, unmade(state), MASTER_BEDROOM, CONFIG).some(
+        ({ id }) => id === bed.id,
+      )
+    const isSeen = (state: GameState) => {
+      const now = unmade(state)
+      return toDoFor(inn, now, now.players[0], CONFIG).things.length > 0
+    }
+    const [asleep, gone] = [then(MORNING), then(DAY + 10 * HOUR)]
+    expect([isJob(asleep), isJob(gone)]).toEqual([false, true])
+    expect([isSeen(asleep), isSeen(gone)]).toEqual([false, true])
   })
 })
 
