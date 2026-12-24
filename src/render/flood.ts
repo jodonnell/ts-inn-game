@@ -18,7 +18,7 @@ import { toiletOf } from "@/src/sim/jobs"
 import { floorOf, reachedFrom, wayTo } from "@/src/sim/scurrying"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
-import type { Frame } from "./frame"
+import { secondsOf, type Frame } from "./frame"
 import { RUG_HEIGHT } from "./rugs"
 import { replaceIn } from "./shaders"
 import { toSpace } from "./space"
@@ -533,11 +533,12 @@ export const createFloodView = (
     group,
     /** After the people in it, whose feet there are rings around. */
     show(
-      { previous, current, alpha }: Frame,
+      frame: Frame,
       maps: readonly string[],
       feet: readonly Feet[],
       isCalm: boolean,
     ) {
+      const { previous, current, alpha } = frame
       const flooded = suites.find(({ room }) => levelIn(current, room) > 0)
       group.visible = flooded !== undefined
       if (!flooded) return
@@ -545,7 +546,7 @@ export const createFloodView = (
       const now = levelIn(current, room)
       const before = levelIn(previous, room) || now
       const level = MathUtils.lerp(before, now, alpha)
-      const seconds = (current.step + alpha) / config.stepsPerSecond
+      const seconds = secondsOf(frame, config)
       uniforms.uSeconds.value = isCalm ? 0 : seconds % 1000
       uniforms.uLevel.value = level
       uniforms.uFloor.value.set(start.x, start.z, end.x, end.z)

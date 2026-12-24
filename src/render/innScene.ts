@@ -50,7 +50,7 @@ import { daylightAt } from "./daylight"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
 import { createFloodView } from "./flood"
-import type { Frame } from "./frame"
+import { secondsOf, type Frame } from "./frame"
 import { TOPS } from "./furniture"
 import { createGoalMarks } from "./goals"
 import { createFlight, hookOf } from "./handing"
@@ -325,7 +325,7 @@ export const createInnScene = (
     const within = litAround(current.power, now.clunks, at, maps)
     lights.follow(daylight, within)
     outside.copy(daylight.outside)
-    const seconds = isCalm ? 0 : step / config.stepsPerSecond
+    const seconds = isCalm ? 0 : secondsOf(frame, config)
     shine.follow(daylight, seconds, within)
     shine.burn(seconds, isFireLow(current, config))
     surroundings.follow(daylight, seconds)
@@ -1172,8 +1172,9 @@ export const createInnScene = (
     inn.add(mesh)
     return { hook, mesh, flight: createFlight() }
   })
-  const showKeys = ({ current, alpha }: Frame, map: string) => {
-    const seconds = (current.step + alpha) / config.stepsPerSecond
+  const showKeys = (frame: Frame, map: string) => {
+    const { current } = frame
+    const seconds = secondsOf(frame, config)
     for (const { hook, mesh, flight } of keys) {
       /** Where it is with them, if that can be seen, and which way it faces. */
       const heldBy = (holder: KeyHolder) => {
@@ -1331,12 +1332,13 @@ export const createInnScene = (
    * windows. The fuse box has the first, for whoever looks for it.
    */
   const showGlows = (
-    { current, alpha }: Frame,
+    frame: Frame,
     maps: readonly string[],
     isCalm: boolean,
     { lamps, sight }: LightsNow,
   ) => {
-    const seconds = isCalm ? 0 : (current.step + alpha) / config.stepsPerSecond
+    const { current } = frame
+    const seconds = isCalm ? 0 : secondsOf(frame, config)
     const out = cutSince(current.power)
     const moment = blackoutOf(current, config)
     if (out === undefined || moment === "failing") {
@@ -1411,7 +1413,7 @@ export const createInnScene = (
         room.visible = shown.includes(name)
       })
       const ownDoors = world.rooms[map].doors.map(({ id }) => id)
-      const seconds = (current.step + alpha) / config.stepsPerSecond
+      const seconds = secondsOf(frame, config)
       const openOf = swings.at(current.doors, seconds, reducedMotion)
       for (const name of shown) {
         const sideOf = (id: string) => {

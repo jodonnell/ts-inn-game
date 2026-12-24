@@ -45,7 +45,7 @@ import {
 } from "./doing"
 import { nearing, smooth } from "./easing"
 import { createFigure, type Figure } from "./figures"
-import type { Frame } from "./frame"
+import { secondsOf, type Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
 import {
   asleepAt,
@@ -471,17 +471,17 @@ export const createCrowd = (
   /** How someone is who is in bed or on a chair, or gets up from there. */
   const lyingOf = (
     { id, kind }: Who,
-    { current, alpha }: Frame,
+    frame: Frame,
     /** How far they have sat up, and taken up their phone, if they are a guest. */
     { isUp, reads }: Pick<Member, "isUp" | "reads">,
     isCalm: boolean,
   ) => {
+    const { current, alpha } = frame
     if (kind === "guest") {
       const guest = current.guests.find((each) => each.id === id)
       if (!guest || !isOffFeet(guest)) return null
       const { place, says } = guest
-      const { stepsPerSecond } = config
-      const seconds = (current.step + alpha) / stepsPerSecond
+      const seconds = secondsOf(frame, config)
       const moment = { seconds, isCalm }
       if (isAtDesk(guest)) return atDeskAt(place, moment, config)
       const seat = seatOf(guest)
@@ -489,7 +489,9 @@ export const createCrowd = (
       if (seat) return inSeatAt(seat, { reads, works }, moment, config)
       const { lying } = asleepAt(place, moment, config)
       if (isUp === 0) return lying
-      const since = says ? seconds - says.since / stepsPerSecond : Infinity
+      const since = says
+        ? seconds - says.since / config.stepsPerSecond
+        : Infinity
       const up = sittingUpAt(place, { since, reads }, moment, config)
       return risingTo(lying, up.lying, isUp)
     }
@@ -705,7 +707,7 @@ export const createCrowd = (
       }
     }
 
-    const seconds = (current.step + alpha) / config.stepsPerSecond
+    const seconds = secondsOf(frame, config)
     const passed = Math.max(0, seconds - member.last)
     member.last = seconds
 
@@ -952,7 +954,7 @@ export const createCrowd = (
     show(frame, playerId, maps, reducedMotion) {
       const { previous, current, alpha, ownAlpha = alpha, ownWay } = frame
       const { stepsPerSecond } = config
-      const now = (current.step + frame.alpha) / stepsPerSecond
+      const now = secondsOf(frame, config)
       const seen = handings.at(current.keys, now, current.step / stepsPerSecond)
       passing = reducedMotion ? [] : seen
       const everyone = everyoneIn(current)

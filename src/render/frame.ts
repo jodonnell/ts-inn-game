@@ -1,3 +1,4 @@
+import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
 
@@ -18,3 +19,9 @@ export type Frame = Readonly<{
    */
   ownWay?: Readonly<{ previous: Point; current: Point }>
 }>
+
+/** The picture's time, in seconds. */
+export const secondsOf = (
+  { current, alpha }: Pick<Frame, "current" | "alpha">,
+  { stepsPerSecond }: Config,
+) => (current.step + alpha) / stepsPerSecond
