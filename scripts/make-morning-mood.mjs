@@ -1,6 +1,7 @@
 /*
  * Makes the music of the morning after the first day: Grieg's "Morning Mood", hungover,
- * with the snores of children for drums, until the sun is up and they are out of the door:
+ * over a dusty break of six with the snores of children in it, until the sun is up and
+ * they are out of the door:
  *
  *   node scripts/make-morning-mood.mjs
  *
@@ -8,8 +9,8 @@
  * where it is, if it isn't in the PATH. It writes to assets/music:
  *
  * - asleep.mp3, groove.mp3 and awake.mp3: one after the other they are the whole piece, and
- *   the groove can go round for as long as the children sleep. What still rings at the end of
- *   the first two is in them too, for the next to begin over it.
+ *   the groove can go round for as long as the children sleep. Each fades out over the
+ *   first moment of the next, which fades in as fast.
  * - morning.json: how many seconds after each of them the next one begins
  * - snores.json: when in each piece who snores does, the notes come at which the
  *   children stir, and those of the tune and the drums at which they twitch in their
@@ -20,151 +21,64 @@
 /* global console, process, Buffer */
 import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
-import { createBand, gate, hz, saw, SR, svf, TAU } from "./band.mjs"
-import { LASTS, SLEEPERS, snore } from "./snore.mjs"
+import { SR } from "./band.mjs"
+import { chords, moved, perform, stretched, tune } from "./orchestra.mjs"
+import { SLEEPERS, snore } from "./snore.mjs"
 
-/** An eighth note is a step here, in seconds, and so many of them are in a bar. */
+/** An eighth note in seconds, and so many of them are in a bar: two steps each */
 const EIGHTH = 0.46
 const BAR = 6
-
-/* The music */
-
 const at = (bar) => bar * BAR
+/** The first step of a bar */
+const o = (bar) => 2 * at(bar)
 /**
- * The bars at which something else begins: the tune, the bassoon, the second king and
- * his silence, the lazy groove in three rounds, the children wake, the sun is up, and
+ * The bars at which something else begins: the tune, the bassoon and the drums, the king
+ * and his silence, the lazy groove in three rounds, the children wake, the sun is up, and
  * the door slams. The children need no longer than one round of the sun to be gone.
  */
 const [A, B, SCARE, C, D, E, BUILD, SUN, SLAM] = [
   2, 6, 10, 14, 18, 22, 26, 28, 32,
 ]
-/** It isn't steady on its feet until the sun is up. */
-const sway = (step) =>
-  step < at(SUN) ? 0.022 * Math.sin(step * 1.7) + 0.022 : 0
 
-/** The band that plays, a new one for each piece */
-let b
+/* What is played */
 
-// [step, half tones over the key note, length]
-const TUNE = [
-  [0, 7, 1],
-  [1, 4, 1],
-  [2, 2, 1],
-  [3, 0, 1],
-  [4, 2, 1],
-  [5, 4, 1],
-  [6, 7, 1],
-  [7, 4, 1],
-  [8, 2, 1],
-  [9, 0, 1],
-  [10, 2, 0.5],
-  [10.5, 4, 0.5],
-  [11, 2, 0.5],
-  [11.5, 4, 0.5],
-  [12, 7, 1],
-  [13, 4, 1],
-  [14, 7, 1],
-  [15, 9, 1],
-  [16, 4, 1],
-  [17, 9, 1],
-  [18, 7, 1],
-  [19, 4, 1],
-  [20, 2, 1],
-  [21, 0, 3],
-]
+/** Steps in a round of four bars */
+const P = o(4)
+const KNOWN = stretched(
+  tune(
+    `B4:1 G#4:1 F#4:1 E4:1 F#4:1 G#4:1 | B4:1 G#4:1 F#4:1 E4:1 F#4:0.5 G#4:0.5 F#4:0.5 G#4:0.5
+     B4:1 G#4:1 B4:1 C#5:1 G#4:1 C#5:1 | B4:1 G#4:1 F#4:1 E4:3`,
+    at(4),
+  ),
+  2,
+)
 // The last time it climbs, to a note that wants to go home
-const CLIMB = [
-  ...TUNE.slice(0, 14),
-  [12, 7, 1],
-  [13, 9, 1],
-  [14, 12, 1],
-  [15, 14, 1],
-  [16, 16, 1],
-  [17, 19, 1],
-  [18, 18, 6],
-]
-const KING = [0, 2, 3, 5, 7, 3, 7]
+const CLIMB = stretched(
+  tune(
+    `B4:1 G#4:1 F#4:1 E4:1 F#4:1 G#4:1 | B4:1 G#4:1 F#4:1 E4:1 F#4:0.5 G#4:0.5 F#4:0.5 G#4:0.5
+     B4:1 C#5:1 E5:1 F#5:1 G#5:1 B5:1 | D#6:6`,
+    at(4),
+  ),
+  2,
+)
+// Ours, for who has had too much of the first day
+const LONG = tune("G#5:10 E5:2 | C#5:8 E5:4 | A5:8 G#5:4 | F#5:8 D#5:4", P)
+const HEAVY_LONG = tune("E5:10 G#5:2 | C#5:8 E5:4 | A5:12 | G#5:8 B5:4", P)
+const KING = tune("E3:1 F#3:1 G3:1 A3:1 B3:1 G3:1 B3:1", 7)
 
-const Ch = {
-  E: [28, [59, 64, 66, 68]],
-  Cs: [37, [59, 61, 64, 68]],
-  A: [33, [57, 61, 64, 68]],
-  Bs: [35, [57, 61, 64, 66]],
-  B7: [35, [57, 61, 63, 66]],
-  Gs: [32, [58, 60, 63, 68]],
-  F: [29, [60, 63, 65, 68]],
-  Csm: [37, [56, 61, 65, 68]],
-  Ds: [27, [58, 61, 65, 68]],
-  B: [35, [59, 61, 63, 66]],
-  Gm: [32, [59, 63, 66, 70]],
-  EE: [28, [59, 63, 66, 68]],
-  Fs: [30, [58, 61, 64, 68]],
-}
-const LAZY = [
-  [C, ["E", "Cs", "A", "Bs"]],
-  [D, ["Gs", "F", "Csm", "Ds"]],
-  [E, ["B", "Gm", "EE", "Fs"]],
+const SLEEPY = "Eadd9:12 C#m7:12 Amaj7:12 B7sus:12"
+const HEAVY = "C#m7:12 A6:12 F#m7:12 G#m7:12"
+/** The chords from a bar on */
+const LISTS = [
+  [0, "Eadd9:12 C#m7:12"],
+  ...[A, B].map((bar) => [bar, SLEEPY]),
+  ...[C, E].map((bar) => [bar, SLEEPY]),
+  [D, HEAVY],
+  [BUILD, "Amaj7:12 B7sus:12"],
+  [SUN, "Eadd9:12 C#m7:12 Amaj7:12 B7:12"],
 ]
-const FULL = [
-  [BUILD, ["Bs", "B7"]],
-  [SUN, ["E", "Cs", "A", "B7"]],
-]
-const chords = (list, f) =>
-  list.forEach(([bar, names]) =>
-    names.forEach((name, i) => f(at(bar + i), ...Ch[name], bar + i)),
-  )
-
-const strings = (s, m, steps, g = 1, pan = 0) => {
-  const f = hz(m),
-    len = steps * EIGHTH,
-    flt = svf(() => 2600, 0.7)
-  b.put(s, len + 0.4, 0.05 * g, pan, 0.5, (t) => {
-    const v = 1 + 0.003 * Math.sin(TAU * 5.3 * t) * Math.min(1, t)
-    return (
-      flt(
-        saw(TAU * f * t * v) +
-          saw(TAU * f * t * 1.004 + 1) +
-          saw(TAU * f * t * 0.996 + 2),
-        t,
-      ).lp *
-      Math.min(1, t / 0.09) *
-      gate(t, len, 0.12)
-    )
-  })
-}
-const flute = (s, m, steps, g = 1) => {
-  const f = hz(m),
-    len = steps * EIGHTH * 0.95,
-    air = svf(() => f * 2, 2)
-  b.put(s, len + 0.2, 0.13 * g, 0.25, 0.5, (t) => {
-    const p = TAU * f * t + 0.06 * Math.sin(TAU * 5 * t) * Math.min(1, t * 3)
-    return (
-      (Math.sin(p) +
-        0.22 * Math.sin(2 * p) +
-        0.06 * Math.sin(3 * p) +
-        0.05 * air(b.rnd(), t).bp) *
-      Math.min(1, t / 0.05) *
-      gate(t, len, 0.06)
-    )
-  })
-}
-const brush = (s, g, d = 0.09) => {
-  const f = svf(() => 3200, 0.6)
-  b.put(
-    s,
-    d * 5,
-    0.15 * g,
-    -0.15,
-    0.15,
-    (t) => f(b.rnd(), t).bp * Math.min(1, t / 0.025) * Math.exp(-t / d),
-  )
-}
-
-const sleeper = (name) => {
-  const x = snore(SLEEPERS[name])
-  return (s, g, pan) => b.put(s, LASTS, g, pan, 0.2, (t, i) => x[i] ?? 0)
-}
-const [big, mid, late] = ["snuffler", "honk", "whistler"].map(sleeper)
+  .map(([bar, names]) => [bar, chords(names)])
+  .toSorted(([one], [other]) => one - other)
 
 /** The bars with snores: they all hold their breath after the king, but for one. */
 const SNORING = Array.from({ length: BUILD }, (_, bar) => bar).filter(
@@ -182,7 +96,7 @@ const SNORES = [
 ]
 /** When each note of the king is, the first time, and the second. */
 const KINGS = [at(SCARE) + 3, at(E + 2) + 5].map((from) =>
-  KING.map((_, i) => from + i),
+  KING.map(([step]) => from + step),
 )
 
 /** Before the king comes again they twitch, and not from then on. */
@@ -191,162 +105,246 @@ const isBeforeKings = (step) =>
 /** The notes of the tune, and from the groove on also the beats between them. */
 const NOTES = [
   ...new Set([
-    ...[A, B, C, D, E].flatMap((bar) => TUNE.map(([step]) => at(bar) + step)),
+    ...[A, B, C, D, E].flatMap((bar) =>
+      KNOWN.map(([step]) => at(bar) + step / 2),
+    ),
     ...Array.from({ length: at(BUILD - C) }, (_, i) => at(C) + i),
   ]),
 ]
   .filter(isBeforeKings)
   .toSorted((one, other) => one - other)
-/** The kick and the brush of the groove. */
-const THUMPS = Array.from({ length: BUILD - C }, (_, i) => at(C + i))
+/** The bars with the whole break, and its kick and snare in them */
+const DRUMMED = [
+  ...SNORING.filter((bar) => bar >= B && bar < SCARE),
+  ...SNORING.filter((bar) => bar >= C),
+]
+const THUMPS = DRUMMED.map(at)
   .flatMap((step) => [step, step + 3])
   .filter(isBeforeKings)
 
-const tune = (bar, notes, play) =>
-  notes.forEach(([s, n, l], i) => play(at(bar) + s, n, l, i))
-const PARTS = {
-  snores() {
-    const loudness = (step) => {
-      const bar = Math.floor(step / BAR)
-      return bar < A ? 1.25 : bar >= C ? 0.6 : 0.8
-    }
-    const [low, middle, high] = SNORES
-    for (const step of low) big(step, 0.25 * loudness(step), -0.4)
-    for (const step of middle) mid(step, 0.2 * loudness(step), 0.35)
-    for (const step of high)
-      late(step, step === ALONE ? 0.42 : 0.2 * loudness(step), 0.75)
-  },
-  rhodes() {
-    tune(A, TUNE, (s, n, l) => b.rhodes(s, [64 + n], l * 1.4, 2.1))
-    ;[
-      ["E", 0],
-      ["E", 1],
-      ["Cs", 2],
-      ["E", 3],
-    ].forEach(
-      ([c, i]) =>
-        i % 2 === 0 && b.rhodes(at(A + i), Ch[c][1].slice(0, 2), 9, 0.7),
-    )
-    tune(C, TUNE, (s, n, l) => b.rhodes(s, [64 + n], l * 1.3, 2.1))
-    chords(LAZY, (s, r, v) => {
-      b.rhodes(s, v, 2.2, 0.8)
-      b.rhodes(s + 3.5, v, 2, 0.55)
-    })
-    chords(FULL, (s, r, v) => b.rhodes(s, v, 5.5, 0.9))
-  },
-  bassoon() {
-    // It cracks on one note, and comes back to it.
-    tune(B, TUNE, (s, n, l, i) =>
-      i === 17
-        ? (b.bassoon(s, 44 + n + 1, 0.4, 0.8),
-          b.bassoon(s + 0.4, 44 + n, 0.7, 1))
-        : b.bassoon(s, 44 + n, l * 1.2, 1.1),
-    )
-    ;["Gs", "Gs", "F", "Gs"].forEach((c, i) =>
-      b.rhodes(at(B + i), Ch[c][1].slice(0, 3), 5, 0.5),
-    )
-    LAZY.slice(1).forEach(([bar, names]) =>
-      names.forEach((c, i) => {
-        const r = Ch[c][0] + 12
-        b.bassoon(at(bar + i), r + 7, 2, 0.6)
-        b.bassoon(
-          at(bar + i) + 3,
-          r + 4 - (/F|Cs$|Gm/.test(c) && c !== "Fs" ? 1 : 0),
-          2.5,
-          0.6,
-        )
-      }),
-    )
-  },
-  king() {
-    KING.forEach((n, i) =>
-      b.pizz(KINGS[0][i], 40 + n, 2.3 + i * 0.12, 0.1),
-    )
-    // Again, nearer, with the band looking the other way
-    KING.forEach((n, i) => {
-      b.pizz(KINGS[1][i], 52 + n, 1.5, 0.5)
-      b.pizz(KINGS[1][i], 40 + n, 1.5, -0.3)
-    })
-  },
-  bass() {
-    chords(LAZY, (s, r) => {
-      b.bass(s, r, 2, 0.8)
-      b.bass(s + 2.5, r + 12, 0.4, 0.5)
-      b.bass(s + 3.5, r + 7, 1.2, 0.65)
-      b.bass(s + 5, r + 12, 0.7, 0.5)
-    })
-    chords(FULL, (s, r, v, bar) => {
-      if (bar === SLAM - 1) return b.bass(s, r, 6, 1)
-      for (const [k, n, l] of [
-        [0, 0, 1],
-        [1, 12, 0.4],
-        [1.5, 0, 0.5],
-        [2.5, 7, 0.5],
-        [3, 0, 1],
-        [4, 12, 0.4],
-        [4.5, 7, 0.5],
-        [5.5, 12, 0.4],
-      ])
-        b.bass(s + k, r + n, l, k ? 0.8 : 1)
-    })
-  },
-  drums() {
-    chords(LAZY, (s, r, v, bar) => {
-      b.kick(s, 0.5)
-      if (bar % 2) b.kick(s + 2.5, 0.3)
-      brush(s + 3.06, 1.3, 0.13)
-      for (const k of [1, 2, 4, 5]) brush(s + k, 0.4)
-      if (bar >= D) for (const k of [0, 2, 3, 5]) b.hat(s + k, 0.4)
-    })
-    for (let i = 0; i < 24; i++)
-      b.snare(at(BUILD) + i * 0.5, 0.06 + 0.5 * (i / 24) ** 2)
-    chords(FULL.slice(1), (s, r, v, bar) => {
-      if (bar === SLAM - 1) {
-        b.kick(s)
-        for (let i = 0; i < 24; i++) b.snare(s + i * 0.25, 0.12 + i * 0.022)
-        return
+const PIECE = {
+  ...{ bpm: 15 / (EIGHTH / 2), steps: o(SLAM), phrase: P, hall: 2.8 },
+  layers(kit) {
+    const { play, line, pad, arp, low, chop, beat, inner, sample, roll } = kit
+    /** At the first step of all chords from one of these bars on */
+    const on = (bars, f) =>
+      LISTS.filter(([bar]) => bars.includes(bar)).forEach(([bar, list]) =>
+        f(o(bar), list, bar),
+      )
+    const sleeper = (name, steps, pan) => {
+      const samples = snore(SLEEPERS[name])
+      return () => {
+        for (const step of steps) {
+          const g = step === ALONE ? 6 : step < at(A) ? 1.3 : 1
+          sample(name, 2 * step, samples, g, pan)
+        }
       }
-      for (const k of [0, 1.5, 3.5]) b.kick(s + k, k ? 0.75 : 1)
-      b.snare(s + 3, 0.9)
-      b.snare(s + 2.5, 0.15)
-      b.snare(s + 5.5, 0.25)
-      for (let i = 0; i < 12; i++)
-        b.hat(s + i / 2, [1, 0.4, 0.7][i % 3], i === 11)
-    })
-    for (const bar of [SUN, SLAM - 1])
-      b.put(at(bar), 2, 0.15, -0.2, 0.3, (t) => b.rnd() * Math.exp(-t / 0.5))
-  },
-  sun() {
-    tune(D, TUNE, (s, n, l) => b.piano(s, 68 + n, l, 0.75))
-    tune(E, TUNE.slice(0, 18), (s, n, l) => {
-      b.piano(s, 71 + n, l, 0.8)
-      flute(s, 71 + n, l, 0.45)
-    })
-    // Up from the dark, a step at a time
-    ;[59, 61, 63, 64, 66, 68, 69, 71, 73, 74, 75, 75].forEach((m, i) =>
-      strings(at(BUILD) + i, m, 1.1, 0.5 + i * 0.07),
-    )
-    tune(SUN, CLIMB, (s, n, l) => {
-      strings(s, 64 + n, l, 1.5, -0.3)
-      strings(s, 76 + n, l, 1.5, 0.3)
-      flute(s, 76 + n, l, 0.8)
-      b.piano(s, 64 + n, l, 0.7)
-    })
-    chords(FULL, (s, r, v) =>
-      v.forEach((m, i) => strings(s, m, 5.8, 0.55, -0.6 + i * 0.4)),
-    )
-  },
-  brass() {
-    chords(FULL.slice(1), (s, r, v, bar) => {
-      if (bar === SLAM - 1)
-        return [0, 1, 2, 3, 4, 5].forEach((k) =>
-          b.brass(s + k, v, 1.2, 0.8 + k * 0.1),
-        )
-      b.brass(s, v, 2, 0.9)
-      b.brass(s + 4.5, v, 0.5, 0.8)
-      b.brass(s + 5.5, v, 0.6, 0.9)
-      for (const k of [1.5, 2.5, 4, 5]) b.clav(s + k, v.slice(1), 0.5, 0.7)
-    })
+    }
+    const [low1, middle, high] = SNORES
+    return {
+      "the break": {
+        ...{ level: 1, leads: 0.4, cut: 35, rough: 1.6, hall: 0.15 },
+        play: () => {
+          for (const bar of [
+            ...DRUMMED,
+            BUILD,
+            BUILD + 1,
+            SUN,
+            SUN + 1,
+            SUN + 2,
+          ]) {
+            const isOdd = bar % 2 === 1
+            beat("oldKick", o(bar), 12, isOdd ? "x....x...o.." : "x....o..x...")
+            beat(
+              "oldSnare",
+              o(bar),
+              12,
+              isOdd ? "...-..x..-.-" : "......x...-.",
+            )
+            beat(bar < SUN ? "oldHat" : "ride", o(bar), 12, "x.o.x.o.x.o.", 0.8)
+          }
+          for (const bar of [SCARE, D, E])
+            roll("highSnare", o(bar), 3, 0.8, 0.5)
+          roll("oldSnare", o(SUN), 12, 0.8)
+          // The last bar is all drums, for the door to be the end of them.
+          beat("oldKick", o(SLAM - 1), 12, "x.....x.....")
+          roll("highSnare", o(SLAM), 12, 1, 0.5)
+        },
+      },
+      "child 1, deep": {
+        ...{ level: -6, hall: 0.3 },
+        play: sleeper("snuffler", low1, -0.4),
+      },
+      "child 2, honking": {
+        ...{ level: -8, hall: 0.3 },
+        play: sleeper("honk", middle, 0.35),
+      },
+      "child 3, whistling": {
+        ...{ level: -10, hall: 0.4 },
+        play: sleeper("whistler", high, 0.7),
+      },
+      rhodes: {
+        ...{ level: -3, rough: 0.8, hall: 0.4 },
+        play: () =>
+          on([A, C], (s) => line("rhodes", s, KNOWN, 1, { long: 1.3 })),
+      },
+      "piano off the record": {
+        ...{ level: -6, rough: 1.2, hall: 0.35 },
+        play: () =>
+          on([0, A, B, C, D, E, BUILD, SUN], (s, list) =>
+            chop("piano", s, list, "x...o...o...", {
+              low: 54,
+              count: 3,
+              long: 3.6,
+            }),
+          ),
+      },
+      bassoon: {
+        ...{ level: -4, hall: 0.4 },
+        play: () =>
+          on([B, D], (s) =>
+            line("bassoon", s, KNOWN, 1, { up: -12, pan: -0.15 }),
+          ),
+      },
+      "the king, on tiptoe": {
+        ...{ level: -3, hall: 0.6 },
+        play: () => {
+          KING.forEach(([, m], i) => {
+            play.pizz(2 * KINGS[0][i], m, 2, 1 + i * 0.05, 0.1)
+            // Again, nearer, with the band looking the other way
+            play.pizz(2 * KINGS[1][i], m + 12, 2, 1.1, 0.5)
+            play.pizz(2 * KINGS[1][i], m, 2, 1.1, -0.3)
+          })
+        },
+      },
+      "one violin": {
+        ...{ level: -1, hall: 0.8 },
+        play: () => {
+          on([C], (s) => line("solo", s, LONG, 1, { pan: -0.1 }))
+          on([D], (s) => line("solo", s, HEAVY_LONG, 1, { pan: -0.1 }))
+        },
+      },
+      "all the violins": {
+        ...{ level: -1, hall: 0.7 },
+        play: () => {
+          on([E], (s) =>
+            line("violins", s, KNOWN.slice(0, 18), 0.7, { up: 12, pan: -0.2 }),
+          )
+          on([SUN], (s) => {
+            line("violins", s, moved(CLIMB, 12), 1, { pan: -0.2 })
+            line("violins", s, CLIMB, 0.9, { pan: 0.3 })
+          })
+        },
+      },
+      "up from the dark": {
+        ...{ level: -6, hall: 0.6 },
+        play: () =>
+          [
+            "B3",
+            "C#4",
+            "E4",
+            "F#4",
+            "G#4",
+            "A4",
+            "B4",
+            "C#5",
+            "E5",
+            "F#5",
+            "A5",
+            "B5",
+          ].forEach((name, i) =>
+            line(
+              "violinsShort",
+              o(BUILD) + 2 * i,
+              tune(`${name}:2`),
+              0.5 + i * 0.07,
+              { pan: 0.4 },
+            ),
+          ),
+      },
+      "violins adrift": {
+        ...{ level: -11, hall: 0.7 },
+        play: () =>
+          on([D, E, BUILD, SUN], (s, list) =>
+            arp("violinsShort", s, list, {
+              low: 71,
+              order: [2, 0, 1, -1, 0],
+              pan: 0.6,
+            }),
+          ),
+      },
+      "violas, held": {
+        ...{ level: -7, hall: 0.6 },
+        play: () =>
+          on([B, C, D, E, BUILD, SUN], (s, list) =>
+            pad("violas", s, list, { low: 56, count: 3 }),
+          ),
+      },
+      "cellos, held": {
+        ...{ level: -5, hall: 0.5 },
+        play: () =>
+          on([C, D, E, BUILD, SUN], (s, list) =>
+            inner("celli", s, list, { from: 53 }),
+          ),
+      },
+      bass: {
+        ...{ level: -2, cut: 28, hall: 0 },
+        play: () =>
+          on([B, C, D, E, BUILD, SUN], (s, list) => {
+            const how = { every: 12, low: 28 }
+            low(
+              "bass",
+              s,
+              list,
+              [
+                [0, 1, 4],
+                [5, 8, 1, 0.6],
+                [8, 5, 3, 0.8],
+                [11, "<", 1, 0.5],
+              ],
+              how,
+            )
+            low(
+              "sub",
+              s,
+              list,
+              [
+                [0, 1, 7, 0.5],
+                [8, 5, 4, 0.4],
+              ],
+              how,
+            )
+          }),
+      },
+      "sun through the blinds": {
+        ...{ level: -12, hall: 1 },
+        play: () =>
+          on([0, A, C, E, BUILD, SUN], (s, list) =>
+            arp("celesta", s, list, {
+              low: 76,
+              order: [0, -1, 2, -1, -1, 1, -1],
+              pan: 0.5,
+            }),
+          ),
+      },
+      ghosts: {
+        ...{ level: -10, hall: 1 },
+        play: () =>
+          on([D, BUILD, SUN], (s, list) =>
+            pad("choir", s, list, { low: 59, count: 3 }),
+          ),
+      },
+      "scratches and cymbals": {
+        ...{ level: -13, hall: 0.5 },
+        play: () => {
+          play.scratch(o(B) - 3, 3, 2)
+          play.scratch(o(C) - 3, 3, 2)
+          play.scratch(o(SCARE), 4, 1, 1.2)
+          play.swell(o(SUN), 12)
+          play.crash(o(SUN))
+        },
+      },
+    }
   },
 }
 
@@ -354,40 +352,41 @@ const PARTS = {
 const PIECES = {
   asleep: { from: 0, until: D },
   groove: { from: D, until: E },
-  awake: { from: E, until: SLAM, isCutOff: true },
+  awake: { from: E, until: SLAM },
 }
-/** How long a piece still rings, and what is cut off is gone, in seconds. */
-const RINGS = 3
+/** One goes over into the next in so many seconds, and the last one is cut off as fast. */
 const GONE = 0.012
-/** For its peak, with nothing clipped once it is an MP3 */
-const LOUDNESS = 0.92
+/** What still rings is no part of it, but mustn't go round to the start. */
+const RINGS = 5
 
-const record = ({ from, until, isCutOff }) => {
-  b = createBand({
-    ...{ bpm: 15 / EIGHTH, sway },
-    // 16 steps each, so there is room for all that rings, and nothing goes round.
-    bars: 15,
-    plays: (step) => step >= at(from) && step < at(until),
-  })
+const { mix } = perform(PIECE, undefined, RINGS)
+/** How loud it is before the sun comes up, which is over the bars before SUN */
+const DIM = 0.72
+const [DAWN, DAY] = [BUILD, SUN].map((bar) => at(bar) * EIGHTH * SR)
+const lightAt = (i) =>
+  DIM + (1 - DIM) * Math.min(1, Math.max(0, (i - DAWN) / (DAY - DAWN)))
+/** A part of it. With the one before still fading out, it is as if it was never cut. */
+const cut = ({ from, until }) => {
   const [start, end] = [from, until].map((bar) =>
     Math.round(at(bar) * EIGHTH * SR),
   )
-  const length = end - start + Math.round((isCutOff ? GONE : RINGS) * SR)
-  const mix = [new Float64Array(length), new Float64Array(length)]
-  for (const play of Object.values(PARTS))
-    b.stem(play).forEach((x, side) => {
-      for (let i = 0; i < length; i++) mix[side][i] += x[start + i]
-    })
-  const fade = (i) => Math.min(1, (length - i) / (GONE * SR))
-  return mix.map((x) => x.map((v, i) => Math.tanh(v * 0.8) * fade(i)))
+  const fade = Math.round(GONE * SR)
+  const length = end - start + fade
+  return mix.map((x) =>
+    Float64Array.from(
+      { length },
+      (_, i) =>
+        x[start + i] *
+        lightAt(start + i) *
+        Math.min(1, (length - i) / fade, from ? i / fade : 1),
+    ),
+  )
 }
 
 const folder = new URL("../assets/music/", import.meta.url)
 const write = (name, [left, right]) => {
   const samples = new Float32Array(2 * left.length)
-  left.forEach((v, i) =>
-    samples.set([v * LOUDNESS, right[i] * LOUDNESS], 2 * i),
-  )
+  left.forEach((v, i) => samples.set([v, right[i]], 2 * i))
   const path = new URL(`${name}.mp3`, folder).pathname
   const { status, error, stderr } = spawnSync(
     process.env.FFMPEG ?? "ffmpeg",
@@ -405,14 +404,12 @@ const write = (name, [left, right]) => {
 const timesIn = ({ from, until }, steps) =>
   steps
     .filter((step) => step >= at(from) && step < at(until))
-    .map((step) =>
-      Number(((step - at(from) + sway(step)) * EIGHTH).toFixed(3)),
-    )
+    .map((step) => Number(((step - at(from)) * EIGHTH).toFixed(3)))
 
 const seconds = {}
 const heard = {}
 for (const [name, piece] of Object.entries(PIECES)) {
-  write(name, record(piece))
+  write(name, cut(piece))
   heard[name] = {
     snores: SNORES.map((steps) => timesIn(piece, steps)),
     alone: timesIn(piece, [ALONE]),

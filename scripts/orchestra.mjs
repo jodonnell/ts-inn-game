@@ -354,7 +354,8 @@ const BELLS = {
   ],
 }
 
-const createOrchestra = ({ band, put, borrow, random }) => {
+/** Everybody who plays. What they play goes to `put`, or to `borrow` if the band has it. */
+export const createOrchestra = ({ band, put, borrow, random }) => {
   const { S16, rnd } = band
   /** Nobody is ever quite on the beat, nor twice as loud. */
   const human = (s, g) => [s + 0.045 * random(), g * (0.9 + 0.2 * random())]
@@ -777,7 +778,7 @@ export const playBreak = ({ play, beat }, o, bars, how = {}) => {
 }
 
 /** What an old sampler does to a sound: louder than it can take, and too few samples */
-const roughen = (x, much) => {
+export const roughen = (x, much) => {
   const loud = x.reduce((most, v) => Math.max(most, Math.abs(v)), 0)
   const every = 1 + much
   let [kept, next] = [0, 0]
@@ -838,7 +839,7 @@ export const loudnessOf = (stereo) => {
 
 const LINES = [1553, 1871, 2137, 2399, 2707, 3011, 3299, 3607]
 /** A hall that goes on for so many seconds, and round with the loop */
-const hallOf = (x, seconds) => {
+export const hallOf = (x, seconds) => {
   const n = x.length
   const lines = LINES.map((length) => new Float64Array(length))
   const keep = LINES.map((length) => 10 ** ((-3 * length) / SR / seconds))
@@ -885,6 +886,26 @@ const VARIANTS = 3
 const ONLY_PITCH = ["pizz"]
 const CHORDAL = ["clav", "rhodes", "brass"]
 
+/**
+ * Has one of the band play, `own` times as loud. `asked` is the list that the band tells its
+ * notes to, for them to go to `put`.
+ */
+export const borrowerOf =
+  (band, asked, put) =>
+  (name, step, own, g, ...how) => {
+    asked.length = 0
+    if (ONLY_PITCH.includes(name)) band[name](0, how[0], g, how[2])
+    else if (CHORDAL.includes(name)) band[name](0, [how[0]], how[1], g)
+    else if (name === "piano") band.piano(0, how[0], how[1], g, how[2])
+    else if (how[1] !== undefined) band[name](0, how[0], how[1], g)
+    else band[name](0, g, ...how)
+    const key = `${name} ${how.slice(0, 2).join()} ${name === "bass" ? g : ""}`
+    asked.forEach(({ secs, gain, pan, send, f }, i) => {
+      const side = CHORDAL.includes(name) ? (how[2] ?? pan) : pan
+      put(`${key} ${i}`, step, secs, gain * own, side, send, () => f)
+    })
+  }
+
 /** Fuller below so many hertz and softer above, as the rest of the game's music is */
 const TONE = { low: 130, fuller: 1.35, high: 3000, softer: 0.66 }
 const warm = (x) => {
@@ -914,8 +935,8 @@ export const perform = (piece, only, rings = 0) => {
   const { swing = 0, sway = () => 0 } = piece
   let seed = 11
   const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
-  /** The last note that one of the band's instruments was asked for */
-  let asked = []
+  /** What one of the band was asked for last */
+  const asked = []
   const band = createBand({ bpm, bars: 1, onNote: (note) => asked.push(note) })
   const N = Math.round((steps * band.S16 + rings) * SR)
   const secondsAt = (step) =>
@@ -954,20 +975,7 @@ export const perform = (piece, only, rings = 0) => {
       wet[k] += note[i] * gain * send
     }
   }
-  /** Has one of the band play, `own` times as loud. */
-  const borrow = (name, step, own, g, ...how) => {
-    asked = []
-    if (ONLY_PITCH.includes(name)) band[name](0, how[0], g, how[2])
-    else if (CHORDAL.includes(name)) band[name](0, [how[0]], how[1], g)
-    else if (name === "piano") band.piano(0, how[0], how[1], g, how[2])
-    else if (how[1] !== undefined) band[name](0, how[0], how[1], g)
-    else band[name](0, g, ...how)
-    const key = `${name} ${how.slice(0, 2).join()} ${name === "bass" ? g : ""}`
-    asked.forEach(({ secs, gain, pan, send, f }, i) => {
-      const side = CHORDAL.includes(name) ? (how[2] ?? pan) : pan
-      put(`${key} ${i}`, step, secs, gain * own, side, send, () => f)
-    })
-  }
+  const borrow = borrowerOf(band, asked, put)
   const kit = createKit(createOrchestra({ band, put, borrow, random }), put)
   const mix = [new Float64Array(N), new Float64Array(N)]
   const sent = new Float64Array(N)
