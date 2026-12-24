@@ -12,7 +12,7 @@ import { randomBelow } from "./random"
 import { floorOf, reachedFrom, wayTo } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest, Mouse } from "./state"
-import { isSaidBy } from "./talking"
+import { withoutSaid } from "./talking"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type Place, type World } from "./world"
 
@@ -77,13 +77,6 @@ const flood = (world: World, state: GameState, config: Config): GameState => {
   }
 }
 
-/** A guest without what they shouted of it, once it is said. */
-const hushed = (guest: Guest, step: number, config: Config): Guest => {
-  const { says, ...silent } = guest
-  const isOfIt = FLOOD_SHOUTS.some((line) => line === says?.line)
-  return says && isOfIt && isSaidBy(says, step, config) ? silent : guest
-}
-
 /** They shout about it now and then, for as long as nobody has seen to it. */
 const shoutOfFlood = (
   world: World,
@@ -97,7 +90,7 @@ const shoutOfFlood = (
   const isNext = Number.isInteger(turn)
   const guests = state.guests.map((guest): Guest => {
     // Once it is said, or there is nothing more to shout about.
-    const now = hushed(guest, step, config)
+    const now = withoutSaid(guest, FLOOD_SHOUTS, step, config)
     if (!isNext || !isFlooded(state, guest, config)) return now
     if (!canShoutFromRoom(world, state, now, config)) return now
     const line = FLOOD_SHOUTS[turn % FLOOD_SHOUTS.length]
@@ -180,7 +173,9 @@ export const stepPileUp = (
     // The last of it may have been said since.
     const guests = shared(
       state.guests,
-      state.guests.map((guest) => hushed(guest, state.step, config)),
+      state.guests.map((guest) =>
+        withoutSaid(guest, FLOOD_SHOUTS, state.step, config),
+      ),
     )
     return guests === state.guests ? state : { ...state, guests }
   }

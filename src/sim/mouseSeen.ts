@@ -4,7 +4,7 @@ import { isBusy, isLooking } from "./minding"
 import { distance } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy } from "./talking"
+import { withoutSaid } from "./talking"
 import { roomAt, type World } from "./world"
 
 /*
@@ -37,11 +37,7 @@ export const stepMouseSeen = (
   return shared(
     guests,
     guests.map((guest): Guest => {
-      if (guest.sawMouse) {
-        const { says, ...silent } = guest
-        const isOver = says?.line === "sawMouse" && isSaidBy(says, step, config)
-        return isOver ? silent : guest
-      }
+      if (guest.sawMouse) return withoutSaid(guest, ["sawMouse"], step, config)
       if (!sees(guest)) return guest
       const says = { line: "sawMouse", since: step } as const
       return {

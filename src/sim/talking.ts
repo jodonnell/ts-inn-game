@@ -689,6 +689,21 @@ export const isSaidBy = (
   config: Config,
 ) => step >= since + lineSteps(line, config)
 
+/** A guest without what they said, if it is one of these lines and said to its end. */
+export const withoutSaid = (
+  guest: Guest,
+  lines: readonly LineId[],
+  step: number,
+  config: Config,
+): Guest => {
+  const { says, ...silent } = guest
+  const isOver =
+    says !== undefined &&
+    lines.includes(says.line) &&
+    isSaidBy(says, step, config)
+  return isOver ? silent : guest
+}
+
 /**
  * Whether the line of a talk has had its last sentence said by the step after
  * `step`.

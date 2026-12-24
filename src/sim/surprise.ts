@@ -7,7 +7,7 @@ import { isOut } from "./outings"
 import { distance } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy, isTalkedTo } from "./talking"
+import { isTalkedTo, withoutSaid } from "./talking"
 import { insideFrontDoor } from "./ways"
 import { openedAt } from "./wind"
 import { isInStreet, roomAt, type Place, type World } from "./world"
@@ -141,11 +141,7 @@ export const stepSurprise = (
   const { step } = state
   const guests = shared(
     state.guests,
-    state.guests.map((guest): Guest => {
-      const { says, ...silent } = guest
-      const isOfIt = SURPRISES.some((line) => line === says?.line)
-      return says && isOfIt && isSaidBy(says, step, config) ? silent : guest
-    }),
+    state.guests.map((guest) => withoutSaid(guest, SURPRISES, step, config)),
   )
   return surprisesIn(world, state).reduce<GameState["guests"]>(
     (before, surprise) => {

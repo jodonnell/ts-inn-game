@@ -6,7 +6,7 @@ import { isBothered } from "./phone"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Want, Wish } from "./state"
-import { bodyOf, isSaidBy } from "./talking"
+import { bodyOf, withoutSaid } from "./talking"
 import { roomAt, type Place, type World } from "./world"
 
 /*
@@ -116,11 +116,9 @@ export const stepWishes = (
   shared(
     guests,
     guests.map((guest): Guest => {
-      const { says, ...silent } = guest
       const { wants, lateWish } = guest
       if (wants && !lateWish && isLate(wants, step, config))
         return { ...guest, lateWish: true }
-      const isThanks = says !== undefined && ALL_THANKS.includes(says.line)
-      return isThanks && isSaidBy(says, step, config) ? silent : guest
+      return withoutSaid(guest, ALL_THANKS, step, config)
     }),
   )

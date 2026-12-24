@@ -10,7 +10,7 @@ import { numberIn } from "./random"
 import type { GameState, Guest } from "./state"
 import { isAtWork, isOnOuting } from "./stays"
 import { looseIn, strew, strewSome } from "./strewing"
-import { isSaidBy } from "./talking"
+import { isSaidBy, withoutSaid } from "./talking"
 import { roomAt, type World } from "./world"
 
 /*
@@ -144,13 +144,6 @@ const lookAround = <T extends Rooms>(
   }
 }
 
-/** The same without what they said of their room, once it has been said. */
-const hushed = (guest: Guest, step: number, config: Config): Guest => {
-  const { says, ...silent } = guest
-  const isOfRoom = Object.values(FINDS).some((line) => line === says?.line)
-  return says && isOfRoom && isSaidBy(says, step, config) ? silent : guest
-}
-
 /**
  * The inn after guests have walked a step: the room of each who has just gone out
  * is to be made up, once nobody of it is left inside, nor any player who would
@@ -169,7 +162,12 @@ export const stepRooms = <T extends Rooms>(
     const was = before.find(({ id }) => id === guest.id)
     const { room } = guest
     if (!was || room === null || isHereToParty(guest)) return state
-    const { leavesMess, ...others } = hushed(guest, after.step, config)
+    const { leavesMess, ...others } = withoutSaid(
+      guest,
+      Object.values(FINDS),
+      after.step,
+      config,
+    )
     const withGuest = <S extends T>(from: S, changed: Guest): S => ({
       ...from,
       guests: from.guests.map((each) => (each === guest ? changed : each)),

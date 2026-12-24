@@ -7,7 +7,7 @@ import { isRemark } from "./passingBy"
 import { cutSince, FUSES, isPowerOut, workOnFuses } from "./power"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy } from "./talking"
+import { isSaidBy, withoutSaid } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
 
 /*
@@ -55,13 +55,6 @@ export const SHOUTS: readonly LineId[] = [
 
 type Around = Pick<GameState, "step" | "power" | "players" | "guests">
 
-/** The same without what they shouted, once it has been said. */
-const hushed = (guest: Guest, step: number, config: Config): Guest => {
-  const { says, ...silent } = guest
-  const isOfIt = SHOUTS.some((line) => line === says?.line)
-  return says && isOfIt && isSaidBy(says, step, config) ? silent : guest
-}
-
 const isInRoom = (world: World, { room, place }: Guest) =>
   room !== null && roomAt(world, place) === room
 
@@ -105,7 +98,7 @@ export const stepShouts = (
   const { step, power } = after
   const guests = shared(
     after.guests,
-    after.guests.map((guest) => hushed(guest, step, config)),
+    after.guests.map((guest) => withoutSaid(guest, SHOUTS, step, config)),
   )
   const since = cutSince(power)
   if (since === undefined) return guests
