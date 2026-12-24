@@ -71,6 +71,18 @@ describe("newcomers who all want a room", () => {
     }
   })
 
+  it("only say how wet they are if it rains", () => {
+    const saysSo = (all: readonly GameState[]) =>
+      all.some((state) =>
+        quarrelling(state).some(({ line }) => line === "isWettest"),
+      )
+    const dry = there[0].guests.map((guest) => ({ ...guest, wet: false }))
+    expect(saysSo(there)).toBe(true)
+    expect(saysSo(until(world, { ...there[0], guests: dry }, isGone))).toBe(
+      false,
+    )
+  })
+
   it("are heard behind a shut door", () => {
     for (const { line } of there.flatMap(quarrelling))
       expect(DIALOGUE[line].isShouted).toBe(true)
