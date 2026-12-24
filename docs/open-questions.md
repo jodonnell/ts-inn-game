@@ -1059,4 +1059,10 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 
 - No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
   then either. The first call comes on Saturday. Default: so.
-- In a game saved during the first day before this, the calls of that day still come. Default: so.
+- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM, the three guests until 2:30 PM, and
+  the power cut until 4:15 PM. The guests stay out on the road until then. Default: so.
+- Something is dealt with once the mouse is out of the inn, the front door is shut on the wind for good (its mud may lie
+  there for longer), each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.
+- At most two go on at once before 5 PM. With two still open past its time, the next waits for one of them to be dealt
+  with, or until 5 PM, when everything may go wrong at once. The mouse is the one that keeps no time: it comes as players
+  pass its room, also as a third. Default: so.

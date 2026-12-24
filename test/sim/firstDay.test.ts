@@ -7,9 +7,12 @@ import { cutPower, isPowerOut } from "@/src/sim/power"
 import { tick } from "@/src/sim/tick"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_LOBBY } from "../ui/inn"
+import { NOBODY_COMES } from "./saturday"
 
 const STRIKES = stepsIn(CONFIG.firstDay.powerOut - CONFIG.startMinute, CONFIG)
-const at = (step: number) => gameWith({ ann: { place: IN_LOBBY } }, { step })
+/** With nothing else going wrong, and nobody new to come before it does */
+const at = (step: number) =>
+  gameWith({ ann: { place: IN_LOBBY } }, { step, ...NOBODY_COMES })
 
 it("puts the power out once, in the afternoon", () => {
   const before = tick(innWorld, at(STRIKES - 2), {})

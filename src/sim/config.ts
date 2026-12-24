@@ -692,7 +692,16 @@ export type Config = Readonly<{
     gustEvery: number
     /** and when it dies down by itself. */
     windOver: number
+    /** By now those who come in by day are there, whatever else is still wrong: see `arrivals`. */
+    crowdBy: number
+    /** The power goes out from now on, once all that was wrong before is dealt with, */
     powerOut: number
+    /** and by now even if it isn't. */
+    powerBy: number
+    /** From now on any number of things may go wrong at once, and before at most two. */
+    pileUp: number
+    /** From now on nothing new goes wrong. */
+    quiet: number
   }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
@@ -1132,7 +1141,9 @@ export const CONFIG: Config = {
     ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
     // Every 8 seconds
     ...{ gustEvery: 160, windOver: 15 * 60 },
-    powerOut: 15 * 60 + 30,
+    crowdBy: 14 * 60 + 30,
+    ...{ powerOut: 15 * 60 + 30, powerBy: 16 * 60 + 15 },
+    ...{ pileUp: 17 * 60, quiet: 19 * 60 + 15 },
   },
   // 37 seconds in all, an hour of the inn's
   ending: {

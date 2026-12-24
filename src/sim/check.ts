@@ -908,7 +908,9 @@ export const stateOf = (
 
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
   const isArrivals = ({ came, due }: Arrivals) => {
-    const { onDays, comes, apart } = config.arrivals
+    const { onDays, apart } = config.arrivals
+    // They may have been held back: see firstDay.ts.
+    const comes = { ...config.arrivals.comes, to: config.firstDay.quiet }
     const dueOn = (day: number) =>
       due.filter((at) => Math.floor(at / MINUTES_PER_DAY) === day).length
     return (
