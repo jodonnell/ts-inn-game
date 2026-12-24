@@ -15,7 +15,7 @@ import { buildWorld } from "./buildWorld"
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down
  * from a room's top left corner, and box() takes x, y, width, height. `at` is
  * where that corner is in the inn, as in the floor plan of
- * docs/one-map-plan.md. Rooms side by side share the wall between them, and a
+ * docs/done/one-map-plan.md. Rooms side by side share the wall between them, and a
  * door in it is the same gap on both sides. Doors still take whoever goes
  * through to the other room at once.
  *

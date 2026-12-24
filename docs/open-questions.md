@@ -166,7 +166,7 @@
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes. **Settled 2026-12-21: doors in low walls are drawn at their full height, in a full frame. While one is shut and hides someone, or something on the floor, it is seen through; while it is open, only its frame is.**
 - (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse.
-- (lobby 2) The guest in room 2 leaves after 3.6 seconds, up from 3, as the way to the keys is longer. Two still just make it, with 0.15 to 0.4 seconds to spare, and one alone just doesn't. Default: as tight as before. The numbers are in `front-desk-plan.md`.
+- (lobby 2) The guest in room 2 leaves after 3.6 seconds, up from 3, as the way to the keys is longer. Two still just make it, with 0.15 to 0.4 seconds to spare, and one alone just doesn't. Default: as tight as before. The numbers are in `docs/done/front-desk-plan.md`.
 - (lobby 2) Several guests queue to the right of the bell, away from the hallway door. Default: so. The game still has one guest.
 - (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. It only rings in the opening scene, when nobody is there. Default: so.
 - (lobby 3) Right in front of a door, E talks to a guest who walks by, before it opens the door, as before. With guests and players sharing the lobby's doors this happens more. Default: left as it is.
@@ -431,7 +431,7 @@ Asked for on 2026-12-21: a supply closet off the hallway, the first room on the 
 
 ## Five guest rooms
 
-The plan is `docs/more-rooms-plan.md`.
+The plan is `docs/done/more-rooms-plan.md`.
 
 - (1) The key rack keeps its hooks 0.6 tiles apart, from 5 tiles along the lobby's back wall, so that five fit
   between the manager's door and the end of the desk. The wall lamp beside the founder moves from 4.95 to 4.6
@@ -496,7 +496,7 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 
 ## Guests' days
 
-The plan is `list.md`.
+The plan is `docs/done/list.md`.
 
 - "3 are checking out the next day": the game starts before dawn on Friday. Is that this same morning, or Saturday?
   Default: Saturday, at 11 AM, so there is one whole day with everyone there. It is one number for each guest.
@@ -610,7 +610,7 @@ The plan is `list.md`.
 
 ## More for the inn
 
-The plan is `list2.md`.
+The plan is `docs/done/list2.md`.
 
 - (1) A patch of mud takes 0.3 seconds, down from 2: with E held, a trail is clean about as fast as one walks along it, and
   not quite if one runs. The walk-in's 9 patches take about 5 seconds, down from 20. Default: so.
@@ -651,7 +651,7 @@ The plan is `list2.md`.
 
 ## Clearer and fairer
 
-The plan is `list3.md`.
+The plan is `docs/done/list3.md`.
 
 - (1) Seen from the street, whoever leaves walks to its far end by the big bin, and vanishes there in plain sight. From the
   lobby that isn't seen. Should they fade into the dark there, or the street go on? Default: left as it is.
@@ -706,7 +706,7 @@ The plan is `list3.md`.
 
 ## Guests with lives of their own
 
-The plan is `list4.md`.
+The plan is `docs/done/list4.md`.
 
 - Three of the first four guests check out on the second morning, and nobody new comes, so their routines are mostly seen
   for a day. Should new guests arrive? Default: not in this plan.
@@ -775,7 +775,7 @@ The plan is `list4.md`.
 - (6) SAVE_VERSION 46 and VERSION 57. The longest code of 30 games is 1772 characters of a goal of 1800, so what guests save next
   needs room made for it. Default: so.
 
-## More to do (list6.md)
+## More to do (docs/done/list6.md)
 
 - (1.1) A blocked toilet takes 4 seconds of holding E, with no tool to fetch, and nothing is seen of it but the plunger on
   the door's card. Should one fetch a plunger from the supply closet? Default: no.
@@ -788,7 +788,7 @@ The plan is `list4.md`.
 - (1.3) Who drinks no coffee, one in five, never asks for one. Default: so.
 - (2) One guest may call again two hours of the clock after the last time, instead of once a day, as few are in at once.
   Default: so.
-- (2) On Friday two of four guests leave and up to three new ones come (`list5.md`). Once those have rooms there are 3 to 8
+- (2) On Friday two of four guests leave and up to three new ones come (`docs/done/list5.md`). Once those have rooms there are 3 to 8
   calls that day, mostly 5 or more, but none while somebody waits at the desk. On Saturday and Sunday, measured before new
   guests came, there were 0 to 4. Default: so.
 - (3.1) The fire burns well for four hours of the clock, two and a half minutes of play, and then only glows. Nobody minds, it
@@ -801,12 +801,12 @@ The plan is `list4.md`.
   may have a code a bit longer than the goal of 1800. Default: so.
 - (4) VERSION 64. Measured again over six games in which all is put right at once, with the fire lasting 3 hours of the clock instead of 4. On Friday about 16 things of six kinds come up from 7 AM to 10 PM, and the longest wait is 1.7 minutes of play. On
   Saturday and Sunday, with one guest left, it is 1.9, about 12 things, and 5 of them are the fire. The goal was 1.5: a fire
-  every 2.5 hours gets there, but would be the same thing again and again. New guests (`list5.md`) should fill the rest.
+  every 2.5 hours gets there, but would be the same thing again and again. New guests (`docs/done/list5.md`) should fill the rest.
   Default: 3 hours.
 
 ## Guests come and go
 
-The plan is `list5.md`.
+The plan is `docs/done/list5.md`.
 
 - (1) A patch of mud takes 2 seconds again, up from 0.3, and shows its progress bar again. Default: so.
 - (1) SAVE_VERSION 47 and VERSION 58, as more work can be on a patch. Default: so.
@@ -874,7 +874,7 @@ The plan is `list5.md`.
   somewhere else. Should they say that there are no towels? Default: no.
 - (3) SAVE_VERSION 59 and VERSION 75. Default: so.
 
-## Things (things.md)
+## Things (docs/done/things.md)
 
 - (1) Mud whose edge only touches other mud is left: overlapping is sharing some of the floor. Default: so.
 - (1) A patch that is being mopped still counts as there until it is gone. Default: so.

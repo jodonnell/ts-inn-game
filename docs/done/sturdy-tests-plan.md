@@ -1,7 +1,7 @@
 # Saves and tests that survive a new floor plan
 
 The inn will get many more rooms, and Claude lays them out, so the floor plan will change often. Today each
-change costs more than it should: in `docs/one-map-plan.md`, items 3 and 4 broke 84 and about 150 tests, and
+change costs more than it should: in `docs/done/one-map-plan.md`, items 3 and 4 broke 84 and about 150 tests, and
 games saved before a change need an upgrade written by hand.
 
 ## What was measured

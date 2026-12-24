@@ -20,7 +20,7 @@ cut between rooms left to fade.
   cutting.
 - **The front door** stays as it is: guests come in by it, and nobody goes out. The doorway of a bathroom has no
   door, and is part of its room.
-  (Later, `docs/trash-plan.md` item 4 opened the front door onto a street, for bags of rubbish.)
+  (Later, `docs/done/trash-plan.md` item 4 opened the front door onto a street, for bags of rubbish.)
 - **The inn is one map, with one coordinate system.** Walking, reach, distance, finding the way and drawing then
   work the same across a doorway as in the middle of a room, with no seams between rooms to convert across.
   Keeping each room's own coordinates would have changed less now, but every rule that looks across an open door
