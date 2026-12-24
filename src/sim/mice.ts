@@ -1,4 +1,4 @@
-import { isRising } from "./beds"
+import { isRising, isUpset } from "./beds"
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -30,6 +30,10 @@ export const isFleeing = (doing: Doing | undefined): doing is Fleeing =>
 /** Whether a guest is up because of a mouse in their room, or is about to be. */
 export const isUpForMouse = (doing: Doing | undefined): boolean =>
   isRising(doing) ? doing.then === "toDoor" : isInScene(doing)
+
+/** Whether a guest is in trouble: somebody upset them, or there is a mouse in their room. */
+export const isBothered = (doing: Guest["doing"]): boolean =>
+  isUpset(doing) || isUpForMouse(doing)
 
 /** Whether they are on their feet for it, and seen to by panic.ts alone. */
 export const isInScene = (doing: Doing | undefined): boolean =>
