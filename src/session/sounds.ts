@@ -14,11 +14,9 @@ import { watchedAt } from "@/src/sim/lookingOut"
 import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
-import { jobsIn, toiletOf, workOn, type Job } from "@/src/sim/jobs"
+import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
-import { floodIn } from "@/src/sim/flood"
-import { isFleeing, isLoose } from "@/src/sim/mice"
-import { isLooseGoose } from "@/src/sim/goose"
+import { isFleeing } from "@/src/sim/mice"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
@@ -31,12 +29,15 @@ import {
   strikesOf,
   type Strike,
 } from "@/src/sim/storm"
-import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { strikesWith } from "@/src/sim/lightning"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "./bell"
+import { createAnimalEars } from "./sounds/animals"
+import { createListener, type Heard } from "./sounds/listener"
+import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
 /**
@@ -101,56 +102,13 @@ export type HowHeard = Readonly<{
   syllable?: number
 }>
 
+/** It is as loud as it can be, unless it says what share of that. */
+export type Play = (sound: Sound, how?: HowHeard) => void
+
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
 /** A door is heard through walls from as near as this, in tiles. */
 const HEARS_DOORS_WITHIN = 4
-/**
- * How something is heard: as loud as it can be from within the first, in tiles, and
- * silent from the other. Through walls it is only so much of that, or nothing.
- */
-type Heard = Readonly<{ loud: number; silent: number; throughWalls?: number }>
-const HEARS_MICE: Heard = { loud: 2, silent: 9 }
-/** How many steps its feet patter for, and then again as it runs on. */
-export const PATTER_EVERY = 6
-/** The goose is loud. */
-const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
-/** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
-export const HONK_EVERY = 0.72
-/**
- * So is the water of a toilet that has run over, which is this much softer by the time
- * it is nearly gone. It gurgles down if so little of it was left before, of 1.
- */
-const HEARS_FLOOD: Heard = { loud: 3, silent: 16, throughWalls: 0.35 }
-const FLOOD_SOFTENS = 0.5
-const LAST_OF_FLOOD = 0.25
-/** How many steps are between two bangs at a door. */
-const BANGS_EVERY = 10
-/**
- * The calls in assets/sfx/goose.wav, in milliseconds: three honks, a pair and three in a
- * row, a long one, and a long hiss and a sudden one.
- */
-export const GOOSE_CALLS: readonly Readonly<{ at: number; length: number }>[] =
-  [
-    ...[
-      { at: 0, length: 420 },
-      { at: 1000, length: 320 },
-      { at: 2000, length: 550 },
-    ],
-    ...[
-      { at: 3000, length: 800 },
-      { at: 4000, length: 950 },
-      { at: 5000, length: 700 },
-    ],
-    ...[
-      { at: 6000, length: 950 },
-      { at: 7200, length: 600 },
-    ],
-  ]
-/** Which of them it does as it comes in, warns somebody, and charges. */
-const CALL = { stormsIn: 4, hisses: 6, charges: 7 }
-/** The honks that it has by turns. */
-const HONKS = [0, 1, 2]
 /** How loud the weather is inside, as a share of how loud it is in the street. */
 const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse. */
@@ -181,8 +139,7 @@ type EarsOptions = Readonly<{
   world: World
   /** Whose ears they are: what they hear depends on this player's room. */
   playerId: string
-  /** It is as loud as it can be, unless it says what share of that. */
-  play: (sound: Sound, how?: HowHeard) => void
+  play: Play
   /**
    * How loud one of these is from now on, from 0 to 1. Unlike `play`, it is also
    * called for the first state, as it says what goes on and not what happens.
@@ -216,12 +173,14 @@ export const createEars = ({
 }: EarsOptions) => {
   let before: GameState | undefined
 
-  const placeIn = (state: GameState) =>
-    state.players.find(({ id }) => id === playerId)?.place
-  const roomIn = (state: GameState) => {
-    const place = placeIn(state)
-    return place && roomAt(world, place)
-  }
+  const listener = createListener(world, playerId, config)
+  const { placeIn, roomIn, loudnessAt } = listener
+  const { hearMice, hearGoose, hearBites } = createAnimalEars({
+    ...{ listener, play, config },
+  })
+  const { floodHeard, hearDrain } = createWaterEars({
+    ...{ world, listener, play, config },
+  })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
   const isNear = (place: Place, id: string) => {
@@ -282,110 +241,6 @@ export const createEars = ({
     const door = frontDoorOf(world)?.id
     if (!before || now || door === undefined) return false
     return last.doors[door] && !state.doors[door]
-  }
-
-  /**
-   * How loud something is that is heard at a place, from 0 to 1, and how much of that
-   * through walls, if anything.
-   */
-  const loudnessAt = (
-    state: GameState,
-    at: Place,
-    { loud, silent, throughWalls = 0 }: Heard,
-  ) => {
-    const [ears, room] = [placeIn(state)!, roomIn(state)!]
-    const isInView = roomsInView(world, state.doors, room).includes(
-      roomAt(world, at),
-    )
-    const far = Math.hypot(ears.x - at.x, ears.y - at.y) / config.unitsPerTile
-    const near = Math.min(1, Math.max(0, (silent - far) / (silent - loud)))
-    return isInView ? near : throughWalls * near
-  }
-  const hearMice = (last: GameState, state: GameState) => {
-    for (const [room, mouse] of Object.entries(state.mice)) {
-      if (!isLoose(mouse) || !mouse.way) continue
-      const before = last.mice[room]
-      const loudness = loudnessAt(state, mouse.place, HEARS_MICE)
-      if (loudness === 0) continue
-      const fled = isLoose(before) && before.flees && before.way
-      if (mouse.flees && !fled) play("squeak", { loudness })
-      const [then, now] = [last, state].map(({ step }) =>
-        Math.floor(step / PATTER_EVERY),
-      )
-      if (now > then) play("patter", { loudness })
-    }
-  }
-
-  /** How loud the goose, or whom it bites, is at a place. */
-  const gooseLoudness = (state: GameState, at: Place) =>
-    loudnessAt(state, at, HEARS_GOOSE)
-  const hearGoose = (last: GameState, state: GameState) => {
-    const { goose } = state
-    if (!isLooseGoose(goose)) return
-    const loudness = gooseLoudness(state, goose.place)
-    if (loudness === 0) return
-    const { does, since } = goose
-    const before = last.goose
-    const isNew = !isLooseGoose(before) || before.does !== does
-    /** How often it has come by a step, if it comes every so many since then. */
-    const timesBy = (step: number, every: number) =>
-      step < since ? 0 : 1 + Math.floor((step - since) / every)
-    const isDue = (every: number) =>
-      timesBy(state.step, every) > (isNew ? 0 : timesBy(last.step, every))
-    if (does === "honks" || does === "struts") {
-      const every = HONK_EVERY * config.stepsPerSecond
-      const count = timesBy(state.step, every)
-      if (isDue(every))
-        play("goose", { loudness, syllable: HONKS[count % HONKS.length] })
-    }
-    if (does === "bangs" && isDue(BANGS_EVERY))
-      play("slam", { loudness: 0.7 * loudness })
-    if (!isNew) return
-    if (does === "storms") play("goose", { loudness, syllable: CALL.stormsIn })
-    if (does === "hisses") play("goose", { loudness, syllable: CALL.hisses })
-    if (does === "charges") play("goose", { loudness, syllable: CALL.charges })
-  }
-  /** Those whom the goose has bitten since the state before. */
-  const hearBites = (last: GameState, state: GameState) => {
-    const bittenIn = ({ players, guests }: GameState) =>
-      [...players, ...guests].filter(({ bitten }) => bitten)
-    const before = new Set(bittenIn(last).map(({ id }) => id))
-    for (const { id, place } of bittenIn(state)) {
-      if (before.has(id)) continue
-      const loudness = gooseLoudness(state, place)
-      if (loudness === 0) continue
-      play("chomp", { loudness })
-      play("yelp", { loudness })
-    }
-  }
-
-  /** How loud water would be that runs over the toilet of a guest room. */
-  const toiletLoudness = (state: GameState, room: string) => {
-    const toilet = toiletOf(world, room)
-    return toilet ? loudnessAt(state, middleOf(toilet), HEARS_FLOOD) : 0
-  }
-  /** How loud the water is that does. */
-  const floodHeard = (state: GameState) => {
-    if (roomIn(state) === undefined || isNight(state)) return 0
-    return Math.max(
-      0,
-      ...state.guests.map(({ room }) => {
-        const level = room === null ? 0 : floodIn(state, room, config)
-        if (room === null || level === 0) return 0
-        const share = 1 - FLOOD_SOFTENS * (1 - level)
-        return share * toiletLoudness(state, room)
-      }),
-    )
-  }
-  /** The last of it as it goes down, but not if it left with its guest. */
-  const hearDrain = (last: GameState, state: GameState) => {
-    for (const { room } of state.guests) {
-      if (room === null || floodIn(state, room, config) > 0) continue
-      const before = floodIn(last, room, config)
-      if (before === 0 || before > LAST_OF_FLOOD) continue
-      const loudness = toiletLoudness(state, room)
-      if (loudness > 0) play("drain", { loudness })
-    }
   }
 
   /** One of the children who sleep in the inn that morning, now and then. */

@@ -4,14 +4,13 @@ import {
   createEars,
   CHILDREN_SECONDS,
   GUST_SECONDS,
-  HONK_EVERY,
-  PATTER_EVERY,
   TITLE_BLOWS,
   TITLE_RISES_SECONDS,
   type HowHeard,
   type Loop,
   type Sound,
 } from "@/src/session/sounds"
+import { HONK_EVERY, PATTER_EVERY } from "@/src/session/sounds/animals"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
-import { GOOSE_CALLS } from "@/src/session/sounds"
+import { GOOSE_CALLS } from "@/src/session/sounds/animals"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "@/src/ui/voice"
 import { listenTo, loudnessOf } from "./listening"

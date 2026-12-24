@@ -37,7 +37,8 @@ import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import yelp from "@/assets/sfx/yelp.wav"
 import { CALLS } from "@/src/session/outdoors"
-import { GOOSE_CALLS, type Loop, type Sound } from "@/src/session/sounds"
+import type { Loop, Sound } from "@/src/session/sounds"
+import { GOOSE_CALLS } from "@/src/session/sounds/animals"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
 
 type Part = Readonly<{ at: number; length: number }>
