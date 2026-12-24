@@ -747,9 +747,9 @@ export type Config = Readonly<{
   }>
   /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
   firstDay: Readonly<{
-    /** The wind, from now on, as soon as somebody is in the lobby, */
+    /** The wind, from now on, as soon as a player is in the lobby, */
     wind: number
-    /** and by now also if nobody is. */
+    /** and by now also if guests are in the doorway, or something else is still wrong. */
     windBy: number
     /** How many steps it rises for before the door flies open. */
     gustSteps: number
@@ -763,8 +763,18 @@ export type Config = Readonly<{
     powerOut: number
     /** and by now even if it isn't. */
     powerBy: number
-    /** From now on any number of things may go wrong at once, and before at most two. */
+    /**
+     * From now on any number of things may go wrong at once, and before at most two. Then
+     * all does, see pileUp.ts, as soon as somebody is in the lobby,
+     */
     pileUp: number
+    /** and by now also if nobody is. */
+    pileUpBy: number
+    /** So many steps after the goose a toilet runs over, and the mouse is back. */
+    toiletAfter: number
+    mouseAfter: number
+    /** How many steps are between two shouts about the toilet. */
+    floodShoutEvery: number
     /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
     quiet: number
   }>
@@ -1066,8 +1076,8 @@ export const CONFIG: Config = {
   toilet: { workSteps: 80 },
   // A bit less than two minutes of play, and 3 seconds
   fire: { lasts: 180, workSteps: 60 },
-  // 3.5 seconds, and a shout after 2 and then every 6
-  power: { workSteps: 70, firstShout: 40, shoutEvery: 120 },
+  // 3.5 seconds, and a shout out of the black, see blackout.ts, and then every 6
+  power: { workSteps: 70, firstShout: 70, shoutEvery: 120 },
   // 1.5 seconds, as there are many, and a day or two
   cobweb: { workSteps: 30, comesBack: { from: 24 * 60, to: 48 * 60 } },
   // 3 seconds, as it is good for ever after
@@ -1248,7 +1258,9 @@ export const CONFIG: Config = {
     ...{ gustEvery: 160, windOver: 15 * 60 },
     crowdBy: 14 * 60 + 30,
     ...{ powerOut: 15 * 60 + 30, powerBy: 16 * 60 + 15 },
-    ...{ pileUp: 17 * 60, quiet: 19 * 60 + 15 },
+    ...{ pileUp: 17 * 60, pileUpBy: 17 * 60 + 30, quiet: 19 * 60 + 15 },
+    // As the goose has bitten somebody, 5 seconds on, and then after 6 more
+    ...{ toiletAfter: 100, mouseAfter: 220, floodShoutEvery: 160 },
   },
   // 37 seconds in all, an hour of the inn's
   ending: {

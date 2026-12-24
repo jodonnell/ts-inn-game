@@ -3,11 +3,14 @@
  *
  *   node scripts/make-power.mjs
  *
- * It writes two files, the same every time. In seconds:
+ * It writes three files, the same every time. In seconds:
  *
- * - assets/sfx/power-out.wav: what always hums is heard for a moment, and at 0.25 it
- *   pops. The hum sinks as motors run down, until they stop with a tick at 2.45. The
- *   dark can begin at 0.25.
+ * - assets/sfx/power-out.wav: what always hums sags with the lamps at 0.35 and at 1.25,
+ *   each with a spark, and surges at 1.7. From 2 on it runs down, and with it go the
+ *   lamps, the furthest first: a clunk at 2, 2.2 and 2.4, each nearer. The times are
+ *   those of BLACKOUT in src/sim/blackout.ts and LAMPS in src/render/powerCut.ts.
+ * - assets/sfx/last-lamp.wav: the last and nearest clunk, right at the start, which is
+ *   all that is heard of the dark.
  * - assets/sfx/power-on.wav: the lever of the fuse box goes up at 0.1, and falls in with
  *   a heavy clunk at 0.32. The hum starts at once, with a buzz, and rises until 1.9; then
  *   it fades away, as nobody hears it for long. The light can come at 0.32.
@@ -120,28 +123,71 @@ const sparkOf = (seconds, seed, at, falls) => {
   })
 }
 
+/** How strong the current is over time: [seconds, share], with a line from each to the next. */
+const CURRENT = [
+  ...[
+    [0, 1],
+    [0.1, 1],
+    [0.35, 0.35],
+    [0.6, 0.4],
+    [0.8, 0.9],
+    [1.05, 0.9],
+  ],
+  ...[
+    [1.25, 0.3],
+    [1.5, 0.35],
+    [1.7, 1.35],
+    [1.97, 1.35],
+    [2.6, 0.2],
+    [2.8, 0],
+  ],
+]
+const currentAt = (time) => {
+  const next = CURRENT.findIndex(([at]) => at > time)
+  if (next < 1) return next === 0 ? CURRENT[0][1] : 0
+  const [[from, before], [to, after]] = [CURRENT[next - 1], CURRENT[next]]
+  return before + (after - before) * smooth((time - from) / (to - from))
+}
+
+/** One lamp goes out for good: a relay falls, deep and with nothing after it. */
+const FALLS = [
+  [61, 0.11, 1.3],
+  [94, 0.09, 1],
+  ...BOX.map(([hertz, dies, loud]) => [0.72 * hertz, 1.2 * dies, loud]),
+]
+const clunk = (seed) => {
+  const sounds = new Float64Array(Math.round(0.9 * RATE))
+  put(sounds, 0, loudest(struck(FALLS, 0.0008, seed), 1))
+  put(sounds, 0.045, loudest(struck(BOX, 0.002, seed + 1), 0.25))
+  return sounds
+}
+
 const out = () => {
-  const [SECONDS, POP, STOPS] = [2.9, 0.25, 2.45]
-  const sinks = (time) => Math.max(0, (time - POP) / (STOPS - POP))
+  const SECONDS = 2.8
   const hum = humOf(
     SECONDS,
     21,
-    // As a wheel that runs down: quickly at first, and with a last slow turn.
-    (time) => 100 * (0.25 + 0.75 * (1 - Math.min(1, sinks(time))) ** 1.7),
-    (time) => 1 - 0.5 * smooth(sinks(time) / 0.9),
+    (time) => 100 * (0.3 + 0.7 * currentAt(time)),
+    (time) => Math.min(1, 0.45 + 0.5 * currentAt(time)),
     (time) =>
-      smooth(time / 0.12) *
-      (time < POP ? 0.55 : 0.55 + 0.75 * Math.exp(-(time - POP) / 0.35)) *
-      (1 - smooth((sinks(time) - 0.6) / 0.4)),
+      smooth(time / 0.1) *
+      (0.12 + 0.88 * currentAt(time)) *
+      smooth((SECONDS - time) / 0.2),
   )
   const sounds = new Float64Array(hum.length)
-  put(sounds, 0, loudest(hum, 0.62))
-  put(sounds, 0, loudest(sparkOf(SECONDS, 22, POP, 0.07), 0.8))
-  put(sounds, POP, loudest(struck(BOX, 0.001, 23), 0.75))
-  // The last relay lets go, and the last wheel stops.
-  put(sounds, POP + 0.09, loudest(struck(TICK, 0.0008, 24), 0.22))
-  put(sounds, STOPS - 0.13, loudest(struck(TICK, 0.001, 25), 0.09))
-  put(sounds, STOPS, loudest(struck(TICK, 0.001, 26), 0.14))
+  put(sounds, 0, loudest(hum, 0.32))
+  // It sparks as it sags, and more so as it surges.
+  put(sounds, 0, loudest(sparkOf(SECONDS, 22, 0.14, 0.09), 0.35))
+  put(sounds, 0, loudest(sparkOf(SECONDS, 23, 1.08, 0.09), 0.4))
+  put(sounds, 0, loudest(sparkOf(SECONDS, 24, 1.55, 0.12), 0.5))
+  for (const [i, at] of [2, 2.2, 2.4].entries())
+    put(sounds, at, clunk(50 + 10 * i), 0.8 + 0.15 * i)
+  return sounds
+}
+
+const last = () => {
+  const sounds = new Float64Array(Math.round(1.1 * RATE))
+  put(sounds, 0, clunk(80))
   return sounds
 }
 
@@ -194,4 +240,5 @@ const finished = (sounds) => {
   return loudest(ended(pressed(all, 1.6), 0.004, 0.12), PEAK)
 }
 write("power-out", finished(out()))
+write("last-lamp", finished(last()))
 write("power-on", finished(on()))

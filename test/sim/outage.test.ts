@@ -14,7 +14,7 @@ import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { quietInn as world } from "../quietInn"
 import { innWith, NOW, run, workAt } from "./chores"
-import { minutesOf } from "./saturday"
+import { minutesOf, NOBODY_COMES } from "./saturday"
 import { asleepSince, atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
 /*
@@ -44,7 +44,10 @@ const awake = createGame(innWorld, { seed: 1, players: [] })
     }
   })
 const inn = (change: Partial<GameState> = {}) =>
-  innWith({ ann: BY_BOX }, { ...dusted(world), guests: awake, ...change })
+  innWith(
+    { ann: BY_BOX },
+    { ...dusted(world), ...NOBODY_COMES, guests: awake, ...change },
+  )
 const wait = (state: GameState, steps: number) => {
   const states = [state]
   for (let i = 0; i < steps; i += 1)
@@ -70,7 +73,7 @@ describe("guests in their rooms", () => {
     const states = wait(out, LONG)
     const shouts = shoutedIn(states)
     expect(shouts[0].line).toBe(SHOUTS[0])
-    expect(new Set(shouts.map(({ line }) => line))).toEqual(new Set(SHOUTS))
+    expect(new Set(shouts.map(({ line }) => line)).size).toBeGreaterThan(5)
     expect(new Set(shouts.map(({ id }) => id)).size).toBe(awake.length)
     for (const { line } of shouts) expect(DIALOGUE[line].isShouted).toBe(true)
     // One at a time
@@ -126,7 +129,41 @@ describe("guests in their rooms", () => {
       ...from,
       players: [{ ...ann, place: middleOf(world.phone!), talk } as typeof ann],
     }
-    expect(shoutedIn(wait(onPhone, LONG))).toEqual([])
+    const talking = wait(onPhone, LONG).filter(({ players }) => players[0].talk)
+    expect(talking.length).toBeGreaterThan(firstShout + 2 * shoutEvery)
+    expect(shoutedIn(talking)).toEqual([])
+  })
+})
+
+describe("guests who are downstairs", () => {
+  const [inRoom] = awake
+  const atDesk: Guest = {
+    ...createGame(world, { seed: 1, players: [] }).guests[0],
+    ...{ id: "waits", plan: "wait", place: world.desk },
+  }
+  const linesOf = (id: string, shouts: ReturnType<typeof shoutedIn>) =>
+    shouts.filter((each) => each.id === id).map(({ line }) => line)
+
+  it("shout as well, in turns with those in their rooms", () => {
+    const out = cutPower(inn({ guests: [inRoom, atDesk] }))
+    const shouts = shoutedIn(wait(out, 3 * shoutEvery))
+    for (const { id } of [inRoom, atDesk])
+      expect(linesOf(id, shouts).length).toBeGreaterThan(0)
+  })
+
+  it("say nothing of beds, and those in their rooms nothing of a crowd", () => {
+    const [up, down] = [inRoom, atDesk].map((guest) =>
+      linesOf(
+        guest.id,
+        shoutedIn(wait(cutPower(inn({ guests: [guest] })), LONG)),
+      ),
+    )
+    expect(up).toContain("stubbedMyToe")
+    expect(up).not.toContain("whoseHandIsThis")
+    expect(down).toContain("whoseHandIsThis")
+    expect(down).not.toContain("stubbedMyToe")
+    // Something else each time, for as long as anybody takes to mend it
+    expect(new Set(up.slice(0, 7)).size).toBe(7)
   })
 })
 

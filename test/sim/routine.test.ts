@@ -12,7 +12,7 @@ import { tick } from "@/src/sim/tick"
 import { SERVED } from "../ending"
 import { dyingForOne } from "./coffeeTime"
 import { guestIn, morning, ROOM, untilSo } from "./downstairs"
-import { DAY, HOUR, minutesOf, until } from "./saturday"
+import { DAY, HOUR, minutesOf, PILE_UP_OVER, until } from "./saturday"
 import { wornOut } from "./tired"
 
 /*
@@ -232,11 +232,11 @@ describe("a walk of who only rests", () => {
 })
 
 describe("a day in the inn", () => {
-  /** From 8 AM to 9 PM of the first day, with no mouse, and coffee for all. */
+  /** From 8 AM to 9 PM of the first day, with nothing going wrong, and coffee for all. */
   const dayOf = (seed: number) => {
     const game = createGame(world, { seed, players: ["ann", "bob"] })
     const start = {
-      ...{ ...game, mud: [] },
+      ...{ ...game, mud: [], ...PILE_UP_OVER },
       mice: Object.fromEntries(
         Object.keys(game.mice).map((room) => [room, "gone" as const]),
       ),

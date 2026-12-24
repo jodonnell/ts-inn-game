@@ -52,8 +52,28 @@ describe("the wind", () => {
     )
   })
 
-  it("doesn't wait for ever", () => {
-    const start = annIn(IN_ROOM_1, stepAt(windBy) - 5)
+  /** A guest on their way out, in front of the door. */
+  const leaving = (state: GameState): GameState => {
+    const [guest] = gameWith({ ann: { place: IN_LOBBY } }).guests
+    const { x, y } = innWorld.rooms[lobby].markers["front-door"]
+    const goes: Guest = { ...guest, place: { x, y }, plan: "leave" }
+    return { ...state, guests: [goes] }
+  }
+
+  it("never blows unseen, however late it gets", () => {
+    const away = play(annIn(IN_ROOM_1, stepAt(windBy) - 5), gustSteps + 10)
+    expect(away.at(-1)!.wind).toBeNull()
+    const start = annIn(IN_LOBBY, stepAt(windBy) + 100)
+    expect(isBlown(play(start, gustSteps + 10).at(-1)!)).toBe(true)
+  })
+
+  it("doesn't come any more once it would hardly blow before it is over", () => {
+    const late = annIn(IN_LOBBY, stepAt(windOver) - gustEvery)
+    expect(play(late, gustSteps + 10).at(-1)!.wind).toBeNull()
+  })
+
+  it("waits for the guests in the doorway only so long", () => {
+    const start = leaving(annIn(IN_LOBBY, stepAt(windBy) - 5))
     expect(isBlown(play(start, gustSteps + 10).at(-1)!)).toBe(true)
   })
 
@@ -79,14 +99,6 @@ describe("the wind", () => {
     expect(late.wind?.over).toBeUndefined()
     expect(tick(innWorld, late, {}).wind?.over).toBeDefined()
   })
-
-  /** A guest on their way out, in front of the door. */
-  const leaving = (state: GameState): GameState => {
-    const [guest] = gameWith({ ann: { place: IN_LOBBY } }).guests
-    const { x, y } = innWorld.rooms[lobby].markers["front-door"]
-    const goes: Guest = { ...guest, place: { x, y }, plan: "leave" }
-    return { ...state, guests: [goes] }
-  }
 
   it("doesn't rise while a guest is on their way through the front door", () => {
     const start = leaving(annIn(IN_LOBBY, stepAt(wind) - 5))

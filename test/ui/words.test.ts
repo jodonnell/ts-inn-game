@@ -61,8 +61,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(158)
-    expect(new Set(all).size).toBe(158)
+    expect(all).toHaveLength(167)
+    expect(new Set(all).size).toBe(167)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…—]$/)
   })
@@ -327,6 +327,12 @@ it("has a player see off a mouse that they got out of the inn", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("andStayOut", null)),
   ).toEqual(["And stay out!", "¡Y no vuelvas!"])
+})
+
+it("has a player know what to do when the lights go out", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("theLights", null)),
+  ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
 it("has a player whom the goose is after say what it does, and what to do", () => {

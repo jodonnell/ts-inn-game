@@ -66,11 +66,23 @@ export type LineId =
   | "getOutNow"
   | "whyStillHere"
   | "leaveMeAlone"
-  /** Shouted by guests in their rooms while the power is out: see outage.ts. */
+  /** Shouted by guests while the power is out: see outage.ts. */
   | "whoTurnedOffTheLights"
   | "cannotSeeMyHand"
-  | "stubbedMyToe"
+  | "isTheDarkExtra"
   | "tryTheFuseBox"
+  /** The same by one in their room, */
+  | "stubbedMyToe"
+  | "lickedMyFoot"
+  | "wasOnLastPage"
+  /** and by one who may have others around them. */
+  | "whoseHandIsThis"
+  | "wasNotMyCoffee"
+  | "whoIsBreathingOnMe"
+  /** Shouted by one whose toilet runs over: see pileUp.ts. */
+  | "toiletRunsOver"
+  | "waterEverywhere"
+  | "bringAMop"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -245,8 +257,11 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
-/** What a player calls after a mouse that is out of the inn, and at the wind: see mouseOut.ts and wind.ts. */
-export type OwnWordId = "andStayOut" | "theDoor" | "andStayShut"
+/**
+ * What a player calls after a mouse that is out of the inn, at the wind, and once the
+ * power has gone out: see mouseOut.ts, wind.ts and blackout.ts.
+ */
+export type OwnWordId = "andStayOut" | "theDoor" | "andStayShut" | "theLights"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -284,10 +299,10 @@ export type Line = Readonly<{
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
-   * It is heard from further away, and an alarm from further yet: see `heardAt`
-   * in talking.ts.
+   * It is heard from further away, an alarm from further yet, and one or two lines
+   * all over the inn: see `heardAt` in talking.ts.
    */
-  isShouted?: true | "alarm"
+  isShouted?: true | "alarm" | "everywhere"
   /** It is screamed in a panic: its letters bounce up and down. */
   isPanicked?: true
   /** It is a tune, hummed and not spoken. */
@@ -337,6 +352,8 @@ const CHECKS_OUT: Line = {
 /** Of a mouse, heard far through the hallway. */
 const SCREAM = { choices: [], isShouted: "alarm", isPanicked: true } as const
 
+const FLOOD: Line = { choices: [], isShouted: "everywhere", isPanicked: true }
+
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
   coldAndTired: { choices: [] },
@@ -382,8 +399,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leaveMeAlone: { choices: [], isShouted: true },
   whoTurnedOffTheLights: { choices: [], isShouted: true },
   cannotSeeMyHand: { choices: [], isShouted: true },
-  stubbedMyToe: { choices: [], isShouted: true },
+  isTheDarkExtra: { choices: [], isShouted: true },
   tryTheFuseBox: { choices: [], isShouted: true },
+  stubbedMyToe: { choices: [], isShouted: true },
+  lickedMyFoot: { choices: [], isShouted: true },
+  wasOnLastPage: { choices: [], isShouted: true },
+  whoseHandIsThis: { choices: [], isShouted: true },
+  wasNotMyCoffee: { choices: [], isShouted: true },
+  whoIsBreathingOnMe: { choices: [], isShouted: true },
+  toiletRunsOver: FLOOD,
+  waterEverywhere: FLOOD,
+  bringAMop: FLOOD,
   mouse: SCREAM,
   mouseIsHuge: SCREAM,
   mouseLookedAtMe: SCREAM,
@@ -557,8 +583,17 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   leaveMeAlone: [19],
   whoTurnedOffTheLights: [27],
   cannotSeeMyHand: [24],
-  stubbedMyToe: [41],
+  isTheDarkExtra: [31],
   tryTheFuseBox: [34],
+  stubbedMyToe: [41],
+  lickedMyFoot: [30],
+  wasOnLastPage: [28],
+  whoseHandIsThis: [25],
+  wasNotMyCoffee: [23],
+  whoIsBreathingOnMe: [31],
+  toiletRunsOver: [30],
+  waterEverywhere: [34],
+  bringAMop: [27],
   mouse: [14],
   mouseIsHuge: [14],
   mouseLookedAtMe: [16],

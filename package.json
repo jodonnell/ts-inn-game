@@ -58,7 +58,7 @@
   },
   "build": {
     "appId": "com.inngame.desktop",
-    "productName": "Inn Game",
+    "productName": "Innsane",
     "files": ["assets/**/*", "dist/**/*", "electron/**/*", "package.json"],
     "extraMetadata": {
       "main": "electron/main.js"

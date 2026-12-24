@@ -11,9 +11,10 @@ import {
   Vector3,
 } from "three"
 import { createInnScene } from "@/src/render/innScene"
-import { poweredAt, torchesOnAt } from "@/src/render/powerCut"
+import { lightsAt } from "@/src/render/powerCut"
 import { toSpace } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
+import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG } from "@/src/sim/config"
 import { minutesAt } from "@/src/sim/clock"
 import { strikesWith } from "@/src/sim/lightning"
@@ -81,14 +82,77 @@ const lightOf = (object: Object3D) =>
 const strengthOf = ({ r, g, b }: Color) => r + g + b
 
 describe("how bright the lamps are", () => {
-  const over = (power: Power, isCalm: boolean) =>
-    Array.from({ length: 2 * SECOND }, (_, i) =>
-      poweredAt(power, NOW + i, isCalm),
+  const lightsOver = (power: Power, isCalm: boolean, seconds: number) =>
+    Array.from({ length: seconds * SECOND }, (_, i) =>
+      lightsAt(power, NOW + i, isCalm),
     )
+  const over = (power: Power, isCalm: boolean) =>
+    lightsOver(power, isCalm, 2).map(({ lamps }) => lamps)
+  const failing = (isCalm: boolean) =>
+    lightsOver({ out: NOW, work: 0 }, isCalm, 6)
+  /** The steps from which it gets brighter after it got darker, and the other way. */
+  const turnsOf = (levels: readonly number[]) => {
+    const ways = levels.flatMap((level, i) =>
+      i === 0 || level === levels[i - 1]
+        ? []
+        : [{ step: i - 1, up: level > levels[i - 1] }],
+    )
+    return ways.filter(({ up }, i) => i === 0 || up !== ways[i - 1].up)
+  }
 
-  it("is all of it until the power goes out, and nothing at once then", () => {
-    expect(poweredAt(null, NOW, false)).toBe(1)
-    expect(new Set(over({ out: NOW, work: 0 }, false))).toEqual(new Set([0]))
+  it("is all of it until the power goes out, and nothing a moment later", () => {
+    expect(lightsAt(null, NOW, false).lamps).toBe(1)
+    for (const isCalm of [false, true]) {
+      const all = failing(isCalm)
+      expect(all[0].lamps).toBe(1)
+      const last = BLACKOUT.clunks.at(-1)! * SECOND
+      expect(all[last - 2].lamps).toBeGreaterThan(0)
+      for (const { lamps, around } of all.slice(last + 1))
+        expect([lamps, around]).toEqual([0, 0])
+    }
+  })
+
+  it("sags twice as it goes out, and surges before the end", () => {
+    const lamps = failing(false).map((each) => each.lamps)
+    const turns = turnsOf(lamps)
+    expect(turns.map(({ up }) => up)).toEqual([false, true, false, true, false])
+    const surge = lamps.indexOf(Math.max(...lamps))
+    expect(lamps[surge]).toBeGreaterThan(1.2)
+    expect(surge).toBeGreaterThan(turns[3].step)
+  })
+
+  it("never changes more than three times in a second, the lightning too", () => {
+    const seen = failing(false).map(({ lamps, flash }) => lamps + 5 * flash)
+    const turns = turnsOf(seen)
+    expect(turns.length).toBeGreaterThan(4)
+    for (const { step } of turns) {
+      const soon = turns.filter(
+        (turn) => turn.step >= step && turn.step < step + SECOND,
+      )
+      expect(soon.length).toBeLessThanOrEqual(3)
+    }
+  })
+
+  it("only fades with reduced motion, after a soft flash", () => {
+    const [calm, full] = [failing(true), failing(false)]
+    expect(turnsOf(calm.map(({ lamps }) => lamps))).toHaveLength(1)
+    const most = (all: typeof calm) =>
+      Math.max(...all.map(({ flash }) => flash))
+    expect(most(full)).toBeGreaterThan(0.9)
+    expect(most(calm)).toBeGreaterThan(0)
+    expect(most(calm)).toBeLessThan(0.4)
+  })
+
+  it("lets nobody see a thing right after, and then more and more", () => {
+    for (const isCalm of [false, true]) {
+      const all = failing(isCalm)
+      const at = (seconds: number) => all[Math.round(seconds * SECOND)].sight
+      expect(at(BLACKOUT.clunks.at(-1)! + 0.1)).toBe(0)
+      expect(at(BLACKOUT.over - 0.1)).toBe(0)
+      expect(at(BLACKOUT.over + 0.4)).toBeGreaterThan(0)
+      expect(at(BLACKOUT.over + 0.4)).toBeLessThan(1)
+      expect(at(BLACKOUT.over + 2)).toBe(1)
+    }
   })
 
   it("flickers once as it comes back", () => {
@@ -120,10 +184,85 @@ describe("the inn with the power out", () => {
       const room = roomAt(world, place)
       show(game({ ann: place }))
       expect(strengthOf(lightOf(find("shades")))).toBeGreaterThan(0)
-      const { shining } = show(game({ ann: place }, { power: outFor(1) }))
+      const { shining } = show(game({ ann: place }, { power: outFor(LONG) }))
       expect(shining.filter(isAtLamp(room))).toEqual([])
       expect(strengthOf(lightOf(find("shades")))).toBe(0)
     }
+  })
+
+  describe("as it goes out", () => {
+    const [first] = BLACKOUT.clunks
+    const last = BLACKOUT.clunks.at(-1)!
+    const after = (seconds: number, isCalm = false, place = hall) => {
+      const out = NOW - Math.round(seconds * SECOND)
+      const state = game({ ann: place }, { power: { out, work: 0 } })
+      return show(state, isCalm)
+    }
+    const { x, z } = toSpace(hall)
+    const farthest = ({ shining }: ReturnType<typeof show>) =>
+      Math.max(
+        ...shining.map(({ position }) =>
+          Math.hypot(position.x - x, position.z - z),
+        ),
+      )
+    const around = ({ lights }: ReturnType<typeof show>) =>
+      lights
+        .filter((light) => !(light instanceof PointLight))
+        .reduce((total, { intensity }) => total + intensity, 0)
+
+    it("has the lamps go out towards whoever looks on, one clunk after the other", () => {
+      const all = [first - 0.1, ...BLACKOUT.clunks].map((at) => {
+        const seen = after(at + 0.05)
+        return { far: farthest(seen), lit: seen.shining.length, ...seen }
+      })
+      const lamps = world.rooms.hallway.lamps.length
+      expect(all.map(({ lit }) => lit)).toEqual([lamps, 3, 2, 1, 0])
+      const fars = all.slice(0, -1).map(({ far }) => far)
+      expect(fars).toEqual(fars.toSorted((one, other) => other - one))
+      expect(new Set(fars).size).toBe(fars.length)
+    })
+
+    it("gets darker with each of them, also where there is one lamp", () => {
+      for (const place of [hall, at("room-3", 9, 10)]) {
+        const levels = [first - 0.1, ...BLACKOUT.clunks].map((seconds) =>
+          around(after(seconds + 0.05, false, place)),
+        )
+        expect(levels).toEqual(levels.toSorted((one, other) => other - one))
+        expect(new Set(levels).size).toBe(levels.length)
+      }
+    })
+
+    it("fades everywhere at once with reduced motion", () => {
+      const { shining } = after(first + 0.3, true)
+      expect(shining).toHaveLength(world.rooms.hallway.lamps.length)
+      const { shining: full } = show(game({ ann: hall }))
+      const shares = shining.map(({ intensity }, i) =>
+        (intensity / full[i].intensity).toFixed(5),
+      )
+      expect(new Set(shares).size).toBe(1)
+    })
+
+    it("is black then, and dark a moment later", () => {
+      for (const place of [hall, lobby, at("room-3", 9, 10)]) {
+        const black = after(last + 0.2, false, place)
+        expect(black.shining).toEqual([])
+        const [least, later] = [
+          around(black),
+          around(after(BLACKOUT.over + 1.2, false, place)),
+        ]
+        expect(least).toBeLessThan(0.1 * later)
+      }
+    })
+
+    it("has the lamp of the fuse box start to blink out of the black", () => {
+      const lampAt = (seconds: number) => {
+        after(seconds, false, byBox)
+        return lightOf(find("fuse lamp")).clone()
+      }
+      expect(strengthOf(lampAt(last + 0.2))).toBe(0)
+      const now = lampAt(BLACKOUT.over + 0.05)
+      expect(now.r).toBeGreaterThan(1)
+    })
   })
 
   it("is dark whatever the hour, but never black", () => {
@@ -139,43 +278,49 @@ describe("the inn with the power out", () => {
     for (const step of steps) {
       const on = around(game({ ann: hall }, { step }))
       // Between two flashes
-      const power = { out: step - 2.5 * SECOND, work: 0 }
+      const power = { out: step - 4.8 * SECOND, work: 0 }
       const out = around(game({ ann: hall }, { step, power }))
       expect(out, `${minutesAt(step, CONFIG)}`).toBeLessThan(on)
       expect(out).toBeGreaterThan(0)
     }
   })
 
-  it("has a torch on everyone there, a moment later, and no light more", () => {
+  it("has no light on anyone there, and no light more or less", () => {
     const places = { ann: hall, bob: at("hallway", 14, 8) }
     const on = show(game(places))
-    const early = show(game(places, { power: outFor(1) }))
     const { shining, lights } = show(game(places, { power: outFor(LONG) }))
     // One more would have every shader made anew.
     expect(lights).toHaveLength(on.lights.length)
     for (const place of Object.values(places)) {
       const { x, z } = toSpace(place)
       const isNear = ({ position }: Light) =>
-        Math.hypot(position.x - x, position.z - z) < 1.2
-      expect(early.shining.filter(isNear)).toEqual([])
-      expect(shining.filter(isNear)).toHaveLength(1)
+        Math.hypot(position.x - x, position.z - z) < 1.5
+      expect(shining.filter(isNear)).toEqual([])
     }
-    expect(find("torch ann").visible).toBe(true)
-    expect(torchesOnAt({ back: NOW }, NOW)).toBe(0)
   })
 
-  it("has the torch of who faces a wall light this side of it", () => {
-    const { shining } = show(
-      game(
-        { ann: { ...byBox, y: byBox.y - CONFIG.unitsPerTile / 2 } },
-        {
-          power: outFor(LONG),
-        },
-      ),
-    )
-    const wall = toSpace({ x: 0, y: world.fuseBox!.y + world.fuseBox!.height })
-    for (const { position } of shining)
-      expect(position.z).toBeGreaterThan(wall.z)
+  it("has only the lamp of the fuse box shine in the hallway, on and off", () => {
+    const over = (isCalm: boolean) =>
+      Array.from({ length: 4 * SECOND }, (_, i) => {
+        const power = { out: NOW - LONG, work: 0 }
+        const state = game({ ann: hall }, { step: NOW + i, power })
+        const { shining } = show(state, isCalm)
+        const { x } = toSpace(middleOf(world.fuseBox!))
+        for (const { position } of shining)
+          expect(Math.abs(position.x - x)).toBeLessThan(0.5)
+        return shining.reduce((sum, { intensity }) => sum + intensity, 0)
+      })
+    const blinks = over(false)
+    const [least, most] = [Math.min(...blinks), Math.max(...blinks)]
+    expect(least).toBeLessThan(0.1 * most)
+    // Not so fast that it may bother anyone
+    const isLit = blinks.map((each) => each > most / 2)
+    const changes = isLit.filter((lit, i) => i > 0 && lit !== isLit[i - 1])
+    expect(changes.length).toBeGreaterThan(2)
+    expect(changes.length).toBeLessThanOrEqual(3 * 4)
+    const calm = over(true)
+    expect(new Set(calm).size).toBe(1)
+    expect(calm[0]).toBe(most)
   })
 
   it("has each lamp where it was once the power is back", () => {
@@ -189,7 +334,6 @@ describe("the inn with the power out", () => {
     show(game({ ann: hall }, { power: outFor(LONG) }))
     const back = { back: NOW - LONG }
     expect(placesOf(show(game({ ann: hall }, { power: back })))).toEqual(before)
-    expect(inn.scene.getObjectByName("torch ann")?.visible).toBe(false)
   })
 
   it("has the lobby lit by its stove, as long as that burns", () => {

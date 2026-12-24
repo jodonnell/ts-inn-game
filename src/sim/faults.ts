@@ -52,7 +52,7 @@ const litterInBathroomOf = (world: World, state: Around, room: string) => {
 /**
  * Whether a guest room is fully cleaned: nothing is wrong with it, nothing lies in
  * its bathroom, and its bin is empty, if it has one. A guest who looks at a room
- * asks for less: see `wrongIn`. There is never any mud in a guest room.
+ * asks for less: see `wrongIn`. Mud and water don't count.
  */
 export const isFullyClean = (
   world: World,

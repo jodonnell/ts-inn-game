@@ -12,6 +12,7 @@ import {
 } from "@/src/session/sounds"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
+import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
@@ -32,6 +33,7 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
+  BEHIND_DESK,
   gameWith,
   IN_HALLWAY,
   IN_MANAGER_ROOM,
@@ -59,7 +61,7 @@ const heardBy = (
     ...{ world, playerId, config, hush },
     // Birds call all day: see below.
     play: (sound) => sound !== "birds" && heard.push(sound),
-    ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
+    ...{ rain() {}, ring() {}, mop() {}, spark() {}, air() {}, crickets() {} },
   })
   return states.map((state) => {
     heard = []
@@ -317,7 +319,14 @@ describe("the bell", () => {
         const listen = createEars({
           ...{ world: innWorld, playerId, config: STILL, hush() {} },
           play: (_, how) => heard.push(how?.loudness ?? 1),
-          ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
+          ...{
+            rain() {},
+            ring() {},
+            mop() {},
+            spark() {},
+            air() {},
+            crickets() {},
+          },
         })
         states.slice(0, 2).forEach(listen)
         return heard[0]
@@ -481,7 +490,7 @@ describe("the cut to black at the end of the first day", () => {
       ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
       rain: (now) => (loud.rain = now),
       ring: (now) => (loud.ring = now),
-      ...{ mop() {}, air() {}, crickets() {} },
+      ...{ mop() {}, spark() {}, air() {}, crickets() {} },
     })
     const phone = {
       ...newGame.phone,
@@ -504,7 +513,7 @@ describe("rain", () => {
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
       rain: (now) => (loudness = now),
-      ...{ ring() {}, mop() {}, air() {}, crickets() {} },
+      ...{ ring() {}, mop() {}, spark() {}, air() {}, crickets() {} },
     })
     return states.map((state) => {
       listen(state)
@@ -579,6 +588,7 @@ describe("outdoors when it is dry", () => {
         if (sound === "birds") now.birds.push(how as Required<HowHeard>)
       },
       mop() {},
+      spark() {},
       air: (loudness) => (now.air = loudness),
       crickets: (loudness) => (now.crickets = loudness),
     })
@@ -717,7 +727,7 @@ describe("the phone at the desk", () => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{ rain() {}, mop() {}, air() {}, crickets() {} },
+      ...{ rain() {}, mop() {}, spark() {}, air() {}, crickets() {} },
       ring: (now) => (loudness = now),
     })
     return states.map((state) => {
@@ -760,7 +770,7 @@ describe("mopping", () => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{ rain() {}, ring() {}, air() {}, crickets() {} },
+      ...{ rain() {}, ring() {}, spark() {}, air() {}, crickets() {} },
       mop: (now) => (loudness = now),
     })
     return states.map((state) => {
@@ -854,18 +864,25 @@ describe("thunder", () => {
   it("comes from right outside as the power goes out", () => {
     const CUT = 200
     const states = everyStep
-      .filter(({ step }) => step > CUT && step < CUT + 100)
-      .map((state) => ({ ...state, power: { out: CUT, work: 0 } }))
-    const heard = heardBy("ann", states, { config }).flat()
-    expect(heard).toEqual(["thunderclap"])
-    expect(heardBy("ann", states.slice(50), { config }).flat()).toEqual([])
+      .filter(({ step }) => step >= CUT - 1 && step < CUT + 100)
+      .map((state) => ({
+        ...state,
+        power: state.step < CUT ? null : { out: CUT, work: 0 },
+      }))
+    const thunderIn = (some: readonly GameState[]) =>
+      heardBy("ann", some, { config })
+        .flat()
+        .filter((sound) => sound === "thunderclap")
+    expect(thunderIn(states)).toHaveLength(1)
+    // Not again for who loads the game
+    expect(thunderIn(states.slice(1))).toEqual([])
   })
 
   it("follows each flash while the power is out", () => {
     const CUT = 200
     const states = Array.from({ length: 1200 }, (_, i) => ({
-      ...at(CUT + i),
-      power: { out: CUT, work: 0 },
+      ...at(CUT - 1 + i),
+      power: i === 0 ? null : { out: CUT, work: 0 },
     }))
     const struck = strikesWith([], states.at(-1)!, config)
     const last = struck.at(-1)!
@@ -958,7 +975,14 @@ describe("the goose", () => {
         play(sound, how) {
           if (sound === "goose" || sound === "chomp") heard.push(how!.loudness!)
         },
-        ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
+        ...{
+          rain() {},
+          ring() {},
+          mop() {},
+          spark() {},
+          air() {},
+          crickets() {},
+        },
       })
       const bitten = { left: 20, moveX: 0, moveY: 0 } as const
       listen(about(0, "notYet"))
@@ -1169,13 +1193,79 @@ describe("the electricity", () => {
   it("is heard to go out, and to come back, wherever one is", () => {
     const by = (step: number, power: GameState["power"]) =>
       gameWith({ ann: { place: IN_ROOM_1 } }, { step, power })
-    // Before the thunder, and after the last of it
     const out = { out: 100, work: 0 }
     const heard = heardBy("ann", [
       ...[by(99, null), by(100, out), by(101, out)],
       ...[by(102, { back: 102 }), by(103, { back: 102 })],
     ])
-    expect(heard).toEqual([[], ["powerOut"], [], ["powerOn"], []])
+    expect(heard).toEqual([
+      ...[[], ["powerOut", "thunderclap"], [], ["powerOn"], []],
+    ])
+  })
+})
+
+describe("the moment the power goes out", () => {
+  const OUT = 100
+  const SECOND = CONFIG.stepsPerSecond
+  const [black, over] = [BLACKOUT.clunks.at(-1)!, BLACKOUT.over].map((at) =>
+    Math.round(at * SECOND),
+  )
+  const states = Array.from({ length: over + SECOND }, (_, i) =>
+    gameWith(
+      { ann: { place: BEHIND_DESK } },
+      {
+        step: OUT - 1 + i,
+        power: i === 0 ? null : { out: OUT, work: 0 },
+        phone: { ...newGame.phone, rings: { by: "guest-1", since: OUT } },
+      },
+    ),
+  )
+  const listen = () => {
+    const heard: { step: number; sound: string }[] = []
+    const loud: { step: number; loudness: number }[] = []
+    let step = 0
+    const told = (loudness: number) => void loud.push({ step, loudness })
+    const ears = createEars({
+      ...{ world: innWorld, playerId: "ann" },
+      ...{
+        rain: told,
+        ring: told,
+        mop: told,
+        spark: told,
+        air: told,
+        crickets: told,
+      },
+      play: (sound) => heard.push({ step, sound }),
+      hush: () => heard.push({ step, sound: "hush" }),
+    })
+    for (const state of states) {
+      step = state.step - OUT
+      ears(state)
+    }
+    return { heard, loud }
+  }
+
+  it("is thunder at once, and the current failing", () => {
+    const first = listen().heard.filter(({ step }) => step === 0)
+    expect(first.map(({ sound }) => sound).toSorted()).toEqual([
+      "powerOut",
+      "thunderclap",
+    ])
+  })
+
+  it("ends with the last lamp, and then all is silent until it is over", () => {
+    const { heard, loud } = listen()
+    const dark = heard.filter(({ step }) => step >= black && step < over)
+    expect(dark).toEqual([
+      { step: black, sound: "hush" },
+      { step: black, sound: "lastLamp" },
+    ])
+    const during = (from: number, to: number) =>
+      loud.filter(({ step }) => step >= from && step < to)
+    const isLoud = ({ loudness }: { loudness: number }) => loudness > 0
+    expect(during(0, black).some(isLoud)).toBe(true)
+    expect(during(black, over).some(isLoud)).toBe(false)
+    expect(during(over, Infinity).some(isLoud)).toBe(true)
   })
 })
 
@@ -1227,5 +1317,61 @@ describe("the children who sleep on the morning after", () => {
     expect(snoresFrom(leaves + 60)).toBe(0)
     expect(snoresFrom(7 * 60, {}, { visit: null })).toBe(0)
     expect(snoresFrom(7 * 60, { inBed: 1 })).toBe(0)
+  })
+})
+
+describe("work on the fuse box", () => {
+  const { fuseBox } = innWorld
+  const foot = {
+    x: fuseBox!.x + fuseBox!.width / 2,
+    y: fuseBox!.y + fuseBox!.height + CONFIG.unitsPerTile,
+  }
+  const players = {
+    ann: { place: foot },
+    bob: { place: foot },
+    cid: { place: IN_ROOM_1 },
+  }
+  /** The power out, with so many steps of work done, or back. */
+  const when = (step: number, work: number | null) =>
+    gameWith(players, {
+      step,
+      power: work === null ? { back: step } : { out: 0, work },
+    })
+  /** How loud it is for a player in each of these states. */
+  const sparksFor = (playerId: string, states: readonly GameState[]) => {
+    let loudness: number | undefined
+    const listen = createEars({
+      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
+      ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
+      spark: (now) => (loudness = now),
+    })
+    return states.map((state) => {
+      listen(state)
+      return loudness!
+    })
+  }
+
+  it("is heard while somebody is at it, by all in the room, until they stop", () => {
+    const states = [when(1, 0), when(2, 1), when(3, 2), when(4, 1), when(5, 0)]
+    for (const id of ["ann", "bob"])
+      expect(sparksFor(id, states)).toEqual([0, 1, 1, 0, 0])
+    expect(sparksFor("cid", states)).toEqual([0, 0, 0, 0, 0])
+  })
+
+  it("stops once the power is back", () => {
+    const most = CONFIG.power.workSteps - 1
+    const states = [when(1, most - 1), when(2, most), when(3, null)]
+    expect(sparksFor("ann", states)).toEqual([0, 1, 0])
+  })
+
+  it("is no mopping", () => {
+    let loudness: number | undefined
+    const listen = createEars({
+      ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
+      ...{ rain() {}, ring() {}, spark() {}, air() {}, crickets() {} },
+      mop: (now) => (loudness = now),
+    })
+    ;[when(1, 0), when(2, 1)].forEach(listen)
+    expect(loudness).toBe(0)
   })
 })

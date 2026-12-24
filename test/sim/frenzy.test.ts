@@ -96,8 +96,9 @@ it("is still from when they are gone for the children, at its most with them, an
 
 it("jumps as the power goes out, and eases once it is back, but not to where it was", () => {
   const mice = { "room-3": "gone" } as const
+  const step = 10 * CONFIG.stepsPerSecond
   const [before, out, back] = [null, { out: 0, work: 0 }, { back: 0 }].map(
-    (power) => frenzyWith({ mice, power })!,
+    (power) => frenzyWith({ mice, power, step })!,
   )
   expect(out - before).toBeGreaterThan(0.15)
   expect(back).toBeLessThan(out)

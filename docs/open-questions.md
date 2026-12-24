@@ -79,7 +79,7 @@
 - (opening 3) Skipping cuts off the bell and the thunder at once, and during the flash its light too, from one picture to the next. Should they fade? Default: they are cut off. **Settled 2026-12-19: they fade in a third of a second.**
 - (opening 3) Only E, or its gamepad button, skips the scene. Escape or a click too? Default: no. **Settled 2026-12-19: there is a dim "Skip" button to click too, once a key or the mouse is used. Escape does nothing.**
 - (opening 3) If the browser blocks sound, a bell of the scene can still ring up to 10 seconds late, out of time with the rest, as bells could before. Default: left for item 4 and the menu, which get a key or a click first. **Settled 2026-12-19 for playing alone, by Play. It can still happen with `?seat=`.**
-- (opening 4) What is the game called? The start screen says "Inn Game", as the packaged app does, in both languages. The browser tab still says "Game Name". Default: so until there is a name.
+- (opening 4) What is the game called? The start screen says "Inn Game", as the packaged app does, in both languages. The browser tab still says "Game Name". Default: so until there is a name. **Settled 2026-12-23: "Innsane", on all three.**
 - (opening 4) Browsers don't count a gamepad button as a press that allows sound. Someone who starts with one hears nothing until they press a key or click. Default: left so. The packaged app could allow sound from the start.
 - (opening 4) Is the opening heard in Safari? Nobody has tried it. Sound is asked for within the press that starts the game, as Safari may need. Default: try it before sharing a link.
 - (opening 4) Should windows with `?seat=` ask for Play too? Default: no, they start at once, as a reload should bring a player straight back. The lobby (core 3.5) replaces them. **Settled 2026-12-19: the menu now asks for a press from each player online. Windows with a seat stay as they are, for trying things out.**
@@ -988,10 +988,18 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
   the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.
 - Holding E there for 3.5 seconds puts the power back on, or half of that for two. It isn't paid for. Default: so.
-- Every player has a torch on their belt, which comes on by itself half a second after the lamps go out. Default: so.
-- The lamp of the fuse box is green, and red and pulsing while the power is out, to find it by. With reduced motion it
-  doesn't pulse, and the lamps come back on without a flicker. Default: so.
-- Lightning puts the power out, strikes again 3 to 4.5 seconds later, and then every 5 to 8 seconds until it is back, each
+- Nobody has a torch: there is the faint cold light of the windows, the stove, and the lightning. **Asked for 2026-12-23.**
+- The lamp of the fuse box is green, and blinks red while the power is out, bright enough to light the hallway around it.
+  With reduced motion it doesn't blink, and the lamps come back on without a flicker. Default: so.
+- The moment itself takes 3.5 seconds, the same for all players. Lightning strikes right outside, with its thunder at
+  once, and the picture shakes, but not with reduced motion. The lamps sag twice and surge, and from 2 seconds on they go out in four steps, each with a clunk, the furthest
+  from whoever looks on first. From 2.6 seconds all is black, with no sound at all, the music neither. Then the first
+  guest shouts, the lamp of the fuse box starts to blink, and the music slams in. A second and a half later every player
+  says "The lights! …The fuse box!". Default: so.
+- The light never changes more than three times in a second then. With reduced motion there is one soft flash, and the
+  lamps only fade. Default: so.
+- From then on the door towards the fuse box glows, and the box itself, for players with nothing in hand. Default: so.
+- Lightning strikes again 5 to 6.5 seconds after the first strike, and then every 5 to 8 seconds until the power is back, each
   with its thunder, in turns near and further off. Every flash lights up all of the inn. The storm's own lightning waits
   meanwhile. Default: so.
 - Whoever only stands about jumps at a near one, but not with reduced motion. Default: so.
@@ -1036,14 +1044,16 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 ## The wind of the first day
 
-- From 11:30 AM on, once somebody is in the lobby and no guest is on their way through the front door, and at 1 PM in any
-  case, it throws that door open, blows mud over the lobby, and puts the fire out. Default: so.
+- From 11:30 AM on, once a player is in the lobby and no guest is on their way through the front door, it throws that door
+  open, blows mud over the lobby, and puts the fire out. After 1 PM it no longer waits for guests in the doorway, but it
+  still never blows with no player there to see it. Whoever keeps out of the lobby until about 2:30 PM gets no wind. Default: so.
 - It comes in in gusts, every 8 seconds, until a player shuts the door. It throws it open once more after the first time,
   without more mud. At 3 PM it dies down by itself. Guests never shut the door on it. Default: so.
 - The music calms down once the door is shut for good and that mud is mopped up. Default: so.
 - There are no leaves in it yet, only mud. Default: later.
-- With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
-  now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.
+- With the wind's mud, the longest save code of a full inn that nobody cleans has close to 1900 characters, which is its
+  goal instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere, as the
+  mud of the wind and the water of the first afternoon do: a save says whose they are, and not where each patch lies.
   Default: so.
 
 ## The mouse in Room 3
@@ -1077,16 +1087,16 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 ## The goose that attacks
 
 Asked for on 2026-12-23, as the opposite of the mouse: you chase the mouse, and the goose chases you. It storms in by the
-front door, bites whom it catches, and is gone once it is led out of that door again. Nothing sends it in yet: `sendGoose`
-in `src/sim/goose.ts` does, whenever it is called.
+front door, bites whom it catches, and is gone once it is led out of that door again. It comes with all else that goes
+wrong late on the first day: see below.
 
 - (1) It goes for a guest in the lobby first, or else for whoever is nearest, to show what it does. It hisses for about a second
   before every charge, that one too, but guests never step aside. Default: so.
 - (1) It has no random numbers: from the same state it always does the same. Default: so.
 - (1) A bitten player drops what they carry, but keeps a room key, as keys go to nobody but guests and the rack. Default: so.
 - (1) A talk that a bite ends isn't the player walking off, so it costs nothing with that guest. Default: so.
-- (1) A bite costs a guest a star once a stay, and tells of itself in the report. Each guest it bites costs one, so left alone for
-  its whole visit it costs a few. Is that too dear? Default: so.
+- (1) A bite costs a star only with the first guest whom it bites, and tells of itself in their report. Those bitten later run
+  off and complain, and that is all. Default: so.
 - (1) A guest it bites runs up to their room if they have one. Who waits at the desk hides elsewhere in the lobby for about 5
   seconds, and comes back to their place in line. Default: so.
 - (1) It never bites Sally, or a guest in their own room. A player is safe in bed, or while away. Default: so.
@@ -1099,6 +1109,25 @@ in `src/sim/goose.ts` does, whenever it is called.
 - (2) Guests in line turn to it and tremble while it is near, but stay where they are. Default: so.
 - (3) With reduced motion nobody hops, and "CHOMP!" stands still. Default: so.
 
+## All at once, late on the first day
+
+Asked for on 2026-12-23: from 5 PM on, once somebody is in the lobby, and at 5:30 PM if nobody was, the goose storms in. 5
+seconds later a toilet runs over in a guest's room, and 6 seconds after that the mouse is back.
+
+- (1) Of the guests who are awake in their room, the first listed has the toilet. If there is none it is one who is out or
+  asleep, and then nobody shouts of it. Default: so.
+- (1) The water lies in three places, from the toilet to the hallway outside the room, and is mopped up like mud. It comes once,
+  and no more follows while the toilet is blocked. Default: so.
+- (1) Their guest shouts of it every 8 seconds until it is seen to. That is heard all over the inn, over the door on the way
+  there, as nobody in the lobby would know of it otherwise. Default: so.
+- (1) It counts as a call: somebody who was just ringing the desk for something else shouts instead, and it is late, and
+  costs them happiness, just as late as a call for a toilet. Default: so.
+- (1) The mouse comes in by the front door, runs into the lobby, and is the same one as before. Its guest makes no second
+  scene. One that was never chased out simply is still there. Default: so.
+- (1) If its guest is out in the hallway because of it just then, it is left as it is. Default: so.
+- (1) Nothing has to be done for the ending to come at 8 PM. The water and the toilet stay for the night if nobody saw to
+  them. Default: so.
+
 ## The three soaked guests
 
 - The three who come in on the first day all come at about 1:30 PM, a second or so apart, and ask for the master
@@ -1110,7 +1139,7 @@ in `src/sim/goose.ts` does, whenever it is called.
 
 - No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
   then either. The first call comes on Saturday. Default: so.
-- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM, the three guests until 2:30 PM, and
+- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM (but a player has to be in the lobby), the three guests until 2:30 PM, and
   the power cut until 4:15 PM. The guests stay out on the road until then. Default: so.
 - Something is dealt with once the mouse is out of the inn, the front door is shut on the wind for good (its mud may lie
   there for longer), each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.
@@ -1123,3 +1152,10 @@ in `src/sim/goose.ts` does, whenever it is called.
   seconds instead of 37, with no crash. Default: so.
 - Once somebody has left the bedroom the music stays up as they go back in there, as soon as the soaked guest has talked
   to them. Default: so.
+
+## Touches to the first day
+
+- While the power is out, guests in the lobby and the hallway shout too, not only those in their rooms: at 3:30 PM most
+  are down there, and only one was heard. What fits only a room, or only a crowd, is shouted only there. Default: so.
+- The leaves that the wind blows in are only seen: nobody has to sweep them up, and each is gone after about 15 seconds.
+  Default: so.

@@ -835,6 +835,11 @@ export type GameState = Readonly<{
    */
   visit: Visit | null
   /**
+   * The step in which all goes wrong at once on the first day. It is missing until then:
+   * see pileUp.ts.
+   */
+  pileUp?: number
+  /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.
    */

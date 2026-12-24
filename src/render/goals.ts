@@ -20,6 +20,7 @@ import { towelsOnRail } from "./bathroom"
 import { makeBed } from "./beds"
 import { createCamera } from "./camera"
 import type { Frame } from "./frame"
+import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
 import { OUTLINE_REACH, outlineOf } from "./outline"
 import { ball, join, post, type Area } from "./shapes"
@@ -31,7 +32,8 @@ import { doorPlaces, type DoorPlace } from "./walls"
 
 /*
  * What a player has in hand goes into or onto something: that has a warm line
- * round it, with a soft glow, for as long as they hold it. The door towards it has
+ * round it, with a soft glow, for as long as they hold it. So has the fuse box, while
+ * the power is out and they have nothing in hand. The door towards it has
  * a fainter one while it isn't in their room.
  */
 
@@ -168,6 +170,9 @@ const SHAPES: Readonly<
   dryer: (area) => join(FURNITURE.dryer(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
+  // From the foot of the wall it hangs on
+  fuses: ({ x, z, width, depth }) =>
+    fuseBox({ x: x + width / 2, z: z + depth }),
   door: doorSolid,
 }
 
@@ -252,6 +257,12 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
   const marks = new Map<string, Group>()
   for (const { kind, id, area } of goalsIn(world))
     marks.set(`${kind} ${id}`, addRound(kind, id, areaOf(area, config)))
+  if (world.fuseBox) {
+    const { x, y, width, height } = world.fuseBox
+    const room = roomAt(world, { x: x + width / 2, y: y + height })
+    const area = areaOf(world.fuseBox, config)
+    marks.set(`fuses ${room}`, addRound("fuses", room, area))
+  }
   // From each of its two rooms, as its wall is another there
   for (const [name, room] of Object.entries(world.rooms)) {
     for (const door of doorPlaces(room, config)) {

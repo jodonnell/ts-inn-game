@@ -200,7 +200,7 @@ const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
-  ...{ andStayOut: 0, theDoor: 0, andStayShut: 0 },
+  ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
@@ -1039,6 +1039,7 @@ export const stateOf = (
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),
+    pileUp: maybe(isWhole),
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),
     keys: recordOf(
@@ -1151,6 +1152,7 @@ export const stateOf = (
     players.length > 0 &&
     data.fire.fed <= now &&
     (data.power === null || sinceOf(data.power) <= step) &&
+    (data.pileUp === undefined || data.pileUp <= step) &&
     isWindInTime(data.wind) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     ids.player.size === players.length &&

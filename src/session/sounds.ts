@@ -31,6 +31,7 @@ import {
   type Strike,
 } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { blackoutOf } from "@/src/sim/blackout"
 import { strikesWith } from "@/src/sim/lightning"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
@@ -61,6 +62,7 @@ export type Sound =
   | "register"
   | "gust"
   | "powerOut"
+  | "lastLamp"
   | "powerOn"
   | "bus"
   | "childrenBurst"
@@ -126,6 +128,8 @@ const HEARS_SNORES = { loud: 2, silent: 9 }
 export const SNORES_EVERY = 64
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud"]
+/** What gives off sparks as it is worked on. */
+const SPARKING: readonly Job["type"][] = ["fuses"]
 
 /** How long the wind rises in assets/sfx/gust.wav before the door bangs. */
 export const GUST_SECONDS = 1.6
@@ -157,14 +161,16 @@ type EarsOptions = Readonly<{
   ring: (loudness: number) => void
   /** The same for a mop, which is 0 while nobody in the room mops. */
   mop: (loudness: number) => void
+  /** The same for the fuse box, which is 0 while nobody in the room is at it. */
+  spark: (loudness: number) => void
   /** The same for the air outdoors when it doesn't rain, */
   air: (loudness: number) => void
   /** and for the crickets on such a night. */
   crickets: (loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
-   * called as play begins, for nothing of a skipped scene to be heard in it, and as
-   * the first day is cut to black.
+   * called as play begins, for nothing of a skipped scene to be heard in it, as the
+   * first day is cut to black, and as the last lamp goes out when the power does.
    */
   hush: () => void
   config?: Config
@@ -183,6 +189,7 @@ export const createEars = ({
   rain,
   ring,
   mop,
+  spark,
   air,
   crickets,
   hush,
@@ -351,14 +358,17 @@ export const createEars = ({
       : 0
   }
 
-  /** Whether more of a floor in their room is mopped than was in the state before. */
-  const isMopped = (last: GameState, state: GameState) => {
+  /** Whether more of such a job in their room is done than was in the state before. */
+  const isWorkedOn = (
+    types: readonly Job["type"][],
+    last: GameState,
+    state: GameState,
+  ) => {
     const room = roomIn(state)
     return (
       room !== undefined &&
       jobsIn(world, state, room, config).some(
-        ({ id, type, work }) =>
-          MOPPED.includes(type) && work > workOn(last, id),
+        ({ id, type, work }) => types.includes(type) && work > workOn(last, id),
       )
     )
   }
@@ -445,17 +455,30 @@ export const createEars = ({
     const last = before
     before = state
     const isBlack = isCutToBlack(state, config)
-    const weather = isBlack ? 0 : weatherIn(state)
+    const isDark = blackoutOf(state, config) === "black"
+    const isSilent = isBlack || isDark
+    const weather = isSilent ? 0 : weatherIn(state)
     const outdoors = outdoorsAt(playStepAt(state), config)
     rain(weather * stormStrengthAt(playStepAt(state), config))
     air(weather * outdoors.air)
     crickets(weather * outdoors.crickets)
-    ring(isBlack ? 0 : ringIn(state))
-    mop(last && isMopped(last, state) ? 1 : 0)
+    ring(isSilent ? 0 : ringIn(state))
+    const isWorking = (jobs: typeof MOPPED) =>
+      !isSilent && last && isWorkedOn(jobs, last, state)
+    mop(isWorking(MOPPED) ? 1 : 0)
+    spark(isWorking(SPARKING) ? 1 : 0)
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
       if (last) playEnding(last, state)
+      return
+    }
+    // The last lamp is all there is to hear of the dark at first.
+    if (isDark) {
+      if (last && blackoutOf(last, config) !== "black") {
+        hush()
+        play("lastLamp")
+      }
       return
     }
     // They sleep through it, and it goes by too fast to be heard.

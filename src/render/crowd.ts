@@ -223,8 +223,6 @@ export type Crowd = Readonly<{
    * would be, as what else they carry is held by it.
    */
   keyOf: (who: Who) => Vector3 | null
-  /** Where a player stands who is drawn, and which way they face, but not in bed. */
-  standingAt: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player who is on the phone has its handset, and which way they face. */
   handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
   /**
@@ -1032,11 +1030,6 @@ export const createCrowd = (
       return at("left")
         .clone()
         .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
-    },
-    standingAt(id) {
-      const member = members.get(nameOf({ kind: "player", id }))
-      if (!member?.figure.mesh.visible || member.isLying) return null
-      return { at: member.figure.mesh.position, heading: member.heading }
     },
     handsetOf(id) {
       const member = members.get(nameOf({ kind: "player", id }))

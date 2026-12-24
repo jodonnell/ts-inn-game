@@ -1,4 +1,5 @@
 import { isInBed } from "./beds"
+import { isToBeMended } from "./blackout"
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
@@ -19,7 +20,8 @@ import { roomAt, type World } from "./world"
 
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
- * as a tap beside each place does: see interaction.ts.
+ * as a tap beside each place does: see interaction.ts. With empty hands they are shown
+ * to the fuse box while the power is out.
  */
 
 /**
@@ -28,7 +30,7 @@ import { roomAt, type World } from "./world"
  */
 export type Goal = Readonly<{
   kind:
-    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail")
+    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "fuses")
     | Machine
     | Shelf
     | TidiedInto
@@ -153,7 +155,22 @@ const goalsFor = (
     : placed
 }
 
-/** Where what this player has in hand goes. It is nowhere with empty hands. */
+const NOWHERE: WhereTo = { goals: [], door: null }
+
+/** Where the fuse box is, for who is to see to it. */
+const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
+  const { fuseBox } = world
+  if (!fuseBox) return NOWHERE
+  const { x, y, width, height } = fuseBox
+  const room = roomAt(world, { x: x + width / 2, y: y + height })
+  const isInView = roomsInView(world, state.doors, here).includes(room)
+  return {
+    goals: isInView ? [{ kind: "fuses", id: room }] : [],
+    door: doorTowards(world, here, [room]),
+  }
+}
+
+/** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
   state: GameState,
@@ -161,9 +178,10 @@ export const whereItGoes = (
   config: Config,
 ): WhereTo => {
   const all = allCarriedBy(state, player.id)
-  if (all.length === 0 || !canAct(state, player))
-    return { goals: [], door: null }
+  if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
+  if (all.length === 0)
+    return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
   const rooms = Object.keys(world.rooms)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.

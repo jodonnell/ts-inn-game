@@ -6,6 +6,7 @@ const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
   scripts?: Record<string, string>
   devDependencies?: Record<string, string>
   build?: {
+    productName?: string
     files?: string[]
     extraMetadata?: {
       main?: string
@@ -27,6 +28,13 @@ describe("electron package metadata", () => {
     )
     expect(packageJson.scripts?.prettier).toContain("electron/**/*.js")
     expect(packageJson.scripts?.lint).toContain("electron/**/*.js")
+  })
+
+  it("has the game's name on the packaged app and on the page", () => {
+    expect(packageJson.build?.productName).toBe("Innsane")
+    expect(readFileSync("index.html", "utf8")).toContain(
+      "<title>Innsane</title>",
+    )
   })
 
   it("includes electron builder dependencies and packaged files", () => {

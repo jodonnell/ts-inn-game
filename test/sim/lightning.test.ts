@@ -38,8 +38,8 @@ describe("the lightning", () => {
     expect(cut.step).toBe(OUT)
     expect(nearnessOf(cut)).toBe(1)
     const [first, ...gaps] = gapsOf([cut, ...others])
-    expect(first).toBeGreaterThan(2)
-    expect(first).toBeLessThan(5)
+    expect(first).toBeGreaterThan(4)
+    expect(first).toBeLessThan(7)
     for (const gap of gaps) {
       expect(gap).toBeGreaterThanOrEqual(5)
       expect(gap).toBeLessThanOrEqual(8)

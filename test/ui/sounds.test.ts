@@ -784,6 +784,35 @@ describe("createSounds", () => {
     })
   })
 
+  describe("sparks", () => {
+    const sparks = () => Howl.of("sparks")
+
+    it("go on in one loop while somebody is at the fuse box, and stop soon after", async () => {
+      sounds = createSounds()
+      expect(sparks().options.loop).toBe(true)
+      for (let i = 0; i < 20; i += 1) {
+        sounds.spark(1)
+        await wait(50)
+      }
+      expect(Howl.started).toEqual(["sparks"])
+      expect(sparks().volume(Howl.lastId)).toBeGreaterThan(0)
+      sounds.spark(0)
+      await wait(200)
+      expect(sparks().playing()).toBe(false)
+    })
+
+    it("are under the voices, as guests shout meanwhile", async () => {
+      sounds = createSounds()
+      sounds.spark(1)
+      await wait(1000)
+      const loudest = (name: string, volume: number) =>
+        volume * Math.max(...loudnessOf(listenTo(name)))
+      expect(loudest("sparks", sparks().volume(Howl.lastId))).toBeLessThan(
+        loudest("voice", Howl.of("voice").options.volume!),
+      )
+    })
+  })
+
   describe("outdoors when it is dry", () => {
     /** How loud something is that goes on by itself, once it has got there. */
     const settled = async (
@@ -856,22 +885,24 @@ describe("createSounds", () => {
     sounds.rain(1)
     sounds.ring(1)
     sounds.mop(1)
+    sounds.spark(1)
     sounds.air(1)
     sounds.crickets(1)
     await wait(2000)
     sounds.quiet()
     await wait(2000)
     const playing = () =>
-      ["rain", "ring", "mopping", "air", "crickets"].filter((name) =>
+      ["rain", "ring", "mopping", "sparks", "air", "crickets"].filter((name) =>
         Howl.of(name).playing(),
       )
     expect(playing()).toEqual([])
     sounds.rain(1)
     sounds.ring(1)
     sounds.mop(1)
+    sounds.spark(1)
     sounds.air(1)
     sounds.crickets(1)
-    expect(playing()).toHaveLength(5)
+    expect(playing()).toHaveLength(6)
   })
 
   it("stops and unloads everything when it is disposed of", async () => {
@@ -884,7 +915,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(33).fill(true),
+      Array(35).fill(true),
     )
   })
 })
