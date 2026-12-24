@@ -1,0 +1,192 @@
+import { MINUTES_PER_DAY } from "../clock"
+import type { Config } from "../config"
+import type {
+  Goose,
+  GooseState,
+  Arrivals,
+  Call,
+  GameState,
+  Mouse,
+  MouseState,
+  Maid,
+  Power,
+  Phone,
+  Visit,
+} from "../state"
+import { frontDoorOf } from "../visitor"
+import type { World } from "../world"
+import {
+  type Is,
+  type Fields,
+  MOST_IN_LIST,
+  MOST_STEPS,
+  MOST_DAYS,
+  recordOf,
+  perId,
+  listOf,
+  maybe,
+  orNull,
+  where,
+  whole,
+  keyOf,
+  isTrue,
+  isId,
+  isStep,
+  isMinute,
+  isRandom,
+  isIn,
+  idsOf,
+} from "./is"
+import { placesIn, isShift, isSaid, isPerson, isWant } from "./places"
+
+/** What is checked of all who come and go but guests, and of what goes wrong. */
+export const eventsIn = (
+  world: World,
+  config: Config,
+): Pick<
+  Fields<GameState>,
+  "mice" | "goose" | "power" | "wind" | "visit" | "arrivals" | "phone" | "maid"
+> => {
+  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { sits, breath } = config.mouse
+  const isMouse = recordOf<Mouse>({
+    place: isPlace,
+    random: isRandom,
+    way: maybe(isWay),
+    flees: maybe(isTrue),
+    sits: whole(0, Math.max(sits.to, breath.to)),
+  })
+  const isMouseState: Is<MouseState> = (data): data is MouseState =>
+    data === "notYet" || data === "gone" || isMouse(data)
+
+  const isGooseLoose = recordOf<Goose>({
+    place: isPlace,
+    does: keyOf<Goose["does"]>({
+      ...{ storms: 0, honks: 0, stalks: 0, hisses: 0, charges: 0, skids: 0 },
+      ...{ gloats: 0, bangs: 0, struts: 0, leaves: 0 },
+    }),
+    since: isStep,
+    after: maybe(isPerson),
+    last: maybe(isPerson),
+    to: maybe(isPlace),
+    way: maybe(isWay),
+    door: maybe(isId),
+  })
+  /** It comes by the front door, so not to an inn without one. */
+  const isGoose: Is<GooseState> = (data): data is GooseState =>
+    data === "notYet" ||
+    data === "gone" ||
+    (isGooseLoose(data) &&
+      frontDoorOf(world) !== undefined &&
+      (data.door === undefined || doorIds.has(data.door)))
+  const doorIds = idsOf(
+    Object.values(world.rooms).flatMap(({ doors }) => doors),
+  )
+
+  const isPowerCut = recordOf<Extract<Power, { out: number }>>({
+    out: isStep,
+    work: whole(0, config.power.workSteps - 1),
+  })
+  const isPowerBack = recordOf<Extract<Power, { back: number }>>({
+    back: isStep,
+  })
+  const isPower: Is<Power> = (data): data is Power =>
+    isPowerCut(data) || isPowerBack(data)
+  const isWind = recordOf<NonNullable<GameState["wind"]>>({
+    blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
+    again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
+    over: maybe(isStep),
+  })
+  const isTold = recordOf<Extract<Visit, { told: number }>>({
+    told: isStep,
+  })
+  const isServed = recordOf<Extract<Visit, { served: number }>>({
+    served: isStep,
+    alone: maybe(isTrue),
+  })
+  const isVisit: Is<Visit> = (data): data is Visit =>
+    isTold(data) || isServed(data)
+  const isCall = where(
+    recordOf<Call>({
+      at: isMinute,
+      by: maybe(isId),
+      what: maybe(isWant),
+      missed: maybe(whole(1, config.phone.tries - 1)),
+    }),
+    ({ by, what, missed }) =>
+      by === undefined
+        ? what === undefined && missed === undefined
+        : what !== undefined,
+  )
+  const isPhone = where(
+    recordOf<Phone>({
+      random: isRandom,
+      day: whole(-1, MOST_DAYS),
+      calls: listOf(isCall),
+      last: maybe(isWant),
+      rings: maybe(recordOf({ by: isId, since: isStep })),
+    }),
+    ({ calls }) => world.phone !== undefined || calls.length === 0,
+  )
+
+  /** Each comes at a time at which one does, one after another, and no more than ever do. */
+  const isArrivals = ({ came, due }: Arrivals) => {
+    const { onDays, apart } = config.arrivals
+    // They may have been held back: see firstDay.ts.
+    const comes = { ...config.arrivals.comes, to: config.firstDay.quiet }
+    const dueOn = (day: number) =>
+      due.filter((at) => Math.floor(at / MINUTES_PER_DAY) === day).length
+    return (
+      came + due.length <= onDays.reduce((sum, each) => sum + each, 0) &&
+      due.every((at) => isIn(comes, at % MINUTES_PER_DAY)) &&
+      due.every((at, i) => i === 0 || at - due[i - 1] >= apart) &&
+      due.every((at) => {
+        const day = Math.floor(at / MINUTES_PER_DAY)
+        return dueOn(day) <= (onDays[day] ?? 0)
+      })
+    )
+  }
+
+  const isSmoking: Is<"onWay" | number> = (data) =>
+    data === "onWay" || isMinute(data)
+  const isMaid = where(
+    recordOf<Maid>({
+      random: isRandom,
+      day: whole(-1, MOST_DAYS),
+      shift: maybe(where(isShift, ({ from, until }) => from < until)),
+      here: maybe(
+        recordOf<NonNullable<Maid["here"]>>({
+          place: isPlace,
+          through: maybe(isThrough),
+          room: maybe(keyOf(world.guestRooms)),
+          busy: maybe(recordOf({ id: isId, steps: whole(1, MOST_STEPS) })),
+          smokes: maybe(isSmoking),
+          says: maybe(isSaid),
+        }),
+      ),
+    }),
+    // She is only there on a day on which she comes.
+    ({ here, shift }) => here === undefined || shift !== undefined,
+  )
+
+  return {
+    mice: perId(
+      Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
+        mouse ? [[room, isMouseState]] : [],
+      ),
+    ),
+    goose: isGoose,
+    power: orNull(isPower),
+    wind: orNull(isWind),
+    visit: orNull(isVisit),
+    arrivals: where(
+      recordOf<Arrivals>({
+        came: whole(0, MOST_IN_LIST),
+        due: listOf(isMinute),
+      }),
+      isArrivals,
+    ),
+    phone: isPhone,
+    maid: isMaid,
+  }
+}
