@@ -21,16 +21,13 @@ import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
 } from "./wav.mjs"
 
 const PEAK = 0.85
-const samplesOf = (seconds, at) =>
-  Float64Array.from({ length: Math.round(seconds * RATE) }, (_, i) =>
-    at(i / RATE),
-  )
 
 /** The mains hum twice as often as they turn: overtones, their loudness, from 100 Hz. */
 const MAINS = [0.3, 0.8, 0.6, 0.85, 0.35, 0.5, 0.25, 0.3, 0.16, 0.2, 0.12, 0.14]

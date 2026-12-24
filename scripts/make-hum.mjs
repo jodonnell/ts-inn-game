@@ -9,7 +9,14 @@
  * `TUNE` in src/ui/voice.ts says, which test/ui/hum.test.ts checks.
  */
 import { loudest } from "./things.mjs"
-import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
+import {
+  createLowPass,
+  createNoise,
+  RATE,
+  samplesOf,
+  smooth,
+  write,
+} from "./wav.mjs"
 
 const BEAT = 240
 /** Milliseconds of silence before the next note. */
@@ -48,8 +55,7 @@ const noteOf = ([hertz, at], i) => {
   const seconds = (beats * BEAT - GAP) / 1000
   const soften = createLowPass()
   let phase = 0
-  return Array.from({ length: Math.round(seconds * RATE) }, (_, j) => {
-    const time = j / RATE
+  return samplesOf(seconds, (time) => {
     const waver =
       WAVER.size *
       smooth((time - WAVER.after) / 0.3) *

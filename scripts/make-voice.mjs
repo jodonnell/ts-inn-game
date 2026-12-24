@@ -9,7 +9,7 @@
  * src/ui/voice.ts says, which test/ui/syllables.test.ts checks.
  */
 import { loudest } from "./things.mjs"
-import { RATE, smooth, write } from "./wav.mjs"
+import { RATE, samplesOf, smooth, write } from "./wav.mjs"
 
 /** How many milliseconds apart they start, and how long each is. */
 const EVERY = 150
@@ -50,8 +50,7 @@ const through = (formants, hertz) =>
 const syllable = (formants) => {
   const seconds = LENGTH / 1000
   let phase = 0
-  return Array.from({ length: Math.round(seconds * RATE) }, (_, i) => {
-    const time = i / RATE
+  return samplesOf(seconds, (time) => {
     const pitch = PITCH * (1 - (FALL * time) / seconds)
     phase += (2 * Math.PI * pitch) / RATE
     const open = 0.7 + 0.3 * smooth(time / OPENING)

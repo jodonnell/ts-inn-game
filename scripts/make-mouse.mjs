@@ -11,6 +11,7 @@ import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -18,8 +19,6 @@ import {
 
 const PEAK = 0.6
 
-const samplesOf = (seconds, at) =>
-  Array.from({ length: Math.round(seconds * RATE) }, (_, i) => at(i / RATE))
 /** "Eek-eek!": each starts here, lasts so long, and goes up and down between these. */
 const EEKS = [
   { at: 0.005, long: 0.07, from: 1900, to: 2900, loud: 0.75 },

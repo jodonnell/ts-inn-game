@@ -11,6 +11,7 @@ import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -65,9 +66,7 @@ const createCrack = (seed, bursts) => {
 
 /** Puts it together: no louder than `peak`, and silent at both ends. */
 const render = (seconds, at, peak) => {
-  const samples = Array.from({ length: Math.round(seconds * RATE) }, (_, i) =>
-    at(i / RATE),
-  )
+  const samples = samplesOf(seconds, at)
   const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
   return samples.map((each, i) => {
     const ends =

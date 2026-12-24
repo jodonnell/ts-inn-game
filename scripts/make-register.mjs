@@ -11,7 +11,7 @@ import { loudest } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
-  RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -37,8 +37,7 @@ const PARTS = [
 
 const noise = createNoise(7)
 const lows = CLACKS.map(() => createLowPass())
-const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) => {
-  const time = i / RATE
+const samples = samplesOf(SECONDS, (time) => {
   const hiss = noise()
   const clacks = CLACKS.reduce(
     (sum, [at, loud, dull], each) =>

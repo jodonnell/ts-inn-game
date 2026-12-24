@@ -13,6 +13,7 @@ import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -56,9 +57,6 @@ const WALLS = [
   [0.047, 0.08],
   [0.069, 0.05],
 ]
-
-const samplesOf = (seconds, at) =>
-  Array.from({ length: Math.round(seconds * RATE) }, (_, i) => at(i / RATE))
 
 const mix = (...parts) =>
   parts[0].map((_, i) => parts.reduce((sum, part) => sum + part[i], 0))

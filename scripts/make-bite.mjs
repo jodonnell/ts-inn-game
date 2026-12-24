@@ -14,6 +14,7 @@ import {
   createLowPass,
   createNoise,
   RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -30,8 +31,7 @@ const chomp = () => {
   const noise = createNoise(71)
   const [dull, duller] = [createLowPass(), createLowPass()]
   let round = 0
-  return Array.from({ length: Math.round(0.34 * RATE) }, (_, i) => {
-    const time = i / RATE
+  return samplesOf(0.34, (time) => {
     const clack = CLAPS.reduce(
       (sum, [at, hard]) =>
         sum +

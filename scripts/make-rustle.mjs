@@ -10,7 +10,7 @@ import { loudest } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
-  RATE,
+  samplesOf,
   smooth,
   swell,
   write,
@@ -45,7 +45,4 @@ const at = (time) => {
   return (cloth - under(cloth, RUMBLE)) * loud * end
 }
 
-const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) =>
-  at(i / RATE),
-)
-write("rustle", loudest(samples, PEAK))
+write("rustle", loudest(samplesOf(SECONDS, at), PEAK))

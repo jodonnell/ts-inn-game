@@ -13,7 +13,14 @@
  */
 import { createResonance, lineOf } from "./throat.mjs"
 import { ended, loudest, pressed, put, roomOf, struck } from "./things.mjs"
-import { createLowPass, createNoise, RATE, swell, write } from "./wav.mjs"
+import {
+  createLowPass,
+  createNoise,
+  RATE,
+  samplesOf,
+  swell,
+  write,
+} from "./wav.mjs"
 
 const SECONDS = 4.4
 const PEAK = 0.88
@@ -21,8 +28,6 @@ const PEAK = 0.88
 const BANG = 1.6
 
 const chanceOf = (noise) => () => (noise() + 1) / 2
-const samplesOf = (at) =>
-  Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) => at(i / RATE))
 
 /** The wind itself, brighter the stronger it blows. It never blows evenly. */
 const windOf = () => {
@@ -44,7 +49,7 @@ const windOf = () => {
     [3.8, 0.2],
     [SECONDS, 0],
   ])
-  return samplesOf((time) => {
+  return samplesOf(SECONDS, (time) => {
     const blows = strength(time) * (1 + 16 * slower(slow(waver(), 4), 6))
     const hertz = 250 + 1500 * blows ** 1.5
     const air = two(one(noise(), hertz), 1.4 * hertz)
@@ -100,7 +105,7 @@ const howlOf = ([seed, points, size]) => {
     [3.6, 0.08],
     [SECONDS, 0],
   ])
-  return samplesOf((time) => {
+  return samplesOf(SECONDS, (time) => {
     const at = hertz(time) * (1 + 9 * slower(slow(waver(), 5), 5))
     return size * loud(time) * two(one(noise(), at, 0.09 * at), at, 0.12 * at)
   })

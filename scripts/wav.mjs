@@ -21,6 +21,12 @@ export const createNoise = (seed) => {
   }
 }
 
+/** So many seconds of what `at` gives for each moment, in seconds from the start. */
+export const samplesOf = (seconds, at) =>
+  Float64Array.from({ length: Math.round(seconds * RATE) }, (_, i) =>
+    at(i / RATE),
+  )
+
 /** Keeps what is lower than this many hertz, gently. Call for each sample. */
 export const createLowPass = () => {
   let kept = 0

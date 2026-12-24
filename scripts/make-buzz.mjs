@@ -8,7 +8,7 @@
  * run it again, and test/ui/phone.test.ts checks that it is still soft.
  */
 import { loudest } from "./things.mjs"
-import { RATE, smooth, write } from "./wav.mjs"
+import { samplesOf, smooth, write } from "./wav.mjs"
 
 /** When each of the two buzzes starts and ends, in seconds. */
 const BUZZES = [
@@ -45,7 +45,4 @@ const at = (time) =>
   loudAt(time) *
   tremble(time)
 
-const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) =>
-  at(i / RATE),
-)
-write("buzz", loudest(samples, PEAK))
+write("buzz", loudest(samplesOf(SECONDS, at), PEAK))
