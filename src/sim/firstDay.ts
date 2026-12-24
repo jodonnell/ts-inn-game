@@ -9,7 +9,7 @@ import { insideFrontDoor } from "./ways"
 import { isOverlapping, roomAt, type World } from "./world"
 
 /*
- * What goes wrong on the first day, and when. It comes at set moments of play, so it is
+ * What goes wrong on the first day, and when. It follows from the state alone, so it is
  * the same for every player. How it ends is in ending.ts.
  */
 
@@ -60,19 +60,38 @@ const blowOpen = (
   }
 }
 
-/** The state after a step of play, with what goes wrong in it. */
-export const stepFirstDay = (
+/** The wind rises once somebody is in the lobby to see what it does, but not too late. */
+const stepWind = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  if (state.playFrom === null) return state
+  const { firstDay, startMinute } = config
+  const { step, wind, players } = state
+  if (wind) return step === wind.blows ? blowOpen(world, state, config) : state
+  const [from, by] = [firstDay.wind, firstDay.windBy].map((minute) =>
+    stepsIn(minute - startMinute, config),
+  )
+  const now = playStepAt(state)
+  if (now < from || now > by) return state
+  const lobby = roomAt(world, world.desk)
+  const isSeen = players.some(({ place }) => roomAt(world, place) === lobby)
+  if (!isSeen && now < by) return state
+  return { ...state, wind: { blows: step + firstDay.gustSteps } }
+}
+
+/** The state after a step of play, with what goes wrong in it. */
+export const stepFirstDay = (
+  world: World,
+  before: GameState,
+  config: Config,
+): GameState => {
+  if (before.playFrom === null) return before
+  const state = stepWind(world, before, config)
   const now = playStepAt(state)
   const { firstDay, startMinute } = config
-  const isTimeFor = (what: keyof Config["firstDay"]) =>
-    now === stepsIn(firstDay[what] - startMinute, config)
-  if (isTimeFor("wind")) return blowOpen(world, state, config)
-  if (isTimeFor("powerOut")) return cutPower(state)
+  if (now === stepsIn(firstDay.powerOut - startMinute, config))
+    return cutPower(state)
   // Nobody has seen to it all evening, but the ending is to be seen.
   if (now === endingStartOf("headlights", config) && isPowerOut(state))
     return { ...state, power: { back: state.step } }

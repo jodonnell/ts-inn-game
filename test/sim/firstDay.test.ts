@@ -6,11 +6,12 @@ import { endingStartOf } from "@/src/sim/ending"
 import { isFireLow } from "@/src/sim/fire"
 import { isBlownIn, stepFirstDay } from "@/src/sim/firstDay"
 import { cutPower, isPowerOut } from "@/src/sim/power"
+import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frontDoorOf } from "@/src/sim/visitor"
-import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
+import { isOverlapping, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { quietInn as innWorld } from "../quietInn"
-import { gameWith, IN_LOBBY } from "../ui/inn"
+import { gameWith, IN_LOBBY, IN_ROOM_1 } from "../ui/inn"
 
 const STRIKES = stepsIn(CONFIG.firstDay.powerOut - CONFIG.startMinute, CONFIG)
 const at = (step: number) => gameWith({ ann: { place: IN_LOBBY } }, { step })
@@ -45,37 +46,77 @@ it("has the power back by itself as the day ends, if nobody has seen to it", () 
 })
 
 describe("the wind", () => {
-  const BLOWS = stepsIn(CONFIG.firstDay.wind - CONFIG.startMinute, CONFIG)
+  const { wind, windBy, gustSteps } = CONFIG.firstDay
+  const stepAt = (minute: number) =>
+    stepsIn(minute - CONFIG.startMinute, CONFIG)
   const door = frontDoorOf(innWorld)!.id
-  const before = {
-    ...at(BLOWS - 1),
-    mud: [],
-    fire: { fed: CONFIG.firstDay.wind - 1, work: 0 },
+  const lobby = roomAt(innWorld, innWorld.desk)
+  const isBlown = (state: GameState) => state.mud.some(isBlownIn)
+  /** Ann somewhere at a step, in a clean inn with a good fire. */
+  const annIn = (place: Place, step: number): GameState => ({
+    ...gameWith({ ann: { place } }, { step }),
+    ...{ mud: [], fire: { fed: wind - 1, work: 0 } },
+  })
+  const play = (start: GameState, steps: number) => {
+    const states = [start]
+    for (let i = 0; i < steps; i += 1)
+      states.push(tick(innWorld, states.at(-1)!, {}))
+    return states
   }
-  const after = tick(innWorld, before, {})
+  const states = play(annIn(IN_LOBBY, stepAt(wind) - 5), gustSteps + 10)
+  const blown = states.findIndex(isBlown)
+  const [before, after] = [states[blown - 1], states[blown]]
 
-  it("throws the front door open, once", () => {
+  it("rises for a moment for who is in the lobby, and throws the front door open", () => {
+    const rises = states.findIndex(({ wind }) => wind !== null)
+    expect(states[rises].step).toBeGreaterThanOrEqual(stepAt(wind))
+    expect(blown - rises).toBe(gustSteps)
     expect(before.doors[door]).toBeFalsy()
     expect(after.doors[door]).toBe(true)
-    const shut = { ...after, doors: { ...after.doors, [door]: false } }
-    expect(tick(innWorld, shut, {}).doors[door]).toBe(false)
+  })
+
+  it("waits for somebody to come into the lobby", () => {
+    const start = annIn(IN_ROOM_1, stepAt(wind) - 5)
+    const away = play(start, 3 * gustSteps).at(-1)!
+    expect(away.wind).toBeNull()
+    expect(isBlown(away)).toBe(false)
+    const players = away.players.map((ann) => ({ ...ann, place: IN_LOBBY }))
+    expect(isBlown(play({ ...away, players }, gustSteps + 2).at(-1)!)).toBe(
+      true,
+    )
+  })
+
+  it("doesn't wait for ever", () => {
+    const start = annIn(IN_ROOM_1, stepAt(windBy) - 5)
+    expect(isBlown(play(start, gustSteps + 10).at(-1)!)).toBe(true)
+  })
+
+  it("comes only once", () => {
+    const doors = { ...after.doors, [door]: false }
+    const later = play({ ...after, doors, mud: [] }, 3 * gustSteps).at(-1)!
+    expect(isBlown(later)).toBe(false)
+    expect(later.wind).toEqual(after.wind)
   })
 
   it("blows mud over the lobby, where it can be got at, and puts the fire out", () => {
     expect(isFireLow(before, CONFIG)).toBe(false)
     expect(isFireLow(after, CONFIG)).toBe(true)
-    expect(after.mud.length).toBeGreaterThan(3)
-    expect(after.mud.every(isBlownIn)).toBe(true)
-    const lobby = roomAt(innWorld, innWorld.desk)
+    const mud = after.mud.filter(isBlownIn)
+    expect(mud.length).toBeGreaterThan(3)
     const { furniture } = innWorld.rooms[lobby]
-    for (const [i, patch] of after.mud.entries()) {
+    for (const [i, patch] of mud.entries()) {
       expect(roomAt(innWorld, middleOf(patch))).toBe(lobby)
-      const others = [...furniture, ...after.mud.slice(i + 1)]
+      const others = [...furniture, ...mud.slice(i + 1)]
       expect(others.some((each) => isOverlapping(each, patch))).toBe(false)
     }
   })
 
-  it("leaves a game that can be saved and loaded", () => {
-    expect(stateOf(JSON.parse(JSON.stringify(after)), innWorld)).toEqual(after)
+  it("can be saved and loaded as it rises, and once it has blown", () => {
+    for (const state of [before, after])
+      expect(stateOf(JSON.parse(JSON.stringify(state)), innWorld)).toEqual(
+        state,
+      )
+    const tooLate = { ...after, wind: { blows: after.step + gustSteps + 1 } }
+    expect(stateOf(tooLate, innWorld)).toBeNull()
   })
 })

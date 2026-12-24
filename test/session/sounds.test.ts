@@ -1009,15 +1009,12 @@ describe("the electricity", () => {
 })
 
 describe("the wind of the first day", () => {
-  it("rises for as long before the door is thrown open as its sound does", () => {
-    const { firstDay, startMinute } = CONFIG
-    const blows = stepsIn(firstDay.wind - startMinute, CONFIG)
-    const steps = Array.from({ length: 60 }, (_, i) => blows - 50 + i)
-    const heard = heardBy(
-      "ann",
-      steps.map((step) => gameWith({ ann: { place: IN_ROOM_1 } }, { step })),
-    )
-    const at = steps.filter((_, i) => heard[i].includes("gust"))
-    expect(at).toEqual([blows - GUST_SECONDS * CONFIG.stepsPerSecond])
+  it("is heard to rise, once, for as long before its bang as the rules have it", () => {
+    const by = (step: number, wind: GameState["wind"]) =>
+      gameWith({ ann: { place: IN_ROOM_1 } }, { step, wind })
+    const wind = { blows: 100 + CONFIG.firstDay.gustSteps }
+    const heard = heardBy("ann", [by(99, null), by(100, wind), by(101, wind)])
+    expect(heard).toEqual([[], ["gust"], []])
+    expect(CONFIG.firstDay.gustSteps).toBe(GUST_SECONDS * CONFIG.stepsPerSecond)
   })
 })

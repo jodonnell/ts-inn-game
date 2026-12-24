@@ -82,14 +82,13 @@ it("jumps as the power goes out, and eases once it is back, but not to where it 
 })
 
 it("jumps as the wind blows the door open, and eases once its mud is gone", () => {
-  const { firstDay, startMinute } = CONFIG
-  const blows = stepsIn(firstDay.wind - startMinute, CONFIG)
-  const before = {
-    ...gameWith({ ann: { place: IN_LOBBY } }, { step: blows - 1, mud: [] }),
-    mice: { "room-3": "gone" } as const,
+  const wind = { blows: 1000 }
+  const start = {
+    ...gameWith({ ann: { place: IN_LOBBY } }, { step: 999, mud: [] }),
+    ...{ mice: { "room-3": "gone" } as const, wind },
   }
-  const after = tick(innWorld, before, {})
-  const [calm, windy, swept] = [before, after, { ...after, mud: [] }].map(
+  const after = tick(innWorld, start, {})
+  const [calm, windy, swept] = [start, after, { ...after, mud: [] }].map(
     (state) => frenzyOf(innWorld, state)!,
   )
   expect(windy - calm).toBeGreaterThan(0.15)

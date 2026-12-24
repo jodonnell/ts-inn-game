@@ -2,7 +2,7 @@ import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { playStepAt, stepsIn } from "@/src/sim/clock"
+import { playStepAt } from "@/src/sim/clock"
 import { endingAt, endingStartOf, isCutToBlack, TITLE } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/children"
 import { asSeen } from "@/src/sim/uproar"
@@ -297,14 +297,6 @@ export const createEars = ({
       ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
     ],
     play: thunderOf(storm),
-    wind: [
-      {
-        step:
-          stepsIn(config.firstDay.wind - config.startMinute, config) -
-          stepsOf(GUST_SECONDS),
-        sound: "gust",
-      },
-    ] satisfies Cue[],
     ending: [
       { step: endingStartOf("headlights", config), sound: "bus" },
       { step: children, sound: "childrenBurst" },
@@ -388,8 +380,7 @@ export const createEars = ({
             : thunderOf(strikesWith(storm, state, config)),
           ...([playStepAt(last), playStepAt(state)] as const),
         )
-    const gust = dueIn(cues.wind, playStepAt(last), playStepAt(state))
-    if (gust && !isScene) play(gust)
+    if (state.wind && !last.wind) play("gust")
     if (isPowerOut(last) !== isPowerOut(state)) {
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }

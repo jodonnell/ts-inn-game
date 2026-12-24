@@ -428,6 +428,8 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "webs[].backAt: number",
   "webs[].work: number",
+  "wind.blows: number",
+  "wind: null",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
@@ -761,8 +763,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     power,
   }))
+  const windy = { ...known, wind: { blows: step } }
   const states = [
-    ...[dusted, ...linens, washing, ...maids, ...cuts],
+    ...[dusted, ...linens, washing, ...maids, ...cuts, windy],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
@@ -791,7 +794,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 69,
+    version: 70,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

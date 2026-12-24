@@ -14,7 +14,10 @@ import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 export const ROOM = "room-4"
 const { restless } = CONFIG
 /** Nothing goes wrong, as it does on the first day: see firstDay.ts. */
-const QUIET: Config = { ...CONFIG, firstDay: { wind: 0, powerOut: 0 } }
+const QUIET: Config = {
+  ...CONFIG,
+  firstDay: { wind: 0, windBy: 0, gustSteps: 0, powerOut: 0 },
+}
 /** Everyone who can goes down as soon as they have read for long enough. */
 export const EAGER: Config = {
   ...QUIET,

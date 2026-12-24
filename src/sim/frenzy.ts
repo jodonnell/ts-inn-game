@@ -28,10 +28,10 @@ export const frenzyOf = (
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   if (isLookingOn(state, config))
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
-  const { frenzy, firstDay } = config
+  const { frenzy } = config
   const mice = Object.values(state.mice)
   const lobby = roomAt(world, world.desk)
-  const isWindOver = minutesAt(playStepAt(state), config) >= firstDay.wind
+  const hasBlown = state.wind !== null && state.step >= state.wind.blows
   const isSeen = state.players.some(
     ({ place }) => roomAt(world, place) === lobby,
   )
@@ -41,7 +41,7 @@ export const frenzyOf = (
     isSeen ? frenzy.guestSeen : 0,
     mice.some(isLoose) ? frenzy.mouseLoose : 0,
     mice.includes("gone") ? frenzy.mouseGone : 0,
-    isWindOver ? frenzy.windSwept : 0,
+    hasBlown ? frenzy.windSwept : 0,
     state.mud.some(isBlownIn) ? frenzy.windy : 0,
     state.guests.some(isNewWithoutRoom) ? frenzy.crowd : 0,
     state.arrivals.came > 0 ? frenzy.crowdGone : 0,

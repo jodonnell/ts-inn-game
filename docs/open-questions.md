@@ -1010,14 +1010,13 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 ## The wind of the first day
 
-- At 11:30 AM it throws the front door open, blows mud over the lobby, and puts the fire out. The door stays open until
+- From 11:30 AM on, once somebody is in the lobby, and at 1 PM if nobody was, it throws the front door open, blows mud over the lobby, and puts the fire out. The door stays open until
   somebody shuts it. Default: so.
 - The music calms down once that mud is mopped up, not once the door is shut. Default: so.
 - There are no leaves in it yet, only mud. Default: later.
 - With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
   now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.
   Default: so.
-- There is no sound yet of the car, of the children, or of the crashes with the title. Default: they come with the music.
 
 ## The mouse in Room 3
 

@@ -679,7 +679,15 @@ export type Config = Readonly<{
     clapAfter: number
   }>
   /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
-  firstDay: Readonly<{ wind: number; powerOut: number }>
+  firstDay: Readonly<{
+    /** The wind, from now on, as soon as somebody is in the lobby, */
+    wind: number
+    /** and by now also if nobody is. */
+    windBy: number
+    /** How many steps it rises for before the door flies open. */
+    gustSteps: number
+    powerOut: number
+  }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
     /** When it begins, in minutes after midnight. */
@@ -1111,7 +1119,11 @@ export const CONFIG: Config = {
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },
-  firstDay: { wind: 11 * 60 + 30, powerOut: 15 * 60 + 30 },
+  firstDay: {
+    // It is over before the crowd comes: see arrivals. It rises for 1.6 seconds.
+    ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
+    powerOut: 15 * 60 + 30,
+  },
   // 37 seconds in all, an hour of the inn's
   ending: {
     from: 20 * 60,
