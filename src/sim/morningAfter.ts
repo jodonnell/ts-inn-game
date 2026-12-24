@@ -4,14 +4,20 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import type { GameState } from "./state"
 import { VISITOR } from "./ending"
-import { findRoom, roomAt, type Place, type World, distance } from "./world"
+import {
+  findRoom,
+  roomAt,
+  type Place,
+  type World,
+  distance,
+  partWay,
+} from "./world"
 import {
   type Sleeper,
   type ChildLeft,
   ROLLS,
   KIDS,
   GETS_UP,
-  mixed,
   reservedIn,
   groundOf,
   type Mess,
@@ -197,7 +203,7 @@ const walkedAt = ({ way, from, pace }: Walk, seconds: number) => {
   const [start, end] = [corners[to - 1], corners[to]]
   const share = (ran - lengths[to - 1]) / (lengths[to] - lengths[to - 1])
   return {
-    place: mixed(start, end, share),
+    place: partWay(start, end, share),
     heading: Math.atan2(end.x - start.x, end.y - start.y),
     ran,
   }
@@ -214,7 +220,7 @@ const offPerson = (
   const least = ROLLS * config.unitsPerTile
   const far = distance(person, place)
   if (far >= least || far === 0 || room === undefined) return place
-  const by = mixed(person, place, least / far)
+  const by = partWay(person, place, least / far)
   return groundOf(world, room, config).isFree(by) ? by : place
 }
 
@@ -239,7 +245,7 @@ export const childrenLeftAt = (
     const up = smooth((seconds - wakes) / GETS_UP)
     const isOnFloor = sleeper.on === "floor"
     if (up < 1) {
-      const place = mixed(sleeper.place, way.corners[0], up)
+      const place = partWay(sleeper.place, way.corners[0], up)
       return [
         {
           ...{ ...sleeper, which, up, ran: 0, pace: 0 },

@@ -466,6 +466,12 @@ export const distance = (from: Point, to: Point): number =>
   // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
   Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
 
+/** The place this share of the way from one to another. */
+export const partWay = (from: Point, to: Point, share: number): Place => ({
+  x: from.x + (to.x - from.x) * share,
+  y: from.y + (to.y - from.y) * share,
+})
+
 /** The place of a marker. */
 export const placeOf = (
   rooms: ByName<RoomMap>,

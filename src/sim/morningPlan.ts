@@ -14,6 +14,7 @@ import {
   type Rect,
   type World,
   distance,
+  partWay,
 } from "./world"
 
 /*
@@ -134,11 +135,6 @@ export const SNORES_EVERY = 64
 /** and so long it takes them, as in assets/sfx/snore.wav. */
 export const SNORE_SECONDS = 2.3
 
-export const mixed = (from: Place, to: Place, share: number): Place => ({
-  x: from.x + (to.x - from.x) * share,
-  y: from.y + (to.y - from.y) * share,
-})
-
 /** How far a place is from an area, in units. */
 const offArea = ({ x, y }: Place, area: Rect) =>
   distance(
@@ -189,6 +185,22 @@ const spotsIn = (
   }))
 }
 
+/** So many of these spots at most, drawn by chance, and at least so far apart. */
+const scattered = (
+  spots: readonly Place[],
+  count: number,
+  apart: number,
+  seed: number,
+): readonly Place[] =>
+  deal(spots, spots.length, seedRandom(seed)).dealt.reduce<Place[]>(
+    (taken, spot) =>
+      taken.length < count &&
+      taken.every((each) => distance(each, spot) >= apart)
+        ? [...taken, spot]
+        : taken,
+    [],
+  )
+
 /** The one of these of which this is the least. */
 const leastOf = <T>(all: readonly T[], sizeOf: (one: T) => number) =>
   all.reduce<T | undefined>(
@@ -209,7 +221,7 @@ const inMasterBedroom = (
   const steps = way.slice(1).flatMap((to, i) => {
     const count = Math.ceil(distance(way[i], to) / (GRID * tile))
     return Array.from({ length: count + 1 }, (_, at) =>
-      mixed(way[i], to, count === 0 ? 0 : at / count),
+      partWay(way[i], to, count === 0 ? 0 : at / count),
     )
   })
   const packed = (place: string, count: number, seed: number) => {
@@ -221,23 +233,13 @@ const inMasterBedroom = (
         doors.every((door) => offArea(spot, door) >= PACKED_OFF.doors * tile) &&
         steps.every((step) => distance(step, spot) >= PACKED_OFF.way * tile),
     )
-    const { dealt } = deal(spots, spots.length, seedRandom(seed))
-    return dealt
-      .reduce<Place[]>(
-        (taken, spot) =>
-          taken.length < count &&
-          taken.every(
-            (each) => distance(each, spot) >= PACKED_OFF.others * tile,
-          )
-            ? [...taken, spot]
-            : taken,
-        [],
-      )
-      .map((spot, i): Sleeper => ({
+    return scattered(spots, count, PACKED_OFF.others * tile, seed).map(
+      (spot, i): Sleeper => ({
         // Every which way
         ...{ place: spot, heading: (i * 2.4) % (2 * Math.PI), on: "floor" },
         sleeps: i % 5 === 4 ? "sits" : i % 2 === 0 ? "onBack" : "onFront",
-      }))
+      }),
+    )
   }
   const onFloor = packed(room, PACKED.bedroom, 7)
   // Over those of them who lie flat
@@ -462,15 +464,7 @@ const messIn = (world: World, room: string, config: Config): Mess => {
     const spots = spotsIn(ground.floor, config).filter(
       (spot) => ground.isFree(spot) && ground.clearOf(spot) >= MESS.clear,
     )
-    const { dealt } = deal(spots, spots.length, seedRandom(seed))
-    return dealt.reduce<Place[]>(
-      (taken, spot) =>
-        taken.length < count &&
-        taken.every((each) => distance(each, spot) >= MESS.apart * unitsPerTile)
-          ? [...taken, spot]
-          : taken,
-      [],
-    )
+    return scattered(spots, count, MESS.apart * unitsPerTile, seed)
   }
   const inLobby = spread(lobby, MUD.lobby + DROPPED.length, 5)
   const things = DROPPED.flatMap((kind, i) => {

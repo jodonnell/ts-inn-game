@@ -19,6 +19,7 @@ import {
   type Rect,
   type World,
   distance,
+  partWay,
 } from "./world"
 
 /*
@@ -105,11 +106,6 @@ const ranAfter = (tiles: number, config: Config) => {
     ? fastest + beyond / most
     : (Math.sqrt(speed ** 2 + 2 * faster * tiles) - speed) / faster
 }
-
-const mixed = (from: Place, to: Place, share: number): Place => ({
-  x: from.x + (to.x - from.x) * share,
-  y: from.y + (to.y - from.y) * share,
-})
 
 /** How long a way is up to each of its corners, in tiles. */
 const lengthsOf = (corners: readonly Place[], { unitsPerTile }: Config) =>
@@ -334,7 +330,7 @@ const placeOn = ({ corners, lengths }: Way, far: number) => {
   const to = next === -1 ? corners.length - 1 : Math.max(1, next)
   const share = (far - lengths[to - 1]) / (lengths[to] - lengths[to - 1])
   const [from, end] = [corners[to - 1], corners[to]]
-  const place = mixed(from, end, Math.min(1, Math.max(0, share)))
+  const place = partWay(from, end, Math.min(1, Math.max(0, share)))
   return { place, from, to: end }
 }
 
@@ -375,7 +371,7 @@ const offPerson = (
 ): Place => {
   const least = CLEAR.least * unitsPerTile
   const far = distance(person, place)
-  return far >= least || far === 0 ? place : mixed(person, place, least / far)
+  return far >= least || far === 0 ? place : partWay(person, place, least / far)
 }
 
 /**
@@ -414,7 +410,7 @@ export const childrenAt = (
         x: sum.x + x / SWERVES.length,
         y: sum.y + y / SWERVES.length,
       }),
-      mixed(behind, ahead, 0.5),
+      partWay(behind, ahead, 0.5),
     )
     return [
       {

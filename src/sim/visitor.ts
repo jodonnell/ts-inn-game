@@ -3,7 +3,7 @@ import { endingAt, VISITOR, type EndingPart } from "./ending"
 import { leaderAt, leaderInBed } from "./morningAfter"
 import type { GameState, Guest } from "./state"
 import { insideFrontDoor } from "./ways"
-import { roomAt, type InnDoor, type Place, type World } from "./world"
+import { partWay, roomAt, type InnDoor, type Place, type World } from "./world"
 
 /*
  * Who has reserved the master bedroom, in the ending of the first day: see ending.ts,
@@ -55,11 +55,7 @@ const along = (way: readonly Place[], share: number) => {
     const length = lengthOf(from, to)
     if (left <= length) {
       const part = length === 0 ? 0 : left / length
-      const place = {
-        x: from.x + (to.x - from.x) * part,
-        y: from.y + (to.y - from.y) * part,
-      }
-      return { place, far }
+      return { place: partWay(from, to, part), far }
     }
     left -= length
   }
