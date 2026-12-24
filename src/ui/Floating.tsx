@@ -149,11 +149,19 @@ export const sideAwayFrom = (
   other: ScreenPoint | null,
 ): "left" | "right" => (other && other.x > from.x ? "left" : "right")
 
+/** What is in the top left corner of the window: how far it reaches, in CSS pixels. */
+type Sign = Readonly<{ right: number; bottom: number }>
+
+/** The sign with the clock and the money, unless there is none now. */
+const clockSign = (): Sign | null =>
+  document.querySelector<HTMLElement>(".clock")?.getBoundingClientRect() ?? null
+
 /**
  * The top left corner of something of this size: over or under the point, in
  * the middle, or beside it and as high as it is, or as near to there as it can
  * be inside the window. Beside it, it goes lower if it must, to start under a
- * height: what is over someone else's head ends there.
+ * height: what is over someone else's head ends there. It also keeps clear of a sign in
+ * the top left corner: to the right of it or under it, whichever is less far.
  */
 export const placeBy = (
   side: Side,
@@ -161,6 +169,7 @@ export const placeBy = (
   size: WindowSize,
   window: WindowSize,
   below = -Infinity,
+  sign: Sign | null = null,
 ): ScreenPoint => {
   const inside = (start: number, length: number, end: number) =>
     Math.round(Math.max(MARGIN, Math.min(start, end - MARGIN - length)))
@@ -176,10 +185,19 @@ export const placeBy = (
     : side === "over"
       ? y - size.height
       : y
-  return {
+  const spot = {
     x: inside(left, size.width, window.width),
     y: inside(top, size.height, window.height),
   }
+  if (!sign) return spot
+  const [right, under] = [sign.right + MARGIN, sign.bottom + MARGIN].map(
+    Math.ceil,
+  )
+  if (spot.x >= right || spot.y >= under) return spot
+  const isRoomBeside = right + size.width <= window.width - MARGIN
+  return isRoomBeside && right - spot.x <= under - spot.y
+    ? { ...spot, x: right }
+    : { ...spot, y: inside(under, size.height, window.height) }
 }
 
 type FloatingProps = Readonly<{
@@ -189,6 +207,8 @@ type FloatingProps = Readonly<{
   side?: Side | ((picture: Picture) => Side)
   /** What it stays under if it is beside its point, or nothing. */
   below?: Anchor
+  /** Whether it keeps clear of the sign with the clock and the money. */
+  clearOfClock?: boolean
   children: ReactNode
 }>
 
@@ -201,6 +221,7 @@ export const Floating = ({
   by,
   side = "over",
   below,
+  clearOfClock = false,
   children,
 }: FloatingProps) => {
   const ref = useRef<HTMLDivElement>(null)
@@ -219,6 +240,7 @@ export const Floating = ({
       size,
       picture.view,
       below?.(picture)?.y,
+      clearOfClock ? clockSign() : null,
     )
     element.style.transform = `translate(${x}px, ${y}px)`
   })
