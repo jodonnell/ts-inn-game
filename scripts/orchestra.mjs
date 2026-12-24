@@ -129,12 +129,61 @@ const always = () => 1
 const struck = (seconds) => (t) => Math.exp(-t / seconds)
 
 /**
+ * What the wood of a violin does to each harmonic, by its hertz. `size` is how much bigger
+ * the instrument is, which has all of it lower.
+ */
+const wood =
+  (steep, size = 1) =>
+  (h, hertz) => {
+    const f = h * hertz * size
+    return (
+      (1 / h ** steep) *
+      (0.35 +
+        0.8 * near(f, 290, 90) +
+        0.9 * near(f, 480, 130) +
+        0.5 * near(f, 1100, 350) +
+        0.75 * near(f, 2700, 800)) *
+      (f > 4500 ? (4500 / f) ** 2 : 1)
+    )
+  }
+/** Many players of one kind, who hold their notes: each swells a little and gives way. */
+const held = (size, gain, more) => ({
+  ...{ dark: wood(1.5, size), bright: wood(0.85, size), isFixed: true },
+  blend: (t, len) => 0.2 + 0.4 * Math.sin(Math.PI * Math.min(1, t / len)),
+  loud: (t, len) => 0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, t / len)),
+  ...{ players: 5, spread: 11, rise: 0.16, rings: 0.22, waver: 16 },
+  ...{ breath: 0.012, send: 0.6, gain, isWide: true, ...more },
+})
+/** The same players with short bows */
+const bowed = (size, gain) =>
+  held(size, gain, {
+    blend: (t) => 0.25 + 0.5 * Math.exp(-t / 0.05),
+    loud: (t) => 0.25 + 0.75 * Math.exp(-t / 0.11),
+    ...{ players: 4, rise: 0.012, rings: 0.05, waver: 0, breath: 0.03 },
+  })
+const sections = {
+  violins: held(1, 0.09),
+  violas: held(1.35, 0.1),
+  celli: held(2.2, 0.12),
+  basses: held(3.4, 0.16, { players: 3, spread: 7 }),
+  violinsShort: bowed(1, 0.11),
+  violasShort: bowed(1.35, 0.12),
+  celliShort: bowed(2.2, 0.15),
+  // One alone in front of them
+  solo: held(1, 0.11, {
+    ...{ players: 1, spread: 0, rise: 0.07, rings: 0.12, waver: 26 },
+    ...{ breath: 0.02, isWide: false },
+  }),
+}
+
+/**
  * `dark` and `bright` are how big each harmonic is, and `blend` how bright it is as time
  * goes by. `apart` is by how many cents each of its strings or pipes is off. `rings`
  * is for how many seconds it goes on after its end, and `lasts` how long it takes if
  * it is struck, however long the note.
  */
 const VOICES = {
+  ...sections,
   strings: {
     dark: (h) => 1 / h ** 1.7,
     bright: (h) => 1 / h ** 1.05,
@@ -309,7 +358,12 @@ const createOrchestra = ({ band, put, borrow, random }) => {
         bright = dark,
         blend = always,
         loud = always,
-        apart,
+        players,
+        spread,
+        apart = Array.from(
+          { length: players },
+          (_, i) => spread * ((2 * i + 1) / players - 1),
+        ),
         rise,
         rings = 0.05,
         lasts,
@@ -318,6 +372,7 @@ const createOrchestra = ({ band, put, borrow, random }) => {
         send,
         breath = 0,
         isFixed,
+        isWide,
       } = VOICES[name]
       for (const m of [notes].flat()) {
         const [s, own] = human(step, g)
@@ -328,6 +383,46 @@ const createOrchestra = ({ band, put, borrow, random }) => {
         const len = steps * S16 * 0.96
         const secs = lasts ?? len + rings * 4
         const how = [s, secs, (gain * own) / Math.sqrt(apart.length), pan, send]
+        if (players) {
+          // Each has a pitch, a waver and a moment to come in that is their own.
+          const make = () => {
+            const all = apart.map((cents) => ({
+              ...{
+                phase: random(),
+                off: random() * TAU,
+                late: 0.03 * random(),
+              },
+              speed: (f * 2 ** ((cents + 3 * random()) / 1200)) / SR,
+              pace: 4.6 + 1.3 * random(),
+              deep: (waver / 1731) * (0.7 + 0.6 * random()),
+            }))
+            const air = svf(() => Math.min(9000, f * 2), 1.2)
+            const up = Math.min(rise, 0.3 * len)
+            return (t) => {
+              const share = blend(t, len)
+              let sum = 0
+              for (const one of all) {
+                const { off, late, speed, pace, deep } = one
+                const wide = deep * Math.min(1, Math.max(0, t - 0.12) / 0.5)
+                one.phase += speed * (1 + wide * Math.sin(TAU * pace * t + off))
+                if (t < late) continue
+                const sound =
+                  read(a, one.phase) * (1 - share) + read(b, one.phase) * share
+                sum += sound * Math.min(1, (t - late) / up)
+              }
+              sum += 8 * breath * air(rnd(), t).bp * Math.min(1, t / up)
+              return (
+                sum *
+                loud(t, len) *
+                (t < len ? 1 : Math.exp(-(t - len) / rings))
+              )
+            }
+          }
+          const sides = isWide ? [pan - 0.35, pan + 0.35] : [pan]
+          for (const side of sides)
+            put(`${name} ${m} ${steps}`, s, secs, how[2], side, send, make)
+          continue
+        }
         put(`${name} ${m} ${lasts ? 0 : steps}`, ...how, () => {
           const phases = apart.map(() => random())
           const speeds = apart.map((cents) => (f * 2 ** (cents / 1200)) / SR)
@@ -565,6 +660,21 @@ export const createKit = (play) => ({
       last = near[0] ?? last
       play[inst](o + at, last + up, steps * long, g)
     }
+  },
+  /**
+   * A fragment again and again, every so many steps from one step until another, and as
+   * loud as `grow` says at both ends of that. Lengths that don't fit into each other
+   * have several of them drift apart.
+   */
+  loop(inst, [from, until], notes, every, how = {}) {
+    const { grow = [1, 1], up = 0, pan, long = 1 } = how
+    for (let o = from; o < until; o += every)
+      for (const [s, m, l] of notes) {
+        if (o + s >= until) continue
+        const share = (o + s - from) / (until - from)
+        const g = grow[0] + (grow[1] - grow[0]) * share
+        play[inst](o + s, m + up, l * long, g, pan)
+      }
   },
   /** Louder and louder on one drum, up to the step `o` */
   roll(inst, o, steps, g = 1, every = 1) {
