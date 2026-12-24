@@ -8,11 +8,12 @@ import {
   type Material,
 } from "three"
 import type { Floor, RoomMap } from "@/src/sim/world"
-import { floorBefore } from "./areas"
+import { CONFIG } from "@/src/sim/config"
+import { areaOf, around, floorBefore, inset, middleOf } from "./areas"
 import type { Daylight } from "./daylight"
 import { replaceIn } from "./shaders"
 import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
-import { toSpace, type SpacePoint } from "./space"
+import type { SpacePoint } from "./space"
 import { lampSpots, openingOf } from "./wallThings"
 import { createWindowLight } from "./windowLight"
 
@@ -123,21 +124,17 @@ const DARK = [0.35, 0.42, 0.62] as const
 /** Up to the middle of its walls: the other side of them is another room's. */
 const DARK_WALL = 0.5
 
+/** What the floors of a room cover, from one corner to the other. */
+const coveredBy = ({ floors }: RoomMap) =>
+  around(floors.map((floor) => areaOf(floor, CONFIG)))
+
 /**
  * A room with so much of the walls around it, in space: west, north, east, south.
  * They are a tile thick, which the room beyond shares.
  */
-const boundsOf = ({ floors }: RoomMap, wall = 1) => {
-  const starts = floors.map((floor) => toSpace(floor))
-  const ends = floors.map((floor) =>
-    toSpace({ x: floor.x + floor.width, y: floor.y + floor.height }),
-  )
-  return new Vector4(
-    Math.min(...starts.map(({ x }) => x)) - wall,
-    Math.min(...starts.map(({ z }) => z)) - wall,
-    Math.max(...ends.map(({ x }) => x)) + wall,
-    Math.max(...ends.map(({ z }) => z)) + wall,
-  )
+const boundsOf = (room: RoomMap, wall = 1) => {
+  const { x, z, width, depth } = inset(coveredBy(room), -wall)
+  return new Vector4(x, z, x + width, z + depth)
 }
 
 /** Where nothing is. */
@@ -275,16 +272,9 @@ export const createLights = (
     },
     moveTo(rooms) {
       const [room] = rooms
-      const edges = room.floors.map((floor) => ({
-        start: toSpace(floor),
-        end: toSpace({ x: floor.x + floor.width, y: floor.y + floor.height }),
-      }))
-      const west = Math.min(...edges.map(({ start }) => start.x))
-      const east = Math.max(...edges.map(({ end }) => end.x))
-      const north = Math.min(...edges.map(({ start }) => start.z))
-      const south = Math.max(...edges.map(({ end }) => end.z))
-      middle = { x: (west + east) / 2, z: (north + south) / 2 }
-      reach = Math.hypot(east - west, south - north) / 2 + 1
+      const area = coveredBy(room)
+      middle = middleOf(area)
+      reach = Math.hypot(area.width, area.depth) / 2 + 1
       for (const { shadow } of [key, sun]) {
         const { camera } = shadow
         camera.left = camera.bottom = -reach
