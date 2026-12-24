@@ -1,6 +1,6 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
-import { watchedAt } from "@/src/sim/children"
+import { watchedAt } from "@/src/sim/lookingOut"
 import { isCutToBlack } from "@/src/sim/ending"
 import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type World } from "@/src/sim/world"

@@ -44,8 +44,8 @@ const FLINGS = 5
 const FOLLOWS = 1.1
 /** from so many tiles behind the first of them. */
 const BEHIND = 5
-/** Where the picture stands still with reduced motion, as a share of the hallway. */
-const STILL = 0.12
+/** and no further than here, as a share of the hallway. */
+const END = 0.12
 
 /** A child's way through the inn: its corners, and when they come in. */
 type Way = Readonly<{
@@ -82,13 +82,26 @@ type When = Pick<GameState, "step" | "playFrom" | "players" | "visit">
 const between = (from: Place, to: Place) =>
   Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
 
+/** After how many seconds the first of them is as fast as they get. */
+const fastestAfter = ({ children: { speed, faster, most } }: Config) =>
+  (most - speed) / faster
+
 /** How far the first of them has run after so many seconds: faster and faster. */
-const runAfter = (seconds: number, { children }: Config) =>
-  children.speed * seconds + (children.faster * seconds ** 2) / 2
+const runAfter = (seconds: number, config: Config) => {
+  const { speed, faster, most } = config.children
+  const until = Math.min(seconds, fastestAfter(config))
+  return speed * until + (faster * until ** 2) / 2 + most * (seconds - until)
+}
 
 /** After how many seconds the first of them has run so far. */
-const ranAfter = (tiles: number, { children: { speed, faster } }: Config) =>
-  (Math.sqrt(speed ** 2 + 2 * faster * tiles) - speed) / faster
+const ranAfter = (tiles: number, config: Config) => {
+  const { speed, faster, most } = config.children
+  const fastest = fastestAfter(config)
+  const beyond = tiles - runAfter(fastest, config)
+  return beyond > 0
+    ? fastest + beyond / most
+    : (Math.sqrt(speed ** 2 + 2 * faster * tiles) - speed) / faster
+}
 
 const mixed = (from: Place, to: Place, share: number): Place => ({
   x: from.x + (to.x - from.x) * share,
@@ -296,32 +309,24 @@ export const passesAt = (world: World, { x }: Place, config: Config) => {
 }
 
 /**
- * What the picture shows in place of where the player is, or null for that: once the
- * children are through the door of the hallway, it follows them down there.
+ * How far down the hallway the picture has followed them after so many seconds, or null
+ * until it does: once they are through its door.
  */
-export const watchedAt = (
+export const followedAt = (
   world: World,
-  state: When,
-  alpha: number,
-  /** With reduced motion, it goes there at once and stands still. */
-  isCalm: boolean,
+  seconds: number,
   config: Config,
 ): Place | null => {
-  const now = endingAt(state, alpha, config)
-  if (now?.part !== "children") return null
   const { hallway } = waysOf(world, config)
-  if (!hallway) return null
-  if (now.seconds < hallwayFlungAt(world, config) + FOLLOWS) return null
+  if (!hallway || seconds < hallwayFlungAt(world, config) + FOLLOWS) return null
   const { floor, from: first, far } = hallway
-  const y = floor.y + floor.height / 2
-  const end = floor.x + STILL * floor.width
-  if (isCalm) return { x: end, y }
-  const gone = runAfter(now.seconds, config) - far - BEHIND
+  const gone = runAfter(seconds, config) - far - BEHIND
   const from = Math.min(
     first.x - gone * config.unitsPerTile,
     floor.x + floor.width - 1,
   )
-  return { x: Math.max(end, from), y }
+  const end = floor.x + END * floor.width
+  return { x: Math.max(end, from), y: floor.y + floor.height / 2 }
 }
 
 /** So far along a way, and from which corner to which that is. */
@@ -420,7 +425,10 @@ export const childrenAt = (
         ),
         heading: Math.atan2(ahead.x - behind.x, ahead.y - behind.y),
         ran,
-        pace: config.children.speed + config.children.faster * now.seconds,
+        pace: Math.min(
+          config.children.most,
+          config.children.speed + config.children.faster * now.seconds,
+        ),
       },
     ]
   })

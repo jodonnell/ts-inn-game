@@ -3,6 +3,8 @@ import { childrenAt, hallwayFlungAt, passesAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
 import { isInDoorway } from "@/src/sim/doors"
+import { watchedAt } from "@/src/sim/lookingOut"
+import { lineSteps } from "@/src/sim/talking"
 import { asSeen, isAghast } from "@/src/sim/uproar"
 import { findRoom, type Place } from "@/src/sim/world"
 import { SERVED, startOf } from "../ending"
@@ -133,7 +135,7 @@ describe("people as the children come", () => {
     )!
     const open = seen.flatMap(({ doors }, i) => (doors[door.id] ? [i] : []))
     expect(open.length).toBeGreaterThan(0)
-    expect(open.length).toBeLessThan(3 * CONFIG.stepsPerSecond)
+    expect(open.length).toBeLessThan(LONG / 3)
     const passes =
       passesAt(inn, inn.guestRooms["room-3"].hallwayEntrance, CONFIG) *
       CONFIG.stepsPerSecond
@@ -165,6 +167,44 @@ describe("people as the children come", () => {
       "looksOutToo",
       "looksOutLast",
     ])
+  })
+
+  it("look out one after another, and the picture stops at each for as long as it takes to read", () => {
+    const { stepsPerSecond, unitsPerTile } = CONFIG
+    const rooms = ["room-2", "room-3", "room-4", "room-5"]
+    const seen = seenWith(
+      rooms.map((room) =>
+        guestAt(room, inn.guestRooms[room].guestDestination, { room }),
+      ),
+    )
+    const looks = rooms
+      .map((room, which) => {
+        const shown = seen.filter(({ guests }) => guests[which].says)
+        return { room, shown }
+      })
+      .filter(({ shown }) => shown.length > 0)
+    expect(looks).toHaveLength(3)
+    looks.forEach(({ room, shown }, i) => {
+      const { line } = shown[0].guests[rooms.indexOf(room)].says!
+      // A whole second on top of what it takes to say it
+      expect(shown.length).toBeGreaterThanOrEqual(
+        lineSteps(line, CONFIG) + stepsPerSecond,
+      )
+      // Never two at once
+      const before = looks[i - 1]?.shown.at(-1)!.step ?? 0
+      expect(shown[0].step).toBeGreaterThan(before)
+      for (const isCalm of [false, true]) {
+        const door = inn.guestRooms[room].hallwayEntrance
+        const still = shown.filter((state) => {
+          const { x } = watchedAt(inn, state, 0, isCalm, CONFIG)!
+          return Math.abs(x - door.x) < unitsPerTile
+        })
+        expect(still.length).toBeGreaterThan(0.6 * shown.length)
+      }
+    })
+    // And there is a moment left after the last of them.
+    const over = seen[LAST].step - looks.at(-1)!.shown.at(-1)!.step
+    expect(over).toBeGreaterThan(stepsPerSecond / 2)
   })
 
   it("stay in their seats, and those who are out are nowhere", () => {

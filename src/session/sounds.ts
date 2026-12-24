@@ -10,7 +10,7 @@ import {
   TITLE,
   type EndingPart,
 } from "@/src/sim/ending"
-import { watchedAt } from "@/src/sim/children"
+import { watchedAt } from "@/src/sim/lookingOut"
 import { childrenLeftAt } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"

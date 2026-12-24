@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { childrenAt, hallwayFlungAt, watchedAt } from "@/src/sim/children"
+import { childrenAt, hallwayFlungAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
 import { ENDING_PARTS } from "@/src/sim/ending"
+import { watchedAt } from "@/src/sim/lookingOut"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { insideFrontDoor } from "@/src/sim/ways"
@@ -10,6 +11,8 @@ import { SERVED, startOf } from "../ending"
 
 const game = {
   ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+  // Nobody whose door the picture would stop at
+  guests: [],
   visit: SERVED.visit,
 }
 const START = startOf("children")
@@ -44,12 +47,16 @@ describe("the children at the end of the first day", () => {
     })
   })
 
-  it("run faster and faster, and never jump from one place to another", () => {
+  it("run faster and faster up to their fastest, and never jump from one place to another", () => {
     const [ran] = [all.map(([first]) => first.ran)]
     const { stepsPerSecond, unitsPerTile } = CONFIG
     const bySecond = ran.filter((_, i) => i % stepsPerSecond === 0)
     const gone = bySecond.slice(1).map((far, i) => far - bySecond[i])
-    expect(gone).toEqual(gone.toSorted((a, b) => a - b))
+    gone
+      .slice(1)
+      .forEach((far, i) => expect(far).toBeGreaterThan(gone[i] - 0.001))
+    for (const far of gone)
+      expect(far).toBeLessThanOrEqual(CONFIG.children.most + 0.001)
     expect(gone.at(-1)).toBeGreaterThan(1.5 * gone[0])
     all.slice(1).forEach((now, i) =>
       all[i].forEach(({ place }, child) => {
@@ -126,9 +133,12 @@ describe("the children at the end of the first day", () => {
     expect(inHallway.at(-1)).toBeLessThan(CONFIG.children.count)
     const [floor] = innWorld.rooms.hallway.floors
     const farEnd = floor.x + floor.width / 4
-    expect(last.filter(({ place }) => place.x < farEnd).length).toBeGreaterThan(
-      8,
-    )
+    // Some of them have turned round there at any moment, and are on their way back.
+    const atEnd = all
+      .slice(-2 * stepsPerSecond)
+      .map((each) => each.filter(({ place }) => place.x < farEnd).length)
+    const sum = atEnd.reduce((one, other) => one + other)
+    expect(sum / atEnd.length).toBeGreaterThan(8)
     // They are all over what the picture shows of it by then, and not in a heap.
     const middle = floor.x + 0.2 * floor.width
     const beyond = last.filter(
@@ -172,7 +182,7 @@ describe("the children at the end of the first day", () => {
 
   it("swerve round people, and run through nobody", () => {
     const { unitsPerTile } = CONFIG
-    const [guest] = game.guests
+    const [guest] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
     // Right in the way of one in each of the two rooms
     const spots = ["lobby", "hallway"].map((room) => {
       const way = all.flatMap((each) =>

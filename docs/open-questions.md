@@ -1021,8 +1021,10 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - As they have gone to get the kids, everybody is put in the lobby at once, behind the desk, whatever they do and
   wherever they are. Walking there would take too long, and who isn't there would miss the joke. Default: so.
 - The children run on down the hallway, and the picture follows them there for all players alike, 4 seconds after they
-  burst in. With reduced motion it cuts to the far end and stands still. Default: so.
-- The inn is held up while they run, for 12 seconds: guests stare, and go on with their evening in the black after it. How
+  burst in. With reduced motion it cuts from place to place and stands still there. Default: so.
+- Three guests at most look out at them, one after another, for some 3 seconds each. The picture stops at each until one
+  has read what they say. Three at most cry out in the lobby and the hallway too. Default: so.
+- The inn is held up while they run, for 16.5 seconds: guests stare, and go on with their evening in the black after it. How
   they back away, cry out and look out of their rooms is only drawn (`uproar.ts`), so nobody minds it later. Default: so.
 - Who is asleep looks out too. Default: so.
 - The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with

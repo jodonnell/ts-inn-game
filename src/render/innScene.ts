@@ -85,7 +85,7 @@ import {
   wetTowels,
 } from "./litter"
 import { createChildrenView } from "./children"
-import { watchedAt } from "@/src/sim/children"
+import { watchedAt } from "@/src/sim/lookingOut"
 import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
 import {

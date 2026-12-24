@@ -202,7 +202,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
   step, and by `visit`: since when somebody at the desk has the key of the room they reserved, or was told that it comes
   (`visit.ts`). `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
-  nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard.
+  nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard, and
+  `lookingOut.ts` tells which guests look out, one after another, and where the picture stops for them.
   The morning after (`morningAfter.ts`) follows from the step and from that key too: where the children sleep, worked out
   from what stands in the inn, when they wake, and their way out. `stepMorning.ts` is what that does to the inn: the mess
   they leave, the doors they go through, and what is paid for the room.
