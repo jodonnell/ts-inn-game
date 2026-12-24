@@ -1,14 +1,13 @@
 import { isAsleep, isInBed, isUpset } from "./beds"
 import type { Config } from "./config"
-import type { LineId } from "./dialogue"
+import { DIALOGUE, type LineId } from "./dialogue"
 import { isLooseGoose } from "./goose"
 import { isUpForMouse, MOUSE_SCREAMS } from "./mice"
-import { canShout } from "./outage"
 import { isOut } from "./outings"
 import { distance } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy } from "./talking"
+import { isSaidBy, isTalkedTo } from "./talking"
 import { insideFrontDoor } from "./ways"
 import { openedAt } from "./wind"
 import { isInStreet, roomAt, type Place, type World } from "./world"
@@ -163,7 +162,9 @@ export const stepSurprise = (
         .filter(
           (guest) =>
             notices(world, surprise, guest) &&
-            canShout(world, state, guest, config),
+            !isTalkedTo(state.players, guest.id) &&
+            // Whatever else they say, it cuts them short.
+            !(guest.says && DIALOGUE[guest.says.line].isPanicked),
         )
         .toSorted((one, other) => farFrom(one) - farFrom(other))
       const shouter = there[turn % there.length] as Guest | undefined

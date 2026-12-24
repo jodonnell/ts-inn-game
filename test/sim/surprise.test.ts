@@ -111,6 +111,18 @@ describe("a surprise", () => {
     expect(first!.id).not.toBe(second!.id)
   })
 
+  it("cuts short whatever else they are saying, but for a scream", () => {
+    const start = blownOpen([])
+    const saying = (line: "callsOut" | "gooseBitMe") => {
+      const says = { line, since: start.step + 5 }
+      const guests = [{ ...waits, says, gooseBit: "first" as const }]
+      const states = play({ ...start, step: start.step + 5, guests }, SECOND)
+      return linesIn(states)
+    }
+    expect(saying("callsOut")).toContain("whatWasThat")
+    expect(saying("gooseBitMe")).not.toContain("whatWasThat")
+  })
+
   it("has them shout something else as it flies open again", () => {
     const lines = linesIn(play(blownOpen([waits], true), 3 * SECOND))
     expect(lines).toContain("doorAgain")
