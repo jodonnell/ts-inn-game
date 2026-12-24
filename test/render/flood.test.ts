@@ -1,11 +1,12 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Box3, Mesh, type Object3D } from "three"
+import { Box3, Mesh, Vector3, type Object3D } from "three"
 import { createInnScene } from "@/src/render/innScene"
+import { streamThrough } from "@/src/render/flood"
 import { toSpace } from "@/src/render/space"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState } from "@/src/sim/state"
-import { middleOf, type Place } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 
 const { firstDay, startMinute, toilet, stepsPerSecond } = CONFIG
@@ -81,7 +82,7 @@ describe("a flooded bathroom", () => {
     expect(heights).toEqual(heights.toSorted((one, other) => other - one))
     expect(new Set(heights).size).toBe(works.length)
     const dry = { ...flooded(IN_BATHROOM), guests: [] }
-    for (const name of ["flood", "seep", "spill"])
+    for (const name of ["flood", "seep", "spill", "stream"])
       expect(waterIn(dry, name)).toEqual([])
   })
 
@@ -115,8 +116,54 @@ describe("a flooded bathroom", () => {
     expect(sizeOf(0)).toBeGreaterThan(sizeOf(toilet.floodSteps / 2))
     expect(sizeOf(toilet.floodSteps / 2)).toBeGreaterThan(0.1)
     // And under that of the bathroom into the room
-    const inRoom = waterIn(flooded(interiorEntrance), "seep")
+    const inRoom = waterIn(flooded(interiorEntrance), "stream")
     expect(inRoom.length).toBeGreaterThan(0)
+  })
+
+  it("runs on through the room, from the door of the bathroom to that of the hallway", () => {
+    const streamOf = (room: string, work = 0) => {
+      const { interiorEntrance: place } = inn.guestRooms[room]
+      return waterIn(flooded(place, work, 20, room), "stream")
+    }
+    for (const room of Object.keys(inn.guestRooms)) {
+      const { hallwayEntrance: outside, bathroom } = inn.guestRooms[room]
+      const [stream, ...others] = streamOf(room)
+      expect(others, room).toEqual([])
+      const doors = inn.rooms[room].doors.filter(({ to }) =>
+        [roomAt(inn, outside), bathroom].includes(to.room),
+      )
+      expect(doors).toHaveLength(2)
+      // Right up to both doors, as wide as people are at least
+      for (const door of doors) {
+        const { x, z } = toSpace(middleOf(door))
+        const near = stream.clone().expandByScalar(0.3)
+        expect(near.containsPoint(new Vector3(x, stream.min.y, z)), room).toBe(
+          true,
+        )
+      }
+    }
+    // And none of it once it is gone
+    expect(
+      waterIn({ ...flooded(interiorEntrance), guests: [] }, "stream"),
+    ).toEqual([])
+  })
+
+  it("goes round what stands in the room on its way", () => {
+    for (const room of Object.keys(inn.guestRooms)) {
+      const { furniture } = inn.rooms[room]
+      const way = streamThrough(inn, room, CONFIG)
+      // As many corners as the graphics card is told of
+      expect(way.length, room).toBeLessThanOrEqual(10)
+      for (const { x, y } of way)
+        for (const thing of furniture)
+          expect(
+            x > thing.x &&
+              x < thing.x + thing.width &&
+              y > thing.y &&
+              y < thing.y + thing.height,
+            `${room}: ${thing.kind}`,
+          ).toBe(false)
+    }
   })
 
   it("isn't there where a toilet is only blocked, as on other days", () => {
@@ -127,7 +174,7 @@ describe("a flooded bathroom", () => {
       ...{ ...state, step: state.step + later },
       guests: state.guests.map((each) => ({ ...each, wants })),
     }
-    for (const name of ["flood", "seep", "spill"])
+    for (const name of ["flood", "seep", "spill", "stream"])
       expect(waterIn(other, name)).toEqual([])
   })
 })
@@ -136,7 +183,10 @@ it("has no shadow of its own, and is there for the graphics card from the start"
   waterIn(flooded(IN_BATHROOM))
   const all: Mesh[] = []
   built.scene.traverse((each) => {
-    if (each instanceof Mesh && ["flood", "seep", "spill"].includes(each.name))
+    if (
+      each instanceof Mesh &&
+      ["flood", "seep", "spill", "stream"].includes(each.name)
+    )
       all.push(each)
   })
   expect(all.length).toBeGreaterThan(2)

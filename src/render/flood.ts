@@ -1,4 +1,5 @@
 import {
+  Box2,
   BufferAttribute,
   BufferGeometry,
   Group,
@@ -14,6 +15,7 @@ import {
 import type { Config } from "@/src/sim/config"
 import { floodIn } from "@/src/sim/flood"
 import { toiletOf } from "@/src/sim/jobs"
+import { floorOf, reachedFrom, wayTo } from "@/src/sim/scurrying"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import type { Frame } from "./frame"
@@ -25,8 +27,8 @@ import { DOOR } from "./walls"
 /*
  * The water of a toilet that has run over: one sheet over the whole floor of its
  * bathroom, which goes down as the toilet is worked on, what still runs over the rim of
- * the bowl, and what runs out under two doors. All of it is one material, which moves by
- * the time alone.
+ * the bowl, and what runs out under its door, through the room, and under the next door
+ * into the hallway. All of it is one material, which moves by the time alone.
  */
 
 /** How deep it is at first, in tiles: an inch as a toy has it, up to people's ankles. */
@@ -42,10 +44,13 @@ const UNDER_WALLS = 0.02
 const SEEPS = { wide: 2.7, far: 1.35 }
 
 /** Around so many feet there are rings, and around so many things that stand in it. */
-const MOST = { feet: 5, things: 8 }
+const MOST = { feet: 5, things: 8, corners: 10 }
+
+/** How far from its middle what runs through the room goes, and where it is held up by a door. */
+const STREAM = { half: 0.42, pool: 1.05 }
 
 /** Which part of it a corner is of. */
-const KIND = { sheet: 0, seep: 1, spill: 2 } as const
+const KIND = { sheet: 0, seep: 1, spill: 2, stream: 3 } as const
 
 /** Someone who stands in it, or walks. */
 export type Feet = Readonly<{ x: number; z: number; isWalking: boolean }>
@@ -66,6 +71,9 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uFeet[${MOST.feet}];
   // And how wide each is
   uniform vec3 uThings[${MOST.things}];
+  // The way through the room, and how much of the water there still is on it
+  uniform vec2 uWay[${MOST.corners}];
+  uniform float uRuns;
   varying float vKind;
   varying vec3 vWater;
   varying vec2 vOwn;
@@ -101,6 +109,24 @@ const FRAGMENT = /* glsl */ `
     return lean;
   }
 
+  // How far inside the water on its way through the room a place is, in tiles
+  float streamAt(vec2 p) {
+    float far = 1000.0;
+    for (int i = 1; i < ${MOST.corners}; i ++) {
+      vec2 along = uWay[i] - uWay[i - 1];
+      vec2 off = p - uWay[i - 1];
+      float share = clamp(dot(off, along) / max(dot(along, along), 0.0001), 0.0, 1.0);
+      far = min(far, length(off - along * share));
+    }
+    float ends = min(length(p - uWay[0]), length(p - uWay[${MOST.corners - 1}]));
+    float runs = ${STREAM.half.toFixed(2)} * uRuns - far;
+    float pools = ${STREAM.pool.toFixed(2)} * uRuns - ends;
+    // The one runs into the other without a corner.
+    float share = clamp(0.5 + (runs - pools) / 0.5, 0.0, 1.0);
+    float both = mix(pools, runs, share) + 0.25 * share * (1.0 - share);
+    return both - (0.26 * smoothNoise(p * 2.6) + 0.08 * smoothNoise(p * 7.0)) * uRuns;
+  }
+
   // The bright net that light draws on the floor under water: thin where it is 1
   float netOf(vec2 p) {
     vec2 cell = floor(p);
@@ -125,10 +151,15 @@ const COLORED = /* glsl */ `
   vec2 at = vWater.xz;
   vec2 lean = leanOf(at);
   float isSeep = step(0.5, vKind) * step(vKind, 1.5);
-  float isSpill = step(1.5, vKind);
+  float isSpill = step(1.5, vKind) * step(vKind, 2.5);
+  float isStream = step(2.5, vKind);
   // How far inside the water this is, from its edge
   float inside = 1.0;
-  if (isSeep > 0.5) {
+  if (isStream > 0.5) {
+    inside = streamAt(at);
+    // It looks like what comes out under a door.
+    isSeep = 1.0;
+  } else if (isSeep > 0.5) {
     float wobble = 0.28 * smoothNoise(at * 2.6) + 0.1 * smoothNoise(at * 7.0);
     inside = 1.0 - length(vOwn) - wobble;
   } else if (isSpill < 0.5) {
@@ -208,6 +239,8 @@ type Uniforms = Readonly<{
   uFloor: { value: Vector4 }
   uFeet: { value: readonly Vector3[] }
   uThings: { value: readonly Vector3[] }
+  uWay: { value: readonly Vector2[] }
+  uRuns: { value: number }
 }>
 
 const createWater = (uniforms: Uniforms): Material => {
@@ -230,7 +263,7 @@ const createWater = (uniforms: Uniforms): Material => {
       [
         "#include <normal_fragment_maps>",
         `$&
-        if (vKind < 1.5 || vWater.y > 0.44)
+        if (vKind < 1.5 || vKind > 2.5 || vWater.y > 0.44)
           normal = normalize((viewMatrix * vec4(-lean.x, 1.0, -lean.y, 0.0)).xyz);`,
       ],
       ["#include <opaque_fragment>", `${GLINTS}\n$&`],
@@ -351,6 +384,39 @@ const seepAt = (
     : at(floor.x + floor.width, middle.y, -Math.PI / 2)
 }
 
+/**
+ * The way of the water through a guest room, from the door of its bathroom to that of
+ * the hallway, round what stands in between: its corners, on the floor of that room.
+ */
+export const streamThrough = (
+  world: World,
+  room: string,
+  config: Config,
+): readonly Place[] => {
+  const { bathroom, interiorEntrance, hallwayEntrance } = world.guestRooms[room]
+  if (bathroom === undefined) return []
+  const [start, end] = [bathroom, roomAt(world, hallwayEntrance)].flatMap(
+    (from) => seepAt(world, from, interiorEntrance, config),
+  )
+  if (!start || !end) return []
+  const [from, to] = [start, end].map(({ x, z }) => ({
+    x: Math.round(x * config.unitsPerTile),
+    y: Math.round(z * config.unitsPerTile),
+  }))
+  // From a step into the room, as the door itself may be in the way of another
+  const inFrontOf = ({ x, z, turn }: Seep) => ({
+    x: Math.round((x + Math.sin(turn) / 2) * config.unitsPerTile),
+    y: Math.round((z + Math.cos(turn) / 2) * config.unitsPerTile),
+  })
+  const floor = floorOf(world, config)
+  const goal = floor.cellAt(inFrontOf(end))
+  const first = floor.cellAt(inFrontOf(start))
+  const way = reachedFrom(floor, {}, first, [], 0, Infinity, 0).find(
+    ({ cell }) => cell === goal,
+  )
+  return [from, floor.cells[first].at, ...(way ? wayTo(floor, way) : []), to]
+}
+
 /** The water of the one bathroom that can be flooded, wherever that is. */
 export const createFloodView = (
   world: World,
@@ -364,6 +430,10 @@ export const createFloodView = (
     uFloor: { value: new Vector4() },
     uFeet: { value: listOf(MOST.feet) },
     uThings: { value: listOf(MOST.things) },
+    uWay: {
+      value: Array.from({ length: MOST.corners }, () => new Vector2()),
+    },
+    uRuns: { value: 1 },
   }
   const material = createWater(uniforms)
   light(material)
@@ -379,11 +449,12 @@ export const createFloodView = (
     group.add(mesh)
     return mesh
   }
-  const sheet = meshOf(flatOf(new Vector2(0, 0), new Vector2(1, 1)), "sheet")
+  const flat = () => flatOf(new Vector2(0, 0), new Vector2(1, 1))
+  const sheet = meshOf(flat(), "sheet")
+  const stream = meshOf(flat(), "stream")
   const spill = meshOf(spillShape(), "spill")
-  // One in the room, and one in the hallway
-  const seepShape = flatOf(new Vector2(-1, 0), new Vector2(1, 1))
-  const seeps = [0, 1].map(() => meshOf(seepShape, "seep"))
+  // In the hallway: in the room, it runs on.
+  const seep = meshOf(flatOf(new Vector2(-1, 0), new Vector2(1, 1)), "seep")
   const sillShape = flatOf(
     new Vector2(-SILL.half, -SILL.deep),
     new Vector2(SILL.half, 0),
@@ -428,6 +499,10 @@ export const createFloodView = (
       return [
         {
           ...{ room, bathroom, start, end, bowl, things },
+          way: streamThrough(world, room, config).map((place) => {
+            const { x, z } = toSpace(place, 0, config)
+            return new Vector2(x, z)
+          }),
           seeps: [
             ...seepAt(world, bathroom, interiorEntrance, config),
             ...seepAt(world, room, hallwayEntrance, config),
@@ -436,6 +511,20 @@ export const createFloodView = (
       ]
     },
   )
+
+  /** All of the floor of a room. */
+  const rectOf = (room: string) =>
+    new Box2().setFromPoints(
+      world.rooms[room].floors.flatMap(({ x, y, width, height }) =>
+        [
+          { x, y },
+          { x: x + width, y: y + height },
+        ].map((corner) => {
+          const at = toSpace(corner, 0, config)
+          return new Vector2(at.x, at.z)
+        }),
+      ),
+    )
 
   const levelIn = (state: GameState, room: string) =>
     floodIn(state, room, config)
@@ -452,7 +541,7 @@ export const createFloodView = (
       const flooded = suites.find(({ room }) => levelIn(current, room) > 0)
       group.visible = flooded !== undefined
       if (!flooded) return
-      const { room, bathroom, start, end, bowl, things } = flooded
+      const { room, bathroom, start, end, bowl, things, way } = flooded
       const now = levelIn(current, room)
       const before = levelIn(previous, room) || now
       const level = MathUtils.lerp(before, now, alpha)
@@ -488,24 +577,42 @@ export const createFloodView = (
           ? value.set(one.x, one.z, one.isWalking ? 0.5 : 0.12)
           : value.set(0, 0, 0)
       })
-      seeps.forEach((mesh, i) => {
-        const seep = flooded.seeps[i]
-        const sill = sills[i]
-        mesh.visible = seep !== undefined && maps.includes(seep.map)
-        sill.visible = mesh.visible && maps.includes(seep.from)
-        if (!mesh.visible) return
-        sill.position.set(seep.x, SHALLOW, seep.z)
-        sill.rotation.y = seep.turn
+      const size = Math.sqrt(level)
+      uniforms.uRuns.value = size
+      uniforms.uWay.value.forEach((value, i) => {
+        value.copy(way[Math.min(i, way.length - 1)] ?? value)
+      })
+      stream.visible = way.length > 1 && maps.includes(room)
+      const inRoom = rectOf(room)
+      stream.position.set(inRoom.min.x, SHALLOW, inRoom.min.y)
+      stream.scale.set(
+        inRoom.max.x - inRoom.min.x,
+        1,
+        inRoom.max.y - inRoom.min.y,
+      )
+      sills.forEach((sill, i) => {
+        const door = flooded.seeps[i]
+        sill.visible =
+          door !== undefined &&
+          maps.includes(door.map) &&
+          maps.includes(door.from)
+        if (!door) return
+        sill.position.set(door.x, SHALLOW, door.z)
+        sill.rotation.y = door.turn
+        // Only the sheet lies higher, for it to go on under that.
+        const under = door.from === bathroom ? SILL.under : 0
         sill.scale.set(
           DOOR.width / 2 / SILL.half,
           1,
-          (seep.thick + SILL.under) / SILL.deep,
+          (door.thick + under) / SILL.deep,
         )
-        const size = Math.sqrt(level)
-        mesh.position.set(seep.x, SHALLOW, seep.z)
-        mesh.rotation.y = seep.turn
-        mesh.scale.set((size * SEEPS.wide) / 2, 1, size * SEEPS.far)
       })
+      const out = flooded.seeps.find(({ map }) => map !== room)
+      seep.visible = out !== undefined && maps.includes(out.map)
+      if (!out) return
+      seep.position.set(out.x, SHALLOW, out.z)
+      seep.rotation.y = out.turn
+      seep.scale.set((size * SEEPS.wide) / 2, 1, size * SEEPS.far)
     },
     dispose: () => material.dispose(),
   }
