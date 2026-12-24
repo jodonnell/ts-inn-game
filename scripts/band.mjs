@@ -39,9 +39,17 @@ export const chordAt = (ch, s) => ch.filter((c) => c[0] <= s).at(-1)
 /**
  * `swing` is how late every second step is, as a share of a step, and `sway` how
  * many seconds late any step is, which must come round with the loop. With
- * `onNote`, each note is told to it instead of being played.
+ * `onNote`, each note is told to it instead of being played. Only notes at steps that
+ * `plays` says so of are heard.
  */
-export function createBand({ bpm, bars, swing = 0, sway = () => 0, onNote }) {
+export function createBand({
+  bpm,
+  bars,
+  swing = 0,
+  sway = () => 0,
+  onNote,
+  plays = () => true,
+}) {
   const S16 = 60 / bpm / 4
   const N = Math.round(bars * 16 * S16 * SR)
   let seed = 7
@@ -54,6 +62,7 @@ export function createBand({ bpm, bars, swing = 0, sway = () => 0, onNote }) {
   const at = (s) => (s + (Math.floor(s) % 2 ? swing : 0)) * S16 + sway(s)
   // Tails wrap round to the start, so that the loop has no seam.
   function put(step, secs, gain, pan, send, f) {
+    if (!plays(step)) return
     if (onNote) return onNote({ step, secs, gain, pan, send, f })
     const from = Math.round(at(step) * SR),
       n = Math.round(secs * SR)
@@ -163,6 +172,7 @@ export function createBand({ bpm, bars, swing = 0, sway = () => 0, onNote }) {
           Math.exp(-t / 0.1) +
         rnd() * 0.12 * Math.exp(-t / 0.003),
     )
+    if (!plays(s)) return
     const k = Math.round(at(s) * SR)
     for (let i = 0; i < 6000; i++)
       duck[(k + i) % N] = Math.min(
