@@ -84,7 +84,10 @@ export type Task = Readonly<{
 const lastStep = ({ step }: GameState) => step - 1
 
 /** The guest room that a room is, or is the bathroom of, if any. */
-const suiteOf = ({ guestRooms }: World, room: string): string | undefined =>
+export const suiteOf = (
+  { guestRooms }: World,
+  room: string,
+): string | undefined =>
   Object.keys(guestRooms).find(
     (each) => each === room || guestRooms[each].bathroom === room,
   )
