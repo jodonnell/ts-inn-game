@@ -10,7 +10,7 @@ import {
 } from "./stance"
 
 /*
- * In bed, people hold themselves as if they stood there: `inBed.ts` lays them
+ * In bed, people hold themselves as if they stood there: `lying.ts` lays them
  * down. So `lean` brings the chest up off the mattress.
  */
 

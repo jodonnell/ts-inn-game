@@ -63,7 +63,9 @@ import {
   unmadePillow,
   unmakeBed,
 } from "./beds"
-import { asleepAt, atDeskAt, bedsIn, inBedAt, sittingUpAt } from "./inBed"
+import { asleepAt, sittingUpAt } from "./guestBed"
+import { bedsIn, inBedAt } from "./inBed"
+import { atDeskAt } from "./sitting"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLeaves, createLeavesShape, gustsOf } from "./leaves"

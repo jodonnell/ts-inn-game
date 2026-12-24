@@ -1,5 +1,6 @@
 import { toScreen } from "@/src/render/camera"
-import { bedsIn, headOf, inBedAt } from "@/src/render/inBed"
+import { bedsIn, inBedAt } from "@/src/render/inBed"
+import { headOf } from "@/src/render/lying"
 import type { SpacePoint } from "@/src/render/space"
 import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"

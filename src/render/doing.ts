@@ -436,7 +436,7 @@ const sighing = (
   return { ...doing, pose: gone < SIGH.lets ? "breatheIn" : "letGo" }
 }
 
-/** What a guest is angry about now, but not one who was woken: see inBed.ts. */
+/** What a guest is angry about now, but not one who was woken: see guestBed.ts. */
 export const outrageOf = (
   world: World,
   { step, players }: Pick<GameState, "step" | "players">,

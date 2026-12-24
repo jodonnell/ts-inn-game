@@ -1,55 +1,32 @@
-import { Euler, Vector3, type Object3D } from "three"
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { SCENE_PARTS, sceneAt, type ScenePart } from "@/src/sim/scene"
 import type { GameState, Player } from "@/src/sim/state"
-import type { Seat } from "@/src/sim/seats"
 import type { Place, World } from "@/src/sim/world"
 import { mix } from "./acting"
 import { areaOf } from "./areas"
 import { lerp, lerpSpot, smooth } from "./easing"
-import { CUT_SECONDS } from "./opening"
 import { armTowards, type Moment } from "./limbs"
+import { mixLying, offFeet, type Cover, type InBed, type Lying } from "./lying"
+import { CUT_SECONDS } from "./opening"
 import { poseAt, type PoseName } from "./poses"
-import { SEATED } from "./seatPoses"
 import type { Area } from "./shapes"
-import { turnBetween } from "./smoothing"
-import { toSpace } from "./space"
-import { BODY, HEAD, standing, type Leg, type OwnSpot } from "./stance"
-import { strideOf, walkAt } from "./stride"
-import type { Stance } from "./stance"
+import {
+  BODY,
+  HEAD,
+  standing,
+  type Leg,
+  type OwnSpot,
+  type Stance,
+} from "./stance"
+
+export { headOf } from "./lying"
 
 /*
  * The manager in bed in the opening scene, and a second player on the daybed:
  * asleep, woken, and getting up to just where play begins. It goes by the state
  * alone, so that any window shows the same at any moment.
- *
- * Guests who sleep in their rooms lie as the manager does. How they sit down at
- * their desks, and in the lobby, is here as well.
  */
-
-/** Someone as they lie, sit or stand by their bed. */
-export type Lying = Readonly<{
-  /** The middle between their hips, in the room. */
-  hip: OwnSpot
-  /** The way they face, from south to the east, and how far they are tipped back. */
-  turn: number
-  tip: number
-  stance: Stance
-}>
-
-/** How their quilt or blanket lies. Heights and places are in the room. */
-export type Cover = Readonly<{
-  /** How far south its end at the head is. */
-  hem: number
-  /** How much of the body is under it, from 0 to 1, and where that is. */
-  under: number
-  hip: OwnSpot
-  /** How far the chest is bent up. */
-  lean: number
-  /** How far it is put away to where it lies in play, from 0 to 1. */
-  away: number
-}>
 
 type Kind = "bed" | "daybed"
 export type Bed = Readonly<{
@@ -64,7 +41,7 @@ export type Bed = Readonly<{
  * Where hips are in each, from its north-west corner: lying, and sitting on its
  * edge. And where people land, from where they then stand in play.
  */
-const SPOTS = {
+export const SPOTS = {
   bed: {
     marker: "by-bed",
     lie: { x: 0.5, y: 0.69, z: 1.22 },
@@ -104,19 +81,6 @@ export const sleeperOf = (
 
 /** When each step of getting up is done, as shares of it. */
 const UP = { swung: 0.36, sat: 0.42, landed: 0.64, stood: 0.94 } as const
-const mixLying = (from: Lying, to: Lying, share: number): Lying => ({
-  hip: lerpSpot(from.hip, to.hip, share),
-  turn: lerp(from.turn, to.turn, share),
-  tip: lerp(from.tip, to.tip, share),
-  stance: mix(from.stance, to.stance, share),
-})
-
-/** With the feet as they fall when nothing is under them. */
-const offFeet = (stance: Stance): Stance => {
-  const leg: Leg = { ahead: 0, up: 0, toes: 0.9 }
-  return { ...stance, legs: { left: leg, right: leg } }
-}
-
 const spotsOf = ({ kind, area, start }: Bed, { unitsPerTile }: Config) => {
   const { lie, sit, land } = SPOTS[kind]
   const from = ({ x, y, z }: OwnSpot) => ({ x: area.x + x, y, z: area.z + z })
@@ -275,7 +239,7 @@ const gettingUp = (bed: Bed, waking: Waking, config: Config): Lying => {
 }
 
 /** How far south the chin is of who lies with their hips here, and bent so far. */
-const chinOf = (hip: OwnSpot, lean: number) =>
+export const chinOf = (hip: OwnSpot, lean: number) =>
   hip.z - (HEAD.y - HEAD.radius - BODY.hip.y) * Math.cos(lean)
 
 const coverFor = (
@@ -299,10 +263,7 @@ const coverFor = (
   }
 }
 
-/** Someone who is in bed or gets out of it, with what covers them. */
-export type InBed = Readonly<{ lying: Lying; cover: Cover }>
-
-const at = (bed: Bed, waking: Waking, config: Config): InBed => {
+export const at = (bed: Bed, waking: Waking, config: Config): InBed => {
   const isUp = waking.up > 0
   const lying = (isUp ? gettingUp : inBed)(bed, waking, config)
   const { lie } = spotsOf(bed, config)
@@ -355,297 +316,4 @@ export const inBedAt = (
       away: lerp(one.away, other.away, joined),
     },
   }
-}
-
-/** How far south of the middle of a guest's bed the hips of who sleeps in it are. */
-const GUEST_HIPS = 0.22
-
-/** How a guest lies who is asleep in bed, with their place in the middle of it. */
-export const asleepAt = (
-  place: Place,
-  moment: Moment,
-  config: Config = CONFIG,
-): InBed => {
-  const { x, z } = toSpace(place, 0, config)
-  const hip = { x, y: SPOTS.bed.lie.y, z: z + GUEST_HIPS }
-  const stance = offFeet(poseAt("wake", { ...moment, share: 0 }))
-  const { lean } = stance.body
-  return {
-    lying: { hip, turn: 0, tip: -Math.PI / 2, stance },
-    cover: { hem: chinOf(hip, lean), under: 1, hip, lean, away: 0 },
-  }
-}
-
-/** How long someone who was woken shouts, in seconds, while they shake a fist. */
-const SHOUTS = 1.6
-
-/**
- * How a guest sits up in bed who is awake, where `asleepAt` would have them lie.
- * `since` is how many seconds ago they last shouted, if they were woken, and
- * `reads` how far they have taken up their phone instead, from 0 to 1.
- */
-export const sittingUpAt = (
-  place: Place,
-  { since = Infinity, reads = 0 }: Readonly<{ since?: number; reads?: number }>,
-  moment: Moment,
-  config: Config = CONFIG,
-): InBed => {
-  const { lying, cover } = asleepAt(place, moment, config)
-  const { hip } = lying
-  const share = smooth(since / 0.15) * smooth((SHOUTS - since) / 0.3)
-  const upset = poseAt("sitUp", { ...moment, share })
-  const reading = poseAt("readInBed", moment)
-  const stance = offFeet(mix(upset, reading, smooth(reads)))
-  const { lean } = stance.body
-  return {
-    lying: { ...lying, stance },
-    // Down to the lap
-    cover: { ...cover, hem: hip.z + 0.2, lean },
-  }
-}
-
-/** How a guest is who has sat up so far, from 0 to 1. */
-export const risingTo = (from: Lying, to: Lying, share: number): Lying =>
-  mixLying(from, to, smooth(share))
-
-/** The same way to face, so that it is the short way round to another. */
-const nearTurn = (turn: number, to: number) => to + turnBetween(to, turn)
-
-/** How long a guest takes to get into bed. */
-export const TO_BED_SECONDS = 1.2
-/** When they sit on its edge, as a share of that. */
-const SAT_DOWN = 0.45
-/** When they have lain down so far that the quilt is over them. */
-export const COVERED = 0.82
-
-/** Someone who stands here and faces this way. */
-export const upright = (
-  { x, z }: Readonly<{ x: number; z: number }>,
-  turn: number,
-  stance: Stance,
-): Lying => ({
-  hip: { x, y: BODY.hip.y + stance.body.rise, z },
-  ...{ turn, tip: 0, stance },
-})
-
-/**
- * A guest who gets into bed: from beside it to its edge, where they sit with
- * their back to it, and from there to how they lie.
- */
-export const goingToBed = (
-  from: Lying,
-  to: Lying,
-  share: number,
-  moment: Moment,
-): Lying => {
-  const { lie, sit } = SPOTS.bed
-  /** The side of the bed that they come from: -1 for its left. */
-  const side = from.hip.x < to.hip.x ? -1 : 1
-  const turn = (side * Math.PI) / 2
-  const sitting: Lying = {
-    hip: {
-      x: to.hip.x + side * (sit.x - lie.x),
-      y: sit.y,
-      z: to.hip.z + sit.z - lie.z,
-    },
-    ...{ turn, tip: 0, stance: poseAt("perch", moment) },
-  }
-  if (share >= SAT_DOWN) {
-    const laid = smooth((share - SAT_DOWN) / (1 - SAT_DOWN))
-    return mixLying(sitting, to, laid)
-  }
-  const near = nearTurn(from.turn, turn)
-  return mixLying({ ...from, turn: near }, sitting, smooth(share / SAT_DOWN))
-}
-
-/** A guest who gets out of bed to stand beside it, with their back to it. */
-export const gettingOutOfBed = (
-  from: Lying,
-  beside: Readonly<{ x: number; z: number }>,
-  share: number,
-  moment: Moment,
-): Lying => {
-  const turn = beside.x < from.hip.x ? -Math.PI / 2 : Math.PI / 2
-  const stand = upright(beside, turn, standing())
-  return goingToBed(stand, from, 1 - share, moment)
-}
-
-/** Where someone's hips are on a chair, from its middle, and how high. */
-const ON_CHAIR = { x: -0.28, y: 0.57 }
-
-/** Someone who works at a desk to the west, on the chair with this middle. */
-export const atDeskAt = (
-  place: Place,
-  moment: Moment,
-  config: Config = CONFIG,
-): Lying => {
-  const { x, z } = toSpace(place, 0, config)
-  return {
-    hip: { x: x + ON_CHAIR.x, y: ON_CHAIR.y, z },
-    ...{ turn: -Math.PI / 2, tip: 0, stance: poseAt("work", moment) },
-  }
-}
-
-/** The way to look for who sits facing there. */
-const TURNS = { south: 0, east: Math.PI / 2, north: Math.PI }
-/**
- * Where the hips are of who sits in a seat, from the middle of it: so far ahead, to
- * be near its front, and towards the middle of the sofa, clear of its arms. And how
- * far before or beside their hips one is clear of it.
- */
-const IN_SEAT = {
-  settee: { ahead: 0.12, inwards: 0.115, clear: 0.6 },
-  armchair: { ahead: 0.12, inwards: 0, clear: 0.6 },
-  games: { ahead: 0.17, inwards: 0, clear: 0.55 },
-} as const
-
-/**
- * Someone who sits in this seat, and has taken up their phone so far, from 0 to 1,
- * or works on a laptop.
- */
-export const inSeatAt = (
-  { kind, down, facing, beside }: Seat,
-  { reads, works }: Readonly<{ reads: number; works: boolean }>,
-  moment: Moment,
-  config: Config = CONFIG,
-): Lying => {
-  const { x, z } = toSpace(down, 0, config)
-  const turn = TURNS[facing]
-  const { ahead, inwards } = IN_SEAT[kind]
-  return {
-    hip: {
-      x: x + ahead * Math.sin(turn) + inwards * Math.sign(down.x - beside.x),
-      y: SEATED,
-      z: z + ahead * Math.cos(turn),
-    },
-    ...{ turn, tip: 0 },
-    stance: works
-      ? poseAt("workInSeat", moment)
-      : mix(
-          poseAt("sitBack", moment),
-          poseAt("readInSeat", moment),
-          smooth(reads),
-        ),
-  }
-}
-
-type Spot = Readonly<{ x: number; z: number }>
-
-/** Where one stands to sit down in a seat: before it, or beside a chair at a table. */
-const beforeSeat = ({ kind, facing }: Seat, { hip }: Lying): Spot => {
-  const { clear } = IN_SEAT[kind]
-  if (kind === "games") return { x: hip.x - clear, z: hip.z }
-  const turn = TURNS[facing]
-  return {
-    x: hip.x + clear * Math.sin(turn),
-    z: hip.z + clear * Math.cos(turn),
-  }
-}
-
-/** How long a guest takes to sit down at their desk, or in the lobby. */
-export const TO_DESK_SECONDS = 1.4
-/** How far north of a chair one is clear of it, to sit down from the side. */
-const BESIDE_CHAIR = 0.72
-/** How much of the time they walk round the chair, and are then on their way onto it. */
-const WALKS = 0.6
-
-/** From behind a desk's chair round its back, by the north. */
-const besideChair = ({ hip }: Lying): Spot => ({
-  x: hip.x,
-  z: hip.z - BESIDE_CHAIR,
-})
-
-/**
- * A guest between where they stand near their seat and how they sit on it: 0 is
- * there, and 1 on it. They walk by the corner, from where they sit down.
- */
-const byCorner = (
-  stand: Lying,
-  corner: Spot,
-  sit: Lying,
-  share: number,
-  isGettingUp: boolean,
-): Lying => {
-  const [east, south] = [stand.hip.x - corner.x, stand.hip.z - corner.z]
-  const far = Math.hypot(east, south)
-  const ahead = isGettingUp
-    ? Math.atan2(east, south)
-    : Math.atan2(-east, -south)
-  const pace = far / (WALKS * TO_DESK_SECONDS)
-  const at = (gone: number, stance: Stance, turn: number) =>
-    upright(
-      { x: stand.hip.x - east * gone, z: stand.hip.z - south * gone },
-      turn,
-      stance,
-    )
-  const strides = (gone: number) =>
-    ((isGettingUp ? 1 - gone : gone) * far) / strideOf(pace)
-  if (share < WALKS) {
-    const gone = share / WALKS
-    const walking = walkAt(strides(gone), pace)
-    // It begins as they stood, and they have turned by the first step.
-    const begun = isGettingUp ? 1 : smooth(gone / 0.25)
-    const from = nearTurn(stand.turn, ahead)
-    return at(gone, mix(stand.stance, walking, begun), lerp(from, ahead, begun))
-  }
-  const seated = smooth((share - WALKS) / (1 - WALKS))
-  const beside = at(1, standing(), nearTurn(ahead, sit.turn))
-  return mixLying(beside, sit, seated)
-}
-
-/** A guest who sits down at their desk from where they stood behind the chair. */
-export const sittingDown = (from: Lying, to: Lying, share: number): Lying =>
-  byCorner(from, besideChair(to), to, share, false)
-
-/** A guest who gets up from their desk, to stand behind the chair. */
-export const standingUp = (
-  from: Lying,
-  beside: Readonly<{ x: number; z: number }>,
-  share: number,
-): Lying => {
-  const stand = upright(beside, 0, standing())
-  return byCorner(stand, besideChair(from), from, 1 - share, true)
-}
-
-/** A guest who sits down in a seat of the lobby from where they stood beside it. */
-export const sittingInSeat = (
-  seat: Seat,
-  from: Lying,
-  to: Lying,
-  share: number,
-): Lying => byCorner(from, beforeSeat(seat, to), to, share, false)
-
-/** A guest who gets up from there, to stand beside it. */
-export const leavingSeat = (
-  seat: Seat,
-  from: Lying,
-  share: number,
-  config: Config = CONFIG,
-): Lying => {
-  const stand = upright(toSpace(seat.beside, 0, config), 0, standing())
-  return byCorner(stand, beforeSeat(seat, from), from, 1 - share, true)
-}
-
-/** Puts something that stands at its feet as someone in bed is. */
-export const layDown = (
-  object: Pick<Object3D, "position" | "rotation">,
-  { hip, turn, tip, stance }: Lying,
-) => {
-  object.rotation.set(tip, turn, 0, "YXZ")
-  object.position
-    .set(0, -(BODY.hip.y + stance.body.rise), 0)
-    .applyEuler(object.rotation)
-    .add(hip)
-}
-
-/** Where the middle of their head is, in the room. */
-export const headOf = ({ hip, turn, tip, stance }: Lying): OwnSpot => {
-  const { body, head } = stance
-  const { x, y, z } = new Vector3(0, HEAD.y - BODY.neck, 0)
-    .applyEuler(new Euler(head.nod, head.turn, head.tilt, "YXZ"))
-    .add({ x: 0, y: BODY.neck - BODY.hip.y, z: 0 })
-    .applyEuler(new Euler(body.lean, body.twist, body.roll, "YXZ"))
-    .applyEuler(new Euler(tip, turn, 0, "YXZ"))
-    .add(hip)
-  return { x, y, z }
 }

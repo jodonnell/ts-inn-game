@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Euler, Vector3 } from "three"
-import {
-  bedsIn,
-  headOf,
-  inBedAt,
-  sleeperOf,
-  type Lying,
-} from "@/src/render/inBed"
+import { bedsIn, inBedAt, sleeperOf } from "@/src/render/inBed"
+import { headOf, type Lying } from "@/src/render/lying"
 import { BODY, SIDES, standing } from "@/src/render/stance"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"

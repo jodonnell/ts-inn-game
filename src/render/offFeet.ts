@@ -22,24 +22,24 @@ import { nearing, smooth } from "./easing"
 import { secondsOf, type Frame } from "./frame"
 import {
   asleepAt,
-  atDeskAt,
-  bedsIn,
   COVERED,
   gettingOutOfBed,
   goingToBed,
-  inBedAt,
+  risingTo,
+  sittingUpAt,
+  TO_BED_SECONDS,
+} from "./guestBed"
+import { bedsIn, inBedAt, sleeperOf } from "./inBed"
+import type { Lying } from "./lying"
+import {
+  atDeskAt,
   inSeatAt,
   leavingSeat,
-  risingTo,
   sittingDown,
   sittingInSeat,
-  sittingUpAt,
-  sleeperOf,
   standingUp,
-  TO_BED_SECONDS,
   TO_DESK_SECONDS,
-  type Lying,
-} from "./inBed"
+} from "./sitting"
 import { isReadingAt, rhythmOf } from "./life"
 import { turnBetween } from "./smoothing"
 import { toSpace } from "./space"
