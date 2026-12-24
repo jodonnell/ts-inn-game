@@ -154,6 +154,9 @@ export const WALNUT = { body: 0x6b3627, front: 0x8f4d35, dark: 0x45221a }
 /** The same of the mahogany in the guest rooms. */
 export const MAHOGANY = { body: 0x642b20, front: 0x8b3e2c, dark: 0x401a13 }
 
+/** Of iron that is nearly black. */
+export const IRON = 0x2b2f35
+
 /** Wood under varnish. Its grain runs up if it is `turned`. */
 export const varnished = (shape: BufferGeometry, turned = false) =>
   cover(shape, "wood", 0.6, turned)
@@ -320,6 +323,17 @@ export const surface = (
   }
   return shape
 }
+
+/**
+ * How far padding swells, from 0 to 1. Its folds are where the two differ by a whole
+ * number or add up to one, and its buttons where those cross.
+ */
+export const puffAt = (across: number, up: number) =>
+  Math.sqrt(
+    Math.abs(
+      Math.sin(Math.PI * (across + up)) * Math.sin(Math.PI * (across - up)),
+    ),
+  )
 
 /** The shape with its other side too. Uses it up. */
 export const bothSides = (shape: BufferGeometry) => {

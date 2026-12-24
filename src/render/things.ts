@@ -8,6 +8,7 @@ import {
   block,
   cover,
   flat,
+  IRON,
   join,
   paint,
   polished,
@@ -244,7 +245,6 @@ const log = () => ({
 })
 
 /** An iron poker with a brass knob. Its foot is a hook, for the embers. */
-const IRON = 0x2b2f35
 const poker = () => ({
   foot: rod(
     [

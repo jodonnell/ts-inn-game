@@ -2,6 +2,7 @@ import type { BufferGeometry } from "three"
 import {
   block,
   glazed,
+  IRON,
   join,
   polished,
   turnedSouth,
@@ -18,7 +19,6 @@ import {
 
 /** How high they are: the shelf on the wall over them is clear of that. */
 export const MACHINE_TOP = 0.88
-const IRON = 0x2b2f35
 const CHROME = 0xc9cdd0
 
 /** How far their fronts are from the north of their area, and in from its sides. */

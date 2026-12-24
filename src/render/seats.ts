@@ -7,6 +7,7 @@ import {
   cover,
   cutout,
   MAHOGANY,
+  puffAt,
   rod,
   spindle,
   surface,
@@ -96,9 +97,7 @@ const couchBack = (
   const topAt = (east: number) => heightAt(east) - 0.055
   const padding = (u: number, v: number): Corner3 => {
     const [p, q] = [u * across, v * down]
-    const puff = Math.sqrt(
-      Math.abs(Math.sin(Math.PI * (p + q)) * Math.sin(Math.PI * (p - q))),
-    )
+    const puff = puffAt(p, q)
     const edge = Math.min(1, 8 * Math.min(u, 1 - u, 1 - v))
     const east = from + u * inner
     return [
