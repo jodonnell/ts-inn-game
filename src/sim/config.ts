@@ -793,6 +793,8 @@ export type Config = Readonly<{
     speed: number
     faster: number
   }>
+  /** When the children leave the morning after, in minutes after midnight: see morningAfter.ts. */
+  morningAfter: Readonly<{ leaves: number }>
   /**
    * How frantic each moment of the first day is, from 0 to 1, which its music goes
    * by: see frenzy.ts.
@@ -1281,6 +1283,8 @@ export const CONFIG: Config = {
   },
   // All are in after 3.5 seconds. A player walks at 3.75 tiles a second, and runs faster.
   children: { count: 42, apart: 1.6, speed: 3.8, faster: 0.8 },
+  // It takes them more than half an hour, some 23 seconds, and they are out by 9 AM.
+  morningAfter: { leaves: 8 * 60 + 15 },
   frenzy: {
     guestSeen: 0.1,
     mouseLoose: 0.5,

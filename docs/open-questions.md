@@ -1009,7 +1009,7 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - Its key can be taken from its hook from when they walk in, and not before. Default: so.
 - They help themselves to it after 75 seconds without an answer, or 40 seconds after the first. Default: so.
 - They don't mind anything, so there is no wrong answer, and no star or money comes of it. Default: so.
-- SAVE_VERSION 71, no upgrade. Default: so.
+- SAVE_VERSION 74, no upgrade. Default: so.
 - As they have gone to get the kids, everybody is put in the lobby at once, behind the desk, whatever they do and
   wherever they are. Walking there would take too long, and who isn't there would miss the joke. Default: so.
 - The children run on down the hallway, and the picture follows them there for all players alike, 4 seconds after they
@@ -1018,10 +1018,20 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
   they back away, cry out and look out of their rooms is only drawn (`uproar.ts`), so nobody minds it later. Default: so.
 - Who is asleep looks out too. Default: so.
 - The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with
-  stars and reasons, and the report would list Room 1 twice. Should the children pay after all? Default: no.
+  stars and reasons, and the report would list Room 1 twice. So they pay for it as they leave, on the second. Default: so.
 - If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
 - The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
   `CONFIG.ending`. Default: so.
+
+## The morning after the first day
+
+- Eighteen or so of the children sleep where they fell, mostly in the lobby and the hallway, and one beside the players'
+  beds. Nobody bumps into them, who lies on the floor rolls out of the way, and no guest sits down on one. Default: so.
+- They leave at 8:15 AM with who brought them, who says how well they slept, pays 90 with five stars, and hangs up the
+  key. They are out by 9 AM. The master bedroom is kept for them until then. Default: so.
+- They leave three patches of mud in the lobby, one in the hallway, and three things from their room on the floor. It is
+  all there from 4 AM, and no guest minds the things. The mud is as any other. Default: so.
+- It is there in a game loaded in between too, but only if somebody was given the key on the first evening. Default: so.
 
 ## The wind of the first day
 

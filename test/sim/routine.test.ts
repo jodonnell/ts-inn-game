@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { isRising } from "@/src/sim/beds"
+import { asleepAt } from "@/src/sim/morningAfter"
 import { NO_INPUT } from "@/src/sim/input"
 import { nextFor } from "@/src/sim/routine"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
+import { SERVED } from "../ending"
 import { dyingForOne } from "./coffeeTime"
 import { guestIn, morning, ROOM, untilSo } from "./downstairs"
 import { DAY, HOUR, minutesOf, until } from "./saturday"
@@ -64,6 +66,27 @@ describe("what a guest does next", () => {
       const bored = { ...wanting(restless.goFrom, minutes), ...change }
       expect(nextIn(up(bored, minutes))).toBe("comesDown")
     }
+  })
+
+  it("is to come down to no seat that a child sleeps in", () => {
+    const early = DAY + 7 * HOUR
+    const bored = {
+      ...wanting(restless.full, early),
+      walked: true as const,
+    }
+    const start = up({ ...bored, decided: 1 }, early)
+    const seatsIn = (visit: GameState["visit"]) => {
+      const state = { ...start, visit }
+      const around = [world, state, guestIn(state)] as const
+      const next = nextFor(...around, minutesOf(state), CONFIG)
+      return next.does === "comesDown" ? next.seats : []
+    }
+    const [all, left] = [seatsIn(null), seatsIn(SERVED.visit)]
+    expect(all.length).toBeGreaterThan(left.length)
+    expect(left.length).toBeGreaterThan(0)
+    for (const { down } of left)
+      for (const { place } of asleepAt(world, CONFIG))
+        expect(place).not.toEqual(down)
   })
 
   it("is what they want the most, and that is a coffee if it is", () => {

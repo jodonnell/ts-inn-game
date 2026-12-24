@@ -183,6 +183,8 @@ export type LineId =
   | "helpsHimself"
   | "wontMind"
   | "getsTheKids"
+  /** And as they leave with them in the morning: see morningAfter.ts. */
+  | "sleptWell"
   /** Cried as those run through the inn: see uproar.ts. */
   | "whatThe"
   | "whoseAreThese"
@@ -490,6 +492,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   helpsHimself: { choices: [] },
   wontMind: { choices: [] },
   getsTheKids: { choices: [] },
+  sleptWell: { choices: [] },
   whatThe: { choices: [] },
   whoseAreThese: { choices: [] },
   askedForQuiet: { choices: [] },
@@ -640,6 +643,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   helpsHimself: [26],
   wontMind: [21],
   getsTheKids: [34],
+  sleptWell: [26, 20],
   whatThe: [11],
   whoseAreThese: [17],
   askedForQuiet: [31],

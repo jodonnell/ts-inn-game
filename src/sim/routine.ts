@@ -11,6 +11,7 @@ import { isKeptByMouse } from "./mice"
 import { bedtimeOf, restingAt } from "./meters"
 import { canStroll } from "./outings"
 import { restlessnessAt } from "./restless"
+import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
 import { minutesToWalk } from "./ways"
@@ -38,7 +39,14 @@ export type Next =
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice" | "phone" | "random"
+  | "step"
+  | "playFrom"
+  | "visit"
+  | "players"
+  | "guests"
+  | "mice"
+  | "phone"
+  | "random"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -114,16 +122,22 @@ export const isFree = (
 }
 
 /**
- * The seats for somebody that nobody sits in, or is on the way to. Those who work
+ * The seats for somebody that nobody sits or sleeps in, or is on the way to. Those who work
  * need room for a laptop, which a chess table hasn't, and leave seats for others.
  */
 const seatsFor = (
-  { seats }: World,
+  world: World,
+  around: Around,
   { shift }: Guest,
-  guests: readonly Guest[],
-  { worksHere }: Config,
+  config: Config,
 ): readonly Seat[] => {
-  const free = seats.filter(({ id }) => !guests.some(({ seat }) => seat === id))
+  const { guests } = around
+  const { worksHere } = config
+  const free = world.seats.filter(
+    ({ id, down }) =>
+      !guests.some(({ seat }) => seat === id) &&
+      !isSleptIn(world, around, down, config),
+  )
   if (!shift) return free
   const others = guests.filter((each) => each.shift && each.seat !== undefined)
   return others.length < worksHere.atOnce
@@ -162,7 +176,7 @@ export const nextFor = (
     (isDone || doing === "working") && wantsCoffee(world, guest, now, config)
   if (!isThirsty && !wantsOut && !(shift && isDone)) return { does: "staysIn" }
 
-  const free = seatsFor(world, guest, around.guests, config)
+  const free = seatsFor(world, around, guest, config)
   const seatsWithTime = (isForCoffee: boolean) =>
     free.filter((seat) =>
       hasTimeFor(world, guest, seat, now, config, isForCoffee),

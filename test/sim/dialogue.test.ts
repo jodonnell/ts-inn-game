@@ -58,6 +58,7 @@ describe("the dialogue", () => {
       ...Object.values(GRUMBLES).flat(),
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
+      "sleptWell",
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
     ]

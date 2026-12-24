@@ -985,6 +985,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsOn",
       "singsSoftly",
       "singsSoftlyOn",
+      "sleptWell",
       "smellsGood",
       "somebodyCouldTrip",
       "stillThere",

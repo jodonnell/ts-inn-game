@@ -17,6 +17,7 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
+import { stepMorning } from "./stepMorning"
 import { stepFire, stepJobs } from "./jobs"
 import { plead, type CalmTap } from "./mice"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
@@ -455,11 +456,11 @@ const stepPlay = (
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state
-  const { players, phone } = settled
+  const { players, phone, visit } = settled
   const down = stepSitting(
     world,
     {
-      ...{ step, playFrom, players, phone },
+      ...{ step, playFrom, visit, players, phone },
       ...{ mice: state.mice, ...sleepers },
     },
     config,
@@ -559,7 +560,8 @@ const stepPlay = (
   const seen = { ...rested, ...swept, boards, ...powered, guests: about }
   const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
   const loud = { ...shown, guests: stepShouts(world, shown, config) }
-  return wakeUp(stepMaid(world, loud, config), config)
+  const cleaned = stepMaid(world, loud, config)
+  return wakeUp(stepMorning(world, cleaned, config), config)
 }
 
 /**

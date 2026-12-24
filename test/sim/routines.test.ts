@@ -409,7 +409,8 @@ const dayOfOne = (
 
 describe("a room whose guest is at a party", () => {
   it("isn't to be made up, and nobody minds it", () => {
-    const night = dayOfOne("party", {}, DAY + newDay)
+    // Then children may have been in it: see morningAfter.ts.
+    const night = dayOfOne("party", {}, DAY + newDay - 1)
     const out = night.filter(({ guests: [{ plan }] }) => plan !== "stay")
     expect(out.length).toBeGreaterThan(0)
     const [{ guests, litter, fixtures }] = night

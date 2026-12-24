@@ -3,6 +3,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
+import { isTheirs } from "./morningAfter"
 import { litterIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -26,6 +27,8 @@ export const MINDS = [
 type Around = Pick<
   GameState,
   | "step"
+  | "playFrom"
+  | "visit"
   | "players"
   | "guests"
   | "litter"
@@ -50,13 +53,16 @@ const isStillToSettle = ({ plan }: Guest) =>
  */
 const isMinded = (
   world: World,
+  around: Around,
   guest: Guest,
   lying: Lying,
-  { minds, unitsPerTile }: Config,
+  config: Config,
 ) => {
+  const { minds, unitsPerTile } = config
   const { room, place } = guest
   // One of them had it.
   if (lying.kind === "emptyCup") return false
+  if (isTheirs(world, around, lying.id, config)) return false
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (room === null || !isInSuite(world, room, place)) return true
   const isOwn = world.rooms[room].litter.some(({ id }) => id === lying.id)
@@ -117,7 +123,7 @@ export const stepMinding = (
       const isSeen =
         isLooking(world, after, guest) &&
         litterIn(world, after, roomAt(world, guest.place), config).some(
-          (lying) => isMinded(world, guest, lying, config),
+          (lying) => isMinded(world, after, guest, lying, config),
         )
       if (!isSeen) return seesLitter > 0 ? others : guest
       if (seesLitter + 1 < config.minds.steps)

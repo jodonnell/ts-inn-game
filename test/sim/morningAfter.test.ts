@@ -1,0 +1,304 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { doorOf } from "@/src/sim/doors"
+import { isFreeOf } from "@/src/sim/children"
+import {
+  asleepAt,
+  childrenLeftAt,
+  isMorningAfter,
+} from "@/src/sim/morningAfter"
+import { litterIn } from "@/src/sim/litter"
+import { isReserved } from "@/src/sim/reserved"
+import type { GameState, Guest } from "@/src/sim/state"
+import {
+  frontDoorOf,
+  saidByVisitor,
+  VISITOR,
+  visitorAt,
+} from "@/src/sim/visitor"
+import { findRoom, middleOf, roomAt } from "@/src/sim/world"
+import { bookedInn as inn } from "../bookedInn"
+import { SERVED } from "../ending"
+import { frozenTick } from "./frozen"
+import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { awakeSince, outOfBed } from "./tired"
+
+/** Somebody has had the key of the master bedroom. */
+const night: GameState = (() => {
+  const state = fridayNight(inn)
+  const visit = { served: state.playFrom! + SERVED.visit.served }
+  const key = { kind: "guest", id: VISITOR } as const
+  return { ...state, visit, keys: { ...state.keys, [MASTER_BEDROOM]: key } }
+})()
+/** The game as it is then, with nobody having played until then. */
+const then = (minutes: number): GameState => at(night, minutes)
+const childrenIn = (state: GameState) => childrenLeftAt(inn, state, 0, CONFIG)
+const MORNING = DAY + 7 * HOUR
+const LOBBY = roomAt(inn, inn.desk)
+
+/** Every state from the time at which they are about to leave until 9 AM. */
+const leaving = (() => {
+  const states = [then(DAY + CONFIG.morningAfter.leaves - 1)]
+  while (minutesOf(states.at(-1)!) < DAY + 9 * HOUR)
+    states.push(frozenTick(inn, states.at(-1)!))
+  return states
+})()
+
+describe("the children on the morning after", () => {
+  it("are only there from the start of the second day until they have gone", () => {
+    const hours = [22, DAY / HOUR + 3, DAY / HOUR + 5, DAY / HOUR + 8]
+    const later = [DAY / HOUR + 9, DAY / HOUR + 20, (2 * DAY) / HOUR + 7]
+    const isThere = [...hours, ...later].map((hour) => {
+      const state = then(hour * HOUR)
+      expect(childrenIn(state).length > 0).toBe(
+        isMorningAfter(inn, state, CONFIG),
+      )
+      return childrenIn(state).length > 0
+    })
+    expect(isThere).toEqual([false, false, true, true, false, false, false])
+  })
+
+  it("sleep all over the lobby and the hallway, and one by the beds of players", () => {
+    const children = childrenIn(then(MORNING))
+    const roomsOf = children.map(({ place }) => findRoom(inn, place))
+    const count = (room: string) =>
+      roomsOf.filter((each) => each === room).length
+    expect(count(LOBBY)).toBeGreaterThan(8)
+    expect(count("hallway")).toBeGreaterThan(2)
+    expect(count(roomAt(inn, inn.playerStarts[0]))).toBe(1)
+    expect(children.every(({ up }) => up === 0)).toBe(true)
+    const on = new Set(children.map((child) => child.on))
+    for (const piece of [
+      "desk",
+      "settee",
+      "armchair",
+      "cart",
+      "games",
+      "under",
+    ])
+      expect(on, piece).toContain(piece)
+    // Whoever is on nothing is in nothing.
+    for (const { on, place } of children)
+      if (on === "floor" && findRoom(inn, place) === LOBBY)
+        expect(isFreeOf(inn, place, CONFIG)).toBe(true)
+  })
+
+  it("leave no room without anybody seeing to a door", () => {
+    const door = frontDoorOf(inn)!
+    for (const { on, place } of childrenIn(then(MORNING))) {
+      if (on !== "floor") continue
+      const doors = Object.values(inn.rooms).flatMap((room) => room.doors)
+      for (const { x, y, width, height } of [door, ...doors])
+        expect(
+          place.x > x &&
+            place.x < x + width &&
+            place.y > y &&
+            place.y < y + height,
+        ).toBe(false)
+    }
+  })
+
+  it("roll out of the way of who walks over the floor", () => {
+    const state = then(MORNING)
+    const [child] = childrenIn(state).filter(({ on }) => on === "floor")
+    const place = {
+      x: Math.round(child.place.x) + 100,
+      y: Math.round(child.place.y),
+    }
+    const beside = { ...state, players: [{ id: "ann", place }] }
+    const near = childrenIn(beside)
+      .filter(({ on }) => on === "floor")
+      .map((each) => Math.hypot(each.place.x - place.x, each.place.y - place.y))
+    expect(Math.min(...near) / CONFIG.unitsPerTile).toBeGreaterThan(0.4)
+  })
+
+  it("let a game that is saved then load again", () => {
+    for (const state of [then(MORNING), ...leaving.slice(0, -1)].filter(
+      (_, i) => i % 40 === 0,
+    ))
+      expect(stateOf(JSON.parse(JSON.stringify(state)), inn)).toEqual(state)
+  })
+})
+
+describe("how the children leave", () => {
+  it("is with who brought them, out of the master bedroom to the desk", () => {
+    const seen = leaving.flatMap((state) => {
+      const visitor = visitorAt(inn, state, CONFIG)
+      return visitor ? [{ state, place: visitor.place }] : []
+    })
+    expect(roomAt(inn, seen[0].place)).toBe(MASTER_BEDROOM)
+    const [speaks] = seen.filter(({ state }) =>
+      saidByVisitor(inn, state, CONFIG),
+    )
+    expect(roomAt(inn, speaks.place)).toBe(LOBBY)
+    expect(saidByVisitor(inn, speaks.state, CONFIG)!.line).toBe("sleptWell")
+    expect(roomAt(inn, seen.at(-1)!.place)).toBe(roomAt(inn, inn.wayOut!))
+  })
+
+  it("has them all up and out of the front door by 9, without a jump", () => {
+    let last = childrenIn(leaving[0])
+    const count = last.length
+    const gone = new Set<number>()
+    const through = new Set<number>()
+    for (const state of leaving) {
+      const children = childrenLeftAt(inn, state, 0, CONFIG)
+      children.forEach(({ which, place }) => {
+        const before = last.find((each) => each.which === which)!
+        const far = Math.hypot(
+          place.x - before.place.x,
+          place.y - before.place.y,
+        )
+        expect(far / CONFIG.unitsPerTile).toBeLessThan(0.5)
+        if (findRoom(inn, place) === roomAt(inn, inn.wayOut!))
+          through.add(which)
+      })
+      const there = new Set(children.map(({ which }) => which))
+      for (const { which } of last) if (!there.has(which)) gone.add(which)
+      last = children
+    }
+    expect(last).toEqual([])
+    expect(gone.size).toBe(count)
+    expect(through.size).toBe(count)
+  })
+
+  it("wakes nobody before they are told", () => {
+    const [speaks] = leaving.filter((state) =>
+      saidByVisitor(inn, state, CONFIG),
+    )
+    expect(childrenIn(speaks).every(({ up }) => up === 0)).toBe(true)
+  })
+
+  it("opens the doors on their way, and shuts them behind the last", () => {
+    const doors = [frontDoorOf(inn)!.id, doorOf(inn, MASTER_BEDROOM)!.id]
+    for (const door of doors) {
+      expect(leaving.some((state) => state.doors[door])).toBe(true)
+      expect(leaving.at(-1)!.doors[door]).toBe(false)
+    }
+    // Nobody walks through a shut one.
+    for (const state of leaving)
+      for (const { id, doorway } of Object.values(inn.rooms).flatMap(
+        (room) => room.doors,
+      )) {
+        const { x, y, width, height } = doorway!
+        const isThrough = childrenIn(state).some(
+          ({ up, place }) =>
+            up === 1 &&
+            place.x > x &&
+            place.x < x + width &&
+            place.y > y &&
+            place.y < y + height,
+        )
+        if (isThrough) expect(state.doors[id], id).toBe(true)
+      }
+  })
+
+  it("is no more to come once they are gone, nor in a game without their visit", () => {
+    expect(leaving.at(-1)!.visit).toBeNull()
+    const without = { ...then(MORNING), visit: null }
+    expect(childrenIn(without)).toEqual([])
+    expect(isReserved(inn, without, MASTER_BEDROOM)).toBe(false)
+  })
+
+  it("leaves the key on its hook", () => {
+    expect(leaving[0].keys[MASTER_BEDROOM]).not.toBe("rack")
+    expect(leaving.at(-1)!.keys[MASTER_BEDROOM]).toBe("rack")
+  })
+
+  it("pays for the master bedroom, once, and they are very pleased", () => {
+    const [before, after] = [leaving[0], leaving.at(-1)!]
+    const paid = after.payments.slice(before.payments.length)
+    expect(paid.filter(({ room }) => room === MASTER_BEDROOM)).toMatchObject([
+      {
+        amount: CONFIG.roomPrices[MASTER_BEDROOM],
+        stars: CONFIG.stars.most,
+      },
+    ])
+  })
+})
+
+it("pays for no room whose guest has not left yet", () => {
+  const { room, id } = night.guests[0]
+  const keys = {
+    ...night.keys,
+    [MASTER_BEDROOM]: { kind: "guest", id } as const,
+  }
+  expect(room).not.toBeNull()
+  let state: GameState = {
+    ...then(DAY + CONFIG.morningAfter.leaves - 1),
+    ...{ keys, payments: [] },
+  }
+  while (isMorningAfter(inn, state, CONFIG)) state = frozenTick(inn, state)
+  expect(state.payments.map(({ guest }) => guest)).not.toContain(VISITOR)
+  expect(state.keys[MASTER_BEDROOM]).toEqual(keys[MASTER_BEDROOM])
+})
+
+describe("the mess that the children have made", () => {
+  const states = [then(DAY + CONFIG.newDay - 1)]
+  while (!isMorningAfter(inn, states.at(-1)!, CONFIG))
+    states.push(frozenTick(inn, states.at(-1)!))
+  const [before, after] = states.slice(-2)
+  const lying = (state: GameState) =>
+    [LOBBY, "hallway"].flatMap((room) => litterIn(inn, state, room, CONFIG))
+
+  it("is there as the day begins, on the floor that anybody can get to", () => {
+    expect(before.mud).toEqual([])
+    expect(lying(before)).toEqual([])
+    expect(after.mud.length).toBeGreaterThan(3)
+    expect(lying(after).length).toBeGreaterThan(2)
+    for (const each of [...after.mud, ...lying(after)])
+      expect(isFreeOf(inn, middleOf(each), CONFIG)).toBe(true)
+    expect(stateOf(after, inn)).toEqual(after)
+  })
+
+  it("is made once, and stays as players leave it", () => {
+    const tidied = { ...after, mud: [], litter: before.litter }
+    const next = frozenTick(inn, tidied)
+    expect(next.mud).toEqual([])
+    expect(lying(next)).toEqual([])
+  })
+
+  it("takes nothing out of anybody's hands", () => {
+    const [thing] = lying(after)
+    const carried = { kind: "carried", by: "ann" } as const
+    const litter = { ...before.litter, [thing.id]: carried }
+    const next = frozenTick(inn, { ...before, litter })
+    expect(next.litter[thing.id]).toEqual(carried)
+  })
+
+  it("is no more in a game that was not played on that day", () => {
+    const later = frozenTick(inn, then(2 * DAY + CONFIG.newDay - 1))
+    expect(lying(later)).toEqual([])
+  })
+
+  it("is nothing that a guest minds", () => {
+    const [thing] = lying(after).filter(
+      ({ x, y }) => roomAt(inn, { x, y }) === LOBBY,
+    )
+    const guest = after.guests[0]
+    const seen = (start: GameState) => {
+      const looks: Guest = {
+        ...outOfBed(guest),
+        ...{ plan: "wait", answer: "told", place: middleOf(thing) },
+        ...awakeSince(minutesOf(start)),
+      }
+      let state: GameState = { ...start, guests: [looks] }
+      for (let i = 0; i <= CONFIG.minds.steps; i += 1)
+        state = frozenTick(inn, state)
+      return state.guests[0].sawLitter === true
+    }
+    expect(seen(at(after, MORNING))).toBe(false)
+    // On any other day they do.
+    expect(seen(at(after, MORNING + DAY))).toBe(true)
+  })
+})
+
+it("keeps the master bedroom for them until they have gone", () => {
+  expect(isReserved(inn, then(MORNING), MASTER_BEDROOM)).toBe(true)
+  expect(isReserved(inn, then(DAY + 10 * HOUR), MASTER_BEDROOM)).toBe(false)
+})
+
+it("has the places of who sleeps on furniture, for no guest to sit down there", () => {
+  expect(asleepAt(inn, CONFIG).length).toBeGreaterThan(11)
+})

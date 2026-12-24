@@ -2,13 +2,15 @@ import type { Config } from "./config"
 import { MASTER_BEDROOM, type LineId } from "./dialogue"
 import { endingAt, endingStartOf, type EndingPart } from "./ending"
 import { wrongIn } from "./faults"
+import { leaderAt, saidByLeader } from "./morningAfter"
 import type { GameState } from "./state"
 import { reassuresSince } from "./visit"
 import { insideFrontDoor } from "./ways"
 import { roomAt, type InnDoor, type Place, type World } from "./world"
 
 /*
- * Who has reserved the master bedroom, in the ending of the first day: see ending.ts.
+ * Who has reserved the master bedroom, in the ending of the first day: see ending.ts,
+ * and as they leave the morning after: see morningAfter.ts.
  * They are no guest, and where they are follows from the step. How a player serves them
  * is in visit.ts.
  */
@@ -87,6 +89,8 @@ export const visitorAt = (
   config: Config,
 ): Visitor | null => {
   const now = endingAt(state, 0, config)
+  const leaves = leaderAt(world, state, config)
+  if (leaves) return { place: leaves, isAtDoor: false }
   const shareOf = now && SHARES[now.part]
   const way = shareOf ? wayIn(world) : []
   if (!now || !shareOf || way.length === 0) return null
@@ -120,5 +124,5 @@ export const saidByVisitor = (
     return { line: "wontMind", since: since("looks") }
   if (part === "looks" || part === "getsKids")
     return { line: "getsTheKids", since: since(isReady ? "looks" : "getsKids") }
-  return null
+  return saidByLeader(world, state, config)
 }
