@@ -14,6 +14,7 @@ import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
+import { distanceSquared } from "./reach"
 import { isReserved, type When } from "./reserved"
 import { shared, replaced, withChanged } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
@@ -313,12 +314,6 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
 const hasSomethingToSay = (guest: Guest) =>
   isAtFrontDesk(guest) && guest.answer !== "given" && guest.answer !== "told"
 
-/** How far a player is from a guest, squared, so that it is exact. */
-export const distanceSquared = ({ place }: Player, guest: Guest) => {
-  const [dx, dy] = [place.x - guest.place.x, place.y - guest.place.y]
-  return dx * dx + dy * dy
-}
-
 /** Whether a player could be talked to now: they aren't busy otherwise. */
 const isFree = ({ talk, reads, away, bitten }: Player) =>
   !talk && reads === undefined && !away && !bitten
@@ -361,7 +356,9 @@ export const speakUp = <
       )
       .reduce<Player | null>(
         (best, player) =>
-          best && distanceSquared(best, guest) <= distanceSquared(player, guest)
+          best &&
+          distanceSquared(best.place, guest.place) <=
+            distanceSquared(player.place, guest.place)
             ? best
             : player,
         null,
@@ -582,14 +579,13 @@ export const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
 /** Whether a place is further from the phone at the desk than its cord goes, or in another room. */
 const isOffCord = (
   world: World,
-  { x, y }: Place,
+  place: Place,
   { phone, unitsPerTile }: Config,
 ) => {
   if (!world.phone) return true
   const at = middleOf(world.phone)
-  if (roomAt(world, { x, y }) !== roomAt(world, at)) return true
-  const [dx, dy] = [x - at.x, y - at.y]
-  return dx * dx + dy * dy > (phone.cordTiles * unitsPerTile) ** 2
+  if (roomAt(world, place) !== roomAt(world, at)) return true
+  return distanceSquared(place, at) > (phone.cordTiles * unitsPerTile) ** 2
 }
 
 /**

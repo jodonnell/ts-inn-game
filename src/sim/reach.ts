@@ -6,6 +6,12 @@ import type { Point, Rect } from "./world"
  * where the distances themselves would round.
  */
 
+/** How far one point is from another, squared. */
+export const distanceSquared = (from: Point, to: Point) => {
+  const [dx, dy] = [to.x - from.x, to.y - from.y]
+  return dx * dx + dy * dy
+}
+
 /** How far a point is from the nearest edge, squared, or 0 inside it. */
 const squaredToEdge = ({ x, y }: Point, rect: Rect) => {
   const dx = Math.max(rect.x - x, 0, x - (rect.x + rect.width))

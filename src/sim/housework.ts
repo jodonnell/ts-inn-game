@@ -28,7 +28,7 @@ import {
   type PlaceTap,
 } from "./litter"
 import { isToMakeUp } from "./makingUp"
-import { isInReach } from "./reach"
+import { distanceSquared, isInReach } from "./reach"
 import type { GameState, Linen } from "./state"
 import {
   isRailBare,
@@ -490,7 +490,7 @@ export const spotFor = (world: World, task: Task, config: Config): Place => {
     Array.from({ length: Math.floor(size / gap) + 1 }, (_, i) =>
       Math.round(from + i * gap),
     )
-  const far = ({ x, y }: Place) => (x - middle.x) ** 2 + (y - middle.y) ** 2
+  const far = (place: Place) => distanceSquared(place, middle)
   const spots = along(around.y, around.height)
     .flatMap((y) => along(around.x, around.width).map((x) => ({ x, y })))
     .toSorted((one, other) => far(one) - far(other))

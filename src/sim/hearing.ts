@@ -2,7 +2,7 @@ import type { Config, HeardFar } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { roomsInView, shutDoorBetween, shutDoorsBetween } from "./doors"
 import type { GameState, Guest, Player } from "./state"
-import { distanceSquared } from "./talking"
+import { distanceSquared } from "./reach"
 import { findRoom, type Place, type World } from "./world"
 
 /*
@@ -26,7 +26,9 @@ export const isWithinTiles = (
   const theirs = findRoom(world, guest.place)
   if (room === undefined || theirs === undefined) return false
   if (!roomsInView(world, doors, room).includes(theirs)) return false
-  return distanceSquared(player, guest) <= (tiles * unitsPerTile) ** 2
+  return (
+    distanceSquared(player.place, guest.place) <= (tiles * unitsPerTile) ** 2
+  )
 }
 
 /**

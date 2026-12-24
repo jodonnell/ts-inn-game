@@ -1,9 +1,17 @@
 import type { Config } from "./config"
 import { BOARD, LAID_AGAIN, laidBoards, wrap } from "./floorBoards"
 import { randomFrom } from "./random"
-import { isInReach } from "./reach"
+import { distanceSquared, isInReach } from "./reach"
 import { isStuck } from "./walking"
-import type { Door, Floor, OnWall, Point, Rect, RoomMap } from "./world"
+import {
+  middleOf,
+  type Door,
+  type Floor,
+  type OnWall,
+  type Point,
+  type Rect,
+  type RoomMap,
+} from "./world"
 
 /*
  * What is run down about the rooms of the inn as a game starts: where cobwebs hang, and
@@ -272,16 +280,11 @@ export const boardsIn = (
   const size = floors.reduce((sum, each) => sum + each.width * each.height, 0)
   const wanted = Math.max(FEWEST, Math.round(size / tile ** 2 / BOARD_EACH))
   const first = Math.floor(random() * BROKEN.length)
-  const middle = ({ x, y, width, height }: Rect): Point => ({
-    x: x + width / 2,
-    y: y + height / 2,
-  })
   return free.reduce<readonly LooseBoard[]>((chosen, { board }) => {
     if (chosen.length === wanted) return chosen
-    const { x, y } = middle(board)
+    const middle = middleOf(board)
     const isFree = chosen.every((other) => {
-      const there = middle(other)
-      const far = (there.x - x) ** 2 + (there.y - y) ** 2
+      const far = distanceSquared(middleOf(other), middle)
       return isApart(board, other, 0.3 * tile) && far > (APART * tile) ** 2
     })
     if (!isFree || !canReach(room, board, config, toTap)) return chosen
