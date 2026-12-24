@@ -66,6 +66,7 @@ import {
 import { asleepAt, atDeskAt, bedsIn, inBedAt, sittingUpAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
+import { createLeaves, createLeavesShape, gustsOf } from "./leaves"
 import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
 import { stockOf } from "./supplies"
@@ -1188,6 +1189,24 @@ export const createInnScene = (
     })
   }
 
+  const leavesAt = createLeaves(world, config)
+  const leaves = createLeavesShape()
+  const leavesMesh = meshOf(leaves.shape, "leaves")
+  leavesMesh.castShadow = false
+  inn.add(leavesMesh)
+  /** The leaves that the wind has blown in through the front door. */
+  const showLeaves = (
+    { current, alpha }: Frame,
+    shown: readonly string[],
+    isCalm: boolean,
+  ) => {
+    const all = shown.includes(roomAt(world, world.desk))
+      ? leavesAt(gustsOf(current), current.step + alpha, isCalm)
+      : []
+    leavesMesh.visible = all.length > 0
+    if (leavesMesh.visible) leaves.show(all)
+  }
+
   // Those that nothing may be using yet.
   crowd.spares.add(
     meshOf(mudShape, "spare"),
@@ -1396,6 +1415,7 @@ export const createInnScene = (
       )
       crowd.spares.visible = false
       showMud(current, shown)
+      showLeaves(frame, shown, reducedMotion)
       showTime(frame)
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
@@ -1446,7 +1466,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, goalMarks],
+        ...[crowd, children, mice, goalMarks, leaves],
       ]
       for (const each of all) {
         each.dispose()
