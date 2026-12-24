@@ -1,19 +1,11 @@
 import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
-import { speedInShoes } from "@/src/sim/shop"
 import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { paceOf } from "@/src/sim/hangovers"
 import { isAtWork } from "@/src/sim/stays"
-import {
-  middleOf,
-  roomAt,
-  type Place,
-  type Point,
-  type World,
-} from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import {
@@ -31,9 +23,10 @@ import { secondsOf, type Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
 import { layDown, upright } from "./inBed"
 import { createLife, rhythmOf } from "./life"
+import { createMoving, face, startingAt, type Moving } from "./moving"
 import { createRest, isPhoneSeen, onFeet, type OffFeet } from "./offFeet"
 import { toolAt, TURN_SECONDS } from "./poses"
-import { distance, goRound, placeBetween, turnTowards } from "./smoothing"
+import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
@@ -73,29 +66,17 @@ type Member = {
   look: number
   figure: Equipped
   actor: ReturnType<typeof createActor>
-  /** How far they had walked when last drawn, in sight or not, and the room. */
-  /** Where they were drawn last, and in which room. */
-  seen: Point & Readonly<{ room: string }>
-  /** How many tiles they have walked. */
-  walked: number
+  moving: Moving
   isWalking: boolean
   offFeet: OffFeet
   carrying: Carrying
   /** A key they have is in their hand, and not put away. */
   isKeyOut: boolean
-  /** Which way they face, and which way they are turning to. */
-  heading: number
-  wanted: number
-  /** Where they were by the rules when last drawn, and where they were drawn. */
-  own: Point
-  at: Point
   /** How far one who is old walks bent over, from 0 to 1. */
   bends: number
   live: ReturnType<typeof createLife>
   /** How far their key is from the left hand to the right, from 0 to 1. */
   inRight: number
-  /** The picture's time when they were last drawn. */
-  last: number
 }
 
 export type Crowd = Readonly<{
@@ -133,14 +114,6 @@ export type Crowd = Readonly<{
   dispose: () => void
 }>
 
-/** Which way they face who look this way. */
-const HEADINGS = {
-  south: 0,
-  east: Math.PI / 2,
-  west: -Math.PI / 2,
-  north: Math.PI,
-}
-
 /** Someone old, who walks bent over so far and looks up from there. */
 const bentBy = (share: number, stance: Stance): Stance => {
   const { body, head } = stance
@@ -164,54 +137,25 @@ export const createCrowd = (
   const pool = createFigurePool(make)
   const members = new Map<string, Member>()
 
-  const join = (who: Who, seen: Member["seen"]): Member => {
+  const join = (who: Who, seen: Moving["seen"]): Member => {
     const taken = [...members.values()].map(({ look }) => look)
     const look = pool.lookFor(who, taken)
     const figure = pool.take(look, who.id)
     group.add(figure.mesh)
     const member: Member = {
-      ...{ look, figure, actor: createActor(), seen, walked: 0 },
+      ...{ look, figure, actor: createActor(), moving: startingAt(seen) },
       ...{ isWalking: false, isKeyOut: false },
       offFeet: onFeet(),
       bends: 0,
       live: createLife(rhythmOf(who.id)),
       carrying: withNothing(),
-      ...{ own: seen, at: seen },
-      ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
+      inRight: 0,
     }
     members.set(nameOf(who), member)
     return member
   }
 
-  const tilesBetween = (from: Point, to: Point) =>
-    Math.hypot(to.x - from.x, to.y - from.y) / config.unitsPerTile
-
-  /** How many tiles it is from here to the nearest door of the room. */
-  const toDoor = (room: string, from: Point) =>
-    Math.min(
-      ...world.rooms[room].doors.map((door) =>
-        tilesBetween(middleOf(door), from),
-      ),
-    )
-
-  /** Whoever comes in through a door faces away from it, into the room. */
-  const headingFrom = (before: string, room: string) => {
-    const door = world.rooms[room].doors.find((each) => each.to.room === before)
-    return HEADINGS[door?.facing ?? "south"]
-  }
-
-  /** The speed someone goes at who came so far in a step: walls can stop them. */
-  const speedOf = ({ kind }: Who, person: Player | Guest, came: number) => {
-    if (kind === "maid") return config.maid.speed
-    if (kind === "visitor") return came
-    const { playerSpeed, running } = config
-    if ("plan" in person) return paceOf(person, config)
-    const [walks, runs] = [playerSpeed, running.speed].map((speed) =>
-      speedInShoes(person, speed, config),
-    )
-    return came > (walks + runs) / 2 ? runs : walks
-  }
-
+  const moving = createMoving(world, config)
   const rest = createRest(world, config)
   const handings = createHandings()
   /** Keys that change hands now. */
@@ -254,38 +198,26 @@ export const createCrowd = (
   ) => {
     const { current } = frame
     const { place } = person
-    const way = ownWay ?? { previous: before ?? place, current: place }
+    const walks = ownWay ?? { previous: before ?? place, current: place }
     const here = roomAt(world, place)
-    const reached = { ...way.current, room: here }
-    const first = { ...way.previous, room: roomAt(world, before ?? place) }
+    const reached = { ...walks.current, room: here }
+    const first = { ...walks.previous, room: roomAt(world, before ?? place) }
     const member = members.get(nameOf(who)) ?? join(who, first)
-    const { seen, figure, offFeet } = member
+    const { moving: way, figure, offFeet } = member
     // Who has reserved a room lies in bed as a guest, and gets up as themselves.
     const isUp =
       who.kind === "visitor" ||
       (who.kind === "guest" && !isOffFeet(person as Guest))
-    const face = ({ x, y }: Point, from: Point = place) => {
-      if (x === from.x && y === from.y) return
-      member.wanted = Math.atan2(x - from.x, y - from.y)
-    }
-    if (isUp && offFeet.isLying) {
-      // They have just got up, and go on from how they stand.
-      member.heading = member.wanted = offFeet.lay
-    } else if (seen.room !== here) {
-      member.heading = member.wanted = headingFrom(seen.room, here)
+    // They have just got up, and go on from how they stand.
+    const risen = isUp && offFeet.isLying ? offFeet.lay : undefined
+    if (moving.goTo(way, reached, place, risen)) {
       member.actor = createActor()
       member.live = createLife(rhythmOf(who.id))
-      // And nothing goes on from the room before, like a key changing hands.
-      member.last = -Infinity
-    } else {
-      member.walked += tilesBetween(seen, reached)
-      face({ x: place.x + reached.x - seen.x, y: place.y + reached.y - seen.y })
     }
-    member.seen = reached
 
     const step =
       before && roomAt(world, before) === here
-        ? tilesBetween(way.previous, reached)
+        ? moving.tilesBetween(walks.previous, reached)
         : 0
     const isWalking = step > 0
     member.isWalking = isWalking
@@ -299,64 +231,42 @@ export const createCrowd = (
     member.isKeyOut = who.kind !== "guest" || reaching !== null || isGivingBack
     if (!isWalking) {
       const { unitsPerTile } = config
-      if (towards) face(towards, deed.from)
+      if (towards) face(way, towards, deed.from ?? place)
       else if (reachFor) {
         const { x, z } = reachFor.at
-        face({ x: x * unitsPerTile, y: z * unitsPerTile })
+        face(way, { x: x * unitsPerTile, y: z * unitsPerTile }, place)
       }
     }
 
     const seconds = secondsOf(frame, config)
-    const passed = Math.max(0, seconds - member.last)
-    member.last = seconds
-
-    const own = placeBetween(before, place, along)
-    const from = isWalking ? own : (deed.from ?? own)
-    // They walk up to it and back, as fast as they can beside what they walk anyway.
-    const gone = distance(member.own, own)
-    const most = passed * config.stepsPerSecond * config.playerSpeed + gone
-    const wasBeside = distance(member.own, member.at) > 0
-    const at =
-      wasBeside || deed.from
-        ? goRound(world, member.at, from, most, config)
-        : own
-    // They turn that way, and have nothing in hand until they are there.
-    const isStepping = !isWalking && !reachFor && distance(at, from) > 0
-    if (isStepping) {
-      face(at, member.at)
-      member.walked += tilesBetween(member.at, at)
-    }
+    const { passed, isStepping } = moving.goOn(way, {
+      own: placeBetween(before, place, along),
+      beside: deed.from,
+      ...{ isWalking, isReaching: reachFor !== null, seconds },
+    })
     const isOnFoot = isWalking || isStepping
-    member.own = own
-    member.at = at
-
-    member.heading = turnTowards(member.heading, member.wanted, passed)
+    const { at, heading } = way
 
     // Who works with one hand carries with the other.
     const hand = deed.hand
       ? SIDES.find((side) => side !== deed.hand)!
-      : carryingSide(member.wanted)
+      : carryingSide(way.wanted)
     const to = hand === "right" ? 1 : 0
     member.inRight = nearing(member.inRight, to, passed, HAND_OVER)
 
     const { mesh } = figure
-    const walked = member.walked - (1 - along) * step
+    const walked = way.walked - (1 - along) * step
     const isDrunk = "tipsy" in person && person.tipsy !== undefined
     const sway =
-      isDrunk && !reducedMotion ? swayAt(walked, toDoor(here, at)) : null
+      isDrunk && !reducedMotion ? swayAt(walked, moving.toDoor(here, at)) : null
     const { x, z } = toSpace(at, 0, config)
-    const { heading } = member
+    const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
     // To their left, by which way they face
     const aside = sway?.aside ?? 0
-    mesh.position.set(
-      x + aside * Math.cos(heading),
-      0,
-      z - aside * Math.sin(heading),
-    )
+    mesh.position.set(x + aside * cos, 0, z - aside * sin)
     mesh.rotation.set(0, heading + (sway?.turn ?? 0), 0)
     mesh.visible = maps.includes(here)
 
-    const [sin, cos] = [Math.sin(member.heading), Math.cos(member.heading)]
     /** Where a spot of the room is in their own space. */
     const ownSpot = (spot: Readonly<{ x: number; z: number }>) => {
       const [east, south] = [spot.x - x, spot.z - z]
@@ -385,7 +295,7 @@ export const createCrowd = (
     const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
     const speed = isStepping
       ? config.playerSpeed
-      : speedOf(who, person, (step * config.unitsPerTile) / steps)
+      : moving.speedOf(who, person, (step * config.unitsPerTile) / steps)
     const gotUpFrom = isUp ? offFeet.lying : undefined
     // The two who talk take turns, and so may two at the same job.
     const beat = deed.ahead ?? (who.kind === "guest" ? TURN_SECONDS / 2 : 0)
@@ -561,9 +471,12 @@ export const createCrowd = (
     handsetOf(id) {
       const member = members.get(nameOf({ kind: "player", id }))
       if (!member?.figure.mesh.visible) return null
-      const { figure, heading } = member
+      const { figure, moving } = member
       figure.mesh.updateWorldMatrix(true, true)
-      return { at: figure.handAt("right", new Vector3()), heading }
+      return {
+        at: figure.handAt("right", new Vector3()),
+        heading: moving.heading,
+      }
     },
     feet: () =>
       [...members.values()]
