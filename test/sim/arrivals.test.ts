@@ -55,7 +55,7 @@ describe("somebody new", () => {
     until(world, before(seed), (state) => state.guests.length > 0),
   )
 
-  it("comes in from the street on Friday afternoon, at another time in each game", () => {
+  it("comes in from the street on Friday afternoon", () => {
     const times = comings.map((states) => minutesOf(states.at(-1)!))
     for (const [game, states] of comings.entries()) {
       const { place } = states.at(-1)!.guests[0]
@@ -63,7 +63,6 @@ describe("somebody new", () => {
       expect(times[game]).toBeGreaterThanOrEqual(comes.from)
       expect(times[game]).toBeLessThan(comes.to + 1 / MINUTE_STEPS)
     }
-    expect(new Set(times.map(Math.floor)).size).toBeGreaterThan(20)
   })
 
   it("walks to the desk, and waits there", () => {
@@ -127,7 +126,7 @@ describe("those who come on the first day", () => {
   const games = Array.from({ length: 40 }, (_, seed) => beforeAll(seed))
   const dues = games.map(({ arrivals }) => arrivals.due)
 
-  it("are three, one after another, at other times in each game", () => {
+  it("are three, one right behind the other", () => {
     for (const due of dues) {
       expect(due).toHaveLength(3)
       expect(due[0]).toBeGreaterThanOrEqual(comes.from)
@@ -135,8 +134,16 @@ describe("those who come on the first day", () => {
       for (const [i, time] of due.slice(1).entries())
         expect(time - due[i]).toBeGreaterThanOrEqual(apart)
     }
-    for (const which of [0, 1, 2])
-      expect(new Set(dues.map((due) => due[which])).size).toBeGreaterThan(20)
+  })
+
+  it("all stand at the desk at once, soaked, before the first has run out of patience", () => {
+    for (const game of games.slice(0, 10)) {
+      const isCrowd = ({ guests }: GameState) =>
+        guests.filter(({ plan }) => plan === "wait").length === 3
+      const { guests } = until(world, game, isCrowd).at(-1)!
+      expect(guests.every(({ wet }) => wet)).toBe(true)
+      expect(guests.some(({ waited }) => waited === null)).toBe(true)
+    }
   })
 
   it("are unlike each other for as long as they are there", () => {

@@ -962,12 +962,6 @@ const street: RoomPlan = {
   dumpster: box(9, 1, 2, 1),
 }
 
-/** Past the foot of the bed, off the ways between the bed, the desk and the door */
-const PUDDLES: Readonly<Record<RoomSize, Rect>> = {
-  small: box(11.4, 12.1, 1.8, 1.1),
-  large: box(12, 12.5, 1.8, 1.1),
-}
-
 /** The inn with each guest room as large as this says. All else stays where it is. */
 export const innPlanWith = (
   sizeOf: (room: keyof typeof PLOTS) => RoomSize,
@@ -1059,7 +1053,7 @@ export const innPlanWith = (
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
       sleepers: [{ personality: "hurried", cameOn: -1, checksOut: 1 }],
-      leak: { puddle: PUDDLES[sizeOf("room-3")], before: "room-5" },
+      mouse: { before: "room-5" },
     },
     "room-4": {
       hallwayEntrance: { room: "hallway", marker: "room-4-door" },

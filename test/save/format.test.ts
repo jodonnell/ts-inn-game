@@ -307,11 +307,11 @@ it("gives back a full inn that nobody cleans, as it was at any time", () => {
 it("has a row for each payment", () => {
   const paid: Payment = {
     ...{ guest: "gus", room: "room-1", amount: 90 },
-    ...{ stars: 4, reasons: ["leak"], paidAt: 0 },
+    ...{ stars: 4, reasons: ["mouse"], paidAt: 0 },
   }
   const state = { ...game, payments: [paid] }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
-  expect(saved.payments).toEqual([["gus", "room-1", 90, 4, ["leak"], 0]])
+  expect(saved.payments).toEqual([["gus", "room-1", 90, 4, ["mouse"], 0]])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
@@ -590,10 +590,12 @@ it.each([
   // dried, cobwebs that can be swept, floorboards that can be repaired, and Sally, who
   // comes in, works and can be talked to
   ...[62, 63, 64, 65, 66],
-  // The last before the power could go out
+  // The last before the power could go out, and the leak became a mouse
   67,
+  // The last in which those who come in by day come at other times
+  68,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(68)
+  expect(SAVE_VERSION).toBe(69)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

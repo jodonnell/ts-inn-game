@@ -4,7 +4,7 @@ import { bedOf, wayToBed, wayToDesk } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
-import { doorOf } from "@/src/sim/leaks"
+import { doorOf } from "@/src/sim/doors"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
@@ -42,7 +42,7 @@ const gameWith = (
     ...at(game, minutes),
     ...{ guests: [guest], mud: [], ...dusted(world) },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
-    leaks: { ...game.leaks, [ROOM]: "fixed" },
+    mice: { ...game.mice, [ROOM]: "gone" },
     keys: Object.fromEntries(
       Object.keys(game.keys).map((room) => [
         room,
@@ -96,8 +96,8 @@ describe("E next to a guest with nothing to talk about", () => {
       BED.beside,
     ],
     [
-      "standing by at a leak",
-      { plan: "stay", doing: "standsBy", place: IN_ROOM },
+      "with a book",
+      { plan: "stay", doing: "reading", place: IN_ROOM },
       IN_ROOM,
     ],
   ])("has the player say something kind to one %s", (_, change, place) => {
@@ -132,7 +132,7 @@ describe("E next to a guest with nothing to talk about", () => {
     ["out", { plan: "out", place: world.wayOut! }, world.wayOut!],
     [
       "in the next room, through the wall",
-      { plan: "stay", doing: "standsBy", place: IN_ROOM },
+      { plan: "stay", doing: "reading", place: IN_ROOM },
       { x: IN_ROOM.x, y: HERE.y },
     ],
     ["far off", { place: world.guestRooms["room-5"].hallwayEntrance }, HERE],
@@ -236,7 +236,7 @@ describe("all else that E does", () => {
   it("goes ahead at a bed to be made, for a tap too", () => {
     const start = gameWith(
       { ann: BED.beside },
-      { plan: "stay", doing: "standsBy", place: BED.beside },
+      { plan: "stay", doing: "calmsDown", place: BED.beside },
     )
     const bed = bedOf(world, ROOM)!.id
     const fixtures = { ...start.fixtures, [bed]: { done: false, work: 0 } }

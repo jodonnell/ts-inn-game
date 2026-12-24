@@ -3,6 +3,7 @@ import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
+import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import type {
   FixtureState,
@@ -369,6 +370,19 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     }),
   },
+  mice: Object.fromEntries(
+    Object.entries(state.mice).map(([room, mouse]) => [
+      room,
+      isLoose(mouse)
+        ? {
+            ...{ ...mouse, place: byRoom(world, mouse.place) },
+            ...(mouse.way && {
+              way: mouse.way.map((corner) => byRoom(world, corner)),
+            }),
+          }
+        : mouse,
+    ]),
+  ),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -440,6 +454,24 @@ const openDoorsIn = (world: World, doors: unknown): GameState["doors"] => {
     ),
   )
 }
+
+/** The mice of a save, where they are in this inn, and are on their way to. */
+const miceInInn = (world: World, mice: unknown) =>
+  Object.fromEntries(
+    Object.entries(asRecord(mice)).map(([room, saved]) => {
+      if (typeof saved !== "object" || saved === null) return [room, saved]
+      const { place, way, ...mouse } = saved as Placed & {
+        way?: readonly RoomPlace[]
+      }
+      return [
+        room,
+        {
+          ...{ ...mouse, place: inInn(world, place) },
+          ...(way && { way: way.map((corner) => inInn(world, corner)) }),
+        },
+      ]
+    }),
+  )
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -564,6 +596,7 @@ export const placedInInn =
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),
       guests,
+      mice: miceInInn(world, state.mice),
       mud: mudOfRows(state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

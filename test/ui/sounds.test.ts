@@ -77,16 +77,6 @@ describe("createSounds", () => {
     expect(Howl.started).toEqual(["buzz"])
   })
 
-  it("drips softer than anything else but talk, as it goes on and on", async () => {
-    sounds = createSounds()
-    sounds.play("drip")
-    await wait()
-    expect(Howl.started).toEqual(["drip"])
-    const { volume } = Howl.of("drip").options
-    for (const other of ["rumble", "buzz", "rustle", "unlatch", "latch"])
-      expect(volume).toBeLessThan(Howl.of(other).options.volume!)
-  })
-
   it("rustles softly for what is picked up", async () => {
     sounds = createSounds()
     sounds.play("rustle")
@@ -882,7 +872,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(26).fill(true),
+      Array(29).fill(true),
     )
   })
 })

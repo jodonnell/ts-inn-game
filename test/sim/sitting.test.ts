@@ -250,14 +250,11 @@ describe("a guest stays in their room", () => {
     const gone = states.find((state) => guestIn(state).plan === "goOut")!
     expect(minutesOf(gone) - outing.at).toBeLessThan(5)
   })
-  it.each([
-    ["is to leak", "notYet"],
-    ["leaks", { work: 0 }],
-  ] as const)("while it %s", (_, leak) => {
+  it("while a mouse is still to come into it", () => {
     const room = "room-3"
     const game = morning({ rooms: [room] })
     const states = untilSo(
-      { ...game, leaks: { ...game.leaks, [room]: leak } },
+      { ...game, mice: { ...game.mice, [room]: "notYet" } },
       (state) => minutesOf(state) >= 12 * HOUR,
     )
     expect(plansOf(states, room)).toEqual(["stay"])
@@ -553,8 +550,8 @@ it("comes down only once the opening scene is over", () => {
       ...{ trait: "ordinary", ...awakeSince(startMinute) },
     }
   })
-  const leaks = { "room-3": "fixed" } as const
-  state = { ...state, guests, leaks }
+  const mice = { "room-3": "gone" } as const
+  state = { ...state, guests, mice }
   while (state.playFrom === null) {
     for (const { seat, plan } of state.guests)
       expect([seat, plan === "goSit"]).toEqual([undefined, false])

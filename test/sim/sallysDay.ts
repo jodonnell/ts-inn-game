@@ -18,8 +18,8 @@ export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
   const empty: GameState = {
     ...{ ...game, guests: [], mud: [], ...NOBODY_COMES },
     keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
-    leaks: Object.fromEntries(
-      Object.keys(game.leaks).map((room) => [room, "fixed"]),
+    mice: Object.fromEntries(
+      Object.keys(game.mice).map((room) => [room, "gone"]),
     ),
     fixtures: Object.fromEntries(
       Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),

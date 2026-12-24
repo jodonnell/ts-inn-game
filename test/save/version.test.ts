@@ -9,7 +9,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
@@ -75,8 +75,17 @@ const numbers = () => {
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
-  const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
-    CONFIG
+  const {
+    riseSteps,
+    mouse,
+    panic,
+    phone,
+    towel,
+    toilet,
+    mudPatches,
+    hallMud,
+    minds,
+  } = CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
   const { restless, fire, power, arrivals, linen, cobweb, board } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
@@ -96,8 +105,8 @@ const numbers = () => {
     purposes: Object.keys(purposes),
     rates: Object.values(traits).map(({ rises, falls }) => [rises, falls]),
     patience: Object.fromEntries(patience) as unknown,
-    ...{ leakWorkSteps: leak.workSteps, leakCostsMore: leak.costsMoreAfter },
-    leakPromises: leak.promises,
+    ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
+    mouseCostsMore: panic.costsMoreAfter,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
@@ -184,6 +193,7 @@ const SHAPE = [
   "guests[][12].cup: number",
   "guests[][12].decided: number",
   "guests[][12].disturbed: boolean",
+  "guests[][12].doing.flees: number",
   "guests[][12].doing.from: string",
   "guests[][12].doing.rises: number",
   "guests[][12].doing.then.from: string",
@@ -197,13 +207,14 @@ const SHAPE = [
   "guests[][12].doorLeftOpen: boolean",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
+  "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
-  "guests[][12].leaked: number",
   "guests[][12].leavesMess: boolean",
   "guests[][12].looked: number",
   "guests[][12].madeUp: boolean",
+  "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
   "guests[][12].mudLeft: number",
   "guests[][12].nearBoards: number",
@@ -213,11 +224,10 @@ const SHAPE = [
   "guests[][12].outing.at: number",
   "guests[][12].outing.lasts: number",
   "guests[][12].passed: boolean",
-  "guests[][12].promised.at: number",
-  "guests[][12].promised.fix: string",
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
+  "guests[][12].sawMouse: boolean",
   "guests[][12].says.line: string",
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
@@ -276,8 +286,6 @@ const SHAPE = [
   "laundry.washer.sheets: number",
   "laundry.washer.towels: number",
   "laundry.washer.until: number",
-  "leaks.room-3.work: number",
-  "leaks.room-3: string",
   "linen.linen-1.by: string",
   "linen.linen-1.is: string",
   "linen.linen-1.kind: string",
@@ -352,6 +360,15 @@ const SHAPE = [
   "maid.random: number",
   "maid.shift.from: number",
   "maid.shift.until: number",
+  "mice.room-3.place.room: string",
+  "mice.room-3.place.x: number",
+  "mice.room-3.place.y: number",
+  "mice.room-3.random: number",
+  "mice.room-3.sits: number",
+  "mice.room-3.way[].room: string",
+  "mice.room-3.way[].x: number",
+  "mice.room-3.way[].y: number",
+  "mice.room-3: string",
   "mud[][0]: number",
   "mud[][1]: number",
   "mud[][2]: number",
@@ -427,11 +444,13 @@ it("has a new version whenever older saves may not fit any more", () => {
   // And the first, on which some go out, and come back in the rain: all
   // who could, with nobody who checks out
   const game = createGame(innWorld, { seed: 1, players: ["ann"] })
-  const fixed = Object.keys(game.leaks).map((room) => [room, "fixed"] as const)
+  const mouseless = Object.keys(game.mice).map(
+    (room) => [room, "gone"] as const,
+  )
   const outing = until(
     innWorld,
     {
-      ...{ ...game, leaks: Object.fromEntries(fixed) },
+      ...{ ...game, mice: Object.fromEntries(mouseless) },
       guests: game.guests.map(stayingFriday),
     },
     ({ guests }) => guests.some(({ mudLeft }) => mudLeft !== undefined),
@@ -571,31 +590,36 @@ it("has a new version whenever older saves may not fit any more", () => {
       }),
     },
   ).at(-1)!
-  // And one shouts about a leak, and is promised to have it fixed.
-  const [leaking, { leak }] = Object.entries(innWorld.guestRooms).find(
-    ([, each]) => each.leak,
+  // And one screams about a mouse, and runs home from it.
+  const [mousy, { mouse }] = Object.entries(innWorld.guestRooms).find(
+    ([, each]) => each.mouse,
   )!
-  const door = innWorld.guestRooms[leak!.before].hallwayEntrance
-  const shouts = until(
+  const door = innWorld.guestRooms[mousy].hallwayEntrance
+  const isUp =
+    (doing: Guest["doing"]) =>
+    ({ guests }: GameState) =>
+      guests.some((guest) => guest.doing === doing)
+  const panics = until(
     innWorld,
     { ...game, players: [{ id: "ann", place: door }] },
-    ({ guests }) => guests.some(({ doing }) => doing === "atDoor"),
+    isUp("panics"),
   )
-  const told = until(
+  const screamed = panics.at(-1)!
+  const shrieks: GameState = {
+    ...screamed,
+    guests: screamed.guests.map((guest) =>
+      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+    ),
+  }
+  const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
+  const flees = until(
     innWorld,
     {
-      ...shouts.at(-1)!,
-      players: [
-        { id: "ann", place: innWorld.guestRooms[leaking].interiorEntrance },
-      ],
+      ...screamed,
+      mice: { [mousy]: { place: elsewhere, random: 1, sits: 1 } },
     },
-    ({ guests }) => guests.some(({ promised }) => promised !== undefined),
-    {
-      inputs: ({ players: [{ talk }] }) => ({
-        ann: { ...NO_INPUT, interactPressed: !talk, choice: "shortly" },
-      }),
-    },
-  ).at(-1)!
+    isUp("calmsDown"),
+  )
   // One of them has gone to bed.
   const [first] = playTogether().history
   const inBed = {
@@ -741,16 +765,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[dusted, ...linens, washing, ...maids, ...cuts],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
-    ...[
-      ringing,
-      called[0],
-      known,
-      late,
-      serving,
-      ...minded,
-      shouts.at(-1)!,
-      told,
-    ],
+    ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
     ...[askedToSkip(), ...playTogether().history, inBed, shops],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!, withBags],
@@ -776,7 +791,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 68,
+    version: 69,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -825,6 +840,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "findsRoomNotMadeUp",
       "fiveMoreMinutes",
       "forgetsHome",
+      "getItOut",
       "getOut",
       "getOutAgain",
       "getOutNow",
@@ -851,16 +867,19 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isThatToLieThere",
       "isTooBright",
       "justWhatINeeded",
-      "leak",
-      "leakFixed",
-      "leakFixedAtOnce",
-      "leakFixedInTime",
       "leaveMeAlone",
       "leavesKey",
       "longsToLeave",
       "looksOut",
       "lovesMornings",
       "machineIsEmpty",
+      "mouse",
+      "mouseComes",
+      "mouseIsHuge",
+      "mouseLookedAtMe",
+      "mouseOnMyFoot",
+      "mouseOut",
+      "mouseOutAtOnce",
       "muchToSee",
       "mustNotBeLate",
       "nearlyAsleep",
@@ -872,17 +891,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "nightIsYoung",
       "nobodyBeforeCoffee",
       "notTiredYet",
-      "notTooLong",
       "ohMyBack",
       "onlyWantedOne",
-      "pleaseHurry",
       "putsFeetUp",
       "reassigned",
       "reassignedToday",
       "regretsComing",
       "roomReady",
-      "saidRightAway",
-      "saidShortly",
+      "sawMouse",
       "saysHello",
       "saysSorry",
       "saysToiletBlocked",
@@ -899,7 +915,6 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stillThere",
       "stretchesLegs",
       "stubbedMyToe",
-      "tellsOfLeak",
       "thanksOnPhone",
       "thereAreMore",
       "toiletWorks",
@@ -946,11 +961,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       backToSleepMinutes: 10,
       closeSteps: 14,
       inspectSteps: 72,
-      ...{ leakWorkSteps: 100, leakCostsMore: 150 },
-      leakPromises: {
-        rightAway: { costsAfter: 45, costsMoreAfter: 100 },
-        shortly: { costsAfter: 150, costsMoreAfter: 240 },
-      },
+      mouseSits: [
+        { from: 10, to: 40 },
+        { from: 6, to: 14 },
+      ],
+      ...{ dashSteps: 140, mouseCostsMore: 150 },
       longWaitSteps: 2400,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
@@ -962,8 +977,8 @@ it("has a new version whenever older saves may not fit any more", () => {
         canHolds: 8,
       },
       newGuests: {
-        ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
-        apart: 45,
+        ...{ onDays: [3], comes: { from: 810, to: 818 } },
+        apart: 2,
       },
       linenOf: {
         ...{ size: { width: 2400, height: 1800 }, spares: 2 },

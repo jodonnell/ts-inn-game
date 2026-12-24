@@ -8,13 +8,13 @@ import type { LineId } from "@/src/sim/dialogue"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { isDripping } from "@/src/sim/leaks"
+import { isLoose } from "@/src/sim/mice"
 import { patienceOf } from "@/src/sim/personalities"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, isStayingOn } from "@/src/sim/stays"
 import { counterOf, keyToGive, otherRoomFor, toldTo } from "@/src/sim/talking"
-import { roomAt, type Place, type Rect } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 import { BY_GUEST, IN_LOBBY } from "../ui/inn"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight, FREE, HOUR, minutesOf, until } from "./saturday"
@@ -163,11 +163,6 @@ describe("a guest on their last morning", () => {
     )
     expect(guestOf(next, goer)?.disturbed).toBeUndefined()
   })
-})
-
-const middleOf = ({ x, y, width, height }: Rect): Place => ({
-  x: x + width / 2,
-  y: y + height / 2,
 })
 
 const { roomPrices } = CONFIG
@@ -710,29 +705,29 @@ describe("a Saturday morning on which more goes on", () => {
       bob: { place: { ...BY_GUEST, y: BY_GUEST.y + 2000 } },
     })
 
-  it("has a guest go down all the same while their ceiling leaks", () => {
+  it("has a guest go down all the same while there is a mouse in their room", () => {
     const [room] = Object.keys(world.guestRooms).filter(
-      (each) => world.guestRooms[each].leak,
+      (each) => world.guestRooms[each].mouse,
     )
-    const place = world.guestRooms[room].guestDestination
+    const { guestDestination: place, hallwayEntrance: hallway } =
+      world.guestRooms[room]
     const guests = dawn.guests.map((guest): Guest =>
       guest.room === room
-        ? fitting({ ...guest, place, doing: "standsBy" })
+        ? fitting({
+            ...guest,
+            place: hallway,
+            doing: "trembles",
+            mouseSteps: 1,
+          })
         : guest,
     )
-    const leaks = { [room]: { work: 0 } }
-    const start = { ...dawn, guests, leaks }
+    const mice = { [room]: { place, random: 1, sits: 1 } }
+    const start = { ...dawn, guests, mice }
     expect(stateOf(start, world)).toBe(start)
     const states = until(world, start, areGone)
     const end = states.at(-1)!
     expect(end.payments).toHaveLength(4)
-    expect(isDripping(end.leaks[room])).toBe(true)
-    // It is still a job, though nobody is in there.
-    const fixing = withPlayers(end, {
-      ann: { place: middleOf(world.guestRooms[room].leak!.puddle) },
-    })
-    const { hold } = interactionsOf(world, fixing, fixing.players[0], CONFIG)
-    expect(hold).toMatchObject({ type: "leak" })
+    expect(isLoose(end.mice[room])).toBe(true)
   })
 
   it("has one complain and others check out, each heard by one player", () => {

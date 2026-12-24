@@ -1007,3 +1007,49 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
 - The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
   `CONFIG.ending`. Default: so.
+
+## The wind of the first day
+
+- At 11:30 AM it throws the front door open, blows mud over the lobby, and puts the fire out. The door stays open until
+  somebody shuts it. Default: so.
+- The music calms down once that mud is mopped up, not once the door is shut. Default: so.
+- There are no leaves in it yet, only mud. Default: later.
+- With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
+  now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.
+  Default: so.
+- There is no sound yet of the car, of the children, or of the crashes with the title. Default: they come with the music.
+
+## The mouse in Room 3
+
+Asked for on 2026-12-23, instead of the leak that was there on the first day: its guest bursts out screaming as somebody
+passes by, runs about in the hallway, and goes home and slams the door once the mouse is chased out.
+
+- (1) They burst out in the very step in which a player is within a tile of their door, as long as Room 5 isn't ready.
+  They wait behind it from the moment a player is upstairs. Default: so.
+- (1) The two promises of the leak are gone. There is no talk while they run: E on them gets another scream. Default: so.
+- (1) It costs nothing for 45 minutes of the clock (28 seconds), then a star, and 2 in all after 150 (94 seconds). A star more
+  if the mouse is out of the room within 30 (19 seconds). Default: so.
+- (1) After 38 seconds of running they stand and tremble by the door. They go in once the mouse is out, or at their bedtime
+  even if it isn't. Default: so.
+- (1) The guest doesn't pass the mouse or a player close by for 7 seconds, and then dashes home whatever is in the way. With
+  somebody standing in the doorway, they calm down with the door open. Default: so.
+- (1) A mouse that runs back into the room is only a mouse: its guest makes no second scene, but minds seeing it as others
+  do. Default: so.
+- (1) It is as fast as it needs to be to get away, but sits and breathes in between, so one player who walks gets it out of
+  the room in 5 to 20 seconds, and out of the inn in about a minute. Is it too easy, or too hard? Default: so.
+- (2) Any other guest who is awake and has it in sight within 5 tiles shrieks, once a stay, and gives a star less. The
+  walk-in, who comes while it runs about, sees it in most games in which it is left in the hallway. Default: so.
+- (2) Sally doesn't mind it. The end of the first day takes no notice of a mouse that is still about. Default: so.
+- (3) What is screamed bounces letter by letter. With reduced motion it is as large, but stands still. Default: so.
+- (4) Who is nearest as it runs out of the front door calls "And stay out!" after it. Nothing else tells of it: no star
+  and no line in the report. Should there be one? Default: no.
+- (4) A guest who slams the door while a player is still in the room minds it if that player leaves it open on their way out,
+  as always. Default: so.
+- (5) SAVE_VERSION 68 and VERSION 92, no upgrade. Default: so.
+
+## The three soaked guests
+
+- The three who come in on the first day all come at about 1:30 PM, a second or so apart, and ask for the master
+  bedroom, which is reserved. Default: so.
+- Who gets no room leaves as anybody does: turned away, or after 20 to 45 minutes of the clock. Default: so.
+- SAVE_VERSION 69, as older games have them due at other times.

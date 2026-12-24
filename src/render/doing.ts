@@ -11,6 +11,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
+import { isFleeing } from "@/src/sim/mice"
 import { moodOf } from "@/src/sim/personalities"
 import type { Job } from "@/src/sim/jobs"
 import { isOnPhone } from "@/src/sim/phone"
@@ -307,7 +308,6 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   needsRoomAngry: "cross",
   willWaitUntilReady: "cross",
   isBetter: "relief",
-  tellsOfLeak: "dismay",
   settledIn: "relief",
   ...{ turnedAwayToday: "slump", assignedToday: "relief" },
   turnedAwayFull: "slump",
@@ -315,14 +315,6 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   settledInToday: "relief",
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
-}
-
-/** How someone looks who waits for their leak to be fixed, as they say this. */
-const WAITING: Partial<Record<LineId, PoseName>> = {
-  ...{ pleaseHurry: "talk", notTooLong: "talk" },
-  ...{ saidRightAway: "scold", saidShortly: "scold" },
-  ...{ leakFixed: "relief", leakFixedAtOnce: "relief" },
-  leakFixedInTime: "relief",
 }
 
 /** Where the nearest player is who is there. */
@@ -427,15 +419,11 @@ const doneByGuest = (
       towards: fault ? middleOf(fault) : null,
     }
   }
-  const waits = says && WAITING[says.line]
-  if (doing === "atDoor" || waits) {
-    const pose = waits ?? "dismay"
+  if (doing === "panics" || doing === "trembles" || isFleeing(doing)) {
+    const pose = doing === "trembles" ? "shiver" : "panic"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
-  const leak = room === null ? undefined : world.guestRooms[room].leak
-  if (doing === "standsBy" && leak) {
-    return { ...STANDING, pose: "cross", towards: middleOf(leak.puddle) }
-  }
+  if (doing === "calmsDown") return { ...STANDING, pose: "relief" }
   return STANDING
 }
 

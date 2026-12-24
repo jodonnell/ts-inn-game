@@ -15,7 +15,7 @@ export const rhythmOf = (id: string) =>
   )
 
 /** Anything from 0 to 1, but always the same for these. Whole, so exact. */
-const chance = (rhythm: number, turn: number, what: number) => {
+export const chance = (rhythm: number, turn: number, what: number) => {
   let mixed = Math.imul(rhythm ^ Math.imul(turn, 0x9e3779b1), 0x85ebca6b) + what
   mixed = Math.imul(mixed ^ (mixed >>> 15), 0x2c1b3c6d)
   mixed = Math.imul(mixed ^ (mixed >>> 12), 0x297a2d39)

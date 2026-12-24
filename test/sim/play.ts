@@ -14,7 +14,7 @@ import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { isInSuite } from "@/src/sim/intruding"
 import { isInReach } from "@/src/sim/reach"
 import { isRunning, type Machine } from "@/src/sim/laundry"
-import { isDripping } from "@/src/sim/leaks"
+import { isLoose } from "@/src/sim/mice"
 import { hasSheets } from "@/src/sim/linen"
 import { hasTowel } from "@/src/sim/towels"
 import { carriedBy, isRubbish, outOfPlaceIn, thingOf } from "@/src/sim/litter"
@@ -240,14 +240,24 @@ const theBigBin: Target = {
 export const isAllPutAway = ({ litter }: GameState) =>
   Object.values(litter).every(({ kind }) => kind === "putAway")
 
-/** The room where water drips from the ceiling, if any does. */
-const leakingIn = ({ leaks }: GameState) =>
-  Object.keys(leaks).filter((room) => isDripping(leaks[room]))
+/** The guest room that a mouse is in, if any is. */
+const mousyIn = ({ mice }: GameState, world: World) =>
+  Object.keys(mice).find((room) => {
+    const mouse = mice[room]
+    return isLoose(mouse) && isInSuite(world, room, mouse.place)
+  })
 
-export const theLeak: Target = {
-  name: "the leak",
-  isIt: ({ hold }) => hold?.type === "leak",
-  maps: leakingIn,
+/** Right by the mouse of a guest room, wherever it is. */
+const byMouseOf = (room: string, { mice }: GameState): Target => {
+  const mouse = mice[room]
+  const at = isLoose(mouse) ? mouse.place : null
+  return {
+    name: "the mouse",
+    isIt: (_, { place }) =>
+      at !== null &&
+      Math.hypot(place.x - at.x, place.y - at.y) <= 1.5 * CONFIG.unitsPerTile,
+    maps: (_, world) => (at ? [roomAt(world, at)] : []),
+  }
 }
 
 export const someMud: Target = {
@@ -547,12 +557,24 @@ export class Person {
     yield* this.press(choice)
   }
 
-  *fixLeak(): Script {
-    yield* this.goTo(theLeak)
-    yield* this.holdUntil(
-      "nothing leaks",
-      (state) => leakingIn(state).length === 0,
-    )
+  /** Goes into the guest room with the mouse, and after it until it is out. */
+  *chaseMouseOut(): Script {
+    const isIn = (room: string) =>
+      mousyIn(this.story.state, this.world) === room
+    const room = mousyIn(this.story.state, this.world)
+    if (room === undefined) return this.giveUp("looking for a mouse")
+    const started = this.story.state.step
+    while (isIn(room)) {
+      yield* this.goThroughDoorTo(room)
+      if (this.story.state.step - started > PATIENCE_STEPS)
+        this.giveUp("chasing the mouse")
+      const target = byMouseOf(room, this.story.state)
+      const route = routeTo(this.world, this.story.state, this.self, target)
+      // Where it is by then, or wait for it to come out from where it is
+      const next = route?.slice(0, 4) ?? []
+      if (next.length === 0) yield NO_INPUT
+      for (const way of next) yield way
+    }
   }
 
   *makeBed(room = toMakeUp(this.world)): Script {

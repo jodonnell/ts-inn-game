@@ -64,26 +64,24 @@ export type LineId =
   | "getOutNow"
   | "whyStillHere"
   | "leaveMeAlone"
-  /** Shouted from their door by one whose room leaks: see leaks.ts. */
-  | "leak"
-  /** Said by them to a player who talks to them about it. */
-  | "tellsOfLeak"
   /** Shouted by guests in their rooms while the power is out: see outage.ts. */
   | "whoTurnedOffTheLights"
   | "cannotSeeMyHand"
   | "stubbedMyToe"
   | "tryTheFuseBox"
-  /** What they say to each promise. */
-  | "pleaseHurry"
-  | "notTooLong"
-  /** Shouted by them once it is broken. */
-  | "saidRightAway"
-  | "saidShortly"
-  /** And said once it is fixed: late, or with nothing promised, */
-  | "leakFixed"
-  /** or as they were promised, right away or in time. */
-  | "leakFixedAtOnce"
-  | "leakFixedInTime"
+  /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
+  | "mouse"
+  | "mouseIsHuge"
+  | "mouseLookedAtMe"
+  | "mouseOnMyFoot"
+  /** The same to a player who presses at them, */
+  | "getItOut"
+  /** and as the mouse comes out to them. */
+  | "mouseComes"
+  | "sawMouse"
+  /** And said through their door once they are rid of it, and if that was at once. */
+  | "mouseOut"
+  | "mouseOutAtOnce"
   /** Said at the desk by one who checks out: see checkingOut.ts. */
   | "checksOut"
   /** The same in short, by one who was left with no answer. */
@@ -202,9 +200,6 @@ export type ChoiceId =
   | "seeToIt"
   | "bringCoffee"
   | "onMyWay"
-  /** To fix a leak at once, or after something else: see promises.ts. */
-  | "rightAway"
-  | "shortly"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -215,9 +210,6 @@ export type ChoiceId =
 
 /** What is done on the pages that come at the end of the day: see report.ts. */
 export type PageChoiceId = "goOn" | "payMortgage" | "goodNight" | ItemId
-
-/** What a player can promise a guest whose room leaks. */
-export type PromiseId = Extract<ChoiceId, "rightAway" | "shortly">
 
 /** Something kind that a player says with nothing else to do: see kindWords.ts. */
 export type KindWordId =
@@ -235,8 +227,11 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** What a player calls after a mouse that is out of the inn: see mouseOut.ts. */
+export type MouseWordId = "andStayOut"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId
+export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -267,6 +262,8 @@ export type Line = Readonly<{
    * in talking.ts.
    */
   isShouted?: true | "alarm"
+  /** It is screamed in a panic: its letters bounce up and down. */
+  isPanicked?: true
   /** It is a tune, hummed and not spoken. */
   isHummed?: true
   /**
@@ -276,12 +273,6 @@ export type Line = Readonly<{
   sung?: Readonly<{ phrase: number; isSoft?: true }>
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
-  /**
-   * Its answers are promises, and end the talk, so that the player is free to
-   * keep them. The guest says the next line by themselves. Nobody can put them
-   * off with "I'll be right with you", which would be one more.
-   */
-  asksPromise?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -312,6 +303,9 @@ const CHECKS_OUT: Line = {
     { id: "wishWell", next: "goodbye" },
   ],
 }
+
+/** Of a mouse, heard far through the hallway. */
+const SCREAM = { choices: [], isShouted: "alarm", isPanicked: true } as const
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
@@ -355,25 +349,19 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOutNow: { choices: [], isShouted: true },
   whyStillHere: { choices: [], isShouted: true },
   leaveMeAlone: { choices: [], isShouted: true },
-  leak: { choices: [], isShouted: "alarm" },
   whoTurnedOffTheLights: { choices: [], isShouted: true },
   cannotSeeMyHand: { choices: [], isShouted: true },
   stubbedMyToe: { choices: [], isShouted: true },
   tryTheFuseBox: { choices: [], isShouted: true },
-  tellsOfLeak: {
-    choices: [
-      { id: "rightAway", next: "pleaseHurry" },
-      { id: "shortly", next: "notTooLong" },
-    ],
-    asksPromise: true,
-  },
-  pleaseHurry: { choices: [] },
-  notTooLong: { choices: [] },
-  saidRightAway: { choices: [], isShouted: "alarm" },
-  saidShortly: { choices: [], isShouted: "alarm" },
-  leakFixed: { choices: [] },
-  leakFixedAtOnce: { choices: [] },
-  leakFixedInTime: { choices: [] },
+  mouse: SCREAM,
+  mouseIsHuge: SCREAM,
+  mouseLookedAtMe: SCREAM,
+  mouseOnMyFoot: SCREAM,
+  getItOut: SCREAM,
+  mouseComes: SCREAM,
+  sawMouse: { choices: [], isShouted: true, isPanicked: true },
+  mouseOut: { choices: [], isShouted: true },
+  mouseOutAtOnce: { choices: [], isShouted: true },
   checksOut: CHECKS_OUT,
   checksOutAgain: CHECKS_OUT,
   goodbyeHappy: { choices: [] },
@@ -503,7 +491,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],
   settledIn: [43, 25],
-  needsRoomToday: [6, 27, 26],
+  needsRoomToday: [28, 36, 32],
   turnedAwayToday: [14, 29],
   assignedToday: [22, 26, 24],
   reassignedToday: [31, 28, 16],
@@ -522,19 +510,19 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   getOutNow: [11],
   whyStillHere: [25],
   leaveMeAlone: [19],
-  leak: [33],
   whoTurnedOffTheLights: [27],
   cannotSeeMyHand: [24],
   stubbedMyToe: [41],
   tryTheFuseBox: [34],
-  tellsOfLeak: [33],
-  pleaseHurry: [9, 22],
-  notTooLong: [35],
-  saidRightAway: [22],
-  saidShortly: [24],
-  leakFixed: [8, 10],
-  leakFixedAtOnce: [13, 20],
-  leakFixedInTime: [14, 10],
+  mouse: [14],
+  mouseIsHuge: [14],
+  mouseLookedAtMe: [16],
+  mouseOnMyFoot: [21],
+  getItOut: [23],
+  mouseComes: [24],
+  sawMouse: [17],
+  mouseOut: [11, 19],
+  mouseOutAtOnce: [23, 25],
   checksOut: [28, 42],
   checksOutAgain: [40],
   goodbyeHappy: [28, 8],

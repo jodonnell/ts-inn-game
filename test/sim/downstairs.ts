@@ -13,14 +13,16 @@ import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
 export const ROOM = "room-4"
 const { restless } = CONFIG
+/** Nothing goes wrong, as it does on the first day: see firstDay.ts. */
+const QUIET: Config = { ...CONFIG, firstDay: { wind: 0, powerOut: 0 } }
 /** Everyone who can goes down as soon as they have read for long enough. */
 export const EAGER: Config = {
-  ...CONFIG,
+  ...QUIET,
   restless: { ...restless, goFrom: 0 },
 }
 /** Nobody ever wants to get out of their room. */
 export const NEVER: Config = {
-  ...CONFIG,
+  ...QUIET,
   restless: { ...restless, goFrom: restless.full + 1 },
 }
 
@@ -68,12 +70,12 @@ export const morning = ({
       ]
     }),
   )
-  const leaks = Object.fromEntries(
-    Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
+  const mice = Object.fromEntries(
+    Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
   return at(
     {
-      ...{ ...game, guests, keys, leaks, mud: [], ...dusted(world) },
+      ...{ ...game, guests, keys, mice, mud: [], ...dusted(world) },
       // No call comes unless a test wants one.
       phone: { ...game.phone, day: 0, calls: [] },
       players: game.players.map((player) => ({

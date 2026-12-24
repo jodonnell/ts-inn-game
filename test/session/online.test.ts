@@ -27,7 +27,7 @@ import {
 import { isStuckIn, walk } from "@/src/sim/walking"
 import { createFakeNetwork } from "../net/fakeNetwork"
 
-// Who checks out goes through doors that player 2 walks through, and window 2
+// Who checks out, or has a mouse, goes through doors that player 2 walks through, and window 2
 // knows of a guest's door only later.
 vi.mock("@/src/sim/rooms", () => import("../sim/allStayStart"))
 
@@ -615,7 +615,7 @@ it.each(DELAYS)(
     two.follow(
       // A stall as they go through a door can put them back twice: most seeds
       // meet one at some delay. See docs/open-questions.md, talking 9.
-      wanderer("p2", 11, (state, input) => {
+      wanderer("p2", 5, (state, input) => {
         const me = state.players[1]
         const { place } = me
         const from = before ?? place

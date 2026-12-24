@@ -77,7 +77,7 @@ const aboutToCall = (
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state: GameState = {
     ...{ ...game, mud: [], ...dusted(world) },
-    leaks: { "room-3": "fixed" },
+    mice: { "room-3": "gone" },
     phone: {
       ...game.phone,
       day: 0,
@@ -469,19 +469,19 @@ describe("the calls of a day", () => {
 })
 
 describe("a caller who is kept from it", () => {
-  const { before } = world.guestRooms["room-3"].leak!
+  const { before } = world.guestRooms["room-3"].mouse!
   const byDoor = world.guestRooms[before].hallwayEntrance
-  const leaky = (state: GameState): GameState => ({
-    ...{ ...state, leaks: { "room-3": "notYet" } },
+  const mousy = (state: GameState): GameState => ({
+    ...{ ...state, mice: { "room-3": "notYet" } },
     fixtures: { ...state.fixtures, "bed-5": { done: false, work: 0 } },
   })
 
-  it("rings off for a leak in their room", () => {
-    const state = leaky(ringing({ ann: BEHIND, bob: byDoor }))
+  it("rings off for a mouse in their room", () => {
+    const state = mousy(ringing({ ann: BEHIND, bob: byDoor }))
     const next = step(state)
     expect(rings(next)).toBe(false)
     expect(stateOf(next, world)).toBe(next)
-    const talking = leaky(
+    const talking = mousy(
       step(ringing({ ann: BEHIND, bob: byDoor }), {
         ann: PRESS,
       }),
@@ -559,7 +559,7 @@ describe.each([
 ])("the first days with seed $seed, calls taken: $takes", ({ seed, takes }) => {
   const game = createGame(world, { seed, players: ["ann", "bob"] })
   const start: GameState = {
-    ...{ ...game, mud: [], leaks: { "room-3": "fixed" } },
+    ...{ ...game, mud: [], mice: { "room-3": "gone" } },
     // Nobody waits at the desk, which would keep it from ringing: the walk-in has gone
     // elsewhere, and nobody else comes. Those who would leave stay a night more.
     ...NOBODY_COMES,

@@ -2,7 +2,7 @@ import { isAsleep, isUpset } from "./beds"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
-import { isUpForLeak } from "./leaks"
+import { isUpForMouse } from "./mice"
 import { litterIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -79,8 +79,8 @@ export const isLooking = (
  * Whether a guest is in the middle of saying something else, or of shouting. What
  * they say in passing can be cut short: nobody hums at what they mind.
  */
-const isBusy = (
-  { step, players }: Around,
+export const isBusy = (
+  { step, players }: Pick<GameState, "step" | "players">,
   { id, says, doing }: Guest,
   config: Config,
 ) =>
@@ -89,7 +89,7 @@ const isBusy = (
     !isSaidBy(says, step, config)) ||
   players.some(({ talk }) => talk?.guest === id) ||
   isUpset(doing) ||
-  isUpForLeak(doing)
+  isUpForMouse(doing)
 
 /** The same without what they said of it, once it has been said. */
 const hushed = (guest: Guest, step: number, config: Config): Guest => {

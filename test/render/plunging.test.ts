@@ -30,7 +30,7 @@ const doors = Object.fromEntries(
 
 /** People who hold E at these places, while the toilet of this room is blocked. */
 const working = (room: string, places: readonly Place[]): GameState => ({
-  ...{ ...start, doors, mud: [], leaks: {} },
+  ...{ ...start, doors, mud: [], mice: {} },
   guests: [
     {
       ...{ ...guest, room, plan: "stay", wants: { what: "toilet", since: 0 } },

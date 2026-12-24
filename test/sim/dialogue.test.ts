@@ -6,6 +6,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
+import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { SHOUTS } from "@/src/sim/outage"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
@@ -34,10 +35,8 @@ describe("the dialogue", () => {
       ...["getOut", "getOutAgain", "stillThere"],
       ...OUTBURSTS,
       ...shoutsWhileThere(),
-      ...["leak", "tellsOfLeak", "leakFixed"],
-      // By what was promised, and whether it was kept
-      ...["saidRightAway", "saidShortly"],
-      ...["leakFixedAtOnce", "leakFixedInTime"],
+      ...MOUSE_SCREAMS,
+      ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

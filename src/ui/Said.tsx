@@ -41,6 +41,16 @@ const drawnAt = ({ previous, current, alpha }: Frame, person: Person) => {
   return place && placeBetween(placeOf(previous, person), place, alpha)
 }
 
+/** The letters of a sentence, which bounce one after another. */
+const bouncing = (sentence: string): HTMLElement[] =>
+  [...sentence].map((each, turn) => {
+    const letter = document.createElement("span")
+    letter.className = "letter"
+    letter.textContent = each
+    letter.style.setProperty("--turn", String(turn))
+    return letter
+  })
+
 type SaidProps = Readonly<{
   said: SaidHud
   world: World
@@ -145,6 +155,7 @@ export const Said = ({
     ...{ index: -1, shown: -1, going: -1, look: "" },
     ...{ heard: "", isDots: false },
   })
+  const isPanicked = line !== undefined && DIALOGUE[line].isPanicked === true
   const tune = line === undefined ? null : tuneOf(DIALOGUE[line])
   /** Who sings, if they do: only their song is cut off as they stop. */
   const singer = tune?.sound === "song" ? `${kind} ${id}` : undefined
@@ -192,9 +203,20 @@ export const Said = ({
     }
     if (now.index !== was.index || now.shown !== was.shown) {
       const sentence = sentences[now.index] ?? ""
-      if (typed.current)
-        typed.current.textContent = sentence.slice(0, now.shown)
-      if (unsaid.current) unsaid.current.textContent = sentence.slice(now.shown)
+      if (isPanicked && !isStill && typed.current) {
+        if (now.index !== was.index || !typed.current.childElementCount)
+          typed.current.replaceChildren(...bouncing(sentence))
+        typed.current
+          .querySelectorAll(".letter")
+          .forEach((letter, i) =>
+            letter.classList.toggle("unsaid", i >= now.shown),
+          )
+      } else {
+        if (typed.current)
+          typed.current.textContent = sentence.slice(0, now.shown)
+        if (unsaid.current)
+          unsaid.current.textContent = sentence.slice(now.shown)
+      }
     }
     const before = going.current
     const goingIndex = now.going?.index ?? -1
@@ -223,7 +245,10 @@ export const Said = ({
         <div ref={box} className="said" aria-hidden="true">
           <p ref={going} className="sentence going" hidden />
           <p ref={saying} className="sentence">
-            <span ref={typed} className="typed" />
+            <span
+              ref={typed}
+              className={isPanicked ? "typed bouncing" : "typed"}
+            />
             <span ref={unsaid} className="unsaid" />
           </p>
           <p ref={dots} className="sentence" hidden>

@@ -14,7 +14,7 @@ import { strideOf, walkAt } from "./stride"
 
 /*
  * How people go from one pose to another. Poses run into one another, but
- * walking drops them at once: nobody waits for a movement. Only who gets up walks
+ * walking drops them at once, but for a panic: nobody waits for a movement. Only who gets up walks
  * already as they do, and goes on from there.
  */
 
@@ -151,6 +151,9 @@ const GET_GOING = 0.12
 /** And to lift or lower a key. */
 const LIFT = 0.18
 
+/** What they do with their arms and their face while they walk, too. */
+const RUNS_SO: readonly PoseName[] = ["panic"]
+
 export type Actor = Readonly<{
   /**
    * How they hold themselves in the picture of this time. It has to be asked
@@ -206,18 +209,21 @@ export const createActor = (): Actor => {
       const come = walked - before
       before = walked
 
+      const moment = { seconds: seconds + beat, isCalm, job, hand }
       if (isWalking) {
         const isOff = strides === 0
         going = isOff
           ? pace
           : going + (pace - going) * Math.min(1, passed / GET_GOING)
         strides += come / strideOf(going)
-        const walk = walkAt(strides, going, isCalm)
+        const usual = walkAt(strides, going, isCalm)
+        const walk = RUNS_SO.includes(pose)
+          ? { ...poseAt(pose, moment), legs: usual.legs, body: usual.body }
+          : usual
         // Feet are right from the first step.
         shown = { ...mix(from, walk, share(starts)), legs: walk.legs }
       } else {
         strides = 0
-        const moment = { seconds: seconds + beat, isCalm, job, hand }
         shown = mix(from, poseAt(pose, moment), share(SETTLE))
       }
 

@@ -41,10 +41,10 @@ export const partyNight = (
         ? outside(guest, world.wayOut!, now)
         : { ...onlyResting(guest), ...asleepSince(DAY) },
     )
-  const leaks = Object.fromEntries(
-    Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
+  const mice = Object.fromEntries(
+    Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
-  const quiet = { leaks, mud: [], ...NOBODY_COMES }
+  const quiet = { mice, mud: [], ...NOBODY_COMES }
   return at({ ...game, guests, ...quiet }, now)
 }
 

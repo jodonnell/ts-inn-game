@@ -174,7 +174,7 @@ describe("turning over a room", () => {
       ...busy,
       guests: [
         {
-          ...{ ...guest, room, plan: "stay", doing: "standsBy", wet: false },
+          ...{ ...guest, room, plan: "stay", doing: "toBed", wet: false },
           place: world.guestRooms[room].guestDestination,
           checksOut: firstDay + 1,
         },
@@ -198,7 +198,7 @@ describe("turning over a room", () => {
       ...withMess(morning, [room]),
       guests: [
         {
-          ...{ ...guest, room, plan: "stay", doing: "standsBy", wet: false },
+          ...{ ...guest, room, plan: "stay", doing: "toBed", wet: false },
           place: world.guestRooms[room].guestDestination,
           checksOut: firstDay + 1,
         },

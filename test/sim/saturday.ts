@@ -43,7 +43,7 @@ export const stayingFriday = (guest: Guest): Guest => {
 
 /**
  * Friday night, with everybody asleep, the walk-in too, and all done: nothing to
- * clean, and the leak fixed. The inn is full: those who would have checked out on
+ * clean, and the mouse gone. The inn is full: those who would have checked out on
  * Friday stay for a night more here, and nobody new has come.
  */
 export const fridayNight = (
@@ -66,8 +66,8 @@ export const fridayNight = (
   const settled: GameState = {
     ...{ ...game, guests, mud: [], ...NOBODY_COMES, ...dusted(world) },
     keys: { ...game.keys, [FREE]: { kind: "guest", id } },
-    leaks: Object.fromEntries(
-      Object.keys(game.leaks).map((room) => [room, "fixed"]),
+    mice: Object.fromEntries(
+      Object.keys(game.mice).map((room) => [room, "gone"]),
     ),
     fixtures: Object.fromEntries(
       Object.keys(game.fixtures).map((each) => [each, { done: true, work: 0 }]),

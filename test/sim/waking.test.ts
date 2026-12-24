@@ -10,7 +10,7 @@ import { happinessOf } from "@/src/sim/stays"
 import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, roomAt, type Place, type Sleeper } from "@/src/sim/world"
-import { dryInnPlan } from "../dryInn"
+import { calmPlan } from "../calmInn"
 
 const [ONE, TWO, WALK_IN] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
@@ -20,9 +20,9 @@ const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
 }
 /** The inn with one asleep in a room, and two in one bed in another. */
 const world = buildWorld({
-  ...dryInnPlan,
+  ...calmPlan,
   guestRooms: Object.fromEntries(
-    Object.entries(dryInnPlan.guestRooms).map(([name, room]) => [
+    Object.entries(calmPlan.guestRooms).map(([name, room]) => [
       name,
       { ...room, sleepers: SLEEPERS[name] ?? [] },
     ]),
