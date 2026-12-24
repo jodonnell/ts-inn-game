@@ -3,7 +3,6 @@ import type { Frame } from "@/src/render/frame"
 import { placeBetween } from "@/src/render/smoothing"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { heardAt } from "@/src/sim/talking"
 import { middleOf, type World } from "@/src/sim/world"
 import {
   Floating,
@@ -18,6 +17,7 @@ import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"
 import { blipHeard, noteHeard, pitchOf, tuneOf, type Tune } from "./voice"
 import type { Words } from "./words"
+import { heardAt } from "@/src/sim/hearing"
 
 /** The step that is drawn, between the last two. */
 const stepOf = ({ previous, current, alpha }: Frame) =>

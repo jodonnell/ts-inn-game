@@ -14,7 +14,7 @@ import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
 import { createGame, type GameState } from "@/src/sim/state"
-import { heardAt, toldTo } from "@/src/sim/talking"
+import { toldTo } from "@/src/sim/talking"
 import { overDoor, overPerson, placeBy, sideAwayFrom } from "@/src/ui/Floating"
 import { GameHud } from "@/src/ui/GameHud"
 import { GOING_SECONDS } from "@/src/ui/saying"
@@ -45,6 +45,7 @@ import {
 } from "./inn"
 import { askedAt } from "../sim/heard"
 import { lyingOnly } from "../sim/lying"
+import { heardAt } from "@/src/sim/hearing"
 
 /** As in the game, but with a guest at the desk who isn't the first. */
 const gameWith: typeof gameOf = (players, change = {}) => {

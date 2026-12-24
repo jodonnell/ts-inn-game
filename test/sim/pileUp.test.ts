@@ -9,12 +9,12 @@ import { floodIn } from "@/src/sim/flood"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import { startOf } from "../ending"
 import { at, minutesOf, NOBODY_COMES } from "./saturday"
 import { awakeSince, outOfBed } from "./tired"
+import { heardAt } from "@/src/sim/hearing"
 
 const { pileUp: FROM, pileUpBy: BY, toiletAfter, mouseAfter } = CONFIG.firstDay
 const game = createGame(inn, { seed: 1, players: ["ann"] })

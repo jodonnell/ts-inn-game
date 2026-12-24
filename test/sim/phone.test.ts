@@ -9,13 +9,14 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isOnPhone, ringHeardAt } from "@/src/sim/phone"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { heardAt, toldTo } from "@/src/sim/talking"
+import { toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
 import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
+import { heardAt } from "@/src/sim/hearing"
 
 const { phone: rules, playerHalfSize: half } = CONFIG
 const PHONE = world.phone!

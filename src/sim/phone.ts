@@ -15,8 +15,9 @@ import { isInReach } from "./reach"
 import { shared, withChanged } from "./shared"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
-import { heardFar, isAsked, withoutTalk } from "./talking"
+import { isAsked, withoutTalk } from "./talking"
 import { middleOf, roomAt, type Place, type World } from "./world"
+import { heardFar } from "./hearing"
 
 /*
  * The phone at the front desk. By day, but for the first, a guest rings it now and then

@@ -7,10 +7,10 @@ import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
-import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, roomAt, type Place, type Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
+import { heardAt } from "@/src/sim/hearing"
 
 const [ONE, TWO, WALK_IN] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }

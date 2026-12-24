@@ -21,13 +21,13 @@ import {
   type Mouse,
 } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
-import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, findRoom, roomAt, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { lyingOnly } from "./lying"
 import { awakeSince, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
+import { heardAt } from "@/src/sim/hearing"
 
 const { guestRooms, rooms } = innWorld
 /** The room with the mouse, and the one that is to be made up as it comes. */

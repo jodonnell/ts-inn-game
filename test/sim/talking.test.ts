@@ -19,7 +19,7 @@ import {
   type Keys,
   type Player,
 } from "@/src/sim/state"
-import { heardAt, keyToGive, toldTo } from "@/src/sim/talking"
+import { keyToGive, toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
 import {
@@ -43,6 +43,7 @@ import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
 import { NOBODY_COMES, PILE_UP_OVER } from "./saturday"
 import { asleepSince, atEase, wornOut } from "./tired"
+import { heardAt } from "@/src/sim/hearing"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
