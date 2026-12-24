@@ -3,7 +3,7 @@ import { moodOf } from "@/src/sim/personalities"
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
-import { holdClock, test } from "./helpers/fastGame"
+import { holdClock, letRun, test } from "./helpers/fastGame"
 import {
   BY_BED,
   BED,
@@ -158,13 +158,17 @@ test("two windows play together", async ({ context }) => {
     }
     return most
   }, BED.id)
+  // One alone is soon done, so only a little of it goes by until the other helps.
+  await holdClock(both, true)
   await two.keyboard.down("e")
+  await letRun(both, 10)
   for (const page of both) {
     await expect(
       page.getByRole("progressbar", { name: "Making the bed" }),
     ).toBeVisible()
   }
   await one.keyboard.down("e")
+  await holdClock(both, false)
   expect(await watchWork).toBe(2)
   for (const page of both) {
     await page.keyboard.up("e")
