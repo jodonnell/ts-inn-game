@@ -20,7 +20,7 @@ const before = (count: number, place = IN_ROOM_1): GameState => {
   const [ann] = game.players
   return {
     ...{ ...game, guests: [], mud: [], players: [{ ...ann, place }] },
-    arrivals: { came: 0, due: game.arrivals.due.slice(0, count) },
+    arrivals: { day: 0, came: 0, due: game.arrivals.due.slice(0, count) },
   }
 }
 

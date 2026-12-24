@@ -38,9 +38,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The street** is the one room outside. The front door opens onto it from the lobby. The walk-in of the opening is
   at the desk already, and new guests walk in from the end of the street. One who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
   off along the street.
-- **New guests** come in from the street during play (`arrivals.ts`), for now three on Friday afternoon, one after another
-  (`CONFIG.arrivals`), for the two rooms that are free by then. The state's
-  `arrivals` has when each of those still to come does, drawn as the game starts, and how many have. What they are like is
+- **New guests** come in from the street during play (`arrivals.ts`), three on Friday afternoon, one after another
+  (`CONFIG.arrivals`), for the two rooms that are free by then, and on every later day one or so for each room that is
+  free by its evening, spread over the day (`later`). The state's
+  `arrivals` has when each of those still to come does, drawn as the game starts and then as each day begins, and how many have. What they are like is
   drawn as they come, each unlike other new ones who are there: they are guests like all others from then on, and `cameLater` tells them from the walk-in of the
   opening, whom the report is about. They ring the bell, and a note tells who can't see them. While two or more
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
@@ -343,8 +344,9 @@ steps of the night, by the same rules, until they get up at 6 AM.
   So are bags and towels while there are none about, the laundry while it is as at first, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
-  end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes,
-  also of a full inn that nobody cleans: `test/save/code.test.ts` checks that such games stay under 1800.
+  end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes
+  for some ten days, as payments add up; one of a full inn that nobody cleans can be over it: `test/save/code.test.ts`
+  checks that such games stay under 2200.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

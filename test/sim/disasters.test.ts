@@ -56,10 +56,11 @@ const dayAt = (minute: number, wrong: Partial<GameState> = {}) =>
   )
 /** The same with the crowd held back until just after then, as it has been all day */
 const heldAt = (minute: number, wrong: Partial<GameState> = {}) => {
-  const due = arrivals.onDays.flatMap((count) =>
-    Array.from({ length: count }, (_, i) => minute + 1 + i * arrivals.apart),
+  const due = Array.from(
+    { length: arrivals.onFirst },
+    (_, i) => minute + 1 + i * arrivals.apart,
   )
-  return dayAt(minute, { ...wrong, arrivals: { came: 0, due } })
+  return dayAt(minute, { ...wrong, arrivals: { day: 0, came: 0, due } })
 }
 /** The states from one until something is so, but no later than at a time of day. */
 const until = (
@@ -113,7 +114,7 @@ describe("the crowd", () => {
       ({ arrivals: { came } }, i) => i > 0 && came > shut[i - 1].arrivals.came,
     )
     // One behind the other, as ever
-    expect(comings).toHaveLength(arrivals.onDays[0])
+    expect(comings).toHaveLength(arrivals.onFirst)
   })
 
   it("doesn't wait for ever", () => {

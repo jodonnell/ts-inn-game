@@ -106,7 +106,7 @@ describe("createGame", () => {
       ],
       // When is tested in arrivals.test.ts.
       arrivals: {
-        came: 0,
+        ...{ day: 0, came: 0 },
         due: Array.from({ length: 3 }, () => expect.any(Number) as unknown),
       },
       phone: { random: seedRandom(~7), day: -1, calls: [] },

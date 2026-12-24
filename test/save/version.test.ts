@@ -131,8 +131,8 @@ const numbers = () => {
     shabbyLooks: CONFIG.shabby.looks,
     linenOf: linen,
     newGuests: {
-      ...{ onDays: arrivals.onDays, comes: arrivals.comes },
-      apart: arrivals.apart,
+      ...{ onFirst: arrivals.onFirst, comes: arrivals.comes },
+      ...{ apart: arrivals.apart, later: arrivals.later },
     },
     looks: arrivals.looks,
   }
@@ -154,6 +154,7 @@ const rooms = () =>
 /** Of version 14, as a save writes it */
 const SHAPE = [
   "arrivals.came: number",
+  "arrivals.day: number",
   "arrivals.due[]: number",
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
@@ -869,7 +870,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 75,
+    version: 76,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1089,8 +1090,11 @@ it("has a new version whenever older saves may not fit any more", () => {
         canHolds: 8,
       },
       newGuests: {
-        ...{ onDays: [3], comes: { from: 810, to: 818 } },
-        apart: 2,
+        ...{ onFirst: 3, comes: { from: 810, to: 818 }, apart: 2 },
+        later: {
+          ...{ extra: { from: 0, to: 2 }, nights: { from: 1, to: 3 } },
+          ...{ comes: { from: 630, to: 1110 }, apart: 45 },
+        },
       },
       linenOf: {
         ...{ size: { width: 2400, height: 1800 }, spares: 2 },

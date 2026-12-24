@@ -27,17 +27,17 @@ const windIfDue = (
 
 /** Those who are to come in from the street stay away for as long as they aren't to begin. */
 const holdCrowd = (state: GameState, config: Config): GameState => {
-  const { came, due } = state.arrivals
+  const { day, came, due } = state.arrivals
   const [first] = due
   const next = timeAfter(state, config)
-  if (came > 0 || first === undefined || next < first) return state
+  if (day > 0 || came > 0 || first === undefined || next < first) return state
   const { arrivals, firstDay } = config
   const when = { from: arrivals.comes.from, by: firstDay.crowdBy }
   if (mayBegin(state, when, config)) return state
   // All of them, so that they still come one behind the other
   const later = Math.floor(next) + 1 - first
   const held = due.map((time) => time + later)
-  return { ...state, arrivals: { came, due: held } }
+  return { ...state, arrivals: { day, came, due: held } }
 }
 
 /** Whether lightning is to put the power out now: after the crowd, and only once. */

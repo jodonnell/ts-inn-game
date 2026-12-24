@@ -270,17 +270,28 @@ export const GUESTS = {
     falls: 1_500,
   },
   /** New guests who come in from the street, to ask for a room: see arrivals.ts. */
-  // From 1 to 5 PM, up since 7 AM to 9 or so. 45 minutes are 28 seconds.
+  // Up since 7 AM to 9 or so. 45 minutes are 28 seconds.
   arrivals: {
-    /** How many do on each day, from the first on. Nobody does after those. */
+    /** How many do on the first day. */
     // All three at once, just over a second apart
-    onDays: [3],
+    onFirst: 3,
     /** Between which times of it, in minutes after midnight, */
     comes: { from: 13 * 60 + 30, to: 13 * 60 + 38 },
     /** and at least so many minutes from one to the next. */
     apart: 2,
     /** For how many nights they stay: any of these. */
     nights: { from: 1, to: 4 },
+    /** The same for every day after it, on which they come one at a time. */
+    // From 10:30 AM, as the first rooms are free again, to 6:30 PM, before players can
+    // go to bed. A full inn has three or four new guests a day.
+    later: {
+      /** How many come besides one for each room that nobody has that night. */
+      extra: { from: 0, to: 2 },
+      comes: { from: 10 * 60 + 30, to: 18 * 60 + 30 },
+      apart: 45,
+      // Short, for rooms to be free again soon
+      nights: { from: 1, to: 3 },
+    },
     /** How tired they are then, as counted in `tiredness`: they have slept well. */
     tired: { from: 32_000, to: 50_000 },
     /**

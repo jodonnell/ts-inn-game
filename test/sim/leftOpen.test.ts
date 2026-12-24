@@ -66,7 +66,7 @@ const gameWith = (
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     mice: { ...game.mice, [ROOM]: "gone" },
     doors: { ...game.doors, [DOOR.id]: isOpen },
-    arrivals: { came: 0, due: [] },
+    arrivals: { day: 0, came: 0, due: [] },
     phone: { ...game.phone, day: 0, calls: [] },
     keys: Object.fromEntries(
       Object.keys(game.keys).map((room) => [

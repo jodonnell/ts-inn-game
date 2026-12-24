@@ -13,7 +13,7 @@ const { comes, looks } = CONFIG.arrivals
 const start = createGame(innWorld, { seed: 1, players: ["ann"] })
 /** The game with four more, who are all at the end of the street. */
 const due = Array.from({ length: 4 }, () => comes.from)
-const later = { ...at(start, comes.from), arrivals: { came: 0, due } }
+const later = { ...at(start, comes.from), arrivals: { day: 0, came: 0, due } }
 const come: GameState = { ...later, ...stepArrivals(innWorld, later, CONFIG) }
 
 const everythingIn = (scene: Object3D) => {
