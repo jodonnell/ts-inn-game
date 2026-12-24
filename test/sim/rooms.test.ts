@@ -754,21 +754,20 @@ describe("the supply closet", () => {
       expect(isOverlapping(can, other), JSON.stringify(other)).toBe(false)
   })
 
-  it("has the can where one walks up to it, never in reach together with a shelf of towels or the door", () => {
+  // A press a moment after the dryer is loaded would take out the bags instead.
+  it("has the can where one walks up to it, never in reach together with a machine, a shelf or the door", () => {
     const places = placesIn()
     const can = closet.can!
-    const towels = closet.furniture.find(({ kind }) => kind === "towels")!
+    const others = closet.furniture.filter(({ kind }) => kind !== "can")
     const byCan = places.filter((at) => isInReach(at, can, CONFIG))
     // From where they walk straight up to it, and more
     expect(byCan.length).toBeGreaterThan(10)
-    for (const thing of [towels, closet.doors[0]]) {
+    for (const thing of [...others, closet.doors[0]]) {
       expect(places.some((at) => isInReach(at, thing, CONFIG))).toBe(true)
       expect(byCan.filter((at) => isInReach(at, thing, CONFIG))).toEqual([])
     }
     // It is in the way of none of the shelves, nor of the machines.
-    for (const { x, y, width, height } of closet.furniture.filter(
-      ({ kind }) => kind !== "can",
-    )) {
+    for (const { x, y, width, height } of others) {
       const line = y + height + CONFIG.playerHalfSize
       const before = places.filter(
         (at) => at.x >= x && at.x <= x + width && at.y - line < TILE / 4,

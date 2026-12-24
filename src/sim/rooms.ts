@@ -871,25 +871,24 @@ const managerRoom: RoomPlan = {
 const supplyCloset: RoomPlan = {
   at: { x: 39, y: 20 },
   width: 12,
-  height: 5,
+  height: 6,
   walls: [
     box(1, 0, 9, 1), // back wall, the hallway's front wall
-    box(0, 0, 1, 5), // left wall
-    box(10, 0, 2, 5), // right wall, up to the lobby's left wall
-    box(1, 4, 9, 1), // front wall
+    box(0, 0, 1, 6), // left wall
+    box(10, 0, 2, 6), // right wall, up to the lobby's left wall
+    box(1, 5, 9, 1), // front wall
   ],
   furniture: [
     // Against the back wall, a tile from both sides of the door
     { ...box(1, 1, 1.5, 1), kind: "linens" },
     { ...box(2.5, 1, 1.5, 1), kind: "towels" },
     { ...box(7.5, 1, 1, 1), kind: "washer" },
-    // With room to stand before it, clear of the can
     { ...box(8.5, 1, 1, 1), kind: "dryer" },
   ],
-  // In the corner by the dryer, where it is out of reach of who takes a towel
-  // or uses the door
-  can: box(9.05, 3.05, 0.9, 0.9),
-  floors: [{ ...box(1, 1, 9, 3), kind: "hallway" }],
+  // In the corner across from the dryer. Nowhere is it in reach together with that,
+  // or anything else along the back wall: a press there never takes out the bags.
+  can: box(9.05, 4.05, 0.9, 0.9),
+  floors: [{ ...box(1, 1, 9, 4), kind: "hallway" }],
   // The hallway is behind it, and the lobby beside it.
   windows: [],
   lamps: [{ x: 1, y: 1.8, facing: "east", kind: "wall" }],

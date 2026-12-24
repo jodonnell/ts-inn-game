@@ -1013,7 +1013,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "room-4": "48000 x 32000 at 16000, 64000, 488a74d84619",
       "room-4-bathroom": "19200 x 41600 at 16000, 48000, ec3d023818ea",
       street: "41600 x 16000 at 192000, 25600, 42f0da679ddf",
-      "supply-closet": "38400 x 16000 at 124800, 64000, 02c9f9476956",
+      "supply-closet": "38400 x 19200 at 124800, 64000, 4aa967386721",
     },
   })
 })
