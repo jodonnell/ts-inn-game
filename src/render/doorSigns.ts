@@ -1,0 +1,102 @@
+import type { BufferGeometry } from "three"
+import { numberPlate, type Signed } from "./keys"
+import { join } from "./shapes"
+import { cupSign, nameSign, plungerSign, towelSign } from "./signs"
+
+/*
+ * What is on the doors of guest rooms: their numbers and names, and the cards that guests
+ * hang out.
+ */
+
+/**
+ * What tells guest rooms apart from the hallway, at doors that face south: the
+ * number over each, as over its key.
+ */
+export const doorSigns = (
+  doors: readonly (Signed & Readonly<{ middle: number; wall: number }>)[],
+) =>
+  join(
+    doors.flatMap(({ middle: x, wall, color, label }) =>
+      // In front of the frame
+      numberPlate(label, [x, 1.72, wall + 0.14], color),
+    ),
+  )
+
+/**
+ * The number of a guest room on the leaf of a door in a wall at the front, over
+ * its lower panels, as over its key. The side that the camera sees is `wall`.
+ */
+export const frontDoorSign = ({
+  middle,
+  wall,
+  color,
+  label,
+}: Signed & Readonly<{ middle: number; wall: number }>) =>
+  join(numberPlate(label, [middle, 1.25, wall + 0.055], color))
+
+/** The name of a guest room on its door, over the panels and clear of the knob. */
+export const doorName = (
+  {
+    middle: x,
+    wall,
+    color,
+  }: Readonly<{ middle: number; wall: number; color: number }>,
+  name: string,
+) =>
+  join(
+    nameSign(name, {
+      ...{ x, top: 1.42, z: wall + 0.055 },
+      ...{ width: 1.06, rim: color },
+    }),
+  )
+
+/** How much smaller the cards that guests hang out are than a sign of a name. */
+const CARD_SCALE = 0.7
+/** Where one hangs, and how it is made there: see `doNotDisturbSign`. */
+const cardOn = (
+  { middle: x, wall }: Readonly<{ middle: number; wall: number }>,
+  parts: BufferGeometry[],
+) =>
+  join(parts)
+    .scale(CARD_SCALE, CARD_SCALE, CARD_SCALE)
+    .translate(x - 0.1, 0.8, wall + 0.055)
+
+/**
+ * A card asking not to disturb, under the name on a door and clear of the knob,
+ * a word to a line, with a red rim. It is a little to the side away from the
+ * knob, which stands out towards whoever looks.
+ */
+export const doNotDisturbSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+  words: string,
+) =>
+  cardOn(
+    door,
+    nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }),
+  )
+
+/** The card asking to make up the room of a guest who is out, with a yellow rim. */
+export const makeUpRoomSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+  words: string,
+) =>
+  cardOn(
+    door,
+    nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xd9a02c }),
+  )
+
+/** The card that hangs there instead while they wait for a towel, with a blue rim. */
+export const wantsTowelSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) => cardOn(door, towelSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
+
+/** The same while their toilet is blocked. */
+export const blockedToiletSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) =>
+  cardOn(door, plungerSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
+
+/** The same while they wait for a coffee. */
+export const wantsCoffeeSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) => cardOn(door, cupSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))

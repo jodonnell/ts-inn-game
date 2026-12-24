@@ -130,21 +130,18 @@ import { flashAt, inStorm, litBy } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import {
+  blockedToiletSign,
   doNotDisturbSign,
   doorName,
   doorSigns,
-  KEY_COLORS,
-  keyRack,
-  keyShape,
-  makeUpRoomSign,
   frontDoorSign,
-  mudPatch,
-  reservedSign,
-  wantsTowelSign,
-  blockedToiletSign,
+  makeUpRoomSign,
   wantsCoffeeSign,
-  toolShapes,
-} from "./things"
+  wantsTowelSign,
+} from "./doorSigns"
+import { KEY_COLORS, keyRack, keyShape, reservedSign } from "./keys"
+import { mudPatch } from "./mud"
+import { toolShapes } from "./toolShapes"
 import { toolMeshes } from "./tools"
 import { aged, seedOf } from "./wear"
 import { buildWallThings, lampSpots } from "./wallThings"
