@@ -1,6 +1,6 @@
 import { isNight } from "./bedtime"
 import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, todayOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { doorOf } from "./doors"
@@ -313,7 +313,7 @@ const isLate = (
   { step, playFrom }: Around,
   config: Config,
 ): boolean => {
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  const now = timeAfter({ step, playFrom }, config)
   const evening = dayOf(now, config) * MINUTES_PER_DAY
   return now >= evening + config.traits[trait].evening
 }
@@ -430,7 +430,7 @@ const beforeMouse = (
   usual: Config,
 ): Begun => {
   const { step, playFrom, doors } = around
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), usual)
+  const now = timeAfter({ step, playFrom }, usual)
   const { before } = world.guestRooms[room].mouse!
   const isDue =
     isUpstairs(world, around, room) &&
@@ -470,10 +470,9 @@ const afterStep = (
   config: Config,
 ): Mouse | null => {
   const { step, playFrom } = around
-  const [before, now] = [step, step + 1].map((each) =>
-    dayOf(minutesAt(playStepAt({ step: each, playFrom }), config), config),
-  )
-  return before === now ? stepMouse(world, around, mouse, config) : null
+  const isSameDay =
+    todayOf(around, config) === todayOf({ step: step + 1, playFrom }, config)
+  return isSameDay ? stepMouse(world, around, mouse, config) : null
 }
 
 /**

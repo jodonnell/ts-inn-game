@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import { CLUES, cluesOf } from "./clues"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -167,7 +167,7 @@ export const stepPassing = (
   config: Config,
 ): GameState["guests"] => {
   const { step, playFrom, players, guests } = after
-  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  const now = timeOf({ step, playFrom }, config)
   return shared(
     guests,
     guests.map((each) => {

@@ -1,5 +1,5 @@
 import { beforeUpset, isInBed, isOffFeet, isRising, wayToDesk } from "./beds"
-import { minutesAt, playStepAt } from "./clock"
+import { timeAfter } from "./clock"
 import type { Config, TimeRange } from "./config"
 import { restingAt } from "./meters"
 import { numberIn } from "./random"
@@ -54,7 +54,7 @@ export const stepDays = (
   { step, playFrom, guests, random: drawnBefore }: DaysState,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  const now = timeAfter({ step, playFrom }, config)
   let random = drawnBefore
   const goOn = (guest: Guest, range: TimeRange, doing = guest.doing): Guest => {
     const drawn = numberIn(range, random)

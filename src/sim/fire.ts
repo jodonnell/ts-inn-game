@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import type { GameState } from "./state"
 import type { Rect, RoomMap } from "./world"
@@ -20,5 +20,4 @@ export const stoveIn = ({ furniture }: RoomMap): Rect | undefined =>
 export const isFireLow = (
   state: Pick<GameState, "step" | "playFrom" | "fire">,
   config: Config,
-): boolean =>
-  minutesAt(playStepAt(state), config) >= state.fire.fed + config.fire.lasts
+): boolean => timeOf(state, config) >= state.fire.fed + config.fire.lasts

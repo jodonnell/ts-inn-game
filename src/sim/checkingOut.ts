@@ -1,4 +1,4 @@
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
@@ -121,7 +121,7 @@ const stepGuest = (
   config: Config,
 ): Around => {
   const step = state.step + 1
-  const now = minutesAt(playStepAt({ ...state, step }), config)
+  const now = timeAfter(state, config)
   const withGuest = (changed: Guest): Around => ({
     ...state,
     guests: state.guests.map((each) => (each === guest ? changed : each)),

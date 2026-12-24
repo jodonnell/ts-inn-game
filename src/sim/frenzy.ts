@@ -1,5 +1,5 @@
 import { isNight } from "./bedtime"
-import { dayOf, minutesAt, playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { blackoutOf } from "./blackout"
 import { openDisasters } from "./disasters"
@@ -27,7 +27,7 @@ export const frenzyOf = (
   state: GameState,
   config: Config = CONFIG,
 ): number | null => {
-  const day = dayOf(minutesAt(playStepAt(state), config), config)
+  const day = todayOf(state, config)
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   // It stops as somebody goes to get the kids, for good but for them.
   if (isEndingOver(state, config)) return null

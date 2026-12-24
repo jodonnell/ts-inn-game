@@ -1,4 +1,4 @@
-import { dayOf, minutesAt, playStepAt } from "./clock"
+import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isMorningAfter } from "./morningAfter"
 import type { GameState } from "./state"
@@ -22,7 +22,6 @@ export const isReserved = (
   const day = world.guestRooms[room]?.reservedOn
   return (
     day !== undefined &&
-    (day === dayOf(minutesAt(playStepAt(when), config), config) ||
-      isMorningAfter(world, when, config))
+    (day === todayOf(when, config) || isMorningAfter(world, when, config))
   )
 }

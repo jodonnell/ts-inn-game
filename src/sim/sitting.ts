@@ -1,6 +1,6 @@
 import { isUpset } from "./beds"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
-import { minutesAt, playStepAt } from "./clock"
+import { timeAfter } from "./clock"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
 import { goForWalk } from "./outings"
@@ -162,7 +162,7 @@ export const stepSitting = (
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const { step, playFrom } = state
-  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  const now = timeAfter({ step, playFrom }, config)
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)

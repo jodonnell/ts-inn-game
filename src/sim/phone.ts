@@ -1,5 +1,11 @@
 import { isUpset } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import {
+  MINUTES_PER_DAY,
+  minutesIntoDay,
+  dayOf,
+  stepsIn,
+  timeOf,
+} from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { toiletOf } from "./jobs"
@@ -128,9 +134,9 @@ export const stepPhone = (
   if (!world.phone) return after
   const { fromDay, callsPerDay, comes, until } = config.phone
   const { ringMinutes, tries, again } = config.phone
-  const now = minutesAt(playStepAt(after), config)
+  const now = timeOf(after, config)
   const today = dayOf(now, config)
-  const minuteOfDay = now - today * MINUTES_PER_DAY
+  const minuteOfDay = minutesIntoDay(now, config)
 
   const draw = (range: typeof comes) => {
     const drawn = numberIn(range, random)

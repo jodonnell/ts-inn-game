@@ -3,7 +3,7 @@ import { comeBack, goAway } from "./away"
 import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
-import { minutesAt, playStepAt } from "./clock"
+import { timeAfter } from "./clock"
 import { stepYelp } from "./bitten"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
@@ -436,7 +436,7 @@ const stepPlay = (
     keptRoomOf(world, state),
   )
   const called = callOut(world, asked, now, config)
-  const minutes = minutesAt(playStepAt({ ...state, step: now }), config)
+  const minutes = timeAfter(state, config)
   const jobs = stepJobs(
     ...([
       world,

@@ -1,4 +1,10 @@
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import {
+  MINUTES_PER_DAY,
+  minutesIntoDay,
+  dayOf,
+  timeAfter,
+  timeOf,
+} from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isUpset } from "./beds"
@@ -79,7 +85,7 @@ export const wantsCoffee = (
 ): boolean => {
   const { firstFrom, from, until, fetchFrom } = config.coffee
   const today = dayOf(now, config)
-  const minute = now - today * MINUTES_PER_DAY
+  const minute = minutesIntoDay(now, config)
   return (
     world.coffee !== undefined &&
     minute >= (today > 0 ? from : firstFrom) &&
@@ -218,11 +224,9 @@ export const stepCoffee = (
   state: Around,
   config: Config,
 ): Pick<GameState, "guests" | "fixtures" | "random"> => {
-  const { playFrom, guests, fixtures } = state
+  const { guests, fixtures } = state
   const step = state.step + 1
-  const [before, now] = [state.step, step].map((each) =>
-    minutesAt(playStepAt({ step: each, playFrom }), config),
-  )
+  const [before, now] = [timeOf(state, config), timeAfter(state, config)]
   const id = world.coffee?.machine
   if (id === undefined) return state
   let { random } = state

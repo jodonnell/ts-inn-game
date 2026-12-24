@@ -1,4 +1,10 @@
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import {
+  MINUTES_PER_DAY,
+  minutesIntoDay,
+  dayOf,
+  minutesAt,
+  playStepAt,
+} from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
@@ -88,7 +94,7 @@ export const hasToGetUp = (
   const { leaves, atLatest } = outingOn(guest, day, config)
   const takes = minutesToStreet(world, guest, config)
   const alarm = leaves.from - takes - config.byDay.readFirst.from
-  const minute = now - day * MINUTES_PER_DAY
+  const minute = minutesIntoDay(now, config)
   // The night after is of the same day, and they are to sleep then.
   return minute >= alarm && minute < atLatest
 }
@@ -187,7 +193,7 @@ export const canStroll = (
   const day = dayOf(now, config)
   const { lasts, leaves } = outingOn(guest, day, config)
   const minute =
-    now - day * MINUTES_PER_DAY + minutesToStreet(world, guest, config)
+    minutesIntoDay(now, config) + minutesToStreet(world, guest, config)
   return (
     lasts !== undefined &&
     !guest.walked &&

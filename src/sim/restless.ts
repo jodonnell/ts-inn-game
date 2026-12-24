@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { levelAt, minutesWithin } from "./meters"
 import { numberIn } from "./random"
@@ -59,7 +59,7 @@ export const turnRestless = (
   { step, playFrom, guests }: Pick<GameState, "step" | "playFrom" | "guests">,
   config: Config,
 ): GameState["guests"] => {
-  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  const now = timeOf({ step, playFrom }, config)
   return shared(
     guests,
     guests.map((guest) => {

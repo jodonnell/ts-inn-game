@@ -1,6 +1,6 @@
 import { bedOf, offOf, wayToBed } from "./beds"
 import { isNight } from "./bedtime"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, stepsIn, todayOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { passageTowards } from "./doors"
@@ -750,8 +750,7 @@ export const haveJustPaid = (
   config: Config,
 ): boolean => {
   const { playFrom, payments } = state
-  const dayAt = (step: number) =>
-    dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
+  const dayAt = (step: number) => todayOf({ step, playFrom }, config)
   return payments.some(
     ({ guest, paidAt }) =>
       guest === VISITOR && dayAt(paidAt) === dayAt(state.step),
@@ -802,7 +801,7 @@ export const isTheirs = (
   const reserved = reservedIn(world)
   return (
     reserved !== undefined &&
-    dayOf(minutesAt(playStepAt(when), config), config) === reserved.day + 1 &&
+    todayOf(when, config) === reserved.day + 1 &&
     world.rooms[reserved.room].litter.some((thing) => thing.id === id)
   )
 }
@@ -979,8 +978,7 @@ export const isAllOver = (world: World, when: When, config: Config) =>
   when.playFrom !== null &&
   !isMorningAfter(world, when, config) &&
   when.step >= (sighIn(world, when, config)?.until ?? 0) &&
-  dayOf(minutesAt(playStepAt(when), config), config) >
-    (reservedIn(world)?.day ?? 0)
+  todayOf(when, config) > (reservedIn(world)?.day ?? 0)
 
 /** Whether one of them sleeps where somebody would sit down. */
 export const isSleptIn = (

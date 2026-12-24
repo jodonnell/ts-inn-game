@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import type { GameState, Maid, Player } from "./state"
@@ -48,8 +48,7 @@ const grumblesNow = (
 ): readonly LineId[] => {
   if (typeof smokes === "number") return GRUMBLES.smoking
   const { shift } = state.maid
-  const isLate =
-    shift !== undefined && minutesAt(playStepAt(state), config) >= shift.until
+  const isLate = shift !== undefined && timeOf(state, config) >= shift.until
   return isLate && room === undefined ? GRUMBLES.leaving : GRUMBLES.working
 }
 

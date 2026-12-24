@@ -1,5 +1,5 @@
 import { isUpset } from "./beds"
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
@@ -140,7 +140,7 @@ const isOff = (
   { step, playFrom }: Around,
   config: Config,
 ) => {
-  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  const now = timeOf({ step, playFrom }, config)
   return [outing?.at, checkOutAt].some((at) => at !== undefined && now >= at)
 }
 

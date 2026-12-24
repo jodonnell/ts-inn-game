@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeAfter } from "./clock"
 import type { Config } from "./config"
 import { seatWith } from "./seats"
 import type { GameState } from "./state"
@@ -151,9 +151,7 @@ export const tapCup = <T extends Pick<GameState, "cups" | "guests">>(
     ({ id, wants }) => id === tap.guest && wants?.what === "coffee",
   )
   if (!isWanted) return state
-  const at = Math.floor(
-    minutesAt(playStepAt({ step: step + 1, playFrom }), config),
-  )
+  const at = Math.floor(timeAfter({ step, playFrom }, config))
   return {
     ...state,
     cups: withoutCupOf(cups, playerId),

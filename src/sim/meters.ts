@@ -1,5 +1,5 @@
 import { isAsleep } from "./beds"
-import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config, TimeRange, TraitId } from "./config"
 import { soberedUp } from "./hangovers"
 import { deal, numberIn } from "./random"
@@ -143,7 +143,7 @@ export const turnMeters = (
   { step, playFrom, guests }: Pick<GameState, "step" | "playFrom" | "guests">,
   config: Config,
 ): GameState["guests"] => {
-  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  const now = timeOf({ step, playFrom }, config)
   return shared(
     guests,
     guests.map((each) => {

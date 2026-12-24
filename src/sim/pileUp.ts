@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { mayBegin } from "./disasters"
@@ -70,7 +70,7 @@ const flood = (world: World, state: GameState, config: Config): GameState => {
         ? {
             ...{ ...each, wants: { what: "toilet", since: step } },
             // It is as good as a call.
-            calledAt: Math.floor(minutesAt(playStepAt(state), config)),
+            calledAt: Math.floor(timeOf(state, config)),
           }
         : each,
     ),

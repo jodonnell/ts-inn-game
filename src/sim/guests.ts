@@ -7,7 +7,7 @@ import {
   wayToDesk,
   type WayDown,
 } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
@@ -380,7 +380,7 @@ const stepGuest = (
     guests: state.guests.map((each) => (each === guest ? changed : each)),
   })
   const gone = () => state.guests.filter((each) => each !== guest)
-  const now = minutesAt(playStepAt(state) + 1, config)
+  const now = timeAfter(state, config)
   if (plan === "inspect" && room !== null) {
     const wrong = wrongIn(world, state, room)
     return changeTo(inspect(guest, wrong, dayOf(now, config), config))

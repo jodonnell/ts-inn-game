@@ -1,4 +1,4 @@
-import { dayOf, minutesAt, playStepAt } from "./clock"
+import { todayOf } from "./clock"
 import type { Config } from "./config"
 import type { GameState, Payment } from "./state"
 
@@ -13,7 +13,7 @@ export const dayPaid = (
   { playFrom }: Pick<GameState, "playFrom">,
   { paidAt: step }: Payment,
   config: Config,
-): number => dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
+): number => todayOf({ step, playFrom }, config)
 
 /** What guests paid on this day, in the order they did. */
 export const paidOn = (

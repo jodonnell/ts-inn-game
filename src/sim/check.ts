@@ -10,7 +10,7 @@ import {
 } from "./beds"
 import { brokenIn } from "./boards"
 import { longestCeremony } from "./ceremony"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, dayOf, stepsIn, timeOf } from "./clock"
 import { newGuestId } from "./arrivals"
 import { CONFIG, type Config, type TimeRange } from "./config"
 import {
@@ -1128,7 +1128,7 @@ export const stateOf = (
     isOutForMouse(doing) && room !== null && mice[room] === "notYet"
   const seats = guests.flatMap(({ seat }) => seat ?? [])
   const { day, calls, rings } = data.phone
-  const now = minutesAt(playStepAt(data), config)
+  const now = timeOf(data, config)
   const today = dayOf(now, config)
   const callers = calls.flatMap(({ by }) => by ?? [])
   const onPhone = [

@@ -1,5 +1,5 @@
 import { bedOf, withBedUnmade } from "./beds"
-import { dayOf, minutesAt, playStepAt } from "./clock"
+import { timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
@@ -103,7 +103,7 @@ const leftToMakeUp = <T extends Rooms>(
     ({ kind }) => kind === "towels",
   )
   const { firstDay, later } = config.makingUp.othersLeft
-  const isFirst = dayOf(minutesAt(playStepAt(state), config), config) === 0
+  const isFirst = todayOf(state, config) === 0
   const { value: count, random } = numberIn(
     isFirst ? firstDay : later,
     state.random,
@@ -164,7 +164,7 @@ export const stepRooms = <T extends Rooms>(
   after: T,
   config: Config,
 ): T => {
-  const now = minutesAt(playStepAt(after), config)
+  const now = timeOf(after, config)
   return after.guests.reduce((state, guest) => {
     const was = before.find(({ id }) => id === guest.id)
     const { room } = guest

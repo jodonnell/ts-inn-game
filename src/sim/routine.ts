@@ -4,7 +4,7 @@ import {
   minutesByMachine,
   wantsCoffee,
 } from "./coffee"
-import { dayOf, MINUTES_PER_DAY } from "./clock"
+import { MINUTES_PER_DAY, dayOf } from "./clock"
 import type { Config } from "./config"
 import { paceOf } from "./hangovers"
 import { isKeptByMouse } from "./mice"

@@ -1,4 +1,4 @@
-import { minutesAt, playStepAt } from "./clock"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { linenOf, nextLinenId, strippedIn, type NeedsTap } from "./linen"
 import { cutSince } from "./power"
@@ -80,7 +80,7 @@ type Around = Stocked & Pick<GameState, "fixtures" | "litter">
 const nowIn = (
   { step, playFrom, power }: Pick<GameState, "step" | "playFrom" | "power">,
   config: Config,
-) => minutesAt(playStepAt({ step: cutSince(power) ?? step, playFrom }), config)
+) => timeOf({ step: cutSince(power) ?? step, playFrom }, config)
 
 /** Whether a machine has something in it that isn't done yet. */
 export const isRunning = (
@@ -101,8 +101,7 @@ export const goesOn = (
   config: Config,
 ): Laundry => {
   const { laundry, step, playFrom } = state
-  const stood =
-    minutesAt(playStepAt({ step, playFrom }), config) - nowIn(state, config)
+  const stood = timeOf({ step, playFrom }, config) - nowIn(state, config)
   const later = (machine: Machine): Load | null => {
     const load = laundry[machine]
     return load && isRunning(state, machine, config)
