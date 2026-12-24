@@ -1,7 +1,12 @@
 import type { BufferGeometry } from "three"
+import { isOnPhone } from "@/src/sim/phone"
+import { middleOf, roomAt } from "@/src/sim/world"
+import type { Crowd } from "./crowd"
+import type { Frame } from "./frame"
+import { TOPS } from "./furniture"
 import {
-  BRASS,
   block,
+  BRASS,
   glazed,
   join,
   polished,
@@ -9,6 +14,8 @@ import {
   spindle,
   type Corner,
 } from "./shapes"
+import { toSpace } from "./space"
+import type { Stage } from "./stage"
 
 /*
  * The old telephone at the front desk, from the middle of its underside, and how
@@ -159,4 +166,38 @@ export const shakenAt = (seconds: number) => {
   const swing = Math.sin(2 * Math.PI * SHAKE.perSecond * now)
   const hop = Math.abs(Math.cos(2 * Math.PI * SHAKE.perSecond * now))
   return { turn: SHAKE.turn * swing, up: SHAKE.up * hop }
+}
+
+/** The phone at the front desk, and its handset, if the inn has one. */
+export const createPhoneView = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  handsetOf: Crowd["handsetOf"],
+) => {
+  if (!world.phone) return null
+  const middle = middleOf(world.phone)
+  const own = materialOf(roomAt(world, middle))
+  const at = toSpace(middle, TOPS.desk, config)
+  const body = meshOf(deskPhone(), "desk phone", own)
+  const held = meshOf(handset(), "handset", own)
+  body.position.copy(at)
+  roomOf(roomAt(world, middle)).group.add(body, held)
+  return ({ current, alpha }: Frame, isCalm: boolean) => {
+    const { rings } = current.phone
+    const steps = rings ? current.step + alpha - rings.since : 0
+    const isShaking = rings !== undefined && !isCalm
+    const { turn, up } = isShaking
+      ? shakenAt(steps / config.stepsPerSecond)
+      : { turn: 0, up: 0 }
+    body.rotation.y = TURN + turn
+    const user = current.players.find(isOnPhone)
+    const taken = user && handsetOf(user.id)
+    if (taken) {
+      // Upright, with its ends to their head
+      held.rotation.set(0, taken.heading, Math.PI / 2, "YXZ")
+      held.position.copy(taken.at)
+      return
+    }
+    held.rotation.set(0, TURN + turn, 0)
+    held.position.set(at.x, at.y + CRADLE + up, at.z)
+  }
 }

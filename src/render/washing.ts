@@ -1,4 +1,8 @@
 import type { BufferGeometry } from "three"
+import { isRunning } from "@/src/sim/laundry"
+import { cutSince, isPowerOut } from "@/src/sim/power"
+import { areaOf } from "./areas"
+import type { Frame } from "./frame"
 import {
   block,
   glazed,
@@ -9,6 +13,7 @@ import {
   type Area,
   type Corner,
 } from "./shapes"
+import type { Stage } from "./stage"
 
 /*
  * The washer and the dryer in the supply closet, with their backs to the north. They
@@ -159,4 +164,47 @@ export const inWashing = (): BufferGeometry => {
     lump(-2.6, 0.55, 0.075, 0x3f78b0),
     lump(0.3, 0.62, 0.05, 0xf4f1e8),
   ])
+}
+
+/** How fast what is in a washer or a dryer goes round. */
+const TURNS_PER_SECOND = 0.6
+/** What the washer and the dryer have in them, and their lamps. */
+export const createMachineViews = ({
+  world,
+  config,
+  roomOf,
+  materialOf,
+  meshOf,
+}: Stage) => {
+  const machines = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
+    (["washer", "dryer"] as const).flatMap((kind) => {
+      const piece = furniture.find((each) => each.kind === kind)
+      if (!piece) return []
+      const area = areaOf(piece, config)
+      const own = materialOf(map)
+      const load = meshOf(inWashing(), `${kind}: laundry`, own)
+      const { x, y, z } = inDrum(area)
+      load.position.set(x, y, z)
+      const running = meshOf(
+        ...([machineLamp(area, "running"), `${kind}: running`, own] as const),
+      )
+      const done = meshOf(machineLamp(area, "done"), `${kind}: done`, own)
+      roomOf(map).group.add(load, running, done)
+      return [{ kind, load, running, done }]
+    }),
+  )
+  return ({ current, alpha }: Frame, isCalm: boolean) => {
+    for (const { kind, load, running, done } of machines) {
+      const isOn = isRunning(current, kind, config)
+      const isOut = isPowerOut(current)
+      load.visible = current.laundry[kind] !== null
+      running.visible = isOn && !isOut
+      done.visible = load.visible && !isOn && !isOut
+      // Without power it stays as it was.
+      const step = cutSince(current.power) ?? current.step + alpha
+      const seconds = step / config.stepsPerSecond
+      load.rotation.z =
+        isOn && !isCalm ? -((seconds * TURNS_PER_SECOND) % 1) * 2 * Math.PI : 0
+    }
+  }
 }

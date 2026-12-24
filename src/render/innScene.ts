@@ -12,36 +12,26 @@ import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep } from "@/src/sim/beds"
 import { isFireLow } from "@/src/sim/fire"
 import { CONFIG } from "@/src/sim/config"
-import { isRunning } from "@/src/sim/laundry"
-import { isOnPhone } from "@/src/sim/phone"
 import { endingAt } from "@/src/sim/ending"
 import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
-import {
-  middleOf,
-  roomAt,
-  type Place,
-  type Rect,
-  type World,
-} from "@/src/sim/world"
+import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { createBedViews } from "./bedViews"
-import { clockHands, clocksIn, handsAt } from "./clocks"
+import { createBeddingViews } from "./bedding"
+import { createClockViews } from "./clocks"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
+import { createPhoneView } from "./deskPhone"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
-import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import { secondsOf, type Frame } from "./frame"
-import { TOPS } from "./furniture"
 import { createGoalMarks } from "./goals"
 import { createFlight, hookOf } from "./handing"
-import { createBedding } from "./bedding"
-import { bedsIn, inBedAt } from "./inBed"
 import { createInnRooms } from "./innRooms"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createProps } from "./props"
@@ -49,7 +39,6 @@ import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLeaves, createLeavesShape, gustsOf } from "./leaves"
 import { createLights } from "./lights"
-import { inDrum, inWashing, machineLamp } from "./washing"
 import { createChildrenView } from "./children"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
@@ -96,6 +85,7 @@ import {
 } from "./doorSigns"
 import { KEY_COLORS, keyRack, keyShape, reservedSign } from "./keys"
 import { mudPatch } from "./mud"
+import { createMachineViews } from "./washing"
 import { lampSpots } from "./windowsAndLamps"
 import { doorPlaces } from "./walls"
 
@@ -126,8 +116,6 @@ export type InnScene = Readonly<{
  */
 export type RoomNames = Readonly<Record<string, string>>
 
-/** How fast what is in a washer or a dryer goes round. */
-const TURNS_PER_SECOND = 0.6
 /** How high people have to be seen from, and how far out a hand with a key is. */
 const CHEST = { height: 0.5, reach: 0.6 }
 /** Where at least someone's head is. */
@@ -302,108 +290,12 @@ export const createInnScene = (
   const flood = createFloodView(world, (water) => lights.light(water), config)
   inn.add(mice.group, geese.group, flood.group)
 
-  /** The phone at the front desk, and its handset. */
-  const addPhone = (area: Rect) => {
-    const middle = middleOf(area)
-    const own = materialOf(roomAt(world, middle))
-    const at = toSpace(middle, TOPS.desk, config)
-    const body = meshOf(deskPhone(), "desk phone", own)
-    const held = meshOf(handset(), "handset", own)
-    body.position.copy(at)
-    roomOf(roomAt(world, middle)).group.add(body, held)
-    return ({ current, alpha }: Frame, isCalm: boolean) => {
-      const { rings } = current.phone
-      const steps = rings ? current.step + alpha - rings.since : 0
-      const isShaking = rings !== undefined && !isCalm
-      const { turn, up } = isShaking
-        ? shakenAt(steps / config.stepsPerSecond)
-        : { turn: 0, up: 0 }
-      body.rotation.y = TURN + turn
-      const user = current.players.find(isOnPhone)
-      const taken = user && crowd.handsetOf(user.id)
-      if (taken) {
-        // Upright, with its ends to their head
-        held.rotation.set(0, taken.heading, Math.PI / 2, "YXZ")
-        held.position.copy(taken.at)
-        return
-      }
-      held.rotation.set(0, TURN + turn, 0)
-      held.position.set(at.x, at.y + CRADLE + up, at.z)
-    }
-  }
-  const showPhone = world.phone && addPhone(world.phone)
-
-  /** What the washer and the dryer have in them, and their lamps. */
-  const machines = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
-    (["washer", "dryer"] as const).flatMap((kind) => {
-      const piece = furniture.find((each) => each.kind === kind)
-      if (!piece) return []
-      const area = areaOf(piece, config)
-      const own = materialOf(map)
-      const load = meshOf(inWashing(), `${kind}: laundry`, own)
-      const { x, y, z } = inDrum(area)
-      load.position.set(x, y, z)
-      const running = meshOf(
-        ...([machineLamp(area, "running"), `${kind}: running`, own] as const),
-      )
-      const done = meshOf(machineLamp(area, "done"), `${kind}: done`, own)
-      roomOf(map).group.add(load, running, done)
-      return [{ kind, load, running, done }]
-    }),
-  )
-  const showMachines = ({ current, alpha }: Frame, isCalm: boolean) => {
-    for (const { kind, load, running, done } of machines) {
-      const isOn = isRunning(current, kind, config)
-      const isOut = isPowerOut(current)
-      load.visible = current.laundry[kind] !== null
-      running.visible = isOn && !isOut
-      done.visible = load.visible && !isOn && !isOut
-      // Without power it stays as it was.
-      const step = cutSince(current.power) ?? current.step + alpha
-      const seconds = step / config.stepsPerSecond
-      load.rotation.z =
-        isOn && !isCalm ? -((seconds * TURNS_PER_SECOND) % 1) * 2 * Math.PI : 0
-    }
-  }
-
+  const showPhone = createPhoneView(stage, crowd.handsetOf)
+  const showMachines = createMachineViews(stage)
   const looseThings = createLooseThings(stage, crowd.keyOf, props)
 
-  const clocks = Object.entries(world.rooms).flatMap(([map, room]) =>
-    clocksIn(room).map((clock) => {
-      const shapes = clockHands(clock.width / config.unitsPerTile)
-      const add = (hand: "hour" | "minute") => {
-        const mesh = meshOf(shapes[hand], `${hand} hand`, materialOf(map))
-        // Right before the dial, it would hardly be seen.
-        mesh.castShadow = false
-        mesh.position.copy(clock[hand])
-        roomOf(map).groupFor(clock).add(mesh)
-        return mesh
-      }
-      return { hour: add("hour"), minute: add("minute") }
-    }),
-  )
-  const showTime = ({ current, alpha }: Frame) => {
-    const { hour, minute } = handsAt(
-      minuteOfDayAt(playStepAt(current, alpha), config),
-    )
-    for (const clock of clocks) {
-      clock.hour.rotation.z = hour
-      clock.minute.rotation.z = minute
-    }
-  }
-
-  /** What people sleep under in the opening scene. */
-  const bedding = bedsIn(world, config).map((bed) => {
-    const { shape, lay } = createBedding(bed)
-    const name = bed.kind === "bed" ? "quilt" : "blanket"
-    roomOf(bed.room).group.add(meshOf(shape, name, materialOf(bed.room)))
-    return { bed, lay }
-  })
-  const showBedding = ({ current, alpha }: Frame, isCalm: boolean) => {
-    for (const { bed, lay } of bedding) {
-      lay(inBedAt(bed, current, alpha, isCalm, config)?.cover ?? null)
-    }
-  }
+  const showTime = createClockViews(stage)
+  const showBedding = createBeddingViews(stage)
 
   /** Where each key hangs, by its room. */
   const hooks = Object.entries(world.guestRooms).map(
