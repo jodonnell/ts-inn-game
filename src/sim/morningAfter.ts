@@ -721,6 +721,40 @@ export const leavingOf = (
   return since < 0 || left <= 0 ? null : { since, left }
 }
 
+/**
+ * How players sigh in the silence once the door has shut, in seconds: so long after it,
+ * when they let the air go again, when they have a word to say, and how long it takes.
+ */
+export const SIGH = { after: 0.6, lets: 1.1, says: 2.3, lasts: 3.2 }
+
+/** From when until when players sigh, and from when they say so, as steps of states. */
+const sighIn = (
+  world: World,
+  { playFrom, visit }: When,
+  config: Config,
+): Readonly<{ since: number; says: number; until: number }> | null => {
+  const plan =
+    visit !== null && "served" in visit ? plannedIn(world, config) : null
+  if (!plan || playFrom === null) return null
+  const leaves = playFrom + stepOf(world, config.morningAfter.leaves, config)
+  const from = leaves + (plan.shuts + SIGH.after) * config.stepsPerSecond
+  const since = Math.ceil(from)
+  const says = Math.ceil(from + SIGH.says * config.stepsPerSecond)
+  return { since, says, until: says + config.answerSteps }
+}
+
+/** The step since which players sigh, and that from which they say so, or null. */
+export const sighOf = (
+  world: World,
+  when: When,
+  config: Config,
+): Readonly<{ since: number; says: number }> | null => {
+  const sigh = sighIn(world, when, config)
+  return sigh && when.step >= sigh.since && when.step < sigh.until
+    ? { since: sigh.since, says: sigh.says }
+    : null
+}
+
 /** What they turn out to have done at this step, the first of that day, or null. */
 export const messAt = (
   world: World,
@@ -917,11 +951,12 @@ export const doorsForThem = (
     .map(({ id }) => id)
 }
 
-/** Whether they have all left since, so that nothing of their visit is to come. */
+/** Whether they have all left since, and players are over it: nothing more is to come. */
 export const isAllOver = (world: World, when: When, config: Config) =>
   when.visit !== null &&
   when.playFrom !== null &&
   !isMorningAfter(world, when, config) &&
+  when.step >= (sighIn(world, when, config)?.until ?? 0) &&
   dayOf(minutesAt(playStepAt(when), config), config) >
     (reservedIn(world)?.day ?? 0)
 

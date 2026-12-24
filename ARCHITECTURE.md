@@ -210,7 +210,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   only drawn too: `withVisitorInBed` in `visitor.ts` adds them to the guests of the state that is drawn.
   It has music of its own, in pieces that `scripts/make-morning-mood.mjs` makes: `leavingOf` tells how long it is until
   the front door shuts behind the last of them, and `src/ui/morningMood.ts` lines the pieces up from that end. While it
-  is heard the snores of the game are silent, as it has its own.
+  is heard the snores of the game are silent, as it has its own. `src/render/morningScore.ts` knows when each of those
+  is, from `assets/music/snores.json`, which the script of the music writes down: the children breathe with them, the
+  one on the desk blows a bubble as he whistles, and all others open their eyes at the notes that nearly wake them.
+  Once they are gone players sigh (`sighOf`), and only then is the visit over.
   From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
   out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
   money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many

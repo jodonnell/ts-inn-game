@@ -20,6 +20,9 @@ import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { deepFreeze } from "../sim/frozen"
+import { leavingOf, sighOf } from "@/src/sim/morningAfter"
+import { bookedInn } from "../bookedInn"
+import { at, DAY, fridayNight } from "../sim/saturday"
 import { askedAt } from "../sim/heard"
 import {
   BEHIND_DESK,
@@ -1495,4 +1498,33 @@ describe("the phone at the front desk", () => {
     expect(hudFor(called, "bob")?.saying).toMatchObject([said])
     expect(hudFor(called, "cat")?.saying).toEqual([])
   })
+})
+
+it("has every player say they are done with it once the children have left", () => {
+  const morning = at(
+    { ...fridayNight(bookedInn), visit: { served: SERVED.visit.served } },
+    DAY + CONFIG.bedtime.wakeAt,
+  )
+  const { left } = leavingOf(bookedInn, { ...morning, players: [] }, CONFIG)!
+  const gone = morning.step + Math.ceil(left * CONFIG.stepsPerSecond)
+  const { says } = sighOf(
+    bookedInn,
+    { ...morning, step: gone + CONFIG.stepsPerSecond },
+    CONFIG,
+  )!
+  const saidAt = (step: number) => {
+    const { players } = gameWith({ ann: { place: BEHIND_DESK } })
+    const current = { ...morning, players, step, guests: [] }
+    return hudOf(
+      bookedInn,
+      { previous: current, current, alpha: 0 },
+      "ann",
+      CONFIG,
+    )!.saying
+  }
+  expect(saidAt(says - 1)).toEqual([])
+  expect(saidAt(says)).toMatchObject([
+    { by: annHas, choice: "neverAgain", since: says },
+  ])
+  expect(saidAt(says + 200)).toEqual([])
 })

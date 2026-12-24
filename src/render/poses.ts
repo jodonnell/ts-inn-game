@@ -900,6 +900,33 @@ const scold = (moment: Moment): Stance => {
   }
 }
 
+/** A breath as deep as can be, with the shoulders up and the eyes all but shut. */
+const breatheIn = (): Stance => {
+  const body = { lean: -0.2, twist: 0, roll: 0, rise: 0.02 }
+  const arm: Arm = { forward: -0.15, out: 0.62, reach: 0.9, elbow: 0.9 }
+  return {
+    ...standing(),
+    arms: { left: arm, right: arm },
+    body,
+    head: { turn: 0, nod: -0.32, tilt: 0 },
+    face: { eyes: 0.15, brows: 0.9, worry: 0.7, smile: -0.4, open: 0.1 },
+  }
+}
+
+/** And out with all of it: they sag, and shake their head. */
+const letGo = (moment: Moment): Stance => {
+  const no = sway(moment, 0.7)
+  const arm: Arm = { forward: 0.42, out: 0.06, reach: 1, elbow: 0.1 }
+  return {
+    ...standing(),
+    arms: { left: arm, right: arm },
+    legs: braced(0.04),
+    body: { lean: 0.42, twist: 0.03 * no, roll: 0, rise: -0.07 },
+    head: { turn: 0.22 * no, nod: 0.1, tilt: 0.06 },
+    face: { eyes: 0.35, brows: 0.5, worry: 1, smile: -1, open: 0.75 },
+  }
+}
+
 /** Turned away: the head hangs, and so do the arms. */
 const slump = (moment: Moment): Stance => {
   const sigh = sway(moment, 0.3)
@@ -1247,6 +1274,8 @@ const POSES = {
     slump,
     jolt,
     aghast,
+    breatheIn,
+    letGo,
     scold,
   },
   // In bed, and out of it

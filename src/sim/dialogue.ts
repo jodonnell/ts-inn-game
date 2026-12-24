@@ -269,9 +269,11 @@ export type HushId = "keepItDown"
 
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
- * power has gone out: see mouseOut.ts, wind.ts and blackout.ts.
+ * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
+ * once the children have left: see morningAfter.ts.
  */
-export type OwnWordId = "andStayOut" | "theDoor" | "andStayShut" | "theLights"
+export type OwnWordId =
+  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is

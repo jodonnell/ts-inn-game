@@ -11,7 +11,12 @@ import {
   type EndingPart,
 } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
-import { childrenLeftAt, leavingOf, SNORES_EVERY } from "@/src/sim/morningAfter"
+import {
+  childrenLeftAt,
+  leavingOf,
+  sighOf,
+  SNORES_EVERY,
+} from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
@@ -68,6 +73,7 @@ export type Sound =
   | "childrenBurst"
   | "children"
   | "snore"
+  | "sigh"
   | "title1"
   | "title2"
   | "title3"
@@ -518,6 +524,8 @@ export const createEars = ({
     }
     hearMice(last, state)
     hearSnores(last, state)
+    if (sighOf(world, state, config) && !sighOf(world, last, config))
+      play("sigh")
     hearGoose(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {

@@ -335,6 +335,12 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
+it("has a player know what they think of children", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
+  ).toEqual(["Never. Again.", "Nunca. Más."])
+})
+
 it("has a player whom the goose is after say what it does, and what to do", () => {
   const said = LOCALES.map((each) =>
     (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>

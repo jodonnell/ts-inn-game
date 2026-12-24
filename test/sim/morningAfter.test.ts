@@ -9,6 +9,7 @@ import {
   childrenLeftAt,
   isMorningAfter,
   leavingOf,
+  sighOf,
 } from "@/src/sim/morningAfter"
 import { jobsIn } from "@/src/sim/jobs"
 import { toDoFor } from "@/src/sim/toDo"
@@ -335,7 +336,10 @@ describe("how the children leave", () => {
   })
 
   it("is no more to come once they are gone, nor in a game without their visit", () => {
-    expect(leaving.at(-1)!.visit).toBeNull()
+    let state = leaving.at(-1)!
+    for (let i = 0; i < CONFIG.answerSteps; i += 1)
+      state = frozenTick(inn, state)
+    expect(state.visit).toBeNull()
     const without = { ...then(MORNING), visit: null }
     expect(childrenIn(without)).toEqual([])
     expect(isReserved(inn, without, MASTER_BEDROOM)).toBe(false)
@@ -441,4 +445,45 @@ it("keeps the master bedroom for them until they have gone", () => {
 
 it("has the places of who sleeps on furniture, for no guest to sit down there", () => {
   expect(asleepAt(inn, CONFIG).length).toBeGreaterThan(11)
+})
+
+describe("the sigh once they are gone", () => {
+  const morning = then(MORNING)
+  const { left } = leavingOf(inn, morning, CONFIG)!
+  /** So many seconds after the front door has shut behind the last of them. */
+  const after = (seconds: number): GameState => ({
+    ...morning,
+    step: morning.step + Math.ceil((left + seconds) * CONFIG.stepsPerSecond),
+  })
+
+  it("comes in the silence after the door, and only once", () => {
+    expect(sighOf(inn, after(-1), CONFIG)).toBeNull()
+    expect(sighOf(inn, after(0), CONFIG)).toBeNull()
+    const { since } = sighOf(inn, after(2), CONFIG)!
+    expect(since).toBeGreaterThan(after(0).step)
+    expect(since).toBeLessThan(after(2).step)
+    expect(sighOf(inn, after(10), CONFIG)).toBeNull()
+    expect(sighOf(inn, { ...after(2), visit: null }, CONFIG)).toBeNull()
+  })
+
+  it("is heard out before the game forgets that anybody was there", () => {
+    let state = after(0)
+    let steps = 0
+    while (state.visit !== null && steps < 20 * CONFIG.stepsPerSecond) {
+      if (sighOf(inn, state, CONFIG)) steps += 1
+      state = frozenTick(inn, state)
+    }
+    const { since, says } = sighOf(inn, after(2), CONFIG)!
+    expect(steps).toBe(says + CONFIG.answerSteps - since)
+    expect(state.visit).toBeNull()
+  })
+
+  it("has a word to it, once most of the air is out", () => {
+    const { since, says } = sighOf(inn, after(2), CONFIG)!
+    expect(says).toBeGreaterThan(since)
+    const before = { ...after(2), step: says - 1 }
+    expect(sighOf(inn, before, CONFIG)).not.toBeNull()
+    const read = { ...after(2), step: says + CONFIG.answerSteps - 1 }
+    expect(sighOf(inn, read, CONFIG)).not.toBeNull()
+  })
 })

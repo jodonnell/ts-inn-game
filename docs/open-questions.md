@@ -1060,6 +1060,10 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
   the snores of the game. Default: so.
 - With somebody standing in the front door, the music is cut off all the same, without a slam. Default: so.
 - With the music turned down to quiet, its snores are quieter too. Default: so.
+- With the music off, the children still breathe and stir by its time, and not by the snores of the game. Default: so.
+- Players sigh in the silence after the door, wherever they are, and say "Never. Again." Who walks or works just then
+  is heard, but isn't seen to. Default: so.
+- Who whistles in the music sleeps on the desk in the lobby: nobody in another room sees his bubble. Default: so.
 
 ## The wind of the first day
 

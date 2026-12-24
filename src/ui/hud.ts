@@ -40,6 +40,7 @@ import {
 } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { hasTheirKey } from "@/src/sim/visit"
+import { sighOf } from "@/src/sim/morningAfter"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import {
   middleOf,
@@ -273,7 +274,7 @@ const lineOf = ({ line, since }: NonNullable<Player["talk"]>) => ({
 const saidBy = (
   world: World,
   state: GameState,
-  { id, place, talk, said }: Player,
+  { id, place, talk, said: answered, inBed }: Player,
   inView: readonly string[],
   config: Config,
 ): SaidHud[] => {
@@ -296,8 +297,14 @@ const saidBy = (
           },
         ]
       : []
+  const sigh = talk || inBed !== undefined ? null : sighOf(world, state, config)
+  const sighs = sigh !== null && sigh.says <= state.step
+  const said =
+    answered ??
+    (sighs ? { choice: "neverAgain" as const, since: sigh.says } : undefined)
   if (!said || !inView.includes(roomAt(world, place))) return theirs
-  const { choice, since, room } = said
+  const { choice, since } = said
+  const room = answered?.room
   const other = offered(world, room, config)
   return [...theirs, { by: { kind: "player", id }, choice, since, other }]
 }

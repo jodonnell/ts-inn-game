@@ -1357,6 +1357,12 @@ describe("the children who sleep on the morning after", () => {
       expect(heard[shuts], id).toContain("slam")
       expect(heard[shuts], id).not.toContain("latch")
       expect(heard.flat().filter((each) => each === "slam")).toHaveLength(1)
+      // And then they sigh, once.
+      const sighs = heard.flatMap((each, i) =>
+        each.includes("sigh") ? [i] : [],
+      )
+      expect(sighs, id).toHaveLength(1)
+      expect(sighs[0]).toBeGreaterThan(shuts)
     }
   })
 })

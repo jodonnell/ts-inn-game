@@ -23,6 +23,7 @@ import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
+import sigh from "@/assets/sfx/sigh.wav"
 import slam from "@/assets/sfx/slam.wav"
 import song from "@/assets/sfx/song.wav"
 import sparks from "@/assets/sfx/sparks.wav"
@@ -56,6 +57,8 @@ const SOUNDS = {
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },
+  // As the last of the children are out, made by scripts/make-sigh.mjs
+  sigh: { src: sigh, volume: 0.8, patience: 300 },
   // The same door, slammed
   slam: { src: slam, volume: 0.9, patience: 250 },
   // A mouse, made by scripts/make-mouse.mjs, with feet that come often, so softly
@@ -381,6 +384,7 @@ export const createSounds = (): Sounds => {
     rustle: load(SOUNDS.rustle),
     unlatch: load(SOUNDS.unlatch),
     latch: load(SOUNDS.latch),
+    sigh: load(SOUNDS.sigh),
     slam: load(SOUNDS.slam),
     snore: load(SOUNDS.snore),
     squeak: load(SOUNDS.squeak),

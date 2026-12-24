@@ -43,6 +43,7 @@ import {
   SWEEPS_FROM,
   type PoseName,
 } from "./poses"
+import { SIGH, sighOf } from "@/src/sim/morningAfter"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import { isWaiting } from "@/src/sim/visit"
 import type { Side } from "./stance"
@@ -399,6 +400,20 @@ const startled = (
     ? { ...doing, pose: "jolt", calm: "stand" }
     : doing
 
+/** Players who only stand about once the children have left let out a sigh. */
+const sighing = (
+  world: World,
+  state: GameState,
+  doing: Doing,
+  config: Config,
+): Doing => {
+  const sigh = doing.pose === "stand" ? sighOf(world, state, config) : null
+  if (!sigh) return doing
+  const gone = (state.step - sigh.since) / config.stepsPerSecond
+  if (gone >= SIGH.lasts) return doing
+  return { ...doing, pose: gone < SIGH.lets ? "breatheIn" : "letGo" }
+}
+
 /** What a guest is angry about now, but not one who was woken: see inBed.ts. */
 export const outrageOf = (
   world: World,
@@ -599,7 +614,12 @@ export const deedOf = (
   const doing = player
     ? startled(
         world,
-        doneByPlayer(world, state, player, config),
+        sighing(
+          world,
+          state,
+          doneByPlayer(world, state, player, config),
+          config,
+        ),
         state,
         player.place,
         config,
