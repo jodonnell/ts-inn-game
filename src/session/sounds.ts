@@ -11,7 +11,7 @@ import {
   type EndingPart,
 } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/children"
-import { childrenLeftAt } from "@/src/sim/morningAfter"
+import { childrenLeftAt, leavingOf } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
@@ -255,6 +255,16 @@ export const createEars = ({
       return doorOf(world, room)?.id === door
     })
 
+  /** Whether the front door has just shut behind the last of the children. */
+  const areOut = (last: GameState, state: GameState) => {
+    const [before, now] = [last, state].map((each) =>
+      leavingOf(world, each, config),
+    )
+    const door = frontDoorOf(world)?.id
+    if (!before || now || door === undefined) return false
+    return last.doors[door] && !state.doors[door]
+  }
+
   /** How loud somebody small is who is at a place, from 0 to 1. */
   const loudnessAt = (
     state: GameState,
@@ -495,7 +505,11 @@ export const createEars = ({
     const [was, now] = [last, state].map((each) => asSeen(world, each, config))
     const watched = watchedAt(world, state, 0, false, config)
     const seenFrom = watched ? roomAt(world, watched) : room
+    // The whole inn hears that they are gone.
+    const slamsBehind = areOut(last, state) && frontDoorOf(world)?.id
+    if (slamsBehind) play("slam")
     for (const door of doorsHeard(was, now, seenFrom)) {
+      if (door === slamsBehind) continue
       const shuts = isSlammed(last, door) ? "slam" : "latch"
       const opens = isThrownOpen(last, state, door) ? "slam" : "unlatch"
       play(now.doors[door] ? opens : shuts)

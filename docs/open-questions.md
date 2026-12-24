@@ -1041,6 +1041,8 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
   all there from 4 AM, and no guest minds the things. The mud is as any other. Default: so.
 - Sally stops as she comes in, if any of it still lies in the lobby, and says one line. Default: so.
 - It is there in a game loaded in between too, but only if somebody was given the key on the first evening. Default: so.
+- The front door slams behind the last of them, which is heard all over the inn. If somebody stands in the doorway just
+  then, it stays open and nothing slams. Default: so.
 
 ## The wind of the first day
 

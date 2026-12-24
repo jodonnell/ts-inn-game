@@ -1,3 +1,4 @@
+import { isNight } from "./bedtime"
 import { offOf } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
@@ -449,6 +450,8 @@ type Plan = Readonly<{
   /** When the one who brought them speaks, and when all are gone, in seconds. */
   speaks: number
   over: number
+  /** When the front door shuts behind the last of them. */
+  shuts: number
   /** Which door is open from when until when. */
   doors: readonly Readonly<{ id: string; from: number; until: number }>[]
 }>
@@ -525,6 +528,8 @@ const planOf = (world: World, config: Config): Plan | null => {
       until: Math.max(...those.map(({ until }) => until)),
     }
   })
+  const frontDoor = goes.way.doors[goes.way.doors.length - 1].id
+  const shuts = doors.find(({ id }) => id === frontDoor)!.until
   const over = Math.max(
     ...[goes, ...leaves].map(
       ({ way, from, pace }) => from + longOf(way) / pace,
@@ -532,7 +537,7 @@ const planOf = (world: World, config: Config): Plan | null => {
     ...doors.map(({ until }) => until),
   )
   const mess = messIn(world, reserved.room, config)
-  return { mess, sleepers, leaves, comes, goes, speaks, over, doors }
+  return { mess, sleepers, leaves, comes, goes, speaks, over, shuts, doors }
 }
 
 const known = new WeakMap<
@@ -593,6 +598,29 @@ const nowIn = (
 /** Whether the children are still there. */
 export const isMorningAfter = (world: World, when: When, config: Config) =>
   nowIn(world, when, 0, config) !== null
+
+/** How far a morning with the children is, in seconds, for those who are up. */
+export type Leaving = Readonly<{
+  /** Since players get up, */
+  since: number
+  /** and until the front door shuts behind the last of the children. Above 0. */
+  left: number
+}>
+
+/** How far that morning is, or null while players sleep, and once that door is shut. */
+export const leavingOf = (
+  world: World,
+  state: When & Pick<GameState, "players">,
+  config: Config,
+): Leaving | null => {
+  const now = nowIn(world, state, 0, config)
+  if (!now || isNight(state)) return null
+  const { leaves, wakeAt } = { ...config.morningAfter, ...config.bedtime }
+  const asleep = stepsIn(leaves - wakeAt, config) / config.stepsPerSecond
+  const since = asleep + now.seconds
+  const left = now.plan.shuts - now.seconds
+  return since < 0 || left <= 0 ? null : { since, left }
+}
 
 /** What they turn out to have done at this step, the first of that day, or null. */
 export const messAt = (

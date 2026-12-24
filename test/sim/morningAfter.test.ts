@@ -8,6 +8,7 @@ import {
   asleepAt,
   childrenLeftAt,
   isMorningAfter,
+  leavingOf,
 } from "@/src/sim/morningAfter"
 import { litterIn } from "@/src/sim/litter"
 import { isReserved } from "@/src/sim/reserved"
@@ -119,6 +120,48 @@ describe("the children on the morning after", () => {
       (_, i) => i % 40 === 0,
     ))
       expect(stateOf(JSON.parse(JSON.stringify(state)), inn)).toEqual(state)
+  })
+})
+
+describe("how long it is until the children have left", () => {
+  const leavingIn = (state: GameState) => leavingOf(inn, state, CONFIG)
+  const wakeAt = DAY + CONFIG.bedtime.wakeAt
+
+  it("is told from when players get up until the front door shuts behind the last", () => {
+    expect(leavingIn(then(wakeAt - 1))).toBeNull()
+    const first = leavingIn(then(wakeAt))!
+    expect(first.since).toBe(0)
+    const end = leaving.findIndex((state) => leavingIn(state) === null)
+    expect(end).toBeGreaterThan(0)
+    const door = frontDoorOf(inn)!.id
+    expect(leaving[end - 1].doors[door]).toBe(true)
+    // Nobody goes through it any more.
+    for (const state of leaving.slice(end)) {
+      expect(state.doors[door]).toBe(false)
+      expect(leavingIn(state)).toBeNull()
+      for (const { place } of childrenIn(state))
+        expect(findRoom(inn, place)).toBe(roomAt(inn, inn.wayOut!))
+    }
+  })
+
+  it("counts down as the time goes by", () => {
+    const first = leavingIn(then(wakeAt))!
+    for (const state of [then(MORNING), leaving[0]]) {
+      const { since, left } = leavingIn(state)!
+      const steps = state.step - then(wakeAt).step
+      expect(since).toBeCloseTo(steps / CONFIG.stepsPerSecond)
+      expect(since + left).toBeCloseTo(first.left)
+    }
+  })
+
+  it("is not told in the night, on other mornings, or with no children there", () => {
+    const state = then(MORNING)
+    const asleep = state.players.map((player) => ({ ...player, inBed: 0 }))
+    expect(leavingIn({ ...state, players: asleep })).toBeNull()
+    expect(leavingIn({ ...state, visit: null })).toBeNull()
+    expect(leavingIn({ ...state, playFrom: null })).toBeNull()
+    for (const day of [-1, 1, 2])
+      expect(leavingIn(then(MORNING + day * DAY))).toBeNull()
   })
 })
 

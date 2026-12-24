@@ -30,6 +30,7 @@ import {
 } from "@/src/sim/state"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
+import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
@@ -1317,6 +1318,32 @@ describe("the children who sleep on the morning after", () => {
     expect(snoresFrom(leaves + 60)).toBe(0)
     expect(snoresFrom(7 * 60, {}, { visit: null })).toBe(0)
     expect(snoresFrom(7 * 60, { inBed: 1 })).toBe(0)
+  })
+
+  it("slam the front door behind the last of them, all over the inn", () => {
+    const states = [
+      gameWith(
+        { ann: { place: IN_ROOM_3 }, bob: { place: innWorld.desk } },
+        {
+          ...{ ...SERVED, step: at(morningAfter.leaves) },
+          // No guest goes through it just then.
+          ...{ guests: [], arrivals: { came: 0, due: [] } },
+        },
+      ),
+    ]
+    while (states.at(-1)!.step < at(9 * 60))
+      states.push(tick(bookedInn, states.at(-1)!, {}))
+    const front = frontDoorOf(bookedInn)!.id
+    const shuts = states.findIndex(
+      ({ doors }, i) => i > 0 && !doors[front] && states[i - 1].doors[front],
+    )
+    expect(shuts).toBeGreaterThan(0)
+    for (const id of ["ann", "bob"]) {
+      const heard = heardBy(id, states, { world: bookedInn })
+      expect(heard[shuts], id).toContain("slam")
+      expect(heard[shuts], id).not.toContain("latch")
+      expect(heard.flat().filter((each) => each === "slam")).toHaveLength(1)
+    }
   })
 })
 
