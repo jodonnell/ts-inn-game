@@ -54,7 +54,9 @@ const [MANAGERS_FLOOR] = innWorld.rooms["manager-room"].floors
 
 it("has the word for a bite by whom the goose has just bitten, in view", () => {
   const bitten = { left: CONFIG.goose.yelpSteps, moveX: 0, moveY: 0 } as const
-  const guests = [{ ...guest, gooseBit: true as const, bitten: { steps: 0 } }]
+  const guests = [
+    { ...guest, gooseBit: "first" as const, bitten: { steps: 0 } },
+  ]
   const state = gameWith({ ann: { place: BY_GUEST, bitten } }, { guests })
   expect(hudFor(state)?.chomped).toEqual([
     annHas,

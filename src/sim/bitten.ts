@@ -195,9 +195,12 @@ export const biteGuest = (
 ): GameState => {
   const { step, doors } = state
   const floor = floorOf(world, config)
+  const isFirst =
+    !state.guests.some(({ gooseBit }) => gooseBit) &&
+    !state.payments.some(({ reasons }) => reasons.includes("gooseBit"))
   const bite = (guest: Guest): Guest => ({
     ...goUp(world, guest),
-    gooseBit: true,
+    gooseBit: isFirst ? "first" : "later",
     bitten: {
       steps: 0,
       ...(isWaiting(guest) && {

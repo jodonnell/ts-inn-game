@@ -3,6 +3,7 @@ import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isBlownIn } from "./firstDay"
 import { endingAt, isLookingOn } from "./ending"
+import { isGooseAbout } from "./goose"
 import { isPowerOut } from "./power"
 import { isLoose } from "./mice"
 import { isNewWithoutRoom } from "./talking"
@@ -47,5 +48,7 @@ export const frenzyOf = (
     state.arrivals.came > 0 ? frenzy.crowdGone : 0,
     state.power ? frenzy.powerBack : 0,
     isPowerOut(state) ? frenzy.powerOut : 0,
+    state.goose === "gone" ? frenzy.gooseGone : 0,
+    isGooseAbout(state) ? frenzy.goose : 0,
   )
 }

@@ -1027,9 +1027,17 @@ describe("a guest up and about in their room", () => {
     const place = interiorEntrance
     const bitten = { steps: 0 }
     const doing = "toBed" as const
-    const has = (gooseBit?: true) =>
-      isTaken(withThem({ doing, place, bitten, ...(gooseBit && { gooseBit }) }))
-    expect([has(true), has()]).toEqual([true, false])
+    const has = (gooseBit?: "first" | "later" | true) =>
+      isTaken(
+        withThem({
+          doing,
+          place,
+          bitten,
+          ...(gooseBit && { gooseBit }),
+        } as object),
+      )
+    const bites = [has("first"), has("later"), has(true), has()]
+    expect(bites).toEqual([true, true, false, false])
   })
 
   it("can have a mouse of the inn, about or not, and no other", () => {

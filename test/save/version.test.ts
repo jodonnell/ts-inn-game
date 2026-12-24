@@ -237,7 +237,7 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
-  "guests[][12].gooseBit: boolean",
+  "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
   "guests[][12].helpedAt: number",

@@ -222,7 +222,7 @@ describe("a player whom it bites", () => {
   })
 
   it("stops talking and working", () => {
-    const guest: Guest = { ...waits, gooseBit: true }
+    const guest: Guest = { ...waits, gooseBit: "first" }
     const busy = {
       ...start,
       guests: [guest],
@@ -322,6 +322,31 @@ describe("a guest whom it bites", () => {
     })
     const [again] = until(later, does("bangs", "hisses")).slice(-1)
     expect(gooseOf(again).does).toBe("bangs")
+  })
+
+  it("costs a star only for the first of them, whether they are still there or not", () => {
+    const first: Guest = {
+      ...walker({ place: IN_ROOM, plan: "stay" }),
+      ...{ id: "first", gooseBit: "first" },
+    }
+    const next = walker({ place: inn.desk, plan: "goOut" })
+    const left = {
+      ...{ guest: "first", room: ROOM, amount: 0, paidAt: 1, stars: 1 },
+      reasons: ["gooseBit"],
+    } as const
+    for (const change of [
+      { guests: [next, first] },
+      { guests: [next], payments: [left] },
+    ]) {
+      const start = sendGoose(inn, inn5PM(change))
+      const bitten = until(start, ({ guests }) =>
+        guests.some(({ bitten }) => bitten),
+      ).at(-1)!
+      const [guest] = bitten.guests
+      expect(guest.gooseBit).toBe("later")
+      expect(stayOf(guest)!.reasons).not.toContain("gooseBit")
+      expect(stateOf(bitten, inn)).not.toBeNull()
+    }
   })
 
   it("runs up to their room from a seat in the lobby", () => {

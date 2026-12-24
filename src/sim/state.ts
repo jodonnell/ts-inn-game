@@ -614,8 +614,11 @@ export type Guest = Readonly<{
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
-  /** The goose has bitten them. It is missing until it has, and stays. */
-  gooseBit?: true
+  /**
+   * The goose has bitten them, as the first guest or later. Only the first minds it, as
+   * nobody knows by then how to be rid of it. It is missing until it has, and stays.
+   */
+  gooseBit?: "first" | "later"
   /**
    * They hop, and then run from it: for how many steps they have since then. Who was
    * waiting at the desk is to be back there, and has the way they run now, away from

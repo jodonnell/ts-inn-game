@@ -621,7 +621,7 @@ export const stateOf = (
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
-    gooseBit: maybe(isTrue),
+    gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
         steps: whole(0, MOST_STEPS),

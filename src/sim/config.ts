@@ -780,6 +780,10 @@ export type Config = Readonly<{
     powerOut: number
     /** and once it is back. */
     powerBack: number
+    /** While the goose is about, */
+    goose: number
+    /** and once it is gone. */
+    gooseGone: number
   }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
@@ -1231,6 +1235,8 @@ export const CONFIG: Config = {
     crowdGone: 0.4,
     powerOut: 0.7,
     powerBack: 0.45,
+    goose: 0.85,
+    gooseGone: 0.5,
   },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just

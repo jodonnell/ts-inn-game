@@ -527,7 +527,7 @@ it("has whom the goose has bitten hold their bum, whatever else they do", () => 
   const bitten = { left: 5, moveX: 0, moveY: 0 } as const
   const state = {
     ...started,
-    guests: [{ ...guest, bitten: { steps: 0 }, gooseBit: true as const }],
+    guests: [{ ...guest, bitten: { steps: 0 }, gooseBit: "first" as const }],
     players: [{ id: "ann", place, talk, bitten }],
   }
   expect(deed(state, "player", "ann").pose).toBe("yowch")
