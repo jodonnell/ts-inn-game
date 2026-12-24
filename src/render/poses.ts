@@ -1,4 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
+import { smooth } from "./easing"
 import { dropsAt, type Drop, type Splash } from "./splash"
 import {
   BODY,
@@ -70,10 +71,6 @@ export const armTo = (
 const sway = ({ seconds, isCalm }: Moment, perSecond: number, ahead = 0) =>
   isCalm ? 0 : Math.sin(2 * Math.PI * (seconds * perSecond + ahead))
 
-export const smooth = (share: number) => {
-  const s = Math.min(1, Math.max(0, share))
-  return s * s * (3 - 2 * s)
-}
 const between = (from: number, to: number, share: number) =>
   from + (to - from) * share
 const lerpSpot = (from: OwnSpot, to: OwnSpot, share: number): OwnSpot => ({

@@ -2,6 +2,7 @@ import { Color, type BufferGeometry } from "three"
 import { BLACKOUT, clunksAt } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Power } from "@/src/sim/state"
+import { smooth } from "./easing"
 import {
   ball,
   block,
@@ -21,11 +22,6 @@ import { WALL_HEIGHT } from "./view"
  * How the inn looks while its power is out: the light there still is, and
  * the fuse box, whose lamp blinks red. See src/sim/power.ts.
  */
-
-const smooth = (share: number) => {
-  const inside = Math.min(1, Math.max(0, share))
-  return inside * inside * (3 - 2 * inside)
-}
 
 /** How bright something is over time: [seconds, share], and even from each to the next. */
 type Course = readonly (readonly [at: number, level: number])[]

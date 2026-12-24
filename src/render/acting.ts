@@ -1,3 +1,4 @@
+import { smooth } from "./easing"
 import { SIDES, standing, type OwnSpot, type Side } from "./stance"
 import type { Stance } from "./stance"
 import {
@@ -6,7 +7,6 @@ import {
   mixParts,
   mixSides,
   poseAt,
-  smooth,
   type Moment,
   type PoseName,
 } from "./poses"

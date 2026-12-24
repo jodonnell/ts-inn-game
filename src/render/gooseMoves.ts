@@ -9,8 +9,8 @@ import {
   within,
   type Moment,
 } from "./animalMoves"
+import { smooth } from "./easing"
 import { chance } from "./life"
-import { smooth } from "./poses"
 import { type Leg, type Side } from "./stance"
 
 /*

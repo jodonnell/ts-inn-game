@@ -15,8 +15,8 @@ import {
   tint,
 } from "./animals"
 import { lump } from "./bodies"
+import { smooth } from "./easing"
 import { PAWS, TAIL_PARTS, type MouseStance, type Paw } from "./mouseMoves"
-import { smooth } from "./poses"
 import { block, cover, join, mixed, rod } from "./shapes"
 import { SIDES, signOf } from "./stance"
 

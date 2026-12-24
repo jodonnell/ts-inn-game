@@ -1,0 +1,9 @@
+/*
+ * How far something is on its way from one thing to another, as shares from 0 to 1.
+ */
+
+/** A share that starts and ends gently. It stays from 0 to 1. */
+export const smooth = (share: number) => {
+  const s = Math.min(1, Math.max(0, share))
+  return s * s * (3 - 2 * s)
+}

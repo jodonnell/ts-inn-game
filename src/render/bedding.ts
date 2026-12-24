@@ -1,8 +1,8 @@
 import { Vector3, type BufferAttribute, type BufferGeometry } from "three"
 import type { Condition } from "./condition"
 import { guestQuilt, ownQuilt, quiltOn, smoothOn } from "./beds"
+import { smooth } from "./easing"
 import type { Bed, Cover } from "./inBed"
-import { smooth } from "./poses"
 import { daybedBlanket, overArm } from "./seats"
 import type { Area, Corner3 } from "./shapes"
 

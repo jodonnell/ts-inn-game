@@ -18,8 +18,8 @@ import {
   tint,
 } from "./animals"
 import { lump } from "./bodies"
+import { smooth } from "./easing"
 import type { GooseStance } from "./gooseMoves"
-import { smooth } from "./poses"
 import { cover, join, mixed, rod } from "./shapes"
 import { SIDES, signOf, type Side } from "./stance"
 

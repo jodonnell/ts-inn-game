@@ -43,6 +43,7 @@ import {
   STARTLED_SECONDS,
   type Who,
 } from "./doing"
+import { smooth } from "./easing"
 import { createFigure, type Figure } from "./figures"
 import type { Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
@@ -77,7 +78,6 @@ import {
   mixParts,
   isSippingAt,
   LIFT_CUP,
-  smooth,
   toolAt,
   TURN_SECONDS,
   withCup,

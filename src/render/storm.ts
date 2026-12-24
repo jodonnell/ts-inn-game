@@ -2,7 +2,7 @@ import { Color } from "three"
 import { CONFIG } from "@/src/sim/config"
 import { nearnessOf, type Strike } from "@/src/sim/storm"
 import type { Daylight, Shine } from "./daylight"
-import { smooth } from "./poses"
+import { smooth } from "./easing"
 
 /*
  * How the storm looks: its lightning, and what it does to the light of the day.

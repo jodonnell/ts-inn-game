@@ -1,7 +1,7 @@
 import type { KeyHolder, Keys } from "@/src/sim/state"
 import type { Config } from "@/src/sim/config"
 import type { Rect } from "@/src/sim/world"
-import { smooth } from "./poses"
+import { smooth } from "./easing"
 import { toSpace, type SpacePoint } from "./space"
 
 /*

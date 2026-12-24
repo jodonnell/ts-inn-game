@@ -1,4 +1,4 @@
-import { smooth } from "./poses"
+import { smooth } from "./easing"
 import type { Stance } from "./stance"
 
 /*

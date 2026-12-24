@@ -7,15 +7,9 @@ import type { Seat } from "@/src/sim/seats"
 import type { Place, World } from "@/src/sim/world"
 import { mix } from "./acting"
 import { areaOf } from "./areas"
+import { smooth } from "./easing"
 import { CUT_SECONDS } from "./opening"
-import {
-  armTowards,
-  poseAt,
-  SEATED,
-  smooth,
-  type Moment,
-  type PoseName,
-} from "./poses"
+import { armTowards, poseAt, SEATED, type Moment, type PoseName } from "./poses"
 import type { Area } from "./shapes"
 import { toSpace } from "./space"
 import { BODY, HEAD, standing, type Leg, type OwnSpot } from "./stance"

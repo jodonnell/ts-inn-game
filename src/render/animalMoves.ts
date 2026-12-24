@@ -1,5 +1,5 @@
+import { smooth } from "./easing"
 import { chance } from "./life"
-import { smooth } from "./poses"
 import type { Leg } from "./stance"
 
 /*
