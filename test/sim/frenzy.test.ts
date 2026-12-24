@@ -5,7 +5,7 @@ import type { EndingPart } from "@/src/sim/ending"
 import { frenzyOf } from "@/src/sim/frenzy"
 import { tick } from "@/src/sim/tick"
 import type { GameState, MouseState } from "@/src/sim/state"
-import { SERVED, startOf } from "../ending"
+import { OVER, SERVED, startOf } from "../ending"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_HALLWAY, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
 
@@ -61,10 +61,19 @@ it("stays as it is wherever players go once the mouse has gone", () => {
   expect(frenzyWith({ mice }, IN_MANAGER_ROOM)).toBe(withMouse("gone"))
 })
 
+it("stays silent once the first day has ended, while its report is read and after", () => {
+  const { newDay, startMinute } = CONFIG
+  const nextDay = stepsIn(MINUTES_PER_DAY + newDay - startMinute, CONFIG)
+  for (const change of [{ inBed: 0, reads: 100 }, { inBed: 0 }, {}])
+    for (const step of [OVER, OVER + 1, nextDay - 1]) {
+      const ann = { ann: { place: IN_LOBBY, ...change } }
+      expect(frenzyOf(innWorld, gameWith(ann, { ...SERVED, step }))).toBeNull()
+    }
+})
+
 it("is over with the first day", () => {
   const { newDay, startMinute } = CONFIG
   const nextDay = stepsIn(MINUTES_PER_DAY + newDay - startMinute, CONFIG)
-  expect(frenzyWith({ step: nextDay - 1 })).not.toBeNull()
   expect(frenzyWith({ step: nextDay + 1 })).toBeNull()
 })
 

@@ -2,7 +2,7 @@ import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { openDisasters } from "./disasters"
-import { endingAt, isFrom } from "./ending"
+import { endingAt, isEndingOver, isFrom } from "./ending"
 import { isGooseAbout } from "./goose"
 import { isPowerOut } from "./power"
 import { isLoose } from "./mice"
@@ -28,7 +28,8 @@ export const frenzyOf = (
 ): number | null => {
   const day = dayOf(minutesAt(playStepAt(state), config), config)
   if (state.playFrom === null || day > 0 || isNight(state)) return null
-  // It stops as somebody goes to get the kids.
+  // It stops as somebody goes to get the kids, for good but for them.
+  if (isEndingOver(state, config)) return null
   const ending = endingAt(state, 0, config)
   if (isFrom(ending, "goesOut")) return ending?.part === "children" ? 1 : null
   const { frenzy, firstDay, startMinute } = config
