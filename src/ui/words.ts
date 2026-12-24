@@ -86,9 +86,9 @@ export const createWords = (locale: Locale) => {
       i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
-    /** What is left of it once all the money there is has gone into it. */
     /** Money that is to be spent. */
     cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
+    /** What is left of it once all the money there is has gone into it. */
     mortgageLeft: (amount: number) =>
       i18n.t("mortgageLeft", { amount: money(amount) }),
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
