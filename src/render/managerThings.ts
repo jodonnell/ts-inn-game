@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { MANAGER_SUIT } from "./people"
+import { MANAGER_SUIT } from "./clothes"
 import { shade } from "./bodies"
 import {
   block,

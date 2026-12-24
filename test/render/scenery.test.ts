@@ -11,7 +11,7 @@ import {
 } from "three"
 import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
 import { TOPS } from "@/src/render/furniture"
-import { MANAGER_SUIT } from "@/src/render/people"
+import { MANAGER_SUIT } from "@/src/render/clothes"
 import { buildRoom } from "@/src/render/room"
 import { carpetShapes, RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
 import { WALL_HEIGHT } from "@/src/render/view"
