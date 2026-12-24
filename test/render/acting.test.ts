@@ -652,7 +652,7 @@ describe("someone who walks", () => {
   })
 
   const DROPPED = POSE_NAMES.filter(
-    (pose) => pose !== "panic" && pose !== "yowch",
+    (pose) => !["panic", "yowch", "aghast"].includes(pose),
   )
   it.each(DROPPED)("drops the pose %s at once", (pose) => {
     const [posed, stood] = [createActor(), createActor()]
@@ -663,9 +663,12 @@ describe("someone who walks", () => {
     )
   })
 
-  it("throws up the arms and screams meanwhile, in a panic", () => {
+  it.each([
+    ["in a panic", "panic"],
+    ["aghast", "aghast"],
+  ] as const)("throws up the arms and screams meanwhile, %s", (_, pose) => {
     const runs = { ...IDLE, isWalking: true, pace: 5 }
-    const [panics, walks] = (["panic", "stand"] as const).map((pose) => {
+    const [panics, walks] = ([pose, "stand"] as const).map((pose) => {
       const actor = createActor()
       return Array.from({ length: 30 }, (_, i) =>
         actor.act({ ...runs, pose, walked: i / 12 }, i / 60, false),

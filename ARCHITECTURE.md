@@ -164,6 +164,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
   it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
   before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
+  What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
+  goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
+  added to `surprisesIn` there.
   Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
   seconds after a player opened it or went out of the room, with no player in there or near enough to close it by
   then. A door that only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they

@@ -1,5 +1,6 @@
 import { openedAt } from "@/src/sim/wind"
-import { isUpset } from "@/src/sim/beds"
+import { isInSeat, isUpset } from "@/src/sim/beds"
+import { surpriseOf } from "@/src/sim/surprise"
 import { childrenAt } from "@/src/sim/children"
 import { isAghast } from "@/src/sim/uproar"
 import type { Config } from "@/src/sim/config"
@@ -400,6 +401,31 @@ const startled = (
     ? { ...doing, pose: "jolt", calm: "stand" }
     : doing
 
+/**
+ * A guest who is surprised jumps, and then gapes at it with their hands in the air: at
+ * once if they sit. They only breathe again as the lights go on.
+ */
+const surprised = (
+  world: World,
+  doing: Doing,
+  state: GameState,
+  guest: Guest,
+  config: Config,
+): Doing => {
+  const surprise = surpriseOf(world, state, guest, config)
+  if (!surprise) return startled(world, doing, state, guest.place, config)
+  const { kind, since, at } = surprise
+  if (kind === "light") return { ...STANDING, pose: "relief" }
+  const gone = (state.step - since) / config.stepsPerSecond
+  const isJumping = gone < STARTLED_SECONDS && !isInSeat(guest)
+  return {
+    ...{ ...STANDING, pose: isJumping ? "jolt" : "aghast", calm: "aghast" },
+    towards: at,
+    // Not all as one
+    ahead: 0.23 * state.guests.findIndex(({ id }) => id === guest.id),
+  }
+}
+
 /** Players who only stand about once the children have left let out a sigh. */
 const sighing = (
   world: World,
@@ -596,11 +622,11 @@ export const deedOf = (
         holds: null,
       }
     const doing = guest
-      ? startled(
+      ? surprised(
           world,
           doneByGuest(world, state, guest, config),
           state,
-          guest.place,
+          guest,
           config,
         )
       : STANDING

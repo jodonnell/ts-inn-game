@@ -28,6 +28,7 @@ import { shared } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./talking"
 import { isBellTaken } from "./ending"
+import { isStoppedShort } from "./surprise"
 import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
 import { placeOf, roomAt, type Place, type World } from "./world"
 
@@ -49,6 +50,9 @@ type Around = Pick<
   | "guests"
   | "maid"
   | "mud"
+  | "wind"
+  | "goose"
+  | "power"
 >
 
 /** Walks a step straight to another place in the same room. */
@@ -384,6 +388,7 @@ const stepGuest = (
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
   if (!isWalking(guest, state, config)) return state
+  if (isStoppedShort(world, state, guest, config)) return state
   // They have run already: see panic.ts.
   if (isInScene(guest.doing)) return state
 

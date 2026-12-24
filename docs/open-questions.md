@@ -1199,3 +1199,15 @@ seconds later a toilet runs over in a guest's room, and 6 seconds after that the
   are down there, and only one was heard. What fits only a room, or only a crowd, is shouted only there. Default: so.
 - The leaves that the wind blows in are only seen: nobody has to sweep them up, and each is gone after about 15 seconds.
   Default: so.
+
+## Guests who are surprised
+
+Asked for on 2026-12-24, as guests in the lobby took no notice of the door that the wind threw open.
+
+- Who is awake and in the same room jumps, turns to it and gapes with their hands in the air for 2.2 seconds: at the front
+  door as it flies open, at the goose as it storms in and as it bites somebody else, and at who bursts out screaming at the
+  mouse. Who sits does so in their seat, and who walks through the lobby stops for 1.5 seconds. Default: so.
+- One of them shouts, the nearest first, and a second one as well the first time the door flies open. It costs no star.
+  Default: so.
+- As the power is back, all who are up breathe again, and one of them shouts. Default: so.
+- Sally isn't surprised at anything. Default: so.

@@ -79,6 +79,13 @@ export type LineId =
   | "whoseHandIsThis"
   | "wasNotMyCoffee"
   | "whoIsBreathingOnMe"
+  /** Shouted by one who is surprised: see surprise.ts. */
+  | "whatWasThat"
+  | "leafInMyMouth"
+  | "doorAgain"
+  | "isThatAGoose"
+  | "didItBite"
+  | "lightAgain"
   /** Shouted by one whose toilet runs over: see pileUp.ts. */
   | "toiletRunsOver"
   | "waterEverywhere"
@@ -419,6 +426,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   whoseHandIsThis: { choices: [], isShouted: true },
   wasNotMyCoffee: { choices: [], isShouted: true },
   whoIsBreathingOnMe: { choices: [], isShouted: true },
+  whatWasThat: { choices: [], isShouted: true },
+  leafInMyMouth: { choices: [], isShouted: true },
+  doorAgain: { choices: [], isShouted: true },
+  isThatAGoose: { choices: [], isShouted: true },
+  didItBite: { choices: [], isShouted: true },
+  lightAgain: { choices: [], isShouted: true },
   toiletRunsOver: FLOOD,
   waterEverywhere: FLOOD,
   bringAMop: FLOOD,
@@ -612,6 +625,12 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   whoseHandIsThis: [25],
   wasNotMyCoffee: [23],
   whoIsBreathingOnMe: [31],
+  whatWasThat: [28],
+  leafInMyMouth: [27],
+  doorAgain: [45],
+  isThatAGoose: [20],
+  didItBite: [39],
+  lightAgain: [26],
   toiletRunsOver: [30],
   waterEverywhere: [34],
   bringAMop: [27],

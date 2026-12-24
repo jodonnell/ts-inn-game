@@ -84,6 +84,7 @@ import { stepToilets } from "./toilets"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
+import { stepSurprise } from "./surprise"
 import { serve } from "./visit"
 import { VISITOR } from "./visitor"
 import { stepSleepers } from "./waking"
@@ -509,6 +510,7 @@ const stepPlay = (
   const around = {
     ...{ ...settled, ...jobs, ...panic, ...left },
     ...{ step, playFrom, keys, guests: out },
+    ...{ wind: state.wind, goose: state.goose, power: state.power },
   }
   const guests = stepGuests(world, around, config)
   const walked = {
@@ -566,7 +568,8 @@ const stepPlay = (
   const seen = { ...rested, ...swept, boards, ...powered, guests: about }
   const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
   const loud = { ...shown, guests: stepShouts(world, shown, config) }
-  const rowdy = { ...loud, guests: stepQuarrel(world, loud, config) }
+  const stunned = { ...loud, guests: stepSurprise(world, loud, config) }
+  const rowdy = { ...stunned, guests: stepQuarrel(world, stunned, config) }
   const told = { ...rowdy, players: stepBlackout(world, rowdy, config) }
   const cleaned = stepMaid(world, told, config)
   return wakeUp(stepMorning(world, cleaned, config), config)
