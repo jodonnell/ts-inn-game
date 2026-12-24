@@ -91,7 +91,7 @@ const BY_WALL = 3
 /** Nobody treads on who lies on the floor: they roll so far away, in tiles. */
 const ROLLS = 0.62
 /** So many lie on the floor of the master bedroom, and of its bathroom, */
-const PACKED = { bedroom: 14, bathroom: 2 }
+const PACKED = { bedroom: 18, bathroom: 2 }
 /** this far from each other, from its doors, and from the way out of the bed, in tiles. */
 const PACKED_OFF = { others: 1, doors: 0.8, way: 0.7 }
 /** Spots are looked for so far apart, in tiles. */

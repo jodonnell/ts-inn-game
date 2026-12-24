@@ -1037,11 +1037,11 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 ## The morning after the first day
 
-- Nearly forty of the children sleep where they fell: half of them packed into the master bedroom and its bathroom, the
+- All 42 of the children sleep where they fell: half of them packed into the master bedroom and its bathroom, the
   others mostly in the lobby and the hallway, and one beside the players' beds. Nobody bumps into them, who lies on the floor rolls out of the way, and no guest sits down on one. Default: so.
 - Who brought them sleeps through it in the bed of the master bedroom. Nobody can wake them or make that bed, and nothing
   there shows as left to do until all have gone. Default: so.
-- They leave at 8:15 AM with who brought them, who says how well they slept, pays 90 with five stars, and hangs up the
+- They leave at 8:10 AM with who brought them, who says how well they slept, pays 90 with five stars, and hangs up the
   key. They are out by 9 AM. The master bedroom is kept for them until then. Default: so.
 - They leave three patches of mud in the lobby, one in the hallway, and three things from their room on the floor. It is
   all there from 4 AM, and no guest minds the things. The mud is as any other. Default: so.

@@ -91,7 +91,8 @@ describe("the children on the morning after", () => {
   it("pack the master bedroom, on everything in it, and are in its bathroom too", () => {
     const { bathroom } = inn.guestRooms[MASTER_BEDROOM]
     const all = childrenIn(then(MORNING))
-    expect(all.length).toBeLessThanOrEqual(CONFIG.children.count)
+    // As many as ran in
+    expect(all).toHaveLength(CONFIG.children.count)
     const inRoom = (room: string) =>
       all.filter(({ place }) => findRoom(inn, place) === room)
     const there = inRoom(MASTER_BEDROOM)
