@@ -101,7 +101,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   what they hold. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
   on the shelves (`laundry`), two of each to begin with besides those in the rooms. All others are in a room, in a
   machine, in hand or on a floor, so there are always enough for every bed and rail.
-- **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
+- **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words/`.
 
 ## Guests: `src/sim/`
 
@@ -371,12 +371,14 @@ steps of the night, by the same rules, until they get up at 6 AM.
 - In a guest room that is to be made up, all that is left to do glows the same way, and so does the door to what isn't in
   view: `toDo.ts` in `src/sim/` lists it, by what keeps a room from being fully clean. It is fainter while something is in
   hand.
-- React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
+- React shows the menus and what is over the inn. It only reads the state, and answers go back as input. What is shown
+  over the inn is worked out in `hud.ts`, with a file in `hud/` for each part of it.
 - The plaque in the corner and the report on a day are brass signs drawn as SVG, from the same parts (`brass.tsx`). The
   report's grows with its list and is as large as the window lets it be: all on it is measured in one unit, `--u`.
   It is painted once as the page opens, too faint to be seen, or the game would stutter as it first comes.
-- Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
-- Sounds are in `assets/sfx/`. All but the bell are made by `scripts/make-*.mjs`. The rain is one loop,
+- Every word is in `words/en.ts` and `words/es.ts`, and is asked for through `words.ts`. The language is the browser's, or `?locale=es`.
+- What is heard of a game is worked out in `src/session/sounds.ts` and `src/session/sounds/`, and played by
+  `gameAudio.ts`. Sounds are in `assets/sfx/`. All but the bell are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long
   as it rings, and a mop, for as long as somebody in the room mops. The water of a flooded bathroom
   runs in a loop too, softer through walls and as it goes down, and gurgles as the last of it does. When it is dry there
