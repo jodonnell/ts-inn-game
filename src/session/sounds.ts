@@ -75,6 +75,22 @@ export type Sound =
   | "titleRise"
   | "title"
 
+/** What goes on by itself, as loud as was last said. */
+export type Loop =
+  | "rain"
+  /** The phone at the front desk, while it rings. */
+  | "ring"
+  /** A mop, while somebody in the room mops. */
+  | "mop"
+  /** The fuse box, while somebody in the room is at it. */
+  | "spark"
+  /** The water of a toilet that has run over, until it is dry. */
+  | "flood"
+  /** The air outdoors when it doesn't rain, */
+  | "air"
+  /** and the crickets on such a night. */
+  | "crickets"
+
 /**
  * How a sound is played, each as a share of its usual: `loudness`, up to 1, and
  * `pitch`. Of one with several parts, `syllable` is which.
@@ -164,22 +180,10 @@ type EarsOptions = Readonly<{
   /** It is as loud as it can be, unless it says what share of that. */
   play: (sound: Sound, how?: HowHeard) => void
   /**
-   * How loud the rain is from now on, from 0 to 1. Unlike `play`, it is also
+   * How loud one of these is from now on, from 0 to 1. Unlike `play`, it is also
    * called for the first state, as it says what goes on and not what happens.
    */
-  rain: (loudness: number) => void
-  /** The same for the phone at the front desk, which is 0 while it doesn't ring. */
-  ring: (loudness: number) => void
-  /** The same for a mop, which is 0 while nobody in the room mops. */
-  mop: (loudness: number) => void
-  /** The same for the fuse box, which is 0 while nobody in the room is at it. */
-  spark: (loudness: number) => void
-  /** The same for the water of a toilet that has run over, which is 0 once it is dry. */
-  flood: (loudness: number) => void
-  /** The same for the air outdoors when it doesn't rain, */
-  air: (loudness: number) => void
-  /** and for the crickets on such a night. */
-  crickets: (loudness: number) => void
+  loop: (name: Loop, loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
    * called as play begins, for nothing of a skipped scene to be heard in it, as the
@@ -201,13 +205,7 @@ export const createEars = ({
   world,
   playerId,
   play,
-  rain,
-  ring,
-  mop,
-  spark,
-  flood,
-  air,
-  crickets,
+  loop,
   hush,
   isMusicSnoring = () => false,
   config = CONFIG,
@@ -521,15 +519,15 @@ export const createEars = ({
     const isSilent = isBlack || isDark
     const weather = isSilent ? 0 : weatherIn(state)
     const outdoors = outdoorsAt(playStepAt(state), config)
-    rain(weather * stormStrengthAt(playStepAt(state), config))
-    air(weather * outdoors.air)
-    crickets(weather * outdoors.crickets)
-    ring(isSilent ? 0 : ringIn(state))
+    loop("rain", weather * stormStrengthAt(playStepAt(state), config))
+    loop("air", weather * outdoors.air)
+    loop("crickets", weather * outdoors.crickets)
+    loop("ring", isSilent ? 0 : ringIn(state))
     const isWorking = (jobs: typeof MOPPED) =>
       !isSilent && last && isWorkedOn(jobs, last, state)
-    mop(isWorking(MOPPED) ? 1 : 0)
-    spark(isWorking(SPARKING) ? 1 : 0)
-    flood(isSilent ? 0 : floodHeard(state))
+    loop("mop", isWorking(MOPPED) ? 1 : 0)
+    loop("spark", isWorking(SPARKING) ? 1 : 0)
+    loop("flood", isSilent ? 0 : floodHeard(state))
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
