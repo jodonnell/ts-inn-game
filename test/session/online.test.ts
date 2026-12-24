@@ -83,6 +83,7 @@ const openWindow = (seat: Seat) => {
               ring() {},
               mop() {},
               spark() {},
+              flood() {},
               air() {},
               crickets() {},
             },

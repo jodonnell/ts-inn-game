@@ -74,6 +74,38 @@ describe("where something by a point goes", () => {
     expect(beside(900)).toBe(552)
   })
 
+  it("keeps clear of a sign in the corner, by the shorter way", () => {
+    const sign = { left: 12, top: 12, right: 250, bottom: 150 }
+    const by = (x: number, y: number) =>
+      placeBy("over", { x, y }, size, window, undefined, sign)
+    const isClear = ({ x, y }: { x: number; y: number }) =>
+      x > sign.right || y > sign.bottom
+    // To the right of it, as high as it was
+    const beside = by(260, 100)
+    expect(isClear(beside)).toBe(true)
+    expect(beside.y).toBe(60)
+    // Or under it, as far to the left
+    const under = by(100, 170)
+    expect(isClear(under)).toBe(true)
+    expect(under.x).toBe(50)
+    // Elsewhere it is where it would be.
+    for (const [x, y] of [
+      [400, 100],
+      [100, 300],
+    ])
+      expect(by(x, y)).toEqual(placeBy("over", { x, y }, size, window))
+  })
+
+  it("goes under the sign if the window has no room beside it", () => {
+    const narrow = { width: 300, height: 600 }
+    const sign = { left: 12, top: 12, right: 250, bottom: 150 }
+    const spot = placeBy(
+      ...(["over", { x: 260, y: 60 }, size, narrow, undefined, sign] as const),
+    )
+    expect(spot.y).toBeGreaterThan(sign.bottom)
+    expect(spot.x + size.width).toBeLessThan(narrow.width)
+  })
+
   it("is at the top left if the window is too small for it", () => {
     const tiny = { width: 60, height: 30 }
     expect(placeBy("over", { x: 30, y: 15 }, size, tiny)).toEqual({
@@ -219,6 +251,33 @@ describe("something floating over the game", () => {
   })
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it("keeps clear of the sign with the clock and the money if it is to", () => {
+    const sign = new DOMRect(12, 12, 240, 140)
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      sign,
+    )
+    pictures.show(pictureOf(state))
+    const over: Anchor = () => ({ x: 240, y: 100 })
+    const shown = (isClear: boolean, hasSign = true) => {
+      const { container, unmount } = render(
+        <div>
+          {hasSign && <div className="clock" />}
+          <Floating pictures={pictures} by={over} clearOfClock={isClear}>
+            Help!
+          </Floating>
+        </div>,
+      )
+      const { transform } =
+        container.querySelector<HTMLElement>(".floating")!.style
+      unmount()
+      return Number(/\((-?\d+)px/.exec(transform)![1])
+    }
+    expect(shown(true)).toBeGreaterThan(sign.right)
+    // What shows where something is stays there, and so does all without a sign.
+    expect(shown(false)).toBe(190)
+    expect(shown(true, false)).toBe(190)
   })
 
   it("is in place at once, and moves with each picture without React", () => {

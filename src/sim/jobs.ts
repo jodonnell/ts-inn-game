@@ -3,6 +3,7 @@ import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
+import { isFlooded, stepsToUnblock } from "./flood"
 import { shared } from "./shared"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
@@ -21,6 +22,8 @@ export type Job = Rect &
     workSteps: number
     /** How many steps of work it has had. */
     work: number
+    /** Its room is under water, and it is worked on from anywhere in there. */
+    floods?: true
   }>
 
 /** The id of the job that the blocked toilet of a guest room is. */
@@ -40,19 +43,22 @@ export const toiletOf = (
 /** The toilet in a bathroom, if a guest has called about it. */
 const toiletsIn = (
   world: World,
-  { guests }: GameState,
+  state: GameState,
   bathroom: string,
-  { toilet: { workSteps } }: Config,
+  config: Config,
 ): Job[] =>
-  guests.flatMap(({ room, wants }): Job[] => {
+  state.guests.flatMap((guest): Job[] => {
+    const { room, wants } = guest
     if (wants?.what !== "toilet" || room === null) return []
     const toilet = toiletOf(world, room)
     if (!toilet || world.guestRooms[room].bathroom !== bathroom) return []
     const { x, y, width, height } = toilet
+    const workSteps = stepsToUnblock(state, guest, config)
     return [
       {
         ...{ x, y, width, height, id: toiletIdOf(room), type: "toilet" },
         ...{ workSteps, work: wants.work ?? 0 },
+        ...(isFlooded(state, guest, config) && { floods: true }),
       },
     ]
   })

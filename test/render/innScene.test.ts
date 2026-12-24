@@ -2276,18 +2276,6 @@ describe("what players judge a room by", () => {
     expect([100, 106].map(rainedAt)).toEqual([[5], [5.3]])
   })
 
-  it("is water, and no mud, where a toilet has run over", () => {
-    const water = mudAt("mud-1-water", at("hallway", 4, 8))
-    const mud = mudAt("a", at("hallway", 6, 9))
-    const { scene, show } = sceneOf(game({ ann: hall }, { mud: [water, mud] }))
-    const lying = () =>
-      shownIn(scene).filter((name) => ["mud", "water"].includes(name))
-    expect(lying()).toEqual(["mud", "water"])
-    // The first of them is mud from now on.
-    show(still(game({ ann: hall }, { mud: [mud] })), "ann")
-    expect(lying()).toEqual(["mud"])
-  })
-
   it("is the mud in their own room, until it is cleaned", () => {
     const mud = [
       mudAt("a", at("hallway", 4, 8)),

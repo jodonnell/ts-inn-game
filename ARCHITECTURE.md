@@ -156,6 +156,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Until then no noise wakes them and nobody disturbs them.
   Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
   of all over the inn, and the mouse is back. `GameState.pileUp` is the step in which it began, until the ending.
+  That toilet floods its whole bathroom (`flood.ts`). It is the job of any blocked toilet, but longer, worked on from
+  anywhere in there, and never undone by itself. How deep the water is follows from how far that job is (`floodIn`).
   The goose comes in by the front door (`sendGoose` in `goose.ts`), once a game. Until then `GameState.goose` is
   "notYet", and afterwards "gone". What it does goes by phases, each with the step since which it lasts: it storms in and
   bites a guest, stalks the nearest person along the ways of the mouse, hisses, and charges in a straight line that it chose
@@ -306,6 +308,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   a part mended is the good one, and tests build both. That is only looks, and nothing of it is in the state. Where
   cobwebs hang and which boards are loose is up to the rules: `disrepair.ts` in `src/sim/` works it out from the room as
   the world is built, so a room that moves or changes keeps some.
+- The water of a flooded bathroom is one sheet that moves by the time alone (`flood.ts`), as high as the rules say it is
+  deep, with what runs over the bowl and what runs out under two doors. All of it has one material, made at the start.
 - Cobwebs are swept by holding E (`cobwebs.ts` in `src/sim/`), and each is back a day or two later, once no player is in
   its room. The state has only those that are swept or being swept. Broken floorboards are repaired
   the same way, but for good (`boards.ts`). Both are nearly everywhere, so they are chores
@@ -326,7 +330,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long
-  as it rings, and a mop, for as long as somebody in the room mops. When it is dry there
+  as it rings, and a mop, for as long as somebody in the room mops. The water of a flooded bathroom
+  runs in a loop too, softer through walls and as it goes down, and gurgles as the last of it does. When it is dry there
   is air outdoors, with crickets at night and a bird's call now and then by day (`src/session/outdoors.ts`). All are
   silent while the game stands still.
   A door varies a little in pitch and loudness each time.

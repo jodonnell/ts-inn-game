@@ -9,7 +9,6 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
-import { waterFrom } from "@/src/sim/pileUp"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -18,6 +17,7 @@ import {
   type Guest,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { blownTo, WIND } from "@/src/sim/wind"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
 import {
@@ -122,6 +122,7 @@ const numbers = () => {
     canHolds: CONFIG.canHolds,
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
+    toiletFloodSteps: toilet.floodSteps,
     fireWorkSteps: fire.workSteps,
     powerWorkSteps: power.workSteps,
     cobwebWorkSteps: cobweb.workSteps,
@@ -826,16 +827,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     power,
   }))
-  const windy = { ...known, wind: { blows: step, again: step, over: step } }
+  const windy = {
+    ...{ ...known, wind: { blows: step, again: step, over: step } },
+    mud: blownTo(innWorld, CONFIG).map((place, i) => ({
+      ...{ ...CONFIG.mudPatch, ...place, id: `mud-${i}-${WIND}`, work: 0 },
+    })),
+  }
   const visited = [{ told: step }, { served: step, alone: true as const }].map(
     (visit) => ({ ...known, visit }),
   )
-  const flooded = {
-    ...{ ...known, pileUp: step },
-    mud: waterFrom(innWorld, "room-1", CONFIG).map((place, i) => ({
-      ...{ ...CONFIG.mudPatch, ...place, id: `mud-${i}-water`, work: 0 },
-    })),
-  }
+  const flooded = { ...known, pileUp: step }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -868,7 +869,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 74,
+    version: 75,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1103,7 +1104,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,
-      ...{ wishLateAfter: 120, toiletWorkSteps: 80 },
+      ...{ wishLateAfter: 120, toiletWorkSteps: 80, toiletFloodSteps: 120 },
       fireWorkSteps: 60,
       powerWorkSteps: 70,
       cobwebWorkSteps: 30,

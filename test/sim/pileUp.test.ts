@@ -5,12 +5,13 @@ import { endingAt } from "@/src/sim/ending"
 import { isGooseAbout, isLooseGoose } from "@/src/sim/goose"
 import { jobsIn } from "@/src/sim/jobs"
 import { isInScene, isLoose } from "@/src/sim/mice"
-import { FLOOD_SHOUTS, isWater } from "@/src/sim/pileUp"
+import { floodIn } from "@/src/sim/flood"
+import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
-import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 import { startOf } from "../ending"
 import { at, minutesOf, NOBODY_COMES } from "./saturday"
 import { awakeSince, outOfBed } from "./tired"
@@ -95,20 +96,15 @@ describe("the late afternoon of the first day", () => {
     expect(play(next, 40).at(-1)!.goose).toBe("notYet")
   })
 
-  it("has water from the toilet to the hallway, which can all be mopped up", () => {
+  it("floods the bathroom of their room, and no other, with nothing to mop up", () => {
     const flooded = states.find(isFlooded)!
-    const water = flooded.mud.filter(isWater)
     const { room: its } = flooded.guests.find(({ wants }) => wants)!
-    const { bathroom, hallwayEntrance } = inn.guestRooms[its!]
-    const rooms = water.map((patch) => roomAt(inn, middleOf(patch)))
-    expect(rooms).toContain(bathroom)
-    expect(rooms).toContain(roomAt(inn, hallwayEntrance))
-    for (const [i, room] of rooms.entries())
-      expect(jobsIn(inn, flooded, room, CONFIG).map(({ id }) => id)).toContain(
-        water[i].id,
-      )
+    for (const room of Object.keys(inn.guestRooms))
+      expect(floodIn(flooded, room, CONFIG)).toBe(room === its ? 1 : 0)
+    expect(flooded.mud).toEqual(states[0].mud)
+    const { bathroom } = inn.guestRooms[its!]
     expect(jobsIn(inn, flooded, bathroom!, CONFIG)).toContainEqual(
-      expect.objectContaining({ type: "toilet" }),
+      expect.objectContaining({ type: "toilet", work: 0 }),
     )
   })
 
@@ -190,6 +186,9 @@ describe("the late afternoon of the first day", () => {
     while (state.step < starts + 1) state = tick(inn, state, {})
     expect(isLooseGoose(state.goose)).toBe(false)
     expect(state.pileUp).toBeUndefined()
+    // The water stays for whoever sees to it later.
+    const { room } = state.guests.find(({ wants }) => wants)!
+    expect(floodIn(state, room!, CONFIG)).toBe(1)
     expect(endingAt(state)?.part).toBe("headlights")
     const isShouted = ({ guests }: GameState) =>
       guests.some(({ says }) =>

@@ -241,7 +241,7 @@ export const Said = ({
   })
   return (
     <>
-      <Floating pictures={pictures} by={by}>
+      <Floating pictures={pictures} by={by} clearOfClock>
         <div ref={box} className="said" aria-hidden="true">
           <p ref={going} className="sentence going" hidden />
           <p ref={saying} className="sentence">

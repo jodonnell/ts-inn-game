@@ -449,7 +449,11 @@ const stepPlay = (
     guests: stepToilets(
       ...([
         world,
-        { step: state.step, guests: called.guests },
+        {
+          step: state.step,
+          playFrom: state.playFrom,
+          guests: called.guests,
+        },
         worked,
         config,
       ] as const),

@@ -67,7 +67,15 @@ const heardBy = (
     ...{ world, playerId, config, hush, isMusicSnoring },
     // Birds call all day: see below.
     play: (sound) => sound !== "birds" && heard.push(sound),
-    ...{ rain() {}, ring() {}, mop() {}, spark() {}, air() {}, crickets() {} },
+    ...{
+      rain() {},
+      ring() {},
+      mop() {},
+      spark() {},
+      flood() {},
+      air() {},
+      crickets() {},
+    },
   })
   return states.map((state) => {
     heard = []
@@ -330,6 +338,7 @@ describe("the bell", () => {
             ring() {},
             mop() {},
             spark() {},
+            flood() {},
             air() {},
             crickets() {},
           },
@@ -496,7 +505,7 @@ describe("the cut to black at the end of the first day", () => {
       ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
       rain: (now) => (loud.rain = now),
       ring: (now) => (loud.ring = now),
-      ...{ mop() {}, spark() {}, air() {}, crickets() {} },
+      ...{ mop() {}, spark() {}, flood() {}, air() {}, crickets() {} },
     })
     const phone = {
       ...newGame.phone,
@@ -519,7 +528,14 @@ describe("rain", () => {
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
       rain: (now) => (loudness = now),
-      ...{ ring() {}, mop() {}, spark() {}, air() {}, crickets() {} },
+      ...{
+        ring() {},
+        mop() {},
+        spark() {},
+        flood() {},
+        air() {},
+        crickets() {},
+      },
     })
     return states.map((state) => {
       listen(state)
@@ -595,6 +611,7 @@ describe("outdoors when it is dry", () => {
       },
       mop() {},
       spark() {},
+      flood() {},
       air: (loudness) => (now.air = loudness),
       crickets: (loudness) => (now.crickets = loudness),
     })
@@ -733,7 +750,14 @@ describe("the phone at the desk", () => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{ rain() {}, mop() {}, spark() {}, air() {}, crickets() {} },
+      ...{
+        rain() {},
+        mop() {},
+        spark() {},
+        flood() {},
+        air() {},
+        crickets() {},
+      },
       ring: (now) => (loudness = now),
     })
     return states.map((state) => {
@@ -776,7 +800,14 @@ describe("mopping", () => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{ rain() {}, ring() {}, spark() {}, air() {}, crickets() {} },
+      ...{
+        rain() {},
+        ring() {},
+        spark() {},
+        flood() {},
+        air() {},
+        crickets() {},
+      },
       mop: (now) => (loudness = now),
     })
     return states.map((state) => {
@@ -986,6 +1017,7 @@ describe("the goose", () => {
           ring() {},
           mop() {},
           spark() {},
+          flood() {},
           air() {},
           crickets() {},
         },
@@ -1238,6 +1270,7 @@ describe("the moment the power goes out", () => {
         ring: told,
         mop: told,
         spark: told,
+        flood: told,
         air: told,
         crickets: told,
       },
@@ -1389,7 +1422,14 @@ describe("work on the fuse box", () => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
+      ...{
+        rain() {},
+        ring() {},
+        mop() {},
+        air() {},
+        crickets() {},
+        flood() {},
+      },
       spark: (now) => (loudness = now),
     })
     return states.map((state) => {
@@ -1415,10 +1455,106 @@ describe("work on the fuse box", () => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
-      ...{ rain() {}, ring() {}, spark() {}, air() {}, crickets() {} },
+      ...{
+        rain() {},
+        ring() {},
+        spark() {},
+        flood() {},
+        air() {},
+        crickets() {},
+      },
       mop: (now) => (loudness = now),
     })
     ;[when(1, 0), when(2, 1)].forEach(listen)
     expect(loudness).toBe(0)
+  })
+})
+
+describe("a toilet that has run over", () => {
+  const { bathroom, guestDestination, hallwayEntrance } =
+    innWorld.guestRooms["room-3"]
+  const wet = innWorld.rooms[bathroom!]
+  const toiletAt = wet.furniture.find(({ kind }) => kind === "toilet")!
+  const ann: Place = { x: toiletAt.x, y: toiletAt.y + 2 * CONFIG.unitsPerTile }
+  const players = {
+    ann: { place: ann },
+    bob: { place: guestDestination },
+    cid: { place: hallwayEntrance },
+    dan: { place: innWorld.desk },
+  }
+  const since = stepsIn(CONFIG.firstDay.pileUp + 1 - CONFIG.startMinute, CONFIG)
+  const most = CONFIG.toilet.floodSteps
+  /** So many steps after it ran over, with so much work done, or all if null. */
+  const when = (step: number, work: number | null, more: Partial<Guest> = {}) =>
+    gameWith(players, {
+      ...{ playFrom: 0, step: since + step },
+      guests: [
+        {
+          ...{ ...newGame.guests[0], room: "room-3", plan: "stay" },
+          ...{ doing: "reading", place: guestDestination, wants: null },
+          ...(work !== null && {
+            wants: { what: "toilet", since, ...(work > 0 && { work }) },
+          }),
+          ...more,
+        } as Guest,
+      ],
+    })
+  const floodFor = (playerId: string, states: readonly GameState[]) => {
+    let loudness: number | undefined
+    const listen = createEars({
+      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
+      ...{ rain() {}, ring() {}, mop() {}, spark() {}, air() {} },
+      ...{ crickets() {}, flood: (now) => (loudness = now) },
+    })
+    return states.map((state) => {
+      listen(state)
+      return loudness!
+    })
+  }
+
+  it("is heard to run beside it, more softly through doors, and not from afar", () => {
+    const [beside, inRoom, inHallway, atDesk] = [
+      "ann",
+      "bob",
+      "cid",
+      "dan",
+    ].map((id) => floodFor(id, [when(0, 0)])[0])
+    expect(beside).toBeGreaterThan(0.9)
+    expect(inRoom).toBeLessThan(beside)
+    expect(inHallway).toBeLessThan(beside / 2)
+    expect(Math.min(inRoom, inHallway)).toBeGreaterThan(0)
+    expect(atDesk).toBe(0)
+  })
+
+  it("is softer as the water goes down, and silent once it is gone", () => {
+    const [full, half, dry] = floodFor("ann", [
+      ...[when(0, 0), when(1, most / 2), when(2, null)],
+    ])
+    expect(half).toBeLessThan(full)
+    expect(half).toBeGreaterThan(0)
+    expect(dry).toBe(0)
+  })
+
+  it("gurgles as the last of it goes, once, for who is near", () => {
+    const states = [
+      ...[when(0, 0), when(1, most - 2), when(2, most - 1)],
+      ...[when(3, null), when(4, null)],
+    ]
+    expect(heardBy("ann", states)).toEqual([[], [], [], ["drain"], []])
+    expect(heardBy("cid", states).flat()).toEqual(["drain"])
+    expect(heardBy("dan", states).flat()).toEqual([])
+  })
+
+  it("doesn't gurgle if the water is gone with its guest", () => {
+    const gone = { ...when(1, null), guests: [] }
+    expect(heardBy("ann", [when(0, 0), gone]).flat()).toEqual([])
+  })
+
+  it("isn't heard of a toilet that is only blocked", () => {
+    const wants = { what: "toilet", since: since + stepsIn(24 * 60, CONFIG) }
+    const blocked = when(stepsIn(25 * 60, CONFIG), 0, {
+      wants: wants as Guest["wants"],
+    })
+    expect(floodFor("ann", [blocked])).toEqual([0])
   })
 })

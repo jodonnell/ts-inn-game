@@ -25,6 +25,7 @@ import {
 } from "./dialogue"
 import type { Outburst } from "./intruding"
 import { doorOf } from "./doors"
+import { stepsToUnblock } from "./flood"
 import { isInScene, isKeptByMouse, isUpForMouse, mostMouseSteps } from "./mice"
 import { bagIdOf, bagSizeOf, bigBagIdOf } from "./litter"
 import { isOut } from "./outings"
@@ -586,7 +587,7 @@ export const stateOf = (
         recordOf<Wish>({
           what: isWant,
           since: whole(0, MOST_STEPS),
-          work: maybe(whole(1, config.toilet.workSteps - 1)),
+          work: maybe(whole(1, MOST_STEPS)),
         }),
         ({ what, work }) => work === undefined || what === "toilet",
       ),
@@ -1286,6 +1287,10 @@ export const stateOf = (
       ({ inBed, talk, workIn }) =>
         inBed === undefined ||
         (inBed <= today && talk === undefined && workIn === undefined),
+    ) &&
+    // A toilet works once it has had all of its work: more, if it has run over.
+    guests.every(
+      (guest) => (guest.wants?.work ?? 0) < stepsToUnblock(data, guest, config),
     ) &&
     // Each pays once.
     payers.size === payments.length &&

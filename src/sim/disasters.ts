@@ -29,7 +29,7 @@ const IS_OPEN = {
     guests.some((guest) => isNewWithoutRoom(guest) && guest.answer !== "given"),
   powerCut: (state: Around) => isPowerOut(state),
   goose: (state: Around) => isGooseAbout(state),
-  // The one of the pile-up: its water may lie about for longer.
+  // The one of the pile-up, until all of its water is gone.
   flood: ({ pileUp, guests }: Around) =>
     pileUp !== undefined &&
     guests.some(({ wants }) => wants?.what === "toilet"),

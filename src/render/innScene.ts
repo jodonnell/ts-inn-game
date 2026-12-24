@@ -18,7 +18,6 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { isRunning } from "@/src/sim/laundry"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
-import { isWater } from "@/src/sim/pileUp"
 import { endingAt } from "@/src/sim/ending"
 import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
@@ -50,6 +49,7 @@ import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
+import { createFloodView } from "./flood"
 import type { Frame } from "./frame"
 import { TOPS } from "./furniture"
 import { createGoalMarks } from "./goals"
@@ -136,7 +136,6 @@ import {
   makeUpRoomSign,
   frontDoorSign,
   mudPatch,
-  puddle,
   reservedSign,
   wantsTowelSign,
   blockedToiletSign,
@@ -641,7 +640,8 @@ export const createInnScene = (
 
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
-  inn.add(mice.group, geese.group)
+  const flood = createFloodView(world, (water) => lights.light(water), config)
+  inn.add(mice.group, geese.group, flood.group)
 
   /** The phone at the front desk, and its handset. */
   const addPhone = (area: Rect) => {
@@ -1207,7 +1207,6 @@ export const createInnScene = (
   }
 
   const mudShape = mudPatch(config.mudPatch, config.unitsPerTile)
-  const waterShape = puddle(config.mudPatch, config.unitsPerTile)
   /** They are used again and again, for whatever mud there is. */
   const patches: Mesh[] = []
   const addPatch = () => {
@@ -1230,9 +1229,6 @@ export const createInnScene = (
       )
       const mesh = patches[index] ?? addPatch()
       mesh.position.set(middle.x, 0, middle.z)
-      const isWet = isWater(patch)
-      mesh.geometry = isWet ? waterShape : mudShape
-      mesh.name = isWet ? "water" : "mud"
     })
     patches.forEach((mesh, index) => {
       mesh.visible = index < here.length
@@ -1260,7 +1256,6 @@ export const createInnScene = (
   // Those that nothing may be using yet.
   crowd.spares.add(
     meshOf(mudShape, "spare"),
-    meshOf(waterShape, "spare"),
     ...[...linens, ...closetTowels].map(({ kind }) =>
       meshOf(kind.shape, "spare"),
     ),
@@ -1444,6 +1439,7 @@ export const createInnScene = (
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
       children.show(current, alpha, shown, reducedMotion)
+      flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(drawn))
       mice.show(frame, shown, seconds, reducedMotion)
@@ -1490,7 +1486,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves],
+        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
       ]
       for (const each of all) {
         each.dispose()
