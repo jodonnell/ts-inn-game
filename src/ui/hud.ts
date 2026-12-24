@@ -35,6 +35,7 @@ import {
   isLookingOn,
   TITLE,
 } from "@/src/sim/ending"
+import { watchedAt } from "@/src/sim/children"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import {
   middleOf,
@@ -167,6 +168,8 @@ export type SaidHud = Readonly<{
   since: number
   /** Where they stand who say it, if they are nobody of the inn. */
   at?: Place
+  /** It is heard from wherever one is, as the picture has gone there. */
+  isLoud?: true
   /** The shut door that it is heard through, if it is shouted behind one. */
   door?: Rect
   /** The phone that it comes out of, if who says it is on the phone. */
@@ -281,6 +284,33 @@ const calledBy = (
     : shutDoorBetween(world, doors, here, there)
   const heard = heardAt(world, doors, viewer.place, place, config, says.line)
   return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
+}
+
+/** So many tiles along the hallway are in the picture, to both sides. */
+const CRIES_WITHIN = 9
+
+/** What guests cry at the children, for all who look on, and nothing else. */
+const criedIn = (
+  world: World,
+  state: GameState,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const watched = watchedAt(world, state, 0, false, config)
+  /** Whether that is in the picture, once it has gone down the hallway. */
+  const isShown = ({ x }: Place) =>
+    !watched || Math.abs(x - watched.x) < CRIES_WITHIN * config.unitsPerTile
+  return state.guests.flatMap(({ id, says, place, ...guest }) => {
+    const isCry =
+      says &&
+      endingAt(state, 0, config)?.part === "children" &&
+      !isSaidBy(says, state.step, config) &&
+      isShown(place) &&
+      inView.includes(roomAt(world, place))
+    if (!isCry) return []
+    const about = aboutOf(world, { ...guest, id, place }, config)
+    return [{ by: { kind: "guest", id }, ...says, about, isLoud: true }]
+  })
 }
 
 /** What Sally grumbles to a player, for whoever is in a room in view. */
@@ -782,7 +812,8 @@ export const hudOf = (
 ): Hud | null => {
   const player = current.players.find(({ id }) => id === playerId)
   if (!player) return null
-  const map = roomAt(world, player.place)
+  const watched = watchedAt(world, current, 0, false, config)
+  const map = roomAt(world, watched ?? player.place)
   const { tap, hold } = interactionsOf(world, current, player, config)
   const isWorking = hold !== null && player.workIn === 0
   const { night: _, ...clock } = clockAt(playStepAt(current), config)
@@ -831,16 +862,18 @@ export const hudOf = (
         ...job,
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
-    saying: [
-      ...current.players.flatMap((each) =>
-        saidBy(world, current, each, inView, config),
-      ),
-      ...(isInBed ? [] : current.guests).flatMap((each) =>
-        calledBy(world, current, each, player, inView, config),
-      ),
-      ...grumbledBy(world, current, inView, config),
-      ...askedFor(world, current, inView, config),
-    ],
+    saying: isLookingOn(current, config)
+      ? criedIn(world, current, inView, config)
+      : [
+          ...current.players.flatMap((each) =>
+            saidBy(world, current, each, inView, config),
+          ),
+          ...(isInBed ? [] : current.guests).flatMap((each) =>
+            calledBy(world, current, each, player, inView, config),
+          ),
+          ...grumbledBy(world, current, inView, config),
+          ...askedFor(world, current, inView, config),
+        ],
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
       talk && !said && id !== playerId && roomAt(world, place) === map

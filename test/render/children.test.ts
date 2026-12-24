@@ -1,11 +1,12 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Mesh, SkinnedMesh, type Object3D } from "three"
+import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three"
+import { JOINTS } from "@/src/render/figures"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { childrenAt, watchedAt } from "@/src/sim/children"
 import { CONFIG } from "@/src/sim/config"
 import { endingOverAt, endingStartOf } from "@/src/sim/ending"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import { findRoom, roomAt } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { BEHIND_DESK, gameWith } from "../ui/inn"
@@ -88,5 +89,28 @@ describe("the children at the end of the first day, as they are drawn", () => {
     other.showEverything()
     expect(count()).toBe(CONFIG.children.count)
     other.dispose()
+  })
+
+  it("have a guest on a sofa pull up their legs", () => {
+    const [seat] = inn.seats
+    const [guest] = gameWith({}).guests
+    const sits: Guest = {
+      ...{ ...guest, plan: "sit", doing: "sitting" },
+      ...{ seat: seat.id, place: seat.down, room: "room-3" },
+    }
+    /** How high their feet are after so many seconds, a picture at a time. */
+    const feetAfter = (seconds: number) => {
+      let feet = 0
+      for (let i = -20; i <= seconds * CONFIG.stepsPerSecond; i += 1) {
+        const state = at(START + i)
+        show({ ...state, guests: [sits], doors: {} })
+        const mesh = scene.scene.getObjectByName(sits.id) as SkinnedMesh
+        mesh.updateWorldMatrix(true, true)
+        const foot = mesh.skeleton.bones[JOINTS.indexOf("leftFoot")]
+        feet = foot.getWorldPosition(new Vector3()).y
+      }
+      return feet
+    }
+    expect(feetAfter(1.5)).toBeGreaterThan(feetAfter(-0.1) + 0.05)
   })
 })

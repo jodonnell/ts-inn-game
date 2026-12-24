@@ -546,6 +546,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomReady: ["Hi! Is my room ready?"],
       wontMind: ["Oh, they won't mind."],
       getsTheKids: ["Great, let me just get the kids."],
+      whatThe: ["What the—"],
+      whoseAreThese: ["WHOSE ARE THESE?!"],
+      askedForQuiet: ["I asked for a QUIET room!"],
+      thereAreMore: ["There are MORE?!"],
+      looksOut: ["Nope."],
     },
     complaint: {
       bed: [
@@ -1216,6 +1221,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomReady: ["¡Hola! ¿Está lista mi habitación?"],
       wontMind: ["Ah, no les importará."],
       getsTheKids: ["¡Genial! Voy a buscar a los niños."],
+      whatThe: ["¿Pero qué…?"],
+      whoseAreThese: ["¡¿DE QUIÉN SON?!"],
+      askedForQuiet: ["¡Pedí una habitación TRANQUILA!"],
+      thereAreMore: ["¡¿HAY MÁS?!"],
+      looksOut: ["Ni hablar."],
     },
     complaint: {
       bed: [

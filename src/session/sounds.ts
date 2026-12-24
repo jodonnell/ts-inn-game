@@ -4,6 +4,8 @@ import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { endingAt, endingStartOf, isCutToBlack, TITLE } from "@/src/sim/ending"
+import { watchedAt } from "@/src/sim/children"
+import { asSeen } from "@/src/sim/uproar"
 import { roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { isDripping } from "@/src/sim/leaks"
@@ -305,8 +307,12 @@ export const createEars = ({
     if (reveal) play(reveal)
     const lying = (then: GameState) => litterIn(world, then, room).length
     if (lying(state) < lying(last)) play("rustle")
-    for (const door of doorsHeard(last, state, room)) {
-      play(state.doors[door] ? "unlatch" : "latch")
+    // With those of guests who look out at the children, once one sees that
+    const [was, now] = [last, state].map((each) => asSeen(world, each, config))
+    const watched = watchedAt(world, state, 0, false, config)
+    const seenFrom = watched ? roomAt(world, watched) : room
+    for (const door of doorsHeard(was, now, seenFrom)) {
+      play(now.doors[door] ? "unlatch" : "latch")
     }
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.

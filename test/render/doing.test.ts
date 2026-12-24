@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
+import { endingStartOf } from "@/src/sim/ending"
 import { cutPower } from "@/src/sim/power"
 import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/sim/input"
@@ -54,6 +55,19 @@ describe("what someone is seen doing", () => {
     const puffing = { ...state, players: [{ ...ann, talk }, bob] }
     expect(deed(puffing, "player", "ann").pose).toBe("talk")
     expect(deed(puffing, "player", "bob").pose).toBe("puff")
+  })
+
+  it("is throwing their hands up at the children, looking at them", () => {
+    const step = endingStartOf("children") + 2 * CONFIG.stepsPerSecond
+    const beside = at("lobby", 9, 11)
+    const [one] = started.guests
+    const state = { ...withPlayers(at("lobby", 5, 6.5), beside), step }
+    const now = { ...state, guests: [{ ...one, place: beside }] }
+    for (const seen of [deed(now, "player", "ann"), deed(now, "guest", one.id)])
+      expect(seen).toMatchObject({
+        ...{ pose: "aghast", job: null },
+        towards: { x: expect.any(Number) },
+      })
   })
 
   it("is talking to each other, for both of the two who talk", () => {
