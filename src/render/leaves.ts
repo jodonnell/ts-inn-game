@@ -28,11 +28,36 @@ import type { SpacePoint } from "./space"
 export type Gust = Readonly<{ at: number; leaves: number }>
 
 /** How many come in as the door flies open, and with each gust after that. */
-export const LEAVES = { burst: 220, gust: 60 }
+const LEAVES = { burst: 240, gust: 80 }
 
-/** The gusts of a state, the first of which blows the door open. */
-export const gustsOf = ({ wind }: Pick<GameState, "wind">): readonly Gust[] =>
-  wind ? [{ at: wind.blows, leaves: LEAVES.burst }] : []
+/**
+ * The gusts that have come in by now, for as long as the front door was open: one as it
+ * flew open, once and again, and one whenever the wind that rose is at its loudest.
+ */
+export const gustsOf = (
+  { step, wind }: Pick<GameState, "step" | "wind">,
+  { firstDay: { gustSteps, gustEvery } }: Config,
+): readonly Gust[] => {
+  if (!wind) return []
+  const { blows, again, over = Infinity } = wind
+  const shut = again === undefined ? over : again - gustSteps
+  const open = [
+    { from: blows, until: shut },
+    ...(again === undefined ? [] : [{ from: again, until: over }]),
+  ]
+  return open.flatMap(({ from, until }) => {
+    if (step < from) return []
+    const last = Math.min(step, until - 1)
+    const more = Math.floor((last - from - gustSteps) / gustEvery)
+    return [
+      { at: from, leaves: LEAVES.burst },
+      ...Array.from({ length: Math.max(0, more) }, (_, i) => ({
+        at: from + (i + 1) * gustEvery + gustSteps,
+        leaves: LEAVES.gust,
+      })),
+    ]
+  })
+}
 
 /** A leaf at some moment: its middle in tiles, how it is turned, and what it is like. */
 export type Leaf = SpacePoint &
@@ -49,7 +74,7 @@ const COMES_WITHIN = 1.2
 /** how long each is in the air, */
 const FLIES = { from: 1.1, to: 3 }
 /** and how long it lies there, before it takes so long to be gone. */
-const LIES = 20
+const LIES = 14
 const GOES = 1.5
 /** How far in from the door they come to lie, in tiles. */
 const REACHES = { from: 0.4, to: 9.5 }
@@ -59,10 +84,10 @@ const ENTERS = { from: 0.15, to: 1.9 }
 const LIFTS = 0.7
 /** How far from walls and furniture they lie. */
 const CLEAR = 0.2
-const SIZES = { from: 0.75, to: 1.25 }
+const SIZES = { from: 1.1, to: 2 }
 const COLORS = [0xd9692a, 0xe39a2d, 0xb8432a, 0xc9b03a, 0x8f5a2e, 0xe0b04a]
 /** So many are drawn at the most, the latest. */
-const MOST = 700
+const MOST = 800
 
 const HALF_TURN = Math.PI
 
@@ -254,8 +279,11 @@ export const createLeavesShape = () => {
         }
       })
       shape.setDrawRange(0, leaves.length * count)
-      for (const each of [allPlaces, allNormals, allColors])
+      for (const each of [allPlaces, allNormals, allColors]) {
+        each.clearUpdateRanges()
+        each.addUpdateRange(0, leaves.length * count * 3)
         each.needsUpdate = true
+      }
     },
     /** What only this needs. The shape itself goes with the scene. */
     dispose: () => one.dispose(),

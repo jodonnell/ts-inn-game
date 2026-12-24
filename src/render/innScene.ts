@@ -1203,7 +1203,7 @@ export const createInnScene = (
     isCalm: boolean,
   ) => {
     const all = shown.includes(roomAt(world, world.desk))
-      ? leavesAt(gustsOf(current), current.step + alpha, isCalm)
+      ? leavesAt(gustsOf(current, config), current.step + alpha, isCalm)
       : []
     leavesMesh.visible = all.length > 0
     if (leavesMesh.visible) leaves.show(all)

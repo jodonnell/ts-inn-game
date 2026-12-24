@@ -4,8 +4,9 @@ import { createInnScene } from "@/src/render/innScene"
 import { createLeaves, gustsOf, type Gust } from "@/src/render/leaves"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Wind } from "@/src/sim/state"
 import { frontDoorOf } from "@/src/sim/visitor"
+import { gustSince } from "@/src/sim/wind"
 import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_ROOM_1 } from "../ui/inn"
@@ -19,7 +20,7 @@ const door = toSpace(middleOf(frontDoorOf(inn)!))
 
 describe("where the leaves are that the wind blows in", () => {
   const leavesAt = createLeaves(inn, CONFIG)
-  const [first] = gustsOf({ wind: { blows: AT } })
+  const [first] = gustsOf({ step: AT, wind: { blows: AT } }, CONFIG)
   const at = (seconds: number, gusts: readonly Gust[] = [first]) =>
     leavesAt(gusts, after(seconds), false)
   const fromDoor = ({ x, z }: { x: number; z: number }) =>
@@ -94,6 +95,41 @@ describe("where the leaves are that the wind blows in", () => {
   })
 })
 
+describe("the gusts that bring leaves", () => {
+  const { gustSteps, gustEvery } = CONFIG.firstDay
+  const gustsAt = (step: number, wind: Partial<Wind> = {}) =>
+    gustsOf({ step, wind: { blows: AT, ...wind } }, CONFIG)
+  const LATER = AT + 3 * gustEvery + gustSteps
+
+  it("are none before the door flies open", () => {
+    expect(gustsOf({ step: AT, wind: null }, CONFIG)).toEqual([])
+    expect(gustsAt(AT - 1)).toEqual([])
+  })
+
+  it("are a burst as it does, and then smaller ones while it is open", () => {
+    const [burst, ...others] = gustsAt(LATER)
+    expect(burst.at).toBe(AT)
+    expect(others).toHaveLength(3)
+    for (const { at, leaves } of others) {
+      expect(leaves).toBeLessThan(burst.leaves)
+      // As the wind that rose is at its loudest
+      const { step, wind } = { step: at - 1, wind: { blows: AT } }
+      expect(gustSince({ step, wind }, CONFIG)).toBe(at - gustSteps)
+    }
+  })
+
+  it("stop as the door is shut, burst in once more, and are over at last", () => {
+    const shut = AT + gustEvery
+    const again = shut + gustSteps
+    expect(gustsAt(again - 1, { again })).toEqual(gustsAt(AT))
+    const bursts = gustsAt(again, { again })
+    expect(bursts.map(({ at }) => at)).toEqual([AT, again])
+    expect(bursts[1].leaves).toBe(bursts[0].leaves)
+    const over = again + gustEvery
+    expect(gustsAt(LATER, { again, over })).toEqual(bursts)
+  })
+})
+
 describe("the leaves in the inn", () => {
   const scene = createInnScene(inn)
   afterAll(() => scene.dispose())
@@ -113,21 +149,27 @@ describe("the leaves in the inn", () => {
     expect(show(game(IN_LOBBY, 1))).toContain("leaves")
     expect(show(game(IN_LOBBY, 1), true)).toContain("leaves")
     expect(show(game(IN_ROOM_1, 1))).not.toContain("leaves")
-    expect(show(game(IN_LOBBY, 120))).not.toContain("leaves")
+    const over = { blows: AT, over: after(5) }
+    expect(show({ ...game(IN_LOBBY, 10), wind: over })).toContain("leaves")
+    expect(show({ ...game(IN_LOBBY, 120), wind: over })).not.toContain("leaves")
   })
 
   it("are drawn where they are", () => {
     const state = game(IN_LOBBY, 6)
     show(state)
     const { geometry } = leaves()
-    const lying = createLeaves(inn, CONFIG)(gustsOf(state), state.step, false)
+    const lying = createLeaves(inn, CONFIG)(
+      gustsOf(state, CONFIG),
+      state.step,
+      false,
+    )
     const { count } = geometry.drawRange
     const corners = count / lying.length
     expect(Number.isInteger(corners)).toBe(true)
     const places = geometry.getAttribute("position")
     lying.forEach(({ x, z }, i) => {
       const corner = new Vector3().fromBufferAttribute(places, i * corners)
-      expect(Math.hypot(corner.x - x, corner.z - z)).toBeLessThan(0.3)
+      expect(Math.hypot(corner.x - x, corner.z - z)).toBeLessThan(0.5)
     })
   })
 

@@ -1113,5 +1113,5 @@ in `src/sim/goose.ts` does, whenever it is called.
 
 - While the power is out, guests in the lobby and the hallway shout too, not only those in their rooms: at 3:30 PM most
   are down there, and only one was heard. What fits only a room, or only a crowd, is shouted only there. Default: so.
-- The leaves that the wind blows in are only seen: nobody has to sweep them up, and each is gone after 20 seconds.
+- The leaves that the wind blows in are only seen: nobody has to sweep them up, and each is gone after about 15 seconds.
   Default: so.
