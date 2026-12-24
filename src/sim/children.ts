@@ -4,7 +4,13 @@ import { endingAt } from "./ending"
 import { randomFrom } from "./random"
 import type { GameState } from "./state"
 import { frontDoorOf } from "./visitor"
-import { insideFrontDoor, leadsThrough, roundThings, widerBy } from "./ways"
+import {
+  insideFrontDoor,
+  isInside,
+  leadsThrough,
+  roundThings,
+  widerBy,
+} from "./ways"
 import {
   placeOf,
   roomAt,
@@ -105,12 +111,6 @@ const mixed = (from: Place, to: Place, share: number): Place => ({
   y: from.y + (to.y - from.y) * share,
 })
 
-const isIn = ({ x, y }: Place, area: Rect) =>
-  x > area.x &&
-  x < area.x + area.width &&
-  y > area.y &&
-  y < area.y + area.height
-
 /** How long a way is up to each of its corners, in tiles. */
 const lengthsOf = (corners: readonly Place[], { unitsPerTile }: Config) =>
   corners.reduce<number[]>(
@@ -142,7 +142,8 @@ const waysIn = (world: World, config: Config): Ways => {
   const groundOf = (room: string, count: number) => {
     const things = thingsIn(room)
     const [floor] = world.rooms[room].floors
-    const isFree = (spot: Place) => !things.some((thing) => isIn(spot, thing))
+    const isFree = (spot: Place) =>
+      !things.some((thing) => isInside(spot, thing))
     const spots: Place[] = []
     for (
       let tries = 0;
@@ -166,7 +167,8 @@ const waysIn = (world: World, config: Config): Ways => {
   const inHallway = door && groundOf(door.to.room, SPOTS.hallway)
   const isFree = (place: Place) =>
     [inLobby, inHallway].some(
-      (ground) => ground && isIn(place, ground.floor) && ground.isFree(place),
+      (ground) =>
+        ground && isInside(place, ground.floor) && ground.isFree(place),
     )
 
   const floors = [inLobby, inHallway].flatMap((each) => each?.floor ?? [])
@@ -273,7 +275,7 @@ const waysIn = (world: World, config: Config): Ways => {
   if (!door || !inHallway) return { ways, floors, isFree, hallway: null }
   const [first] = ways
   const past = first.corners.findIndex(({ x, y }) =>
-    isIn({ x, y }, inHallway.floor),
+    isInside({ x, y }, inHallway.floor),
   )
   const far = first.lengths[past]
   const hallway = { floor: inHallway.floor, from: first.corners[past], far }
@@ -391,7 +393,7 @@ export const childrenAt = (
   const all = waysOf(world, config)
   const people = [...state.players, ...state.guests]
     .map(({ place }) => place)
-    .filter((place) => all.floors.some((floor) => isIn(place, floor)))
+    .filter((place) => all.floors.some((floor) => isInside(place, floor)))
   return all.ways.flatMap((way) => {
     if (now.seconds < way.comesAt) return []
     const ran = runAfter(now.seconds, config) - runAfter(way.comesAt, config)

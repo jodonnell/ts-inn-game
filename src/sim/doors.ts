@@ -2,11 +2,11 @@ import type { Config } from "./config"
 import { isNear, nearest } from "./reach"
 import type { GameState } from "./state"
 import {
+  isOverlapping,
   placeOf,
   roomAt,
   type InnDoor,
   type Place,
-  type Rect,
   type World,
 } from "./world"
 
@@ -40,12 +40,6 @@ export const isInDoorway = (
     )
   )
 }
-
-const isOverlapping = (one: Rect, other: Rect) =>
-  one.x < other.x + other.width &&
-  other.x < one.x + one.width &&
-  one.y < other.y + other.height &&
-  other.y < one.y + one.height
 
 /** What a press on a door would do, or null if nothing: nobody is shut in one. */
 export const doorTapOf = (

@@ -38,7 +38,7 @@ import {
   type ShelfTap,
   type TakeUsedTap,
 } from "./towels"
-import { widerBy } from "./ways"
+import { isInside, widerBy } from "./ways"
 import {
   findRoom,
   middleOf,
@@ -475,14 +475,7 @@ export const spotFor = (world: World, task: Task, config: Config): Place => {
   const solid = [...walls, ...furniture, ...fixtures].map((thing) =>
     widerBy(offOf(config), thing),
   )
-  const isClear = ({ x, y }: Place) =>
-    !solid.some(
-      (area) =>
-        x > area.x &&
-        x < area.x + area.width &&
-        y > area.y &&
-        y < area.y + area.height,
-    )
+  const isClear = (place: Place) => !solid.some((area) => isInside(place, area))
   const middle = middleOf(task.at)
   const around = widerBy(config.reach, task.at)
   const gap = config.unitsPerTile / 8

@@ -17,6 +17,7 @@ import {
   distance,
 } from "./world"
 import { isSaidBy } from "./speech"
+import { isAtFrontDesk } from "./standing"
 
 /*
  * What a bite of the goose does. Nobody is hurt. A player yelps, drops what they carry
@@ -164,9 +165,6 @@ const refugeFrom = (
   return best ? wayTo(floor, best.end) : []
 }
 
-const isWaiting = ({ plan }: Guest) =>
-  plan === "wait" || plan === "complain" || plan === "checkOut"
-
 /** Somebody who was only down in the lobby, and goes back up. */
 const goUp = (world: World, guest: Guest): Guest => {
   const isDown =
@@ -203,7 +201,7 @@ export const biteGuest = (
     gooseBit: isFirst ? "first" : "later",
     bitten: {
       steps: 0,
-      ...(isWaiting(guest) && {
+      ...(isAtFrontDesk(guest) && {
         back: guest.place,
         way: refugeFrom(world, floor, doors, guest.place, from),
       }),

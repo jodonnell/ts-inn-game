@@ -50,7 +50,7 @@ export const leadsThrough = (from: Place, to: Place, area: Rect) => {
 }
 
 /** Whether a place is in an area, and not only on its edge. */
-const isInside = ({ x, y }: Place, area: Rect) =>
+export const isInside = ({ x, y }: Place, area: Rect) =>
   x > area.x &&
   x < area.x + area.width &&
   y > area.y &&
