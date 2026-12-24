@@ -46,7 +46,9 @@ test("opens the game with nothing wrong", async ({ page }) => {
 })
 
 test("walks up the screen and opens a door with E", async ({ page }) => {
-  await startAt(page, frontOf("hallway", "lobby"))
+  // Without the mouse, or its guest is out of their door before anybody opens it
+  const mice = { "room-3": "gone" } as const
+  await startAt(page, frontOf("hallway", "lobby"), { mice })
   const start = (await getPlace(page))!
 
   // The camera looks from the south-east, so up the screen is north-west.
