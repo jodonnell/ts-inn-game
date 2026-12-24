@@ -7,6 +7,7 @@
  * its end goes on into its start. Change the numbers here, run it again, and
  * test/ui/rain.test.ts checks that it is still steady, soft and without a seam.
  */
+import { loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const SECONDS = 5
@@ -75,8 +76,4 @@ const samples = long.slice(0, LENGTH).map((each, i) => {
 })
 addDrops(samples, 47)
 
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "rain",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("rain", loudest(samples, PEAK))

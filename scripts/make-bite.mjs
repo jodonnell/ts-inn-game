@@ -9,6 +9,7 @@
  * and test/ui/goose.test.ts checks them.
  */
 import { lineOf, speak } from "./throat.mjs"
+import { loudest } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
@@ -27,8 +28,7 @@ const finished = (samples) => {
     samples,
     (each, i) => each * smooth((seconds - 0.012 - i / RATE) / 0.03),
   )
-  const most = ended.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return ended.map((each) => (PEAK * each) / most)
+  return loudest(ended, PEAK)
 }
 
 /** When the beak claps shut, twice as good as at once, and how hard. */

@@ -8,6 +8,7 @@
  * (see `breezeAt` in src/session/outdoors.ts), or one would notice each time it
  * comes round. test/ui/outdoors.test.ts checks it.
  */
+import { loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, write } from "./wav.mjs"
 
 const SECONDS = 6
@@ -42,8 +43,4 @@ const samples = long.slice(0, LENGTH).map((each, i) => {
   return each * Math.sin(turn) + long[LENGTH + i] * Math.cos(turn)
 })
 
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "air",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("air", loudest(samples, PEAK))

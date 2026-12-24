@@ -7,6 +7,7 @@
  * It writes assets/sfx/register.wav, the same every time. Change the numbers here, run
  * it again, and test/ui/register.test.ts checks what it is still to be.
  */
+import { loudest } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
@@ -55,8 +56,4 @@ const samples = Array.from({ length: Math.round(SECONDS * RATE) }, (_, i) => {
   )
   return (clacks + bell) * smooth((SECONDS - 0.02 - time) / 0.3)
 })
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "register",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("register", loudest(samples, PEAK))

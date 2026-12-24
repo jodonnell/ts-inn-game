@@ -8,6 +8,7 @@
  * over: it starts and ends as the mop turns, when it is silent. Change the numbers
  * here, run it again, and test/ui/mopping.test.ts checks that it is still soft.
  */
+import { loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 /** As often as the mop is seen to go to and fro: see mopAt in src/render/poses.ts. */
@@ -59,8 +60,4 @@ STROKES.forEach((size, which) => {
   }
 })
 
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "mopping",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("mopping", loudest(samples, PEAK))

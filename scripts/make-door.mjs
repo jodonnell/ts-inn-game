@@ -8,6 +8,7 @@
  * It writes assets/sfx/unlatch.wav, latch.wav and slam.wav, the same every time. Change
  * the numbers here, run it again, and test/ui/door.test.ts and mouse.test.ts check them.
  */
+import { loudest } from "./things.mjs"
 import {
   createLowPass,
   createNoise,
@@ -119,11 +120,6 @@ const creaks = (seconds) => {
     ticks.push({ at, long: 0.001, hertz: 1500, loud })
   }
   return ringing(WOOD.slice(2), knocks(seconds, 12, ticks))
-}
-
-const loudest = (samples, peak) => {
-  const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return samples.map((each) => (peak * each) / most)
 }
 
 /** As loud as its loudest, in a room, and silent at its end. */

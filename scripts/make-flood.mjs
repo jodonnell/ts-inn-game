@@ -8,15 +8,10 @@
  * sucked down. Both are the same every time. Change the numbers here, run it again, and
  * test/ui/flood.test.ts checks what can be told of them without listening.
  */
+import { loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const TAU = 2 * Math.PI
-
-/** So that the loudest of it is this loud. */
-const peakedAt = (peak, samples) => {
-  const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return samples.map((each) => (peak * each) / most)
-}
 
 /**
  * Adds a bubble that comes up: a round tone that slides up as it dies away. One that is
@@ -87,7 +82,7 @@ const makeFlood = () => {
         seconds: 0.13,
         slide: 0.8,
       })
-  return peakedAt(FLOOD.peak, samples)
+  return loudest(samples, FLOOD.peak)
 }
 
 const DRAIN = { seconds: 2.6, peak: 0.8 }
@@ -120,19 +115,17 @@ const makeDrain = () => {
   LAST.forEach((each) =>
     addBubble(samples, { ...each, seconds: 0.26, slide: 1 }),
   )
-  return peakedAt(
-    DRAIN.peak,
-    samples.map((each, i) => {
-      const time = i / RATE
-      const share = (time - SUCK.from) / (SUCK.until - SUCK.from)
-      const hertz = SUCK.low + (SUCK.high - SUCK.low) * smooth(share)
-      const air = two(one(noise(), hertz), hertz)
-      const loud = smooth(share / 0.7) * (1 - smooth((share - 0.88) / 0.12))
-      // It flutters as water gets in its way.
-      const flutter = 0.55 + 0.45 * Math.sin(TAU * (9 + 5 * share) * time)
-      return each + SUCK.size * (air - under(air, 250)) * loud * flutter
-    }),
-  )
+  const all = samples.map((each, i) => {
+    const time = i / RATE
+    const share = (time - SUCK.from) / (SUCK.until - SUCK.from)
+    const hertz = SUCK.low + (SUCK.high - SUCK.low) * smooth(share)
+    const air = two(one(noise(), hertz), hertz)
+    const loud = smooth(share / 0.7) * (1 - smooth((share - 0.88) / 0.12))
+    // It flutters as water gets in its way.
+    const flutter = 0.55 + 0.45 * Math.sin(TAU * (9 + 5 * share) * time)
+    return each + SUCK.size * (air - under(air, 250)) * loud * flutter
+  })
+  return loudest(all, DRAIN.peak)
 }
 
 write("flood", makeFlood())

@@ -9,6 +9,7 @@
  * singer walks, and stop as soon as they do. Where they are must stay as `MELODY` in
  * src/ui/voice.ts says, which test/ui/song.test.ts checks.
  */
+import { loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const BEAT = 290
@@ -90,8 +91,7 @@ const noteOf = (halfTones, beats) => {
     return sum * loud
   })
   // Each as loud as the others.
-  const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-  return samples.map((each) => (PEAK * each) / most)
+  return loudest(samples, PEAK)
 }
 
 const samples = new Array(

@@ -8,6 +8,7 @@
  * they get louder and softer as the guest walks. Where they are must stay as
  * `TUNE` in src/ui/voice.ts says, which test/ui/hum.test.ts checks.
  */
+import { loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const BEAT = 240
@@ -74,8 +75,4 @@ NOTES.forEach((note, i) => {
     samples[start + j] = each
   })
 })
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "hum",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("hum", loudest(samples, PEAK))

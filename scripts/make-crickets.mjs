@@ -7,6 +7,7 @@
  * over: each cricket chirps a whole number of times in it, so its end goes on into
  * its start. test/ui/outdoors.test.ts checks it.
  */
+import { loudest } from "./things.mjs"
 import { createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const SECONDS = 8
@@ -55,8 +56,4 @@ for (const [hertz, count, pulses, size] of CRICKETS) {
   }
 }
 
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "crickets",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("crickets", loudest(samples, PEAK))

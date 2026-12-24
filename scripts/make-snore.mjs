@@ -7,6 +7,7 @@
  * It writes assets/sfx/snore.wav, the same every time. Change the numbers here, run it
  * again, and test/ui/snore.test.ts checks it.
  */
+import { loudest } from "./things.mjs"
 import { createLowPass, createNoise, RATE, smooth, write } from "./wav.mjs"
 
 const PEAK = 0.5
@@ -43,8 +44,4 @@ const snore = () => {
 }
 
 const samples = snore()
-const most = samples.reduce((max, each) => Math.max(max, Math.abs(each)), 0)
-write(
-  "snore",
-  samples.map((each) => (PEAK * each) / most),
-)
+write("snore", loudest(samples, PEAK))
