@@ -10,6 +10,7 @@ import {
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
+import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import { wrongIn } from "./faults"
 import {
   isAtEase,
@@ -255,7 +256,8 @@ const giveUp = (
  * The guest, who may have stood at the desk for another step while nobody talked
  * to them. Once they have had enough, they leave: soon if they want a room and
  * have no answer, and much later if they were promised one, were told that
- * somebody will be right with them, or complain.
+ * somebody will be right with them, or complain. The first guest has
+ * nowhere else to go, and stays however long it takes.
  */
 const losePatience = (
   guest: Guest,
@@ -267,7 +269,7 @@ const losePatience = (
   if (isTalkedTo(players, id)) return guest
   if (plan === "complain" || answer === "given" || answer === "told") {
     // As for `waited`, not before somebody has talked to them.
-    if (guest.waited === null) return guest
+    if (guest.waited === null || id === FIRST_GUEST) return guest
     const kept = (guest.kept ?? 0) + 1
     return kept < stepsIn(config.keptWaitingMinutes, config)
       ? { ...guest, kept }
@@ -275,8 +277,11 @@ const losePatience = (
   }
   const patience = patienceOf(guest, config)
   const unanswered = Math.min(guest.unanswered + 1, patience)
-  const waiting = { ...guest, unanswered }
-  return unanswered < patience ? waiting : giveUp(waiting, step)
+  const waiting =
+    unanswered === guest.unanswered ? guest : { ...guest, unanswered }
+  return unanswered < patience || isFirstWaiting(guest)
+    ? waiting
+    : giveUp(waiting, step)
 }
 
 /** Where a guest walks to, or null if there is no such place. */

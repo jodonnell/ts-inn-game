@@ -314,8 +314,13 @@ describe("stateOf", () => {
   const keptFor = (kept: number, change: Partial<Guest> = {}) => ({
     ...state,
     players: [ann, bob],
+    // The first guest never leaves, so it is another.
+    keys: { ...state.keys, "room-3": { kind: "guest", id: "gus" } as const },
     guests: [
-      { ...guest, plan: "complain", wrong: "bed", kept, ...change } as Guest,
+      {
+        ...{ ...guest, id: "gus", plan: "complain", wrong: "bed" },
+        ...{ kept, ...change },
+      } as Guest,
     ],
   })
 

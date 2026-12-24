@@ -883,7 +883,7 @@ it("knows what each player is being told", () => {
   }
   expect(toldTo(innWorld, state, "ann")).toEqual({
     line: "needsRoom",
-    choices: ["offerRoom5", "offerMaster", "letThemChoose", "noRoomTonight"],
+    choices: ["cleanFirst"],
   })
   expect(toldTo(innWorld, state, "bob")).toBeNull()
   expect(toldTo(innWorld, state, "cid")).toBeNull()

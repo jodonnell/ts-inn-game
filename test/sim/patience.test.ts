@@ -6,10 +6,10 @@ import { moodOf, patienceOf, snubOf } from "@/src/sim/personalities"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
-import { BY_GUEST, IN_ROOM_1, at, gameWith } from "../ui/inn"
+import { BY_GUEST, IN_ROOM_1, anyGuestOf, at, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
 
-const [opening] = gameWith({}).guests
+const opening = anyGuestOf(gameWith({}))
 const patience = patienceOf(opening, CONFIG)
 
 /** Ann is far from the guest, unless she is put somewhere else. */
@@ -33,7 +33,7 @@ const untilGone = (start: GameState) => {
 }
 
 describe("the patience of a guest who wants a room", () => {
-  it("lasts half an hour of the inn's clock for the first guest", () => {
+  it("lasts half an hour of the inn's clock for an ordinary guest", () => {
     const minutes = minutesAt(patience, CONFIG) - minutesAt(0, CONFIG)
     expect(minutes).toBeCloseTo(30)
   })
@@ -194,7 +194,7 @@ describe("a guest whose patience has run out", () => {
   })
 })
 
-/** The first moment of a mood, for the first guest. */
+/** The first moment of a mood, for that guest. */
 const since = (mood: "impatient" | "angry") => {
   for (let unanswered = 0; unanswered < patience; unanswered += 1)
     if (moodOf({ ...opening, unanswered }, CONFIG) === mood) return unanswered

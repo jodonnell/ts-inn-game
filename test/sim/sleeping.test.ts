@@ -1,3 +1,4 @@
+import { anyGuestOf } from "../ui/inn"
 import { describe, expect, it } from "vitest"
 import { isAsleep } from "@/src/sim/beds"
 import { readSave, writeSave } from "@/src/save/format"
@@ -287,7 +288,8 @@ describe("a guest who has settled in", () => {
 })
 
 describe("offering a room to a guest", () => {
-  const { place, id } = game.guests.find(({ plan }) => plan === "wait")!
+  const asker = anyGuestOf(game)
+  const { place, id } = asker
   /** What Ann can answer once the guest has asked, with these others there. */
   const choicesWith = (others: readonly Guest[]) => {
     const talk = { guest: id, line: "needsRoom", since: 0 } as const
@@ -295,7 +297,7 @@ describe("offering a room to a guest", () => {
       ...game,
       step: 1000,
       players: [{ id: "ann", place, talk }],
-      guests: [...game.guests.filter((guest) => !isAsleep(guest)), ...others],
+      guests: [asker, ...others],
     }
     return toldTo(world, state, "ann")!.choices
   }

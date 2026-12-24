@@ -18,7 +18,6 @@ import { createFakeChannels } from "../net/fakeChannel"
 import { hookOf, Person, type Script } from "../sim/play"
 import { fakeFrames, setVisibility } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
-import { told } from "./told"
 import { askedAt } from "../sim/heard"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
@@ -267,8 +266,8 @@ describe("two windows", () => {
     // the hallway, through the doors on the way, and up to the rack.
     one.follow(function* (me) {
       yield* me.meetTheGuest()
-      yield* me.answer("offerRoom5")
-      yield* me.hearOut("willWait")
+      yield* me.answer("cleanFirst")
+      yield* me.hearOut("coldAndTired")
     })
     playOut(one, two)
     for (const each of [one, two])
@@ -308,7 +307,9 @@ describe("two windows", () => {
     // The answers come once the guest has asked.
     expect(two.heardOf.at(-1)).toMatchObject({ line: "needsRoom", choices: [] })
     play(askedAt("needsRoom", talk!.since) - two.state().step + 1, one, two)
-    expect(two.heardOf.at(-1)).toMatchObject(told("needsRoom"))
+    expect(two.heardOf.at(-1)).toMatchObject({
+      ...{ line: "needsRoom", choices: ["cleanFirst"] },
+    })
     expect(one.heardOf.at(-1)).toBeNull()
   })
 

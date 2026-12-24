@@ -1,3 +1,5 @@
+import { isFirstWaiting } from "@/src/sim/firstGuest"
+import { moodOf } from "@/src/sim/personalities"
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
@@ -53,7 +55,8 @@ const keepQuality = (context: BrowserContext) =>
 
 /**
  * A picture of the first page with nobody but players in the lobby or the
- * bedroom, no lightning, and the front door shut behind who left. The game stands
+ * bedroom, and the first guest, who stands at the desk as they will from then
+ * on: angry, or answered. There is no lightning, and the front door shut behind who left. The game stands
  * still for it in all the pages.
  */
 const quietPicture = async (pages: readonly Page[]) => {
@@ -63,8 +66,10 @@ const quietPicture = async (pages: readonly Page[]) => {
     return (
       !isFlashBetween(step, step) &&
       !state.doors["lobby/street"] &&
-      !state.guests.some(({ place }) =>
-        ["lobby", "manager-room"].includes(roomOf(place) ?? ""),
+      state.guests.every((guest) =>
+        isFirstWaiting(guest)
+          ? guest.answer === "given" || moodOf(guest, CONFIG) === "angry"
+          : !["lobby", "manager-room"].includes(roomOf(guest.place) ?? ""),
       )
     )
   }
@@ -105,7 +110,7 @@ test("two windows play together", async ({ context }) => {
   await one.addStyleTag({ content: ".ui { visibility: hidden }" })
   // Rain falls and people breathe otherwise.
   await one.emulateMedia({ reducedMotion: "reduce" })
-  // The guest at the desk is seen through the door, until they give up.
+  // The guest at the desk is seen through the door.
   const together = await quietPicture(both)
   // While both are there, nothing changes as much as someone leaving.
   expect(differenceOf(together, await quietPicture(both))).toBeLessThan(0.0005)

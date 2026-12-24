@@ -157,7 +157,7 @@ describe("a guest who is told that their room is ready", () => {
     // nothing more to ask.
     [
       { plan: "wait", room: null, wrong: null, waited: null, answer: "given" },
-      { waited: 1, kept: 1 },
+      { waited: 1 },
     ],
   ])("only goes if they were complaining: %#", (change, after) => {
     const guests = [{ ...guest, ...change }]

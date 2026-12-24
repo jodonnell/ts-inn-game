@@ -2,7 +2,12 @@ import type { Picture } from "@/src/render/gameView"
 import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Player,
+} from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { dusted } from "../dusted"
@@ -46,6 +51,15 @@ export const MUD = {
 }
 
 type Someone = Omit<Player, "id">
+
+/**
+ * The walk-in under another name, as any guest who asks for a room: the first one
+ * never leaves, and there is less to say to them. See firstGuest.ts.
+ */
+export const anyGuestOf = ({ guests: [walkIn] }: GameState): Guest => ({
+  ...walkIn,
+  id: "gus",
+})
 
 /**
  * A new game with each player somewhere, and clean floors, changed as given.
