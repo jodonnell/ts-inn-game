@@ -480,7 +480,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],
   settledIn: [43, 25],
-  needsRoomToday: [6, 27, 26],
+  needsRoomToday: [28, 36, 32],
   turnedAwayToday: [14, 29],
   assignedToday: [22, 26, 24],
   reassignedToday: [31, 28, 16],

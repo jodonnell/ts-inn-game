@@ -404,9 +404,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Now all I want is to sleep.",
       ],
       needsRoomToday: [
-        "Hello!",
-        "I've come a long way today.",
-        "Do you have a room for me?",
+        "The road's under water!",
+        "I'm soaked to my underwear.",
+        "I want the master bedroom!",
       ],
       turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
       assignedToday: [
@@ -1071,9 +1071,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Ahora solo quiero dormir.",
       ],
       needsRoomToday: [
-        "¡Hola!",
-        "Hoy vengo de muy lejos.",
-        "¿Tiene una habitación para mí?",
+        "¡La carretera está inundada!",
+        "Tengo mojada hasta la ropa interior.",
+        "¡Quiero la habitación principal!",
       ],
       turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
       assignedToday: [

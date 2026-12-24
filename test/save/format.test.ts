@@ -592,8 +592,10 @@ it.each([
   ...[62, 63, 64, 65, 66],
   // The last before the power could go out, and the leak became a mouse
   67,
+  // The last in which those who come in by day come at other times
+  68,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(68)
+  expect(SAVE_VERSION).toBe(69)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

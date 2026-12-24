@@ -711,6 +711,10 @@ export type Config = Readonly<{
     windy: number
     /** and once it is swept up. */
     windSwept: number
+    /** While those who come in by day want a room, */
+    crowd: number
+    /** and once each has one, or has left. */
+    crowdGone: number
     /** While the power is out, */
     powerOut: number
     /** and once it is back. */
@@ -880,7 +884,9 @@ export const CONFIG: Config = {
   },
   // From 1 to 5 PM, up since 7 AM to 9 or so. 45 minutes are 28 seconds.
   arrivals: {
-    ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 }, apart: 45 },
+    // All three at once, just over a second apart
+    onDays: [3],
+    ...{ comes: { from: 13 * 60 + 30, to: 13 * 60 + 38 }, apart: 2 },
     ...{ nights: { from: 1, to: 4 }, tired: { from: 32_000, to: 50_000 } },
     ...{ looks: 9, fresh: 4 },
   },
@@ -1136,6 +1142,8 @@ export const CONFIG: Config = {
     mouseGone: 0.25,
     windy: 0.5,
     windSwept: 0.35,
+    crowd: 0.6,
+    crowdGone: 0.4,
     powerOut: 0.7,
     powerBack: 0.45,
   },

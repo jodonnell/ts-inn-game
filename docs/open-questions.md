@@ -1041,3 +1041,10 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 - (4) A guest who slams the door while a player is still in the room minds it if that player leaves it open on their way out,
   as always. Default: so.
 - (5) SAVE_VERSION 68 and VERSION 92, no upgrade. Default: so.
+
+## The three soaked guests
+
+- The three who come in on the first day all come at about 1:30 PM, a second or so apart, and ask for the master
+  bedroom, which is reserved. Default: so.
+- Who gets no room leaves as anybody does: turned away, or after 20 to 45 minutes of the clock. Default: so.
+- SAVE_VERSION 69, as older games have them due at other times.

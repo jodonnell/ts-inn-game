@@ -96,3 +96,16 @@ it("jumps as the wind blows the door open, and eases once its mud is gone", () =
   expect(swept).toBeLessThan(windy)
   expect(swept).toBeGreaterThan(calm)
 })
+
+it("jumps as a crowd comes in by day, and eases once they are all seen to", () => {
+  const { arrivals, startMinute } = CONFIG
+  const start = stepsIn(arrivals.comes.from - startMinute, CONFIG)
+  let state = gameWith({ ann: { place: IN_MANAGER_ROOM } }, { step: start - 1 })
+  const calm = frenzyOf(innWorld, state)!
+  while (state.arrivals.came === 0) state = tick(innWorld, state, {})
+  const crowded = frenzyOf(innWorld, state)!
+  const seenTo = frenzyOf(innWorld, { ...state, guests: [] })!
+  expect(crowded - calm).toBeGreaterThan(0.15)
+  expect(seenTo).toBeLessThan(crowded)
+  expect(seenTo).toBeGreaterThan(calm)
+})

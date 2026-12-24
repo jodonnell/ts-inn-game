@@ -5,6 +5,7 @@ import { isBlownIn } from "./firstDay"
 import { endingAt, isLookingOn } from "./ending"
 import { isPowerOut } from "./power"
 import { isLoose } from "./mice"
+import { isNewWithoutRoom } from "./talking"
 import type { GameState } from "./state"
 import { roomAt, type World } from "./world"
 
@@ -42,6 +43,8 @@ export const frenzyOf = (
     mice.includes("gone") ? frenzy.mouseGone : 0,
     isWindOver ? frenzy.windSwept : 0,
     state.mud.some(isBlownIn) ? frenzy.windy : 0,
+    state.guests.some(isNewWithoutRoom) ? frenzy.crowd : 0,
+    state.arrivals.came > 0 ? frenzy.crowdGone : 0,
     state.power ? frenzy.powerBack : 0,
     isPowerOut(state) ? frenzy.powerOut : 0,
   )
