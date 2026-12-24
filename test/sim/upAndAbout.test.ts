@@ -13,10 +13,11 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
-import { buildWorld, roomAt, type World } from "@/src/sim/world"
+import { roomAt, type World } from "@/src/sim/world"
 import { calmInn } from "../calmInn"
 import { isInBedOf } from "../places"
 import { asleepUntil } from "./tired"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /** Without seats in the lobby, so that everybody spends the day in their room. */
 const innWorld: World = { ...calmInn, seats: [] }

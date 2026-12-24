@@ -1,6 +1,5 @@
 import {
   box,
-  buildWorld,
   type Door,
   type FixturePlan,
   type InnPlan,
@@ -10,6 +9,7 @@ import {
   type RoomPlan,
 } from "./world"
 import { sizeOfRoom, type RoomSize } from "./roomSizes"
+import { buildWorld } from "./buildWorld"
 
 /*
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down

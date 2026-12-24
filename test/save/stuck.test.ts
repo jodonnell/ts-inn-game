@@ -5,15 +5,9 @@ import { CONFIG } from "@/src/sim/config"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
-import {
-  box,
-  buildWorld,
-  findRoom,
-  roomAt,
-  type Place,
-  type World,
-} from "@/src/sim/world"
+import { box, findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import { fitting } from "../sim/tired"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /*
  * A save keeps places by room, and the room may have changed by the time it is

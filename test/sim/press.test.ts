@@ -2,14 +2,9 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
-import {
-  NO_SCENERY,
-  box,
-  type Fixture,
-  type Place,
-  type World,
-} from "@/src/sim/world"
+import { box, type Fixture, type Place, type World } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 const hold = { ...NO_INPUT, interactHeld: true }

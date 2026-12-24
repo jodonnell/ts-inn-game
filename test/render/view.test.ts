@@ -13,9 +13,9 @@ import {
 } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { NO_SCENERY } from "@/src/sim/world"
 import { inRoom } from "../places"
 import type { Place, RoomMap, World } from "@/src/sim/world"
+import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const tiles = (count: number) => count * CONFIG.unitsPerTile
 

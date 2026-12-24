@@ -3,7 +3,8 @@ import { CONFIG } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
 import { innPlan, innWorld as world } from "@/src/sim/rooms"
 import { isStuckIn } from "@/src/sim/walking"
-import { buildWorld, middleOf, roomAt } from "@/src/sim/world"
+import { middleOf, roomAt } from "@/src/sim/world"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const LOBBY = roomAt(world, world.desk)
 const { seats } = world

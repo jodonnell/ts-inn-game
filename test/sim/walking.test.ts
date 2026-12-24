@@ -5,7 +5,6 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuckIn } from "@/src/sim/walking"
 import {
-  NO_SCENERY,
   box,
   roomAt,
   type Place,
@@ -14,6 +13,7 @@ import {
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
+import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
   x: 0,

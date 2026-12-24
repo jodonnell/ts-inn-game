@@ -8,9 +8,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { interactionsOf } from "@/src/sim/interaction"
 import {
-  NO_SCENERY,
   box,
-  doorIdOf,
   findRoom,
   type Door,
   type InnDoor,
@@ -23,6 +21,7 @@ import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inFrontOf, inRoom } from "../places"
 import { dusted } from "../dusted"
+import { NO_SCENERY, doorIdOf } from "@/src/sim/buildWorld"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 

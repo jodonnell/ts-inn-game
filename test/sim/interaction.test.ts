@@ -4,7 +4,6 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import {
-  NO_SCENERY,
   box,
   findRoom,
   middleOf,
@@ -18,6 +17,7 @@ import { areasOf } from "./areas"
 import { deepFreeze } from "./frozen"
 import { inRoom } from "../places"
 import { dusted } from "../dusted"
+import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),

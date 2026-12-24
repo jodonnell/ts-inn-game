@@ -19,8 +19,9 @@ import { sharedWalls } from "@/src/render/walls"
 import { buildWallThings } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { NO_SCENERY, type Hanging, type Rect } from "@/src/sim/world"
+import type { Hanging, Rect } from "@/src/sim/world"
 import { seenAt } from "./looking"
+import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const TILE = 3200
 const plain = new MeshBasicMaterial()

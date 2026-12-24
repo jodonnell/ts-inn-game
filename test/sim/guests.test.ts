@@ -4,7 +4,6 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   box,
-  buildWorld,
   middleOf,
   roomAt,
   type Door,
@@ -23,6 +22,7 @@ import { innBefore as innWorld } from "./oldHallway"
 import { inRoom, isInBedOf } from "../places"
 import { atEase, wornOut } from "./tired"
 import { dusted } from "../dusted"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const { desk, guestRooms } = innWorld
 const { "room-3": one, "room-1": two } = guestRooms

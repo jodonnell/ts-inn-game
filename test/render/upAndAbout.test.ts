@@ -17,10 +17,11 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { buildWorld, type Sleeper } from "@/src/sim/world"
+import type { Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
 import { shownIn } from "./looking"
 import { asleepSince, asleepUntil } from "../sim/tired"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
 /** One room is as its plan is, and two share the other, which is built otherwise. */

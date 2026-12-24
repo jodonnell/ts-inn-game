@@ -23,10 +23,8 @@ import { keyToGive, toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
 import {
-  NO_SCENERY,
   box,
   findRoom,
-  doorIdOf,
   roomAt,
   type Counter,
   type GuestRoom,
@@ -44,6 +42,7 @@ import { inRoom } from "../places"
 import { NOBODY_COMES, PILE_UP_OVER } from "./saturday"
 import { asleepSince, atEase, wornOut } from "./tired"
 import { heardAt } from "@/src/sim/hearing"
+import { NO_SCENERY, doorIdOf } from "@/src/sim/buildWorld"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */

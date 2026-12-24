@@ -8,9 +8,10 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
-import { buildWorld, roomAt, type Place, type Sleeper } from "@/src/sim/world"
+import { roomAt, type Place, type Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
 import { heardAt } from "@/src/sim/hearing"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const [ONE, TWO, WALK_IN] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }

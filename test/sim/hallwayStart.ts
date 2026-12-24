@@ -1,6 +1,7 @@
 import { vi } from "vitest"
-import { buildWorld, type World } from "@/src/sim/world"
+import type { World } from "@/src/sim/world"
 import { quietOf } from "../quietPlan"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /*
  * Stands in for `src/sim/rooms`, in tests of games that start in the hallway:

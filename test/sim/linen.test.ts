@@ -14,12 +14,13 @@ import { isToMakeUp } from "@/src/sim/makingUp"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { FixtureState, GameState } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
-import { doorIdOf, roomAt, type Place, type Rect } from "@/src/sim/world"
+import { roomAt, type Place, type Rect } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { Story } from "./play"
 import { fridayNight } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { dusted } from "../dusted"
+import { doorIdOf } from "@/src/sim/buildWorld"
 
 /*
  * The bed of a guest who has checked out: stripped, and made with clean linen. See

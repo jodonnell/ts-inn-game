@@ -1,5 +1,5 @@
 import { vi } from "vitest"
-import { buildWorld } from "@/src/sim/world"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /*
  * Stands in for `src/sim/rooms`, in tests of games that go on past the time at

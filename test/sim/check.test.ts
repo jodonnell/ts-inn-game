@@ -15,7 +15,7 @@ import {
   type MouseState,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { buildWorld, middleOf } from "@/src/sim/world"
+import { middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { wanting } from "./coffeeTime"
 import { guestIn, morning, NEVER, untilSo } from "./downstairs"
@@ -23,6 +23,7 @@ import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { partyNight, singerOf } from "./party"
 import { at, DAY, HOUR } from "./saturday"
 import { fitting } from "./tired"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players

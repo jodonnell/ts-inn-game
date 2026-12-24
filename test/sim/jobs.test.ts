@@ -5,7 +5,6 @@ import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import {
-  NO_SCENERY,
   box,
   type Fixture,
   type Place,
@@ -14,6 +13,7 @@ import {
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { inRoom } from "../places"
+import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 const hold = { ...NO_INPUT, interactHeld: true }

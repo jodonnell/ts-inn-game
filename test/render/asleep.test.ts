@@ -25,9 +25,10 @@ import { CONFIG } from "@/src/sim/config"
 import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { buildWorld, type Place, type Sleeper } from "@/src/sim/world"
+import type { Place, Sleeper } from "@/src/sim/world"
 import { shownIn } from "./looking"
 import { awakeSince } from "../sim/tired"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const [ONE, TWO, EMPTY] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }

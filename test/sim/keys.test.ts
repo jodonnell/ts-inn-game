@@ -12,7 +12,6 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Keys } from "@/src/sim/state"
 import { walk } from "@/src/sim/walking"
 import {
-  NO_SCENERY,
   box,
   findRoom,
   roomAt,
@@ -26,6 +25,7 @@ import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
+import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import {
   box,
-  buildWorld,
   findRoom,
   roomAt,
   type InnPlan,
   type Rect,
   type RoomPlan,
 } from "@/src/sim/world"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /** A plan that a test may change, to break it. */
 type Draft<T> = { -readonly [Key in keyof T]: Draft<T[Key]> }

@@ -1,6 +1,6 @@
 import { innPlan } from "@/src/sim/rooms"
-import { buildWorld } from "@/src/sim/world"
 import { quietOf } from "./quietPlan"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 /*
  * The inn on a quiet night, for tests of rules that need free rooms. How the

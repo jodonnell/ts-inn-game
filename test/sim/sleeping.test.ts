@@ -11,8 +11,9 @@ import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { isWithin } from "@/src/sim/reach"
-import { buildWorld, roomAt, type Sleeper } from "@/src/sim/world"
+import { roomAt, type Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
+import { buildWorld } from "@/src/sim/buildWorld"
 
 const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
   "room-1": [{ personality: "easygoing", cameOn: -1, checksOut: 1 }],
