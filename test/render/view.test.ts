@@ -5,6 +5,7 @@ import {
   createGlide,
   createZoomEase,
   GLIDE_SECONDS,
+  shakeAt,
   viewFrom,
   WALL_HEIGHT,
   WALL_THICKNESS,
@@ -382,5 +383,24 @@ describe("the camera going closer up", () => {
     const ease = createZoomEase()
     ease(1, 10)
     expect(ease(2, 10.01, true)).toBe(2)
+  })
+})
+
+describe("the shake of the picture", () => {
+  const far = (seconds: number) => {
+    const { x, y } = shakeAt(seconds)
+    return Math.hypot(x, y)
+  }
+  const most = (from: number) =>
+    Math.max(...Array.from({ length: 20 }, (_, i) => far(from + i / 100)))
+
+  it("is there at once, gets less, and is over in under a second", () => {
+    expect(most(0)).toBeGreaterThan(0.05)
+    expect(most(0.25)).toBeLessThan(most(0))
+    expect(most(1)).toBe(0)
+  })
+
+  it("isn't there before the bang", () => {
+    expect(far(-0.1)).toBe(0)
   })
 })

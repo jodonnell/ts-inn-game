@@ -434,6 +434,23 @@ describe("a guest's feelings", () => {
     expect(of("panic").face.open).toBeGreaterThan(0.8)
   })
 
+  it("has both hands behind on their bum after a bite, and hops for it", () => {
+    const heights = Array.from({ length: 20 }, (_, i) => {
+      const stance = poseAt("yowch", { seconds: i / 20, isCalm: false })
+      for (const side of SIDES) {
+        expect(handOf(stance, side).z).toBeLessThan(-0.1)
+        const above = handOf(stance, side).y - stance.legs.left.up
+        expect(above).toBeLessThan(0.65)
+      }
+      expect(stance.face.open).toBeGreaterThan(0.7)
+      return stance.legs.left.up
+    })
+    expect(Math.max(...heights)).toBeGreaterThan(0.1)
+    expect(Math.min(...heights)).toBe(0)
+    const { legs } = poseAt("yowch", { seconds: 0.1, isCalm: true })
+    expect(legs.left.up).toBe(0)
+  })
+
   it("has one hand at the ear on the phone, whether they talk or listen", () => {
     for (let seconds = 0; seconds < 5; seconds += 0.1) {
       const stance = poseAt("onPhone", { seconds, isCalm: false })
@@ -634,7 +651,9 @@ describe("someone who walks", () => {
     }
   })
 
-  const DROPPED = POSE_NAMES.filter((pose) => pose !== "panic")
+  const DROPPED = POSE_NAMES.filter(
+    (pose) => pose !== "panic" && pose !== "yowch",
+  )
   it.each(DROPPED)("drops the pose %s at once", (pose) => {
     const [posed, stood] = [createActor(), createActor()]
     posed.act({ ...IDLE, pose }, 1, false)
@@ -656,6 +675,15 @@ describe("someone who walks", () => {
     expect(panics.face.open).toBeGreaterThan(0.8)
     for (const side of SIDES)
       expect(handOf(panics, side).y).toBeGreaterThan(BODY.shoulder.y)
+  })
+
+  it("runs on with both hands on their bum after a bite", () => {
+    const { act } = createActor()
+    const runs = { ...IDLE, isWalking: true, pace: 5, pose: "yowch" } as const
+    const last = Array.from({ length: 30 }, (_, i) =>
+      act({ ...runs, walked: i / 12 }, i / 60, false),
+    ).at(-1)!
+    for (const side of SIDES) expect(handOf(last, side).z).toBeLessThan(-0.1)
   })
 
   it("comes to rest soon after they stop", () => {

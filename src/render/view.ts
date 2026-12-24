@@ -159,6 +159,17 @@ export const createGlide = () => {
   }
 }
 
+/** How the picture shakes: for so long, so far at first, in tiles, and so fast. */
+const SHAKES = { seconds: 0.55, far: 0.16, perSecond: 13 }
+
+/** How far off it is, so many seconds after a bang. */
+export const shakeAt = (seconds: number): View["centre"] => {
+  if (seconds < 0 || seconds >= SHAKES.seconds) return NONE
+  const left = SHAKES.far * (1 - seconds / SHAKES.seconds) ** 2
+  const turn = 2 * Math.PI * SHAKES.perSecond * seconds
+  return { x: left * Math.cos(turn), y: 0.7 * left * Math.sin(1.3 * turn) }
+}
+
 /** How long the zoom takes to go most of the way (63%) to where it is wanted. */
 const ZOOM_SECONDS = 0.07
 

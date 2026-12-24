@@ -6,7 +6,7 @@ import { frenzyOf } from "@/src/sim/frenzy"
 import { tick } from "@/src/sim/tick"
 import type { GameState, MouseState } from "@/src/sim/state"
 import { quietInn as innWorld } from "../quietInn"
-import { gameWith, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
+import { gameWith, IN_HALLWAY, IN_LOBBY, IN_MANAGER_ROOM } from "../ui/inn"
 
 /** How frantic it is with ann somewhere, and bob in bed or beside her. */
 const frenzyWith = (change: Partial<GameState> = {}, place = IN_LOBBY) =>
@@ -30,6 +30,17 @@ it("picks up for everybody when only one of two is in the lobby", () => {
     bob: { place: IN_LOBBY },
   }
   expect(frenzyOf(innWorld, gameWith(both))).toBe(frenzyWith())
+})
+
+it("stays up once somebody has seen the guest, wherever they go then", () => {
+  const seen = frenzyWith()
+  // Up the hallway, without a word to them
+  expect(frenzyWith({}, IN_HALLWAY)).toBe(seen)
+  // And back to bed, once they have talked
+  const [walkIn, ...others] = gameWith({}).guests
+  const heard = { guests: [{ ...walkIn, waited: 0 }, ...others] }
+  expect(frenzyWith(heard, IN_MANAGER_ROOM)).toBe(seen)
+  expect(frenzyWith({ guests: others }, IN_MANAGER_ROOM)).toBe(seen)
 })
 
 it("jumps as a guest screams about a mouse, and eases once it is gone, but not back to calm", () => {
@@ -81,19 +92,32 @@ it("jumps as the power goes out, and eases once it is back, but not to where it 
   expect(back).toBeGreaterThan(before)
 })
 
-it("jumps as the wind blows the door open, and eases once its mud is gone", () => {
+it("jumps as the wind blows the door open, and eases once that is shut and its mud gone", () => {
   const wind = { blows: 1000 }
   const start = {
     ...gameWith({ ann: { place: IN_LOBBY } }, { step: 999, mud: [] }),
     ...{ mice: { "room-3": "gone" } as const, wind },
   }
   const after = tick(innWorld, start, {})
-  const [calm, windy, swept] = [start, after, { ...after, mud: [] }].map(
-    (state) => frenzyOf(innWorld, state)!,
+  const shut = { ...after, mud: [], wind: { ...wind, over: after.step } }
+  const [calm, windy, swept] = [start, after, shut].map((state) =>
+    frenzyOf(innWorld, state)!,
   )
   expect(windy - calm).toBeGreaterThan(0.15)
   expect(swept).toBeLessThan(windy)
   expect(swept).toBeGreaterThan(calm)
+})
+
+it("is nearly at its most with a goose about, and eases once it is gone, above all before", () => {
+  const before = { power: { back: 0 } }
+  const about = { place: IN_LOBBY, does: "stalks", since: 0 } as const
+  const [none, loose, gone] = (["notYet", about, "gone"] as const).map(
+    (goose) => frenzyWith({ ...before, goose })!,
+  )
+  expect(loose - none).toBeGreaterThan(0.3)
+  expect(loose).toBeLessThan(1)
+  expect(gone).toBeLessThan(loose)
+  expect(gone).toBeGreaterThan(none)
 })
 
 it("jumps as a crowd comes in by day, and eases once they are all seen to", () => {

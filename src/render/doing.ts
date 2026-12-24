@@ -1,3 +1,4 @@
+import { openedAt } from "@/src/sim/wind"
 import { isUpset } from "@/src/sim/beds"
 import { childrenAt } from "@/src/sim/children"
 import { isAghast } from "@/src/sim/uproar"
@@ -11,6 +12,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
+import { isLooseGoose } from "@/src/sim/goose"
 import { isFleeing } from "@/src/sim/mice"
 import { moodOf } from "@/src/sim/personalities"
 import type { Job } from "@/src/sim/jobs"
@@ -24,7 +26,13 @@ import {
   isSaidBy,
 } from "@/src/sim/talking"
 import { isStuckIn } from "@/src/sim/walking"
-import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
+import {
+  roomAt,
+  type Place,
+  type Point,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import { sweptAt } from "./cobwebs"
 import {
   FEEDS_FROM,
@@ -246,7 +254,8 @@ const doneByPlayer = (
   player: Player,
   config: Config,
 ): Doing => {
-  const { talk, place } = player
+  const { talk, place, bitten } = player
+  if (bitten) return { ...STANDING, pose: "yowch" }
   if (talk && world.phone && isOnPhone(player)) {
     return { ...STANDING, pose: "onPhone", towards: middleOf(world.phone) }
   }
@@ -353,15 +362,38 @@ export type Outrage = Readonly<{
   isStart: boolean
 }>
 
-/** Who only stands about jumps at lightning right outside, while the power is out. */
-const startled = (doing: Doing, state: GameState, config: Config): Doing => {
-  if (doing.pose !== "stand" || state.power === null) return doing
-  const last = cutStrikes(state, config).at(-1)
-  if (!last || nearnessOf(last, config) < STARTLES) return doing
-  const seconds = (playStepAt(state) - last.step) / config.stepsPerSecond
-  if (seconds >= STARTLED_SECONDS) return doing
-  return { ...doing, pose: "jolt", calm: "stand" }
+/** How many seconds ago something made people there jump, if anything did. */
+const jumpedAt = (
+  world: World,
+  state: GameState,
+  place: Place,
+  config: Config,
+): number => {
+  const opened = openedAt(state)
+  const isByDoor = roomAt(world, place) === roomAt(world, world.desk)
+  const wind = opened !== null && isByDoor ? state.step - opened : Infinity
+  const last =
+    state.power === null ? undefined : cutStrikes(state, config).at(-1)
+  const isNear = last && nearnessOf(last, config) >= STARTLES
+  const strike = isNear ? playStepAt(state) - last.step : Infinity
+  return Math.min(wind, strike) / config.stepsPerSecond
 }
+
+/**
+ * Who only stands about jumps as the wind throws the front door open beside them, and
+ * at lightning right outside while the power is out.
+ */
+const startled = (
+  world: World,
+  doing: Doing,
+  state: GameState,
+  place: Place,
+  config: Config,
+): Doing =>
+  doing.pose === "stand" &&
+  jumpedAt(world, state, place, config) < STARTLED_SECONDS
+    ? { ...doing, pose: "jolt", calm: "stand" }
+    : doing
 
 /** What a guest is angry about now, but not one who was woken: see inBed.ts. */
 export const outrageOf = (
@@ -379,6 +411,22 @@ export const outrageOf = (
   }
 }
 
+/** From this near, guests who wait look at nothing but the goose, in tiles. */
+const FEARS_GOOSE_WITHIN = 7
+
+/** The goose, if it is near somebody, and in the same room. */
+const gooseNear = (
+  world: World,
+  { goose }: GameState,
+  place: Place,
+  { unitsPerTile }: Config,
+): Point | null =>
+  isLooseGoose(goose) &&
+  roomAt(world, goose.place) === roomAt(world, place) &&
+  apart(goose.place, place) < FEARS_GOOSE_WITHIN * unitsPerTile
+    ? goose.place
+    : null
+
 const doneByGuest = (
   world: World,
   state: GameState,
@@ -387,6 +435,7 @@ const doneByGuest = (
 ): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
+  if (guest.bitten) return { ...STANDING, pose: "yowch" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
@@ -414,6 +463,9 @@ const doneByGuest = (
       towards: machine ? edgeOf(machine, place) : null,
     }
   }
+  const goose = gooseNear(world, state, place, config)
+  if (goose && isAtFrontDesk(guest))
+    return { ...STANDING, pose: "shiver", towards: goose }
   const rivals = isNewAtDesk(guest) ? rivalsOf(world, state.guests, guest) : []
   if (rivals.length > 0) {
     const isLoud = isShoutingAtOthers(guest, state.step, config)
@@ -516,7 +568,13 @@ export const deedOf = (
         holds: null,
       }
     const doing = guest
-      ? startled(doneByGuest(world, state, guest, config), state, config)
+      ? startled(
+          world,
+          doneByGuest(world, state, guest, config),
+          state,
+          guest.place,
+          config,
+        )
       : STANDING
     return { ...doing, holdsKey, holds: null }
   }
@@ -526,7 +584,13 @@ export const deedOf = (
     return { ...appalledBy(world, state, player, config), holdsKey, holds }
   }
   const doing = player
-    ? startled(doneByPlayer(world, state, player, config), state, config)
+    ? startled(
+        world,
+        doneByPlayer(world, state, player, config),
+        state,
+        player.place,
+        config,
+      )
     : STANDING
   return { ...doing, holdsKey, holds: heldBy(world, state, id) }
 }

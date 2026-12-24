@@ -3,11 +3,11 @@ import type { Config } from "@/src/sim/config"
 import { isLoose } from "@/src/sim/mice"
 import type { GameState, Mouse as LooseMouse } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createMouse, makeMouseShape } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
-import { distance, placeBetween, turnTowards } from "./smoothing"
-import { toSpace } from "./space"
+import { distance } from "./smoothing"
 
 /*
  * The mice that are about, each where it is and facing the way it runs.
@@ -40,8 +40,8 @@ export const createMice = (
       // So that the graphics card can take it in before it is in view.
       mesh.frustumCulled = false
       group.add(mesh)
-      const drawn = { heading: 0, walked: 0, seconds: 0 }
-      return [{ ...{ room, body, drawn }, act: createMouseActor(i + 1) }]
+      const follow = createTrack(config)
+      return [{ ...{ room, body, follow }, act: createMouseActor(i + 1) }]
     },
   )
   const mouseIn = ({ mice }: GameState, room: string) => {
@@ -60,45 +60,33 @@ export const createMice = (
     if (!nearest) return null
     if (distance(place, nearest) > LOOKS_WITHIN * config.unitsPerTile)
       return null
-    const way = Math.atan2(nearest.x - place.x, nearest.y - place.y)
-    const turns = (way - heading) / (2 * Math.PI)
-    return (turns - Math.round(turns)) * 2 * Math.PI
+    return leftOf(place, heading, nearest)
   }
 
   return {
     group,
     show(
-      { previous, current, alpha }: Frame,
+      frame: Frame,
       /** The rooms that are drawn. */
       shown: readonly string[],
       seconds: number,
       isCalm: boolean,
     ) {
-      for (const { room, body, drawn, act } of mice) {
+      const { previous, current } = frame
+      for (const { room, body, follow, act } of mice) {
         const { mesh, hold } = body
         const mouse = mouseIn(current, room)
         mesh.visible =
           mouse !== undefined && shown.includes(roomAt(world, mouse.place))
-        const passed = Math.max(0, seconds - drawn.seconds)
-        drawn.seconds = seconds
         if (!mouse) continue
         const { place } = mouse
         const from = mouseIn(previous, room)?.place ?? place
-        const far = distance(from, place) / config.unitsPerTile
-        const pace =
-          (far * config.stepsPerSecond) /
-          Math.max(1, current.step - previous.step)
-        if (far > 0) {
-          const way = Math.atan2(place.x - from.x, place.y - from.y)
-          drawn.heading = turnTowards(drawn.heading, way, passed)
-        }
-        const { heading } = drawn
-        drawn.walked += pace * passed
-        const { x, z } = toSpace(placeBetween(from, place, alpha), 0, config)
+        const { x, z, heading, walked, pace } = follow(
+          ...([frame, from, place, seconds] as const),
+        )
         mesh.position.set(x, 0, z)
         mesh.rotation.y = heading
         const towards = towardsPlayer(current, place, heading)
-        const { walked } = drawn
         const doing = { mood: moodOf(mouse), walked, pace, heading, towards }
         hold(act(doing, seconds, isCalm))
       }

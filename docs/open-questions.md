@@ -3,7 +3,7 @@
 ## Current Questions
 
 - Is day 1 meant to cover a full inn day, or a smaller playable slice such as the early morning through breakfast?
-- Should the player be able to turn the walk-in away outright, or should the game strongly steer them into making room somehow?
+- Should the player be able to turn the walk-in away outright, or should the game strongly steer them into making room somehow? **Answered 2026-12-23: they can't. All there is to say is that the room has to be cleaned first, and the walk-in rings until somebody comes, but never leaves.**
 - How much manual leak response or room triage should the player do before it starts to feel like busywork? **Settled 2026-12-20: the leak is gone.**
 - How much cleanup from muddy footprints or tracked-in water should be manual before it starts to feel repetitive?
 - Is the leaking room fully unusable, temporarily salvageable, or sellable at reduced quality? **Settled 2026-12-20: the leak is gone.**
@@ -108,7 +108,7 @@
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
   - They now slide in an open doorway too, where they used to jump, as the doorway counts as floor there as it
     does for walking. A stall as they go through a door still puts them back twice when the two windows see them
-    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 11 (talking 9
+    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 17 (talking 9
     below). Default: so.
 - (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
 - (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
@@ -334,9 +334,9 @@
   Default: 1.5 seconds.
 - (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
   after a complaint, "Is my room ready yet?". Default: so.
-- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 11.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 17.
   Whatever the seed, about half of its runs are put back twice within a second, or five times or more, when a
-  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 17, only 11
+  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 11, 13 and 17, only 17
   misses that at all four delays, with the five rooms and player 2 eased back into place in an open doorway. So the
   seed is one that misses it. Default: so, until stalls at doors are put right in one go. Its walker no longer gets
   stuck behind the settee, beside the stove, at the side of a doorway in the hallway's front wall or with a report
@@ -459,6 +459,7 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 
 - Sleepers never wake, and walking in on them costs nothing: they tell of no stay in the report. Should it?
   Default: no.
+- The first guest is only told that the room has to be cleaned (2026-12-23), unless others have all the rooms: then there is none, and they can be turned away. Default: so.
 - The first guest can only be offered Room 5, or no room. The answers with the master bedroom are left out while
   somebody has it, and are kept for when it is free. Default: so.
 - Only Nora texts in the opening scene, and Hugo no longer quits. It is 3 seconds shorter: 20.5 in all. Default: so.
@@ -477,8 +478,17 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 - Their patience holds while they talk to a player, also one who only stands there and doesn't answer, so that
   nobody is hurried as they read the choices. Default: so.
 - Walking off from their question costs 5 of those minutes. "I'll be right with you" is an answer: they then wait
-  as long as it takes, as before. Default: so.
-- A guest who has a room and complains never leaves, as they have paid. Default: so.
+  as long as it takes, as before. Default: so. **Since 2026-12-23 they leave in the end: see below.**
+- A guest who has a room and complains never leaves, as they have paid. Default: so. **Since 2026-12-23 they do too.**
+- Who was told that their room will be made ready leaves after 4 hours of the clock at the desk, 2.5 minutes, asked for as
+  about twice what a decent player needs: Room 5 with its leak takes 70 seconds without a pause. The same goes for who was
+  offered a room, was told "I'll be right with you", or complains with no answer. Default: so. The number is
+  `keptWaitingMinutes` in `config.ts`.
+- That time stands still while a player talks to them, and begins anew once they get a key or are sent back to their room,
+  but not with another promise. They pay nothing, and their key goes back on the rack. Default: so.
+- The first guest is left out of it, also if they complain of their room, as they never leave (2026-12-23). Default: so.
+- They give no sign before it but "please don't take too long". Should they call out first, as those with no answer do?
+  Default: not yet.
 - There are three personalities: easygoing, ordinary and hurried. The one guest is ordinary, and all say the same
   words. Default: so, until there are more guests.
 - A guest who is turned away still vanishes from the desk, while one who gives up walks out. Should both walk
@@ -823,6 +833,7 @@ The plan is `list5.md`.
 - (3.2) Turning somebody away from a full inn costs no money and no stars. Default: so.
 - (3.2) Who is told "I'll be right with you" waits without end, and no phone call comes meanwhile, as decided by default in
   "Guests who leave". It matters more with three who come. Should they lose patience after a while? Default: no, as before.
+  **Settled 2026-12-23: yes, after 2.5 minutes.**
 - (3.2) Should new guests come from Saturday on too? Default: no, so the inn empties over the days.
 - (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Done since: guests,
   mud and payments are rows in a save, and such games stay under 1800. SAVE_VERSION 51.
@@ -1010,9 +1021,11 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 ## The wind of the first day
 
-- From 11:30 AM on, once somebody is in the lobby, and at 1 PM if nobody was, it throws the front door open, blows mud over the lobby, and puts the fire out. The door stays open until
-  somebody shuts it. Default: so.
-- The music calms down once that mud is mopped up, not once the door is shut. Default: so.
+- From 11:30 AM on, once somebody is in the lobby and no guest is on their way through the front door, and at 1 PM in any
+  case, it throws that door open, blows mud over the lobby, and puts the fire out. Default: so.
+- It comes in in gusts, every 8 seconds, until a player shuts the door. It throws it open once more after the first time,
+  without more mud. At 3 PM it dies down by itself. Guests never shut the door on it. Default: so.
+- The music calms down once the door is shut for good and that mud is mopped up. Default: so.
 - There are no leaves in it yet, only mud. Default: later.
 - With the wind's mud, the longest save code of a full inn that nobody cleans has 1883 characters, so its goal is 1900
   now instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere.
@@ -1046,6 +1059,31 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
   as always. Default: so.
 - (5) SAVE_VERSION 68 and VERSION 92, no upgrade. Default: so.
 
+## The goose that attacks
+
+Asked for on 2026-12-23, as the opposite of the mouse: you chase the mouse, and the goose chases you. It storms in by the
+front door, bites whom it catches, and is gone once it is led out of that door again. Nothing sends it in yet: `sendGoose`
+in `src/sim/goose.ts` does, whenever it is called.
+
+- (1) It goes for a guest in the lobby first, or else for whoever is nearest, to show what it does. It hisses for about a second
+  before every charge, that one too, but guests never step aside. Default: so.
+- (1) It has no random numbers: from the same state it always does the same. Default: so.
+- (1) A bitten player drops what they carry, but keeps a room key, as keys go to nobody but guests and the rack. Default: so.
+- (1) A talk that a bite ends isn't the player walking off, so it costs nothing with that guest. Default: so.
+- (1) A bite costs a guest a star once a stay, and tells of itself in the report. Each guest it bites costs one, so left alone for
+  its whole visit it costs a few. Is that too dear? Default: so.
+- (1) A guest it bites runs up to their room if they have one. Who waits at the desk hides elsewhere in the lobby for about 5
+  seconds, and comes back to their place in line. Default: so.
+- (1) It never bites Sally, or a guest in their own room. A player is safe in bed, or while away. Default: so.
+- (1) A shut door holds it for 4 seconds of banging, and then it is through. So it can't be shut in for good, but shutting doors on
+  it helps for a while. Default: so.
+- (1) Outside it is gone for good once the front door is shut, or 6 tiles down the street. Default: so.
+- (1) It has had enough by 7:15 PM and struts out by itself, and is gone in any case before the ending. After 7:15 PM, nothing comes in if it is
+  sent. Default: so.
+- (1) Nobody can hurt it or scare it off. Should a broom do something? Default: no.
+- (2) Guests in line turn to it and tremble while it is near, but stay where they are. Default: so.
+- (3) With reduced motion nobody hops, and "CHOMP!" stands still. Default: so.
+
 ## The three soaked guests
 
 - The three who come in on the first day all come at about 1:30 PM, a second or so apart, and ask for the master
@@ -1056,3 +1094,21 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
   key or have left. Who talks to a player does only that, and the others go on over it. Default: so.
 - It is heard through a shut door as other shouts are, wakes nobody, and costs no stars. Default: so.
 - SAVE_VERSION stays 69: older saves have no such lines, and still open.
+
+## The pace of the first day
+
+- No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
+  then either. The first call comes on Saturday. Default: so.
+- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM, the three guests until 2:30 PM, and
+  the power cut until 4:15 PM. The guests stay out on the road until then. Default: so.
+- Something is dealt with once the mouse is out of the inn, the front door is shut on the wind for good (its mud may lie
+  there for longer), each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.
+- At most two go on at once before 5 PM. With two still open past its time, the next waits for one of them to be dealt
+  with, or until 5 PM, when everything may go wrong at once. The mouse is the one that keeps no time: it comes as players
+  pass its room, also as a third. Default: so.
+- From 7:15 PM on nothing new begins, and the music sinks to the strings, with a hint of the bassoon, once nothing is
+  wrong. With something still wrong it stays loud, also as the visitor comes at 8 PM. Default: so.
+- The music comes down a little faster than before from where it is loud: from a power cut to the strings in about 25
+  seconds instead of 37, with no crash. Default: so.
+- Once somebody has left the bedroom the music stays up as they go back in there, as soon as the soaked guest has talked
+  to them. Default: so.

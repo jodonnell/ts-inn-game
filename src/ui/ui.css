@@ -881,6 +881,17 @@
   font-style: italic;
 }
 
+/* The goose bites somebody, or the wind throws the front door open. */
+.chomp {
+  color: #fff4d6;
+  font-size: 2.4em;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  rotate: -9deg;
+  -webkit-text-stroke: 0.22em #a3261b;
+  paint-order: stroke fill;
+}
+
 /* Said out loud, with its tip towards who says it */
 .shout {
   position: relative;
@@ -1530,6 +1541,21 @@
 
     to {
       transform: translateY(-0.2em) rotate(5deg) scaleY(1.12);
+    }
+  }
+
+  .chomp {
+    transform-origin: 0 60%;
+    animation: chomps 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+
+  @keyframes chomps {
+    from {
+      transform: scale(0.2) rotate(18deg);
+    }
+
+    35% {
+      transform: scale(1.35, 0.8);
     }
   }
 

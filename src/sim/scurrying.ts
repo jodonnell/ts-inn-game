@@ -30,12 +30,14 @@ type Cell = Readonly<{
   isByWall: boolean
 }>
 
-type Floor = Readonly<{
+export type Floor = Readonly<{
   cells: readonly Cell[]
   /** Those beside each, by their numbers, and how far they are. */
   beside: readonly (readonly Readonly<{ to: number; far: number }>[])[]
   /** The number of the cell that a place is in, or nearest to. */
   cellAt: (place: Place) => number
+  /** Whether a place is on it, and not in a wall or a thing. */
+  has: (place: Place) => boolean
   /** How many doors are between each room and the street, or none if none leads there. */
   doorsToStreet: ReadonlyMap<string, number>
 }>
@@ -44,7 +46,7 @@ type Floor = Readonly<{
 const STRAIGHT = 10
 const ACROSS = 14
 const CELLS_PER_TILE = 2
-const FAR_PER_TILE = CELLS_PER_TILE * STRAIGHT
+export const FAR_PER_TILE = CELLS_PER_TILE * STRAIGHT
 /** How near to anything the middle of a mouse gets, in cells. */
 const HALF_MOUSE = 0.3
 /** How much further a way seems for each cell in the open, and by a player. */
@@ -150,20 +152,21 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
           distance(at, place) < distance(cells[best].at, place) ? number : best,
         0,
       ),
+    has: (place) => numbers.has(keyOf(place)),
     doorsToStreet: countDoors(world),
   }
 }
 
 /** It is the same all through a game. */
 const known = new WeakMap<World, Floor>()
-const floorOf = (world: World, config: Config): Floor => {
+export const floorOf = (world: World, config: Config): Floor => {
   const floor = known.get(world) ?? layFloor(world, config)
   known.set(world, floor)
   return floor
 }
 
 /** A cell that it could run to: how long that way seems, how long it is, and from which cell. */
-type Reached = Readonly<{
+export type Reached = Readonly<{
   cell: number
   seems: number
   far: number
@@ -171,7 +174,7 @@ type Reached = Readonly<{
 }>
 
 /** Every cell that it could run to, by the best way, the nearest first. */
-const reachedFrom = (
+export const reachedFrom = (
   { cells, beside }: Floor,
   doors: GameState["doors"],
   start: number,
@@ -179,6 +182,8 @@ const reachedFrom = (
   players: readonly Place[],
   within: number,
   mostFar: number,
+  /** How much further a way seems for each cell in the open. */
+  inTheOpen = IN_THE_OPEN,
 ): Reached[] => {
   const all: Reached[] = []
   const done = new Set<number>()
@@ -198,7 +203,7 @@ const reachedFrom = (
         const seen =
           seems +
           far +
-          (isByWall || door ? 0 : IN_THE_OPEN) +
+          (isByWall || door ? 0 : inTheOpen) +
           (isByPlayer ? BY_PLAYER : 0)
         const one = { cell: to, seems: seen, far: reached.far + far }
         ;(next[seen] ??= []).push({ ...one, from: reached })
@@ -209,7 +214,7 @@ const reachedFrom = (
 }
 
 /** The corners of the way to a cell, the end of it last. */
-const wayTo = ({ cells }: Floor, end: Reached): Place[] => {
+export const wayTo = ({ cells }: Floor, end: Reached): Place[] => {
   const way: Place[] = []
   for (let at: Reached | undefined = end; at?.from; at = at.from)
     way.unshift(cells[at.cell].at)
@@ -317,6 +322,30 @@ const runOff = (
   return setOff(mouse, wayTo(floor, way), { flees: true })
 }
 
+/** Where one is who has gone so far along a way, and what is left of it. */
+export const goAlong = (
+  from: Place,
+  corners: readonly Place[],
+  speed: number,
+): Readonly<{ place: Place; way: readonly Place[] }> => {
+  let [place, way, left] = [from, corners, speed]
+  while (left > 0 && way.length > 0) {
+    const [corner, ...others] = way
+    const far = distance(place, corner)
+    if (far <= left) {
+      ;[place, way, left] = [corner, others, left - far]
+      continue
+    }
+    const share = left / far
+    place = {
+      x: place.x + Math.round((corner.x - place.x) * share),
+      y: place.y + Math.round((corner.y - place.y) * share),
+    }
+    left = 0
+  }
+  return { place, way }
+}
+
 /** The mouse, which runs so far along its way. Then it sits down. */
 const run = (
   floor: Floor,
@@ -332,30 +361,19 @@ const run = (
     const { value, random } = drawn
     return { ...sitting, ...change, random, sits: value }
   }
-  let { place, way = [] } = mouse
-  for (
-    let left = mouse.flees ? fleeSpeed : speed;
-    left > 0 && way.length > 0;
-  ) {
-    const [corner, ...others] = way
-    const far = distance(place, corner)
-    if (far <= left) {
-      ;[place, way, left] = [corner, others, left - far]
-      continue
-    }
-    const share = left / far
-    place = {
-      x: place.x + Math.round((corner.x - place.x) * share),
-      y: place.y + Math.round((corner.y - place.y) * share),
-    }
-    left = 0
-  }
+  const { place, way } = goAlong(
+    ...([
+      mouse.place,
+      mouse.way ?? [],
+      mouse.flees ? fleeSpeed : speed,
+    ] as const),
+  )
   // A door has been shut before its nose.
   if (isShut(floor, doors, place)) return sitDown({})
   return way.length > 0 ? { ...mouse, place, way } : sitDown({ place })
 }
 
-const isShut = (
+export const isShut = (
   { cells, cellAt }: Floor,
   doors: GameState["doors"],
   place: Place,
