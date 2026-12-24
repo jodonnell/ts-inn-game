@@ -40,13 +40,41 @@ import { CALLS } from "@/src/session/outdoors"
 import { GOOSE_CALLS, type Sound } from "@/src/session/sounds"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
 
+type Part = Readonly<{ at: number; length: number }>
+/** Parts of a file, by their number, as Howler wants them. */
+const spriteOf = (parts: readonly Part[]) =>
+  Object.fromEntries(
+    parts.map(({ at, length }, i): [string, [number, number]] => [
+      String(i),
+      [at, length],
+    ]),
+  )
+
+/** A voice's syllables come evenly. */
+const VOICE_PARTS = Array.from({ length: SYLLABLES.count }, (_, i) => ({
+  at: i * SYLLABLES.every,
+  length: SYLLABLES.length,
+}))
+/** The notes of a song, a phrase after another. */
+const SONG_PARTS = MELODY.flatMap((phrase, i) =>
+  phrase.map(({ at, length }) => ({ at: i * PHRASE_MS + at, length })),
+)
+
+type OneShot = Readonly<{
+  src: string
+  volume: number
+  patience: number
+  /** For a file with several parts, which are played one at a time. */
+  sprite?: Record<string, [number, number]>
+}>
+
 /**
  * Each sound's file and loudness, and how many milliseconds late it may start.
  * It can be late if the file is still loading, if the tab is hidden, or if the
  * browser blocks sound until the player presses a key or clicks. After that it
  * isn't played at all. A sound that a hidden tab broke off goes by the same.
  */
-const SOUNDS = {
+const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   bell: { src: bell, volume: 1, patience: 10000 },
   // Both thunders are made by scripts/make-thunder.mjs.
   thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
@@ -66,20 +94,35 @@ const SOUNDS = {
   squeak: { src: squeak, volume: 0.45, patience: 150 },
   patter: { src: patter, volume: 0.3, patience: 100 },
   // A goose, made by scripts/make-goose.mjs, its bite, and who is bitten, by make-bite.mjs
-  goose: { src: goose, volume: 0.6, patience: 200 },
+  goose: {
+    src: goose,
+    volume: 0.6,
+    patience: 200,
+    sprite: spriteOf(GOOSE_CALLS),
+  },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
-  birds: { src: birds, volume: 0.11, patience: 250 },
+  birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
   // softly, and one that is late is better left out.
-  voice: { src: voice, volume: 0.25, patience: 100 },
+  voice: {
+    src: voice,
+    volume: 0.25,
+    patience: 100,
+    sprite: spriteOf(VOICE_PARTS),
+  },
   // The notes of a tune, made by scripts/make-hum.mjs. They are held for longer
   // than syllables, and sound louder for it.
-  hum: { src: hum, volume: 0.16, patience: 100 },
+  hum: { src: hum, volume: 0.16, patience: 100, sprite: spriteOf(TUNE) },
   // The notes of who comes home from a party, made by scripts/make-song.mjs: it is
   // to be noticed from the lobby, but not to be a nuisance beside them.
-  song: { src: song, volume: 0.24, patience: 100 },
+  song: {
+    src: song,
+    volume: 0.24,
+    patience: 100,
+    sprite: spriteOf(SONG_PARTS),
+  },
   // A payment in the report on a day, made by scripts/make-register.mjs
   register: { src: register, volume: 0.45, patience: 250 },
   // The wind, which bangs the front door open: made by scripts/make-gust.mjs
@@ -100,52 +143,7 @@ const SOUNDS = {
   // and the music ends with a blow for each word, made by scripts/make-title.mjs.
   titleRise: { src: titleRise, volume: 0.8, patience: 100 },
   title: { src: title, volume: 1, patience: 100 },
-} satisfies Record<Sound, object>
-
-/** The voice's syllables, by their number, as parts of its file. */
-const VOICE_SPRITE = Object.fromEntries(
-  Array.from(
-    { length: SYLLABLES.count },
-    (_, i): [string, [number, number]] => [
-      String(i),
-      [i * SYLLABLES.every, SYLLABLES.length],
-    ],
-  ),
-)
-
-/** The tune's notes, the same way. */
-const HUM_SPRITE = Object.fromEntries(
-  TUNE.map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
-
-/** The birds' calls, */
-const BIRDS_SPRITE = Object.fromEntries(
-  CALLS.map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
-
-/** those of the goose, */
-const GOOSE_SPRITE = Object.fromEntries(
-  GOOSE_CALLS.map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
-
-/** And the notes of a song, a phrase after another. */
-const SONG_SPRITE = Object.fromEntries(
-  MELODY.flatMap((phrase, i) =>
-    phrase.map(({ at, length }) => ({ at: i * PHRASE_MS + at, length })),
-  ).map(({ at, length }, i): [string, [number, number]] => [
-    String(i),
-    [at, length],
-  ]),
-)
+}
 
 /**
  * How a sound is played: `pitch` as a share of its own (2 is an octave up),
@@ -378,42 +376,12 @@ export const createSounds = (): Sounds => {
     }, stopWaiting)
   }
 
-  const load = (
-    { src, volume }: { src: string; volume: number },
-    sprite?: Record<string, [number, number]>,
-  ) => new Howl({ src: [src], volume, sprite, onload: startWhenAllowed })
-  const howls: Record<Sound, Howl> = {
-    bell: load(SOUNDS.bell),
-    thunderclap: load(SOUNDS.thunderclap),
-    rumble: load(SOUNDS.rumble),
-    buzz: load(SOUNDS.buzz),
-    rustle: load(SOUNDS.rustle),
-    unlatch: load(SOUNDS.unlatch),
-    latch: load(SOUNDS.latch),
-    sigh: load(SOUNDS.sigh),
-    slam: load(SOUNDS.slam),
-    snore: load(SOUNDS.snore),
-    squeak: load(SOUNDS.squeak),
-    patter: load(SOUNDS.patter),
-    goose: load(SOUNDS.goose, GOOSE_SPRITE),
-    chomp: load(SOUNDS.chomp),
-    yelp: load(SOUNDS.yelp),
-    birds: load(SOUNDS.birds, BIRDS_SPRITE),
-    voice: load(SOUNDS.voice, VOICE_SPRITE),
-    hum: load(SOUNDS.hum, HUM_SPRITE),
-    song: load(SOUNDS.song, SONG_SPRITE),
-    register: load(SOUNDS.register),
-    gust: load(SOUNDS.gust),
-    powerOut: load(SOUNDS.powerOut),
-    powerOn: load(SOUNDS.powerOn),
-    lastLamp: load(SOUNDS.lastLamp),
-    drain: load(SOUNDS.drain),
-    bus: load(SOUNDS.bus),
-    childrenBurst: load(SOUNDS.childrenBurst),
-    children: load(SOUNDS.children),
-    titleRise: load(SOUNDS.titleRise),
-    title: load(SOUNDS.title),
-  }
+  const howls = Object.fromEntries(
+    Object.entries(SOUNDS).map(([sound, { src, volume, sprite }]) => [
+      sound,
+      new Howl({ src: [src], volume, sprite, onload: startWhenAllowed }),
+    ]),
+  ) as Record<Sound, Howl>
 
   const raining = createLoop(RAIN)
   const ringing = createLoop(RING)
