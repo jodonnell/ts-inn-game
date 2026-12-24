@@ -115,6 +115,7 @@ const blowIn = (world: World, state: GameState, config: Config): GameState => {
     ...state,
     mud: mudBlownIn(world, state, config),
     fire: { ...state.fire, fed },
+    // They may have left again as it rose.
     players: isLobbyEmpty(world, state)
       ? state.players
       : nearestSays(
@@ -144,16 +145,20 @@ const isDoorInUse = (world: World, { guests }: GameState) => {
   })
 }
 
-/** It rises once somebody is in the lobby to see what it does, but not too late. */
+/**
+ * It rises once a player is in the lobby to see what it does, however late, as long as it
+ * has the time for some gusts. It waits for guests in the doorway only so long.
+ */
 const rise = (world: World, state: GameState, config: Config): GameState => {
   const { firstDay, startMinute } = config
-  const [from, by] = [firstDay.wind, firstDay.windBy].map((minute) =>
+  const { wind, windBy, windOver, gustEvery } = firstDay
+  const [from, by, over] = [wind, windBy, windOver].map((minute) =>
     stepsIn(minute - startMinute, config),
   )
   const now = playStepAt(state)
-  if (now < from || now > by) return state
-  if (now < by && (isLobbyEmpty(world, state) || isDoorInUse(world, state)))
-    return state
+  if (now < from || now > over - 2 * gustEvery) return state
+  if (isLobbyEmpty(world, state)) return state
+  if (now < by && isDoorInUse(world, state)) return state
   return { ...state, wind: { blows: state.step + firstDay.gustSteps } }
 }
 

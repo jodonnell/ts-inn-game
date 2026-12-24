@@ -1021,8 +1021,9 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 
 ## The wind of the first day
 
-- From 11:30 AM on, once somebody is in the lobby and no guest is on their way through the front door, and at 1 PM in any
-  case, it throws that door open, blows mud over the lobby, and puts the fire out. Default: so.
+- From 11:30 AM on, once a player is in the lobby and no guest is on their way through the front door, it throws that door
+  open, blows mud over the lobby, and puts the fire out. After 1 PM it no longer waits for guests in the doorway, but it
+  still never blows with no player there to see it. Whoever keeps out of the lobby until about 2:30 PM gets no wind. Default: so.
 - It comes in in gusts, every 8 seconds, until a player shuts the door. It throws it open once more after the first time,
   without more mud. At 3 PM it dies down by itself. Guests never shut the door on it. Default: so.
 - The music calms down once the door is shut for good and that mud is mopped up. Default: so.
@@ -1095,7 +1096,7 @@ in `src/sim/goose.ts` does, whenever it is called.
 
 - No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
   then either. The first call comes on Saturday. Default: so.
-- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM, the three guests until 2:30 PM, and
+- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM (but a player has to be in the lobby), the three guests until 2:30 PM, and
   the power cut until 4:15 PM. The guests stay out on the road until then. Default: so.
 - Something is dealt with once the mouse is out of the inn, the front door is shut on the wind for good (its mud may lie
   there for longer), each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.

@@ -746,9 +746,9 @@ export type Config = Readonly<{
   }>
   /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
   firstDay: Readonly<{
-    /** The wind, from now on, as soon as somebody is in the lobby, */
+    /** The wind, from now on, as soon as a player is in the lobby, */
     wind: number
-    /** and by now also if nobody is. */
+    /** and by now also if guests are in the doorway, or something else is still wrong. */
     windBy: number
     /** How many steps it rises for before the door flies open. */
     gustSteps: number
