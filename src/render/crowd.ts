@@ -1,10 +1,4 @@
-import {
-  Group,
-  MathUtils,
-  Vector3,
-  type Object3D,
-  type SkinnedMesh,
-} from "three"
+import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
 import { speedInShoes } from "@/src/sim/shop"
@@ -34,6 +28,13 @@ import {
 } from "@/src/sim/world"
 import { angered, appalled, createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
+import {
+  placeCup,
+  showCarried,
+  withCarried,
+  withNothing,
+  type Carrying,
+} from "./carrying"
 import {
   carryingSide,
   deedOf,
@@ -69,16 +70,7 @@ import {
   type Lying,
 } from "./inBed"
 import { createLife, isReadingAt, rhythmOf } from "./life"
-import {
-  CARRYING,
-  CUP_AT,
-  mixParts,
-  isSippingAt,
-  LIFT_CUP,
-  toolAt,
-  TURN_SECONDS,
-  withCup,
-} from "./poses"
+import { toolAt, TURN_SECONDS } from "./poses"
 import {
   distance,
   goRound,
@@ -118,12 +110,6 @@ const SIT_UP = { up: 0.35, down: 1 }
 /** Who wakes by themselves takes their time, and then to take up their phone. */
 const SIT_UP_CALMLY = 1
 const TAKE_PHONE = 0.6
-/** Who goes to work takes their laptop under an arm in so many seconds. */
-const TAKE_LAPTOP = 0.25
-/** Who has filled a cup takes it up in so many, and lets go of it once it is empty. */
-const TAKE_CUP = 0.45
-/** How far a cup is tipped at their mouth. */
-const TIPPED = 0.55
 /** From how far up on they have pushed the quilt down. */
 const UNCOVERED = 0.15
 /** Who is walked in on drops their phone, and is as angry as they get, in these. */
@@ -160,16 +146,7 @@ type Member = {
   isUp: number
   /** How far one who is awake there or sits has taken up their phone, from 0 to 1. */
   reads: number
-  /** How far one has taken their laptop under an arm, from 0 to 1. */
-  carries: number
-  /** How far one has taken up their cup of coffee, from 0 to 1. */
-  drinks: number
-  /** How near it still is to the machine, from 0 to 1. */
-  fills: number
-  /** Since when they have sat with it, in the picture's time, */
-  sitsWithCup: number | undefined
-  /** and how far it is on its way to their mouth, from 0 to 1. */
-  sips: number
+  carrying: Carrying
   /** How angry one who lies or sits is at who walked in, from 0 to 1, */
   anger: number
   /** and which way they look for that. */
@@ -242,13 +219,6 @@ const HEADINGS = {
   north: Math.PI,
 }
 
-/** Someone who holds themselves like this, and has a laptop under an arm so far. */
-const withLaptop = (stance: Stance, share: number): Stance => {
-  if (share === 0) return stance
-  const left = mixParts(stance.arms.left, CARRYING, smooth(share))
-  return { ...stance, arms: { ...stance.arms, left } }
-}
-
 /** Someone old, who walks bent over so far and looks up from there. */
 const bentBy = (share: number, stance: Stance): Stance => {
   const { body, head } = stance
@@ -286,17 +256,13 @@ export const createCrowd = (
       ...{
         isUp: 0,
         reads: 0,
-        carries: 0,
-        drinks: 0,
-        fills: 0,
-        sips: 0,
         anger: 0,
         glance: 0,
         shock: 0,
       },
       bends: 0,
       live: createLife(rhythmOf(who.id)),
-      sitsWithCup: undefined,
+      carrying: withNothing(),
       ...{ own: seen, at: seen },
       ...{ stood: undefined, goesDown: undefined, lay: 0 },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
@@ -503,13 +469,6 @@ export const createCrowd = (
   }
   const isPhoneSeen = ({ isUnderQuilt, isSeated, isUp, reads }: Member) =>
     (isUnderQuilt && Math.min(isUp, reads) > 0.5) || (isSeated && reads > 0.5)
-
-  /** Puts their cup in the right hand of someone, upright but for a sip. */
-  const placeCup = ({ mesh, handAt }: Figure, cup: Object3D, sip: number) => {
-    mesh.updateWorldMatrix(true, true)
-    mesh.worldToLocal(handAt("right", cup.position)).add(CUP_AT)
-    cup.rotation.x = -TIPPED * sip
-  }
 
   const showPerson = (
     who: Who,
@@ -725,41 +684,20 @@ export const createCrowd = (
     const isDown = share >= 1 && !isRising(beforeUpset(guest?.doing))
     member.isSeated = seat !== undefined && isDown
     member.isWorking = isDesk && isDown
-    const { phone, laptop, cup, cigarette, tools } = figure
+    const { phone, cigarette, tools } = figure
     if (phone) phone.visible = isPhoneSeen(member)
-    const hasLaptop = guest !== null && isAtWork(guest)
-    if (laptop) {
-      laptop.open.visible = hasLaptop && member.isSeated
-      laptop.shut.visible = hasLaptop && !member.isSeated
-    }
-    const isCarrying = hasLaptop && !member.isSeated
-    const lifts = reducedMotion ? 0 : TAKE_LAPTOP
-    member.carries = nearing(member.carries, isCarrying ? 1 : 0, passed, lifts)
+    const { isSeated } = member
+    showCarried(member.carrying, figure, guest, { ...now, passed, isSeated })
     if (lying) layDown(mesh, lying)
-    const hasCup = guest?.cup !== undefined
-    const isFilling = hasCup && guest.plan === "atMachine"
-    const drinksIn = reducedMotion ? 0 : TAKE_CUP
-    member.drinks = nearing(member.drinks, hasCup ? 1 : 0, passed, drinksIn)
-    if (!hasCup || !member.isSeated) member.sitsWithCup = undefined
-    else member.sitsWithCup ??= seconds
-    const { sitsWithCup = Infinity } = member
-    const isSipping = !reducedMotion && isSippingAt(seconds - sitsWithCup)
-    const lifted = reducedMotion ? 0 : LIFT_CUP
-    member.sips = nearing(member.sips, isSipping ? 1 : 0, passed, lifted)
-    // It is taken from where it was filled.
-    member.fills = nearing(member.fills, isFilling ? 1 : 0, passed, lifted)
-    const sip = smooth(member.sips)
-    const fills = smooth(member.fills)
-    const isLookingRound =
-      member.isSeated && member.reads === 0 && !hasLaptop && !hasCup
+    const hasNothing = !guest || (guest.cup === undefined && !isAtWork(guest))
+    const isLookingRound = isSeated && member.reads === 0 && hasNothing
     const isAtRest =
       isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)
     const isBent = who.kind === "maid" && (isOnFoot || pose === "stand")
     const bendsIn = reducedMotion ? 0 : TAKE_PHONE
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
     const bent = bentBy(smooth(member.bends), lying?.stance ?? stance)
-    const laden = withLaptop(bent, member.carries)
-    const upheld = withCup(laden, { share: member.drinks, sip, fills })
+    const upheld = withCarried(bent, member.carrying)
     const steady = sway ? swayed(upheld, sway) : upheld
     const isSinging =
       guest?.says !== undefined &&
@@ -767,10 +705,7 @@ export const createCrowd = (
       !reducedMotion
     const held = isSinging ? singing(steady, seconds) : steady
     figure.hold(member.live(held, isAtRest, seconds, reducedMotion))
-    if (cup) {
-      cup.visible = hasCup
-      if (hasCup) placeCup(figure, cup, sip)
-    }
+    placeCup(figure, member.carrying)
     if (cigarette) {
       cigarette.group.visible = pose === "smoke" && !isOnFoot
       if (cigarette.group.visible)
