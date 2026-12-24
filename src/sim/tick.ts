@@ -1,29 +1,24 @@
 import { stepArrivals } from "./arrivals"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
-import { payBill, stepCheckOuts } from "./checkingOut"
+import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
-import { pressDoor } from "./doors"
 import { stepGoose } from "./goose"
-import { grumble } from "./grumbling"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
 import { stepMorning } from "./stepMorning"
 import { stepFire, stepJobs } from "./jobs"
-import { plead } from "./mice"
-import { tapKey, withoutKeyOf } from "./keys"
 import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepLeftOpen } from "./leftOpen"
-import { withoutLitterOf } from "./litter"
 import { stepMaid } from "./maid"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
@@ -36,40 +31,24 @@ import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
 import { stepPassing } from "./passingBy"
-import { stepPhone, takeCall } from "./phone"
-import { payEvening } from "./money"
+import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
 import { stepScene } from "./scene"
-import { buy } from "./shop"
 import { shared } from "./shared"
-import { askToHush, stepSinging } from "./singing"
+import { stepSinging } from "./singing"
 import type { GameState } from "./state"
-import {
-  answer,
-  callOut,
-  ignore,
-  keepPromises,
-  letChoose,
-  sendBack,
-  speakUp,
-  startTalk,
-  turnAway,
-  type Outcome,
-  type TalkTap,
-} from "./talking"
+import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
-import { serve } from "./visit"
-import { VISITOR } from "./visitor"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomOf } from "./freeRooms"
-import { handle } from "./handling"
-import { type Stepped, type Did, stepPlayer } from "./stepPlayer"
+import { type Stepped, stepPlayer } from "./stepPlayer"
+import { settle } from "./settle"
 
 type Tick = (
   world: World,
@@ -77,152 +56,6 @@ type Tick = (
   inputs: Inputs,
   config?: Config,
 ) => GameState
-
-/** What was done to who has reserved a room, or null if it was to anybody or anything else. */
-const doneToVisitor = (did: Did): TalkTap | Outcome | null =>
-  "guest" in did && did.guest === VISITOR ? (did as TalkTap | Outcome) : null
-
-/** What several players can act on in the same step. */
-type Shared = Pick<
-  GameState,
-  | "players"
-  | "keys"
-  | "litter"
-  | "bins"
-  | "cans"
-  | "bags"
-  | "towels"
-  | "cups"
-  | "linen"
-  | "laundry"
-  | "doors"
-  | "guests"
-  | "maid"
-  | "phone"
-  | "payments"
-  | "spent"
-  | "fixtures"
-  | "visit"
->
-
-/**
- * The state after everything done to what is shared, one player at a time in
- * the order they are listed. So the first of two reaching for a key or a guest
- * gets it.
- */
-const settle = (
-  world: World,
-  state: GameState,
-  stepped: readonly Stepped[],
-  config: Config,
-): Shared => {
-  const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
-  const { doors, guests, maid, phone, payments, spent, fixtures } = state
-  const kept = keptRoomOf(world, state)
-  const { laundry, visit } = state
-  const all = stepped.flatMap(({ player, did }) =>
-    did.map((each) => ({ player, did: each })),
-  )
-  return all.reduce<Shared>(
-    (current, { player, did }) => {
-      const served = doneToVisitor(did)
-      if (served) return serve(current, served, player.id, step + 1)
-      switch (did.kind) {
-        case "talk":
-          return startTalk(
-            current,
-            player.id,
-            did.guest,
-            step + 1,
-            config,
-            kept,
-          )
-        case "answerPhone":
-          return takeCall(current, player.id, step + 1)
-        case "answered":
-          return payBill(
-            answer(current, did.guest, "given"),
-            ...([did.guest, player.id, step + 1, config, kept] as const),
-          )
-        case "told":
-          return answer(current, did.guest, "told")
-        case "unanswered":
-          return ignore(answer(current, did.guest, "none"), did.guest, config)
-        case "turnAway":
-          return turnAway(current, did.guest)
-        case "letChoose":
-          return letChoose(current, did.guest)
-        case "sendBack":
-          return sendBack(current, did.guest)
-        case "hush":
-          return {
-            ...current,
-            guests: askToHush(current.guests, did, step + 1),
-          }
-        case "calm":
-          return { ...current, guests: plead(current.guests, did, step + 1) }
-        case "chat":
-          return { ...current, maid: grumble(state, current.maid, config) }
-        case "pickUp":
-        case "putDown":
-        case "putBack":
-        case "hangBack":
-        case "tidyAway":
-        case "throwAway":
-        case "takeOut":
-        case "dump":
-        case "stripBed":
-        case "washLinen":
-        case "swapWash":
-        case "takeWash":
-        case "dryLinen":
-        case "swapDry":
-        case "takeDry":
-        case "shelveLinen":
-        case "takeLinen":
-        case "notClean":
-        case "noneClean":
-        case "putInCan":
-        case "emptyCan":
-        case "canFull":
-        case "binFull":
-        case "needsLinen":
-        case "needsTowels":
-        case "takeTowel":
-        case "returnTowel":
-        case "giveTowel":
-        case "leaveTowel":
-        case "takeUsedTowels":
-        case "hangTowels":
-        case "pourCoffee":
-        case "returnCup":
-        case "giveCoffee":
-        case "leaveCoffee":
-          return handle(world, current, did, player, state, config)
-        case "door":
-          return { ...current, doors: pressDoor(world, current, did, config) }
-        case "payMortgage":
-          return payEvening(current, did.day, config)
-        case "buy":
-          return buy(current, player.id, did.item, config)
-        // They hang up their key, and put down what they carry.
-        case "leave":
-          return {
-            ...current,
-            keys: withoutKeyOf(current.keys, player.id),
-            ...withoutLitterOf(world, current, player, config),
-          }
-        default:
-          return { ...current, keys: tapKey(current.keys, did, player.id) }
-      }
-    },
-    {
-      ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cans, cups, linen, laundry, fixtures, maid, spent, visit },
-      players: stepped.map(({ player }) => player),
-    },
-  )
-}
 
 /** A step in which the inn is held up. Who leaves for good puts down what they have, as ever. */
 const stepHeldUp = (
