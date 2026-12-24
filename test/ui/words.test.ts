@@ -61,8 +61,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(147)
-    expect(new Set(all).size).toBe(147)
+    expect(all).toHaveLength(151)
+    expect(new Set(all).size).toBe(151)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…—]$/)
   })
@@ -333,6 +333,26 @@ it("has a player know what to do when the lights go out", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("theLights", null)),
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
+})
+
+it("has a player whom the goose is after say what it does, and what to do", () => {
+  const said = LOCALES.map((each) =>
+    (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>
+      createWords(each).choice(id, null),
+    ),
+  )
+  expect(said).toEqual([
+    [
+      "OWWW! My behind!",
+      "It follows me! To the front door!",
+      "It's out! Quick, shut the door!",
+    ],
+    [
+      "¡AAAY! ¡Mi trasero!",
+      "¡Me sigue! ¡A la puerta de la calle!",
+      "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    ],
+  ])
 })
 
 it("has a guest on the phone say which room they are in, and what they want", () => {
@@ -998,6 +1018,7 @@ describe.each([
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
+      "A goose bit them.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1036,6 +1057,7 @@ describe.each([
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
+      "Le mordió un ganso.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1081,7 +1103,8 @@ describe.each([
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse", "lateWish", "noCoffee"],
+        ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

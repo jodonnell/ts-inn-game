@@ -6,6 +6,7 @@ import { workOn } from "@/src/sim/jobs"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
 import {
+  atBite,
   Floating,
   overManager,
   overMark,
@@ -229,6 +230,25 @@ export const GameHud = ({
         </Floating>
       ))}
       {sayings}
+      {hud.chomped.map((person) => (
+        <Floating
+          key={`${person.kind} ${person.id}`}
+          pictures={pictures}
+          by={atBite(person)}
+          side="right"
+        >
+          <p className="chomp" aria-hidden="true">
+            {words.chomp()}
+          </p>
+        </Floating>
+      ))}
+      {hud.banged && (
+        <Floating pictures={pictures} by={underJob(hud.banged)} side="right">
+          <p className="chomp" aria-hidden="true">
+            {words.bang()}
+          </p>
+        </Floating>
+      )}
       {hud.talking.map((person) => (
         <Floating
           key={`${person.kind} ${person.id}`}

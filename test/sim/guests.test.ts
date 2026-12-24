@@ -247,7 +247,7 @@ describe("a guest inspecting their room", () => {
       ...gusInTwo,
       plan: "complain",
       wrong: "both",
-      waited: 216,
+      ...{ waited: 216, kept: 216 },
     })
   })
 

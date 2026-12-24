@@ -142,6 +142,11 @@ export type Config = Readonly<{
    * again. It must be longer than it takes to say.
    */
   callEvery: number
+  /**
+   * How the first guest rings the bell while nobody comes, once they are impatient:
+   * twice, `apart` steps from each other, and again after `every` steps.
+   */
+  impatientBell: Readonly<{ every: number; apart: number }>
   /** How near somebody must be for a guest to call out to them, in tiles. */
   callTiles: number
   /** How near a player a guest passes by to say something to them, in tiles. */
@@ -364,6 +369,8 @@ export type Config = Readonly<{
   }>
   /** The phone at the front desk, on which guests call: see phone.ts. */
   phone: Readonly<{
+    /** Nobody calls before this day, counted from the first, which is 0. */
+    fromDay: number
     /** How many guests call on a day: any of these, as likely as another. */
     callsPerDay: TimeRange
     /** Between which times they first do, spread over it, in minutes after midnight. */
@@ -501,6 +508,63 @@ export type Config = Readonly<{
     sits: TimeRange
     breath: TimeRange
   }>
+  /**
+   * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
+   * goes so far in a step in each mood, and distances are in tiles.
+   */
+  goose: Readonly<{
+    stormSpeed: number
+    /** A little more than who walks, and less than who runs */
+    speed: number
+    chargeSpeed: number
+    backSpeed: number
+    strutSpeed: number
+    leaveSpeed: number
+    /** How many steps it honks as it has come in, and once it has bitten somebody */
+    honkSteps: number
+    boastSteps: number
+    /** After how many steps it looks again for who is nearest */
+    looksSteps: number
+    /** How much nearer players seem to it, and whom it is after already */
+    likesPlayers: number
+    sticksTo: number
+    /** How much further whom it has bitten last does */
+    spares: number
+    /** How much nearer a guest in the lobby seems before its first bite */
+    startsWith: number
+    /** How near it gets before it hisses, for how long, and then how far it charges */
+    hissTiles: number
+    hissSteps: number
+    chargeTiles: number
+    /** For how many steps it hisses on once it has made up its mind where to charge */
+    locksSteps: number
+    /** How near its way has to be to a player, and to the guest whom it is after */
+    biteTiles: number
+    guestTiles: number
+    /** For how many steps it stands there after a miss */
+    skidSteps: number
+    /** How far it backs off after a bite */
+    backsOff: number
+    /** For how many steps it bangs at a door until that is open */
+    bangSteps: number
+    /** How far from the front door it doesn't come back */
+    goneTiles: number
+    /** At which minute of the day it has had enough */
+    leavesAt: number
+    /** For how many steps a player can do nothing, and is pushed on */
+    yelpSteps: number
+    pushSteps: number
+    /** For how many steps a guest hops, and runs, and is back at the desk after how many */
+    hopSteps: number
+    runsSteps: number
+    hidesSteps: number
+  }>
+  /**
+   * How long a guest stands at the desk for a room they were promised, or to have
+   * a complaint settled, before they leave, in minutes of the clock. It must be
+   * longer than `longWaitSteps`.
+   */
+  keptWaitingMinutes: number
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -557,6 +621,8 @@ export type Config = Readonly<{
     mouseGoneAtOnce: number
     /** They saw one about in the inn, other than that in their room. It counts once. */
     sawMouse: number
+    /** The goose has bitten them. */
+    gooseBit: number
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: number
     /** They came for a coffee, and there was none. It counts once. */
@@ -686,7 +752,20 @@ export type Config = Readonly<{
     windBy: number
     /** How many steps it rises for before the door flies open. */
     gustSteps: number
+    /** How many steps apart gusts are for as long as the door is open, */
+    gustEvery: number
+    /** and when it dies down by itself. */
+    windOver: number
+    /** By now those who come in by day are there, whatever else is still wrong: see `arrivals`. */
+    crowdBy: number
+    /** The power goes out from now on, once all that was wrong before is dealt with, */
     powerOut: number
+    /** and by now even if it isn't. */
+    powerBy: number
+    /** From now on any number of things may go wrong at once, and before at most two. */
+    pileUp: number
+    /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
+    quiet: number
   }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
@@ -727,6 +806,12 @@ export type Config = Readonly<{
     powerOut: number
     /** and once it is back. */
     powerBack: number
+    /** While the goose is about, */
+    goose: number
+    /** and once it is gone. */
+    gooseGone: number
+    /** In the evening, once nothing is wrong any more. */
+    quiet: number
   }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
@@ -783,6 +868,8 @@ export const CONFIG: Config = {
   },
   // 4 seconds
   callEvery: 80,
+  // 6 seconds, so first 12 seconds into play, and 0.7
+  impatientBell: { every: 120, apart: 14 },
   // Further than they start talking from, and near enough to be made out
   callTiles: 6,
   // Near enough to be heard well, and read before they are gone
@@ -939,6 +1026,8 @@ export const CONFIG: Config = {
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.
   phone: {
+    // Enough goes wrong on the first
+    fromDay: 1,
     callsPerDay: { from: 4, to: 7 },
     comes: { from: 8 * 60, to: 20 * 60 },
     until: 21 * 60,
@@ -1006,9 +1095,29 @@ export const CONFIG: Config = {
     // 0.5 to 2 seconds, and about half a second
     ...{ sits: { from: 10, to: 40 }, breath: { from: 6, to: 14 } },
   },
+  goose: {
+    // 220 px a second, 138 and 360, and slowly again
+    ...{ stormSpeed: 1100, speed: 690, chargeSpeed: 1800 },
+    ...{ backSpeed: 500, strutSpeed: 500, leaveSpeed: 1400 },
+    // 0.7 seconds, and 3
+    ...{ honkSteps: 14, boastSteps: 60, looksSteps: 10 },
+    ...{ likesPlayers: 10, sticksTo: 2, spares: 6, startsWith: 40 },
+    // Nearly a second
+    ...{ hissTiles: 3, hissSteps: 18, locksSteps: 6, chargeTiles: 10 },
+    ...{ biteTiles: 0.7, guestTiles: 1.5, skidSteps: 36, backsOff: 5 },
+    // 4 seconds
+    ...{ bangSteps: 80, goneTiles: 6 },
+    leavesAt: 19 * 60 + 15,
+    // A bit more than a second
+    ...{ yelpSteps: 24, pushSteps: 8 },
+    // 0.8 seconds, 10, and 5
+    ...{ hopSteps: 16, runsSteps: 200, hidesSteps: 100 },
+  },
   // 2 minutes. Chasing the mouse and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
   longWaitSteps: 2400,
+  // 2.5 minutes: a bit over twice those 70 seconds
+  keptWaitingMinutes: 240,
   // 60 px, so about 9 tiles in all
   mudEvery: 6000,
   mudPatches: 4,
@@ -1054,6 +1163,7 @@ export const CONFIG: Config = {
       mouse: -1,
       mouseGoneAtOnce: 1,
       sawMouse: -1,
+      gooseBit: -1,
       lateWish: -1,
       noCoffee: -1,
       madeUp: 1,
@@ -1122,7 +1232,11 @@ export const CONFIG: Config = {
   firstDay: {
     // It is over before the crowd comes: see arrivals. It rises for 1.6 seconds.
     ...{ wind: 11 * 60 + 30, windBy: 13 * 60, gustSteps: 32 },
-    powerOut: 15 * 60 + 30,
+    // Every 8 seconds
+    ...{ gustEvery: 160, windOver: 15 * 60 },
+    crowdBy: 14 * 60 + 30,
+    ...{ powerOut: 15 * 60 + 30, powerBy: 16 * 60 + 15 },
+    ...{ pileUp: 17 * 60, quiet: 19 * 60 + 15 },
   },
   // 37 seconds in all, an hour of the inn's
   ending: {
@@ -1159,6 +1273,10 @@ export const CONFIG: Config = {
     crowdGone: 0.4,
     powerOut: 0.7,
     powerBack: 0.45,
+    goose: 0.85,
+    gooseGone: 0.5,
+    // The strings, and hardly more
+    quiet: 0.05,
   },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just

@@ -59,12 +59,12 @@ describe("how long a guest has waited at the desk", () => {
     expect(waited(after(10, start))).toEqual([17])
   })
 
-  it("is counted no further than what is long, after which nothing changes", () => {
+  it("is counted no further than what is long", () => {
     const config = { ...CONFIG, longWaitSteps: 12 }
     const answered = { waited: 0, answer: "given" } as const
     const long = after(12, gameOf(answered), {}, config)
     expect(waited(long)).toEqual([12])
-    expect(after(1, long, {}, config).guests).toBe(long.guests)
+    expect(waited(after(1, long, {}, config))).toEqual([12])
   })
 
   it("doesn't start before anybody has talked to them, in the scene or after", () => {

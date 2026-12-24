@@ -4,6 +4,7 @@ import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -11,7 +12,8 @@ import { createFakeNetwork } from "../net/fakeNetwork"
 
 /*
  * The first morning in the real inn, in two windows over a slowed down network, as
- * in online.test.ts. There nobody checks out.
+ * in online.test.ts. There nobody checks out. Nobody comes to the first
+ * guest either, whose ringing is left out.
  */
 
 let net: ReturnType<typeof createFakeNetwork>
@@ -41,12 +43,16 @@ const openWindow = (seat: Seat) => {
     onChange(next) {
       if (next.game && next.game !== view?.game) {
         next.game.watch((state) => (last = state))
-        next.game.watch(
-          createEars({
-            ...{ world: innWorld, playerId: `p${seat}` },
-            play: (sound) => heard.push({ sound, step: last!.step }),
-            ...{ rain() {}, ring() {}, mop() {}, hush() {} },
-            ...{ air() {}, crickets() {} },
+        const listen = createEars({
+          ...{ world: innWorld, playerId: `p${seat}` },
+          play: (sound) => heard.push({ sound, step: last!.step }),
+          ...{ rain() {}, ring() {}, mop() {}, hush() {} },
+          ...{ air() {}, crickets() {} },
+        })
+        next.game.watch(({ guests, ...state }) =>
+          listen({
+            ...state,
+            guests: guests.filter(({ id }) => id !== FIRST_GUEST),
           }),
         )
         next.game.start()

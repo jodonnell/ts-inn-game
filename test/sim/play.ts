@@ -685,10 +685,9 @@ export class Person {
     return talk?.line === "checksOut" || talk?.line === "checksOutAgain"
   }
 
-  /** Answers a guest who has started to check out with them, if one has. */
+  /** Hears out a guest who has started to check out with them, if one has. */
   private *checkOutWhoAsks(): Script {
     if (!this.isAskedToCheckOut()) return
-    yield* this.answer("thankThem")
     yield* this.waitUntil("they have said goodbye", () => !this.self.talk)
   }
 

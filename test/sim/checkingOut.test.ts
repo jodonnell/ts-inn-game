@@ -205,48 +205,51 @@ const step = (state: GameState, inputs: Inputs = {}) =>
 const pick = (choice: PlayerInput["choice"]): PlayerInput => ({
   ...{ ...NO_INPUT, choice },
 })
-/** Until a player can answer the one who checks out. */
-const asked = (start: GameState, id = "ann") =>
-  until(
-    world,
-    start,
-    (state) => (toldTo(world, state, id)?.choices.length ?? 0) > 0,
-  ).at(-1)!
+/** The last step before the one who checks out has been thanked, by themselves. */
+const heardOut = (start: GameState) =>
+  until(world, start, ({ payments }) => payments.length > 0).at(-2)!
 const PAID = { guest: LEAVER.id, room: ROOM, amount: BILL }
 
 describe("a guest who checks out at the desk", () => {
   const alone = withPlayers(atDesk, { ann: { place: BY_GUEST } })
-  const talking = asked(alone)
+  const talking = heardOut(alone)
 
-  it("starts on it by themselves with who is near, and has an answer or two", () => {
+  it("starts on it by themselves with who is near, who has nothing to pick", () => {
     expect(step(alone).players[0].talk).toEqual({
       ...{ guest: LEAVER.id, line: "checksOut", since: alone.step + 1 },
     })
-    const { choices } = toldTo(world, talking, "ann")!
-    expect(choices).toEqual(["thankThem", "wishWell"])
+    expect(toldTo(world, talking, "ann")).toEqual({
+      ...{ line: "checksOut", choices: [] },
+    })
   })
 
-  it.each(["thankThem", "wishWell"] as const)(
-    "gives the key and the money once they are answered: %s",
-    (choice) => {
-      expect(talking.payments).toEqual([])
-      const next = step(talking, { ann: pick(choice) })
-      expect(next.keys[ROOM]).toEqual({ kind: "player", id: "ann" })
-      expect(next.payments).toEqual([
-        {
-          ...{ ...PAID, stars: CONFIG.stars.ready, reasons: [] },
-          paidAt: next.step,
-        },
-      ])
-      expect(stateOf(next, world)).toBe(next)
-    },
-  )
+  it("can't be put off", () => {
+    const next = step(talking, { ann: pick("rightWithYou") })
+    expect(guestOf(next, LEAVER)?.answer).not.toBe("told")
+    expect(next.payments).toHaveLength(1)
+  })
+
+  it("is thanked by itself once they have said it, and gives the key and the money", () => {
+    expect(talking.payments).toEqual([])
+    const next = step(talking)
+    expect(next.players[0].said).toEqual({
+      ...{ choice: "thankThem", since: next.step },
+    })
+    expect(next.keys[ROOM]).toEqual({ kind: "player", id: "ann" })
+    expect(next.payments).toEqual([
+      {
+        ...{ ...PAID, stars: CONFIG.stars.ready, reasons: [] },
+        paidAt: next.step,
+      },
+    ])
+    expect(stateOf(next, world)).toBe(next)
+  })
 
   it("pays for all their nights, since the day they came", () => {
     // They came the night before the game starts.
     const amounts = [1, 2, 5].map((nights) => {
       const start = withLeaver(talking, { cameOn: 1 - nights })
-      return step(start, { ann: pick("thankThem") }).payments[0].amount
+      return step(start).payments[0].amount
     })
     expect(amounts).toEqual(
       [1, 2, 5].map((nights) => nights * roomPrices[ROOM]),
@@ -259,22 +262,21 @@ describe("a guest who checks out at the desk", () => {
       ...talking.keys,
       [FREE]: { kind: "player", id: "ann" },
     } as const
-    const next = step({ ...talking, keys }, { ann: pick("thankThem") })
+    const next = step({ ...talking, keys })
     expect(next.keys).toEqual({ ...keys, [ROOM]: "rack" })
     expect(next.payments).toHaveLength(1)
   })
 
-  it("pays once, with two who press at the same time", () => {
-    const both = asked(
+  it("pays once, with two beside them", () => {
+    const both = heardOut(
       withPlayers(atDesk, {
         ann: { place: BY_GUEST },
         bob: { place: BY_GUEST },
       }),
     )
-    const answers = { ann: pick("thankThem"), bob: pick("thankThem") }
     for (const players of [both.players, both.players.toReversed()]) {
       let state: GameState = { ...both, players }
-      for (let i = 0; i < 200; i += 1) state = step(state, answers)
+      for (let i = 0; i < 200; i += 1) state = step(state)
       expect(state.payments).toHaveLength(1)
       const holders = Object.values(state.keys).filter(
         (holder) => holder !== "rack" && holder.kind === "player",
@@ -289,7 +291,7 @@ describe("a guest who checks out at the desk", () => {
     ["goodbyeUnhappy", { woken: 1 }],
   ])("says %s, by how happy they were: %o", (line, change) => {
     const start = withLeaver(talking, change)
-    const next = step(start, { ann: pick("wishWell") })
+    const next = step(start)
     expect(next.players[0].talk?.line).toBe(line)
     // Which stays the same to the end
     const before = happinessOf(guestOf(start, LEAVER)!)
@@ -297,7 +299,7 @@ describe("a guest who checks out at the desk", () => {
   })
 
   it("stays to say it, and leaves by the front door for good", () => {
-    const answered = step(talking, { ann: pick("thankThem") })
+    const answered = step(talking)
     const said = until(world, answered, ({ players: [ann] }) => !ann.talk)
     const { place } = guestOf(talking, LEAVER)!
     for (const state of said.slice(0, -1))
@@ -321,7 +323,7 @@ describe("a guest who checks out at the desk", () => {
   it("leaves the bed used, and the room for somebody else", () => {
     const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
     expect(dawn.fixtures[bed.id].done).toBe(true)
-    const next = step(talking, { ann: pick("thankThem") })
+    const next = step(talking)
     // The bed, and the towels in the bathroom
     expect(wrongIn(world, next, ROOM)).toBe("both")
     const towels = world.rooms[ROOM].litter.find(
@@ -374,11 +376,7 @@ describe("a guest who checks out at the desk", () => {
   })
 
   it("is saved with all of it", () => {
-    for (const state of [
-      atDesk,
-      talking,
-      step(talking, { ann: pick("wishWell") }),
-    ]) {
+    for (const state of [atDesk, talking, step(talking)]) {
       const read = readSave(writeSave(state), { world })
       if (!read.ok) throw new Error("It can't be read")
       expect(read.state).toEqual(state)
@@ -435,17 +433,6 @@ describe("a guest whom nobody serves as they check out", () => {
     expect(minutesOf(went)).toBeGreaterThan(LATEST)
     expect(minutesOf(went)).toBeLessThanOrEqual(LATEST + patience(LEAVER) + 1)
     expect(went.payments).toHaveLength(1)
-  })
-
-  it("isn't kept by someone who hears them and never answers", () => {
-    const start = withPlayers(atDesk, { ann: { place: BY_GUEST } })
-    const all = until(world, start, isGone(LEAVER))
-    const went = all.find((state) => guestOf(state, LEAVER)?.plan === "leave")!
-    expect(minutesOf(went)).toBeGreaterThan(LATEST)
-    expect(minutesOf(went)).toBeLessThanOrEqual(LATEST + patience(LEAVER) + 1)
-    const end = all.at(-1)!
-    expect(end.players[0].talk).toBeUndefined()
-    expect(end.payments).toHaveLength(1)
   })
 
   it("goes too if a player walks off as their patience is about to end", () => {
@@ -748,15 +735,10 @@ describe("a Saturday morning on which more goes on", () => {
     const start = with2(both)
     const states = until(world, start, areOthersGone, { inputs: serve })
     const end = states.at(-1)!
+    // Nor does who complains pay, whether or not they have had enough by then.
     expect(end.payments.map(({ guest }) => guest).toSorted()).toEqual(
       others.map(({ id }) => id).toSorted(),
     )
-    expect(
-      guestOf(
-        end,
-        goers.find(({ wasHere }) => !wasHere)!,
-      )?.plan,
-    ).toBe("complain")
     const talksOf = ({ players }: GameState) =>
       players.flatMap(({ talk }) => (talk ? [talk.guest] : []))
     expect(states.some((state) => new Set(talksOf(state)).size === 2)).toBe(

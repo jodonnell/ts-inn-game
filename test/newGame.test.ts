@@ -196,7 +196,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(30)
+      expect(Howl.all).toHaveLength(33)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -541,8 +541,10 @@ describe("startGame", () => {
       new MouseEvent("mousedown", { button: 0, bubbles: true }),
     )
     // Only running tires.
-    await vi.waitFor(() =>
-      expect(stateNow()?.players[0].tired).toBeGreaterThan(0),
+    await vi.waitFor(
+      () => expect(stateNow()?.players[0].tired).toBeGreaterThan(0),
+      // Long, for a computer that is busy with other tests.
+      { timeout: 10_000 },
     )
   })
 
@@ -1123,7 +1125,10 @@ describe("startGame", () => {
       await vi.waitFor(() =>
         expect(screen.getByText(/^Bo has left/)).toBeDefined(),
       )
-      expect(stateNow()).toMatchObject({ players: [{}, { away: true }] })
+      // The news is there at once, and the state has it from its next step.
+      await vi.waitFor(() =>
+        expect(stateNow()).toMatchObject({ players: [{}, { away: true }] }),
+      )
       expect(document.querySelector(".news .code")!.textContent).toBe(code)
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
     })

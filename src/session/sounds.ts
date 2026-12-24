@@ -10,8 +10,11 @@ import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
 import { isFleeing, isLoose } from "@/src/sim/mice"
+import { isLooseGoose } from "@/src/sim/goose"
+import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
+import { gustSince } from "@/src/sim/wind"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import {
@@ -42,6 +45,9 @@ export type Sound =
   | "slam"
   | "squeak"
   | "patter"
+  | "goose"
+  | "chomp"
+  | "yelp"
   | "birds"
   | "voice"
   | "hum"
@@ -76,6 +82,37 @@ const HEARS_DOORS_WITHIN = 4
 const HEARS_MICE = { loud: 2, silent: 9 }
 /** How many steps its feet patter for, and then again as it runs on. */
 export const PATTER_EVERY = 6
+/** The goose is loud, and through walls it is only so much of that. */
+const HEARS_GOOSE = { loud: 4, silent: 18, throughWalls: 0.3 }
+/** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
+export const HONK_EVERY = 0.72
+/** How many steps are between two bangs at a door. */
+const BANGS_EVERY = 10
+/**
+ * The calls in assets/sfx/goose.wav, in milliseconds: three honks, a pair and three in a
+ * row, a long one, and a long hiss and a sudden one.
+ */
+export const GOOSE_CALLS: readonly Readonly<{ at: number; length: number }>[] =
+  [
+    ...[
+      { at: 0, length: 420 },
+      { at: 1000, length: 320 },
+      { at: 2000, length: 550 },
+    ],
+    ...[
+      { at: 3000, length: 800 },
+      { at: 4000, length: 950 },
+      { at: 5000, length: 700 },
+    ],
+    ...[
+      { at: 6000, length: 950 },
+      { at: 7200, length: 600 },
+    ],
+  ]
+/** Which of them it does as it comes in, warns somebody, and charges. */
+const CALL = { stormsIn: 4, hisses: 6, charges: 7 }
+/** The honks that it has by turns. */
+const HONKS = [0, 1, 2]
 /** How loud the weather is inside, as a share of how loud it is in the street. */
 const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
@@ -189,6 +226,12 @@ export const createEars = ({
     return isOutside ? 1 : WEATHER_INSIDE
   }
 
+  /** Whether the goose has just thrown open a door as it came. */
+  const isThrownOpen = (last: GameState, state: GameState, door: string) =>
+    last.goose === "notYet" &&
+    state.goose !== "notYet" &&
+    frontDoorOf(world)?.id === door
+
   /** Whether a door is slammed: by a guest who has run home through it from a mouse. */
   const isSlammed = (last: GameState, door: string) =>
     last.guests.some(({ room, doing }) => {
@@ -217,6 +260,57 @@ export const createEars = ({
         Math.floor(step / PATTER_EVERY),
       )
       if (now > then) play("patter", { loudness })
+    }
+  }
+
+  /** How loud the goose, or whom it bites, is at a place, from 0 to 1. */
+  const gooseLoudness = (state: GameState, at: Place) => {
+    const [ears, room] = [placeIn(state)!, roomIn(state)!]
+    const isInView = roomsInView(world, state.doors, room).includes(
+      roomAt(world, at),
+    )
+    const far = Math.hypot(ears.x - at.x, ears.y - at.y) / config.unitsPerTile
+    const { loud, silent, throughWalls } = HEARS_GOOSE
+    const near = Math.min(1, Math.max(0, (silent - far) / (silent - loud)))
+    return isInView ? near : throughWalls * near
+  }
+  const hearGoose = (last: GameState, state: GameState) => {
+    const { goose } = state
+    if (!isLooseGoose(goose)) return
+    const loudness = gooseLoudness(state, goose.place)
+    if (loudness === 0) return
+    const { does, since } = goose
+    const before = last.goose
+    const isNew = !isLooseGoose(before) || before.does !== does
+    /** How often it has come by a step, if it comes every so many since then. */
+    const timesBy = (step: number, every: number) =>
+      step < since ? 0 : 1 + Math.floor((step - since) / every)
+    const isDue = (every: number) =>
+      timesBy(state.step, every) > (isNew ? 0 : timesBy(last.step, every))
+    if (does === "honks" || does === "struts") {
+      const every = HONK_EVERY * config.stepsPerSecond
+      const count = timesBy(state.step, every)
+      if (isDue(every))
+        play("goose", { loudness, syllable: HONKS[count % HONKS.length] })
+    }
+    if (does === "bangs" && isDue(BANGS_EVERY))
+      play("slam", { loudness: 0.7 * loudness })
+    if (!isNew) return
+    if (does === "storms") play("goose", { loudness, syllable: CALL.stormsIn })
+    if (does === "hisses") play("goose", { loudness, syllable: CALL.hisses })
+    if (does === "charges") play("goose", { loudness, syllable: CALL.charges })
+  }
+  /** Those whom the goose has bitten since the state before. */
+  const hearBites = (last: GameState, state: GameState) => {
+    const bittenIn = ({ players, guests }: GameState) =>
+      [...players, ...guests].filter(({ bitten }) => bitten)
+    const before = new Set(bittenIn(last).map(({ id }) => id))
+    for (const { id, place } of bittenIn(state)) {
+      if (before.has(id)) continue
+      const loudness = gooseLoudness(state, place)
+      if (loudness === 0) continue
+      play("chomp", { loudness })
+      play("yelp", { loudness })
     }
   }
 
@@ -365,9 +459,12 @@ export const createEars = ({
     const seenFrom = watched ? roomAt(world, watched) : room
     for (const door of doorsHeard(was, now, seenFrom)) {
       const shuts = isSlammed(last, door) ? "slam" : "latch"
-      play(now.doors[door] ? "unlatch" : shuts)
+      const opens = isThrownOpen(last, state, door) ? "slam" : "unlatch"
+      play(now.doors[door] ? opens : shuts)
     }
     hearMice(last, state)
+    hearGoose(last, state)
+    hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
@@ -392,7 +489,8 @@ export const createEars = ({
             : thunderOf(strikesWith(storm, state, config)),
           ...([playStepAt(last), playStepAt(state)] as const),
         )
-    if (state.wind && !last.wind) play("gust")
+    const gust = gustSince(state, config)
+    if (gust !== null && gust !== gustSince(last, config)) play("gust")
     if (isPowerOut(last) !== isPowerOut(state)) {
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }

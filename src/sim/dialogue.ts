@@ -8,6 +8,8 @@ import type { ItemId } from "./config"
 /** Something a guest says. */
 export type LineId =
   | "needsRoom"
+  /** Said by the first guest, once told that their room is to be cleaned. */
+  | "coldAndTired"
   /** Asked in short, by a guest who was left with no answer to the above. */
   | "needsRoomAgain"
   /** The same, by one whom nobody has answered for long: see personalities.ts. */
@@ -79,6 +81,8 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Shouted by one whom the goose has bitten: see bitten.ts. */
+  | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -181,10 +185,15 @@ export type LineId =
   | "whoseAreThese"
   | "askedForQuiet"
   | "thereAreMore"
+  /** Said at their doors, by one after the other as those come past. */
   | "looksOut"
+  | "looksOutToo"
+  | "looksOutLast"
 
 /** Something a player can answer. */
 export type ChoiceId =
+  /** All that there is to say to the first guest: see firstGuest.ts. */
+  | "cleanFirst"
   | "offerRoom5"
   /** Another room, once somebody has that one: see `roomToOffer` in talking.ts. */
   | "offerRoom"
@@ -195,7 +204,6 @@ export type ChoiceId =
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
-  | "wishWell"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -227,14 +235,20 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
-/** What a player calls after a mouse that is out of the inn: see mouseOut.ts. */
-export type MouseWordId = "andStayOut"
+/**
+ * What a player calls after a mouse that is out of the inn, at the wind, and once the
+ * power has gone out: see mouseOut.ts, wind.ts and blackout.ts.
+ */
+export type OwnWordId = "andStayOut" | "theDoor" | "andStayShut" | "theLights"
 
-/** What a player says once the power has gone out: see blackout.ts. */
-export type PowerWordId = "theLights"
+/**
+ * What a player says of the goose: as it bites them, once they can go on, and as it is
+ * out in the street with the front door open: see goose.ts.
+ */
+export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | MouseWordId | PowerWordId
+export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -244,6 +258,8 @@ export type Condition =
   | "room5IsFree"
   | "hasRoom"
   | "masterIsFree"
+  | "mustStay"
+  | "mayLeave"
 
 export type Line = Readonly<{
   /**
@@ -276,6 +292,11 @@ export type Line = Readonly<{
   sung?: Readonly<{ phrase: number; isSoft?: true }>
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
+  /**
+   * There is only one thing to say to it, so the player says that by themselves
+   * once they have heard it, with nothing to pick.
+   */
+  answersItself?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -284,11 +305,12 @@ export const ROOM_5 = "room-5"
 
 const NEEDS_ROOM: Line = {
   choices: [
+    { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
     { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
     { id: "offerRoom", next: "willWait", when: "hasRoom" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
-    { id: "noRoomTonight", next: "turnedAway" },
+    { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
   ],
 }
 
@@ -301,10 +323,8 @@ const COMPLAINT: Line = {
 }
 
 const CHECKS_OUT: Line = {
-  choices: [
-    { id: "thankThem", next: "goodbye" },
-    { id: "wishWell", next: "goodbye" },
-  ],
+  choices: [{ id: "thankThem", next: "goodbye" }],
+  answersItself: true,
 }
 
 /** Of a mouse, heard far through the hallway. */
@@ -312,6 +332,7 @@ const SCREAM = { choices: [], isShouted: "alarm", isPanicked: true } as const
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
+  coldAndTired: { choices: [] },
   needsRoomAgain: NEEDS_ROOM,
   needsRoomImpatient: NEEDS_ROOM,
   needsRoomAngry: NEEDS_ROOM,
@@ -363,6 +384,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: SCREAM,
   mouseComes: SCREAM,
   sawMouse: { choices: [], isShouted: true, isPanicked: true },
+  gooseBitMe: { choices: [], isShouted: true, isPanicked: true },
   mouseOut: { choices: [], isShouted: true },
   mouseOutAtOnce: { choices: [], isShouted: true },
   checksOut: CHECKS_OUT,
@@ -462,6 +484,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   askedForQuiet: { choices: [] },
   thereAreMore: { choices: [] },
   looksOut: { choices: [] },
+  looksOutToo: { choices: [] },
+  looksOutLast: { choices: [] },
 }
 
 /**
@@ -473,6 +497,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
  */
 export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   needsRoom: [29, 14, 33, 22],
+  coldAndTired: [27, 25],
   needsRoomAgain: [27],
   needsRoomImpatient: [8, 30],
   needsRoomAngry: [8, 32, 31],
@@ -524,6 +549,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   getItOut: [23],
   mouseComes: [24],
   sawMouse: [17],
+  gooseBitMe: [19, 35],
   mouseOut: [11, 19],
   mouseOutAtOnce: [23, 25],
   checksOut: [28, 42],
@@ -605,4 +631,6 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   askedForQuiet: [31],
   thereAreMore: [16],
   looksOut: [10],
+  looksOutToo: [17],
+  looksOutLast: [13],
 }

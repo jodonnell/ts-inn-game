@@ -16,7 +16,10 @@ const { restless } = CONFIG
 /** Nothing goes wrong, as it does on the first day: see firstDay.ts. */
 const QUIET: Config = {
   ...CONFIG,
-  firstDay: { wind: 0, windBy: 0, gustSteps: 0, powerOut: 0 },
+  firstDay: {
+    ...{ ...CONFIG.firstDay, wind: 0, windBy: 0, crowdBy: 0 },
+    ...{ powerOut: 0, powerBy: 0, pileUp: 0, quiet: 0 },
+  },
 }
 /** Everyone who can goes down as soon as they have read for long enough. */
 export const EAGER: Config = {
