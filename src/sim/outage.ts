@@ -7,7 +7,7 @@ import { isRemark } from "./passingBy"
 import { cutSince, FUSES, isPowerOut, workOnFuses } from "./power"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy, withoutSaid } from "./talking"
+import { isSaidBy, withoutSaid, isInTalk } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
 
 /*
@@ -69,7 +69,7 @@ const canShout = (
   !isInStreet(world, place) &&
   !isAsleep({ doing }) &&
   !isUpset(doing) &&
-  !players.some(({ talk }) => talk?.guest === id) &&
+  !isInTalk(players, id) &&
   // Who shouts about something else goes on about that.
   (!says ||
     isRemark(says.line) ||

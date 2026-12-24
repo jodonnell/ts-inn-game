@@ -14,6 +14,7 @@ import { restlessnessAt } from "./restless"
 import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
+import { isInTalk } from "./talking"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
 
@@ -109,8 +110,7 @@ export const isFree = (
 ): boolean => {
   const { id, checksOut, decided, abed, wants } = guest
   const today = dayOf(now, config)
-  const isCalling =
-    phone.rings?.by === id || players.some(({ talk }) => talk?.guest === id)
+  const isCalling = phone.rings?.by === id || isInTalk(players, id)
   return (
     today < checksOut &&
     decided === today &&

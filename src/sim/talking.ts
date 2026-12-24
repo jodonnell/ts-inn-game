@@ -63,6 +63,10 @@ export const isTalkedTo = (players: readonly Player[], guestId: string) =>
     ({ talk }) => talk?.guest === guestId && !DIALOGUE[talk.line].isByPhone,
   )
 
+/** Whether anyone is talking to a guest, also on the phone. */
+export const isInTalk = (players: readonly Player[], guestId: string) =>
+  players.some(({ talk }) => talk?.guest === guestId)
+
 /**
  * Whether a guest has a room, or one other than some guest. Who leaves doesn't
  * any more, though it is still known which they had.

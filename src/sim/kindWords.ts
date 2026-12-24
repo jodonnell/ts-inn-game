@@ -7,7 +7,7 @@ import { isOut } from "./outings"
 import { isBothered } from "./phone"
 import { isInReach, isWithin, nearest } from "./reach"
 import type { GameState, Player } from "./state"
-import { bodyOf, canTalk, isBehindCounter } from "./talking"
+import { bodyOf, canTalk, isBehindCounter, isInTalk } from "./talking"
 import { roomAt, type Place, type World } from "./world"
 
 /*
@@ -38,8 +38,7 @@ export const greetTapOf = (
   const front = isBehindCounter(world, from) ? world.counter?.front : undefined
   const near = guests.flatMap((guest) => {
     const { id, place, doing } = guest
-    if (canTalk(guest) || players.some(({ talk }) => talk?.guest === id))
-      return []
+    if (canTalk(guest) || isInTalk(players, id)) return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)

@@ -10,7 +10,7 @@ import { isRemark } from "./passingBy"
 import { isNear } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isSaidBy, isTalkedTo, withoutSaid } from "./talking"
+import { isSaidBy, isTalkedTo, withoutSaid, isInTalk } from "./talking"
 import { isInStreet, roomAt, type World } from "./world"
 
 /*
@@ -93,7 +93,7 @@ export const isBusy = (
   (says !== undefined &&
     !isRemark(says.line) &&
     !isSaidBy(says, step, config)) ||
-  players.some(({ talk }) => talk?.guest === id) ||
+  isInTalk(players, id) ||
   isUpset(doing) ||
   isUpForMouse(doing)
 
