@@ -51,7 +51,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
   Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was offered a room, was told to wait or complains leaves once they were kept
   waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `patience.ts`).
-  A guest's `look` is a number in the state, for `people.ts` in `src/render/`: a new one gets one that nobody there has.
+  A guest's `look` is a number in the state, for `lodgers.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
@@ -348,7 +348,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
 - `gameView.ts` draws the room its player is in, and every room an open door joins to it, smoothed between the
   last two states. The camera frames the room they are in and glides to the next as they walk in. A room behind
   a closed door isn't drawn. People are drawn where they are, but for who is in a bed or a seat, and who plunges a
-  toilet or sees to the fire: they walk up to it, round what stands there (`from` in `doing.ts`). The mouse wheel and
+  toilet or sees to the fire: they walk up to it, round what stands there (`from` in `workSpots.ts`). The mouse wheel and
   the keys I, O and P zoom, each player for themselves (`zoom.ts` in `src/session/`), and nothing of it is in the
   state. Shapes, textures and light are made in code: there are no model or image files.
 - The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls, its
