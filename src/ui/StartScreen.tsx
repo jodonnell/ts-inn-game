@@ -12,7 +12,7 @@ import { When } from "./When"
 import type { MenuId, Words } from "./words"
 
 /** The same in every language. */
-const GAME_NAME = "Inn Game"
+const GAME_NAME = "Innsane"
 
 export type Start = Readonly<{
   view: Exclude<MenuView, { kind: "playing" }>

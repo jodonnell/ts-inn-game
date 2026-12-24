@@ -69,7 +69,7 @@ describe("the menu", () => {
     (locale, alone, friend, howTo) => {
       show({ kind: "main" }, locale)
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-        "Inn Game",
+        "Innsane",
       )
       expect(screen.getAllByRole("button")).toHaveLength(3)
       // Enter and Space press what has focus.
