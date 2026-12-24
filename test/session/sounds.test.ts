@@ -1,12 +1,23 @@
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
-import { createEars, type HowHeard, type Sound } from "@/src/session/sounds"
+import {
+  createEars,
+  PATTER_EVERY,
+  type HowHeard,
+  type Sound,
+} from "@/src/session/sounds"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
 import { endingOverAt, endingStartOf, TITLE } from "@/src/sim/ending"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Mouse,
+} from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
   gameWith,
@@ -752,6 +763,84 @@ describe("thunder", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(heardBy("cat", [at(111), at(112)], { config })).toEqual([[], []])
+  })
+})
+
+describe("a mouse", () => {
+  const [room, { guestDestination: IN_THERE }] = Object.entries(
+    innWorld.guestRooms,
+  ).find(([, each]) => each.mouse)!
+  const way = [{ x: IN_THERE.x + 5 * CONFIG.unitsPerTile, y: IN_THERE.y }]
+  const mousy = (
+    step: number,
+    mouse: Partial<Mouse> | "gone",
+    { bob = IN_THERE, ...change }: Partial<GameState> & { bob?: Place } = {},
+  ) =>
+    gameWith(
+      { ann: { place: IN_THERE }, bob: { place: bob } },
+      {
+        step,
+        mice: {
+          [room]:
+            mouse === "gone"
+              ? mouse
+              : { ...{ place: IN_THERE, random: 1, sits: 1 }, ...mouse },
+        },
+        ...change,
+      },
+    )
+  const steps = Array.from({ length: 3 * PATTER_EVERY }, (_, i) => i + 1)
+
+  it("squeaks once as it takes flight, and its feet patter as it runs", () => {
+    const states = [
+      mousy(0, {}),
+      ...steps.map((step) => mousy(step, { way, flees: true })),
+    ]
+    const heard = heardBy("ann", states).flat()
+    expect(heard.filter((sound) => sound === "squeak")).toHaveLength(1)
+    expect(heard.filter((sound) => sound === "patter")).toHaveLength(3)
+    const about = steps.map((step) => mousy(step, { way }))
+    expect(new Set(heardBy("ann", about).flat())).toEqual(new Set(["patter"]))
+  })
+
+  it("is silent while it sits, and once it is gone", () => {
+    for (const mouse of [{}, "gone"] as const)
+      expect(
+        heardBy(
+          "ann",
+          steps.map((step) => mousy(step, mouse)),
+        ).flat(),
+      ).toEqual([])
+  })
+
+  it("is heard only from near", () => {
+    const states = [
+      mousy(0, {}, { bob: IN_ROOM_1 }),
+      ...steps.map((step) =>
+        mousy(step, { way, flees: true }, { bob: IN_ROOM_1 }),
+      ),
+    ]
+    expect(heardBy("bob", states).flat()).toEqual([])
+  })
+
+  it("has its guest slam the door behind them", () => {
+    const door = `hallway/${room}`
+    const ends = (doing: Guest["doing"]) => {
+      const isOpen = (open: boolean, step: number, now = doing) => {
+        const state = mousy(step, "gone")
+        return {
+          ...state,
+          doors: { ...state.doors, [door]: open },
+          guests: [{ ...state.guests[0], place: IN_THERE, room, doing: now }],
+        }
+      }
+      return heardBy("ann", [
+        isOpen(true, 1),
+        isOpen(false, 2, "calmsDown"),
+      ]).flat()
+    }
+    expect(ends({ flees: 1 })).toEqual(["slam"])
+    expect(ends("reading")).toEqual(["latch"])
   })
 })
 
