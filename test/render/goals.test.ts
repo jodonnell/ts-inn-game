@@ -235,7 +235,8 @@ describe("the marks on where what one holds goes", () => {
     const own = createInnScene(world)
     const parts = new Set<ShaderMaterial | Texture>()
     own.scene.traverse((each) => {
-      if (!(each instanceof Mesh) || !each.name.startsWith("goes in ")) return
+      if (!(each instanceof Mesh) || !/^(goes in |to do: )/.test(each.name))
+        return
       const material = each.material as ShaderMaterial
       parts.add(material).add(material.uniforms.tOutline.value as Texture)
     })
@@ -243,5 +244,112 @@ describe("the marks on where what one holds goes", () => {
     const freed = [...parts].map((part) => vi.spyOn(part, "dispose"))
     own.dispose()
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
+  })
+})
+
+describe("the marks on what is left to do in a room to make up", () => {
+  const toDoIn = (state: GameState) =>
+    shownIn(show(state)).filter((name) => name.startsWith("to do: "))
+  const own = world.rooms[room].litter
+  const lying = [pillow, bottle].map(({ id }) =>
+    Object.values(world.rooms)
+      .flatMap(({ litter }) => litter)
+      .find((thing) => thing.id === id)!,
+  )
+  /** The room with its bed to make, and these on its floor. */
+  const messy = (change: Partial<GameState> = {}) => {
+    const litter = Object.fromEntries([
+      ...Object.entries(begun.litter),
+      ...own.map(({ id }) => [id, { kind: "putAway" }] as const),
+      ...lying.map(({ id }, i) => {
+        const { x, y } = inMiddleOf(room)
+        const off = (i + 1) * CONFIG.unitsPerTile
+        return [id, { kind: "floor", x: x + off, y }] as const
+      }),
+    ]) as GameState["litter"]
+    const fixtures = { ...begun.fixtures, [bed.id]: { done: false, work: 0 } }
+    return { fixtures, litter, ...change }
+  }
+  const from = { ann: inMiddleOf(room) }
+
+  it("are round its bed and each thing on its floor, right there", () => {
+    const state = gameOf(from, messy())
+    const marks = toDoIn(state)
+    expect(marks).toContain(`to do: bed ${bed.id}`)
+    for (const thing of lying) {
+      const name = `to do: ${thing.kind}`
+      expect(marks).toContain(name)
+      const at = state.litter[thing.id]
+      if (at.kind !== "floor") throw new Error("It is in the room")
+      const there = flatten(
+        toSpace(middleOf({ ...thing, x: at.x, y: at.y }), 0.1),
+      )
+      const box = new Box3().setFromObject(partsOf(name)[0])
+      const middle = flatten(box.getCenter(new Vector3()))
+      const off = Math.hypot(middle.x - there.x, middle.y - there.y)
+      expect(off).toBeLessThan(0.4)
+    }
+  })
+
+  it("go one by one as each is done", () => {
+    const before = toDoIn(gameOf(from, messy()))
+    const fixtures = { ...begun.fixtures, [bed.id]: { done: true, work: 0 } }
+    const after = toDoIn(gameOf(from, messy({ fixtures })))
+    const name = `to do: bed ${bed.id}`
+    expect(before).toContain(name)
+    expect(after).toEqual(before.filter((each) => each !== name))
+  })
+
+  it("are not seen from the lobby", () => {
+    const state = gameOf({ ann: inMiddleOf(lobby) }, messy())
+    expect(toDoIn(state)).toEqual([])
+  })
+
+  it("are fainter with something in hand, and leave where that goes to its own mark", () => {
+    const name = `to do: ${bottle.kind}`
+    const state = gameOf(from, messy())
+    toDoIn(state)
+    const alone = strengthOf(name)
+    const inHand = { kind: "carried", by: "ann" } as const
+    const litter = { ...state.litter, [pillow.id]: inHand }
+    const marks = toDoIn({ ...state, litter })
+    expect(marks).not.toContain(`to do: bed ${bed.id}`)
+    expect(marks).toContain(name)
+    expect(strengthOf(name)).toBeLessThan(0.6 * alone)
+    expect(strengthOf(name)).toBeLessThan(
+      0.6 * strengthOf(`goes in bed ${bed.id}`),
+    )
+  })
+
+  it("are all made before play, for whatever comes to lie there", () => {
+    const place = inMiddleOf(room)
+    const at = { kind: "floor", ...place } as const
+    const shapesOf = (state: GameState) => {
+      const found = new Set<unknown>()
+      show(state)
+      inn!.scene.traverse((each) => {
+        if (each instanceof Mesh && each.name.startsWith("to do: "))
+          found.add(each.geometry).add(each.material)
+      })
+      return found
+    }
+    const before = shapesOf(gameOf({ ann: place }))
+    const after = gameOf(
+      { ann: place },
+      {
+        bags: { "bag-1": at, "bag-2": at },
+        linen: { "linen-1": { ...at, is: "used" } },
+        towels: { "towel-1": { ...at, is: "wet", count: 1 } },
+      },
+    )
+    for (const each of shapesOf(after)) expect(before.has(each)).toBe(true)
+    const marks = toDoIn(after)
+    expect(marks).toEqual(
+      expect.arrayContaining([
+        "to do: bag",
+        "to do: usedLinen",
+        "to do: wetTowels",
+      ]),
+    )
   })
 })

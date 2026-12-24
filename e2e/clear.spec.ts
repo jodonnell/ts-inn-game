@@ -350,7 +350,19 @@ test("where what one holds goes stands out at every hour", async ({ page }) => {
         const putAway = Object.fromEntries(
           Object.keys(empty.litter).map((id) => [id, { kind: "putAway" }]),
         ) as GameState["litter"]
-        const tidy = { ...empty, litter: putAway }
+        // With nothing left to do, as that has such a line too
+        const tidy: GameState = {
+          ...{ ...empty, litter: putAway },
+          fixtures: Object.fromEntries(
+            Object.keys(empty.fixtures).map((id) => [
+              id,
+              { done: true, work: 0 },
+            ]),
+          ),
+          bins: Object.fromEntries(
+            Object.keys(empty.bins).map((room) => [room, 0]),
+          ),
+        }
         await showInn(page, tidy, quality)
         const before = await getDrawing(page)
         const holding = {

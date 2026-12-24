@@ -10,18 +10,41 @@ import {
   RGFormat,
   ShaderMaterial,
   type BufferGeometry,
+  type Vector3Like,
 } from "three"
 import type { Config } from "@/src/sim/config"
+import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
 import type { GameState } from "@/src/sim/state"
+import { toDoFor } from "@/src/sim/toDo"
 import { whereItGoes, type Goal } from "@/src/sim/whereTo"
-import { roomAt, type Furniture, type Rect, type World } from "@/src/sim/world"
+import {
+  middleOf,
+  roomAt,
+  type Furniture,
+  type Litter,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { towelsOnRail } from "./bathroom"
 import { makeBed } from "./beds"
 import { createCamera } from "./camera"
+import { cupInHand } from "./coffee"
 import type { Frame } from "./frame"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
+import {
+  bagShape,
+  bigBagShape,
+  cleanLinen,
+  foldedTowel,
+  LITTER_KINDS,
+  litterShape,
+  usedLinen,
+  usedTowels,
+  wetLinen,
+  wetTowels,
+} from "./litter"
 import { OUTLINE_REACH, outlineOf } from "./outline"
 import { ball, join, post, type Area } from "./shapes"
 import { placeBetween } from "./smoothing"
@@ -35,6 +58,10 @@ import { doorPlaces, type DoorPlace } from "./walls"
  * round it, with a soft glow, for as long as they hold it. So has the fuse box, while
  * the power is out and they have nothing in hand. The door towards it has
  * a fainter one while it isn't in their room.
+ *
+ * In a room that is to be made up, all that is left to do has such a line as well, and
+ * so has the door to what isn't in view. It is fainter while something is in hand, for
+ * where that goes to stand out.
  */
 
 /**
@@ -47,6 +74,8 @@ const COLORS = {
 }
 /** How strong the lines are, and what is left of them behind something. */
 const SHARE = { goal: 1, door: 0.6, hidden: 0.6 }
+/** What is left of the lines round what is to be done with something in hand. */
+const BESIDE_GOAL = 0.4
 /** It gets weaker by so much and back, once in so many seconds. */
 const PULSE = { by: 0.3, seconds: 2.8 }
 
@@ -97,13 +126,20 @@ const createLine = (share: number, isHidden: boolean) =>
     `,
   })
 
+/** The line round a shape, as a picture on a sheet that faces the camera. */
+type Picture = Readonly<{
+  sheet: BufferGeometry
+  texture: DataTexture
+  /** From its nearest spot to its farthest from the camera, in tiles. */
+  deep: number
+}>
 type Lines = Readonly<{
   sheet: BufferGeometry
   materials: readonly ShaderMaterial[]
 }>
 
-/** What draws the line round a shape, from where that is. Uses the shape up. */
-const linesRound = (shape: BufferGeometry, share: number): Lines => {
+/** The line round a shape, from where that is. Uses the shape up. */
+const pictureOf = (shape: BufferGeometry): Picture => {
   const { left, top, width, height, columns, rows, away, depth } =
     outlineOf(shape)
   shape.dispose()
@@ -118,19 +154,24 @@ const linesRound = (shape: BufferGeometry, share: number): Lines => {
   const texture = new DataTexture(dots, columns, rows, RGFormat)
   texture.magFilter = texture.minFilter = LinearFilter
   texture.needsUpdate = true
-  const materials = [false, true].map((isHidden) => {
-    const material = createLine(share, isHidden)
-    material.uniforms.tOutline.value = texture
-    material.uniforms.uDeep.value = near - far
-    return material
-  })
   return {
     sheet: new PlaneGeometry(width, height)
       .translate(left + width / 2, -(top + height / 2), near)
       .applyQuaternion(createCamera().quaternion),
-    materials,
+    ...{ texture, deep: near - far },
   }
 }
+
+/** What draws such a picture this strongly. */
+const linesOf = ({ sheet, texture, deep }: Picture, share: number): Lines => ({
+  sheet,
+  materials: [false, true].map((isHidden) => {
+    const material = createLine(share, isHidden)
+    material.uniforms.tOutline.value = texture
+    material.uniforms.uDeep.value = deep
+    return material
+  }),
+})
 
 /**
  * What a door with its frame takes up: on a wall, or through a low one, which it is
@@ -176,6 +217,29 @@ const SHAPES: Readonly<
   door: doorSolid,
 }
 
+/** Everything that can lie on a floor, with its middle at the origin. */
+const lyingShapes = (
+  config: Config,
+): Readonly<Record<Carried, () => BufferGeometry>> => {
+  const around = ({ width, height }: Config["bagSize"]): Area => {
+    const size = areaOf({ x: 0, y: 0, width, height }, config)
+    return { ...size, x: -size.width / 2, z: -size.depth / 2 }
+  }
+  const spot = { x: 0, z: 0, width: 0, depth: 0 }
+  const ofGuests = Object.fromEntries(
+    LITTER_KINDS.map((kind) => [kind, () => litterShape(kind, spot)]),
+  ) as Record<Litter["kind"], () => BufferGeometry>
+  return {
+    ...ofGuests,
+    bag: () => bagShape(around(config.bagSize)),
+    bigBag: () => bigBagShape(around(config.bigBagSize)),
+    cup: () => cupInHand(),
+    emptyCup: () => cupInHand(true),
+    ...{ usedLinen, wetLinen, cleanLinen },
+    ...{ usedTowels, wetTowels, towel: foldedTowel },
+  }
+}
+
 /** Every thing of the inn that takes something, but for guests. */
 const goalsIn = (world: World) =>
   Object.entries(world.rooms).flatMap(([room, each]) => {
@@ -200,6 +264,12 @@ const goalsIn = (world: World) =>
     ]
   })
 
+/** The fuse box, in the room whose wall it hangs on. */
+const fusesIn = (world: World, area: Rect) => {
+  const foot = { x: area.x + area.width / 2, y: area.y + area.height }
+  return { kind: "fuses" as const, id: roomAt(world, foot), area }
+}
+
 export type GoalMarks = Readonly<{
   group: Group
   show: (
@@ -212,108 +282,184 @@ export type GoalMarks = Readonly<{
   dispose: () => void
 }>
 
-/** The marks on where what a player has in hand goes, all made at once. */
+/** The marks for one of the two reasons that something has a line round it. */
+type Marks = Readonly<{
+  /** By what they are on: see `markOn` and `markOnDoor`. */
+  byThing: ReadonlyMap<string, Group>
+  /** What draws them all. */
+  materials: readonly ShaderMaterial[]
+  /** Makes one more, on whatever has this picture. */
+  add: (picture: Picture, name: string, share?: number) => Group
+}>
+
+const markOn = (kind: string, id: string) => `${kind} ${id}`
+/** A door has one from each of its rooms. */
+const markOnDoor = (room: string, id: string) => `${room} ${id}`
+
+/** Marks of one shape, as many as there are things to put them on. */
+const createPool = (make: () => Group) => {
+  const marks = [make()]
+  return (places: readonly Vector3Like[]) => {
+    places.forEach((place, i) => {
+      marks[i] ??= make()
+      marks[i].position.copy(place)
+    })
+    marks.forEach((mark, i) => {
+      mark.visible = i < places.length
+    })
+  }
+}
+
+/** The marks on where what a player has in hand goes, and on what is left to do. */
 export const createGoalMarks = (world: World, config: Config): GoalMarks => {
   const group = new Group()
-  const all: Lines[] = []
-  const made = (shape: BufferGeometry, share: number) => {
-    const lines = linesRound(shape, share)
-    all.push(lines)
-    return lines
-  }
-  const add = ({ sheet, materials }: Lines, name: string) => {
-    const mark = new Group()
-    for (const material of materials) {
-      const mesh = new Mesh(sheet, material)
-      mesh.name = `goes in ${name}`
-      // So that the graphics card can take it in before it is in view.
-      mesh.frustumCulled = false
-      // It is only light: what is behind it is what one sees.
-      mesh.raycast = () => {}
-      mesh.renderOrder = 2
-      mark.add(mesh)
-    }
-    mark.visible = false
-    group.add(mark)
-    return mark
+  const pictures: Picture[] = []
+  const pictured = (shape: BufferGeometry) => {
+    const picture = pictureOf(shape)
+    pictures.push(picture)
+    return picture
   }
 
   /** By their kind and size, as things of a kind are mostly of one size. */
-  const known = new Map<string, Lines>()
-  const addRound = (
-    kind: keyof typeof SHAPES,
-    id: string,
-    { x, z, width, depth }: Area,
-  ) => {
+  const known = new Map<string, Picture>()
+  const placed = (kind: keyof typeof SHAPES, { x, z, width, depth }: Area) => {
     const size = [kind, width.toFixed(3), depth.toFixed(3)].join()
-    const share = kind === "door" ? SHARE.door : SHARE.goal
-    const lines =
-      known.get(size) ?? made(SHAPES[kind]({ x: 0, z: 0, width, depth }), share)
-    known.set(size, lines)
-    const mark = add(lines, `${kind} ${id}`)
-    mark.position.set(x, 0, z)
-    return mark
+    const picture =
+      known.get(size) ?? pictured(SHAPES[kind]({ x: 0, z: 0, width, depth }))
+    known.set(size, picture)
+    return { picture, x, z }
   }
-  const marks = new Map<string, Group>()
-  for (const { kind, id, area } of goalsIn(world))
-    marks.set(`${kind} ${id}`, addRound(kind, id, areaOf(area, config)))
-  if (world.fuseBox) {
-    const { x, y, width, height } = world.fuseBox
-    const room = roomAt(world, { x: x + width / 2, y: y + height })
-    const area = areaOf(world.fuseBox, config)
-    marks.set(`fuses ${room}`, addRound("fuses", room, area))
-  }
+  const taking = [
+    ...goalsIn(world),
+    ...(world.fuseBox ? [fusesIn(world, world.fuseBox)] : []),
+  ]
+  const containers = taking.map(({ kind, id, area }) => ({
+    ...{ kind, id },
+    ...placed(kind, areaOf(area, config)),
+  }))
   // From each of its two rooms, as its wall is another there
-  for (const [name, room] of Object.entries(world.rooms)) {
-    for (const door of doorPlaces(room, config)) {
-      const mark = addRound("door", door.id!, areaOfDoor(door))
-      marks.set(`${name} ${door.id}`, mark)
-    }
-  }
-  const roundGuest = made(somebody(), SHARE.goal)
-  /** They are used again and again, for whoever wants something. */
-  const guestMarks = [add(roundGuest, "guest")]
+  const doors = Object.entries(world.rooms).flatMap(([name, room]) =>
+    doorPlaces(room, config).map((door) => ({
+      ...{ room: name, id: door.id! },
+      ...placed("door", areaOfDoor(door)),
+    })),
+  )
 
-  /** Gives the ids of the guests who want what they have in hand. */
-  const showFor = (state: GameState, playerId: string) => {
-    for (const mark of marks.values()) mark.visible = false
-    const player = state.players.find(({ id }) => id === playerId)
-    const { goals, door } = player
-      ? whereItGoes(world, state, player, config)
-      : { goals: [], door: null }
-    for (const { kind, id } of goals) {
-      const mark = marks.get(`${kind} ${id}`)
-      if (mark) mark.visible = true
+  const createMarks = (
+    prefix: string,
+    isMarked: (kind: Goal["kind"]) => boolean,
+  ): Marks => {
+    const materials: ShaderMaterial[] = []
+    const drawn = new Map<Picture, Lines>()
+    const add = (picture: Picture, name: string, share = SHARE.goal) => {
+      const lines = drawn.get(picture) ?? linesOf(picture, share)
+      if (!drawn.has(picture)) materials.push(...lines.materials)
+      drawn.set(picture, lines)
+      const mark = new Group()
+      for (const material of lines.materials) {
+        const mesh = new Mesh(lines.sheet, material)
+        mesh.name = `${prefix}${name}`
+        // So that the graphics card can take it in before it is in view.
+        mesh.frustumCulled = false
+        // It is only light: what is behind it is what one sees.
+        mesh.raycast = () => {}
+        mesh.renderOrder = 2
+        mark.add(mesh)
+      }
+      mark.visible = false
+      group.add(mark)
+      return mark
     }
-    if (player && door !== null)
-      marks.get(`${roomAt(world, player.place)} ${door}`)!.visible = true
-    return goals.flatMap(({ kind, id }) => (kind === "guest" ? [id] : []))
+    const byThing = new Map<string, Group>()
+    for (const { kind, id, picture, x, z } of containers) {
+      if (!isMarked(kind)) continue
+      const mark = add(picture, `${kind} ${id}`)
+      mark.position.set(x, 0, z)
+      byThing.set(markOn(kind, id), mark)
+    }
+    for (const { room, id, picture, x, z } of doors) {
+      const mark = add(picture, `door ${id}`, SHARE.door)
+      mark.position.set(x, 0, z)
+      byThing.set(markOnDoor(room, id), mark)
+    }
+    return { byThing, materials, add }
+  }
+  const goalMarks = createMarks("goes in ", () => true)
+  const toDoMarks = createMarks("to do: ", (kind) =>
+    ["bed", "rail", "bin"].includes(kind),
+  )
+  const roundGuest = pictured(somebody())
+  const showGuests = createPool(() => goalMarks.add(roundGuest, "guest"))
+  const lying = Object.entries(lyingShapes(config)).map(([kind, shapeOf]) => {
+    const picture = pictured(shapeOf())
+    return { kind, show: createPool(() => toDoMarks.add(picture, kind)) }
+  })
+
+  /** Shows only these of some marks. */
+  const showOnly = ({ byThing }: Marks, names: ReadonlySet<string>) => {
+    for (const [name, mark] of byThing) mark.visible = names.has(name)
+  }
+  const pulseWith = ({ materials }: Marks, pulse: number) => {
+    for (const { uniforms } of materials) uniforms.uPulse.value = pulse
   }
 
   return {
     group,
     show({ previous, current, alpha }, playerId, seconds, isCalm) {
-      const guests = showFor(current, playerId)
-      guests.forEach((id, i) => {
-        const placeIn = (state: GameState) =>
-          state.guests.find((guest) => guest.id === id)?.place
-        const at = placeBetween(placeIn(previous), placeIn(current)!, alpha)
-        guestMarks[i] ??= add(roundGuest, "guest")
-        guestMarks[i].position.copy(toSpace(at, 0, config))
-      })
-      guestMarks.forEach((mark, i) => {
-        mark.visible = i < guests.length
-      })
+      const player = current.players.find(({ id }) => id === playerId)
+      const here = player && roomAt(world, player.place)
+      const { goals, door } = player
+        ? whereItGoes(world, current, player, config)
+        : { goals: [], door: null }
+      const toDo = player
+        ? toDoFor(world, current, player, config)
+        : { things: [], doors: [] }
+      const onDoors = (ids: readonly string[]) =>
+        here === undefined ? [] : ids.map((id) => markOnDoor(here, id))
+
+      const goalNames = new Set([
+        ...goals.map(({ kind, id }) => markOn(kind, id)),
+        ...onDoors(door === null ? [] : [door]),
+      ])
+      showOnly(goalMarks, goalNames)
+      // What is both has the line of where to go.
+      const toDoNames = [
+        ...toDo.things.map(({ kind, id }) => markOn(kind, id)),
+        ...onDoors(toDo.doors),
+      ].filter((name) => !goalNames.has(name))
+      showOnly(toDoMarks, new Set(toDoNames))
+
+      const placeIn = (state: GameState, wanted: string) =>
+        state.guests.find(({ id }) => id === wanted)?.place
+      showGuests(
+        goals
+          .filter(({ kind }) => kind === "guest")
+          .map(({ id }) => {
+            const [from, to] = [placeIn(previous, id), placeIn(current, id)!]
+            return toSpace(placeBetween(from, to, alpha), 0, config)
+          }),
+      )
+      const onFloor = toDo.things.flatMap((each): Lying[] =>
+        each.kind === "lying" ? [each.thing] : [],
+      )
+      for (const each of lying)
+        each.show(
+          onFloor
+            .filter(({ kind }) => kind === each.kind)
+            .map((thing) => toSpace(middleOf(thing), 0, config)),
+        )
+
       const turn = (2 * Math.PI * seconds) / PULSE.seconds
       const pulse = isCalm ? 1 : 1 - PULSE.by * (0.5 - 0.5 * Math.cos(turn))
-      for (const { materials } of all)
-        for (const { uniforms } of materials) uniforms.uPulse.value = pulse
+      const isHolding =
+        player !== undefined && carriedBy(current, player.id) !== undefined
+      pulseWith(goalMarks, pulse)
+      pulseWith(toDoMarks, isHolding ? BESIDE_GOAL * pulse : pulse)
     },
     dispose() {
-      for (const { materials } of all) {
-        ;(materials[0].uniforms.tOutline.value as DataTexture).dispose()
+      for (const { texture } of pictures) texture.dispose()
+      for (const { materials } of [goalMarks, toDoMarks])
         for (const material of materials) material.dispose()
-      }
     },
   }
 }

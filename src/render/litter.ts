@@ -198,6 +198,9 @@ const SHAPES: Readonly<Record<Litter["kind"], () => BufferGeometry[]>> = {
   ...LEFTOVERS,
 }
 
+/** Every kind of thing that guests leave on a floor. */
+export const LITTER_KINDS = Object.keys(SHAPES) as Litter["kind"][]
+
 /** What lies in an area, by its kind: on top of any rug. */
 export const litterShape = (kind: Litter["kind"], area: Area) => {
   const { x, z } = middleOf(area)
