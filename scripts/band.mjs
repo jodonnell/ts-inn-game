@@ -2,7 +2,7 @@
  * A small band for the scripts that make music: instruments that play into a loop,
  * the same every time. A step is a sixteenth note, and a pitch is a MIDI number.
  */
-import { writeFileSync } from "node:fs"
+import { writeWav } from "./wav.mjs"
 
 /** Samples a second: more than the game's sounds have, for the cymbals. */
 export const SR = 44100
@@ -296,43 +296,13 @@ export function createBand({
   }
 }
 
-/** Writes samples from -1 to 1 to a file with one channel. */
-export function writeMono(file, x, rate) {
-  const p = Buffer.alloc(44 + x.length * 2)
-  p.write("RIFF", 0)
-  p.writeUInt32LE(36 + x.length * 2, 4)
-  p.write("WAVEfmt ", 8)
-  p.writeUInt32LE(16, 16)
-  p.writeUInt16LE(1, 20)
-  p.writeUInt16LE(1, 22)
-  p.writeUInt32LE(rate, 24)
-  p.writeUInt32LE(rate * 2, 28)
-  p.writeUInt16LE(2, 32)
-  p.writeUInt16LE(16, 34)
-  p.write("data", 36)
-  p.writeUInt32LE(x.length * 2, 40)
-  x.forEach((v, i) => p.writeInt16LE(Math.round(v * 32000), 44 + i * 2))
-  writeFileSync(file, p)
-}
+/** Writes samples from -1 to 1 to a file with one channel, a little softer. */
+export const writeMono = (file, x, rate) => writeWav(file, [x], rate, 32000)
 
 /** Writes left and right to a file, `gain` times as loud. */
-export function writeStereo(file, x, gain) {
-  const n = x[0].length,
-    p = Buffer.alloc(44 + n * 4)
-  p.write("RIFF", 0)
-  p.writeUInt32LE(36 + n * 4, 4)
-  p.write("WAVEfmt ", 8)
-  p.writeUInt32LE(16, 16)
-  p.writeUInt16LE(1, 20)
-  p.writeUInt16LE(2, 22)
-  p.writeUInt32LE(SR, 24)
-  p.writeUInt32LE(SR * 4, 28)
-  p.writeUInt16LE(4, 32)
-  p.writeUInt16LE(16, 34)
-  p.write("data", 36)
-  p.writeUInt32LE(n * 4, 40)
-  for (let i = 0; i < n; i++)
-    for (const c of [0, 1])
-      p.writeInt16LE(Math.round(x[c][i] * gain * 32767), 44 + i * 4 + c * 2)
-  writeFileSync(file, p)
-}
+export const writeStereo = (file, x, gain) =>
+  writeWav(
+    file,
+    x.map((channel) => channel.map((v) => v * gain)),
+    SR,
+  )
