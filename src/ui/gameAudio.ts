@@ -1,0 +1,70 @@
+import { Howler } from "howler"
+import type { MusicSetting } from "@/src/session/memory"
+import { createEars } from "@/src/session/sounds"
+import type { Game } from "@/src/session/localGame"
+import { CONFIG } from "@/src/sim/config"
+import { frenzyOf } from "@/src/sim/frenzy"
+import { leavingOf } from "@/src/sim/morningAfter"
+import type { World } from "@/src/sim/world"
+import { createMorningMood } from "./morningMood"
+import { createMusic } from "./music"
+import { createSounds } from "./sounds"
+import { SNORE_SECONDS } from "@/src/sim/morningPlan"
+
+/** As shares of its usual loudness */
+const MUSIC_VOLUMES = {
+  ...{ on: 1, quiet: 0.4, off: 0 },
+} as const satisfies Record<MusicSetting, number>
+
+type GameAudioOptions = Readonly<{
+  world: World
+  /** Whose ears hear it. */
+  playerId: string
+  /** The game's: it is called here for what must hear its first state. */
+  watch: Game["watch"]
+  /** How loud the music is at first. */
+  setting: MusicSetting
+}>
+
+/** All that is heard of a game: its sounds and its music. */
+export const createGameAudio = ({
+  world,
+  playerId,
+  watch,
+  setting,
+}: GameAudioOptions) => {
+  const sounds = createSounds()
+  // After the sounds, as Howler only then has the context it stays with. It has
+  // none in a browser without Web Audio.
+  const context = Howler.ctx as AudioContext | null
+  const music = context && createMusic({ context })
+  const mood = context && createMorningMood({ context })
+  const setVolume = (setting: MusicSetting) => {
+    music?.setVolume(MUSIC_VOLUMES[setting])
+    mood?.setVolume(MUSIC_VOLUMES[setting])
+  }
+  setVolume(setting)
+  watch((state) => {
+    music?.follow(frenzyOf(world, state))
+    mood?.follow(leavingOf(world, state, CONFIG))
+  })
+  // After the music, which has snores of its own, and none is to run on into it.
+  const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
+  watch(createEars({ world, playerId, isMusicSnoring, ...sounds }))
+  return {
+    ...{ play: sounds.play, cut: sounds.cut },
+    hasMusic: music !== null,
+    setVolume,
+    /** For a game that stands still. Its next state has the rain and the phone back. */
+    quiet() {
+      sounds.quiet()
+      music?.pause()
+      mood?.pause()
+    },
+    dispose() {
+      sounds.dispose()
+      music?.dispose()
+      mood?.dispose()
+    },
+  }
+}

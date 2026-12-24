@@ -1,4 +1,3 @@
-import { Howler } from "howler"
 import type { Broker } from "./net/broker"
 import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
@@ -14,22 +13,17 @@ import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
-import { createEars } from "./session/sounds"
 import { createZoom } from "./session/zoom"
-import { CONFIG } from "./sim/config"
-import { frenzyOf } from "./sim/frenzy"
-import { leavingOf } from "./sim/morningAfter"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
-import { createMorningMood, preloadMorningMood } from "./ui/morningMood"
-import { createMusic, preloadMusic } from "./ui/music"
+import { createGameAudio } from "./ui/gameAudio"
+import { preloadMorningMood } from "./ui/morningMood"
+import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
-import { createSounds } from "./ui/sounds"
 import { createWords, localeOf } from "./ui/words"
-import { SNORE_SECONDS } from "./sim/morningPlan"
 
 declare global {
   interface Window {
@@ -61,11 +55,6 @@ const seatOf = (text: string | null): Seat | null =>
 
 /** Window 1 runs the rules for both. */
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
-
-/** As shares of its usual loudness */
-const MUSIC_VOLUMES = {
-  ...{ on: 1, quiet: 0.4, off: 0 },
-} as const satisfies Record<MusicSetting, number>
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
@@ -103,37 +92,15 @@ const showGame = (
     if (!isAlone || hasEnded) return
     if (!isOpen) return game.start()
     game.stop()
-    quiet()
+    audio?.quiet()
   }
   // A game that can't be drawn doesn't run, so it loads no sounds either.
-  const sounds = view && createSounds()
-  // After the sounds, as Howler only then has the context it stays with. It has
-  // none in a browser without Web Audio.
-  const context = sounds && (Howler.ctx as AudioContext | null)
-  const music = context && createMusic({ context })
-  const mood = context && createMorningMood({ context })
-  const setVolume = (setting: MusicSetting) => {
-    music?.setVolume(MUSIC_VOLUMES[setting])
-    mood?.setVolume(MUSIC_VOLUMES[setting])
-  }
-  setVolume(memory.music())
-  game.watch((state) => {
-    music?.follow(frenzyOf(innWorld, state))
-    mood?.follow(leavingOf(innWorld, state, CONFIG))
-  })
-  if (sounds) {
-    // After the music, which has snores of its own, and none is to run on into it.
-    const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
-    game.watch(
-      createEars({ world: innWorld, playerId, isMusicSnoring, ...sounds }),
-    )
-  }
-  /** For a game that stands still. Its next state has the rain and the phone back. */
-  const quiet = () => {
-    sounds?.quiet()
-    music?.pause()
-    mood?.pause()
-  }
+  const audio =
+    view &&
+    createGameAudio({
+      ...{ world: innWorld, playerId, watch: game.watch },
+      setting: memory.music(),
+    })
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
   if (view) game.start()
@@ -143,26 +110,24 @@ const showGame = (
     /** What the UI goes by, or null if the game can't be drawn. */
     playing: view && {
       ...{ world: innWorld, playerId, pictures, controls },
-      ...{ play: sounds?.play, cut: sounds?.cut },
+      ...{ play: audio?.play, cut: audio?.cut },
     },
     /** For the menu over it. */
     onOpen,
-    music: music
+    music: audio?.hasMusic
       ? {
           setting: memory.music,
           set(setting: MusicSetting) {
             memory.keepMusic(setting)
-            setVolume(setting)
+            audio.setVolume(setting)
           },
         }
       : undefined,
-    quiet,
+    quiet: audio?.quiet,
     end() {
       hasEnded = true
       game.stop()
-      sounds?.dispose()
-      music?.dispose()
-      mood?.dispose()
+      audio?.dispose()
       view?.dispose()
       zoom.dispose()
       delete window.__newGameTestApi
@@ -229,7 +194,7 @@ export const startGame = (reload = () => window.location.reload()) => {
         game &&
         showGame(game, PLAYERS[seat], controls, gate, stage, doorCards, memory)
     }
-    if (notice?.kind === "lost") shown?.quiet()
+    if (notice?.kind === "lost") shown?.quiet?.()
     const playing = shown?.playing
       ? {
           ...{ ...shown.playing, friend, news },
