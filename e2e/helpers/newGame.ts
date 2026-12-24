@@ -504,7 +504,7 @@ export const goToLobby = (page: Page, playerId = "p1") =>
  * a door can't be opened while they do. So if they ask this player, they say
  * they'll be right with them, as soon as the guest speaks, and the guest waits to
  * be talked to. The first guest is only told that their room is to be cleaned, once
- * they have asked. Then the next one at the desk may ask.
+ * they have asked, and one who checks out is thanked by itself. Then the next one at the desk may ask.
  */
 const answerIfAsked = async (page: Page, playerId: string) => {
   const talkOf = async () =>

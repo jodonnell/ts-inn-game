@@ -167,7 +167,8 @@ export type Told = Readonly<{ line: LineId; choices: readonly ChoiceId[] }>
 
 /**
  * It is null for someone who isn't talking. The answers are there only once
- * the guest has asked: see `isAsked`.
+ * the guest has asked: see `isAsked`. There are none to a line that is answered by
+ * itself.
  */
 export const toldTo = (
   world: World,
@@ -177,7 +178,9 @@ export const toldTo = (
 ): Told | null => {
   const talk = state.players.find(({ id }) => id === playerId)?.talk
   if (!talk) return null
-  const choices = isAsked(talk, state.step, config)
+  const isToPick =
+    !DIALOGUE[talk.line].answersItself && isAsked(talk, state.step, config)
+  const choices = isToPick
     ? choicesFor(world, state, talk).map(({ id }) => id)
     : []
   return { line: talk.line, choices }
@@ -185,14 +188,15 @@ export const toldTo = (
 
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
- * there are to it: not on the phone or for a promise, and the first guest is only
+ * there are to it: not on the phone, for a promise or as they check out, and the first guest is only
  * told that their room is to be cleaned.
  */
 export const canPutOff = ({ line, choices }: Told) => {
-  const { isByPhone, asksPromise } = DIALOGUE[line]
+  const { isByPhone, asksPromise, answersItself } = DIALOGUE[line]
   return (
     !isByPhone &&
     !asksPromise &&
+    !answersItself &&
     choices.length > 0 &&
     !choices.includes("cleanFirst")
   )
@@ -775,7 +779,7 @@ const isOffCord = (
  * there on the current line, once the guest has asked, answers them: it is said
  * over their head from the step after this one, and the guest's next line
  * from `replySteps` later. A line without any ends by itself once it has been
- * said. One whose guest has had enough and leaves, while it waits for an answer,
+ * said, and one that `answersItself` is answered then. One whose guest has had enough and leaves, while it waits for an answer,
  * is over too.
  *
  * "I'll be right with you", while answers wait, ends it too, even as they walk
@@ -799,7 +803,7 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { isByPhone, asksPromise } = DIALOGUE[talk.line]
+  const { isByPhone, asksPromise, answersItself } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
@@ -827,8 +831,12 @@ export const stepTalk = (
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
-  const isOpen = isAsked(talk, state.step, config)
-  const picked = isOpen ? choices.find(({ id }) => id === choice) : undefined
+  const isOpen = answersItself
+    ? isSaidOut(talk, state.step, config)
+    : isAsked(talk, state.step, config)
+  const picked = isOpen
+    ? choices.find(({ id }) => answersItself || id === choice)
+    : undefined
   if (picked) {
     const since = state.step + 1
     // The guest replies once the answer has been said.

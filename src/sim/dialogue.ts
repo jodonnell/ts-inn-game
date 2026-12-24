@@ -186,7 +186,6 @@ export type ChoiceId =
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
-  | "wishWell"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -273,6 +272,11 @@ export type Line = Readonly<{
    * off with "I'll be right with you", which would be one more.
    */
   asksPromise?: true
+  /**
+   * There is only one thing to say to it, so the player says that by themselves
+   * once they have heard it, with nothing to pick.
+   */
+  answersItself?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -299,10 +303,8 @@ const COMPLAINT: Line = {
 }
 
 const CHECKS_OUT: Line = {
-  choices: [
-    { id: "thankThem", next: "goodbye" },
-    { id: "wishWell", next: "goodbye" },
-  ],
+  choices: [{ id: "thankThem", next: "goodbye" }],
+  answersItself: true,
 }
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {

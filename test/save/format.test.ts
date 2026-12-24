@@ -589,9 +589,9 @@ it.each([
   // The last without one of these, in one branch or another: linen that is washed and
   // dried, cobwebs that can be swept, floorboards that can be repaired, and Sally, who
   // comes in, works and can be talked to
-  ...[62, 63, 64, 65, 66],
+  ...[62, 63, 64, 65, 66, 67],
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(67)
+  expect(SAVE_VERSION).toBe(68)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
