@@ -14,6 +14,7 @@ import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
+import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -143,25 +144,6 @@ const showGame = ({
       zoom.dispose()
       delete window.__newGameTestApi
     },
-  }
-}
-
-/**
- * Shows everybody in every pose, for screenshots. It is loaded only when asked
- * for. Returns a function that ends it.
- */
-const showPoses = (page: number) => {
-  const stage = document.createElement("div")
-  document.body.append(stage)
-  let end: (() => void) | undefined = () => {}
-  void import("./render/poseLineUp").then((lineUp) => {
-    // It may have ended before it began.
-    if (end) end = lineUp.showPoses(innWorld, stage, page)?.dispose
-  })
-  return () => {
-    end?.()
-    end = undefined
-    stage.remove()
   }
 }
 
