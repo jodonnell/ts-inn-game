@@ -1,0 +1,84 @@
+/* What guests come or call for. */
+
+export const WISHES = {
+  /** The coffee that guests fetch in the lobby: see coffee.ts. */
+  // 1000 to a percent. After a cup they want another in 6 to 12 hours, and any
+  // morning. Who found none looks again after about an hour or more.
+  coffee: {
+    /** How many poured by players can be about at once, and how wide each is. */
+    mostOut: 3,
+    // 8 by 8 px
+    cupSize: { width: 800, height: 800 },
+    /** How likely it is for each guest that they drink none, in percent. */
+    none: 20,
+    /** How much they want one, from 0 to this. They go for it from `fetchFrom` on. */
+    full: 100_000,
+    fetchFrom: 80_000,
+    /** By how much it rises each minute, for each guest at a rate of their own. */
+    rises: { from: 110, to: 230 },
+    /** How high it is as the game starts, */
+    atStart: { from: 70_000, to: 100_000 },
+    /** and what is left of it once they have found the machine empty. */
+    afterNone: 70_000,
+    /**
+     * Nobody goes for one before `firstFrom` on the first day, or `from` on others, for
+     * players to have had the time to make it, nor on any day from `until` on. In
+     * minutes after midnight.
+     */
+    // 10 AM. Players get up at 6.
+    firstFrom: 10 * 60,
+    // 7:30 AM
+    from: 7 * 60 + 30,
+    // 5 PM
+    until: 17 * 60,
+    /** For how many minutes one fills their cup, */
+    // 3 seconds
+    pours: 5,
+    /** and drinks from it once they sit. */
+    // 9 to 19 seconds
+    lasts: { from: 15, to: 31 },
+    /** How much less tired a cup makes them, as counted in `tiredness`. */
+    // 4%, which is about 11 minutes of the evening
+    wakes: 4_000,
+    /** One in so many says something nice of it. */
+    oneInPraises: 3,
+  },
+  /** The phone at the front desk, on which guests call: see phone.ts. */
+  // Four to six on a day, and one guest again after 75 seconds at the earliest. It
+  // rings for 28 seconds, for who is in the furthest room to walk to it, and again
+  // 19 to 38 later.
+  phone: {
+    /** Nobody calls before this day, counted from the first, which is 0. */
+    // Enough goes wrong on the first
+    fromDay: 1,
+    /** How many guests call on a day: any of these, as likely as another. */
+    callsPerDay: { from: 4, to: 7 },
+    /** Between which times they first do, spread over it, in minutes after midnight. */
+    comes: { from: 8 * 60, to: 20 * 60 },
+    /** From this time on it rings no more that day. */
+    until: 21 * 60,
+    /** For how many minutes of the clock it rings. */
+    ringMinutes: 45,
+    /** How often a guest tries on a day, */
+    tries: 3,
+    /** and how many minutes later they do again. */
+    again: { from: 30, to: 60 },
+    /** Nobody calls who goes out or checks out within so many minutes. */
+    freeFor: 120,
+    /** Nor who has called within so many minutes. */
+    apart: 120,
+    /** For how many minutes who calls waits for an answer before they hang up. */
+    answerWithin: 60,
+    /** From how many minutes after they asked for something it is late. */
+    // 75 seconds
+    lateAfter: 120,
+    /** How far from the phone someone can go who is on it, in tiles. */
+    cordTiles: 3,
+    /**
+     * How far its ringing is heard, in tiles, as for `earshot`, and which share of
+     * it comes through each shut door on the way.
+     */
+    // The furthest bed is 55 tiles away, behind two doors.
+    heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
+  },
+}
