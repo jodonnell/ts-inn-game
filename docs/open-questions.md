@@ -1052,3 +1052,10 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
   bedroom, which is reserved. Default: so.
 - Who gets no room leaves as anybody does: turned away, or after 20 to 45 minutes of the clock. Default: so.
 - SAVE_VERSION 69, as older games have them due at other times.
+
+## Touches to the first day
+
+- While the power is out, guests in the lobby and the hallway shout too, not only those in their rooms: at 3:30 PM most
+  are down there, and only one was heard. What fits only a room, or only a crowd, is shouted only there. Default: so.
+- The leaves that the wind blows in are only seen: nobody has to sweep them up, and each is gone after 20 seconds.
+  Default: so.

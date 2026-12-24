@@ -64,11 +64,19 @@ export type LineId =
   | "getOutNow"
   | "whyStillHere"
   | "leaveMeAlone"
-  /** Shouted by guests in their rooms while the power is out: see outage.ts. */
+  /** Shouted by guests while the power is out: see outage.ts. */
   | "whoTurnedOffTheLights"
   | "cannotSeeMyHand"
-  | "stubbedMyToe"
+  | "isTheDarkExtra"
   | "tryTheFuseBox"
+  /** The same by one in their room, */
+  | "stubbedMyToe"
+  | "lickedMyFoot"
+  | "wasOnLastPage"
+  /** and by one who may have others around them. */
+  | "whoseHandIsThis"
+  | "wasNotMyCoffee"
+  | "whoIsBreathingOnMe"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -351,8 +359,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leaveMeAlone: { choices: [], isShouted: true },
   whoTurnedOffTheLights: { choices: [], isShouted: true },
   cannotSeeMyHand: { choices: [], isShouted: true },
-  stubbedMyToe: { choices: [], isShouted: true },
+  isTheDarkExtra: { choices: [], isShouted: true },
   tryTheFuseBox: { choices: [], isShouted: true },
+  stubbedMyToe: { choices: [], isShouted: true },
+  lickedMyFoot: { choices: [], isShouted: true },
+  wasOnLastPage: { choices: [], isShouted: true },
+  whoseHandIsThis: { choices: [], isShouted: true },
+  wasNotMyCoffee: { choices: [], isShouted: true },
+  whoIsBreathingOnMe: { choices: [], isShouted: true },
   mouse: SCREAM,
   mouseIsHuge: SCREAM,
   mouseLookedAtMe: SCREAM,
@@ -512,8 +526,14 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   leaveMeAlone: [19],
   whoTurnedOffTheLights: [27],
   cannotSeeMyHand: [24],
-  stubbedMyToe: [41],
+  isTheDarkExtra: [31],
   tryTheFuseBox: [34],
+  stubbedMyToe: [41],
+  lickedMyFoot: [30],
+  wasOnLastPage: [28],
+  whoseHandIsThis: [25],
+  wasNotMyCoffee: [23],
+  whoIsBreathingOnMe: [31],
   mouse: [14],
   mouseIsHuge: [14],
   mouseLookedAtMe: [16],
