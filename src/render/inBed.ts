@@ -20,8 +20,6 @@ import {
   type Stance,
 } from "./stance"
 
-export { headOf } from "./lying"
-
 /*
  * The manager in bed in the opening scene, and a second player on the daybed:
  * asleep, woken, and getting up to just where play begins. It goes by the state
