@@ -1,0 +1,269 @@
+import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { floodIn } from "@/src/sim/flood"
+import { isErupting, isPuddle } from "@/src/sim/erupting"
+import { startGeyser } from "@/src/sim/geyser"
+import type { PlayerInput } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { toiletIdOf, toiletOf } from "@/src/sim/jobs"
+import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { isStuck } from "@/src/sim/walking"
+import { distance, middleOf, roomAt, type Place } from "@/src/sim/world"
+import { ALL_REPAIRED, at, DAY, fridayNight, HOUR } from "./saturday"
+import { HOLD, PRESS } from "./states"
+import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+
+/*
+ * A toilet erupts on a later day, and unless it is plunged in time the next one goes too.
+ */
+
+const { geyser: rules } = CONFIG
+const HALLWAY = roomAt(
+  world,
+  Object.values(world.guestRooms)[0].hallwayEntrance,
+)
+const ROOMS = Object.keys(world.guestRooms)
+const NOON = 2 * DAY + 12 * HOUR
+
+/** Somewhere to stand beside the toilet of a room. */
+const byToilet = (room: string): Place => {
+  const inside = world.rooms[world.guestRooms[room].bathroom!]
+  const toilet = middleOf(toiletOf(world, room)!)
+  const [floor] = inside.floors
+  const spots = Array.from({ length: 40 }, (_, down) =>
+    Array.from({ length: 40 }, (_, along) => ({
+      x: floor.x + Math.round((along * floor.width) / 40),
+      y: floor.y + Math.round((down * floor.height) / 40),
+    })),
+  ).flat()
+  return spots
+    .filter((place) => !isStuck(place, inside, CONFIG))
+    .toSorted(
+      (one, other) => distance(one, toilet) - distance(other, toilet),
+    )[0]
+}
+
+/** Noon on a later day, everybody up and reading in their room. */
+const quiet = (...places: readonly Place[]): GameState => {
+  const night = fridayNight(world, {
+    players: places.length > 0 ? places.map((_, i) => `p${i}`) : ["p0"],
+  })
+  const noon = at(night, NOON)
+  return {
+    ...{ ...noon, ...ALL_REPAIRED },
+    troubles: { ...noon.troubles, day: 2 },
+    phone: { ...noon.phone, calls: [], day: 2 },
+    maid: { ...noon.maid, day: 2 },
+    players: noon.players.map((player, i) => ({
+      ...player,
+      place: places[i] ?? player.place,
+    })),
+    // They want nothing that would have them leave their room.
+    guests: noon.guests.map(({ craving: _, ...guest }) => {
+      void _
+      return {
+        ...{ ...onlyResting(outOfBed(guest)), ...awakeSince(NOON) },
+        restless: { ...atEase.restless!, at: NOON },
+        ...{ checksOut: 9, decided: 2, plan: "stay" },
+        ...{ doing: "reading", busyUntil: 1e6 },
+        place: world.guestRooms[guest.room!].guestDestination,
+      }
+    }),
+  }
+}
+const begun = (...places: readonly Place[]) =>
+  startGeyser(world, quiet(...places), CONFIG)
+const play = (start: GameState, steps: number, input?: PlayerInput) => {
+  const states = [start]
+  for (let i = 0; i < steps; i += 1) {
+    const now = states.at(-1)!
+    const inputs = input
+      ? Object.fromEntries(now.players.map(({ id }) => [id, input]))
+      : {}
+    states.push(tick(world, now, inputs))
+  }
+  return states
+}
+const eruptingIn = (state: GameState) =>
+  ROOMS.filter((room) => isErupting(state, room))
+const puddlesIn = ({ mud }: GameState) => mud.filter(isPuddle)
+/** All players at the toilet of the first room, holding until something is so. */
+const holdUntil = (start: GameState, isSo: (state: GameState) => boolean) => {
+  const states = [tick(world, start, { p0: PRESS, p1: PRESS })]
+  while (!isSo(states.at(-1)!)) {
+    if (states.length > 1000) throw new Error("It never came to that")
+    states.push(tick(world, states.at(-1)!, { p0: HOLD, p1: HOLD }))
+  }
+  return states
+}
+const firstRoom = eruptingIn(begun())[0]
+
+describe("a geyser", () => {
+  it("starts in one bathroom, of somebody who can shout about it", () => {
+    const state = begun()
+    expect(eruptingIn(state)).toHaveLength(1)
+    expect(floodIn(state, firstRoom, CONFIG)).toBe(1)
+    const after = play(state, 2).at(-1)!
+    const guest = after.guests.find(({ room }) => room === firstRoom)!
+    expect(guest.says?.line).toBe("toiletErupts")
+  })
+
+  it("leaves closed rooms and blocked toilets alone, and starts once", () => {
+    const state = quiet()
+    const [kept, ...others] = ROOMS
+    const only = startGeyser(world, { ...state, closedRooms: others }, CONFIG)
+    expect(eruptingIn(only)).toEqual([kept])
+    const all = startGeyser(world, { ...state, closedRooms: ROOMS }, CONFIG)
+    expect(all.geyser).toBeUndefined()
+    const blocked = {
+      ...{ ...state, closedRooms: others },
+      guests: state.guests.map((guest) => ({
+        ...guest,
+        wants: { what: "toilet", since: state.step } as const,
+      })),
+    }
+    expect(startGeyser(world, blocked, CONFIG).geyser).toBeUndefined()
+    const once = begun()
+    expect(startGeyser(world, once, CONFIG)).toBe(once)
+  })
+
+  it("is over once it is plunged in time, by one hold beside the toilet", () => {
+    const states = holdUntil(
+      begun(byToilet(firstRoom)),
+      (state) => !state.geyser,
+    )
+    expect(states.length).toBeLessThan(rules.plungeSteps + 20)
+    const last = states.at(-1)!
+    expect(floodIn(last, firstRoom, CONFIG)).toBe(0)
+    expect(last.guests.find(({ room }) => room === firstRoom)!.says?.line).toBe(
+      "toiletWorks",
+    )
+    const later = play(last, rules.spreadSteps + 100).at(-1)!
+    expect(later.geyser).toBeUndefined()
+  })
+
+  it("is plunged by two in half the time, and what is done stays done", () => {
+    const place = byToilet(firstRoom)
+    const isOver = (state: GameState) => !state.geyser
+    const alone = holdUntil(begun(place), isOver).length
+    const both = holdUntil(begun(place, place), isOver).length
+    expect(both).toBeLessThan(alone * 0.6)
+    const half = holdUntil(
+      begun(place),
+      (state) => floodIn(state, firstRoom, CONFIG) <= 0.5,
+    ).at(-1)!
+    expect(floodIn(play(half, 100).at(-1)!, firstRoom, CONFIG)).toBe(
+      floodIn(half, firstRoom, CONFIG),
+    )
+  })
+
+  it("goes on to the next bathroom if nobody comes, which gurgles first", () => {
+    const states = play(begun(), rules.spreadSteps + 5)
+    const gurgles = states.findIndex(({ geyser }) => geyser?.next)
+    const spreads = states.findIndex((state) => eruptingIn(state).length === 2)
+    expect(gurgles).toBeGreaterThan(0)
+    expect(spreads - gurgles).toBe(rules.gurgleSteps)
+    const { room } = states[gurgles].geyser!.next!
+    expect(eruptingIn(states[spreads])).toContain(room)
+    const lines = states
+      .slice(gurgles, spreads)
+      .flatMap(({ guests }) =>
+        guests
+          .filter((guest) => guest.room === room)
+          .map(({ says }) => says?.line),
+      )
+    expect(lines).toContain("toiletGurgles")
+  })
+
+  it("can be kept from a bathroom that gurgles, which takes less", () => {
+    const states = play(begun(), rules.spreadSteps)
+    const gurgling = states.find(({ geyser }) => geyser?.next)!
+    const { room } = gurgling.geyser!.next!
+    const beside = {
+      ...gurgling,
+      players: gurgling.players.map((player) => ({
+        ...player,
+        place: byToilet(room),
+      })),
+    }
+    expect(
+      interactionsOf(world, beside, beside.players[0], CONFIG).hold,
+    ).toMatchObject({ id: toiletIdOf(room), workSteps: rules.soothSteps })
+    const soothed = holdUntil(beside, ({ geyser }) => !geyser?.next)
+    expect(soothed.length).toBeLessThan(rules.gurgleSteps)
+    const after = play(soothed.at(-1)!, rules.gurgleSteps).at(-1)!
+    expect(eruptingIn(after)).toEqual(eruptingIn(gurgling))
+  })
+
+  it("puts puddles in the hallway for as long as it goes, up to so many", () => {
+    const states = play(begun(), rules.lastsSteps - 1)
+    const counts = states.map((state) => puddlesIn(state).length)
+    expect(Math.max(...counts)).toBeGreaterThan(rules.mindsFrom)
+    expect(Math.max(...counts)).toBeLessThanOrEqual(rules.mostPuddles)
+    const last = states.at(-1)!
+    for (const puddle of puddlesIn(last))
+      expect(roomAt(world, middleOf(puddle))).toBe(HALLWAY)
+    expect(new Set(last.mud.map(({ id }) => id)).size).toBe(last.mud.length)
+    // One is mopped like anything else on the floor.
+    const [puddle] = puddlesIn(last)
+    const beside = {
+      ...last,
+      players: last.players.map((player) => ({
+        ...player,
+        place: middleOf(puddle),
+      })),
+    }
+    expect(
+      interactionsOf(world, beside, beside.players[0], CONFIG).hold?.type,
+    ).toBe("mud")
+  })
+
+  it("bothers guests once a stay as the water is at their door", () => {
+    const states = play(begun(), rules.spreadSteps * 2)
+    const isBothered = (state: GameState) =>
+      state.guests.some(({ wetSlippers }) => wetSlippers)
+    const first = states.findIndex(isBothered)
+    expect(first).toBeGreaterThan(0)
+    expect(puddlesIn(states[first]).length).toBeGreaterThanOrEqual(
+      rules.mindsFrom,
+    )
+    const quick = holdUntil(begun(byToilet(firstRoom)), ({ geyser }) => !geyser)
+    expect(quick.some(isBothered)).toBe(false)
+  })
+
+  it("ends by itself, with nobody there, and the hallway dries", () => {
+    const start = begun()
+    const alone = {
+      ...start,
+      players: start.players.map((player) => ({
+        ...player,
+        away: true as const,
+      })),
+    }
+    const dries = rules.lastsSteps + (rules.mostPuddles + 2) * rules.driesEvery
+    const states = play(alone, dries)
+    expect(states[rules.lastsSteps + 1].geyser).toBeUndefined()
+    expect(puddlesIn(states.at(-1)!)).toEqual([])
+  })
+
+  it("is the same in every step for who loads it", () => {
+    const states = play(begun(), rules.spreadSteps + 200)
+    for (const state of [
+      states[1],
+      states[rules.spreadSteps - 10],
+      states.at(-1)!,
+    ]) {
+      expect(stateOf(state, world)).toBe(state)
+      const read = readSave(writeSave(state), { world })
+      if (!read.ok) throw new Error(read.problem)
+      expect(read.state.geyser).toEqual(state.geyser)
+      expect(read.state.mud).toEqual(state.mud)
+    }
+    const odd = { ...states[1].geyser!, toilets: { nowhere: "clear" as const } }
+    expect(stateOf({ ...states[1], geyser: odd }, world)).toBeNull()
+  })
+})

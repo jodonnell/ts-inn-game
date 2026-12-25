@@ -198,6 +198,14 @@ const SHAPE = [
   "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.cups: number",
   "fixtures.coffee-machine.done: boolean",
+  "geyser.next.at: number",
+  "geyser.next.room: string",
+  "geyser.next.work: number",
+  "geyser.since: number",
+  "geyser.spreadsFrom: number",
+  "geyser.toilets.room-1.since: number",
+  "geyser.toilets.room-1.work: number",
+  "geyser.toilets.room-2: string",
   "goose.after.id: string",
   "goose.after.kind: string",
   "goose.does: string",
@@ -296,6 +304,7 @@ const SHAPE = [
   "guests[][12].wants.what: string",
   "guests[][12].wasHere: boolean",
   "guests[][12].wet: boolean",
+  "guests[][12].wetSlippers: boolean",
   "guests[][12].worksHere: boolean",
   "guests[][12].wrong: string",
   "guests[][13]: number",
@@ -889,8 +898,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const erupts: GameState = {
+    ...known,
+    guests: known.guests.map((each) => ({ ...each, wetSlippers: true })),
+    geyser: {
+      ...{ since: step, spreadsFrom: step },
+      toilets: { "room-1": { since: step, work: 1 }, "room-2": "clear" },
+      next: { room: "room-3", at: step + 1, work: 1 },
+    },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, erupts],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +941,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1075,6 +1093,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftly",
       "singsSoftlyOn",
       "sleptWell",
+      "slippersSwim",
       "smellsGood",
       "somebodyCouldTrip",
       "stillThere",
@@ -1084,6 +1103,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
+      "toiletErupts",
+      "toiletGurgles",
       "toiletRunsOver",
       "toiletWorks",
       "toiletWorksLate",

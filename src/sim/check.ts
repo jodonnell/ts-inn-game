@@ -1,4 +1,5 @@
 import { eventsIn } from "./check/events"
+import { geyserIn } from "./check/geyser"
 import { guestIn, isReason } from "./check/guests"
 import {
   type Is,
@@ -54,6 +55,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     players: listOf(playerIn(world, config)),
     guests: listOf(guestIn(world, config)),
     pileUp: maybe(isWhole),
+    geyser: maybe(geyserIn(world, config)),
     fire: recordOf<Fire>({
       fed: isMinute,
       work: whole(0, config.fire.workSteps - 1),

@@ -37,4 +37,33 @@ export const TROUBLES = {
       comes: { from: 9 * 60, to: 18 * 60 },
     },
   },
+  /** The toilets that erupt one after the other: see geyser.ts. */
+  geyser: {
+    /** How many steps one person plunges a toilet that erupts, */
+    // 7 seconds
+    plungeSteps: 140,
+    /** and one that only gurgles yet. */
+    soothSteps: 60,
+    /** How many steps after one has erupted the next does, */
+    // 35 seconds: from the lobby to the far end of the hallway takes about 12
+    spreadSteps: 700,
+    /** and for how many of those it gurgles before. */
+    gurgleSteps: 240,
+    /** After how many steps it is over by itself. */
+    // 2.5 minutes, or 4 hours of the game
+    lastsSteps: 3000,
+    /** After how many steps the first puddle of one is in the hallway, and then every so many, */
+    // One person who mops keeps up with two or three of them
+    firstPuddle: 100,
+    puddleEvery: 160,
+    /** up to so many of all of them. */
+    mostPuddles: 30,
+    /** How many steps it takes each of them to dry, one after another, once it is over. */
+    driesEvery: 120,
+    /** How many steps are between one shout of a guest about it and the next. */
+    shoutEvery: 130,
+    /** From how many puddles on, within so many tiles, guests mind them. */
+    mindsFrom: 5,
+    mindsTiles: 3.5,
+  },
 }
