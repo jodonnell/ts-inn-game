@@ -125,6 +125,8 @@ export type LineId =
   | "sheSaidGoodnight"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
+  /** Shouted by one whom a snowball has hit: see snowballs.ts. */
+  | "snowballHitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -380,9 +382,15 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
+/**
+ * What a player says in a snowball fight: as a ball hits them, as they throw one, and to
+ * have the others go home: see snowballs.ts.
+ */
+export type SnowWordId = "brr" | "takeThat" | "takeItOutside"
+
 /** All that a player can have over their head. */
 export type SaidId =
-  ChoiceId | KindWordId | HushId | TimeId | OwnWordId | GooseWordId
+  ChoiceId | KindWordId | HushId | TimeId | OwnWordId | GooseWordId | SnowWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -588,6 +596,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   areThoseMine: plain(3, 28),
   sheSaidGoodnight: plain(31, 27),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
+  snowballHitMe: shouted(17, 33),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

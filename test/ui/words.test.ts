@@ -1072,6 +1072,7 @@ it("has every word in both languages, none of them the same", () => {
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
           ...(["greet", "calm", "hush", "tellTime"] as const),
           ...(["takeTeeth", "showTeeth"] as const),
+          ...(["throwSnow", "hushFight"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1185,6 +1186,7 @@ describe.each([
       "Smoke drove them out to the street.",
       "The lights went out during their séance.",
       "They held a séance, and it went well.",
+      "A snowball hit them, indoors.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "They were an hour early, and nobody told them.",
@@ -1241,6 +1243,7 @@ describe.each([
       "El humo les echó a la calle.",
       "Se fue la luz en plena sesión de espiritismo.",
       "Su sesión de espiritismo salió bien.",
+      "Le dieron con una bola de nieve, y dentro.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Iba una hora adelantado y nadie se lo dijo.",
@@ -1301,7 +1304,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
-        ...["smokedOut", "sawGhost", "goodSeance"],
+        ...["smokedOut", "sawGhost", "goodSeance", "snowed"],
         ...["lateWish", "noCoffee", "hourEarly"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

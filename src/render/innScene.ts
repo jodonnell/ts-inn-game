@@ -39,6 +39,7 @@ import {
 import { createLeavesView } from "./leaves"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
+import { createSnowballView } from "./snowballs"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
@@ -203,6 +204,7 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...(state.maid.here ? [state.maid.here] : []),
+      ...(state.snowFight?.fighters ?? []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,
@@ -215,10 +217,11 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const glint = createGlintView(stage)
+  const snowballs = createSnowballView(stage)
   const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mud.shape, ...looseThings.spares])
+  for (const shape of [...mud.shapes, snowballs.shape, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -291,6 +294,7 @@ export const createInnScene = (
       )
       crowd.spares.visible = false
       mud.show(current, shown)
+      snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       stirring.follow(frame, reducedMotion)

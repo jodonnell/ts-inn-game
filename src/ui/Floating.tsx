@@ -12,7 +12,7 @@ import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
 import { middleOf, type Place, type Rect, type World } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
-import { placeOf, type Person } from "./hud/places"
+import { placeOf, type Person, type Somebody } from "./hud/places"
 import type { Mark } from "./hud/taps"
 import { useEachPicture, type Pictures } from "./pictures"
 
@@ -30,7 +30,7 @@ const BITE_HEIGHT = 0.6
 
 /** Over someone's head, right where they are drawn, or at another height of them. */
 export const overPerson =
-  (person: Person, height = HEAD_HEIGHT): Anchor =>
+  (person: Somebody, height = HEAD_HEIGHT): Anchor =>
   ({ frame: { previous, current, alpha }, view }) => {
     const place = placeOf(current, person)
     if (!place) return null
@@ -81,7 +81,10 @@ export const underJob =
  * a hook it is how far above the hook.
  */
 export const MARK_HEIGHTS: Readonly<
-  Record<Exclude<Mark["kind"], "guest" | "maid" | "visitor">, number>
+  Record<
+    Exclude<Mark["kind"], "guest" | "maid" | "fighter" | "visitor">,
+    number
+  >
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
   ...{ coffee: 1.15, mud: 0.1, phone: 1.25 },

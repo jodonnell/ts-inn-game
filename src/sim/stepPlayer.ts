@@ -26,6 +26,7 @@ import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
+import { saysInSnow, type SnowTap } from "./snowTaps"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -84,6 +85,7 @@ export type Did =
   | PhoneTap
   | HushTap
   | TellTimeTap
+  | SnowTap
   | CalmTap
   | TeethTap
   | ChatTap
@@ -190,6 +192,10 @@ export const stepPlayer = (
   // A key comes too late for a talk that this step has ended.
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
+  }
+  if (tap.kind === "hushFight" || tap.kind === "throwSnow") {
+    const player = saysInSnow(pressed, tap, state.step + 1)
+    return { player, worked, did: [...did, tap] }
   }
   const { step } = state
   const acts =

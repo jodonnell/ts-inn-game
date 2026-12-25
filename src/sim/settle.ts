@@ -16,6 +16,7 @@ import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
 import { tapTeeth } from "./teeth"
+import { hushFight, throwBack } from "./snowTaps"
 import type { GameState } from "./state"
 import type { Stepped, Did } from "./stepPlayer"
 import {
@@ -72,6 +73,7 @@ type Shared = Pick<
   | "extras"
   | "cat"
   | "seance"
+  | "snowFight"
 >
 
 /**
@@ -91,6 +93,7 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat } = state
+  const { snowFight } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -137,6 +140,13 @@ export const settle = (
           return {
             ...current,
             guests: tellTime(state, current.guests, did, config),
+          }
+        case "hushFight":
+          return { ...current, ...hushFight(current, did) }
+        case "throwSnow":
+          return {
+            ...current,
+            ...throwBack(current, did, player, step + 1, config),
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
@@ -220,6 +230,7 @@ export const settle = (
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...(state.seance && { seance: state.seance }),
+      ...(snowFight && { snowFight }),
       players: stepped.map(({ player }) => player),
     },
   )

@@ -447,6 +447,8 @@ export type Memories = Readonly<{
   /** A séance of theirs ended in the dark, or well. Each is missing until one has. */
   sawGhost?: true
   goodSeance?: true
+  /** A snowball has hit them: see snowballs.ts. It is missing until one has, and stays. */
+  snowed?: true
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.

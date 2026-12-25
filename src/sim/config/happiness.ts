@@ -64,6 +64,8 @@ export const HAPPINESS = {
     sawGhost: -1,
     /** Their séance went well, or they have seen what haunted them. */
     goodSeance: 1,
+    /** A snowball has hit them, in the inn. It counts once. */
+    snowed: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */

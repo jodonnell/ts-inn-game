@@ -1338,6 +1338,19 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   back on their board once who has them leaves, is bitten or goes to bed. Default: so.
 - It goes on while both players sleep, so to go to bed then is to let the fuses fail. Default: so.
 
+## The snowball fight
+
+- It is one of the events of later days, and comes in by the front door between 10 AM and 5 PM, never on a day with planned
+  rain or thunder. Default: so.
+- Nothing outside is drawn as snowy, and the season doesn't matter: the neighbors bring their snow along. Should it lie
+  before the door on such a day? Default: later.
+- A player's snowball always hits, and two send a neighbor home. Theirs go to where somebody stood, so one can step aside.
+  Whom they hit drops what they carry, lets go of a luggage cart, and isn't held up. Default: so.
+- With the front door shut, the neighbors inside have two balls each left, and go home as they are told to with E, one by
+  one. Who was still outside gives up at once. Default: so.
+- A guest who is hit is a star less happy, once a stay. Default: so.
+- Half of the snowballs leave slush, up to 8 patches at once. It is mopped like mud, and its hint says mud too. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

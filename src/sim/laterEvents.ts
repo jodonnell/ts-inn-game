@@ -3,6 +3,7 @@ import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { startSeance } from "./seance"
 import { beginSmoke } from "./smoke"
+import { bringSnow } from "./snowballs"
 import { allLeaveThen, allStayThen } from "./stayingLonger"
 import { startTrain } from "./train"
 import { hasUpgrade } from "./upgrades"
@@ -61,5 +62,20 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     dry: true,
     start: startSeance,
     tryOut: { prepare: allStayThen },
+  },
+  {
+    id: "snowball-fight",
+    ...{ weight: 1, fromDay: 2 },
+    // By daylight
+    comes: { from: 10 * 60, to: 17 * 60 },
+    dry: true,
+    start: bringSnow,
+    // With the players at the desk, where it happens
+    tryOut: {
+      prepare: ({ desk }, state) => ({
+        ...state,
+        players: state.players.map((each) => ({ ...each, place: desk })),
+      }),
+    },
   },
 ]

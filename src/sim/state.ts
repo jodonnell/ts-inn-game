@@ -162,6 +162,49 @@ export type Goose = Readonly<{
   door?: string
 }>
 
+/** One of the neighbors who are in a snowball fight. */
+export type Fighter = Readonly<{
+  id: string
+  /** What they look like, as with guests. */
+  look: number
+  place: Place
+  /** The corners of their way, the next one first. It is missing while they stand. */
+  way?: readonly Place[]
+  /** The step in which they throw their next ball, if they have one. */
+  next: number
+  /** How many they have, */
+  left: number
+  /** and how many of the players have hit them. */
+  hits: number
+  /** They have had enough, or were told to go. It is missing until then. */
+  goesHome?: true
+  /** They have opened the front door to go, and shut it behind them. */
+  opened?: true
+}>
+
+/** A snowball in the air. */
+export type Snowball = Readonly<{
+  /** The id of who has thrown it. */
+  by: string
+  /** The fighter at whom a player has thrown it. It is missing if a fighter has. */
+  at?: string
+  from: Place
+  to: Place
+  /** From which step until which it flies. */
+  since: number
+  lands: number
+}>
+
+/** A snowball fight that has come in from the street: see snowballs.ts. */
+export type SnowFight = Readonly<{
+  /** The step in which it began. */
+  since: number
+  /** Its own random number generator. */
+  random: number
+  fighters: readonly Fighter[]
+  balls: readonly Snowball[]
+}>
+
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
@@ -540,6 +583,8 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is missing while there is none. */
+  snowFight?: SnowFight
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

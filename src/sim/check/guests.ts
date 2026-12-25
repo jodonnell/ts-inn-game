@@ -101,6 +101,7 @@ export const isReason = keyOf<Reason>({
     smokedOut: 0,
     sawGhost: 0,
     goodSeance: 0,
+    snowed: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -291,6 +292,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawMouse: maybe(isTrue),
     sawGhost: maybe(isTrue),
     goodSeance: maybe(isTrue),
+    snowed: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     smokedOut: maybe(keyOf({ inPajamas: 0, dressed: 0 })),
     bitten: maybe(

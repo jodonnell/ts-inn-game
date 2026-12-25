@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { hearSnow } from "./sounds/snow"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -356,6 +357,7 @@ export const createEars = ({
     hearGoose(last, state)
     hearDrain(last, state)
     hearBites(last, state)
+    hearSnow(listener, play, last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!

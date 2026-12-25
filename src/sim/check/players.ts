@@ -3,6 +3,7 @@ import type { Config } from "../config"
 import {
   DIALOGUE,
   type GooseWordId,
+  type SnowWordId,
   type HushId,
   TimeId,
   type KindWordId,
@@ -45,6 +46,9 @@ const TIME: Readonly<Record<TimeId, 0>> = { clocksWentBack: 0 }
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }
+const SNOW_WORDS: Readonly<Record<SnowWordId, 0>> = {
+  ...{ brr: 0, takeThat: 0, takeItOutside: 0 },
+}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
   ...{ theChimney: 0, theFuses: 0, neverAgain: 0 },
@@ -58,6 +62,7 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...TIME,
     ...OWN_WORDS,
     ...GOOSE_WORDS,
+    ...SNOW_WORDS,
   },
 }
 
