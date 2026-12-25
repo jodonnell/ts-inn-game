@@ -1,3 +1,5 @@
+import { EARLY_GUEST } from "./arrivals"
+import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { awaitTwoToGo } from "./twoSingers"
@@ -28,5 +30,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 19 * 60, to: 20 * 60 },
     dry: true,
     start: awaitTwoToGo,
+  },
+  {
+    id: EARLY_GUEST,
+    ...{ weight: 1, fromDay: 2 },
+    // Always at 7:30 AM, hours before anybody has checked out
+    comes: { from: 7 * 60 + 30, to: 7 * 60 + 31 },
+    dry: true,
+    start: bringEarly,
+    tryOut: { prepare: lastDayOfAll },
   },
 ]

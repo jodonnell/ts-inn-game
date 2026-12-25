@@ -27,4 +27,21 @@ export const TROUBLES = {
       apart: 10,
     },
   },
+  /** How somebody who came far too early waits for a room. */
+  earlyGuest: {
+    /** For how many steps nobody answers them at the desk before they go and sit down. */
+    // 7.5 seconds
+    standsSteps: 150,
+    /** For how many minutes they wait in all before they have had enough of sitting. */
+    // 112 seconds
+    stays: 3 * 60,
+    /** How many minutes there are from one look round to the next, */
+    // 9 seconds
+    looksEvery: 15,
+    /** and for how many after they have spoken of something they don't mind it yet. */
+    // 37 seconds, to do something about it
+    grace: 60,
+    /** From how many tiles they see broken floorboards. */
+    boardTiles: 4,
+  },
 }

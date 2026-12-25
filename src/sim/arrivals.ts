@@ -78,9 +78,26 @@ export const arrivalsFor = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
-  | "luggage"
+  | ("luggage" | "troubles")
 > &
   Givable
+
+/** The rooms that can be given, and that nobody has any more by the evening of a day. */
+export const freeByEvening = (
+  world: World,
+  state: Pick<GameState, "guests"> & Givable,
+  day: number,
+  config: Config,
+): readonly string[] =>
+  roomsToGiveIn(world, state, config).filter(
+    (room) =>
+      !state.guests.some(
+        (guest) => guest.room === room && guest.checksOut > day,
+      ),
+  )
+
+/** The event of a later day that brings one of them early: see laterEvents.ts. */
+export const EARLY_GUEST = "early-guest"
 
 /** Who is to come on a day after the first, drawn once, as it begins. */
 const planDay = (
@@ -89,18 +106,18 @@ const planDay = (
   now: number,
   config: Config,
 ): Pick<GameState, "arrivals" | "random"> => {
-  const { step, guests, arrivals, random } = state
+  const { step, arrivals, random } = state
   const day = dayOf(now, config)
   if (day <= arrivals.day || !insideFrontDoor(world))
     return { arrivals, random }
   const { later } = config.arrivals
   const then = { ...state, step: step + 1 }
-  const free = roomsToGiveIn(world, then, config).filter(
-    (room) =>
-      !guests.some((guest) => guest.room === room && guest.checksOut > day),
-  )
+  const free = freeByEvening(world, then, day, config).length
+  const isEarlyDue = state.troubles.due.some(({ id }) => id === EARLY_GUEST)
+  // Who comes in far too early is after one of them too: see earlyGuest.ts.
+  const early = isEarlyDue && free > 0 ? 1 : 0
   const extra = numberIn(later.extra, random)
-  const count = free.length + extra.value
+  const count = free - early + extra.value
   const drawn = drawTimes(day, count, later, extra.random)
   return {
     arrivals: { ...arrivals, day, due: drawn.due },
@@ -137,7 +154,7 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
  * Somebody who comes in now, with all drawn that they are like: another personality
  * and another reason than others who came in during play and are still there.
  */
-const newcomer = (
+export const newcomer = (
   place: Place,
   state: Around,
   config: Config,
@@ -197,6 +214,17 @@ const newcomer = (
   return { guest: all.guests[0], random: all.random }
 }
 
+/** What somebody new has with them, drawn from the same number as they were. */
+export const broughtBy = (
+  { id, cameOn }: Guest,
+  world: World,
+  drawnBefore: number,
+  config: Config,
+): GameState["luggage"] =>
+  world.luggage !== undefined && cameOn >= config.luggage.fromDay
+    ? arrivingLuggage(id, drawnBefore, config)
+    : {}
+
 /** The guests after a step, with who comes in it at the end of the street. */
 export const stepArrivals = (
   world: World,
@@ -216,11 +244,7 @@ export const stepArrivals = (
     config,
   )
   const came = arrivals.came + 1
-  const hasLuggage =
-    world.luggage !== undefined && dayOf(now, config) >= config.luggage.fromDay
-  const brought = hasLuggage
-    ? arrivingLuggage(guest.id, state.random, config)
-    : {}
+  const brought = broughtBy(guest, world, state.random, config)
   return stepArrivals(
     world,
     {

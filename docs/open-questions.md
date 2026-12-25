@@ -1718,3 +1718,18 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+## The guest who comes too early (event 11)
+
+- They come on some later days without planned weather, always at 7:30 AM. Default: so.
+- They speak of what is wrong first, and mind it only an hour later (37 seconds). Each of the four things costs a star.
+  Default: so.
+- Of the boards only those within 4 tiles of their seat count, as mending all of the lobby takes one player 36 seconds.
+  Cobwebs and litter count in all of it. Mud doesn't, as nobody minds it elsewhere either. Default: so.
+- A lobby with nothing wrong gets a star more. Default: so.
+- After three hours they don't leave, but ask at the desk again, with a long wait on their mind. Default: so.
+- If no room will be free by the evening they don't come. If one is free at 7:30, they can have it at once. Default: so.
+- "Not yet. Please have a seat." is an answer only to them, and comes before turning them away. Default: so.
+- They have luggage like others, and it stands in the lobby until they have a room. Default: so.
+- With all seats taken they stay at the desk, and lose patience there as others do. Default: so.
+- In a game begun with `?event=early-guest` all who sleep there check out that day, for a room to be free. Default: so.

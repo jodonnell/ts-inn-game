@@ -72,6 +72,8 @@ export const HAPPINESS = {
     carriedLuggage: -1,
     /** On top of all else that bothered them, for who pays for a better bed. Once. */
     expectedMore: -1,
+    /** They waited for hours in a lobby with nothing wrong: see earlyGuest.ts. */
+    likedLobby: 1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

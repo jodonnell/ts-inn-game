@@ -18,6 +18,7 @@ import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import { WRAPPERS } from "../wrappers"
+import type { Early } from "../guestState"
 import type {
   Doing,
   Errand,
@@ -106,6 +107,7 @@ export const isReason = keyOf<Reason>({
     cookies: 0,
     bathrobes: 0,
     expectedMore: 0,
+    likedLobby: 0,
   },
 })
 
@@ -228,6 +230,20 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     cookies: maybe(isTrue),
     bathrobes: maybe(isTrue),
     leavesMess: maybe(isTrue),
+    early: maybe(
+      recordOf<Early>({
+        until: isMinute,
+        told: maybe(
+          recordOf<NonNullable<Early["told"]>>({
+            litter: maybe(isMinute),
+            coffee: maybe(isMinute),
+            webs: maybe(isMinute),
+            boards: maybe(isMinute),
+          }),
+        ),
+      }),
+    ),
+    likedLobby: maybe(isTrue),
     calledAt: maybe(isMinute),
     awaitsLuggage: maybe(isStep),
     asksDown: maybe(isStep),

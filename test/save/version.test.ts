@@ -28,6 +28,7 @@ import {
   NEVER,
   untilSo,
 } from "../sim/downstairs"
+import { beforeEarly, isSeated, playedUntil } from "../sim/earlyMorning"
 import { partyNight, singerOf } from "../sim/party"
 import { nightOfTwo } from "../sim/twoSingers"
 import { aTowel, towelsOf } from "../sim/towelsOf"
@@ -284,6 +285,11 @@ const SHAPE = [
   "guests[][12].doorLeftOpen: boolean",
   "guests[][12].duet.back: number",
   "guests[][12].duet.with: string",
+  "guests[][12].early.told.boards: number",
+  "guests[][12].early.told.coffee: number",
+  "guests[][12].early.told.litter: number",
+  "guests[][12].early.told.webs: number",
+  "guests[][12].early.until: number",
   "guests[][12].fineBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
@@ -296,6 +302,7 @@ const SHAPE = [
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
+  "guests[][12].likedLobby: boolean",
   "guests[][12].looked: number",
   "guests[][12].luggageCame: string",
   "guests[][12].luggageDown: string",
@@ -997,8 +1004,22 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
   }
   const singersGo: GameState = { ...known, singersGo: DAY }
+  const seated = playedUntil(beforeEarly(), isSeated).at(-1)!
+  const told = { litter: DAY, coffee: DAY, webs: DAY, boards: DAY }
+  const early = {
+    ...seated,
+    guests: seated.guests.map((guest) =>
+      guest.early
+        ? {
+            ...guest,
+            early: { ...guest.early, told },
+            likedLobby: true as const,
+          }
+        : guest,
+    ),
+  }
   const states = [
-    ...[mouseComes, singersGo],
+    ...[mouseComes, singersGo, early],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1071,6 +1092,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "boardIsLoose",
       "bringAMop",
       "buysSnack",
       "callsOut",
@@ -1086,10 +1108,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
+      "countsCobwebs",
       "didItBite",
       "doYouMind",
       "doesNobodyTidy",
       "doneForToday",
+      "dontMindMe",
       "dontWaitUp",
       "dontYouKnock",
       "doorAgain",
@@ -1143,6 +1167,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isNoBother",
       "isOnHerBreak",
       "isThatAGoose",
+      "isThatDecor",
       "isThatToLieThere",
       "isThatYou",
       "isTheDarkExtra",
@@ -1178,6 +1203,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomAgain",
       "needsRoomAngry",
       "needsRoomByDay",
+      "needsRoomEarly",
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",
@@ -1186,6 +1212,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noRush",
       "nobodyBeforeCoffee",
       "notMyLuggage",
+      "notOneCobweb",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
@@ -1210,6 +1237,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "smellsNoCoffee",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1228,6 +1256,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waitsSeated",
       "wantsLuggage",
       "wantsLuggageNow",
       "wantsLuggageStill",
@@ -1256,6 +1285,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wontMind",
       "worksFullDays",
       "worksShortDays",
+      "writesItDown",
       "yawns",
       "youShouldSeeWhatTheyLeave",
     ],

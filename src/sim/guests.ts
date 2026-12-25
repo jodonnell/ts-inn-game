@@ -185,6 +185,14 @@ const rise = (
   if (doing.from === "seat") {
     const { seat, ...up } = guest
     const place = seatWith(world, seat)?.beside ?? guest.place
+    // Who waited there for a room has the key of one now, or asks at the desk again.
+    if (guest.plan === "sit") {
+      const { doing: _, ...waited } = up
+      void _
+      // Or fetches a coffee, and comes back to their seat.
+      if (guest.early) return { ...waited, seat, place, plan: "getCoffee" }
+      return { ...waited, place, plan: guest.room === null ? "comeIn" : "walk" }
+    }
     return { ...up, doing: doing.then, place }
   }
   const room = guest.room!

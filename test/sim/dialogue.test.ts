@@ -9,6 +9,7 @@ import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
+import { REMARKED } from "@/src/sim/earlyGuest"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
@@ -39,6 +40,8 @@ describe("the dialogue", () => {
       // In place of those, by who comes in by day
       "needsRoomByDay",
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
+      ...["needsRoomEarly", "dontMindMe", "waitsSeated"],
+      ...[...Object.values(REMARKED), "writesItDown", "notOneCobweb"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",
       ...["needsRoomImpatient", "needsRoomAngry"],
