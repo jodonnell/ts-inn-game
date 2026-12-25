@@ -217,6 +217,13 @@ export type LineId =
   | "plumberFumblesFault"
   | "plumberStarts"
   | "plumberSentOff"
+  /** Said as nobody has let him, to who speaks to him at work, and as he is done. */
+  | "plumberHelpsHimself"
+  | "plumberAtWork"
+  | "plumberDone"
+  | "plumberDoneWell"
+  /** Shouted by a guest whose toilet he has seen to. */
+  | "madeItWorse"
   /** Said as they see something lie on the floor: see minding.ts. */
   | "isThatToLieThere"
   | "somebodyCouldTrip"
@@ -359,7 +366,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack"
+  outcome?: "turnAway" | "letChoose" | "sendBack" | "letWork"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -675,8 +682,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     sentences: [29, 21],
     choices: [ASK_WHO, ASK_TOOLS, ...DECIDE],
   },
-  plumberStarts: plain(6, 23),
+  plumberStarts: { ...plain(6, 23), outcome: "letWork" },
   plumberSentOff: { ...plain(14, 28), outcome: "turnAway" },
+  plumberHelpsHimself: plain(17, 20),
+  plumberAtWork: { sentences: [4, 27], choices: DECIDE },
+  plumberDone: plain(11, 24),
+  plumberDoneWell: plain(22, 28),
+  madeItWorse: shouted(27),
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),

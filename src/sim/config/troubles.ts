@@ -45,6 +45,13 @@ export const TROUBLES = {
       comes: { from: 10 * 60, to: 15 * 60 },
       /** and is a real one so many times of a hundred. */
       realPercent: 25,
+      /** Let to work, or left to himself, he goes to so many toilets, */
+      toilets: 3,
+      /** and works on each for so many steps. */
+      // 9 seconds
+      workSteps: 180,
+      /** For how many days no toilet is blocked by itself after a real one, with his own. */
+      soundFor: 7,
     },
   },
 }

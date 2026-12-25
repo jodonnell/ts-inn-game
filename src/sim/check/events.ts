@@ -24,6 +24,7 @@ import {
   MOST_DAYS,
   recordOf,
   perId,
+  isWhole,
   listOf,
   setOf,
   maybe,
@@ -169,6 +170,7 @@ export const eventsIn = (
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
       plumberAt: maybe(isMinute),
+      soundUntil: maybe(isWhole),
     }),
     ({ day, rain, cutAt, mouseAt, plumberAt }) =>
       [rain, mouseAt, plumberAt].filter((each) => each !== undefined).length <=

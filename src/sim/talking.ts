@@ -156,7 +156,7 @@ export const turnsAway = ({ line }: Talk) =>
 /** On which plans guests have something to talk about. */
 const TALKS: readonly Guest["plan"][] = [
   ...(["wait", "walk", "inspect", "stay"] as const),
-  ...(["return", "complain", "checkOut"] as const),
+  ...(["return", "complain", "checkOut", "plumb"] as const),
 ]
 
 /**
@@ -202,7 +202,7 @@ const asSaidBy = ({ cameLater }: Guest, line: LineId): LineId =>
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
-  if (guest.plumber) return "plumberOffers"
+  if (guest.plumber) return plan === "plumb" ? "plumberAtWork" : "plumberOffers"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
@@ -233,9 +233,9 @@ const greetingOf = (guest: Guest, config: Config): LineId =>
  * A guest who sets off for their room, or for good, with nothing more to ask at
  * the desk.
  */
-const setOff = (
+export const setOff = (
   { answer: _, kept: __, ...guest }: Guest,
-  plan: "walk" | "leave" = "walk",
+  plan: "walk" | "leave" | "plumb" = "walk",
 ): Guest => {
   void [_, __]
   return { ...guest, plan }
@@ -435,14 +435,18 @@ export const callOut = <
 
 /**
  * A guest who has been answered at the desk, told that someone will be right
- * with them, or left with no answer. The same state if that is already so.
+ * with them, or left with no answer. The same state if that is already so, or if they
+ * aren't there.
  */
 export const answer = <T extends Pick<GameState, "guests">>(
   state: T,
   guestId: string,
   given: NonNullable<Guest["answer"]>,
 ): T =>
-  state.guests.some(({ id, answer }) => id === guestId && answer !== given)
+  state.guests.some(
+    (guest) =>
+      guest.id === guestId && guest.answer !== given && isAtFrontDesk(guest),
+  )
     ? {
         ...state,
         guests: withChanged(state.guests, guestId, (guest) => ({
@@ -504,8 +508,8 @@ export const ignore = <T extends Pick<GameState, "guests">>(
 })
 
 /**
- * A waiting guest sets off for the front door, and there is nobody to turn away
- * otherwise.
+ * A waiting guest sets off for the front door, as does a plumber at work. There is nobody
+ * to turn away otherwise.
  */
 export const turnAway = <T extends Pick<GameState, "guests">>(
   state: T,
@@ -513,7 +517,20 @@ export const turnAway = <T extends Pick<GameState, "guests">>(
 ): T => ({
   ...state,
   guests: withChanged(state.guests, guestId, (guest) =>
-    guest.plan === "wait" ? setOff(guest, "leave") : guest,
+    guest.plan === "wait" || guest.plan === "plumb"
+      ? setOff(guest, "leave")
+      : guest,
+  ),
+})
+
+/** A plumber at the desk sets off for the toilets: see plumber.ts. */
+export const letWork = <T extends Pick<GameState, "guests">>(
+  state: T,
+  guestId: string,
+): T => ({
+  ...state,
+  guests: withChanged(state.guests, guestId, (guest) =>
+    guest.plumber && guest.plan === "wait" ? setOff(guest, "plumb") : guest,
   ),
 })
 

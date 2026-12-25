@@ -142,7 +142,7 @@ export type Doings = Readonly<{
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts.
+   * arrivals.ts. A plumber goes round the toilets to plumb: see plumber.ts.
    */
   plan:
     | "comeIn"
@@ -162,6 +162,7 @@ export type Doings = Readonly<{
     | "complain"
     | "bringKey"
     | "checkOut"
+    | "plumb"
     | "leave"
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is

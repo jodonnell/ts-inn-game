@@ -110,7 +110,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "bins" | "webs")
+  | ("towels" | "laundry" | "bins" | "webs" | "troubles")
 >
 
 /**
@@ -142,6 +142,8 @@ export const stepPhone = (
     random = drawn.random
     return drawn.value
   }
+  /** A real plumber has been there: see plumber.ts. */
+  const isSound = today < (after.troubles.soundUntil ?? 0)
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
   /** What a guest may call about: never what the last one wanted. */
   const mayWant = ({ room, craving }: Guest) => {
@@ -158,7 +160,7 @@ export const stepPhone = (
         what !== last &&
         (what !== "towel" || towels > wanted(what)) &&
         (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
-        (what !== "toilet" || (hasToilet && !isBlocked)) &&
+        (what !== "toilet" || (hasToilet && !isBlocked && !isSound)) &&
         (what !== "cobweb" ||
           (room !== null && isWebOverBed(world, after, room))) &&
         (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&

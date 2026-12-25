@@ -462,6 +462,8 @@ export type Troubles = Readonly<{
   mouseAt?: number
   /** When a plumber does whom nobody has called. It is missing if none does. */
   plumberAt?: number
+  /** The day from which on toilets are blocked again, after a real plumber: see plumber.ts. */
+  soundUntil?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

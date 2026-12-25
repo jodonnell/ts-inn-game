@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { isToiletBlocked, toiletOf } from "@/src/sim/jobs"
 import type { ChoiceId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { keyToGive, toldTo } from "@/src/sim/talking"
-import type { Place } from "@/src/sim/world"
+import { stepTroubles } from "@/src/sim/troubles"
+import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { at, DAY, fridayNight, HOUR } from "./saturday"
+import { TAP } from "./states"
+import { onlyResting } from "./tired"
+import { ALL_REPAIRED, at, DAY, fridayNight, HOUR } from "./saturday"
 
 const COMES = 2 * DAY + CONFIG.troubles.plumber.comes.from
 const { behind } = world.counter!
+const FAR: Place = middleOf(world.rooms["manager-room"].floors[0])
 const DESK: Place = {
   x: world.desk.x,
   y: behind.y + behind.height - CONFIG.playerHalfSize - 1,
@@ -29,7 +34,7 @@ const before = (place: Place = DESK): GameState => {
     }
   })
   return {
-    ...{ ...night, guests, players: [{ id: "ann", place }] },
+    ...{ ...night, ...ALL_REPAIRED, guests, players: [{ id: "ann", place }] },
     maid: { random: 1, day: 2 },
     phone: { ...night.phone, day: 2, calls: [] },
     troubles: { random: 1, day: 2, plumberAt: COMES },
@@ -57,9 +62,10 @@ const lineIn = ({ players }: GameState) => players[0].talk?.line
 const isAsking: Until = (state) =>
   (toldTo(world, state, "ann")?.choices.length ?? 0) > 0
 
+// It takes him a while to get there, so he does so once.
+const there = play(before(), (state) => plumberIn(state)?.plan === "wait")
 /** He stands at the desk, and is one of these. */
 const comeAs = (plumber: { isReal: boolean; knows: string }) => {
-  const there = play(before(), (state) => plumberIn(state)?.plan === "wait")
   const guests = there.guests.map((guest) =>
     guest.plumber ? { ...guest, plumber } : guest,
   )
@@ -131,5 +137,131 @@ describe("a plumber whom nobody has called", () => {
     const guests = state.guests.filter(({ plumber }) => plumber)
     const holding = { ...state, guests, keys } as GameState
     expect(keyToGive(holding, "ann", guests[0].id)).toBeNull()
+  })
+})
+
+describe("a plumber at work", () => {
+  const { toilets, soundFor } = CONFIG.troubles.plumber
+  const FAKE = { isReal: false, knows: ASKS[0] }
+  const REAL = { isReal: true, knows: ASKS[0] }
+  const isGone: Until = (state) => !plumberIn(state)
+  const isAtWork: Until = (state) => plumberIn(state)?.plan === "plumb"
+  const blockedIn = ({ guests }: GameState) =>
+    Object.keys(world.guestRooms).filter((room) =>
+      isToiletBlocked(guests, room),
+    )
+  /** Somebody wants their toilet seen to. */
+  const withBlocked = (state: GameState): GameState => {
+    const [first] = state.guests
+    const wants = { what: "toilet", since: state.step } as const
+    const calledAt = COMES
+    return {
+      ...state,
+      guests: [{ ...first, wants, calledAt }, ...state.guests.slice(1)],
+    }
+  }
+
+  it("leaves three toilets blocked if he is a fake, and is gone", () => {
+    const start = comeAs(FAKE)
+    expect(blockedIn(start)).toEqual([])
+    const done = play(start, isGone, "letHimWork")
+    expect(blockedIn(done)).toHaveLength(toilets)
+    for (const room of blockedIn(done))
+      expect(toiletOf(world, room)).toBeDefined()
+  })
+
+  it("helps himself if nobody ever answers him", () => {
+    const done = play(before(FAR), isAtWork)
+    expect(plumberIn(done)!.says?.line).toBe("plumberHelpsHimself")
+    play(done, isGone)
+  })
+
+  it("can still be sent off after the first of them", () => {
+    const working = play(comeAs(FAKE), isAtWork, "letHimWork")
+    const one = play(working, (state) => blockedIn(state).length === 1)
+    const { place } = plumberIn(one)!
+    const beside = { ...one, players: [{ id: "ann", place }] }
+    const tapped = frozenTick(world, beside, { ann: TAP })
+    expect(lineIn(tapped)).toBe("plumberAtWork")
+    const gone = play(tapped, isGone, "sendHimOff")
+    expect(blockedIn(gone)).toHaveLength(1)
+  })
+
+  it("goes on if he is let, or told to wait", () => {
+    for (const choice of ["letHimWork", "rightWithYou"] as const) {
+      const working = play(comeAs(FAKE), isAtWork, "letHimWork")
+      const { place } = plumberIn(working)!
+      const beside = { ...working, players: [{ id: "ann", place }] }
+      const tapped = frozenTick(world, beside, { ann: TAP })
+      let asked = play(tapped, isAsking)
+      asked = frozenTick(world, asked, { ann: { ...NO_INPUT, choice } })
+      expect(stateOf(asked, world)).toBe(asked)
+      expect(blockedIn(play(asked, isGone))).toHaveLength(toilets)
+    }
+  })
+
+  it("mends what is blocked if he is real, and none is for a while", () => {
+    const done = play(withBlocked(comeAs(REAL)), isGone, "letHimWork")
+    expect(blockedIn(done)).toEqual([])
+    expect(done.troubles.soundUntil).toBe(2 + soundFor)
+  })
+
+  it("has mended them for so many days, and no longer", () => {
+    const night = before()
+    const { plumberAt: _, ...none } = night.troubles
+    void _
+    const onDay = (day: number) =>
+      stepTroubles(
+        world,
+        {
+          ...at(night, day * DAY + 12 * HOUR),
+          troubles: { ...none, soundUntil: 2 + soundFor },
+        },
+        CONFIG,
+      ).troubles.soundUntil
+    expect(onDay(1 + soundFor)).toBe(2 + soundFor)
+    expect(onDay(2 + soundFor)).toBeUndefined()
+  })
+
+  it("mends nothing if he is a fake", () => {
+    const start = withBlocked(comeAs(FAKE))
+    const [already] = blockedIn(start)
+    const done = play(start, isGone, "letHimWork")
+    expect(blockedIn(done)).toContain(already)
+    expect(done.troubles.soundUntil).toBeUndefined()
+  })
+
+  it("passes over a room that is closed meanwhile", () => {
+    const working = play(comeAs(FAKE), isAtWork, "letHimWork")
+    const rooms = Object.keys(world.guestRooms)
+    const closed: GameState = {
+      ...working,
+      guests: working.guests.filter(({ plumber }) => plumber),
+      closedRooms: rooms,
+      keys: Object.fromEntries(rooms.map((room) => [room, "rack" as const])),
+    }
+    expect(plumberIn(play(closed, (state) => !isAtWork(state)))!.plan).toBe(
+      "leave",
+    )
+  })
+
+  it("has whoever is up in their room shout about it", () => {
+    const start = comeAs(FAKE)
+    const up = start.guests.map((guest) => {
+      if (guest.plumber || guest.room === null) return guest
+      const place = world.guestRooms[guest.room].guestDestination
+      // They want neither a coffee nor to get out for hours.
+      const { busyUntil: _, craving: __, ...home } = onlyResting(guest)
+      void [_, __]
+      const restless = { ...guest.restless, level: 0, at: COMES }
+      return { ...home, restless, place, plan: "stay", doing: "toBed" } as const
+    })
+    const [room] = Object.keys(world.guestRooms)
+    const shouts = play(
+      { ...start, guests: up },
+      ({ guests }) => guests.some(({ says }) => says?.line === "madeItWorse"),
+      "letHimWork",
+    )
+    expect(isToiletBlocked(shouts.guests, room)).toBe(true)
   })
 })

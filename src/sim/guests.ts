@@ -20,6 +20,7 @@ import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
 import type { Place, World } from "./world"
+import { nextToilet } from "./plumbing"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
 import { isTalkedTo } from "./standing"
@@ -61,6 +62,7 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "return" ||
     plan === "bringKey" ||
     plan === "leave" ||
+    plan === "plumb" ||
     plan === "goOut" ||
     plan === "comeBack" ||
     plan === "getCoffee" ||
@@ -127,11 +129,13 @@ const inspect = (
 const goalOf = (
   world: World,
   state: Around,
-  { plan, room, seat }: Guest,
+  { plan, room, seat, place, plumber }: Guest,
   config: Config,
 ): Place | null => {
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
+  // Where he is until he knows where to go
+  if (plan === "plumb") return nextToilet(world, plumber, config) ?? place
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (plan === "comeIn" || plan === "return" || plan === "bringKey")
     return spotAtDesk(world, state, config)

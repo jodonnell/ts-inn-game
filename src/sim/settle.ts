@@ -17,6 +17,7 @@ import {
   answer,
   ignore,
   letChoose,
+  letWork,
   sendBack,
   startTalk,
   turnAway,
@@ -112,6 +113,8 @@ export const settle = (
           return turnAway(current, did.guest)
         case "letChoose":
           return letChoose(current, did.guest)
+        case "letWork":
+          return letWork(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
         case "hush":

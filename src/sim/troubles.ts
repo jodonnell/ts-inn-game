@@ -59,7 +59,9 @@ export const stepTroubles = (
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
   if (today < config.troubles.fromDay || today <= troubles.day)
     return { troubles }
-  return { troubles: drawFor(today, troubles.random, config) }
+  const { soundUntil } = troubles
+  const lasts = soundUntil !== undefined && soundUntil > today && { soundUntil }
+  return { troubles: { ...drawFor(today, troubles.random, config), ...lasts } }
 }
 
 /**

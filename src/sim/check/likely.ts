@@ -63,7 +63,8 @@ export const isLikely = (guest: Guest) => {
       waited === null &&
       doing === undefined
     )
-  if (plan === "wait" || (plan === "leave" && room === null))
+  if (plan === "plumb" && !guest.plumber) return false
+  if (["wait", "plumb"].includes(plan) || (plan === "leave" && room === null))
     return room === null && wrong === null && doing === undefined
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (guest.seat !== undefined || isDownstairs(guest)) {

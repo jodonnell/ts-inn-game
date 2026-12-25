@@ -12,6 +12,11 @@ export type Plumber = Readonly<{
   isReal: boolean
   /** The question that he has a good answer to, also if he is a fake. */
   knows: QuestionId
+  /**
+   * The guest rooms whose toilets he still goes to, the next one first, and how many steps
+   * he has worked on that. It is missing until he has set off for them.
+   */
+  jobs?: Readonly<{ rooms: readonly string[]; steps: number }>
 }>
 
 /** His good answers, by the question, and what a fake says in place of them. */

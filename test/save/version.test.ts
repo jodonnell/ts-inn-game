@@ -270,6 +270,8 @@ const SHAPE = [
   "guests[][12].outing.lasts: number",
   "guests[][12].passed: boolean",
   "guests[][12].plumber.isReal: boolean",
+  "guests[][12].plumber.jobs.rooms[]: string",
+  "guests[][12].plumber.jobs.steps: number",
   "guests[][12].plumber.knows: string",
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
@@ -494,6 +496,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.soundUntil: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -894,9 +897,14 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const plumberComes: GameState = {
     ...known,
-    troubles: { ...known.troubles, plumberAt: DAY },
+    troubles: { ...known.troubles, plumberAt: DAY, soundUntil: 9 },
     guests: known.guests.map((each) => ({
-      ...{ ...each, plumber: { isReal: true, knows: "askForTools" } },
+      ...each,
+      plan: "plumb",
+      plumber: {
+        ...{ isReal: true, knows: "askForTools" },
+        jobs: { rooms: ["room-1"], steps: 0 },
+      },
     })),
   }
   const states = [
@@ -1041,6 +1049,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "losesCoffee",
       "lovesMornings",
       "machineIsEmpty",
+      "madeItWorse",
       "mayHaveCoffee",
       "mouse",
       "mouseComes",
@@ -1066,9 +1075,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
+      "plumberAtWork",
+      "plumberDone",
+      "plumberDoneWell",
       "plumberFumblesFault",
       "plumberFumblesTools",
       "plumberFumblesWho",
+      "plumberHelpsHimself",
       "plumberOffers",
       "plumberSaysFault",
       "plumberSaysTools",
@@ -1223,6 +1236,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "inspect",
       "leave",
       "out",
+      "plumb",
       "return",
       "sit",
       "stay",

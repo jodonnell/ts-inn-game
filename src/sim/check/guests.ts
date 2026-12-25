@@ -40,6 +40,7 @@ import {
   maybe,
   orNull,
   isWhole,
+  listOf,
   where,
   whole,
   keyOf,
@@ -68,7 +69,7 @@ const isPlan = keyOf<Guest["plan"]>({
     return: 0,
     complain: 0,
   },
-  ...{ bringKey: 0, checkOut: 0, leave: 0 },
+  ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
@@ -160,7 +161,15 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
     plumber: maybe(
-      recordOf<Plumber>({ isReal: isBoolean, knows: keyOf(ANSWERS) }),
+      recordOf<Plumber>({
+        ...{ isReal: isBoolean, knows: keyOf(ANSWERS) },
+        jobs: maybe(
+          recordOf<NonNullable<Plumber["jobs"]>>({
+            rooms: listOf(isGuestRoom),
+            steps: whole(0, config.troubles.plumber.workSteps - 1),
+          }),
+        ),
+      }),
     ),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),

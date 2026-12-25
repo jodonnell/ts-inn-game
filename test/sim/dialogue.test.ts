@@ -65,7 +65,8 @@ describe("the dialogue", () => {
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
       // By a plumber
-      "plumberOffers",
+      ...["plumberOffers", "plumberHelpsHimself", "plumberAtWork"],
+      ...["plumberDone", "plumberDoneWell", "madeItWorse"],
       ...Object.values(ANSWERS).map(({ fumbled }) => fumbled),
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
