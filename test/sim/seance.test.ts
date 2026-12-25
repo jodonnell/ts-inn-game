@@ -12,6 +12,7 @@ import type { GameState } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
+import { whereItGoes } from "@/src/sim/whereTo"
 import { minutesOf } from "./saturday"
 import { guestOf, HOLD, PRESS, TAP } from "./states"
 
@@ -175,6 +176,21 @@ describe("the teeth that make the noises", () => {
     )
     for (const reasons of reasonsIn(shown, ids))
       expect(reasons).toContain("goodSeance")
+  })
+
+  it("show who holds them where to take them, and else what to see to", () => {
+    const { door } = whereItGoes(world, taken, taken.players[0], CONFIG)
+    expect(door).not.toBeNull()
+    const there = withAnn(taken, besideOne(taken))
+    const shown = whereItGoes(world, there, there.players[0], CONFIG)
+    expect(shown.door).toBeNull()
+    expect(new Set(shown.goals.map(({ id }) => id))).toEqual(
+      new Set(sitting(taken)),
+    )
+    // The fuse box, for as long as the fuses are loose
+    const atIt = withAnn(loose, atBox)
+    const toBox = whereItGoes(world, atIt, atIt.players[0], CONFIG)
+    expect(toBox.goals.map(({ kind }) => kind)).toEqual(["fuses"])
   })
 
   it("are back where they were once who has them is gone", () => {

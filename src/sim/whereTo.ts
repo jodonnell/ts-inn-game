@@ -177,6 +177,23 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** Who sits in the circle of a séance, for who has the teeth to show them. */
+const toCircle = (world: World, state: GameState, here: string): WhereTo => {
+  const lobby = roomAt(world, world.desk)
+  const isInView = roomsInView(world, state.doors, here).includes(lobby)
+  const goals = state.guests
+    .filter(
+      ({ id, plan }) =>
+        plan === "sit" &&
+        state.seance?.circle.some(({ guest }) => guest === id),
+    )
+    .map(({ id }) => ({ kind: "guest", id }) as const)
+  return {
+    goals: isInView ? goals : [],
+    door: here === lobby ? null : doorTowards(world, here, [lobby]),
+  }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -187,8 +204,11 @@ export const whereItGoes = (
   const all = allCarriedBy(state, player.id)
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
+  if (state.seance?.teeth.by === player.id) return toCircle(world, state, here)
   if (all.length === 0)
-    return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+    return isToBeMended(state, config) || state.seance?.loose
+      ? toFuseBox(world, state, here)
+      : NOWHERE
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.
