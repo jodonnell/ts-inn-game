@@ -10,6 +10,7 @@ import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
 import { createInputQueue } from "./inputQueue"
+import type { TroubleId } from "@/src/sim/troubleAskedFor"
 import { createLocalGame } from "./localGame"
 import type { LoopTime } from "./loop"
 
@@ -47,6 +48,8 @@ const createRefusal = () => {
 type HostGameOptions = LoopTime &
   Readonly<{
     seed: number
+    /** What is to go wrong soon in a new game, to try it out. */
+    trouble?: TroubleId
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
     /**
@@ -61,6 +64,7 @@ type HostGameOptions = LoopTime &
 export const createHostGame = ({
   seed,
   scene,
+  trouble,
   from,
   controls,
   ...time
@@ -74,7 +78,7 @@ export const createHostGame = ({
     return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
   }
   const game = createLocalGame({
-    ...{ seed, scene, from, keepsGoing: true },
+    ...{ seed, scene, trouble, from, keepsGoing: true },
     players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: { ...inputs, takeInput } },
     ...time,
   })

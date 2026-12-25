@@ -5,6 +5,9 @@ export const TROUBLES = {
     /** None on a day before this one, counted from the first, which is 0. */
     // Sunday. On Saturday the children leave, two rooms close and everybody checks out.
     fromDay: 2,
+    /** How many minutes after play begins one comes that a game is asked for with. */
+    // 6 seconds
+    askedFor: 10,
     /** The rain, which is weaker than the storm of the first day: see weather.ts. */
     rain: {
       /** On so many days of a hundred it rains, */

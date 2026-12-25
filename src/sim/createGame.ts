@@ -5,6 +5,7 @@ import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { KeyHolder, Laundry, GameState } from "./state"
 import { strewSome } from "./strewing"
+import { askedFor, type TroubleId } from "./troubleAskedFor"
 import type { World } from "./world"
 
 /*
@@ -17,6 +18,8 @@ export type GameOptions = Readonly<{
   players: readonly string[]
   /** It starts with the opening scene, and not at once with play. */
   scene?: boolean
+  /** Something that goes wrong soon after play begins, to try it out: see troubles.ts. */
+  trouble?: TroubleId
 }>
 
 /** The laundry as a game starts: some spare linen, and nothing in the machines. */
@@ -31,7 +34,7 @@ export const firstLaundry = ({ linen: { spares } }: Config): Laundry => ({
  */
 export const createGame = (
   world: World,
-  { seed, players, scene = false }: GameOptions,
+  { seed, players, scene = false, trouble }: GameOptions,
 ): GameState => {
   const { playerStarts } = world
   if (new Set(players).size < players.length) {
@@ -115,7 +118,10 @@ export const createGame = (
     // And another for her
     maid: { random: seedRandom(~seed - 1), day: -1 },
     // And another for what goes wrong
-    troubles: { random: seedRandom(~seed - 2), day: -1 },
+    troubles: {
+      ...{ random: seedRandom(~seed - 2), day: -1 },
+      ...(trouble && askedFor(trouble, CONFIG)),
+    },
     payments: [],
     spent: { mortgage: 0, shop: 0, wages: 0 },
     paidUp: -1,

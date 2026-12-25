@@ -113,6 +113,16 @@ describe("a hen", () => {
       ).toBeNull()
   })
 
+  it("comes a moment after play begins, in a game that is asked for with one", () => {
+    const options = { seed: 1, players: ["ann"] }
+    const game = createGame(world, { ...options, trouble: "hen" })
+    expect(stateOf(game, world)).toBe(game)
+    const soon = stepsIn(CONFIG.troubles.askedFor + 1, CONFIG)
+    expect(played(game, soon).at(-1)!.hen).toBeDefined()
+    const usual = createGame(world, options)
+    expect(played(usual, soon).at(-1)!.hen).toBeUndefined()
+  })
+
   it("walks about, and stays out of the street by itself", () => {
     const states = played(withHen(), 1200)
     const places = new Set(

@@ -4,6 +4,7 @@ import { claimSeat, type Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
+import type { TroubleId } from "@/src/sim/troubleAskedFor"
 import { createHostGame, followHost, PLAYERS, type HostGame } from "./together"
 
 /*
@@ -35,6 +36,8 @@ type SeatOptions = LoopTime &
     seat: Seat
     /** Makes up the seed of a new game. */
     seed: () => number
+    /** What is to go wrong soon in a new game, to try it out. */
+    trouble?: TroubleId
     /** A new game starts with the opening scene, and not at once with play. */
     scene?: boolean
     controls: InputSource
@@ -48,7 +51,7 @@ type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
 /** Runs the rules, from when the other window first comes. */
 const host = (
   transport: Transport,
-  { seed, scene, controls, onChange, ...time }: Playing,
+  { seed, scene, trouble, controls, onChange, ...time }: Playing,
 ) => {
   let hosted: HostGame | null = null
   let guest: Connection | null = null
@@ -68,7 +71,9 @@ const host = (
     guest = connection
     // One that crashed never says that it has gone.
     strangers.clear()
-    hosted ??= createHostGame({ seed: seed(), scene, controls, ...time })
+    hosted ??= createHostGame({
+      ...{ seed: seed(), scene, trouble, controls, ...time },
+    })
     const take = hosted.admit(connection)
     connection.onClose(() => {
       guest = null

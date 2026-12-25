@@ -2,6 +2,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { askedOf } from "@/src/sim/report"
+import type { TroubleId } from "@/src/sim/troubleAskedFor"
 import { tick } from "@/src/sim/tick"
 import type { Point } from "@/src/sim/world"
 import type { InputSource } from "./controls"
@@ -47,6 +48,8 @@ type LocalGameOptions = LoopTime &
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** What is to go wrong soon in a new game, to try it out. */
+    trouble?: TroubleId
     /** A saved game to go on with, instead of a new one. */
     from?: GameState
     /** It goes on while the page is hidden, as somebody else plays in it too. */
@@ -59,12 +62,17 @@ type LocalGameOptions = LoopTime &
 export const createLocalGame = ({
   seed,
   scene,
+  trouble,
   from,
   players,
   ...time
 }: LocalGameOptions): Game => {
   let current =
-    from ?? createGame(innWorld, { seed, scene, players: Object.keys(players) })
+    from ??
+    createGame(innWorld, {
+      ...{ seed, scene, players: Object.keys(players) },
+      ...(trouble && { trouble }),
+    })
   /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
   const gone = Object.fromEntries(
     current.players

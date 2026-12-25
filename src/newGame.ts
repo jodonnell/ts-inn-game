@@ -17,6 +17,7 @@ import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
+import { isTroubleId } from "./sim/troubleAskedFor"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -39,6 +40,14 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** Asked for in the address, as `?trouble=hen`. Players of a real build can't. */
+const troubleAskedFor = () => {
+  const asked = searchParams().get("trouble")
+  return import.meta.env.MODE !== "production" && isTroubleId(asked)
+    ? asked
+    : undefined
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -208,6 +217,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    trouble: troubleAskedFor(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -234,6 +244,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     startSeat({
       seat,
       seed: newSeed,
+      trouble: troubleAskedFor(),
       scene: true,
       controls: gate.game,
       openTransport: createWindowTransport,
