@@ -379,6 +379,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 1 },
     // While somebody is up in their room, or soon after. They are out by 9 PM.
     comes: { from: 9 * 60, to: 15 * 60 },
+    // The plumber would be shut in with them, or out of where he works.
+    notWith: ["fake-plumber"],
     start: (_, state, config) => lockSomebodyIn(state, config),
     tryOut: { prepare: allStay },
   },
@@ -515,8 +517,9 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 1 },
     // While many are still in bed, for them to stand in the street in their pajamas
     comes: { from: 7 * 60, to: 8 * 60 + 30 },
-    // Nobody could be in line for that from out there.
-    notWith: ["train"],
+    // Nobody could be in line for that from out there, wait there for their room, or refuse to
+    // leave it.
+    notWith: ["train", "early-guest", "wont-leave"],
     start: beginSmoke,
   },
   {
