@@ -3,7 +3,7 @@ import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
-import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
+import type { Wrong, Doing, Outing, Shift, Want, Wish, Tipsy } from "./state"
 
 /*
  * What the state holds of a guest, by what it is about. In the state, and in a save, it is
@@ -31,6 +31,11 @@ export type Nature = Readonly<{
    * missing for all others.
    */
   worksHere?: true
+  /**
+   * He was a night porter until yesterday, and answers the phone at the front desk if he
+   * gets there first: see porter.ts. It is missing for all others.
+   */
+  porter?: true
 }>
 
 /** How they are: tired, or in want of something, or wet. */
@@ -134,7 +139,8 @@ export type Doings = Readonly<{
    * the desk and complain there, until they are given another room or told that
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
-   * seat in the lobby, to sit there, and up again: see sitting.ts. On the way there
+   * seat in the lobby, to sit there, and up again: see sitting.ts. Or one of them to the
+   * phone at the desk, and up again: see porter.ts. On the way to a seat
    * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
@@ -155,6 +161,8 @@ export type Doings = Readonly<{
     | "goSit"
     | "sit"
     | "goUp"
+    | "toPhone"
+    | "onPhone"
     | "return"
     | "complain"
     | "bringKey"
@@ -276,6 +284,21 @@ export type Calls = Readonly<{
    */
   wants?: Wish
   /**
+   * What the night porter has promised them besides, which they wait for once they have
+   * the rest: see porter.ts. It is missing if there is nothing.
+   */
+  promised?: Want
+  /**
+   * The night porter is on the phone: who with, what they want, and since which step. It
+   * is missing for all others, and otherwise.
+   */
+  onCall?: Readonly<{ by: string; what: Want; since: number }>
+  /**
+   * The night porter is still to tell a player who has called, and what he has promised
+   * them besides, if anything. It is missing otherwise.
+   */
+  tells?: Readonly<{ by: string; also?: Want }>
+  /**
    * When they last got through on the phone, or gave up on it, in minutes since the
    * game's first midnight. They don't call again for a while. It is missing until then.
    */
@@ -289,9 +312,10 @@ export type Speech = Readonly<{
    * first state with it. One who is impatient calls out, and one who gives up
    * says so. One who is upset shouts, until they are calm again, and so does
    * one with a mouse in their room, until it is out. One who passes by a player says
-   * how they feel. It is missing before that, and once somebody talks to them.
+   * how they feel. It is missing before that, and once somebody talks to them. If it is
+   * about another room than theirs, `room` is that one, by its name.
    */
-  says?: Readonly<{ line: LineId; since: number }>
+  says?: Readonly<{ line: LineId; since: number; room?: string }>
   /**
    * They have said something to a player whom they passed by on the walk they are
    * on: see passingBy.ts. It is missing until then, and again after that walk.

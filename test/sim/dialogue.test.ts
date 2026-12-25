@@ -1,3 +1,4 @@
+import { PORTERS_LINES } from "@/src/sim/porter"
 import { describe, expect, it } from "vitest"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
@@ -63,6 +64,8 @@ describe("the dialogue", () => {
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
+      // By the night porter who is a guest
+      ...PORTERS_LINES,
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),

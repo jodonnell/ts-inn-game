@@ -441,7 +441,7 @@ export type Maid = Readonly<{
      */
     coffee?: Readonly<{ had: boolean; until: number }>
     /** What she last said to a player, since the step it begins: see grumbling.ts. */
-    says?: Guest["says"]
+    says?: Omit<NonNullable<Guest["says"]>, "room">
   }>
 }>
 

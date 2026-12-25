@@ -81,7 +81,8 @@ const goDown = (guest: Guest, now: number): Guest => {
     return guest
   const going = headOut(guest, "bringKey")
   if (going.plan !== "bringKey") return going
-  const { wants, ...left } = going
+  const { wants, promised: _, ...left } = going
+  void _
   return { ...left, unanswered: 0, ...(wants && { lateWish: true }) }
 }
 

@@ -103,14 +103,17 @@ export const hasTimeFor = (
  * and neither wait for something there nor talk to anybody, also on the phone.
  */
 export const isFree = (
-  { players, mice, phone }: Around,
+  { players, mice, phone, guests }: Around,
   guest: Guest,
   now: number,
   config: Config,
 ): boolean => {
   const { id, checksOut, decided, abed, wants } = guest
   const today = dayOf(now, config)
-  const isCalling = phone.rings?.by === id || isInTalk(players, id)
+  const isCalling =
+    phone.rings?.by === id ||
+    isInTalk(players, id) ||
+    guests.some(({ onCall }) => onCall?.by === id)
   return (
     today < checksOut &&
     decided === today &&

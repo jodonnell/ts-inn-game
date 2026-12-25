@@ -20,6 +20,7 @@ import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepLeftOpen } from "./leftOpen"
 import { stepMaid } from "./maid"
+import { stepPorter } from "./porter"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
@@ -161,6 +162,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
+  stepPorter,
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   (_, state, config, { before }) => ({

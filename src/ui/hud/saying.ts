@@ -171,8 +171,11 @@ export const calledBy = (
   if (!says || isSaidBy(says, state.step, config)) return []
   const said: SaidHud = {
     by: { kind: "guest", id },
-    ...says,
-    about: aboutOf(world, guest, config),
+    ...{ line: says.line, since: says.since },
+    about: {
+      ...aboutOf(world, guest, config),
+      ...(says.room !== undefined && { room: numberOf(world, says.room) }),
+    },
   }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (isSeen(place)) return [said]

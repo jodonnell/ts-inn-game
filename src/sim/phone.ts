@@ -16,6 +16,7 @@ import { shared, withChanged } from "./shared"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
 import { isAsked, withoutTalk } from "./talking"
+import { isStuck } from "./walking"
 import { middleOf, roomAt, type Place, type World } from "./world"
 import { heardFar } from "./hearing"
 
@@ -93,15 +94,31 @@ export const canBeOnPhone = ({ plan, doing }: Guest): boolean =>
   doing !== "sleeping" &&
   !isBothered(doing)
 
+/**
+ * Where a guest stands who takes a call: in front of the desk, across from the phone. It is
+ * null without one.
+ */
+export const besidePhone = (
+  { rooms, phone, counter }: World,
+  config: Config,
+): Place | null => {
+  if (!phone || !counter) return null
+  const y = counter.front.y + config.playerHalfSize + 1
+  const place = { x: middleOf(phone).x, y }
+  return isStuck(place, rooms[counter.room], config) ? null : place
+}
+
 /** Whether a guest could ring the desk now: nothing else is on their mind. */
 const canCall = (
-  { plan, doing, wants, calledAt, outing, shift, checkOutAt }: Guest,
+  { plan, doing, wants, calledAt, outing, shift, checkOutAt, porter }: Guest,
   now: number,
   config: Config,
 ) =>
   plan === "stay" &&
   (doing === "reading" || doing === "working") &&
   !wants &&
+  // He answers it.
+  !porter &&
   (calledAt === undefined || now - calledAt >= config.phone.apart) &&
   [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,
@@ -244,6 +261,7 @@ export const stepPhone = (
   const isFree =
     !rings &&
     !players.some(isOnPhone) &&
+    !guests.some(({ onCall }) => onCall) &&
     !guests.some(({ plan }) => plan === "wait")
   for (const call of isFree ? calls : []) {
     if (call.at > now) break

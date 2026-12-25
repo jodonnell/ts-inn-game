@@ -247,6 +247,36 @@ export const es: Language = {
     getsSheetsLate: ["Ah, las sábanas.", "Ya me apañaba con las toallas."],
     getsBinEmptied: ["¡Ah, mucho mejor!", "Muchísimas gracias."],
     getsBinEmptiedLate: ["Ah, la papelera.", "Ya me había hecho al olor."],
+    portersTowel: ["¡Recepción, buenas noches!", "¿Una toalla? Al momento."],
+    portersToilet: ["¡Recepción, buenas noches!", "¿Atascado? No por mucho."],
+    portersCoffee: ["¡Recepción, buenas noches!", "¿Un café? Faltaría más."],
+    portersBin: ["¡Recepción, buenas noches!", "¿La papelera? Eso está hecho."],
+    portersCobweb: ["¡Recepción, buenas noches!", "¿Telarañas? ¿En MI posada?"],
+    portersSheets: [
+      "¡Recepción, buenas noches!",
+      "¿Sábanas limpias? Ahora mismo.",
+    ],
+    promisedTowel: [
+      "Llamó la habitación {{room}}.",
+      "Dije que también llevaría una toalla.",
+    ],
+    promisedCoffee: [
+      "Llamó la habitación {{room}}.",
+      "Dije que también llevaría un café.",
+    ],
+    promisedSheets: [
+      "Llamó la habitación {{room}}.",
+      "Y también prometí sábanas limpias.",
+    ],
+    promisedNoMore: [
+      "Llamó la habitación {{room}}.",
+      "Dije que ya iba usted de camino.",
+    ],
+    wasQuicker: [
+      "Ah. Ya lo cogió usted.",
+      "Se le olvidó dar las buenas noches.",
+    ],
+    rangTooShort: ["Sonó. Casi llego."],
     findsRoomMadeUp: ["¡Ay, qué bonito está todo!"],
     findsRoomNotMadeUp: ["Aquí no ha pasado nadie…"],
     isThatToLieThere: ["¿Eso tiene que estar ahí tirado?"],

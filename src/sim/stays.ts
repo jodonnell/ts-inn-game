@@ -120,14 +120,16 @@ export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
 export const isFetchingCoffee = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "getCoffee" || plan === "atMachine"
 
-/** Whether a guest has come down to the lobby for a while, or is on the way. */
+/** Whether a guest has come down to the lobby for a while, also for the phone, or is on the way. */
 export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
   const { plan } = guest
   return (
     isFetchingCoffee(guest) ||
     plan === "goSit" ||
     plan === "sit" ||
-    plan === "goUp"
+    plan === "goUp" ||
+    plan === "toPhone" ||
+    plan === "onPhone"
   )
 }
 

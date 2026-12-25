@@ -134,6 +134,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (says === undefined || says.since <= step) &&
       (wants === undefined || wants.since <= step) &&
       calledAt <= now &&
+      (guest.onCall?.since ?? 0) <= step &&
       // It has cost them by the step on which it is late.
       (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&
       // A toilet works once it has had all of its work: more, if it has run over.
@@ -161,6 +162,7 @@ const isPhoneRight: Rule = (world, state, config) => {
   const onPhone = [
     ...(rings ? [rings.by] : []),
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
+    ...guests.flatMap(({ onCall }) => onCall?.by ?? []),
   ]
   return (
     callers.every((id) => guestIds.has(id)) &&

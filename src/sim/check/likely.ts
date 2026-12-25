@@ -41,6 +41,10 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.bitten && !guest.gooseBit) return false
+  if (guest.promised && !guest.wants) return false
+  if (guest.promised === "coffee" && !guest.craving) return false
+  if (guest.onCall && plan !== "onPhone") return false
+  if (guest.tells && !guest.porter) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
@@ -141,6 +145,9 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     case "atMachine":
     case "goSit":
       return seat !== undefined && doing === undefined
+    case "toPhone":
+    case "onPhone":
+      return guest.porter === true && seat === undefined && doing === undefined
     case "sit":
       return seat !== undefined && doing === "sitting"
     case "goUp":
