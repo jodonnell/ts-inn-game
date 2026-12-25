@@ -6,6 +6,7 @@ import {
   type StateMessage,
 } from "@/src/net/messages"
 import { NO_INPUT } from "@/src/sim/input"
+import type { EventId } from "@/src/sim/onDemand"
 import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
@@ -49,6 +50,8 @@ type HostGameOptions = LoopTime &
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** What is to go wrong soon, in a development build: see onDemand.ts in src/sim. */
+    event?: EventId
     /**
      * A saved game to go on with, instead of a new one. Until somebody is let in,
      * player 2 is as one whose link was lost.
@@ -62,6 +65,7 @@ export const createHostGame = ({
   seed,
   scene,
   from,
+  event,
   controls,
   ...time
 }: HostGameOptions) => {
@@ -74,7 +78,7 @@ export const createHostGame = ({
     return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
   }
   const game = createLocalGame({
-    ...{ seed, scene, from, keepsGoing: true },
+    ...{ seed, scene, from, event, keepsGoing: true },
     players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: { ...inputs, takeInput } },
     ...time,
   })

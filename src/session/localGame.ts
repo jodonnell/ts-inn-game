@@ -1,4 +1,6 @@
+import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
+import { withEventSoon, type EventId } from "@/src/sim/onDemand"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { askedOf } from "@/src/sim/report"
@@ -47,6 +49,8 @@ type LocalGameOptions = LoopTime &
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** What is to go wrong soon, in a development build: see onDemand.ts in src/sim. */
+    event?: EventId
     /** A saved game to go on with, instead of a new one. */
     from?: GameState
     /** It goes on while the page is hidden, as somebody else plays in it too. */
@@ -60,11 +64,13 @@ export const createLocalGame = ({
   seed,
   scene,
   from,
+  event,
   players,
   ...time
 }: LocalGameOptions): Game => {
-  let current =
+  const begun =
     from ?? createGame(innWorld, { seed, scene, players: Object.keys(players) })
+  let current = event ? withEventSoon(begun, event, CONFIG) : begun
   /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
   const gone = Object.fromEntries(
     current.players

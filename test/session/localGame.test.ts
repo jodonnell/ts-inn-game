@@ -78,6 +78,15 @@ describe("a game on this computer", () => {
     expect(frames).toEqual([])
   })
 
+  it("has an event come soon that it is asked for", () => {
+    const game = createLocalGame({
+      ...{ seed: 7, players: { p1: playerWho() }, event: "room-numbers" },
+      ...{ now: () => now, scheduleFrame: () => () => {} },
+    })
+    const { troubles } = game.getFrame().current
+    expect(troubles.numbersAt).toBeGreaterThan(CONFIG.startMinute)
+  })
+
   it("starts with the opening scene if asked to, which a press skips", () => {
     const game = newGame({ ana: playerWho({ interactPressed: true }) }, true)
     expect(game.getFrame().current.playFrom).toBeNull()

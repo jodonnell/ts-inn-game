@@ -1,3 +1,4 @@
+import type { EventId } from "@/src/sim/onDemand"
 import type { Connection, Transport } from "@/src/net/connection"
 import { greet } from "@/src/net/hello"
 import { claimSeat, type Seat } from "./claimSeat"
@@ -37,6 +38,8 @@ type SeatOptions = LoopTime &
     seed: () => number
     /** A new game starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** What is to go wrong soon, in a development build: see onDemand.ts in src/sim. */
+    event?: EventId
     controls: InputSource
     openTransport: () => Transport
     claim?: typeof claimSeat
@@ -48,7 +51,7 @@ type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
 /** Runs the rules, from when the other window first comes. */
 const host = (
   transport: Transport,
-  { seed, scene, controls, onChange, ...time }: Playing,
+  { seed, scene, event, controls, onChange, ...time }: Playing,
 ) => {
   let hosted: HostGame | null = null
   let guest: Connection | null = null
@@ -68,7 +71,7 @@ const host = (
     guest = connection
     // One that crashed never says that it has gone.
     strangers.clear()
-    hosted ??= createHostGame({ seed: seed(), scene, controls, ...time })
+    hosted ??= createHostGame({ seed: seed(), scene, event, controls, ...time })
     const take = hosted.admit(connection)
     connection.onClose(() => {
       guest = null

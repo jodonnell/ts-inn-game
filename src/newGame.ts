@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { isEventId } from "./sim/onDemand"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -43,6 +44,16 @@ const isBrowserTest = () =>
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
   isBrowserTest() ? window.__newGameTestBroker : undefined
+
+/**
+ * What is to go wrong soon in a game alone or by `?seat`, new or saved, to try it out. Only
+ * in development.
+ */
+const eventAskedFor = () => {
+  const id = searchParams().get("event")
+  const isAsked = import.meta.env.MODE !== "production" && isEventId(id)
+  return isAsked ? id : undefined
+}
 
 /** Vite puts the time in as it builds, see vite.config.ts. */
 const timeOfBuild = () => {
@@ -208,6 +219,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    event: eventAskedFor(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -235,6 +247,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      event: eventAskedFor(),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {
