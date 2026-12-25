@@ -34,6 +34,10 @@ import { setWasherOff } from "./walkingWasher"
  * picked. What the event does then has a file of its own, and its other numbers are in
  * config/. Saves go by the place of an event in this list, so add new ones at its end, and
  * raise SAVE_VERSION if any other moves.
+ *
+ * Saturday, which is day 1, is to have only those that few guests are enough for and that
+ * players can cope with so early. So the thief, the sleepwalker and the broken bed wait for
+ * Sunday.
  */
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
@@ -167,7 +171,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   },
   {
     id: "sleepwalker",
-    ...{ weight: 1, fromDay: 1 },
+    // Not on Saturday: whatever gets players up at night is too hard so early.
+    ...{ weight: 1, fromDay: 2 },
     // 1:45 to 2:15 AM, so that it is over before the next day begins
     comes: { from: 25 * 60 + 45, to: 26 * 60 + 15 },
     // Both get players out of bed, and show them where to go.
@@ -186,7 +191,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   },
   {
     id: "broken-bed",
-    ...{ weight: 1, fromDay: 1 },
+    // Not on Saturday, as for the sleepwalker.
+    ...{ weight: 1, fromDay: 2 },
     // At midnight
     comes: { from: 24 * 60, to: 24 * 60 + 1 },
     notWith: ["sleepwalker"],
@@ -195,7 +201,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   },
   {
     id: "thief",
-    ...{ weight: 1, fromDay: 1 },
+    // Not on Saturday: there are too few guests then for one to hide among.
+    ...{ weight: 1, fromDay: 2 },
     comes: { from: 9 * 60, to: 13 * 60 },
     start: startThief,
     tryOut: { prepare: byTheCloset },
