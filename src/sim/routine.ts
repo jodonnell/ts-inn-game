@@ -14,6 +14,7 @@ import { restlessnessAt } from "./restless"
 import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
+import { isStormedIn } from "./weather"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
 import { isInTalk } from "./standing"
@@ -48,6 +49,7 @@ export type Around = Pick<
   | "mice"
   | "phone"
   | "random"
+  | "troubles"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -193,7 +195,7 @@ export const nextFor = (
     forCoffee.length > 0 && cravingAt(guest, now, config) >= urge
   if (shift || !wantsOut || isForCoffee)
     return canFetch ? comeDown(forCoffee) : { does: "staysIn" }
-  return canStroll(world, guest, now, config)
+  return !isStormedIn(around, now) && canStroll(world, guest, now, config)
     ? { does: "goesOut" }
     : comeDown(seatsWithTime(false))
 }

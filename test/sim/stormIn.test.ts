@@ -6,7 +6,9 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stepTroubles } from "@/src/sim/troubles"
 import { weatherIn } from "@/src/sim/weather"
-import { at, DAY, fridayNight, HOUR } from "./saturday"
+import { guestIn } from "./downstairs"
+import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { NINE, STORM, stormyMorning, untilStormy } from "./stormyDay"
 
 const { troubles: rules, stormIn } = CONFIG
 
@@ -73,5 +75,58 @@ describe("a day on which nobody goes out", () => {
       of({ rain, stormIn: { due: Array(20).fill(noon + 1) } }),
     ])
       expect(stateOf(wrong, world)).toBeNull()
+  })
+})
+
+describe("guests while it storms all day", () => {
+  const plansUntil = (start: GameState, minutes: number) => [
+    ...new Set(
+      untilStormy(start, (state) => minutesOf(state) >= minutes).map(
+        (state) => guestIn(state).plan,
+      ),
+    ),
+  ]
+  const outing = { at: NINE + 5, lasts: 3 * HOUR }
+
+  it("call off what they had planned for a vacation", () => {
+    const change = { purpose: "vacation", outing } as const
+    const start = stormyMorning({ change })
+    expect(plansUntil(start, NINE + HOUR)).not.toContain("goOut")
+    // It is the storm that keeps them.
+    const { stormIn: _, ...rainy } = start.troubles
+    void _
+    const wet = { ...start, troubles: rainy }
+    expect(plansUntil(wet, NINE + HOUR)).toContain("goOut")
+  })
+
+  it("don't go for a walk either, until it is over", () => {
+    const noon = NINE + 3 * HOUR
+    const start = stormyMorning({ minutes: noon })
+    const { stormIn: _, ...rainy } = start.troubles
+    void _
+    expect(plansUntil({ ...start, troubles: rainy }, noon + 60)).toContain(
+      "goOut",
+    )
+    const states = untilStormy(start, (state) => minutesOf(state) > STORM.until)
+    expect(states.map((state) => guestIn(state).plan)).not.toContain("goOut")
+  })
+
+  it("go to work all the same", () => {
+    // Friday's guests work again from Monday on.
+    const monday = NINE + DAY
+    const start = stormyMorning({ minutes: monday })
+    const later = STORM.until + DAY
+    const works = {
+      ...start,
+      troubles: {
+        ...{ ...start.troubles, day: 3 },
+        rain: { from: STORM.from + DAY, until: later },
+      },
+      guests: start.guests.map((guest) => ({
+        ...{ ...guest, purpose: "work" as const, decided: 3 },
+        outing: { ...outing, at: monday + 1 },
+      })),
+    }
+    expect(plansUntil(works, monday + 30)).toContain("goOut")
   })
 })

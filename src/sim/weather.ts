@@ -26,6 +26,19 @@ const rainAt = (
 }
 
 /**
+ * Whether it storms on a day on which nobody goes out for that, but to work: see
+ * stormIn.ts. It is over once the storm is.
+ */
+export const isStormedIn = (
+  { troubles: { stormIn, rain } }: Weather,
+  now: number,
+): boolean =>
+  stormIn !== undefined &&
+  rain !== undefined &&
+  now >= rain.from &&
+  now < rain.until
+
+/**
  * How hard it rains at any step of play on the day of a state, from 0, not at all, to 1, as
  * in the storm. The step may be between two steps.
  */
