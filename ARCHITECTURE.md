@@ -61,7 +61,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some other days one of the guests is a thief (`thiefAt`). No more than that goes wrong on a day.
+- **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
+  coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
+  `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else
+  that is about. Once anybody has something, E stops any guest who is out of their room (`confronting.ts`), and players
+  wish them well or ask whether it was them. Who has any gives all of it back, and never does it again. All others are
+  insulted. A thief who isn't caught leaves for good with it, and the inn buys as much anew (`spent.stolen`).
+- **To try out** what goes wrong seldom, `?trouble=thief` begins a development build just before it, and saves none of it
+  (`rehearsal.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
