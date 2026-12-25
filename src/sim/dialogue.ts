@@ -213,6 +213,16 @@ export type LineId =
   | "saysCobweb"
   | "asksForSheets"
   | "thanksOnPhone"
+  /** The same by somebody who has left, and as somebody will look for it: see shoe.ts. */
+  | "leftShoe"
+  | "comesForShoe"
+  /** And as they come by for it, are asked to wait for it, get it, or don't. */
+  | "cameForShoe"
+  | "waitsForShoe"
+  | "getsShoe"
+  | "leavesWithoutShoe"
+  /** Said by one whose room it is in, to who walked in on them for it. */
+  | "forgivesForShoe"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -328,6 +338,7 @@ export type ChoiceId =
   | "seeToIt"
   | "bringCoffee"
   | "bringSheets"
+  | "lookForShoe"
   | "onMyWay"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
@@ -370,8 +381,12 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
+/** What a player says to who comes by for the shoe that they left, or whose room it is in: see shoe.ts. */
+export type ShoeWordId = "hereIsShoe" | "shoeIsComing" | "sorryForShoe"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ShoeWordId | ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -694,6 +709,20 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isByPhone: true,
   },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
+  leftShoe: {
+    sentences: [32, 32, 22, 28],
+    choices: [
+      { id: "lookForShoe", next: "comesForShoe" },
+      { id: "seeToIt", next: "comesForShoe" },
+    ],
+    isByPhone: true,
+  },
+  cameForShoe: plain(15, 25),
+  waitsForShoe: plain(10, 35),
+  getsShoe: plain(16, 35),
+  leavesWithoutShoe: plain(21, 45),
+  forgivesForShoe: plain(25, 33),
+  comesForShoe: { ...plain(14, 40), isByPhone: true },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

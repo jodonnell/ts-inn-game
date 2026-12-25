@@ -13,6 +13,8 @@ import { hasSuitcase } from "./luggage"
 import { plead } from "./mice"
 import { payEvening } from "./money"
 import { takeCall } from "./phone"
+import { meetOwner } from "./shoe"
+import { apologize } from "./shoeSorry"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
 import { takeHold } from "./spareBed"
@@ -63,6 +65,8 @@ type Shared = Pick<
   | "payments"
   | "takenBefore"
   | "earned"
+  | "tips"
+  | "shoe"
   | "spent"
   | "paidUp"
   | "fixtures"
@@ -93,7 +97,7 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, toddler } = state
-  const { brokenBed } = state
+  const { brokenBed, tips, shoe } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -147,6 +151,11 @@ export const settle = (
           }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
+        case "apologize":
+          return apologize(current, did, player.id, step + 1)
+        case "giveShoe":
+        case "askToWait":
+          return meetOwner(current, did, player.id, step + 1, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -174,6 +183,7 @@ export const settle = (
         case "binFull":
         case "needsLinen":
         case "needsTowels":
+        case "takeShoe":
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
@@ -224,7 +234,8 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart, brokenBed },
+      ...{ luggage, cart, brokenBed, shoe },
+      ...(tips && { tips }),
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...(toddler && { toddler }),

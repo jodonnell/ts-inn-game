@@ -1,4 +1,6 @@
 import { MINUTES_PER_DAY } from "./clock"
+import type { Config } from "./config"
+import { amountFor } from "./money"
 import type { GameState, Guest } from "./state"
 import { placeOf, type World } from "./world"
 
@@ -35,5 +37,41 @@ export const byTheCloset = (world: World, state: GameState): GameState => {
       return { ...guest, purpose: "rest" }
     }),
     ...(place && { players: players.map((each) => ({ ...each, place })) }),
+  }
+}
+
+/**
+ * One guest has left early that morning, and has paid. All others stay on, one of them in the
+ * room that was theirs, and whatever shoe is in the room of any is in its wardrobe.
+ */
+export const afterFormerGuest = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const [former, ...staying] = stayOn(world, state).guests
+  const [{ room }] = staying
+  const shoes = staying.flatMap(({ room }) =>
+    world.rooms[room!].litter.filter(({ kind }) => kind === "shoe"),
+  )
+  const fullPrice = config.roomPrices[room!]
+  const stars = 4
+  return {
+    ...state,
+    guests: staying,
+    keys: { ...state.keys, [former.room!]: "rack" },
+    litter: {
+      ...state.litter,
+      ...Object.fromEntries(
+        shoes.map(({ id }) => [id, { kind: "putAway" as const }]),
+      ),
+    },
+    payments: [
+      ...state.payments,
+      {
+        ...{ guest: former.id, room: room!, stars, reasons: [], fullPrice },
+        ...{ amount: amountFor(fullPrice, stars, config), paidAt: state.step },
+      },
+    ],
   }
 }

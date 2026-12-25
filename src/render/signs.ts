@@ -20,6 +20,8 @@ const CUP = { china: 0x3f86ad, coffee: 0x5a3220, steam: 0xb9a78c }
 const BIN = { tin: 0x7a8a8c, rim: 0x4e5c5e, paper: 0xb9a78c, bottle: 0x3f7a4c }
 /** Of clean sheets */
 const SHEETS = { cloth: 0x9fb6c4, stripe: 0x3f86ad }
+/** Of a shoe */
+const SHOE = { leather: 0x7a4326, sole: 0x35190f, lace: 0xfdf9f0 }
 /** Of a cobweb, and the bed under it */
 const WEB = { thread: 0x6f7f88, bed: 0x3f86ad }
 
@@ -234,6 +236,16 @@ export const sheetsSign = (place: SignPlace): BufferGeometry[] =>
       [[0.22, bottom, 0.12, 0.13], 0.025, SHEETS.stripe],
     ]),
   )
+
+/** A sign with one shoe on it, from the side. */
+export const shoeSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.34, 0.16, 0.68, 0.07], 0.02, SHOE.sole],
+    [[-0.32, 0.23, 0.62, 0.15], 0.02, SHOE.leather],
+    [[-0.32, 0.38, 0.34, 0.24], 0.02, SHOE.leather],
+    [[-0.1, 0.42, 0.16, 0.04], 0.025, SHOE.lace],
+    [[-0.1, 0.51, 0.16, 0.04], 0.025, SHOE.lace],
+  ])
 
 /** A sign of enamel with a name on it, a word to a line. */
 export const nameSign = (name: string, place: SignPlace): BufferGeometry[] => {

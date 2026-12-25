@@ -1,5 +1,6 @@
 import { isUpForMouse } from "@/src/sim/mice"
 import { isToMakeUp } from "@/src/sim/makingUp"
+import { isShoeWantedIn } from "@/src/sim/shoe"
 import type { GameState, Want } from "@/src/sim/state"
 import { isStayingOn } from "@/src/sim/stays"
 import type { World } from "@/src/sim/world"
@@ -14,6 +15,7 @@ export const DOOR_CARDS = [
   "bin is full",
   "cobweb over the bed",
   "wants clean sheets",
+  "shoe is wanted",
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
@@ -27,7 +29,7 @@ const WANTED = {
 
 /**
  * The one card on the door of a guest room, if any: what its guest wants goes
- * first. Once all who stay there have gone out, or nobody has it, it asks to make up
+ * first, then their luggage, and then a shoe in there that somebody who left wants back. Once all who stay there have gone out, or nobody has it, it asks to make up
  * the room, until it is fully clean.
  */
 export const doorCardOf = (
@@ -43,6 +45,7 @@ export const doorCardOf = (
       awaitsLuggage !== undefined || (asksDown !== undefined && !luggageDown),
   )
   if (isForLuggage) return "waits for luggage"
+  if (isShoeWantedIn(world, state, room)) return "shoe is wanted"
   const staying = guests.filter(isStayingOn)
   const inside = staying.filter(({ plan }) => plan === "stay")
   if (inside.length > 0)

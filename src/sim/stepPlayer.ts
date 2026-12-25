@@ -26,6 +26,8 @@ import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
 import { pace, type SpareTap } from "./spareBed"
+import type { OwnerTap } from "./shoe"
+import type { SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -89,6 +91,8 @@ export type Did =
   | CartTap
   | ShooTap
   | SpareTap
+  | OwnerTap
+  | SorryTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>

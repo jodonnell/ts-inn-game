@@ -1777,3 +1777,23 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   they haven't taken a thing: the last chance to ask them. If they get away, the inn pays 6 for a towel, 15 for sheets and
   4 for a mug, at once and never more than it has. No page says so yet: only the money is less. Should the report?
   Default: no, to be decided.
+
+## The shoe (docs/day-events.md, event 13)
+
+- On some days from Sunday on, whatever the weather, somebody rings about a shoe between 10 AM and 1 PM. Default: so.
+- `?event=shoe` begins a game half an hour before it: one guest has left that morning, the others stay on, and the shoes
+  of their rooms are in the wardrobes. Default: so.
+- It is any shoe that is in its wardrobe, of an occupied room if there is one. Whether whoever rings has really stayed there
+  isn't looked up, nor are they drawn as somebody who did. Default: so.
+- A call that nobody takes comes again after 20 minutes, three times in all. Then nothing comes of it, and it costs nothing.
+  Default: so.
+- They come by 2 and a half hours after the call and wait for an hour, which are 94 and 38 seconds. Any player without the
+  shoe can ask them once to wait 45 minutes more. Default: so.
+- It is worth 10, and to miss it costs nothing. Default: so, as the brief has it.
+- There is no knocking. Who is up and startled forgives it if a player beside them says that it is for a shoe. That also takes
+  back what an earlier intrusion cost. Who was woken doesn't forgive. Default: so.
+- The shoe can't be thrown out, as no shoe can. If Sally or a guest leaves it on the floor meanwhile, it is picked up there.
+  Default: so.
+- They are drawn with both shoes on, and stand on both legs. Default: so, as it is only a small event.
+- The money of a shoe is a tip, in a list of its own (`tips`), with a line in the report. Its words are only about a shoe:
+  another event with tips needs a `what` there. Default: so.

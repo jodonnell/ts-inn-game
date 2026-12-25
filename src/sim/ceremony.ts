@@ -11,7 +11,7 @@ import type { GameState, Payment } from "./state"
 /** The day on which a guest paid. */
 export const dayPaid = (
   { playFrom }: Pick<GameState, "playFrom">,
-  { paidAt: step }: Payment,
+  { paidAt: step }: Pick<Payment, "paidAt">,
   config: Config,
 ): number => todayOf({ step, playFrom }, config)
 

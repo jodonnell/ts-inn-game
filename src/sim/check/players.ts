@@ -5,6 +5,7 @@ import {
   type GooseWordId,
   type HushId,
   type KindWordId,
+  type ShoeWordId,
   type OwnWordId,
   type LineId,
   type SaidId,
@@ -47,9 +48,13 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
   neverAgain: 0,
 }
+const SHOE_WORDS: Readonly<Record<ShoeWordId, 0>> = {
+  ...{ hereIsShoe: 0, shoeIsComing: 0, sorryForShoe: 0 },
+}
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
   ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
+  ...SHOE_WORDS,
 }
 
 /** Whether data is a player in this inn. */

@@ -60,6 +60,7 @@ describe("createGame", () => {
       power: null,
       wind: null,
       visit: null,
+      shoe: null,
       webs: {},
       boards: {},
       keys: {

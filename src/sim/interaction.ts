@@ -38,6 +38,8 @@ import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
+import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
+import { sorryTapOf, type SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { holdingTapOf, holdTapOf, type SpareTap } from "./spareBed"
@@ -117,6 +119,8 @@ export type TapTarget =
   | NeedsHandsTap
   | ShooTap
   | SpareTap
+  | ShoeTap
+  | SorryTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -291,6 +295,10 @@ const tapTarget = (
   }
   const spare = isEmpty && holdTapOf(world, state, player, config)
   if (spare) return spare
+  const owner = ownerTapOf(world, state, player, config)
+  if (owner?.kind === "giveShoe") return owner
+  const sorry = sorryTapOf(world, state, player, config)
+  if (sorry) return sorry
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -320,6 +328,7 @@ const tapTarget = (
       ...cartForHeld(world, state, id, room, config),
     ]),
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
+    ...(isEmpty ? wardrobeToOpenIn(world, state, room) : []),
     ...(hasRoom("linen") ? toStripIn(world, state, room) : []),
     ...(hasRoom("towels") ? usedOnRailIn(world, state, room) : []),
     ...(isOpen && !isEmpty
@@ -336,6 +345,7 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  if (owner) return owner
   const ask = askTapOf(world, state, player, config)
   if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {

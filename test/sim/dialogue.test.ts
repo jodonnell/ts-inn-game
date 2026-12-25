@@ -67,6 +67,8 @@ describe("the dialogue", () => {
       ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
+      ...["leftShoe", "cameForShoe", "waitsForShoe"],
+      ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...[...MINDS, "notMyLuggage"],
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],

@@ -53,6 +53,10 @@ export type TapHint =
         | "shoo"
         | "holdBed"
         | "letGoOfBed"
+        | "takeShoe"
+        | "apologize"
+        | "giveShoe"
+        | "askToWait"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -320,6 +324,9 @@ export type Language = Readonly<{
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
   newAtDesk: string
+  shoeWaitedFor: string
+  /** What was paid for something other than a stay, in the report on the day. */
+  tips: string
   checkedOut: string
   stormGotInto: string
   /** In the morning after it was paid for. */

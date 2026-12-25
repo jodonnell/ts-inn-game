@@ -493,7 +493,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.toddler && {
     toddler: withPlaces(state.toddler, (place) => byRoom(world, place)),
   }),
-  // Nothing is said of a broken bed while there is none.
+  // Nothing is said of a shoe that nobody misses, or a broken bed while there is none.
+  shoe: state.shoe ?? undefined,
   brokenBed: state.brokenBed
     ? {
         ...state.brokenBed,
@@ -750,6 +751,7 @@ export const placedInInn =
         toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
       }),
       brokenBed: brokenBedInInn(world, state.brokenBed),
+      shoe: state.shoe ?? null,
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

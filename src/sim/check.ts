@@ -29,7 +29,7 @@ import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type { Fire, GameState, Payment } from "./state"
+import type { Fire, GameState, Payment, Tip } from "./state"
 import type { World } from "./world"
 
 /*
@@ -94,6 +94,9 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       }),
     ),
     takenBefore: whole(0, MOST_MONEY),
+    tips: maybe(
+      listOf(recordOf<Tip>({ amount: whole(0, MOST_MONEY), paidAt: isStep })),
+    ),
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),

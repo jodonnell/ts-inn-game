@@ -1,10 +1,11 @@
 import { startBrokenBed } from "./brokenBed"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { missShoe } from "./shoe"
 import { startSleepwalk } from "./sleepwalking"
 import { startThief } from "./thief"
 import { startToddler } from "./toddler"
-import { byTheCloset, stayOn } from "./tryingOut"
+import { afterFormerGuest, byTheCloset, stayOn } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -56,5 +57,12 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 13 * 60 },
     start: startThief,
     tryOut: { prepare: byTheCloset },
+  },
+  {
+    id: "shoe",
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 10 * 60, to: 13 * 60 },
+    start: missShoe,
+    tryOut: { prepare: afterFormerGuest },
   },
 ]

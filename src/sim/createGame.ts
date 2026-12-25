@@ -95,6 +95,7 @@ export const createGame = (
     power: null,
     wind: null,
     visit: null,
+    shoe: null,
     webs: {},
     boards: {},
     keys: Object.fromEntries(

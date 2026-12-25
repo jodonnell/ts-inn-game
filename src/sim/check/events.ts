@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
+import { roomOfShoe } from "../shoe"
 import type {
   BrokenBed,
   Goose,
@@ -14,6 +15,7 @@ import type {
   Power,
   Phone,
   Toddler,
+  Shoe,
   Troubles,
   Visit,
 } from "../state"
@@ -67,6 +69,7 @@ export const eventsIn = (
   | "brokenBed"
   | "bedWaits"
   | "thiefWaits"
+  | "shoe"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -229,6 +232,25 @@ export const eventsIn = (
       heldBy.length <= (takes ? 0 : 2) && (takes || !goesHome) === true,
   )
 
+  /** It is still to be told of, or has been. */
+  const isShoe = where(
+    recordOf<Shoe>({
+      id: isId,
+      look: whole(0, config.arrivals.looks - 1),
+      ringsAt: maybe(isMinute),
+      missed: maybe(whole(1, config.shoe.tries - 1)),
+      told: maybe(isStep),
+      asked: maybe(isTrue),
+      left: maybe(isStep),
+      says: maybe(isSaid),
+    }),
+    ({ id, ringsAt, missed, told, asked, left, says }) =>
+      roomOfShoe(world, id) !== undefined &&
+      (told === undefined
+        ? ringsAt !== undefined && !(asked ?? left ?? says)
+        : ringsAt === undefined && missed === undefined),
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -279,6 +301,7 @@ export const eventsIn = (
     brokenBed: orNull(isBrokenBed),
     bedWaits: maybe(isMinute),
     thiefWaits: maybe(isMinute),
+    shoe: orNull(isShoe),
     phone: isPhone,
     maid: isMaid,
   }

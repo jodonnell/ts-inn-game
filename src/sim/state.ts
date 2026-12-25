@@ -536,6 +536,31 @@ export type BrokenBed = Readonly<{
   goesHome?: true
 }>
 
+/** The shoe that somebody who left has forgotten, and whose it is: see shoe.ts. */
+export type Shoe = Readonly<{
+  /** Its id, among what lay on a floor at first: see `litter`. */
+  id: string
+  /** What whose it is looks like, as a guest's `look`. */
+  look: number
+  /**
+   * When they ring next, in minutes since the game's first midnight, and how often
+   * nobody heard them out. Both are missing once somebody has, and the second before that.
+   */
+  ringsAt?: number
+  missed?: number
+  /** The step in which somebody was told. It is missing until then. */
+  told?: number
+  /** They have been asked to wait longer for it. It is missing if they haven't. */
+  asked?: true
+  /** Since when they are on their way home, with it or without. It is missing until then. */
+  left?: number
+  /** What they last said out front, or are about to, since the step it begins. */
+  says?: Guest["says"]
+}>
+
+/** What somebody paid for something other than their stay, and in which step. */
+export type Tip = Readonly<{ amount: number; paidAt: number }>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -659,6 +684,8 @@ export type GameState = Readonly<{
    * the game's first midnight. It is missing but on such a day: see thief.ts.
    */
   thiefWaits?: number
+  /** It is null while nobody misses any. */
+  shoe: Shoe | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -706,12 +733,14 @@ export type GameState = Readonly<{
   payments: readonly Payment[]
   /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */
   takenBefore: number
+  /** Oldest first. It is missing until there is one. */
+  tips?: readonly Tip[]
   /**
    * What machines have earned besides, such as one for snacks, in all and on the last day on
    * which they did. It is missing until they have: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
-  /** What of that has been spent since the game began, and on what: see money.ts. */
+  /** What of all that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{
     mortgage: number
     shop: number

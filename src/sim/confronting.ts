@@ -2,6 +2,7 @@ import type { Config } from "./config"
 import { hasLoot, NO_LOOT, returned } from "./loot"
 import { isInReach, nearest } from "./reach"
 import { withChanged } from "./shared"
+import { OWNER } from "./shoe"
 import { bodyOf, isBehindCounter, isInTalk } from "./standing"
 import type { GameState, Guest, Player } from "./state"
 import { roomAt, type World } from "./world"
@@ -47,6 +48,8 @@ export const askTapOf = (
     const body = bodyOf(guest, config)
     const canAsk =
       canBeAsked(guest) &&
+      // Who comes by for a shoe is no guest: see shoe.ts.
+      guest.id !== OWNER &&
       !isInTalk(players, guest.id) &&
       roomAt(world, guest.place) === room &&
       isInReach(place, body, config)

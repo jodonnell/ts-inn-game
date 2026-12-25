@@ -47,6 +47,7 @@ import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
+import { stepShoe } from "./stepShoe"
 import { stepSinging } from "./singing"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
@@ -187,6 +188,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
+  (world, state, config, { before }) => stepShoe(world, before, state, config),
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   (_, state, config, { before }) => ({

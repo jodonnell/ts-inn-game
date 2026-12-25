@@ -412,6 +412,18 @@ moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`)
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
 
+### The shoe
+
+Somebody who has left can miss a shoe (`shoe.ts`), one that is in the wardrobe of a room, if there is one that a guest
+has now. They are no guest: `shoe` in the state says which shoe it is, and how far it has come, and is null again once it
+is over. They ring the desk between the calls of guests (`stepShoe.ts`), up to three times, until somebody has heard
+which room it is. A card with a shoe then hangs on its door, until somebody has it in hand. With empty hands E takes it
+out of the wardrobe, and from then on it is a thing like others (`litter.ts`), but whoever carries it is shown out.
+A guest who is startled by who comes in for it can be told so (`shoeSorry.ts`), and then it costs them nothing. After two
+hours and a half whose it is comes by. Where they are follows from the step (`ownerAt`), and `asSeen` adds them to the
+guests that are drawn and heard. They wait out front, longer if asked to, and pay for the shoe, or leave without.
+What they pay is one of the `tips` in the state, apart from what guests pay for their stay.
+
 ### Sally
 
 Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on

@@ -16,6 +16,7 @@ import {
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
+import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { spareAreaOf } from "@/src/sim/spareBed"
@@ -126,6 +127,8 @@ export const tapMarkOf = (
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)
+    case "takeShoe":
+      return pieceMark("wardrobe")
     case "hangBack":
     case "takeUsedTowels":
     case "hangTowels":
@@ -139,6 +142,10 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "askToWait":
+    case "giveShoe":
+      return { kind: "guest", id: OWNER }
+    case "apologize":
     case "hush":
     case "giveTowel":
     case "giveSheets":
