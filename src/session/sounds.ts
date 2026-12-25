@@ -340,6 +340,7 @@ export const createEars = ({
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
+    if ((state.tips ?? 0) > (last.tips ?? 0)) play("register")
     hearGoose(last, state)
     hearDrain(last, state)
     hearBites(last, state)

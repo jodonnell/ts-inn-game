@@ -1207,6 +1207,15 @@ describe("the electricity", () => {
   })
 })
 
+it("rings up what those pay who napped in the lobby", () => {
+  const by = (step: number, tips?: number) =>
+    gameWith({ ann: { place: IN_ROOM_1 } }, { step, ...(tips && { tips }) })
+  const heard = heardBy("ann", [by(99), by(100, 8), by(101, 8)])
+  expect(heard.map((all) => all.includes("register"))).toEqual([
+    ...[false, true, false],
+  ])
+})
+
 describe("the moment the power goes out", () => {
   const OUT = 100
   const SECOND = CONFIG.stepsPerSecond
