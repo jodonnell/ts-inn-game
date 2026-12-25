@@ -1406,4 +1406,8 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Portrait) It hangs on the left wall behind the desk. Guests who pass a player in the lobby have three more things to
   say, as likely as any other. They cost and win nothing. Default: so.
 - (Portrait) It shows the manager in the bellhop's uniform, whichever player buys it. Default: so.
+- (Parrot) It sits on the front desk and hears within 8 tiles, which is most of the lobby. It repeats a complaint once, to
+  the next guest or player who comes into the lobby, and it costs nobody a star. Default: so.
+- (Parrot) It keeps to complaints with no room or bill in them. That a bed wasn't made it doesn't repeat, as that has
+  other words by what was wrong. Sally coming in doesn't set it off. Default: so.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

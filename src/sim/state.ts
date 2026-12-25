@@ -552,6 +552,11 @@ export type GameState = Readonly<{
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly (InnItemId | BedId)[]
   /**
+   * The parrot in the lobby: the last complaint that it has heard, until it has repeated that,
+   * and what it says since when. It is missing until it has heard any: see parrot.ts.
+   */
+  parrot?: Readonly<{ heard?: LineId; says?: NonNullable<Guest["says"]> }>
+  /**
    * Since which step nobody has been by each door that is open, by its id. It is missing
    * until doors shut themselves: see doorClosers.ts.
    */

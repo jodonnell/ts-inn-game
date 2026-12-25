@@ -31,6 +31,7 @@ import { stepOutings } from "./outings"
 import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
+import { stepParrot } from "./parrot"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
@@ -177,6 +178,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
+  (world, state, config, { before }) =>
+    stepParrot(world, before, state, config),
   stepMaid,
   stepMorning,
   (_, state, config) => wakeUp(state, config),

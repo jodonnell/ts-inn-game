@@ -5,6 +5,7 @@ import { asSeen } from "@/src/sim/uproar"
 import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
 import { stepsIn } from "@/src/sim/clock"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { spotOf } from "@/src/sim/upgradeSpots"
 import { bedIdOf } from "@/src/sim/betterBeds"
 import { amountFor } from "@/src/sim/money"
 import { CONFIG } from "@/src/sim/config"
@@ -846,6 +847,28 @@ describe("a conversation", () => {
     expect(hudFor(shut, "dan")?.saying).toEqual([])
     expect(hudFor(open, "dan")?.saying).toMatchObject([{ line: "needsRoom" }])
     expect(hudFor(open)?.saying).toMatchObject([{ line: "needsRoom" }])
+  })
+})
+
+describe("what the parrot repeats", () => {
+  const says = { line: "machineIsEmpty", since: 5 } as const
+  const hudWith = (step: number) => {
+    const state = gameWith(
+      { ann: { place: BY_GUEST }, cat: { place: IN_ROOM_1 } },
+      { guests: [], innOwns: ["parrot"], parrot: { says }, step },
+    )
+    return ["ann", "cat"].map((id) => hudFor(state, id)?.saying)
+  }
+
+  it("is heard in the lobby where it sits, until it is said", () => {
+    const { area } = spotOf(innWorld, "parrot")!
+    const [here, elsewhere] = hudWith(says.since)
+    expect(here).toMatchObject([
+      { by: { kind: "parrot" }, ...says, at: middleOf(area) },
+    ])
+    expect(elsewhere).toEqual([])
+    const [later] = hudWith(says.since + lineSteps(says.line, CONFIG))
+    expect(later).toEqual([])
   })
 })
 

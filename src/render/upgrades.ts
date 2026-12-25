@@ -14,9 +14,11 @@ import {
   cover,
   cutout,
   glazed,
+  IRON,
   join,
   mixed,
   polished,
+  rod,
   spindle,
 } from "./shapes"
 import { toSpace } from "./space"
@@ -75,6 +77,68 @@ const tipJar = (): BufferGeometry[] => [
   // The corner of a note that somebody has left
   cover(ball({ x: 0.02, z: 0 }, 0.27, 0.035, 0x6f9a6a, 0.6), "plain", 0),
 ]
+
+/** A green parrot on a perch of brass, with its beak to the south-east. */
+const parrot = (): BufferGeometry[] => {
+  const [green, dark, red, yellow] = [0x3f9a4a, 0x2b6f3a, 0xd8433b, 0xf0be57]
+  const perch = 0.2
+  const bird = [
+    // Its tail, below the perch, and its body and head over it
+    cover(
+      block(
+        { x: -0.03, z: -0.1, width: 0.06, depth: 0.03 },
+        ...([perch - 0.13, 0.2, dark, 0.012] as const),
+      ),
+      "plain",
+      0,
+    ),
+    cover(ball(HERE, perch + 0.12, 0.085, green, 1.35), "plain", 0),
+    ...[-1, 1].map((side) =>
+      cover(
+        ball({ x: side * 0.07, z: -0.015 }, perch + 0.11, 0.045, dark, 1.9),
+        "plain",
+        0,
+      ),
+    ),
+    cover(ball({ x: 0, z: 0.03 }, perch + 0.27, 0.072, red), "plain", 0),
+    cover(
+      ball({ x: 0, z: 0.1 }, perch + 0.255, 0.032, yellow, 1.3),
+      "plain",
+      0,
+    ),
+    ...[-1, 1].map((side) =>
+      glazed(ball({ x: side * 0.045, z: 0.08 }, perch + 0.295, 0.017, IRON)),
+    ),
+  ].map((shape) => shape.rotateY(0.6))
+  return [
+    polished(
+      spindle(
+        HERE,
+        [
+          [0.1, 0],
+          [0.09, 0.02],
+          [0.014, 0.03],
+          [0.014, perch],
+          [0, perch],
+        ],
+        BRASS,
+        16,
+      ),
+    ),
+    polished(
+      rod(
+        [
+          [-0.13, perch, 0],
+          [0, perch, 0],
+          [0.13, perch, 0],
+        ],
+        0.014,
+        BRASS,
+      ),
+    ),
+    ...bird,
+  ]
+}
 
 const DRAPE = 0x8b2f3a
 /** How high the drapes over a better bed hang from, clear of its headboard. */
@@ -218,6 +282,11 @@ const LOOKS: Readonly<
     ...{ name: "tip jar", height: TOPS.desk },
     shapes: (width, depth) =>
       tipJar().map((shape) => shape.translate(width / 2, 0, depth / 2)),
+  },
+  parrot: {
+    ...{ name: "parrot", height: TOPS.desk },
+    shapes: (width, depth) =>
+      parrot().map((shape) => shape.translate(width / 2, 0, depth / 2)),
   },
   portrait: {
     ...{ name: "portrait of the manager", height: 0.06 },

@@ -24,6 +24,7 @@ import {
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
 import {
+  PARROT_THERE,
   SALLY_THERE,
   VISITOR_THERE,
   areaOf,
@@ -33,6 +34,7 @@ import {
 } from "./places"
 import { heardAt } from "@/src/sim/hearing"
 import { isSaidBy } from "@/src/sim/speech"
+import { spotOf } from "@/src/sim/upgradeSpots"
 
 /** What a guest tells a player, and all there is to say about it. */
 export type ToldHud = Told &
@@ -66,7 +68,7 @@ const phoneOf = ({ phone }: World, line: LineId) =>
  * guest, or the answer a player gave, or something kind they said.
  */
 export type SaidHud = Readonly<{
-  by: Person | typeof VISITOR_THERE
+  by: Person | typeof VISITOR_THERE | typeof PARROT_THERE
   since: number
   /** Where they stand who say it, if they are nobody of the inn. */
   at?: Place
@@ -261,6 +263,22 @@ export const grumbledBy = (
   // She speaks of no room or bill of her own.
   const about = ABOUT_NOBODY
   return isSeen(place) ? [{ by: SALLY_THERE, ...says, about }] : []
+}
+
+/** What the parrot repeats, for whoever is in a room in view. */
+export const repeatedBy = (
+  world: World,
+  { parrot, step }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] => {
+  const says = parrot?.says
+  const perch = spotOf(world, "parrot", config)
+  if (!says || !perch || isSaidBy(says, step, config)) return []
+  const at = middleOf(perch.area)
+  return isSeen(at)
+    ? [{ by: PARROT_THERE, ...says, at, about: ABOUT_NOBODY }]
+    : []
 }
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */

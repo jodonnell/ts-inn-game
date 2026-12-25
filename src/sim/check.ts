@@ -26,6 +26,8 @@ import { playerIn } from "./check/players"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
+import type { LineId } from "./dialogue"
+import { REPEATS } from "./parrot"
 import type { Fire, GameState, Payment } from "./state"
 import type { World } from "./world"
 
@@ -49,6 +51,10 @@ const doorsIn = ({ rooms }: World): ReadonlySet<string> =>
   new Set(
     Object.values(rooms).flatMap(({ doors }) => doors.map(({ id }) => id)),
   )
+
+/** Whether it is something that the parrot repeats. */
+const isRepeated: Is<LineId> = (data): data is LineId =>
+  REPEATS.some((line) => line === data)
 
 /** Whether each part of a state is right by itself. */
 const stateIn = (world: World, config: Config): Is<GameState> => {
@@ -101,6 +107,17 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ...config.innShop,
         ...Object.fromEntries(
           Object.keys(world.guestRooms).map((room) => [bedIdOf(room), 0]),
+        ),
+      }),
+    ),
+    parrot: maybe(
+      recordOf<NonNullable<GameState["parrot"]>>({
+        heard: maybe(isRepeated),
+        says: maybe(
+          recordOf<NonNullable<NonNullable<GameState["parrot"]>["says"]>>({
+            line: isRepeated,
+            since: isStep,
+          }),
         ),
       }),
     ),

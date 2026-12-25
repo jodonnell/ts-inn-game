@@ -436,6 +436,9 @@ const SHAPE = [
   "mud[][4]: string",
   "mud[][5].work: number",
   "paidUp: number",
+  "parrot.heard: string",
+  "parrot.says.line: string",
+  "parrot.says.since: number",
   "payments[][0]: string",
   "payments[][1]: string",
   "payments[][2]: number",
@@ -900,11 +903,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{ ...sally, extras: { fullDays: [], coffeeBreaks: [1] } },
     maid: { ...sally.maid, here },
   }
+  const repeats = { line: "machineIsEmpty", since: step } as const
+  const parroting = {
+    ...known,
+    parrot: { heard: repeats.line, says: repeats },
+  }
   const gumDay = { ...sally, extras: { ...sally.extras, gum: [1] } }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
-    ...[closing, bothering, snacked, gumDay],
+    ...[closing, bothering, snacked, gumDay, parroting],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
