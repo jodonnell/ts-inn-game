@@ -4,7 +4,7 @@ import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
-import type { Wrong } from "@/src/sim/state"
+import type { Dish, Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
@@ -105,6 +105,8 @@ export type MortgageId =
   "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
 /** What is said in the shop besides its things. */
+/** What is said on the note about breakfast. */
+export type KitchenId = "breakfast" | "late"
 export type ShopId = "title" | "have" | "yours" | "takeBack"
 
 /** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
@@ -292,6 +294,9 @@ export type Language = Readonly<{
   repaired: string
   /** On the morning on which it opens. */
   kitchenNew: string
+  /** On the note about breakfast. */
+  kitchen: Texts<KitchenId>
+  dish: Texts<Dish>
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string

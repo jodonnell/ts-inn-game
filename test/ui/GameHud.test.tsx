@@ -267,6 +267,36 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", ["07:15", "Room 3", "toast and eggs"], "late"],
+    ["es", ["07:15", "Habitación 3", "tostadas y huevos"], "tarde"],
+  ] as const)(
+    "has a note with what is ordered for breakfast: %s",
+    async (locale, texts, late) => {
+      const ann = { place: IN_HALLWAY }
+      const [guest] = gameWith({}).guests
+      const by = DAY + 7 * 60 + 15
+      const breakfast = { what: "both", by } as const
+      const eater = { ...guest, plan: "stay", room: "room-3", breakfast }
+      const state = gameWith(
+        { ann },
+        { kitchen: { opensOn: 1 }, guests: [eater as typeof guest] },
+      )
+      await mount(at(state, by - 30), locale)
+      const line = () => document.querySelector(".breakfast li")!
+      expect([...line().children].map((each) => each.textContent)).toEqual(
+        texts,
+      )
+      await show(at(state, by + 10))
+      expect([...line().children].map((each) => each.textContent)).toEqual([
+        ...texts,
+        late,
+      ])
+      await show(at({ ...state, guests: [guest] }, by + 10))
+      expect(document.querySelector(".breakfast")).toBeNull()
+    },
+  )
+
+  it.each([
     ["en", "The guest in Room 1 is at the front desk, to check out"],
     ["es", "El huésped de la habitación 1 espera en recepción para irse"],
   ] as const)(

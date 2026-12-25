@@ -412,6 +412,8 @@ export const en: Language = {
   repaired: "Room {{room}} is repaired. It's filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
+  kitchen: { breakfast: "Breakfast", late: "late" },
+  dish: { toast: "toast", eggs: "eggs", both: "toast and eggs" },
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",

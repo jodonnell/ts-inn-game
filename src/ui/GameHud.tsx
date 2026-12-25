@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
 import type { World } from "@/src/sim/world"
+import { Breakfast } from "./Breakfast"
 import { Conversation } from "./Conversation"
 import { Floating, overManager } from "./Floating"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
@@ -151,6 +152,7 @@ export const GameHud = ({
         isLate={hud.isLate}
         words={words}
       />
+      <Breakfast orders={hud.orders} words={words} />
       {hud.scene && (
         <SkipScene
           scene={hud.scene}

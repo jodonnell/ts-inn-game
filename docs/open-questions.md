@@ -1375,3 +1375,15 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.1) In the shop it has the picture of the coffee machine, as that page is being worked on elsewhere. Default: until it
   has one of its own.
 - (6.1) It is on offer from the first evening on, before anybody can pay for it. Default: so, to be saved up for.
+- (6.2) Guests order as they go to sleep from 7 PM on, and not on the phone. Four in five do, each as likely toast, eggs or
+  both. Who comes home from a party doesn't. The first orders come on the evening after the morning on which the kitchen
+  opens. Default: so.
+- (6.2) They want it at a quarter of an hour between 7 and 9:30 AM, or before 8 if they have to go to work. They are up 45
+  minutes before that, however tired. Default: so.
+- (6.2) Who has ordered stays in their room until it comes, or until an hour after it was due. So they check out or go to
+  work later than they would have, and minds nobody who comes in meanwhile. Default: so.
+- (6.2) The note with all orders is at the right edge of the screen for everybody from 6 AM on, and in the evening only in
+  the kitchen. Default: so.
+- (6.2) What is drawn for an order goes by the step in which they fall asleep, so that nothing else in the game is drawn
+  differently, and nothing more has to be kept. Default: so.
+- (6.2) SAVE_VERSION 87, no upgrade. Default: so.

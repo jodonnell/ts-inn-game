@@ -10,6 +10,7 @@ import {
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import type { Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -26,6 +27,7 @@ import {
   type Undone,
   type ReportId,
   type MortgageId,
+  type KitchenId,
   type ShopId,
   type TextId,
   type MenuId,
@@ -133,6 +135,8 @@ export const createWords = (locale: Locale) => {
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
     repaired: (room: string) => i18n.t("repaired", { room }),
     kitchenNew: () => i18n.t("kitchenNew"),
+    kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
+    dish: (dish: Dish) => i18n.t(`dish.${dish}`),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {

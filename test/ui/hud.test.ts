@@ -1477,6 +1477,60 @@ describe("the news that the kitchen is open", () => {
   })
 })
 
+describe("the note with who wants what for breakfast", () => {
+  const kitchen = innWorld.rooms[innWorld.kitchen!].markers.entrance
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: kitchen } }
+  const day = 2
+  const order = (id: string, room: string, breakfast: Guest["breakfast"]) => ({
+    ...{ ...guest, id, room, breakfast },
+    plan: "stay" as const,
+  })
+  const notes = (minutes: number) => {
+    const guests = [
+      order("gus", "room-2", { what: "both", by: day * DAY + 8.75 * 60 }),
+      order("pat", "room-3", { what: "toast", by: day * DAY + 7 * 60 }),
+    ]
+    const change = { kitchen: { opensOn: 1 }, guests }
+    const state = at(gameWith(places, change), day * DAY + minutes)
+    return ["ann", "bob"].map((id) => hudFor(state, id)?.orders)
+  }
+  const [first, second] = [
+    {
+      ...{ guest: "pat", room: "3", what: "toast", isLate: false },
+      by: { hour: 7, minute: 0 },
+    },
+    {
+      ...{ guest: "gus", room: "2", what: "both", isLate: false },
+      by: { hour: 8, minute: 45 },
+    },
+  ]
+
+  it("is there for everybody in the morning, by when each is due", () => {
+    const both = [first, second]
+    expect(notes(6 * 60)).toEqual([both, both])
+  })
+
+  it("is only in the kitchen before that", () => {
+    expect(notes(-60)).toEqual([[], [first, second]])
+  })
+
+  it("says what is late", () => {
+    const [ofAnn] = notes(7 * 60 + 5)
+    expect(ofAnn).toEqual([{ ...first, isLate: true }, second])
+  })
+
+  it("isn't there for who is in bed", () => {
+    const state = at(
+      gameWith(
+        { ann: { place: kitchen, inBed: day - 1 } },
+        { guests: [order("pat", "room-3", { what: "eggs", by: 3 * DAY })] },
+      ),
+      day * DAY,
+    )
+    expect(hudFor(state, "ann")?.orders).toEqual([])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>
