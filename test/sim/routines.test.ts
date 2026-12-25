@@ -18,6 +18,7 @@ import {
   HOUR,
   minutesOf,
   NOBODY_COMES,
+  NO_TROUBLE,
   PILE_UP_OVER,
   until,
 } from "./saturday"
@@ -38,7 +39,8 @@ const guestFor = ({ guests }: GameState, purpose: PurposeId) =>
   guests.find((guest) => guest.purpose === purpose)!
 
 /**
- * A new game with only those who slept there, who stay for long, and no mouse. Who is
+ * A new game with only those who slept there, who stay for long, no mouse, and nothing that
+ * goes wrong by chance. Who is
  * here for work goes out to it: working.test.ts has those who do it in the lobby. Nobody
  * wants a coffee: coffee.test.ts has those who do.
  */
@@ -54,8 +56,8 @@ const longStay = (seed: number): GameState => {
     Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
   const keys = { ...game.keys }
-  const quiet = { mice, mud: [], ...NOBODY_COMES, ...dusted(world) }
-  return { ...game, guests, keys, ...quiet }
+  const quiet = { mice, mud: [], ...NOBODY_COMES, ...NO_TROUBLE }
+  return { ...game, guests, keys, ...quiet, ...dusted(world) }
 }
 /** The game with only one guest, changed so. */
 const only = (
