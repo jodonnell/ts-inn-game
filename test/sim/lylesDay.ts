@@ -10,8 +10,8 @@ import { emptyInn } from "./sallysDay"
  * Days on which Lyle is hired, in an inn as run down as it is at first.
  */
 
-/** The first day for which he can be hired. */
-export const LYLES_DAY = CONFIG.maid.firstDay + 1
+/** A day for which he can be hired, and could have been the day before. */
+export const LYLES_DAY = CONFIG.maid.firstDay + 2
 
 /** He comes every day, and in time: for tests of what he does then. */
 export const RELIABLE: Config = {

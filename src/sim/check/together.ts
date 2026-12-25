@@ -5,6 +5,7 @@ import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
 import { hasExtraOn } from "../extras"
+import { daysOfTell } from "../hiring"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
@@ -381,7 +382,7 @@ const areExtrasRight: Rule = (_, state, config) => {
       ),
     ) &&
     (maid.tells ?? []).every((id) =>
-      extras[id].some((day) => day <= maid.day),
+      daysOfTell(state, id).some((day) => day <= maid.day),
     ) &&
     (!coffee ||
       (hasExtraOn(state, "coffeeBreaks", maid.day) &&

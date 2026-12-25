@@ -1,4 +1,4 @@
-import type { Config } from "./config"
+import type { Config, ExtraId } from "./config"
 import { daysHeld, holdsOn, turnedOn } from "./extras"
 import { seedRandom } from "./random"
 import type { GameState } from "./state"
@@ -16,11 +16,24 @@ export const LYLE = "lyle" as const
 export type HireId = typeof LYLE | `end:${typeof LYLE}`
 export const LETS_GO = `end:${LYLE}` as const
 
+/** What Sally has an opinion on as it changes: see grumbling.ts. */
+export type TellId = ExtraId | typeof LYLE
+
+/** The days as of which such a thing holds, and doesn't any more, by turns. */
+export const daysOfTell = (
+  { extras, handyman }: Pick<GameState, "extras" | "handyman">,
+  id: TellId,
+): readonly number[] => (id === LYLE ? (handyman?.hired ?? []) : extras[id])
+
 type Hiring = Pick<GameState, "handyman">
 
 /** Whether he is hired for a day, as far as it is agreed by now. */
 export const isHiredOn = ({ handyman }: Hiring, day: number): boolean =>
   holdsOn(handyman?.hired ?? [], day)
+
+/** Whether a day is the first without him, after one or more with him. */
+export const isJustLetGo = (state: Hiring, day: number): boolean =>
+  (state.handyman?.hired.includes(day) ?? false) && !isHiredOn(state, day)
 
 /** Him once he is hired on the evening of a day, or let go if he was. */
 export const changeHire = (

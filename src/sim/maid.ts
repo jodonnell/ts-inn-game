@@ -12,7 +12,8 @@ import {
   type Task,
 } from "./housework"
 import { extrasIn, hasExtraOn } from "./extras"
-import { OF_EXTRAS, tellOf } from "./grumbling"
+import { daysOfTell, LYLE } from "./hiring"
+import { gloat, OF_EXTRAS, tellOf } from "./grumbling"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
 import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
@@ -57,8 +58,8 @@ const planDay = (state: GameState, now: number, config: Config): Maid => {
   const { comes, goes } = hasExtraOn(state, "fullDays", day)
     ? config.maid.extras.fullDays
     : config.maid
-  const tells = extrasIn(config).filter(
-    (id) => state.extras[id].includes(day) || maid.tells?.includes(id),
+  const tells = [...extrasIn(config), LYLE].filter(
+    (id) => daysOfTell(state, id).includes(day) || maid.tells?.includes(id),
   )
   const { shift: _, ...before } = maid
   void _
@@ -344,5 +345,9 @@ export const stepMaid = (
   if (isStopping(state, here, config)) return state
   const times = { spot, wayOut, until }
   const next = stepHere(world, state, here, now, times, config)
-  return lookingAround(world, here, next, config)
+  const said = lookingAround(world, here, next, config)
+  const { tells, here: her } = said.maid
+  return her && !tells && !her.through && isHeard(world, said, her.place)
+    ? withHer(said, gloat(said, her, config))
+    : said
 }

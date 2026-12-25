@@ -1,7 +1,8 @@
-import { timeOf } from "./clock"
-import type { Config, ExtraId } from "./config"
+import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
+import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { hasExtraOn } from "./extras"
+import { holdsOn } from "./extras"
+import { daysOfTell, isJustLetGo, type TellId } from "./hiring"
 import { isAtCoffee } from "./pot"
 import type { GameState, Maid, Player } from "./state"
 import { roomAt, type Rect, type World } from "./world"
@@ -31,7 +32,14 @@ export const GRUMBLES = {
 export const OF_EXTRAS = {
   fullDays: { given: "worksFullDays", taken: "worksShortDays" },
   coffeeBreaks: { given: "mayHaveCoffee", taken: "losesCoffee" },
-} as const satisfies Record<ExtraId, Record<"given" | "taken", LineId>>
+  // Whom she can't stand: see handyman.ts
+  lyle: { given: "hiredLyle", taken: "gotRidOfLyle" },
+} as const satisfies Record<TellId, Record<"given" | "taken", LineId>>
+
+/** What she goes on about all morning once he is let go. */
+export const GLOATS = [
+  ...(["toldYouSo", "hearsNoLyle", "wouldHaveSatAbout"] as const),
+] as const satisfies readonly LineId[]
 
 /** What she says in front of an empty coffee machine: see pickMeUp.ts. */
 export const NOBODY_MADE_ANY = [
@@ -40,16 +48,16 @@ export const NOBODY_MADE_ANY = [
 
 /** Sally as she says so of the first of these from a step on, and has the others left to say. */
 export const tellOf = (
-  state: Pick<GameState, "extras">,
-  [extra, ...others]: readonly ExtraId[],
+  state: Pick<GameState, "extras" | "handyman">,
+  [first, ...others]: readonly TellId[],
   { tells: _, ...before }: Maid,
   here: NonNullable<Maid["here"]>,
   since: number,
 ): Maid => {
   void _
   const maid = { ...before, ...(others.length > 0 && { tells: others }) }
-  const { given, taken } = OF_EXTRAS[extra]
-  const line = hasExtraOn(state, extra, maid.day) ? given : taken
+  const { given, taken } = OF_EXTRAS[first]
+  const line = holdsOn(daysOfTell(state, first), maid.day) ? given : taken
   return { ...maid, here: { ...here, says: { line, since } } }
 }
 
@@ -77,11 +85,42 @@ export const canChat = (
   return !said && (!says || isSaidBy(says, step, config))
 }
 
+/** Whether it is the morning on which Lyle is let go, and she speaks of nothing else. */
+const isGloating = (state: GameState, config: Config): boolean => {
+  const now = timeOf(state, config)
+  const day = dayOf(now, config)
+  return (
+    isJustLetGo(state, day) &&
+    now < day * MINUTES_PER_DAY + config.handyman.gloatsUntil
+  )
+}
+
+/**
+ * Sally as she says so once more to who is there, if it has been a while since she last
+ * said anything. She goes on with what she does.
+ */
+export const gloat = (
+  state: GameState,
+  here: NonNullable<Maid["here"]>,
+  config: Config,
+): NonNullable<Maid["here"]> => {
+  const { step } = state
+  const { says } = here
+  const { gloatEvery } = config.handyman
+  const isTooSoon =
+    says !== undefined && !isSaidBy(says, step - gloatEvery, config)
+  if (isTooSoon || !isGloating(state, config)) return here
+  const lines = GLOATS.filter((line) => line !== says?.line)
+  // As good as by chance, as she meets nobody at a set step
+  return { ...here, says: { line: lines[step % lines.length], since: step } }
+}
+
 const grumblesNow = (
   state: GameState,
   { room, smokes }: NonNullable<Maid["here"]>,
   config: Config,
 ): readonly LineId[] => {
+  if (isGloating(state, config)) return GLOATS
   if (typeof smokes === "number") return GRUMBLES.smoking
   const { shift } = state.maid
   const isLate = shift !== undefined && timeOf(state, config) >= shift.until

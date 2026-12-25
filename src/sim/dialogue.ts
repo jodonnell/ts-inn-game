@@ -174,6 +174,12 @@ export type LineId =
   | "losesCoffee"
   | "noCoffeeNoHurry"
   | "wontMakeAny"
+  /** The same as Lyle is hired and as he is let go, and all that morning: see handyman.ts. */
+  | "hiredLyle"
+  | "gotRidOfLyle"
+  | "toldYouSo"
+  | "hearsNoLyle"
+  | "wouldHaveSatAbout"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -546,6 +552,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   losesCoffee: shouted(28, 32, 32),
   noCoffeeNoHurry: shouted(29),
   wontMakeAny: shouted(20, 32),
+  hiredLyle: shouted(30, 8, 40),
+  gotRidOfLyle: shouted(30, 41),
+  toldYouSo: shouted(39, 14),
+  hearsNoLyle: shouted(17, 13),
+  wouldHaveSatAbout: shouted(27, 34),
   asksForTowel: {
     sentences: [31, 28],
     choices: [

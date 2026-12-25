@@ -11,6 +11,7 @@ import type {
   Memories,
 } from "./guestState"
 import type { ExtraId, InnItemId, ItemId } from "./config"
+import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -420,7 +421,7 @@ export type Maid = Readonly<{
    * What was agreed on or taken back, and she has yet to say to a player what she thinks of
    * it, one after another. It is missing once there is none.
    */
-  tells?: readonly ExtraId[]
+  tells?: readonly TellId[]
   /** Where she is, and what she does. It is missing while she isn't there. */
   here?: Readonly<{
     place: Place

@@ -208,6 +208,21 @@ export const es: Language = {
     ],
     noCoffeeNoHurry: ["Sin café no hay prisa, cielo."],
     wontMakeAny: ["Nadie ha hecho café.", "Y no, yo tampoco pienso hacerlo."],
+    hiredLyle: [
+      "¿Has contratado a Lyle, cielo?",
+      "¿A Lyle?",
+      "Que no pise ningún cuarto donde esté yo.",
+    ],
+    gotRidOfLyle: [
+      "Así que Lyle está en la calle.",
+      "¿Quién lo dijo desde el principio, cielo?",
+    ],
+    toldYouSo: ["No me gusta decir que te lo dije, cielo.", "Te lo dije."],
+    hearsNoLyle: ["¿Oyes eso, cielo?", "Nada de Lyle."],
+    wouldHaveSatAbout: [
+      "Con todo ese dinero, cielo.",
+      "Yo me habría sentado por la mitad.",
+    ],
     asksForTowel: [
       "Hola, llamo de la habitación {{room}}.",
       "¿Podría traerme otra toalla?",

@@ -211,6 +211,18 @@ export const en: Language = {
     ],
     noCoffeeNoHurry: ["No coffee, no hurry, hon."],
     wontMakeAny: ["Nobody's made any.", "And no, I won't either."],
+    hiredLyle: [
+      "You hired Lyle, hon?",
+      "Lyle?",
+      "Keep him out of any room I'm in.",
+    ],
+    gotRidOfLyle: ["So Lyle is out.", "Who said so from the start, hon?"],
+    toldYouSo: ["I don't like to say I told you so, hon.", "I told you so."],
+    hearsNoLyle: ["Hear that, hon?", "No Lyle."],
+    wouldHaveSatAbout: [
+      "All that money, hon.",
+      "I'd have sat about for half of it.",
+    ],
     asksForTowel: [
       "Hello, I'm in Room {{room}}.",
       "Could I get an extra towel?",

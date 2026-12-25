@@ -22,5 +22,10 @@ export const HANDYMAN = {
     speed: 600,
     /** How many times as fast as a player he sweeps a cobweb or repairs a board */
     quickness: 2,
+    /** Until when Sally gloats on the morning on which he is let go, in minutes after midnight, */
+    gloatsUntil: 12 * 60,
+    /** and how many steps she leaves a player in between, if one is there. */
+    // 12 seconds
+    gloatEvery: 240,
   },
 }

@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import type { TellId } from "../hiring"
 import type {
   Goose,
   GooseState,
@@ -167,7 +168,10 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       shift: maybe(where(isShift, ({ from, until }) => from < until)),
       tells: maybe(
-        where(setOf(keyOf(config.maid.extras)), ({ length }) => length > 0),
+        where(
+          setOf(keyOf<TellId>({ ...config.maid.extras, lyle: 0 })),
+          ({ length }) => length > 0,
+        ),
       ),
       here: maybe(
         recordOf<NonNullable<Maid["here"]>>({
