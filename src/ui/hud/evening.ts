@@ -102,8 +102,12 @@ export const mortgageFor = (
   }
 }
 
+/** All but whom the shop has for hire, who isn't on the list of what can be bought. */
+type Listed = Exclude<Ware, { kind: "hire" }>
+const isListed = (ware: Ware): ware is Listed => ware.kind !== "hire"
+
 /** Something in the shop, with the number of the room if it is a repair. */
-export type ItemHud = Ware &
+export type ItemHud = Listed &
   Readonly<{
     /** How much more money it takes to buy it. */
     missing: number
@@ -126,7 +130,8 @@ export const shopFor = (
   const money = moneyOf(state)
   const canClose = player.reads === 0
   const buyable = buyableFor(world, state, player, config)
-  const items = waresFor(world, state, player, config).map((ware): ItemHud => {
+  const wares = waresFor(world, state, player, config)
+  const items = wares.filter(isListed).map((ware): ItemHud => {
     const about = {
       missing: isBought(ware) ? 0 : Math.max(0, priceOf(ware) - money),
       canBuy: canClose && buyable.some(({ id }) => id === ware.id),

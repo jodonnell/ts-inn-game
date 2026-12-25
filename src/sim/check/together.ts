@@ -63,6 +63,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
+    (state.handyman?.day ?? 0) <= today &&
     state.paidUp <= today &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
@@ -358,18 +359,18 @@ const areRepairsRight: Rule = (_, state, config) => {
 }
 
 /**
- * What Sally is paid more for changes once a day at most, after her first and until the
+ * What Sally is paid more for, and whether the handyman is hired, changes once a day at most, after her first and until the
  * next one. She only speaks of it once it has, and only helps herself to coffee on a day
  * for which it is agreed on.
  */
 const areExtrasRight: Rule = (_, state, config) => {
-  const { extras, maid } = state
+  const { extras, maid, handyman } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   const { lasts, looksAgain } = config.maid.extras.coffeeBreaks
   const coffee = maid.here?.coffee
   return (
-    Object.values(extras).every((days) =>
+    [...Object.values(extras), handyman?.hired ?? []].every((days) =>
       days.every(
         (day, i) =>
           day > (days[i - 1] ?? config.maid.firstDay) && day <= today + 1,

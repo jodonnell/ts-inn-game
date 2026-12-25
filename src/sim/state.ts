@@ -442,6 +442,16 @@ export type Maid = Readonly<{
   }>
 }>
 
+/** Lyle, whom the inn can hire by the day for cobwebs and floorboards: see handyman.ts. */
+export type Handyman = Readonly<{
+  /** The days as of which he is hired and let go by turns, as for `extras`. */
+  hired: readonly number[]
+  /** The state of his own random number generator. */
+  random: number
+  /** The last day for which it was drawn when he comes: at first that on which he was hired. */
+  day: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -558,6 +568,8 @@ export type GameState = Readonly<{
   extras: Readonly<Record<ExtraId, readonly number[]>>
   phone: Phone
   maid: Maid
+  /** It is missing until he is hired for the first time: see hiring.ts. */
+  handyman?: Handyman
   /** Oldest first. */
   payments: readonly Payment[]
   /** What of that has been spent since the game began, and on what: see money.ts. */

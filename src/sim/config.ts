@@ -2,6 +2,7 @@ import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
 import { GUESTS } from "./config/guests"
+import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
 import { MONEY } from "./config/money"
 import { PLAYERS } from "./config/players"
@@ -33,6 +34,7 @@ const NUMBERS = {
   ...GUESTS,
   ...TALK,
   ...CHORES,
+  ...HANDYMAN,
   ...WISHES,
   ...HAPPINESS,
   ...MONEY,

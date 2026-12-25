@@ -8,6 +8,7 @@ import type {
   GameState,
   Mouse,
   MouseState,
+  Handyman,
   Maid,
   Power,
   Phone,
@@ -36,6 +37,7 @@ import {
   isStep,
   isMinute,
   isRandom,
+  isDay,
   isIn,
   idsOf,
 } from "./is"
@@ -47,7 +49,15 @@ export const eventsIn = (
   config: Config,
 ): Pick<
   Fields<GameState>,
-  "mice" | "goose" | "power" | "wind" | "visit" | "arrivals" | "phone" | "maid"
+  | "mice"
+  | "goose"
+  | "power"
+  | "wind"
+  | "visit"
+  | "arrivals"
+  | "phone"
+  | "maid"
+  | "handyman"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -175,6 +185,12 @@ export const eventsIn = (
     ({ here, shift }) => here === undefined || shift !== undefined,
   )
 
+  const isHandyman = recordOf<Handyman>({
+    hired: listOf(isDay),
+    random: isRandom,
+    day: isDay,
+  })
+
   return {
     mice: perId(
       Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
@@ -195,5 +211,6 @@ export const eventsIn = (
     ),
     phone: isPhone,
     maid: isMaid,
+    handyman: maybe(isHandyman),
   }
 }

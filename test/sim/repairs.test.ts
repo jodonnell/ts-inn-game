@@ -3,6 +3,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
+import { LYLE } from "@/src/sim/hiring"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { litterIn } from "@/src/sim/litter"
@@ -84,13 +85,14 @@ const rested = (start: GameState, id = "ann") => {
 }
 
 /** What can be agreed on with her, on any evening. */
-const SALLYS = extrasIn(CONFIG)
+/** What Sally is paid more for, and Lyle, who both cost nothing at once. */
+const STAFF = [...extrasIn(CONFIG), LYLE]
 
 describe("the repair of a room in the shop", () => {
   it("is on offer for one room at a time, the second at a higher price", () => {
     const start = shopping(cheap + dear)
     expect(choicesOf(start)).toEqual([
-      ...["goodNight", "runningShoes", ...SALLYS, repair(first)],
+      ...["goodNight", "runningShoes", ...STAFF, repair(first)],
     ])
     const one = step(start, { ann: repair(first) })
     expect(moneyOf(one)).toBe(dear)
@@ -99,7 +101,7 @@ describe("the repair of a room in the shop", () => {
     expect(choicesOf(next)).not.toContain(repair(first))
     const both = rested(step(next, { ann: repair(second) }))
     expect(moneyOf(both)).toBe(0)
-    expect(choicesOf(both)).toEqual(["goodNight", ...SALLYS])
+    expect(choicesOf(both)).toEqual(["goodNight", ...STAFF])
   })
 
   it("costs as much whichever room is first", () => {
@@ -110,9 +112,9 @@ describe("the repair of a room in the shop", () => {
 
   it("isn't on offer while no room is closed, nor without the money", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
-    expect(choicesOf(open)).toEqual(["goodNight", "runningShoes", ...SALLYS])
+    expect(choicesOf(open)).toEqual(["goodNight", "runningShoes", ...STAFF])
     const poor = shopping(cheap - 1)
-    expect(choicesOf(poor)).toEqual(["goodNight", ...SALLYS])
+    expect(choicesOf(poor)).toEqual(["goodNight", ...STAFF])
     expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
   })
 

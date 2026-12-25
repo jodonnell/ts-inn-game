@@ -317,6 +317,9 @@ const SHAPE = [
   "guests[][8]: null",
   "guests[][8]: string",
   "guests[][9]: string",
+  "handyman.day: number",
+  "handyman.hired[]: number",
+  "handyman.random: number",
   "innOwns[]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
@@ -870,9 +873,10 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{ ...sally, extras: { fullDays: [], coffeeBreaks: [1] } },
     maid: { ...sally.maid, here },
   }
+  const hired = { ...sally, handyman: { hired: [2], random: 1, day: 1 } }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
+    ...[boardedUp, paidFor, equipped, longDays, coffeeDay, hired],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -903,7 +907,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 85,
+    version: 86,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

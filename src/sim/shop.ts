@@ -6,6 +6,7 @@ import {
   hasExtraOn,
   type EndId,
 } from "./extras"
+import { changeHire, isHiredOn, LETS_GO, LYLE, type HireId } from "./hiring"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -16,11 +17,12 @@ import type { World } from "./world"
  * inn. Some of it is for whoever buys it, once and for good. The rest is for the inn, and
  * is bought once for all players: things that it has for good, and repairs. What Sally
  * is paid more for costs nothing there, but goes on each evening's bill from the next one
- * on, until it is taken back in the same place: see extras.ts.
+ * on, until it is taken back in the same place: see extras.ts. So it is with the handyman,
+ * who is hired and let go there: see hiring.ts.
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
-export type WareId = ItemId | InnItemId | RepairId | ExtraId | EndId
+export type WareId = ItemId | InnItemId | RepairId | ExtraId | EndId | HireId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -48,6 +50,13 @@ export type Ware =
       /** How much more Sally is paid for each day with it. */
       perDay: number
     }>
+  | Readonly<{
+      kind: "hire"
+      /** He is hired by the one, and let go by the other. */
+      id: HireId
+      isAgreed: boolean
+      perDay: number
+    }>
 
 type Shop = Pick<
   GameState,
@@ -58,6 +67,8 @@ type Shop = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "handyman"
+  | "maid"
 >
 
 /** Everything for one player that it ever has. */
@@ -74,12 +85,16 @@ export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
-  state: Pick<Shop, "closedRooms" | "reopensOn" | "innOwns" | "extras">,
+  state: Pick<
+    Shop,
+    "closedRooms" | "reopensOn" | "innOwns" | "extras" | "handyman"
+  >,
   player: Player,
   config: Config,
 ): readonly Ware[] => {
   const repair = nextRepair(world, state, config)
   const day = player.inBed ?? 0
+  const isHired = isHiredOn(state, day + 1)
   return [
     ...itemsIn(config).map((id) => ({
       ...{ kind: "own" as const, id, price: config.shop[id].price },
@@ -98,6 +113,16 @@ export const waresFor = (
         perDay: config.maid.extras[extra].perDay,
       }
     }),
+    ...(day >= config.maid.firstDay
+      ? [
+          {
+            kind: "hire" as const,
+            id: isHired ? LETS_GO : LYLE,
+            isAgreed: isHired,
+            perDay: config.handyman.perDay,
+          },
+        ]
+      : []),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
   ]
 }
@@ -106,9 +131,9 @@ export const waresFor = (
 export const isBought = (ware: Ware): boolean =>
   (ware.kind === "own" || ware.kind === "inn") && ware.isOwned
 
-/** What it costs as it is picked. What Sally is paid is only on the evening's bill. */
+/** What it costs as it is picked. What the staff is paid is only on the evening's bill. */
 export const priceOf = (ware: Ware): number =>
-  ware.kind === "extra" ? 0 : ware.price
+  ware.kind === "extra" || ware.kind === "hire" ? 0 : ware.price
 
 /** What of that they can buy now. */
 export const buyableFor = (
@@ -167,6 +192,12 @@ const withWare = <T extends Shop>(
       return {
         ...state,
         extras: changeExtra(state, ware.extra, day),
+        players: heldBack(state.players, config),
+      }
+    case "hire":
+      return {
+        ...state,
+        handyman: changeHire(state, day),
         players: heldBack(state.players, config),
       }
   }

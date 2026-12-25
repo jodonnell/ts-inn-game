@@ -1,10 +1,11 @@
 import type { Config } from "./config"
 import { wageOn, wagesUntil } from "./extras"
+import { hirePayOn, hirePayUntil } from "./hiring"
 import type { GameState, Payment } from "./state"
 
 /*
  * What the inn has: all that guests have paid, less what has been spent. The mortgage
- * is due each evening, and before it what Sally is paid for each day from her first on.
+ * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired.
  * What there isn't enough for is added to the next day's.
  */
 
@@ -38,7 +39,7 @@ export type Bill = Readonly<{
   left: number
 }>
 
-type Money = Pick<GameState, "payments" | "spent" | "extras">
+type Money = Pick<GameState, "payments" | "spent" | "extras" | "handyman">
 
 /**
  * What is due on a day that costs so much, and on all until then so much together, of
@@ -56,11 +57,11 @@ const billOf = (
   return { today, before: due - today, due, pays, left: due - pays }
 }
 
-/** What Sally is owed on the evening of a day, counted as `dayOf` does. */
+/** What the staff is owed on the evening of a day, counted as `dayOf` does. */
 export const wagesOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    wageOn(state, day, config),
-    wagesUntil(state, day, config),
+    wageOn(state, day, config) + hirePayOn(state, day, config),
+    wagesUntil(state, day, config) + hirePayUntil(state, day, config),
     ...([state.spent.wages, moneyOf(state)] as const),
   )
 
@@ -91,7 +92,7 @@ export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
     moneyOf(state) - wagesOf(state, day, config).pays,
   )
 
-/** What Sally is owed and the mortgage, as one bill. */
+/** What the staff is owed and the mortgage, as one bill. */
 export const eveningBill = (
   state: Money,
   day: number,

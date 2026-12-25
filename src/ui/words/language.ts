@@ -3,6 +3,7 @@ import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
+import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
@@ -262,7 +263,7 @@ export type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  choice: Texts<Exclude<SaidId, EndId>>
+  choice: Texts<Exclude<SaidId, EndId | HireId>>
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
