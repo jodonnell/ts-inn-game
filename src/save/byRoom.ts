@@ -532,7 +532,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
-  // Mostly nobody has fallen out.
+  // Mostly nobody has fallen out, or naps.
+  nap: state.nap ?? undefined,
   ...{ feud: state.feud ?? undefined, feudWaits: state.feudWaits ?? undefined },
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
@@ -767,6 +768,7 @@ export const placedInInn =
         said === 1 ? "mended" : said,
       ),
       ...{ feud: state.feud ?? null, feudWaits: state.feudWaits ?? null },
+      nap: state.nap ?? null,
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},

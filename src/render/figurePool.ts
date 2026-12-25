@@ -1,5 +1,6 @@
 import { Group, type BufferGeometry, type Material, type Object3D } from "three"
 import { isInBed } from "@/src/sim/beds"
+import { CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
 import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
@@ -109,6 +110,9 @@ export const createFigurePool = (make: MakeProps) => {
   const { inBed, dry, wet } = shapes.guest
   for (const shape of [...shapes.sleepers, inBed, dry, wet])
     putAway(guestLook, makeGuest(shape))
+  // And as many more as nap in the lobby at once: see naps.ts in src/sim.
+  for (let i = 0; i < CONFIG.naps.count; i += 1)
+    putAway(guestLook, makeGuest(dry))
   // They get dressed during play: the graphics card is to have these by then.
   for (const shape of shapes.dressed) spares.add(makeFigure(shape).mesh)
 

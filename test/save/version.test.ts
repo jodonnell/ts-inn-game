@@ -498,6 +498,12 @@ const SHAPE = [
   "mud[][3]: string",
   "mud[][4]: string",
   "mud[][5].work: number",
+  "nap.awake[].by: string",
+  "nap.awake[].since: number",
+  "nap.awake[].who: number",
+  "nap.leaves: number",
+  "nap.random: number",
+  "nap.since: number",
   "paidUp: number",
   "parrot.heard: string",
   "parrot.says.line: string",
@@ -555,6 +561,7 @@ const SHAPE = [
   "stormHit.room-4: number",
   "stormHit.room-5: number",
   "takenBefore: number",
+  "tips: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -939,6 +946,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const visited = [{ told: step }, { served: step, alone: true as const }].map(
     (visit) => ({ ...known, visit }),
   )
+  const nap = { since: step, random: 1, leaves: step }
+  const awake = [{ who: 0, since: step, by: "door" as const }]
+  const naps: GameState = { ...known, nap: { ...nap, awake }, tips: 8 }
   const flooded = { ...known, pileUp: step }
   const stormHit = { "room-5": step }
   const boardedUp = { ...known, closedRooms: ["room-5"], stormHit }
@@ -1045,7 +1055,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
   }
   const states = [
-    ...[mouseComes, fallingOut, busStops],
+    ...[mouseComes, fallingOut, busStops, naps],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1237,6 +1247,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       "mouseOutAtOnce",
       "muchToSee",
       "mustNotBeLate",
+      "napArrives",
+      "napBell",
+      "napDoor",
+      "napNoPay",
+      "napPhone",
+      "napRun",
+      "napShout",
+      "napThanks",
+      "napTread",
       "nearlyAsleep",
       "needsRoom",
       "needsRoomAgain",

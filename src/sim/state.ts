@@ -525,6 +525,21 @@ export type Bus = Readonly<{
   blocked: Readonly<Record<string, number>>
 }>
 
+/** What wakes who naps in the lobby. */
+export type Noise = "run" | "door" | "phone" | "bell" | "shout" | "tread"
+
+/** The people who nap in the lobby: see naps.ts. */
+export type Nap = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** The step in which they began to come in. */
+  since: number
+  /** Who of them is awake, by their number, since which step, and what woke them. */
+  awake: readonly Readonly<{ who: number; since: number; by: Noise }>[]
+  /** The step in which they began to leave. It is missing until then. */
+  leaves?: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -643,6 +658,8 @@ export type GameState = Readonly<{
   feudWaits: number | null
   /** The bus that has stopped, or null while there is none. */
   bus: Bus | null
+  /** It is null while nobody naps in the lobby. */
+  nap: Nap | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -695,7 +712,9 @@ export type GameState = Readonly<{
    * which they did. It is missing until they have: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
-  /** What of that has been spent since the game began, and on what: see money.ts. */
+  /** What others than guests have paid, on all days. It is missing until somebody has. */
+  tips?: number
+  /** What of all money has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number

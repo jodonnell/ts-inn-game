@@ -44,6 +44,8 @@ import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLights } from "./lights"
 import { createChildrenView } from "./children"
+import { withNappers } from "@/src/sim/naps"
+import { createMats } from "./mats"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
@@ -157,7 +159,8 @@ export const createInnScene = (
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  const mats = createMats(world, config, personMaterial())
+  inn.add(mice.group, geese.group, flood.group, mats.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -294,11 +297,12 @@ export const createInnScene = (
       showCoins?.(frame, reducedMotion)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withVisitorInBed(world, state, config),
+        withNappers(world, withVisitorInBed(world, state, config), config),
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
+      mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
@@ -350,7 +354,8 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
+        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
+        ...[glint, mats],
       ]
       for (const each of all) {
         each.dispose()

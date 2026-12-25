@@ -113,6 +113,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   and its toilet works, and shuts the door on the way out. Some leave the toilet blocked, which is a job as if its guest
   had called about it. Who waits for too long strays into a room, and a guest there is `disturbed`. They all leave with
   the bus, and nobody of them is there for long after. In `src/render/` they wear the clothes of guests.
+- **Those who nap** (`naps.ts`) are no guests. `nap` in the state has since when they are there, who is awake and what woke
+  them, and when they left. Where each is follows from the step, on a way to a mat that is worked out once. A noise in the
+  lobby wakes some of them: a player who runs, uses a door or treads on one, the phone, the bell, or a shout. They nod off
+  again after a while. Who sleeps as the hour is over pays, into `tips`, and if all are awake at once they leave unpaid.
+  `withNappers` adds them to the guests of the state that is drawn, and `mats.ts` in `src/render/` draws their mats.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -243,7 +248,7 @@ they came (`cameOn`), below 0 for who was there already. On the day they check o
 their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
 and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
 No two set off at nearly the same time (`checkOut.apart`), though they can still meet at the desk. They
-ring the bell there (`src/session/sounds.ts`), which is heard all over the inn, and who can't see them reads in a corner
+ring the bell there (`bell.ts`), which is heard all over the inn, and who can't see them reads in a corner
 that they wait.
 
 ### Going out, and what they leave

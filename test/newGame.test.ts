@@ -789,7 +789,7 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
-  it.each(["not-speaking", "tour-bus"])(
+  it.each(["not-speaking", "tour-bus", "nap-convention"])(
     "begins shortly before %s too",
     async (event) => {
       const address = `/?new&e2e=1&event=${event}`

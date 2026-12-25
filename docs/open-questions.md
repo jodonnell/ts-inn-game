@@ -1755,3 +1755,14 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   give up, a star less for each, also if nobody ever talked to them. Default: so.
 - Walking off from one of them costs nothing. Default: so, as they wait on.
 - Which two it is has nothing to do with who they are, and they needn't have come together. Default: so.
+
+## Those who nap in the lobby
+
+- (nap-convention) It is one of the events of later days. They come between 1 and 4 PM, and nap for an
+  hour of the clock, which is 38 seconds. Default: so.
+- (nap-convention) Each pays $8 who is asleep as the hour ends, so $96 at most. It counts at once in the money on the plaque, but the
+  evening's report doesn't list it, nor count it in what was taken. Should it? Default: no.
+- (nap-convention) Who was woken nods off again after 20 minutes, 13 seconds, so that a mistake can be made good. Default: so.
+- (nap-convention) Doors that guests use wake nobody, as players can't help that. Default: so.
+- (nap-convention) The phone is made to ring once while they sleep, if a guest who can call is up in their room. Default: so.
+- (nap-convention) They can be walked through, but who stands on one wakes them. Default: so.

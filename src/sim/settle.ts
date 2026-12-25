@@ -62,6 +62,7 @@ type Shared = Pick<
   | "payments"
   | "takenBefore"
   | "earned"
+  | "tips"
   | "spent"
   | "paidUp"
   | "fixtures"
@@ -90,8 +91,17 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat, dumpsters, feud } =
-    state
+  const {
+    extras,
+    takenBefore,
+    luggage,
+    cart,
+    earned,
+    tips,
+    cat,
+    dumpsters,
+    feud,
+  } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -216,6 +226,7 @@ export const settle = (
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
       ...{ luggage, cart, dumpsters, feud },
       ...(earned && { earned }),
+      ...(tips !== undefined && { tips }),
       ...(cat && { cat }),
       players: stepped.map(({ player }) => player),
     },

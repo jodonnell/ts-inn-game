@@ -1228,6 +1228,21 @@ describe("Sally, beside a player", () => {
   })
 })
 
+describe("those who nap in the lobby", () => {
+  const players = { ann: { place: IN_LOBBY }, bob: { place: IN_HALLWAY } }
+
+  it("say over their heads what woke them, for who is there", () => {
+    const step = 9000
+    const awake = [{ who: 3, since: step, by: "phone" as const }]
+    const nap = { since: step - 500, random: 1, awake }
+    const state = gameWith(players, { guests: [], step, nap })
+    expect(hudFor(state)?.saying).toMatchObject([
+      { by: { kind: "guest", id: "napper-3" }, line: "napPhone" },
+    ])
+    expect(hudFor(state, "bob")?.saying).toEqual([])
+  })
+})
+
 describe("the one who has reserved a room", () => {
   const players = { ann: { place: IN_LOBBY }, bob: { place: IN_HALLWAY } }
   const stateIn = (part: EndingPart, behind = false) =>

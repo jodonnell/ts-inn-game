@@ -21,7 +21,7 @@ import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
-import { isBellRung } from "./bell"
+import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
@@ -343,6 +343,7 @@ export const createEars = ({
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
+    if ((state.tips ?? 0) > (last.tips ?? 0)) play("register")
     hearGoose(last, state)
     hearDrain(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })

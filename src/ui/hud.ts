@@ -1,5 +1,5 @@
 import type { Frame } from "@/src/render/frame"
-import { isBellRung } from "@/src/session/bell"
+import { isBellRung } from "@/src/sim/bell"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -31,6 +31,7 @@ import {
   calledFromBus,
   askedFor,
   repeatedBy,
+  nappersSay,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
@@ -217,6 +218,7 @@ export const hudOf = (
           ...grumbledBy(current, isSeen, config),
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),
+          ...(isInBed ? [] : nappersSay(world, current, isSeen, config)),
         ],
     chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),

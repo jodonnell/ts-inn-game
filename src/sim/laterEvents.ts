@@ -1,3 +1,4 @@
+import { startNap } from "./naps"
 import { startFeud } from "./notSpeaking"
 import { withAllIn, withLongerStays } from "./notSpeakingDay"
 import { stopBus } from "./bus"
@@ -37,5 +38,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // While most guests are out, and long before bedtime
     comes: { from: 11 * 60, to: 14 * 60 },
     start: stopBus,
+  },
+  {
+    // Twelve who lie down in the lobby, and pay for silence: see naps.ts.
+    id: "nap-convention",
+    ...{ weight: 1, fromDay: 2 },
+    // As others ring the phone and come in from the street
+    comes: { from: 13 * 60, to: 16 * 60 },
+    // Each of them fills the lobby.
+    notWith: ["tour-bus"],
+    start: startNap,
   },
 ]

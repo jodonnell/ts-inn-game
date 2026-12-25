@@ -13,11 +13,13 @@ import type {
   Mouse,
   MouseState,
   Maid,
+  Nap,
   Power,
   Phone,
   Troubles,
   Visit,
 } from "../state"
+import { matsIn } from "../naps"
 import { frontDoorOf } from "../visitor"
 import type { World } from "../world"
 import {
@@ -67,6 +69,7 @@ export const eventsIn = (
   | "feud"
   | "feudWaits"
   | "bus"
+  | "nap"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -167,6 +170,22 @@ export const eventsIn = (
       due.every((at, i) => i === 0 || at - due[i - 1] >= apart)
     )
   }
+
+  const isNap = where(
+    recordOf<Nap>({
+      random: isRandom,
+      since: isStep,
+      awake: listOf(
+        recordOf<Nap["awake"][number]>({
+          who: whole(0, matsIn(world, config).length - 1),
+          since: isStep,
+          by: keyOf({ ...config.naps.wakes, tread: true }),
+        }),
+      ),
+      leaves: maybe(isStep),
+    }),
+    ({ awake }) => new Set(awake.map(({ who }) => who)).size === awake.length,
+  )
 
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
@@ -284,6 +303,7 @@ export const eventsIn = (
     feud: orNull(isFeud),
     feudWaits: orNull(isMinute),
     bus: orNull(isBus),
+    nap: orNull(isNap),
     phone: isPhone,
     maid: isMaid,
   }

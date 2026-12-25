@@ -33,6 +33,7 @@ import {
   type Person,
 } from "./places"
 import { heardAt } from "@/src/sim/hearing"
+import { sayingAtNap } from "@/src/sim/naps"
 import { isSaidBy } from "@/src/sim/speech"
 import { spotOf } from "@/src/sim/upgradeSpots"
 
@@ -313,6 +314,20 @@ export const repeatedBy = (
     ? [{ by: PARROT_THERE, ...says, at, about: ABOUT_NOBODY }]
     : []
 }
+
+/** What those say who nap in the lobby, for whoever is in a room in view. */
+export const nappersSay = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] =>
+  sayingAtNap(world, state, config)
+    .filter(({ place }) => isSeen(place))
+    .map(({ who, place, line, since }) => ({
+      by: { kind: "guest", id: `napper-${who}` },
+      ...{ line, since, at: place, about: ABOUT_NOBODY },
+    }))
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */
 export const askedFor = (
