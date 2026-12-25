@@ -1397,3 +1397,23 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## The garbage truck
+
+Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a week.
+
+- It comes on Mondays and Thursdays at 8 AM, first on the fourth day of a game. Once a week, few would ever meet it. The
+  days, the hour and all else are in `src/sim/config/garbage.ts`. Default: so.
+- The big bin holds 10 bags, two more than the big can, so that a full can goes into an empty bin in one go. A big bag
+  counts for as many as were in the can, and what doesn't fit stays in hand. How many bags a day brings isn't measured.
+  Default: so, to be seen in play.
+- The big bin fills up only from Sunday on. Until then a bag thrown in is gone, as before. Default: so.
+- Its lid is folded back now, on the first day too, for one to see how full it is. Default: so.
+- The truck takes only what is in the bin. Bags that lie beside it in the street stay, and nobody minds them there. So
+  with everything full there is always somewhere to put a bag. Default: so.
+- Guests don't wake from the truck, and nobody minds a full big bin. Default: so.
+- It comes on days with rain, a mouse or a power failure too, and doesn't count as what goes wrong on them. Default: so.
+- The report of the evening before says when it comes. Sally says it is garbage day to who speaks to her before it has
+  been, which can only be on her full days. Default: so.
+- Who still has a bag in hand as it goes calls after it, and only the nearest to the bin of several. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
