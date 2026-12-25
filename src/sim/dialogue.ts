@@ -64,6 +64,16 @@ export type LineId =
   /** Shouted from bed by one whom a singer has woken: see singing.ts. */
   | "triesToSleep"
   | "asksTheTime"
+  /** And by one whom an alarm clock has: see alarms.ts. */
+  | "stopThatClock"
+  | "howManyClocks"
+  /** Said by Kevin Strand, whose clocks those are, as one goes off, */
+  | "wasOnlyTheDemo"
+  | "isAFeature"
+  /** as he asks for a room, once he has it, and as he goes. */
+  | "needsRoomForClocks"
+  | "settledInWithClocks"
+  | "leavesOneClock"
   /** Shouted by one who is up at a player who comes in: see intruding.ts. */
   | "whatAreYouDoing"
   | "comeBackLater"
@@ -127,6 +137,17 @@ export type LineId =
   | "trevorIsHome"
   | "trevorWasChased"
   | "trevorIsGone"
+  /** Said by one with the hiccups, and as somebody creeps up or helps: see hiccups.ts. */
+  | "hiccups"
+  | "hiccupsAskForScare"
+  | "hiccupsWatchDoor"
+  | "sawYouCreep"
+  | "drinksWater"
+  | "scaredOutOfThem"
+  /** Shouted by who hears the bell of the desk that is stuck: see stuckBellHeard.ts. */
+  | "whoIsRinging"
+  | "inEveryTooth"
+  | "answerThatBell"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** By one who has slipped on an egg: see slipping.ts. */
@@ -189,6 +210,14 @@ export type LineId =
   /** And by one who begins again, once they were asked to keep it down. */
   | "singsSoftly"
   | "singsSoftlyOn"
+  /** Sung by the choir in the lobby, line after line: see choir.ts. */
+  | "choirBegins"
+  | "choirGoesOn"
+  | "choirSwells"
+  | "choirEnds"
+  /** The same as they leave, out in the street, and what they say if it went badly. */
+  | "choirThanks"
+  | "choirSulks"
   /** Said by them as a player asks that. */
   | "saysSorry"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
@@ -213,8 +242,19 @@ export type LineId =
   | "wontMakeAny"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
+  /** Asked for at the desk, while its bell is stuck: see stuckBellAsks.ts. */
+  | "asksForTowelAtDesk"
+  | "toiletBlockedAtDesk"
+  | "asksForCoffeeAtDesk"
+  | "binIsFullAtDesk"
+  | "cobwebAtDesk"
+  | "asksForSheetsAtDesk"
+  | "thanksAtDesk"
+  | "neverMind"
   | "saysToiletBlocked"
   | "asksForCoffee"
+  /** The same by who has smelled the one of another room: see envy.ts. */
+  | "enviesCoffee"
   | "saysBinIsFull"
   | "saysCobweb"
   | "asksForSheets"
@@ -238,6 +278,21 @@ export type LineId =
   /** Said as a player brings clean sheets, in time or late: see linen.ts. */
   | "getsSheets"
   | "getsSheetsLate"
+  /** Said on the phone at the front desk by the night porter, by what is asked: see porter.ts. */
+  | "portersTowel"
+  | "portersToilet"
+  | "portersCoffee"
+  | "portersBin"
+  | "portersCobweb"
+  | "portersSheets"
+  /** What he tells a player he has promised besides, or that it is nothing, */
+  | "promisedTowel"
+  | "promisedCoffee"
+  | "promisedSheets"
+  | "promisedNoMore"
+  /** and what he says if somebody was there first, or nobody was in time. */
+  | "wasQuicker"
+  | "rangTooShort"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -376,10 +431,13 @@ export type BeeWordId = "beesLikeSugar" | "beeOuch"
 /** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
 export type RaccoonWordId = "openForRaccoon"
 
+/** What a player says to a guest with the hiccups: see hiccups.ts. */
+export type HiccupWordId = "boo" | "haveSomeWater"
+
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
-  | (GooseWordId | BeeWordId | RaccoonWordId)
+  | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -539,6 +597,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   stillThere: shouted(20),
   triesToSleep: shouted(33),
   asksTheTime: shouted(30),
+  stopThatClock: shouted(38),
+  howManyClocks: shouted(36),
+  wasOnlyTheDemo: shouted(30, 19),
+  isAFeature: shouted(19, 17),
+  needsRoomForClocks: { ...NEEDS_ROOM, sentences: [35, 21] },
+  settledInWithClocks: plain(30, 23),
+  leavesOneClock: plain(32, 21),
   whatAreYouDoing: shouted(29),
   comeBackLater: shouted(32),
   dontYouKnock: shouted(27),
@@ -552,6 +617,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   tryTheFuseBox: shouted(34),
   stubbedMyToe: shouted(41),
   lickedMyFoot: shouted(30),
+  whoIsRinging: shouted(34),
+  inEveryTooth: shouted(29),
+  answerThatBell: shouted(36),
   wasOnLastPage: shouted(28),
   whoseHandIsThis: shouted(25),
   wasNotMyCoffee: shouted(23),
@@ -586,6 +654,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   trevorIsHome: shouted(22, 30),
   trevorWasChased: shouted(37),
   trevorIsGone: shouted(36, 27, 19),
+  hiccups: shouted(5),
+  hiccupsAskForScare: shouted(4, 36),
+  hiccupsWatchDoor: shouted(4, 39),
+  sawYouCreep: plain(33, 23),
+  drinksWater: plain(33),
+  scaredOutOfThem: { ...shouted(8, 29), isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   slippedOnEgg: shouted(15, 35),
   mouseOut: shouted(11, 19),
@@ -636,6 +710,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsGoodNight: { ...plain(30, 28), sung: { phrase: 3 } },
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
+  choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
+  choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
+  choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },
+  choirEnds: { ...plain(21, 33), sung: { phrase: 3 } },
+  choirThanks: { ...plain(31, 27), sung: { phrase: 3 } },
+  choirSulks: plain(30, 27),
   saysSorry: plain(14),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
@@ -665,6 +745,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   asksForCoffee: {
     sentences: [31, 25],
+    choices: [
+      { id: "bringCoffee", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  enviesCoffee: {
+    sentences: [31, 29, 16, 11],
     choices: [
       { id: "bringCoffee", next: "thanksOnPhone" },
       { id: "onMyWay", next: "thanksOnPhone" },
@@ -704,6 +792,50 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isByPhone: true,
   },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
+  asksForTowelAtDesk: {
+    sentences: [19, 27],
+    choices: [
+      { id: "bringTowel", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  toiletBlockedAtDesk: {
+    sentences: [23, 27],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  asksForCoffeeAtDesk: {
+    sentences: [19, 29],
+    choices: [
+      { id: "bringCoffee", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  binIsFullAtDesk: {
+    sentences: [32, 23],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  cobwebAtDesk: {
+    sentences: [34, 18],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  asksForSheetsAtDesk: {
+    sentences: [25, 35],
+    choices: [
+      { id: "bringSheets", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  thanksAtDesk: plain(10, 33),
+  neverMind: plain(43),
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),
@@ -716,6 +848,18 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsCobwebSweptLate: plain(14, 35),
   getsSheets: plain(21, 24),
   getsSheetsLate: plain(16, 30),
+  portersTowel: shouted(26, 24),
+  portersToilet: shouted(26, 24),
+  portersCoffee: shouted(25, 24),
+  portersBin: shouted(26, 29),
+  portersCobweb: shouted(26, 26),
+  portersSheets: shouted(26, 30),
+  promisedTowel: shouted(22, 37),
+  promisedCoffee: shouted(22, 34),
+  promisedSheets: shouted(22, 34),
+  promisedNoMore: shouted(22, 32),
+  wasQuicker: plain(22, 35),
+  rangTooShort: plain(28),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
   buysSnack: plain(15),

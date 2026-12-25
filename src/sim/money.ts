@@ -29,7 +29,7 @@ export const tipFor = (
 export const sumOf = (payments: readonly Payment[]): number =>
   payments.reduce((sum, { amount }) => sum + amount, 0)
 
-/** What machines have earned by a day, once they take in more on it. */
+/** What machines and tips have earned by a day, once there is more on it. */
 export const withEarned = (
   { earned }: Pick<GameState, "earned">,
   amount: number,

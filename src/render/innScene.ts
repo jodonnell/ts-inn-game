@@ -10,6 +10,7 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { createAlarmClockViews } from "./alarmClocks"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createCartView } from "./cartView"
@@ -20,6 +21,7 @@ import { createCrowd } from "./crowd"
 import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createBoughtMatView } from "./boughtMat"
+import { createStuckBellView } from "./stuckBell"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
@@ -166,9 +168,11 @@ export const createInnScene = (
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
+  const showStuckBell = createStuckBellView(stage)
   const showMachines = createMachineViews(stage)
 
   const showTime = createClockViews(stage)
+  const showAlarmClocks = createAlarmClockViews(stage)
   const showBedding = createBeddingViews(stage)
 
   const hooks = hooksIn(stage, roomNames)
@@ -297,6 +301,7 @@ export const createInnScene = (
       stirring.follow(frame, reducedMotion)
       showBell(frame, reducedMotion)
       showCoins?.(frame, reducedMotion)
+      showAlarmClocks(frame, shown, map, reducedMotion)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
         withVisitorInBed(world, state, config),
@@ -318,6 +323,7 @@ export const createInnScene = (
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
+      showStuckBell?.(frame, reducedMotion)
       showKeys(frame, map)
       // Before what is on it
       cart.show(current, shown, map)

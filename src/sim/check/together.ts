@@ -1,3 +1,4 @@
+import { isPercy } from "../named"
 import { newGuestId } from "../arrivals"
 import { cartOnFloor, onCart } from "../cart"
 import { dayOf, stepsIn, timeOf } from "../clock"
@@ -56,14 +57,18 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const gooseTimes = timesOf(state)
-  const { step, playFrom, power, pileUp, visit, stormHit } = state
+  const { step, playFrom, power, pileUp, visit, stormHit, bell } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
     (playFrom === null || playFrom <= step) &&
     state.fire.fed <= now &&
+    [state.choir?.since, state.choir?.says?.since, state.choir?.ends].every(
+      (each = 0) => each <= step,
+    ) &&
     (power === null || sinceOf(power) <= step) &&
     (pileUp === undefined || pileUp <= step) &&
+    (bell === null || bell.since <= step) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
@@ -72,6 +77,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.troubles.day <= today + 1 &&
     (gooseTimes.openSince ?? 0) <= step &&
     (gooseTimes.inSince ?? 0) <= step &&
+    (state.clocks?.day ?? 0) <= today &&
+    (state.clocks?.all ?? []).every(({ rings = 0 }) => rings <= step) &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&
@@ -97,8 +104,8 @@ const areOnesWithMouseRight: Rule = (_, { mice, guests }) =>
   !guests.some(
     ({ doing, room, named }) =>
       room !== null &&
-      // Who has a name is up for a mouse of their own: see trevor.ts.
-      !named &&
+      // Percy is up for a mouse of his own: see trevor.ts.
+      !isPercy({ named }) &&
       ((isUpForMouse(doing) && !Object.hasOwn(mice, room)) ||
         (isOutForMouse(doing) && isToCome(mice[room]))),
   ) &&
@@ -149,6 +156,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (guest.awaitsLuggage ?? 0) <= step &&
       (guest.asksDown ?? 0) <= step &&
       calledAt <= now &&
+      (guest.onCall?.since ?? 0) <= step &&
       // It has cost them by the step on which it is late.
       (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&
       // A toilet works once it has had all of its work: more, if it has run over.
@@ -184,6 +192,7 @@ const isPhoneRight: Rule = (world, state, config) => {
   const onPhone = [
     ...(rings ? [rings.by] : []),
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
+    ...guests.flatMap(({ onCall }) => onCall?.by ?? []),
   ]
   return (
     callers.every((id) => guestIds.has(id)) &&

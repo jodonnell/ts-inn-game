@@ -467,6 +467,8 @@ export type Call = Readonly<{
   by?: string
   what?: Want
   missed?: number
+  /** The room whose coffee they envy, if that is why they call: see envy.ts. */
+  envies?: string
 }>
 
 /** The phone at the front desk: see phone.ts. */
@@ -522,8 +524,39 @@ export type Maid = Readonly<{
      */
     coffee?: Readonly<{ had: boolean; until: number }>
     /** What she last said to a player, since the step it begins: see grumbling.ts. */
-    says?: Guest["says"]
+    says?: Omit<NonNullable<Guest["says"]>, "room">
   }>
+}>
+
+/** One who sings in the choir. */
+export type Singer = Readonly<{
+  id: string
+  place: Place
+  /** What they look like, as for a guest. */
+  look: number
+  /** The corners of their way, the next one first. It is missing while they stand. */
+  way?: readonly Place[]
+  /** The player they come along with, by their id. It is missing if there is none. */
+  after?: string
+  /** They have been asked to keep it down, and are quiet until this step. */
+  quiet?: number
+  /** They are on their way out for good, or wait in the street for the others. */
+  out?: true
+}>
+
+/** The choir that rehearses in the lobby: see choir.ts. */
+export type Choir = Readonly<{
+  /** Its own random number generator, so that it changes nothing else that is drawn. */
+  random: number
+  /** The step in which it came. */
+  since: number
+  singers: readonly Singer[]
+  /** What it sings, since the step it began. It is missing before its first line. */
+  says?: Readonly<{ line: LineId; since: number }>
+  /** How many guests it has woken. */
+  woke: number
+  /** Since which step all of them are out. It is missing until then. */
+  ends?: number
 }>
 
 /** What goes wrong on a later day: see troubles.ts. */
@@ -539,7 +572,49 @@ export type Troubles = Readonly<{
   due: readonly Readonly<{ id: string; at: number }>[]
   /** The ids of all that came since each could last come again, the last one last. */
   seen: readonly string[]
+  /**
+   * Once guests envy each other their coffee, and until the next day: by the rooms that had
+   * a part in it, the one whose coffee was envied there, or null where it began. It is
+   * missing otherwise. See envy.ts.
+   */
+  envy?: Readonly<Record<string, string | null>>
+  /**
+   * Guests with a story of their own who are the next to come in on that day, in this order.
+   * It is missing if there is none, and once they have.
+   */
+  named?: readonly NamedId[]
+  /**
+   * Since when somebody may get the hiccups. It is missing before that, once somebody has
+   * them, and once it is too late for it: see hiccups.ts.
+   */
+  hiccupsAt?: number
 }>
+
+/**
+ * One of the alarm clocks of Kevin Strand: when it goes off, in minutes since the game's
+ * first midnight. `rings` is the step of the first state in which it did, while it does,
+ * and it is `off` from then on.
+ */
+export type AlarmClock = Readonly<{ at: number; rings?: number; off?: true }>
+
+/** All of them, once he has set them: see alarms.ts. */
+export type Clocks = Readonly<{
+  /** His id, and the room that he has. */
+  by: string
+  room: string
+  /** The day on which he set them, counted as a guest's days are. */
+  day: number
+  /** Each has its place by its number: see `clockSpots` in alarmClocks.ts. */
+  all: readonly AlarmClock[]
+  /** He has gone, and only the last is still there. It is missing until then. */
+  hasLeft?: true
+}>
+
+/**
+ * The bell of the desk while it is stuck: since which step's state, and how many steps it
+ * has been held still, which is missing at none. See stuckBell.ts.
+ */
+export type StuckBell = Readonly<{ since: number; work?: number }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
@@ -593,11 +668,8 @@ export type GameState = Readonly<{
    * once in a game, and then says whether he is with Percy again or gone for good.
    */
   trevor?: Mouse | "home" | "gone"
-  /**
-   * Who with a name is to come on this day: the first who comes in on it. It is null if
-   * nobody is, and once they have: see percy.ts.
-   */
-  expects: NamedId | null
+  /** It is missing while there is none: see choir.ts. */
+  choir?: Choir
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -671,6 +743,10 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null unless Kevin Strand is there, or was until lately. */
+  clocks: Clocks | null
+  /** It is null at most times. */
+  bell: StuckBell | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -689,7 +765,10 @@ export type GameState = Readonly<{
    * The parrot in the lobby: the last complaint that it has heard, until it has repeated that,
    * and what it says since when. It is missing until it has heard any: see parrot.ts.
    */
-  parrot?: Readonly<{ heard?: LineId; says?: NonNullable<Guest["says"]> }>
+  parrot?: Readonly<{
+    heard?: LineId
+    says?: Omit<NonNullable<Guest["says"]>, "room">
+  }>
   /**
    * The cat: the bed that it sleeps on, by its id, if it does, and until when by the clock,
    * or until when it does something else. It is missing until the inn has one: see cat.ts.
@@ -719,8 +798,9 @@ export type GameState = Readonly<{
   /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */
   takenBefore: number
   /**
-   * What machines have earned besides, such as one for snacks, in all and on the last day on
-   * which they did. It is missing until they have: see snacks.ts.
+   * What machines have earned besides, such as one for snacks, and tips, such as from a choir,
+   * in all and on the last day on which there was any. It is missing until there was: see
+   * snacks.ts and choir.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What eggs have brought in, besides. It is missing until any have: see eggs.ts. */

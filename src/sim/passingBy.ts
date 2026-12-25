@@ -52,6 +52,7 @@ export const isRemark = (line: LineId): boolean => LINES.includes(line)
 export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "walk" ||
   plan === "bringKey" ||
+  plan === "goAsk" ||
   plan === "goOut" ||
   plan === "comeBack" ||
   plan === "getCoffee" ||
@@ -83,7 +84,7 @@ const isBeside = (
  * Whether a guest comes near a player in this step who wasn't near them in the
  * one before, and isn't busy. So who stands by them as they set off, such as to
  * give them their key, only counts once they have been apart. Who is behind the
- * counter doesn't count for a guest on their way there to check out.
+ * counter doesn't count for a guest on their way there to check out or to ask.
  */
 const passesSomebody = (
   world: World,
@@ -96,8 +97,8 @@ const passesSomebody = (
   return after.players.some((player) => {
     const { id, talk, reads, away } = player
     if (talk || reads !== undefined || away) return false
-    if (guest.plan === "bringKey" && isBehindCounter(world, player.place))
-      return false
+    const isForDesk = guest.plan === "bringKey" || guest.plan === "goAsk"
+    if (isForDesk && isBehindCounter(world, player.place)) return false
     const then = before.players.find((each) => each.id === id)
     return (
       isBeside(world, after, player, guest, config) &&
@@ -114,7 +115,7 @@ const endOf = (
   if (plan === "getCoffee") return world.coffee?.beside
   if (plan === "goSit") return seatWith(world, seat)?.beside
   if (plan === "leave" || plan === "goOut") return world.wayOut
-  if (plan === "bringKey") return world.desk
+  if (plan === "bringKey" || plan === "goAsk") return world.desk
   return room === null ? undefined : world.guestRooms[room].guestDestination
 }
 

@@ -192,7 +192,9 @@ describe("Trevor, the mouse of the magician", () => {
   it("brings Percy no second time", () => {
     const over = { ...start, guests: [], trevor: "home" as const }
     expect(awaitPercy(world, over)).toBe(over)
-    expect(awaitPercy(world, { ...start, guests: [] }).expects).toBe("percy")
+    expect(awaitPercy(world, { ...start, guests: [] }).troubles.named).toEqual([
+      "percy",
+    ])
   })
 
   it("gets out soon in a game begun to try it out", () => {

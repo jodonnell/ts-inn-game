@@ -93,9 +93,9 @@ export const createWords = (locale: Locale) => {
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   /** What a guest says, a sentence at a time. */
-  const sentences = (id: LineId, { wrong, bill, room }: AboutGuest) => {
+  const sentences = (id: LineId, { wrong, bill, room, envied }: AboutGuest) => {
     const key = id === "complaint" ? `complaint.${wrong}` : `line.${id}`
-    return i18n.t(key, { bill, room, returnObjects: true }) as Sentences
+    return i18n.t(key, { bill, room, envied, returnObjects: true }) as Sentences
   }
   const weekday = (clock: Pick<Clock, "weekday">) =>
     i18n.t(`weekday.${clock.weekday}`)

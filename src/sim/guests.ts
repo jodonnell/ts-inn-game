@@ -15,6 +15,7 @@ import { isInScene } from "./mice"
 import { trackMud } from "./mud"
 import { restingAt } from "./meters"
 import { paceOf } from "./hangovers"
+import { besidePhone } from "./phone"
 import { seatWith } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
@@ -67,12 +68,14 @@ const isWalking = (guest: Guest, { players, step }: Around, config: Config) => {
     plan === "walk" ||
     plan === "return" ||
     plan === "bringKey" ||
+    plan === "goAsk" ||
     plan === "leave" ||
     plan === "goOut" ||
     plan === "comeBack" ||
     plan === "getCoffee" ||
     plan === "goSit" ||
     plan === "goUp" ||
+    plan === "toPhone" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -151,8 +154,11 @@ const goalOf = (
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
+  if (plan === "toPhone") return besidePhone(world, config)
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
-  if (plan === "comeIn" || plan === "return" || plan === "bringKey")
+  if (plan === "comeIn" || plan === "return")
+    return spotAtDesk(world, state, config)
+  if (plan === "bringKey" || plan === "goAsk")
     return spotAtDesk(world, state, config)
   return room === null ? null : world.guestRooms[room].guestDestination
 }
@@ -205,11 +211,13 @@ const ARRIVED = {
   walk: "inspect",
   return: "complain",
   bringKey: "checkOut",
+  goAsk: "ask",
   goOut: "out",
   comeBack: "stay",
   getCoffee: "atMachine",
   goSit: "sit",
   goUp: "stay",
+  toPhone: "onPhone",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */

@@ -1,3 +1,4 @@
+import { silenceTapOf, type SilenceTap } from "./alarmClocks"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { luggageToTakeIn } from "./bringing"
 import {
@@ -10,9 +11,11 @@ import {
 import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
+import { coaxTapOf, type CoaxTap } from "./choir"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { deskForEggs, eggTapOf, type EggTap } from "./eggs"
 import { maidIn, type ChatTap } from "./grumbling"
+import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -106,6 +109,9 @@ export type TapTarget =
   | EggTap
   | PhoneTap
   | HushTap
+  | ScareTap
+  | SilenceTap
+  | CoaxTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -237,7 +243,7 @@ const keptBackTapOf = (
  * The phone goes ahead of all else while it rings, as that is soon over, and
  * also behind the counter. There a tap is otherwise only for guests, whether or
  * not there is one to talk to, so a press that comes too late never does
- * something else.
+ * something else. An alarm clock that rings is as urgent, also with hands full.
  *
  * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
  * eggs can be left on it, which does no harm to who came too late for a guest.
@@ -254,7 +260,7 @@ const keptBackTapOf = (
  * nothing is put down beside them by
  * mistake.
  *
- * Then come the rack, guests, and one who sings, who has soon walked on, and so
+ * Then come the rack, guests, and one who sings or has the hiccups, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
  * empty hands: the nearest of them. What is in hand is put down when there is nothing else to tap, all of it
@@ -273,9 +279,14 @@ const tapTarget = (
   const { place } = player
   const phone = phoneTapOf(world, state, place, config)
   if (phone) return phone
+  const clock = silenceTapOf(world, state, place, config)
+  if (clock) return clock
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
-  const hush = hushTapOf(world, state, place, config)
+  const hush =
+    hushTapOf(world, state, place, config) ??
+    scareTapOf(world, state, place, config) ??
+    coaxTapOf(world, state, player, config)
   const forEggs = deskForEggs(world, player, room)
   if (isBehindCounter(world, place))
     return (
@@ -392,6 +403,8 @@ export const canAct = (
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
  *
+ * Nobody holds the bell still that sticks while they talk: see stuckBell.ts.
+ *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -411,7 +424,10 @@ export const interactionsOf = (
     : strippedIn(world, state, room).map(({ id }) => id)
   const jobs = jobsIn(world, state, room, config).filter(
     ({ id, type }) =>
-      !(isAtHook && type === "fire") && !lacksSheets.includes(id),
+      !(isAtHook && type === "fire") &&
+      // Their guest wants all of their attention.
+      !(player.talk && type === "bell") &&
+      !lacksSheets.includes(id),
   )
   const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { es as spanish } from "@/src/ui/words/es"
+import { CHOIR_SONG } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
@@ -8,6 +9,7 @@ import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import { innItemsIn } from "@/src/sim/shop"
 import type { Wrong } from "@/src/sim/state"
+import { WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
 import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
@@ -43,7 +45,7 @@ const ALL_LINEN_TAPS = [
 /** What E does with clean sheets for a guest who has called for them. */
 const FOR_GUESTS = ["giveSheets", "leaveSheets"] as const
 
-const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
+const ABOUT = { bill: 50, wrong: "bed", room: "3", envied: "2" } as const
 const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
@@ -142,8 +144,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       expect(text).not.toMatch(/can wait|puede esperar|ready|lista/)
   })
 
-  it("have a guest who is walked in on, or woken by a song, shout with three marks", () => {
-    for (const line of [...OUTBURSTS, ...WOKEN_BY_NOISE])
+  it("have a guest who is walked in on, or woken by a noise or a clock, shout with three marks", () => {
+    for (const line of [...OUTBURSTS, ...WOKEN_BY_NOISE, ...WOKEN_BY_CLOCK])
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )
@@ -303,7 +305,12 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
 
 it("shows what is sung as notes, for as long as its phrase of the tune", () => {
   const sung = lineIds.filter((id) => DIALOGUE[id].sung)
-  expect(sung).toEqual([...SONG.loudly, ...SONG.softly])
+  expect(sung).toEqual([
+    ...SONG.loudly,
+    ...SONG.softly,
+    ...CHOIR_SONG,
+    "choirThanks",
+  ])
   for (const id of sung) {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))
@@ -596,6 +603,19 @@ it("tells what E does with the eggs of the hen", () => {
   expect(said).toEqual([
     ["Pick up the egg", "Leave the eggs at the desk"],
     ["Recoger el huevo", "Dejar los huevos en el mostrador"],
+  ])
+})
+
+it("has a guest call because another room got a coffee", () => {
+  const about = { ...ABOUT, room: "4", envied: "2" }
+  const said = LOCALES.map((each) =>
+    createWords(each).line("enviesCoffee", about),
+  )
+  expect(said).toEqual([
+    "Hello, I'm in Room 4. Room 2 got a coffee. I'm not saying anything. " +
+      "I'm just calling.",
+    "Hola, llamo de la habitación 4. A la 2 le han subido un café. " +
+      "Yo no digo nada. Solo llamo.",
   ])
 })
 
@@ -1074,7 +1094,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush"] as const),
+          ...(["greet", "calm", "hush", "scare", "water"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1174,8 +1194,12 @@ describe.each([
       "Noise in their room woke them up.",
       "They were hungover, and wanted quiet.",
       "Somebody came home singing, and woke them up.",
+      "A choir rehearsed in the lobby, and woke them up.",
       "The washer rattled, and woke them up.",
       "Somebody sang karaoke in the lobby, and woke them up.",
+      "Somebody's hiccups woke them up.",
+      "Somebody scared their hiccups away.",
+      "An alarm clock went on ringing near them.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1191,6 +1215,7 @@ describe.each([
       "They slipped on an egg.",
       "A bee stung them.",
       "What they asked for came late, or not at all.",
+      "Next door got a coffee, and nobody answered their call.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
@@ -1226,8 +1251,12 @@ describe.each([
       "Le despertó el ruido en su habitación.",
       "Tenía resaca y quería tranquilidad.",
       "Alguien volvió cantando y le despertó.",
+      "Un coro ensayó en el vestíbulo y le despertó.",
       "El traqueteo de la lavadora le despertó.",
       "Alguien cantó en el karaoke del vestíbulo y le despertó.",
+      "El hipo de alguien le despertó.",
+      "Alguien le quitó el hipo de un susto.",
+      "Un despertador no paraba de sonar cerca.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1243,6 +1272,7 @@ describe.each([
       "Resbaló con un huevo.",
       "Le picó una abeja.",
       "Lo que pidió llegó tarde o no llegó.",
+      "La habitación de al lado tuvo café, y nadie cogió su llamada.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
@@ -1287,8 +1317,12 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
+          "heardChoir",
           "heardWasher",
           "heardKaraoke",
+          "heardHiccups",
+          "hiccupsCured",
+          "heardAlarm",
           "ignored",
           "sawLitter",
           "sawCobwebs",
@@ -1306,7 +1340,7 @@ describe.each([
           "slipped",
           "stung",
         ],
-        ...["lateWish", "noCoffee"],
+        ...["lateWish", "leftOut", "noCoffee"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],

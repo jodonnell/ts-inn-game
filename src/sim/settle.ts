@@ -1,6 +1,8 @@
 import { cartLeftBy, tapCart } from "./cart"
+import { silence } from "./alarmClocks"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
+import { coax } from "./choir"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { tapEgg } from "./eggs"
@@ -8,6 +10,7 @@ import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
 import { tapKey, withoutKeysOf } from "./keys"
+import { helpHiccups } from "./hiccups"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
 import { plead } from "./mice"
@@ -72,6 +75,8 @@ type Shared = Pick<
   | "innOwns"
   | "extras"
   | "cat"
+  | "clocks"
+  | "choir"
 >
 
 /**
@@ -90,7 +95,8 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, clocks, choir } =
+    state
   const { hen, eggMoney } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
@@ -134,6 +140,16 @@ export const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
           }
+        case "scare":
+        case "water":
+          return {
+            ...current,
+            guests: helpHiccups(current.guests, did, player.id, state, config),
+          }
+        case "silence":
+          return { ...current, clocks: silence(current.clocks, did) }
+        case "coax":
+          return { ...current, ...coax(current, did, player, step + 1, config) }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
@@ -212,10 +228,11 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart },
+      ...{ luggage, cart, clocks },
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
+      ...(choir && { choir }),
       players: stepped.map(({ player }) => player),
     },
   )

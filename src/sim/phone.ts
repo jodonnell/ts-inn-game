@@ -17,6 +17,7 @@ import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
 import { isAsked, withoutTalk } from "./talking"
 import { hasUpgrade } from "./upgrades"
+import { isStuck } from "./walking"
 import { middleOf, roomAt, type Place, type World } from "./world"
 import { heardFar } from "./hearing"
 import { binHoldsOf } from "./litter"
@@ -35,11 +36,13 @@ const ASKS = {
   ...{ coffee: "asksForCoffee", bin: "saysBinIsFull" },
   ...{ cobweb: "saysCobweb", sheets: "asksForSheets" },
 } as const satisfies Record<Want, LineId>
+/** And of a coffee, once the room next door has had one: see envy.ts. */
+const ENVIES = "enviesCoffee" satisfies LineId
 const WANTS = Object.keys(ASKS) as readonly Want[]
 
 /** What somebody asks for who says this on the phone, if anything. */
 const askedForIn = (line: LineId): Want | undefined =>
-  WANTS.find((what) => ASKS[what] === line)
+  line === ENVIES ? "coffee" : WANTS.find((what) => ASKS[what] === line)
 
 /** What a tap at the phone does while it rings. */
 export type PhoneTap = Readonly<{ kind: "answerPhone" }>
@@ -72,9 +75,10 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   since: number,
 ): T => {
   const { rings, ...phone } = state.phone
-  const what = phone.calls.find(({ by }) => by === rings?.by)?.what
-  if (!rings || !what) return state
-  const talk = { guest: rings.by, line: ASKS[what], since }
+  const call = phone.calls.find(({ by }) => by === rings?.by)
+  if (!rings || !call?.what) return state
+  const line: LineId = call.envies === undefined ? ASKS[call.what] : ENVIES
+  const talk = { guest: rings.by, line, since }
   return {
     ...state,
     phone,
@@ -95,25 +99,82 @@ export const canBeOnPhone = ({ plan, doing }: Guest): boolean =>
   doing !== "sleeping" &&
   !isBothered(doing)
 
-/** Whether a guest could ring the desk now: nothing else is on their mind. */
-const canCall = (
-  { plan, doing, wants, calledAt, outing, shift, checkOutAt }: Guest,
+/**
+ * Where a guest stands who takes a call: in front of the desk, across from the phone. It is
+ * null without one.
+ */
+export const besidePhone = (
+  { rooms, phone, counter }: World,
+  config: Config,
+): Place | null => {
+  if (!phone || !counter) return null
+  const y = counter.front.y + config.playerHalfSize + 1
+  const place = { x: middleOf(phone).x, y }
+  return isStuck(place, rooms[counter.room], config) ? null : place
+}
+
+/** Whether a guest stays in for now, and hasn't only just called. */
+const isFreeToCall = (
+  { calledAt, outing, shift, checkOutAt }: Guest,
   now: number,
   config: Config,
 ) =>
-  plan === "stay" &&
-  (doing === "reading" || doing === "working") &&
-  !wants &&
   (calledAt === undefined || now - calledAt >= config.phone.apart) &&
   [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,
   )
+
+/**
+ * Whether a guest could ring the desk now: nothing else is on their mind. Who envies
+ * somebody a coffee doesn't care what else they are about to do.
+ */
+export const canCall = (
+  guest: Guest,
+  { envies }: Call,
+  now: number,
+  config: Config,
+) =>
+  // He answers it: see porter.ts.
+  guest.named !== "edgar" &&
+  guest.plan === "stay" &&
+  (guest.doing === "reading" || guest.doing === "working") &&
+  !guest.wants &&
+  (envies !== undefined || isFreeToCall(guest, now, config))
 
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
   | ("towels" | "laundry" | "innOwns" | "bins" | "webs")
 >
+
+/** What a guest may ask for now: only what players have a way to do. */
+export const mayWantOf = (
+  world: World,
+  state: Pick<GameState, "guests" | "towels" | "laundry" | "bins" | "webs">,
+  { room, craving }: Guest,
+): readonly Want[] => {
+  const { guests, bins, laundry } = state
+  const isBlocked = isToiletBlocked(guests, room)
+  // Nobody asks for a towel that players have no way to bring.
+  const towels = Object.values(state.towels)
+    .filter(({ is }) => is === "clean")
+    .reduce((sum, { count }) => sum + count, laundry.towels)
+  const wanted = (what: Want) =>
+    guests.filter(({ wants }) => wants?.what === what).length
+  const hasToilet = room !== null && toiletOf(world, room) !== undefined
+  return WANTS.filter(
+    (what) =>
+      (what !== "towel" || towels > wanted(what)) &&
+      (what !== "sheets" || laundry.sheets > wanted(what)) &&
+      (what !== "toilet" || (hasToilet && !isBlocked)) &&
+      (what !== "cobweb" ||
+        (room !== null && isWebOverBed(world, state, room))) &&
+      (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
+      // Some never drink any.
+      (what !== "coffee" ||
+        (craving !== undefined && world.coffee !== undefined)),
+  )
+}
 
 /**
  * The phone at the end of a step, with those on it. `before` is how it was as the
@@ -145,30 +206,16 @@ export const stepPhone = (
     return drawn.value
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
-  /** What a guest may call about: never what the last one wanted. */
-  const mayWant = ({ room, craving }: Guest) => {
-    const isBlocked = isToiletBlocked(guests, room)
-    // Nobody asks for a towel that players have no way to bring.
-    const towels = Object.values(after.towels)
-      .filter(({ is }) => is === "clean")
-      .reduce((sum, { count }) => sum + count, after.laundry.towels)
-    const wanted = (what: Want) =>
-      guests.filter(({ wants }) => wants?.what === what).length
-    const hasToilet = room !== null && toiletOf(world, room) !== undefined
-    return WANTS.filter(
-      (what) =>
-        what !== last &&
-        (what !== "towel" || towels > wanted(what)) &&
-        (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
-        (what !== "toilet" || (hasToilet && !isBlocked)) &&
-        (what !== "cobweb" ||
-          (room !== null && isWebOverBed(world, after, room))) &&
-        (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
-        // Some never drink any.
-        (what !== "coffee" ||
-          (craving !== undefined && world.coffee !== undefined)),
-    )
-  }
+  /**
+   * What a guest may call about: never what the last one wanted, but for who envies them
+   * for it.
+   */
+  const mayWant = (guest: Guest, { envies }: Call): readonly Want[] =>
+    envies !== undefined
+      ? ["coffee"]
+      : mayWantOf(world, { ...after, guests, bins }, guest).filter(
+          (what) => what !== last,
+        )
   const change = (id: string, changed: Partial<Guest>) => {
     guests = withChanged(guests, id, (guest) => ({ ...guest, ...changed }))
   }
@@ -186,7 +233,10 @@ export const stepPhone = (
       const missed = (call.missed ?? 0) + 1
       if (missed < tries)
         return [{ ...call, at: Math.floor(now) + draw(again), missed }]
-      change(by, { calledAt: Math.floor(now) })
+      change(by, {
+        calledAt: Math.floor(now),
+        ...(call.envies !== undefined && { leftOut: true }),
+      })
       return []
     })
   }
@@ -253,14 +303,15 @@ export const stepPhone = (
   const isFree =
     !rings &&
     !players.some(isOnPhone) &&
+    !guests.some(({ onCall }) => onCall) &&
     !guests.some(({ plan }) => plan === "wait")
   for (const call of isFree ? calls : []) {
     if (call.at > now) break
     const others = calls.flatMap(({ by }) => (by === call.by ? [] : (by ?? [])))
     const able = guests.filter(
       (guest) =>
-        canCall(guest, now, config) &&
-        mayWant(guest).length > 0 &&
+        canCall(guest, call, now, config) &&
+        mayWant(guest, call).length > 0 &&
         (call.by === undefined || call.by === guest.id) &&
         !others.includes(guest.id),
     )
@@ -273,7 +324,7 @@ export const stepPhone = (
     }
     const { id: by } = caller
     // Who tries again wants the same, unless somebody else has asked for it since.
-    const wanted = mayWant(caller)
+    const wanted = mayWant(caller, call)
     let { what } = call
     if (what === undefined || !wanted.includes(what)) {
       const drawn = randomBelow(random, wanted.length)

@@ -1,3 +1,4 @@
+import { ringingClocks } from "@/src/sim/alarmClocks"
 import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
@@ -13,15 +14,16 @@ import { litterIn, luggageIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
+import { heardFar } from "@/src/sim/hearing"
 import { ringHeardAt } from "@/src/sim/phone"
 import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
 import { stormStrengthAt } from "@/src/sim/storm"
-import { roomAt, type Place, type World } from "@/src/sim/world"
+import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
-import { isBellRung } from "./bell"
+import { isBellRung, stuckRingOf } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
@@ -73,6 +75,8 @@ export type Loop =
   | "rain"
   /** The phone at the front desk, while it rings. */
   | "ring"
+  /** The alarm clocks of a guest, while one rings. */
+  | "alarm"
   /** A mop, while somebody in the room mops. */
   | "mop"
   /** The fuse box, while somebody in the room is at it. */
@@ -243,6 +247,20 @@ export const createEars = ({
       : 0
   }
 
+  /** The loudest of the alarm clocks that ring. */
+  const alarmIn = (state: GameState) => {
+    const place = placeIn(state)
+    if (!place) return 0
+    const { heard } = config.troubles.alarms
+    const all = ringingClocks(world, state, config).map((spot) =>
+      heardFar(
+        ...([world, state.doors, place, middleOf(spot)] as const),
+        ...([heard, config.unitsPerTile] as const),
+      ),
+    )
+    return Math.max(0, ...all)
+  }
+
   /** Whether more of such a job in their room is done than was in the state before. */
   const isWorkedOn = (
     types: readonly Job["type"][],
@@ -300,6 +318,8 @@ export const createEars = ({
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))
+    // The night goes by too fast for it.
+    loop("alarm", isSilent || isNight(state) ? 0 : alarmIn(state))
     const isWorking = (jobs: typeof MOPPED) =>
       !isSilent && last && isWorkedOn(jobs, last, state)
     loop("mop", isWorking(MOPPED) ? 1 : 0)
@@ -353,11 +373,14 @@ export const createEars = ({
     hearDrain(last, state)
     hearBites(last, state)
     hearHen(last, state)
-    if (isBellRung(last, state, config)) {
+    const ring = isBellRung(last, state, config)
+      ? 1
+      : stuckRingOf(last, state, config)
+    if (ring > 0) {
       // The phone stands beside it.
       const place = placeIn(state)!
       const loudness = ringHeardAt(world, state.doors, place, config)
-      play("bell", { loudness })
+      play("bell", { loudness: ring * loudness })
     }
     const late = playStepAt(state) - cues.mostLate
     const bird = birdBetween(

@@ -111,7 +111,9 @@ it("says which version of saves it is, and where everybody is by their room", ()
     bees: __________________________,
     raccoon: ___________________________,
     trevor: ____________________________,
-    expects: _____________________________,
+    clocks: _____________________________,
+    bell: ______________________________,
+    choir: _______________________________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
@@ -123,6 +125,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [________________________, _________________________]
   void [__________________________, ___________________________]
   void [____________________________, _____________________________]
+  void [______________________________, _______________________________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -414,6 +417,11 @@ it("has a row for each payment", () => {
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+/** How many cobwebs there are. */
+const WEBS = Object.values(innWorld.rooms).flatMap(
+  ({ webs = [] }) => webs,
+).length
+
 it("has a value for each cobweb and each broken board, once any isn't as at first", () => {
   const rooms = Object.values(innWorld.rooms)
   const webs = rooms.flatMap(({ webs = [] }) => webs.map(({ id }) => id))
@@ -430,13 +438,28 @@ it("has a value for each cobweb and each broken board, once any isn't as at firs
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: Record<"webs" | "boards", unknown[]>
   }
-  expect(saved.webs).toHaveLength(webs.length)
-  expect(saved.webs.slice(0, 3)).toEqual([3000, { work: 5 }, 0])
+  // When each is back, by the first digits of all, then their second ones, and so on
+  const digits = saved.webs.slice(0, -1) as string[]
+  for (const each of digits) expect(each).toHaveLength(webs.length)
+  const first = digits.map((each) => each[0]).join("")
+  expect(Number.parseInt(first, 32)).toBe(3000)
+  expect(saved.webs.at(-1)).toEqual({ 1: { work: 5 } })
   expect(saved.boards).toHaveLength(boards.length)
   expect(saved.boards.slice(0, 3)).toEqual([1, { work: 6 }, 0])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
   for (const field of ["webs", "boards"])
     expect(savedGame().state).not.toHaveProperty(field)
+})
+
+it("has only the time of a call of which nothing else is known yet", () => {
+  const calls = [
+    { at: 700, by: game.guests[0].id, what: "towel" as const },
+    { at: 800 },
+  ]
+  const state = { ...game, phone: { ...game.phone, day: 0, calls } }
+  const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.phone.calls).toEqual([calls[0], 800])
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
 it("says nothing of bags and towels while there are none about", () => {
@@ -951,7 +974,13 @@ it.each<[string, object]>([
       ...[undefined, null, [], 5, { oven: { done: true } }],
       ...[{ "bed-1": null }, { "bed-1": 5 }, { "bed-1": { work: -1 } }],
     ],
-    webs: [null, {}, 5, [null], [-1], ["3000"], [{ work: -1 }]],
+    webs: [
+      ...[null, {}, 5, [null], [-1], ["3000"], [{ work: -1 }]],
+      [{ 0: { work: -1 } }],
+      ["-".repeat(WEBS)],
+      ["0".repeat(WEBS + 1)],
+    ],
+    choir: [null, 5, [], {}, [[1, 2, 0, 0, 0, 0]], [[1, 2, 0, 0, 0, 0], []]],
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],

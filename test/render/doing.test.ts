@@ -13,7 +13,13 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
-import { roomAt, type Place, type Point, type Rect } from "@/src/sim/world"
+import {
+  middleOf,
+  roomAt,
+  type Place,
+  type Point,
+  type Rect,
+} from "@/src/sim/world"
 import { inRoom } from "../places"
 import { leavingOf } from "@/src/sim/morningAfter"
 import { bookedInn } from "../bookedInn"
@@ -112,6 +118,25 @@ describe("what someone is seen doing", () => {
     expect(deed(state, "guest", guest.id)).toEqual(
       deed(quiet, "guest", guest.id),
     )
+  })
+
+  it("is taking a call as a guest too, and telling the nearest player of it", () => {
+    const near = at("lobby", 9, 11)
+    const place = at("lobby", 5, 9.5)
+    const onCall = { by: "gus", what: "towel", since: 0 } as const
+    const says = { line: "promisedCoffee", since: 0, room: "room-3" } as const
+    const { doing: _, ...idle } = guest
+    void _
+    const porter = { ...idle, named: "edgar", plan: "onPhone", place } as const
+    const state = withPlayers(near, apart)
+    const calls = { ...state, guests: [{ ...porter, onCall }] }
+    expect(deed(calls, "guest", guest.id)).toMatchObject({
+      ...{ pose: "onPhone", towards: middleOf(innWorld.phone!) },
+    })
+    const tells = { ...state, guests: [{ ...porter, says }] }
+    expect(deed(tells, "guest", guest.id)).toMatchObject({
+      ...{ pose: "talk", towards: near },
+    })
   })
 
   it("is working on what interact is held for, and facing it", () => {

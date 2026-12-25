@@ -9,6 +9,7 @@ import { settleCravings } from "./coffee"
 import {
   CONFIG,
   type Config,
+  type NamedId,
   type PersonalityId,
   type PurposeId,
   type TimeRange,
@@ -20,7 +21,7 @@ import { roomsToGiveIn, type Givable } from "./openRooms"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
 import { settleRestless } from "./restless"
-import type { Arrivals, GameState, Guest } from "./state"
+import type { Arrivals, GameState, Guest, Troubles } from "./state"
 import { insideFrontDoor } from "./ways"
 import { hasUpgrade } from "./upgrades"
 import type { Place, World } from "./world"
@@ -78,7 +79,7 @@ export const arrivalsFor = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
-  | ("luggage" | "expects")
+  | ("luggage" | "troubles")
 > &
   Givable
 
@@ -133,10 +134,37 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
   return left.length > 0 ? left : all
 }
 
+/** The state with somebody who has a story of their own as the next to come in that day. */
+export const expectNamed = (state: GameState, who: NamedId): GameState => {
+  const { guests, troubles } = state
+  const { named = [] } = troubles
+  if (guests.some((guest) => guest.named === who) || named.includes(who))
+    return state
+  return { ...state, troubles: { ...troubles, named: [...named, who] } }
+}
+
+/** Who the next to come in is, if it is one of those. */
+const namedNext = (
+  { troubles, guests }: Around,
+  today: number,
+): NamedId | undefined =>
+  troubles.day === today
+    ? troubles.named?.find((who) => !guests.some(({ named }) => named === who))
+    : undefined
+
+/** What goes wrong that day once this guest has come, as nobody comes twice. */
+const withoutNamed = (
+  { named = [], ...others }: Troubles,
+  who: NamedId | undefined,
+): Troubles => {
+  const left = named.filter((each) => each !== who)
+  return left.length > 0 ? { ...others, named: left } : others
+}
+
 /**
  * Somebody who comes in now, with all drawn that they are like: another personality
- * and another reason than others who came in during play and are still there. If somebody
- * with a name is to come, it is them.
+ * and another reason than others who came in during play and are still there. What is
+ * known of one with a name takes the place of what was drawn.
  */
 export const newcomer = (
   place: Place,
@@ -158,34 +186,37 @@ export const newcomer = (
     return drawn.value
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
+  const named = namedNext(state, today)
+  const known = named && config.named[named]
   const others = guests.filter(({ cameLater }) => cameLater)
-  const personality = pick(
+  const drawnPersonality = pick(
     unlike(
       Object.keys(config.personalities) as PersonalityId[],
       others.map((each) => each.personality),
     ),
   )
+  const personality = known?.personality ?? drawnPersonality
   const { traits, random: afterTrait } = traitsFor(1, random, config)
   random = afterTrait
-  const purpose = pick(
+  const drawnPurpose = pick(
     unlike(
       Object.keys(config.purposes) as PurposeId[],
       others.map((each) => each.purpose),
     ),
   )
-  const named = state.expects
-  const own = named ? config.named[named] : undefined
-  const trait = own?.trait ?? traits[0]
+  const purpose = known?.purpose ?? drawnPurpose
+  const trait = known?.trait ?? traits[0]
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
-  const checksOut = today + draw(nights)
+  const drawnNights = draw(nights)
+  const checksOut = today + (known?.nights ?? drawnNights)
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
     cameLater: true,
-    look: lookFor(guests, came, config),
+    ...(named && { named }),
+    look: known?.look ?? lookFor(guests, came, config),
     ...{ personality, trait, purpose },
-    ...(named && { named, ...own }),
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },
@@ -201,29 +232,25 @@ export const newcomer = (
   return { guest: all.guests[0], random: all.random }
 }
 
-type Changed = Pick<
-  GameState,
-  "guests" | "arrivals" | "random" | "luggage" | "expects"
->
-
 /** The guests after a step, with who comes in it at the end of the street. */
 export const stepArrivals = (
   world: World,
   state: Around,
   config: Config,
-): Changed => {
-  const { step, playFrom, guests, luggage } = state
+): Pick<
+  GameState,
+  "guests" | "arrivals" | "random" | "luggage" | "troubles"
+> => {
+  const { step, playFrom, guests, luggage, troubles } = state
   const now = timeAfter({ step, playFrom }, config)
   const planned = planDay(world, state, now, config)
   const { arrivals } = planned
-  // Who was to come on the day before, but found no room, does so no more.
-  const expects = arrivals.day === state.arrivals.day ? state.expects : null
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
-    return { guests, luggage, expects, ...planned }
+    return { guests, luggage, troubles, ...planned }
   const { guest, random } = newcomer(
     world.wayOut,
-    { ...state, ...planned, expects },
+    { ...state, ...planned },
     config,
   )
   const came = arrivals.came + 1
@@ -237,8 +264,8 @@ export const stepArrivals = (
     {
       ...{ ...state, random, guests: [...guests, guest] },
       luggage: { ...luggage, ...brought },
+      troubles: withoutNamed(troubles, guest.named),
       arrivals: { ...arrivals, came, due },
-      expects: null,
     },
     config,
   )

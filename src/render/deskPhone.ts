@@ -189,8 +189,12 @@ export const createPhoneView = (
       ? shakenAt(steps / config.stepsPerSecond)
       : { turn: 0, up: 0 }
     body.rotation.y = TURN + turn
-    const user = current.players.find(isOnPhone)
-    const taken = user && handsetOf(user.id)
+    const player = current.players.find(isOnPhone)
+    // The night porter: see porter.ts.
+    const guest = current.guests.find(({ onCall }) => onCall)
+    const user = player ?? guest
+    const kind = player ? "player" : "guest"
+    const taken = user && handsetOf({ kind, id: user.id })
     if (taken) {
       // Upright, with its ends to their head
       held.rotation.set(0, taken.heading, Math.PI / 2, "YXZ")

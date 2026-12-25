@@ -1,3 +1,4 @@
+import { isPercy } from "../named"
 import {
   beforeUpset,
   isAsleep,
@@ -11,6 +12,7 @@ import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
+import type { Hiccups } from "../guestState"
 import { isInScene, mostMouseSteps } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
@@ -37,6 +39,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  listOf,
   maybe,
   orNull,
   isWhole,
@@ -52,7 +55,7 @@ import {
   isIn,
 } from "./is"
 import { isOutForMouse, isLikely } from "./likely"
-import { placesIn, isShift, isSaid, isWant } from "./places"
+import { placesIn, isShift, SAID, isWant } from "./places"
 
 const isOutburst = keyOf<Outburst>({
   ...{ whatAreYouDoing: 0, comeBackLater: 0, dontYouKnock: 0, doYouMind: 0 },
@@ -69,8 +72,10 @@ const isPlan = keyOf<Guest["plan"]>({
     complain: 0,
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
+  ...{ goAsk: 0, ask: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ toPhone: 0, onPhone: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -85,8 +90,12 @@ export const isReason = keyOf<Reason>({
     woken: 0,
     hungover: 0,
     heardSinging: 0,
+    heardChoir: 0,
     heardWasher: 0,
     heardKaraoke: 0,
+    heardHiccups: 0,
+    hiccupsCured: 0,
+    heardAlarm: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
@@ -101,7 +110,9 @@ export const isReason = keyOf<Reason>({
     gooseBit: 0,
     slipped: 0,
     stung: 0,
+    heardBell: 0,
     lateWish: 0,
+    leftOut: 0,
     madeUp: 0,
     notMadeUp: 0,
     luggageSoon: 0,
@@ -161,18 +172,27 @@ const doingBy = (config: Config) => {
   return { isDoing, isTipsy, isDoorLeft }
 }
 
+const isHiccups = recordOf<Hiccups>({
+  ...{ until: isMinute, water: maybe(isMinute), wary: maybe(isMinute) },
+  seen: listOf(recordOf({ player: isId, at: isMinute })),
+})
+
 /** Whether data is the fields of a guest, whatever they say together. */
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
+  const isSaidOf = recordOf<NonNullable<Guest["says"]>>({
+    ...SAID,
+    room: maybe(isGuestRoom),
+  })
   return recordOf<Guest>({
     id: isId,
-    named: maybe(keyOf(config.named)),
     look: isWhole,
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
+    named: maybe(keyOf(config.named)),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,
@@ -215,6 +235,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     walked: maybe(isTrue),
     shift: maybe(isShift),
+    asks: maybe(isWant),
     wants: maybe(
       where(
         recordOf<Wish>({
@@ -225,7 +246,11 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         ({ what, work }) => work === undefined || what === "toilet",
       ),
     ),
+    promised: maybe(isWant),
+    onCall: maybe(recordOf({ by: isId, what: isWant, since: isStep })),
+    tells: maybe(recordOf({ by: isId, also: maybe(isWant) })),
     lateWish: maybe(isTrue),
+    leftOut: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
@@ -259,7 +284,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       }),
     ),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
-    says: maybe(isSaid),
+    says: maybe(isSaidOf),
     passed: maybe(isTrue),
     snack: maybe(
       where(
@@ -274,9 +299,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
     heardSinging: maybe(isTrue),
+    heardChoir: maybe(isTrue),
     heardWasher: maybe(isTrue),
     heardKaraoke: maybe(isTrue),
+    heardAlarm: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
+    heardHiccups: maybe(isTrue),
+    hiccupsCured: maybe(isTrue),
+    hiccups: maybe(isHiccups),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
@@ -303,6 +333,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     mouseSteps: maybe(whole(0, mostMouseSteps(config))),
+    bellSteps: maybe(whole(1, Math.max(...config.stuckBell.annoysAfter))),
     through: maybe(isThrough),
   })
 }
@@ -348,15 +379,10 @@ const isLikelyIn = (world: World, config: Config) => {
   }
   /** Nobody is out for a mouse, or calms down, before it has frightened them. */
   const isFrightenedRight = ({ doing, mouseSteps, named }: Guest) =>
-    named !== undefined ||
+    isPercy({ named }) ||
     mouseSteps !== undefined ||
     !isInScene(doing) ||
     doing === "toDoor"
-  /** Nobody looks like somebody with a name, and they like nobody else. */
-  const looksRight = ({ look, named }: Guest) =>
-    named === undefined
-      ? look < config.arrivals.looks
-      : look === config.named[named].look
   /** Only who is drunk sings, and that ends as they come into their room. */
   const isSungRight = ({ says, tipsy, place, room }: Guest) => {
     if (tipsy && findRoom(world, place) === room) return false
@@ -369,16 +395,21 @@ const isLikelyIn = (world: World, config: Config) => {
     const { rises, falls } = config.traits[trait]
     return isIn(rises, tired.rises) && isIn(falls, tired.falls)
   }
+  /** Only who has a story of their own may have a look of their own. */
+  const hasRightLook = ({ look, named }: Guest) => {
+    const own = named && config.named[named].look
+    return own === undefined ? look < config.arrivals.looks : look === own
+  }
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>
     guest.tired.isFalling === isAsleep(guest) &&
     (guest.abed || !isAsleep(guest))
   return (guest: Guest) =>
     isLikely(guest) &&
+    hasRightLook(guest) &&
     restsAsleep(guest) &&
     hasOwnRates(guest) &&
     isFrightenedRight(guest) &&
-    looksRight(guest) &&
     isSungRight(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
     guest.cameOn < guest.checksOut &&

@@ -2,6 +2,7 @@ import type { BufferGeometry } from "three"
 import { lump, withBody, withCoat } from "./bodies"
 import {
   bowTie,
+  dressingGown,
   plainClothes,
   STAGE_RED,
   scratchyBrow,
@@ -449,5 +450,56 @@ export const LODGERS: readonly Lodger[] = [
         ),
       ),
     ],
+  },
+  {
+    // Edgar, the night porter: bags under his eyes, hair parted with water, a neat moustache
+    head: {
+      ...{ skin: 0xc9b7a6, size: [0.36, 0.335, 0.33], pear: 0.09 },
+      lumps: [
+        [1, -0.55, 0.3, 0.05, 0.06],
+        [-1, -0.55, 0.3, 0.05, 0.06],
+        [0, 0.2, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.152, pupil: 0.21 },
+      mouth: { wide: 0.13, open: 0.12, hang: 0.03 },
+      teeth: [[0.0, 0.07, 0.055, 0.02]],
+    },
+    top: (head) => {
+      const [hair, bags] = [0x7d7f88, 0x96867a]
+      return [
+        ...brows(head, softBrow(0.204, 0.024), ...([0.0125, hair] as const)),
+        ...strokes(
+          head,
+          [
+            [
+              [0.075, -0.115],
+              [0.14, -0.14],
+              [0.205, -0.112],
+            ],
+          ],
+          ...([0.007, bags] as const),
+        ),
+        ...[-0.6, -0.3, 0, 0.3, 0.6].map((x) =>
+          rod(
+            [
+              head.on([0.5, 1, -0.15], 0),
+              head.on([0.5 + 0.5 * (x - 0.5), 1, 0.15], 0.008),
+              head.on([x, 0.88, 0.35], 0.003),
+            ],
+            ...([0.034, hair, 6] as const),
+          ),
+        ),
+        ...SIDES.map((side) => {
+          const sign = signOf(side)
+          return lump(
+            head.before(sign * 0.036, -0.128, 0.008),
+            ...([[0.044, 0.016, 0.02], hair] as const),
+            { tilt: sign * -0.15, sides: 9, rings: 6 },
+          )
+        }),
+      ]
+    },
+    night: 0xb9c4d6,
+    day: dressingGown(0x5a2f4e, 0xb9c4d6),
   },
 ]

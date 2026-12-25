@@ -61,6 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  On other days guests envy each other their coffee (`envy.ts`). Edgar and Kevin Strand, see below, are among those with a name whom an
+  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -76,7 +78,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     start: startGeyser, // (world, state, config) => state
     // Only for games begun to try it out, and may be left out, as each of the two may
     tryOut: {
-      before: 120, // how long before it they begin, in minutes of the clock; else 30
+      before: 120, // how long before it they begin, in minutes of the clock; else 30. Below 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
     },
   }
@@ -102,7 +104,29 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   patches of `mud`, and only its id says that it is an egg.
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
-  their event begins (`expects` in the state, `percy.ts`), and not if nobody comes in on it.
+  their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
+- **The hiccups** (`hiccups.ts`, numbers in `CONFIG.troubles.hiccups`) bring one guest down to a seat in the lobby, from
+  where each can wake whoever sleeps. A tap by a player whom they haven't noticed scares them away for good. They notice
+  who is in front of their seat, or runs nearby, and keep in mind whom for a moment (`seen`). A tap by one of those makes them
+  wary, and then only water can be given. The hiccups end by themselves.
+- **Kevin Strand** is a guest with a name (`named`), whose nature is in `config/named.ts` and isn't drawn. He sells alarm
+  clocks. Once he has settled in, eleven of them are in the state (`clocks`), each with the time at which it goes off, drawn
+  for hours at which players are up. Where they stand is worked out from the world (`clockSpots` in `alarmClocks.ts`): in
+  his room, along the hallway, and one in the lobby. One that goes off rings until a player presses beside it, or it has run
+  down (`alarms.ts`). After a while it wakes who sleeps near it, and as it runs down, who is up near it minds it too: once
+  a stay. While one rings in his room he minds nobody who comes in, and no noise wakes him. As he leaves only the one in
+  the lobby stays, which rings once more, and is gone by the next day.
+- **The bell that is stuck** (`stuckBell.ts`, `bell` in the state) is a job at the desk, from both sides of it. Whoever
+  holds it still frees it, in several goes: one that was held to its end stays, and one that is let go of is lost. Nobody
+  holds it while they walk or talk. Who hears it is less happy the longer they do, unless shut doors are between
+  (`stuckBellHeard.ts`). Meanwhile guests come to the desk to ask for something (`stuckBellAsks.ts`, on the plans `goAsk` and
+  `ask`), from their seat in the lobby or from their room, and so interrupt who is at the bell. Once they are answered they
+  want it as if they had called on the phone. It comes loose by itself after three hours.
+- **The choir** (`choir.ts`, numbers in `config/choir.ts`) comes in early in the morning to rehearse in the lobby, and each line
+  it sings can wake any guest who sleeps: less likely the fewer sing, and with the door to the hallway shut. A tap beside a
+  singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After
+  a while all go out by themselves. If it has woken hardly anybody it leaves a tip, which counts as `earned`. Its singers
+  aren't guests: `asSeen` only adds them to the guests of the state that is drawn and heard.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -422,6 +446,22 @@ Others call about something that is wrong with their room (`roomWishes.ts`), suc
 moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`). Whoever puts it right by the usual rules, that is what they wanted, and nothing more is kept of it.
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
+
+On some later days they envy each other their coffee (`envy.ts`). In the afternoon one rings for a coffee as soon as somebody
+next door is awake too. Once somebody has been brought one, whoever is awake
+next door rings for one too, whether they drink any or not, and so does who is next door to them, three times in a row at
+most and once a day for each room. Who is down in the lobby, or wants something else, rings once they can. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
+if they are about to leave, or have only just called. It costs them happiness once if nobody ever takes the call (`leftOut`).
+
+### Who else answers the phone
+
+Edgar Lumley was a night porter for forty years (`porter.ts`). He is a guest with a name (`named`, and `CONFIG.named` for
+what others have drawn), a look of his own and two nights. Once the phone has rung for a moment he comes down to it (`toPhone`),
+and takes the call if it still rings as he gets there (`onPhone`, `onCall`). A player who is there first has it, and he goes back up.
+As he hangs up, who called has what they asked for as `wants`, and something else that players can bring as `promised`:
+`withWishGranted` makes that their next wish. The card on their door has one after the other. He keeps in `tells` what he promised
+until a player is near enough to hear it, at the desk for a while and then anywhere. If who called can't talk on, the call
+comes again as any other does.
 
 ### Sally
 

@@ -94,6 +94,8 @@ export const MARK_HEIGHTS: Readonly<
     can: 1.3,
     web: 1.5,
     board: 0.1,
+    clock: 0.75,
+    bell: 1.3,
   },
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },
   ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25 },

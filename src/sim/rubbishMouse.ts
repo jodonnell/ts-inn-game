@@ -1,3 +1,4 @@
+import { isPercy } from "./named"
 import { minutesIntoDay } from "./clock"
 import type { Config } from "./config"
 import { isBothered, isLoose } from "./mice"
@@ -55,8 +56,8 @@ const withRubbish = (
     .filter(
       ({ room, mouseSteps, named }) =>
         room !== null &&
-        // Who has a name has a mouse of their own: see trevor.ts.
-        !named &&
+        // Percy has a mouse of his own: see trevor.ts.
+        !isPercy({ named }) &&
         mouseSteps === undefined &&
         !isClosed(world, state, room),
     )

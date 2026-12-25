@@ -1,9 +1,12 @@
+import { saysBoo, type ScareTap } from "./hiccups"
+import type { SilenceTap } from "./alarmClocks"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
+import type { CoaxTap } from "./choir"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
 import type { EggTap } from "./eggs"
@@ -35,6 +38,7 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
+import { STUCK_BELL } from "./stuckBell"
 import type { World } from "./world"
 
 /*
@@ -84,6 +88,9 @@ export type Did =
   | EggTap
   | PhoneTap
   | HushTap
+  | ScareTap
+  | SilenceTap
+  | CoaxTap
   | CalmTap
   | ChatTap
   | CartTap
@@ -163,8 +170,10 @@ export const stepPlayer = (
   const press = stepPress(workIn, input, can, config)
   const pressed = withWorkIn(talked.player, press.workIn)
   const { hold } = can
+  const isStill =
+    walked.place.x === before.place.x && walked.place.y === before.place.y
   const worked =
-    press.action === "work" && hold
+    press.action === "work" && hold && (isStill || hold.id !== STUCK_BELL)
       ? { job: hold.id, work: workInStep(hold.type, walked, state, config) }
       : null
   const tap = press.action === "tap" ? can.tap : null
@@ -194,6 +203,11 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const acts =
+    tap.kind === "hush" || tap.kind === "coax"
+      ? saysHush(pressed, state.step)
+      : tap.kind === "scare" || tap.kind === "water"
+        ? saysBoo(pressed, tap, state.step)
+        : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

@@ -1,3 +1,4 @@
+import { stepAlarms } from "./alarms"
 import { stepArrivals } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
@@ -9,14 +10,17 @@ import { timeAfter } from "./clock"
 import { stepBeeScare, stepStings } from "./beeScare"
 import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
+import { stepChoir } from "./choir"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
+import { stepEnvy } from "./envy"
 import { stepGoose } from "./goose"
 import { stepGooseReturns } from "./gooseReturns"
 import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
+import { beginHiccups, stepHiccups } from "./hiccups"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
@@ -30,6 +34,7 @@ import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
 import { stepMaid } from "./maid"
 import { sumUpTakings } from "./money"
+import { stepPorter } from "./porter"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
@@ -61,6 +66,9 @@ import { stepTrevor } from "./trevor"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
+import { stepStuckBell } from "./stuckBell"
+import { stepBellAsks } from "./stuckBellAsks"
+import { stepBellHeard } from "./stuckBellHeard"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -146,7 +154,10 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
+  stepBellAsks,
   stepSitting,
+  // Before anybody else takes the seat
+  beginHiccups,
   stepCoffee,
   stepDays,
   stepMice,
@@ -176,6 +187,10 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepSinging(world, before.guests, state, config),
   stepRacket,
   stepKaraoke,
+  (world, state, config, { before }) =>
+    stepHiccups(world, before.players, state, config),
+  // Before their tiredness is turned, as whoever is woken isn't asleep any more
+  stepAlarms,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   (world, state, config) => ({ guests: stepStings(world, state, config) }),
   stepSnacks,
@@ -188,7 +203,10 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     guests: stepPassing(world, before, state, config),
   }),
   (world, state, config, { before }) =>
+    stepEnvy(world, before.guests, state, config),
+  (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
+  stepPorter,
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   (_, state, config, { before }) => ({
@@ -200,6 +218,12 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     boards: stepBoards(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
+  (_, state, config, { worked }) => ({
+    bell: stepStuckBell(state, worked, config),
+  }),
+  (world, state, config, { before }) => ({
+    guests: stepBellHeard(world, before.bell, state, config),
+  }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepRustling(world, state, config) }),
@@ -265,7 +289,9 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  const after = follow(AFTER_WALKING, world, seenOff, config, {
+  // Before their tiredness is turned, as whoever is woken isn't asleep any more
+  const sung = stepChoir(world, seenOff, config)
+  const after = follow(AFTER_WALKING, world, sung, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })

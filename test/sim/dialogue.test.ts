@@ -1,3 +1,5 @@
+import { PORTERS_LINES } from "@/src/sim/porter"
+import { BELL_SHOUTS } from "@/src/sim/stuckBellHeard"
 import { describe, expect, it } from "vitest"
 import {
   ASKS_DOWN,
@@ -5,7 +7,9 @@ import {
   THANKS_FOR_DOWN,
   THANKS_FOR_LUGGAGE,
 } from "@/src/sim/awaiting"
+import { PRAISES_OF_CLOCKS, WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { CLUES } from "@/src/sim/clues"
+import { CHOIR_LINES } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
@@ -13,6 +17,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
+import { HICS } from "@/src/sim/hiccups"
 import { MOUSE_SCREAMS, RUBBISH_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
@@ -55,8 +60,20 @@ describe("the dialogue", () => {
       ...[...TREVOR_CRIES, "trevorFollows"],
       ...["trevorIsHome", "trevorWasChased", "trevorIsGone"],
       ...["gooseBitMe", "slippedOnEgg", "beesInMyRoom", "beesStungMe"],
+      ...[...HICS, "sawYouCreep", "drinksWater", "scaredOutOfThem"],
+      ...BELL_SHOUTS,
+      ...[
+        "asksForTowelAtDesk",
+        "toiletBlockedAtDesk",
+        "asksForCoffeeAtDesk",
+        "binIsFullAtDesk",
+        "cobwebAtDesk",
+        "asksForSheetsAtDesk",
+      ],
+      "neverMind",
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
+      "enviesCoffee",
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
       ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
@@ -74,12 +91,17 @@ describe("the dialogue", () => {
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
-      ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
+      ...[...SONG.loudly, ...SONG.softly, ...CHOIR_LINES, "saysSorry"],
       ...WOKEN_BY_NOISE,
+      // Of Kevin Strand, and of whom his clocks wake
+      ...[...WOKEN_BY_CLOCK, ...PRAISES_OF_CLOCKS],
+      ...["needsRoomForClocks", "settledInWithClocks", "leavesOneClock"],
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
       ...PORTRAIT_REMARKS,
+      // By the night porter who is a guest
+      ...PORTERS_LINES,
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),

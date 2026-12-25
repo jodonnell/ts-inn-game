@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type NamedId } from "@/src/sim/config"
 import { awaitPercy } from "@/src/sim/percy"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -11,7 +11,7 @@ import { at, DAY, fridayNight, HOUR, until } from "./saturday"
 const day = CONFIG.troubles.fromDay
 const noon = day * DAY + 12 * HOUR
 /** An empty inn a moment before two come in, on a day for which Percy is drawn. */
-const before = (expects: GameState["expects"] = "percy"): GameState => {
+const before = (named: readonly NamedId[] = ["percy"]): GameState => {
   const night = fridayNight(world)
   const keys = Object.fromEntries(
     Object.keys(night.keys).map((room) => [room, "rack" as const]),
@@ -19,8 +19,10 @@ const before = (expects: GameState["expects"] = "percy"): GameState => {
   return {
     ...{ ...at(night, noon - 1), guests: [], keys },
     arrivals: { day, came: 0, due: [noon, noon + CONFIG.arrivals.later.apart] },
-    troubles: { random: 1, day, due: [], seen: [] },
-    expects,
+    troubles: {
+      ...{ random: 1, day, due: [], seen: [] },
+      ...(named.length > 0 && { named }),
+    },
   }
 }
 const bothCame = ({ guests }: GameState) => guests.length === 2
@@ -34,11 +36,16 @@ describe("a guest with a name", () => {
   it("is the first to come in on the day that is drawn for them, and once", () => {
     expect(percy).toMatchObject({ named: "percy", ...CONFIG.named.percy })
     expect(other.named).toBeUndefined()
-    expect(now.expects).toBeNull()
+    expect(now.troubles.named).toBeUndefined()
+  })
+
+  it("comes one after another if more than one is to come that day", () => {
+    const { guests } = comeTo(before(["kevin", "percy"]))
+    expect(guests.map(({ named }) => named)).toEqual(["kevin", "percy"])
   })
 
   it("is nobody on another day", () => {
-    for (const guest of comeTo(before(null)).guests)
+    for (const guest of comeTo(before([])).guests)
       expect(guest.named).toBeUndefined()
   })
 
@@ -64,28 +71,29 @@ describe("a guest with a name", () => {
       const read = readSave(writeSave(state), { world })
       expect(read).toMatchObject({
         ok: true,
-        state: { guests: state.guests, expects: state.expects },
+        state: { guests: state.guests, troubles: state.troubles },
       })
     }
-    const nobody = { ...before(), expects: "bob" }
+    const { troubles } = before()
+    const nobody = { ...before(), troubles: { ...troubles, named: ["bob"] } }
     expect(stateOf(nobody, world)).toBeNull()
   })
 
   it("is expected on that day alone, if nobody comes in on it", () => {
     const full = { ...before(), arrivals: { day, came: 0, due: [] } }
     const night = at(full, (day + 1) * DAY + CONFIG.newDay - 1)
-    expect(night.expects).toBe("percy")
+    expect(night.troubles.named).toEqual(["percy"])
     const next = until(world, night, ({ arrivals }) => arrivals.day > day, {
       latest: (day + 1) * DAY + CONFIG.newDay + 5,
     }).at(-1)!
-    expect(next.expects).toBeNull()
+    expect(next.troubles.named).toBeUndefined()
   })
 })
 
 describe("Percy Vale", () => {
   it("is to come once his event begins, but not while he is there", () => {
-    const quiet = before(null)
-    expect(awaitPercy(world, quiet).expects).toBe("percy")
+    const quiet = before([])
+    expect(awaitPercy(world, quiet).troubles.named).toEqual(["percy"])
     const [guest] = fridayNight(world).guests
     const guests = [{ ...guest, named: "percy" as const }]
     const there = { ...quiet, guests }

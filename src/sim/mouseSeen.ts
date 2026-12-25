@@ -1,3 +1,4 @@
+import { isPercy } from "./named"
 import type { Config } from "./config"
 import { isLoose, isUpForMouse } from "./mice"
 import { isBusy, isLooking } from "./minding"
@@ -27,7 +28,7 @@ export const stepMouseSeen = (
     .map(({ place }) => ({ place, room: roomAt(world, place) }))
   const sees = (guest: Guest) =>
     // Percy knows him.
-    !guest.named &&
+    !isPercy(guest) &&
     !isUpForMouse(guest.doing) &&
     isLooking(world, around, guest) &&
     places.some(

@@ -1,3 +1,4 @@
+import { CHOIR } from "./config/choir"
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
@@ -8,6 +9,7 @@ import { HEN } from "./config/hen"
 import { MONEY } from "./config/money"
 import { NAMED } from "./config/named"
 import { PLAYERS } from "./config/players"
+import { BELL_STICKS } from "./config/stuckBell"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { TROUBLES } from "./config/troubles"
@@ -23,7 +25,7 @@ export type {
 } from "./config/guests"
 export type { ExtraId } from "./config/chores"
 export type { BedId, InnItemId, ItemId } from "./config/money"
-export type { NamedId } from "./config/named"
+export type { Named, NamedId } from "./config/named"
 export type { HeardFar, TimeRange } from "./config/ranges"
 
 /** The same, but nothing in it can be changed, however deep. */
@@ -47,6 +49,8 @@ const NUMBERS = {
   ...HEN,
   ...STORY,
   ...TROUBLES,
+  ...BELL_STICKS,
+  ...CHOIR,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

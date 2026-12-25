@@ -59,10 +59,12 @@ describe("new guests, as they are drawn", () => {
 
 it("has as many looks as the rules say, awake and in bed", () => {
   const { sleepers, dressed } = makePeopleShapes()
-  // Without that of the walk-in from the storm, and then those with a name
-  const count = looks - 1 + Object.keys(CONFIG.named).length
+  // Without that of the walk-in from the storm, and then those of guests with a name
+  const own = Object.values(CONFIG.named).flatMap(({ look }) => look ?? [])
+  const count = looks - 1 + own.length
   expect(sleepers).toHaveLength(count)
   expect(dressed).toHaveLength(count)
-  const own = Object.values(CONFIG.named).map(({ look }) => look)
-  expect(own.toSorted()).toEqual(own.map((_, i) => looks + i))
+  expect(own.toSorted((one, other) => one - other)).toEqual(
+    own.map((_, i) => looks + i),
+  )
 })

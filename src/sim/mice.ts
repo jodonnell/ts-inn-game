@@ -1,3 +1,4 @@
+import { isPercy } from "./named"
 import { isRising, isUpset } from "./beds"
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
@@ -102,7 +103,10 @@ export const plead = (
         ? guest
         : {
             ...guest,
-            says: { line: guest.named ? "trevorFollows" : "getItOut", since },
+            says: {
+              line: isPercy(guest) ? "trevorFollows" : "getItOut",
+              since,
+            },
           },
     ),
   )

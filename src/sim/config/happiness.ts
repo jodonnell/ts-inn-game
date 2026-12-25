@@ -36,10 +36,18 @@ export const HAPPINESS = {
     hungover: -1,
     /** Somebody who came home singing woke them. It counts once. */
     heardSinging: -1,
+    /** The same for a choir that rehearsed in the lobby: see choir.ts. */
+    heardChoir: -1,
     /** The same for the loud washer that the inn has bought. */
     heardWasher: -1,
     /** And for the karaoke machine. */
     heardKaraoke: -1,
+    /** The hiccups of another guest woke them: see hiccups.ts. It counts once. */
+    heardHiccups: -1,
+    /** A player scared their own away. */
+    hiccupsCured: 1,
+    /** An alarm clock near them went on ringing: see alarms.ts. It counts once. */
+    heardAlarm: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -67,8 +75,12 @@ export const HAPPINESS = {
     slipped: -1,
     /** A bee has stung them. It counts once. */
     stung: -1,
+    /** The bell of the desk rang on and on: once for each time in `stuckBell`. */
+    heardBell: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
+    /** The room next door got a coffee, and nobody took their call. It counts once. */
+    leftOut: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */

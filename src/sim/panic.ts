@@ -1,3 +1,4 @@
+import { isPercy } from "./named"
 import { isNight } from "./bedtime"
 import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, todayOf } from "./clock"
@@ -542,8 +543,8 @@ export const stepMice = (
 ): Changed =>
   Object.keys(around.mice).reduce<Around>((now, room) => {
     const guest = now.guests.find(
-      // Who has a name is up for a mouse of their own: see trevor.ts.
-      (each) => each.plan === "stay" && each.room === room && !each.named,
+      // Percy is up for a mouse of his own: see trevor.ts.
+      (each) => each.plan === "stay" && each.room === room && !isPercy(each),
     )
     const withGuest = (changed: Guest) =>
       shared(

@@ -1803,3 +1803,105 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   takes. So 64 more names of fields have a character of their own in a code, which now starts with INN3. Default: so.
 - What later days have brought is kept by the whole names of the events, some 12 characters of a code each. With a few
   dozen events that alone may be too long. Should a save have a number or a short word for each? Default: later.
+
+## Events of later days
+
+### Envy of a coffee
+
+- (day 1) "Three in a row at most" is read as how far it goes: from the first room to those next door, to those next door to
+  them, and once more. All who are awake next door ring, not only one, so that one pot may not do. Or three calls in all?
+  Default: so, by `inRow` in `config/troubles.ts`.
+- (day 1) Next door is up to 18 tiles from door to door: the next one on either side of the hallway, or across it. So with
+  only Rooms 1 to 3 open, all three are. Default: so.
+- (day 1) Guests who never drink coffee envy one too, and so do those in the lobby or who wait for something else, once they
+  are up in their room and have it. Measured with only those who were free just then, it nearly always came to nothing.
+  Default: so.
+- (day 1) A day of envy never has planned rain or thunder. It begins between 2 and 5 PM, as most are out before that.
+  Measured over 12 days, somebody rang for the first between 3:20 and 5:45 PM, and one to four others after that. Default: so.
+- (day 1) Who envies a coffee costs a star if nobody takes the call the third time (`leftOut`), and as ever if it comes late.
+  A call that never got to ring until 9 PM costs nothing. Default: so.
+- (day 1) What is wrong is told only by the call, with the room it is about, and by the card with a coffee on the door. No
+  smell is drawn. Default: so.
+
+### Edgar, who answers the phone
+
+- (Edgar) On his day the first who comes in is Edgar Lumley, for two nights. On a day on which nobody comes in, or if he is
+  turned away, there is nothing of it. Default: so.
+- (Edgar) He sets off after 5 seconds of ringing, and is slower than a player who walks. From Room 2 he takes about 16
+  seconds to the phone, which rings for 28. From the furthest rooms he may be too late. Default: so.
+- (Edgar) He promises one thing besides, a coffee, a towel or clean sheets, but never what there is none of left. The guest
+  waits for it only once they have what they asked for, and then has as long for it as for any wish. Default: so.
+- (Edgar) If players bring too late what he promised, it costs the guest's stars as if they had asked for it. Default: so.
+- (Edgar) He never rings himself, and can't be talked out of it. Nor does a player on the phone hear him. Default: so.
+- (Edgar) He never envies anybody a coffee either, but takes the calls of those who do. Default: so.
+
+### Hiccups
+
+- On their day somebody gets the hiccups between 9:15 and 10 PM: the
+  first guest who is up in their room with nothing to do, or else who sits in the lobby. If nobody is up until 90 minutes
+  later, nobody does. Default: so.
+- They have them down in the lobby and not in their room, for players to have room to creep up on them. The hiccups are
+  heard all over the inn, through any door. Default: so.
+- The hiccups wake each guest once at most, for one star, whatever else wakes them. Default: so.
+- Only running is heard, and no doors. Light or dark makes no difference to what they see. Default: so.
+- Water comes from nowhere: it is no thing to fetch and carry. It can only be given while they are wary. Should it be
+  fetched from a tap? Default: later.
+- Scaring them away is worth a star. No other guest minds the shout. Default: so.
+- Nothing new is drawn or heard: it shows by what they say. A jolt and a sound for each hiccup? Default: later.
+- Edgar never has them, as he would leave his seat for the phone. Default: so.
+
+### Kevin Strand and his alarm clocks
+
+- (alarms) Kevin Strand can come again in a long game, once all else has been. Default: so.
+- (alarms) He is the first who comes in on that day, so on a day on which nobody comes there are no clocks, nor if he is
+  turned away. Default: so.
+- (alarms) Seven of the eleven clocks aren't in his room, as the draft has it, but in the hallway and one in the lobby:
+  so there is something to search, and players needn't go in and out of his room. Default: so.
+- (alarms) They go off from 5 PM to 11 PM and from 6 AM to 8 AM. Hours that are over as he settles in are left out. While
+  all players sleep none rings, so going to bed early spares one the evening's. Default: so, as nobody could do anything.
+- (alarms) An unanswered one costs each neighbor one star, once a stay. Default: so.
+- (alarms) The one that he leaves behind stands in the lobby and rings on the day after, between noon and 1 PM. Default: so.
+- (alarms) He looks like any guest, without the bright tie and the case. Default: left as it is.
+- (alarms) Nobody has heard the sound yet: `assets/sfx/alarm.wav`. Is it a nuisance, but not too shrill? Default: softer
+  than the phone.
+- (alarms) With earplugs from the shop only half of who sleeps near one wakes at night. Default: so.
+- (alarms) No other noise wakes him either, such as songs, karaoke or hiccups. Default: so.
+- (alarms) `?event=alarms` begins about half an hour before the first clock, with him in a room already. Default: so.
+
+### The bell that sticks
+
+- (stuck bell) It sticks between 10 AM and 5 PM. Default: so.
+- (stuck bell) Freeing it takes 15 seconds alone, in five goes of three, and half of that for two. It comes loose by itself
+  after three hours, nearly two minutes. Default: so, to be seen in play.
+- (stuck bell) It costs a guest a star after 25 seconds of hearing it and another after 75, held still or behind two shut
+  doors not counted. Who sleeps isn't woken by it. Default: so.
+- (stuck bell) It rings once every 3 seconds, at a third of its loudness after the first time, and not while it is held.
+  Default: so, not listened to yet.
+- (stuck bell) Few guests are in by day. In two of five games tried, nobody asked for anything in the first minute, and a
+  quick player isn't interrupted. Should it stick in the evening, or new guests come just then? Default: left as it is.
+- (stuck bell) Who has asked and got no answer for an hour goes back up, and minds only the wait. Default: so.
+- (stuck bell) Edgar never comes to ask for anything, as he never rings. Default: so.
+
+### The choir
+
+- (Choir) It comes between 6:15 and 6:50 AM, and never on a day with planned rain or thunder. Default: so.
+- (Choir) There are five singers, and they go by themselves about two hours of the clock later, which is 80 seconds. A
+  player alone who only walks has them all out in about 35. Default: so, to be seen in play.
+- (Choir) Up to one guest may wake for the choir to still leave its tip of $40. Default: so.
+- (Choir) The tip is in the money at once, and in "Taken in today" in the report of the evening, with no line of its own.
+  Default: so.
+- (Choir) Whom it wakes minds it as they do a guest who comes home singing, once a stay. The report says "A choir rehearsed
+  in the lobby, and woke them up." Default: so.
+- (Choir) With earplugs from the shop it wakes half as many, and it never wakes Kevin Strand. Default: so.
+- (Choir) A pause is only short: 12 seconds for who is asked, so one can also keep hushing them all. Default: so.
+- (Choir) The singers look like guests who come in later, and sing the tune of who comes home drunk. In a full inn some look like
+  a guest who stays there. Default: so.
+
+### Save codes with these events
+
+- Codes got too long with a choir in a full inn. So a save has the times of all cobwebs as texts of their digits, the choir as
+  rows, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
+  cobwebs. Default: so.
+- In some long games a code still gets to just over 2000 characters for a moment, up to 2056 of those tried, with a choir there
+  or on a day after all of these events. `test/save/longGames.test.ts` looks at fewer moments of two games, in which none
+  does. Default: left so. More could be saved in guests and their luggage.

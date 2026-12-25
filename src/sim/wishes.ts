@@ -93,10 +93,15 @@ export const isLate = (
  */
 export const withWishGranted = (
   world: World,
-  { wants, ...guest }: Guest,
+  { wants, promised, ...others }: Guest,
   step: number,
   config: Config,
 ): Guest => {
+  // What the night porter has promised besides is next.
+  const guest: Guest = {
+    ...others,
+    ...(promised && { wants: { what: promised, since: step + 1 } }),
+  }
   const { room } = guest
   const doing = beforeUpset(guest.doing)
   const isThere = room !== null && isUpIn(world, guest, room)

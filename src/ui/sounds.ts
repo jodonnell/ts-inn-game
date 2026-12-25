@@ -1,5 +1,6 @@
 import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
+import alarm from "@/assets/sfx/alarm.wav"
 import bell from "@/assets/sfx/bell.mp3"
 import bees from "@/assets/sfx/bees.wav"
 import birds from "@/assets/sfx/birds.wav"
@@ -208,6 +209,8 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   rain: { src: rain, volume: 0.35, fadeMs: 800 },
   // The phone at the desk, made by scripts/make-ring.mjs: it is there or it isn't.
   ring: { src: ring, volume: 0.5, fadeMs: 0 },
+  // An alarm clock, made by scripts/make-alarm.mjs: softer than the phone, as it goes on for longer.
+  alarm: { src: alarm, volume: 0.3, fadeMs: 80 },
   // A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops.
   mop: { src: mopping, volume: 0.25, fadeMs: 100 },
   // The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it.

@@ -909,6 +909,18 @@ describe("a conversation", () => {
     expect(hudFor(later)?.saying).toEqual([])
   })
 
+  it("has what a guest says of another room name that one", () => {
+    const says = { line: "promisedCoffee", since: 5, room: "room-3" } as const
+    const telling = gameWith(
+      { ann: { place: IN_LOBBY } },
+      { guests: [{ ...guest, says }], step: 5 },
+    )
+    const by = { kind: "guest", id: guest.id }
+    expect(hudFor(telling)?.saying).toMatchObject([
+      { by, line: "promisedCoffee", since: 5, about: { room: "3" } },
+    ])
+  })
+
   it("has a shout heard through a shut door too, from the door", () => {
     const room = "room-3"
     const { hallwayEntrance, guestDestination } = innWorld.guestRooms[room]
@@ -1433,6 +1445,13 @@ describe("the bell of the plaque", () => {
     expect(isShaking(at(later, waits))).toBe(false)
     expect(isShaking(at(later + 1, isImpatient))).toBe(true)
     expect(isShaking(at(2 * later + 1, isImpatient))).toBe(false)
+    // Or it is stuck, and rings by itself.
+    const stuck = (step: number) => ({
+      ...gameWith({ ann }, { step, guests: [] }),
+      bell: { since: 5 * later },
+    })
+    expect(isShaking(stuck(5 * later - 1))).toBe(false)
+    expect(isShaking(stuck(5 * later + 1))).toBe(true)
     // It has rung before they came into the game.
     expect(bell()(at(2, waits))).toBe(false)
   })
@@ -1736,6 +1755,18 @@ describe("the phone at the front desk", () => {
     expect(hudFor(called)?.saying).toMatchObject([said])
     expect(hudFor(called, "bob")?.saying).toMatchObject([said])
     expect(hudFor(called, "cat")?.saying).toEqual([])
+  })
+
+  it("names the room whose coffee who calls envies", () => {
+    const envies = { ...talk, line: "enviesCoffee" } as const
+    const players = { ann: { place: AT_PHONE, talk: envies }, ...others }
+    const called = gameWith(players, { guests: [caller], step: 6 })
+    const envy = { "room-1": null, [room]: "room-1" }
+    const troubles = { ...called.troubles, envy }
+    const about = { room: "3", envied: "1" }
+    const hud = hudFor({ ...called, troubles })
+    expect(hud?.told).toMatchObject({ line: "enviesCoffee", about })
+    expect(hud?.saying).toMatchObject([{ line: "enviesCoffee", about }])
   })
 })
 

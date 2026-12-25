@@ -1,3 +1,4 @@
+import { clockSpots } from "@/src/sim/alarmClocks"
 import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
@@ -40,6 +41,7 @@ export type Mark =
         | "rail"
         | "phone"
         | "cart"
+        | "clock"
         | Shelf
         | Machine
         | TidiedInto
@@ -80,6 +82,14 @@ export const tapMarkOf = (
     case "basketFull":
     case "needsHands":
       return tapMarkOf(world, state, player, tap.of, config)
+    case "silence": {
+      const spots = clockSpots(world, state.clocks!.room, config)
+      return {
+        kind: "clock",
+        id: `${tap.clock}`,
+        area: areaOf(spots[tap.clock]),
+      }
+    }
     case "putDown":
     case "greet":
     case "calm":
@@ -133,7 +143,11 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "coax":
+      return { kind: "guest", id: tap.singer }
     case "hush":
+    case "scare":
+    case "water":
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":

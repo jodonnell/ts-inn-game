@@ -51,6 +51,8 @@ const setOff = (
 ): Guest => {
   // They calm down first, and then see whether there is still time.
   if (isUpset(guest.doing)) return guest
+  // With the hiccups they go down however late it is: see hiccups.ts.
+  if (guest.hiccups) return { ...headOut(guest, "goSit"), seat: seat.id }
   if (!isFree(around, guest, now, config)) return withoutSeat(guest)
   const isForCoffee =
     wantsCoffee(world, guest, now, config) &&
@@ -137,8 +139,8 @@ const sitOn = (
       random: drawn.random,
     }
   }
-  // Nor while there are bees in their room
-  if (now < busyUntil || hasBeesAtHome(world, around, guest))
+  // Nor while there are bees in their room. See hiccups.ts for how long they stay with those.
+  if (now < busyUntil || guest.hiccups || hasBeesAtHome(world, around, guest))
     return { guest, random }
   // To go on with their day from there, once they are back
   return {

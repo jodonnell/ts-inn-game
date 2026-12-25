@@ -43,6 +43,8 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
+  if ((plan === "goAsk" || plan === "ask") && (!guest.asks || guest.wants))
+    return false
   if (guest.bitten && !guest.gooseBit) return false
   const { awaitsLuggage, luggageCame } = guest
   if (awaitsLuggage !== undefined) {
@@ -57,16 +59,27 @@ export const isLikely = (guest: Guest) => {
     if (awaitsLuggage !== undefined) return false
   }
   if (luggageDown && asksDown === undefined) return false
+  if (guest.promised && !guest.wants) return false
+  if (guest.promised === "coffee" && !guest.craving) return false
+  if (guest.onCall && plan !== "onPhone") return false
+  if (guest.tells && guest.named !== "edgar") return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
   const { disturbed, woken } = guest
-  const { heardSinging, heardWasher, heardKaraoke } = guest
-  const hasHeard = [heardSinging, heardWasher, heardKaraoke].includes(true)
+  const { heardSinging, heardWasher, heardKaraoke, heardAlarm } = guest
+  const { heardHiccups, heardChoir } = guest
+  const hasHeard = [
+    ...[heardSinging, heardWasher, heardKaraoke, heardAlarm, heardHiccups],
+    heardChoir,
+  ].includes(true)
   if (guest.wantedQuiet && !disturbed && !woken && !hasHeard) return false
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
   if ((hasHeard || guest.fineBed) && room === null) return false
-  const hasAsked = guest.wants !== undefined || guest.lateWish === true
+  const hasAsked =
+    guest.wants !== undefined ||
+    guest.lateWish === true ||
+    guest.leftOut === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledAt === undefined)) return false
@@ -149,7 +162,8 @@ const isCoffeeLikely = (guest: Guest) => {
  * They have it from when they get up in their room until they are up from it.
  */
 const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
-  if (guest.room === null || guest.wants) return false
+  // Who has been down to ask for something wants it on their way up.
+  if (guest.room === null || (guest.wants && plan !== "goUp")) return false
   // With a hangover they come down only for a coffee.
   if (guest.hungover && !guest.craving) return false
   switch (plan) {
@@ -161,6 +175,11 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     case "atMachine":
     case "goSit":
       return seat !== undefined && doing === undefined
+    case "toPhone":
+    case "onPhone":
+      return (
+        guest.named === "edgar" && seat === undefined && doing === undefined
+      )
     case "sit":
       return seat !== undefined && doing === "sitting"
     case "goUp":

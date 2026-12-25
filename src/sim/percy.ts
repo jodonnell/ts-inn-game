@@ -1,4 +1,4 @@
-import { newcomer } from "./arrivals"
+import { expectNamed, newcomer } from "./arrivals"
 import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { isClosed } from "./openRooms"
@@ -20,7 +20,7 @@ const isThere = ({ guests }: GameState): boolean =>
 export const awaitPercy = (_: World, state: GameState): GameState =>
   isThere(state) || state.trevor !== undefined
     ? state
-    : { ...state, expects: "percy" }
+    : expectNamed(state, "percy")
 
 /** He is up in a free room as if he had just been given its key, to try it out. */
 export const settlePercy = (
@@ -38,11 +38,7 @@ export const settlePercy = (
   )
   if (!free) return state
   const [room, { guestDestination: place }] = free
-  const { guest, random } = newcomer(
-    place,
-    { ...state, expects: "percy" },
-    config,
-  )
+  const { guest, random } = newcomer(place, expectNamed(state, "percy"), config)
   const { mudLeft: _, hallMud: __, ...dry } = guest
   void [_, __]
   const percy: Guest = {

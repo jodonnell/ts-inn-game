@@ -131,7 +131,7 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  if (job.type === "coffee" || job.type === "fuses") {
+  if (job.type === "coffee" || job.type === "fuses" || job.type === "bell") {
     return { pose: "refill", towards: edge, job: middle }
   }
   if (job.type === "toilet") {
@@ -346,6 +346,13 @@ const doneByGuest = (
     const scolds = isShouting ? "scold" : "cross"
     const pose = isStart && since < STARTLED_SECONDS ? "jolt" : scolds
     return { ...STANDING, pose, towards }
+  }
+  if (plan === "onPhone" && world.phone) {
+    // He tells whoever is there what he has promised.
+    if (says?.room !== undefined && !isSaidBy(says, state.step, config))
+      return { ...STANDING, pose: "talk", towards: nearestTo(place, players) }
+    const pose = guest.onCall ? "onPhone" : "stand"
+    return { ...STANDING, pose, towards: middleOf(world.phone) }
   }
   if (plan === "atMachine") {
     const machine = world.rooms[roomAt(world, place)].fixtures.find(

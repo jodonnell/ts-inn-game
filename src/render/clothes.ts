@@ -125,6 +125,51 @@ export const pyjamas = (cloth: number, skin: number) => {
   ]
 }
 
+/** A dressing gown to under the knees over pyjamas, done up like a uniform, and slippers. */
+export const dressingGown =
+  (cloth: number, night: number) => (skin: number) => {
+    const [trim, dark] = [shade(cloth, 1.45), shade(cloth, 0.65)]
+    return [
+      ...withCoat([
+        bodice(COAT, cloth),
+        // The edge it is done up along, and its hem
+        piece(
+          COAT,
+          [1, 5],
+          (u, v) => [lerp(-0.06, 0.14, u), lerp(0.17, 0.7, v)],
+          ...([0.007, trim] as const),
+        ),
+        piece(
+          COAT,
+          [18, 1],
+          (u, v) => [(2 * u - 1) * Math.PI, lerp(0.165, 0.19, v)],
+          ...([0.006, trim] as const),
+        ),
+        // Its belt, with a knot
+        piece(
+          COAT,
+          [18, 1],
+          (u, v) => [(2 * u - 1) * Math.PI, lerp(0.455, 0.495, v)],
+          ...([0.014, dark] as const),
+        ),
+        lump(onCut(COAT, 0.1, 0.475, 0.02), [0.026, 0.026, 0.018], dark, {
+          ...{ sides: 8, rings: 6 },
+        }),
+        neckline(COAT, 0.64, 0.76, 0.5, 0.008, trim),
+        neckline(COAT, 0.69, 0.77, 0.3, 0.011, night),
+        ...buttons(COAT, [0.56, 0.62], 0.04),
+        pocket(COAT, 0.75, 0.62, trim),
+      ]),
+      ...limbs(ARM, (x, sign) => [
+        sleeve(x, 0.044, cloth),
+        cuff(x, 0.049, trim, 0.03),
+        ...hand(x, sign, skin),
+      ]),
+      ...trouserLegs(night, 0.04),
+      ...shoes(dark, 0.2, 0.96),
+    ]
+  }
+
 /** A jumper or jacket over a shirt, trousers and shoes. */
 export const plainClothes =
   (top: number, trousers: number, collar: number) => (skin: number) => [
