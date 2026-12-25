@@ -48,6 +48,8 @@ const changeBetween = (one: readonly number[], other: readonly number[]) =>
   meanOf(one.map((each, i) => Math.abs(each - other[i])))
 
 const NEXT_DAY = CONFIG.stepsPerDay
+/** Monday at the hour the game starts: windows drip through the morning after the storm. */
+const ONCE_DRY = 3 * CONFIG.stepsPerDay
 const colorfulness = ({ r, g, b }: Seen) =>
   (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b)
 
@@ -60,7 +62,7 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
     return lookAround(page, BY_HALLWAY_WINDOW)
   }
   const now = await look(0)
-  const calm = await look(NEXT_DAY)
+  const calm = await look(ONCE_DRY)
   const sky = inGlass(0.25, 0.85)
   // Over a stretch of it, as a drop of rain can be anywhere
   const skyIn = (look: Look) =>
@@ -72,7 +74,7 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
 
   const soon = await look(3)
   expect(changeBetween(glassIn(now), glassIn(soon))).toBeGreaterThan(2)
-  const calmSoon = await look(NEXT_DAY + 3)
+  const calmSoon = await look(ONCE_DRY + 3)
   expect(changeBetween(glassIn(calm), glassIn(calmSoon))).toBeLessThan(0.5)
 
   // It rains around the room too, but not so much that one looks there.

@@ -14,14 +14,18 @@ import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createCartView } from "./cartView"
 import { createClockViews } from "./clocks"
+import { createCoinsView } from "./coins"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
+import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
+import { createDripsView } from "./dripping"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import { secondsOf, type Frame } from "./frame"
+import { createGlintView } from "./glint"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
 import { createInnRooms } from "./innRooms"
@@ -92,6 +96,7 @@ export const createInnScene = (
     reserved: "Reserved",
   },
   conditionIn = conditionOf,
+  isBellRung: IsRung = () => false,
 ): InnScene => {
   const scene = new Scene()
   const surfaces = createSurfaces()
@@ -122,7 +127,7 @@ export const createInnScene = (
     lights,
     shine,
   })
-  const { stage, rooms, inTheAir } = built
+  const { stage, rooms, inTheAir, stirring } = built
   const { meshOf, roomOf } = stage
 
   const props = createProps(stage, shine)
@@ -146,11 +151,14 @@ export const createInnScene = (
     ...([stage, props.makeLaptop, crowd.isWorking, conditionIn] as const),
   )
 
+  const showDrips = createDripsView(stage, crowd.standingAt)
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
   inn.add(mice.group, geese.group, flood.group)
 
+  const showBell = createBellView(stage, isBellRung)
+  const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
 
@@ -197,6 +205,7 @@ export const createInnScene = (
   const showKeys = createKeyViews(stage, hooks, keyRacks.isSeen, crowd)
 
   const mud = createMudView(stage)
+  const glint = createGlintView(stage)
   const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
@@ -275,16 +284,21 @@ export const createInnScene = (
       mud.show(current, shown)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
+      stirring.follow(frame, reducedMotion)
+      showBell(frame, reducedMotion)
+      showCoins?.(frame, reducedMotion)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
         withVisitorInBed(world, state, config),
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
+      showDrips(frame, reducedMotion)
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
+      glint.show(frame, shown, reducedMotion)
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
@@ -329,7 +343,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
+        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
       ]
       for (const each of all) {
         each.dispose()

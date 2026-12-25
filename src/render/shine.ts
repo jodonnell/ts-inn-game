@@ -18,6 +18,7 @@ import { CONFIG } from "@/src/sim/config"
 import { areaOf, overlap } from "./areas"
 import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
+import { createDust, dustShape, type SunnyWindow } from "./dust"
 import { SOLID } from "./furniture"
 import { smallLampSpots } from "./ornaments"
 import { readyMesh } from "./readyMesh"
@@ -25,7 +26,7 @@ import { RUG_HEIGHT } from "./rugs"
 import { join, type Area } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 import { fireOf } from "./stove"
-import { lampSpots, openingOf, type Opening } from "./windowsAndLamps"
+import { GLASS, lampSpots, openingOf, type Opening } from "./windowsAndLamps"
 
 /*
  * What shines by itself: the sky in the windows, the bulbs of lamps, and the light
@@ -90,6 +91,8 @@ const createPane = () =>
       uHigh: { value: new Color() },
       uLow: { value: new Color() },
       uRain: { value: 0 },
+      uWet: { value: 0 },
+      uEaves: { value: 0 },
       uSeconds: { value: 0 },
     },
     vertexShader: WORLD_VERTEX,
@@ -97,6 +100,8 @@ const createPane = () =>
       uniform vec3 uHigh;
       uniform vec3 uLow;
       uniform float uRain;
+      uniform float uWet;
+      uniform float uEaves;
       uniform float uSeconds;
       varying vec2 vUv;
       varying vec3 vPlace;
@@ -132,6 +137,28 @@ const createPane = () =>
         return narrow * (0.35 * smoothstep(0.75, 0.1, down) * step(0.05, down) +
                          smoothstep(0.0, 0.03, down) * smoothstep(0.1, 0.06, down));
       }
+      // Beads that the rain has left on the glass, fewer as it dries: how light each
+      // spot of them is, or how dark.
+      float beads(vec2 at) {
+        vec2 cell = at * 15.0;
+        float own = hash(floor(cell) + 3.0);
+        vec2 off = fract(cell) - 0.5 - 0.3 * (vec2(own, fract(own * 57.0)) - 0.5);
+        float size = 0.16 + 0.2 * fract(own * 91.0);
+        float bead = smoothstep(size, 0.6 * size, length(off * vec2(1.15, 1.0)));
+        return step(own, 0.5 * uWet) * bead * (0.35 + 1.6 * off.y / size);
+      }
+      // Drops that fall past the window from the eaves, each faster and faster. They
+      // come from a few spots along them, which stop one after another.
+      float eaves(vec2 at, float down) {
+        float column = at.x * 3.4;
+        float own = hash(vec2(floor(column), 29.0));
+        float every = 0.9 + 1.3 * own + 2.2 * (1.0 - uEaves);
+        float since = every * fract(uSeconds / every + own * 13.0);
+        float far = down - 2.6 * since * since;
+        float across = (fract(column) - 0.25 - 0.5 * fract(own * 37.0)) / 0.055;
+        float along = far / (0.022 + 0.05 * min(since, 1.0));
+        return step(own, uEaves) * smoothstep(1.0, 0.5, length(vec2(across, along)));
+      }
       void main() {
         // Along the wall, whichever way it faces, so each window has its own view.
         float along = vPlace.x - vPlace.z;
@@ -158,6 +185,14 @@ const createPane = () =>
           float rain = 0.42 * streaks(at, 22.0, 3.2) + 0.22 * streaks(at + 3.7, 37.0, 2.3);
           stormy += (uLow + 0.02) * (rain + 0.5 * drops(at));
           color = mix(color, stormy, uRain);
+        }
+        if (uWet > 0.0) {
+          vec2 at = vec2(along, vPlace.y);
+          float left = 1.0 - uRain;
+          float runs = step(hash(vec2(floor(at.x * 9.0), 41.0)), 0.45 * uWet) * drops(at);
+          color += (uLow + 0.03) * left * (0.5 * beads(at) + 0.3 * runs);
+          vec3 drop = 0.5 * uLow + 0.35 * uHigh + 0.12;
+          color += drop * (0.45 + 0.55 * left) * eaves(at, (1.0 - vUv.y) * ${GLASS.height.toFixed(2)} + 0.05);
         }
         gl_FragColor = vec4(color * 1.25, 1.0);
         #include <tonemapping_fragment>
@@ -389,6 +424,24 @@ const inTheWay = (
     .sort((one, other) => other.size - one.size)[0]
 }
 
+/** Each window of a room, with the floor that its light falls on. */
+const litFloors = (room: RoomMap) => {
+  const floors = room.floors.map((floor) => {
+    const start = toSpace(floor)
+    const end = toSpace({ x: floor.x + floor.width, y: floor.y + floor.height })
+    return { west: start.x, east: end.x, north: start.z, south: end.z }
+  })
+  return room.windows.map(openingOf).map((opening) => {
+    const { facing, wall, from, to } = opening
+    const floor = floors.find((each) =>
+      facing === "south"
+        ? each.north === wall && each.west <= from && each.east >= to
+        : each.west === wall && each.north <= from && each.south >= to,
+    )!
+    return { opening, floor }
+  })
+}
+
 const beamShape = (room: RoomMap) => {
   const corners = new BoxGeometry(1, 1, 1)
     .translate(0.5, 0.5, 0.5)
@@ -400,18 +453,9 @@ const beamShape = (room: RoomMap) => {
   const grounds: number[] = []
   const solidLow: number[] = []
   const solidHigh: number[] = []
-  const floors = room.floors.map((floor) => {
-    const start = toSpace(floor)
-    const end = toSpace({ x: floor.x + floor.width, y: floor.y + floor.height })
-    return { west: start.x, east: end.x, north: start.z, south: end.z }
-  })
-  for (const opening of room.windows.map(openingOf)) {
+  for (const { opening, floor } of litFloors(room)) {
     const { facing, wall, from, to, bottom, top } = opening
-    const { west, east, north, south } = floors.find((floor) =>
-      facing === "south"
-        ? floor.north === wall && floor.west <= from && floor.east >= to
-        : floor.west === wall && floor.north <= from && floor.south >= to,
-    )!
+    const { west, east, north, south } = floor
     const solid = inTheWay(room, opening)
     for (let i = 0; i < position.count; i += 1) {
       const { x, z, width, depth, top: up } = solid ?? NOTHING
@@ -525,6 +569,7 @@ export const createShine = () => {
   /** Its light. It has the shader of halos. */
   const warmth = createHalo()
   const beam = createBeam()
+  const dust = createDust()
   const screenLight = new Color(0x6a9bff).multiplyScalar(0.55)
   handScreen.uniforms.uLight.value.copy(screenLight)
   return {
@@ -550,11 +595,25 @@ export const createShine = () => {
         group.add(mesh)
       }
       if (room.lamps.length > 0) add("halos", haloShape(room), halo)
-      if (room.windows.length > 0) add("beams", beamShape(room), beam)
+      if (room.windows.length > 0) {
+        add("beams", beamShape(room), beam)
+        const windows = litFloors(room).map(
+          ({ opening, floor }): SunnyWindow => {
+            const { east, south } = floor
+            return { opening, east, south }
+          },
+        )
+        add("dust", dustShape(windows), dust.material)
+      }
       const fires = fireShapes(room)
       if (fires.length > 0) add("warmth", warmthShape(fires), warmth)
       fires.forEach((shape) => shape.dispose())
       return group
+    },
+    /** How wet windows are, and how much the eaves over them drip, from 0 to 1. */
+    wet(windows: number, eaves: number) {
+      pane.uniforms.uWet.value = windows
+      pane.uniforms.uEaves.value = eaves
     },
     /** Has fires look as they do after so many seconds, and once they are low. */
     burn(seconds: number, isLow = false) {
@@ -589,6 +648,7 @@ export const createShine = () => {
       halo.uniforms.uLight.value
         .set(LAMPLIGHT)
         .multiplyScalar(HALO.strength * lamps)
+      dust.follow(daylight, seconds)
       beam.uniforms.uShift.value.set(shift.x, shift.z)
       beam.uniforms.uLight.value
         .copy(sun.color)
@@ -614,6 +674,7 @@ export const createShine = () => {
         beam,
         fire,
         warmth,
+        dust.material,
       ]
       for (const material of all) material.dispose()
     },

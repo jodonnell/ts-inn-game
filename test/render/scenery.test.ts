@@ -420,6 +420,8 @@ describe("what else is only there to look at", () => {
       const room = buildRoom(here, plain).group
       const corners = cornersOf(meshOf(room, "ornaments"))
       for (const { x, y, kind } of scenery.onTop) {
+        // It is apart, as it shakes: see deskBell.test.ts.
+        if (kind === "bell") continue
         const under = [...here.furniture, ...here.scenery.standing].find(
           (piece) =>
             x >= piece.x &&
@@ -480,13 +482,6 @@ describe("what else is only there to look at", () => {
       .setFromObject(meshOf(buildRoom(only, plain).group, "ornaments"))
       .getSize(new Vector3())
   }
-
-  it("has a bell on the desk that one can't miss", () => {
-    const bell = sizeOnTop("lobby", "bell")
-    expect(bell.x).toBeGreaterThan(0.27)
-    expect(bell.y).toBeGreaterThan(0.18)
-    expect(bell.y).toBeLessThan(0.25)
-  })
 
   it("has the post and the newspapers lie flat and tidy", () => {
     for (const kind of ["post", "newspapers"]) {

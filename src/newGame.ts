@@ -3,6 +3,7 @@ import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
+import { isBellRung } from "./session/bell"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
@@ -15,6 +16,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { CONFIG } from "./sim/config"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -89,6 +91,7 @@ const showGame = ({
     getZoom: zoom.level,
     ...{ container, doorCards },
     onDraw: pictures.show,
+    isBellRung: (last, state) => isBellRung(last, state, CONFIG),
   })
   if (isBrowserTest()) {
     window.__newGameTestApi = {

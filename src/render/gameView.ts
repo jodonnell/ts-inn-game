@@ -5,6 +5,8 @@ import { isCutToBlack } from "@/src/sim/ending"
 import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
+import { createCloseUp, talkIn } from "./closeUp"
+import type { IsRung } from "./deskBell"
 import { createFinish, EXPOSURE } from "./finish"
 import type { Frame } from "./frame"
 import {
@@ -74,6 +76,8 @@ type Options = Readonly<{
   roomNames?: RoomNames
   /** What the cards on the doors of guest rooms say. */
   doorCards?: DoorCards
+  /** Whether the bell of the desk has rung, for it to shake. */
+  isBellRung?: IsRung
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -119,7 +123,11 @@ export const createGameView = ({
   quality,
   roomNames,
   doorCards,
-  createScene = (inn) => createInnScene(inn, CONFIG, roomNames, doorCards),
+  isBellRung,
+  createScene = (inn) =>
+    createInnScene(
+      ...([inn, CONFIG, roomNames, doorCards, undefined, isBellRung] as const),
+    ),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)
@@ -207,6 +215,7 @@ export const createGameView = ({
   let before: readonly number[] = []
   const glide = createGlide()
   const easeZoom = createZoomEase()
+  const closeUp = createCloseUp()
   /** `at` is when it is drawn, in ms. */
   const draw = (at = performance.now()) => {
     fitWindow()
@@ -233,9 +242,13 @@ export const createGameView = ({
     const zoom = easeZoom(getZoom(), at / 1000, motion.matches)
     const view =
       place &&
-      glide(
-        viewFrom(world, place, size, zoom),
-        ...([roomAt(world, place), at / 1000, motion.matches] as const),
+      closeUp(
+        glide(
+          viewFrom(world, place, size, zoom),
+          ...([roomAt(world, place), at / 1000, motion.matches] as const),
+        ),
+        ...([talkIn(world, frame, playerId), at / 1000] as const),
+        motion.matches,
       )
     const { x, y } = motion.matches ? NO_SHAKE : shakeIn(frame)
     if (view)

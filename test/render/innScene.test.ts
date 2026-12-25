@@ -95,7 +95,7 @@ const ROOM_PARTS = [
   ...["side room-3/room-3-bathroom", "wall room-3/room-3-bathroom"],
   ...["walls", "walls"],
   ...["hangings", "ornaments", "rugs"],
-  ...["beams", "halos", "lamps", "panes", "shades", "windows"],
+  ...["beams", "dust", "halos", "lamps", "panes", "shades", "windows"],
   // The lamp on the wall it shares with its bathroom
   ...["halos", "lamps", "shades"],
   // Always drawn, though seen only while the street is in view
@@ -106,7 +106,8 @@ describe("the inn's scene", () => {
   it("shows a player the room they are in, with everyone in it", () => {
     const state = game(
       { ann: lobby, bob: room3, cat: room3 },
-      { guests: [guestAt(lobby)] },
+      // Dry, as drops come and go: see dripping.test.ts.
+      { guests: [{ ...guestAt(lobby), wet: false }] },
     )
     const inn = builtInn()
 
@@ -120,6 +121,7 @@ describe("the inn's scene", () => {
           "ann",
           "beams",
           "cart",
+          "dust",
           "door hallway/lobby",
           "door lobby/manager-room",
         ],
@@ -129,7 +131,7 @@ describe("the inn's scene", () => {
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
-        ...["key rack", "lamps", "desk phone", "handset"],
+        ...["key rack", "lamps", "desk bell", "desk phone", "handset"],
         ...["leaf", "leaf", "leaf", "minute hand"],
         // The glass of the front door, in its leaf
         ...["ornaments", "panes", "panes", "rugs", "shades"],
@@ -139,7 +141,7 @@ describe("the inn's scene", () => {
         ...["walls", "walls", "walls", "walls", "walls", "walls"],
         ...["halos", "halos", "lamps", "lamps", "shades", "shades"],
         // On the wall by the front door: a window, and the lanterns
-        ...["beams", "panes", "shades", "windows"],
+        ...["beams", "dust", "panes", "shades", "windows"],
         "rain on the street",
       ].sort(),
     )

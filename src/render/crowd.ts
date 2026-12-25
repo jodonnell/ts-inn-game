@@ -114,6 +114,8 @@ export type Crowd = Readonly<{
   ) => Readonly<{ x: number; z: number; heading: number }> | null
   /** Where everybody is drawn who can be seen on their feet, and whether they walk. */
   feet: () => readonly Readonly<{ x: number; z: number; isWalking: boolean }>[]
+  /** Where a guest with this id is drawn on their feet, or null if they aren't seen so. */
+  standingAt: (id: string) => Readonly<{ x: number; z: number }> | null
   /**
    * Whether the quilt lies over a guest with this id who sleeps, or is down to
    * the lap of one who sits up in bed, as they are drawn, or neither.
@@ -558,6 +560,12 @@ export const createCrowd = (
           const { x, z } = figure.mesh.position
           return { x, z, isWalking }
         }),
+    standingAt(id) {
+      const { figure, offFeet } =
+        members.get(nameOf({ kind: "guest", id })) ?? {}
+      const isSeen = figure?.mesh.visible && !offFeet?.isLying
+      return isSeen ? figure.mesh.position : null
+    },
     underQuilt(id) {
       const { offFeet } = members.get(nameOf({ kind: "guest", id })) ?? {}
       if (!offFeet?.isUnderQuilt) return null

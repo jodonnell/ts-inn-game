@@ -22,6 +22,7 @@ import {
   varnished,
   type Corner,
 } from "./shapes"
+import { stirring } from "./stirring"
 import { toiletries } from "./supplies"
 import { putOnWall } from "./windowsAndLamps"
 import { faded } from "./wear"
@@ -230,9 +231,13 @@ const ASKEW = { least: 0.045, most: 0.13 }
 /** What it hangs from, over its middle. */
 const HOOK = EYES + 0.36
 
+/** What stirs in a draught: see `stirring.ts`. */
+const isCloth = ({ kind }: Hanging) => kind === "curtains" || kind === "valance"
+
 /** As it is once nobody looks after it: a picture is askew, and cloth has faded. */
-const neglected = (shape: BufferGeometry, { kind, x, y }: Hanging) => {
-  if (kind === "curtains" || kind === "valance") return faded(shape)
+const neglected = (shape: BufferGeometry, piece: Hanging) => {
+  const { kind, x, y } = piece
+  if (isCloth(piece)) return faded(shape)
   if (!(kind in FRAMES)) return shape
   const turn = randomFrom(Math.round((x + 3 * y) / 100))
   turn()
@@ -256,5 +261,7 @@ export const hangingShapes = (
       condition === "worn"
         ? shapes.map((each) => neglected(each, piece))
         : shapes
-    return worn.map((shape) => putOnWall(shape, piece))
+    return stirring(worn, piece, isCloth(piece)).map((shape) =>
+      putOnWall(shape, piece),
+    )
   })

@@ -127,6 +127,25 @@ describe("the view of the game", () => {
     expect(signsWith({ "room-1": "Master bedroom" })).toBeGreaterThan(without)
   })
 
+  it("has the bell of the desk ring as it is told", () => {
+    const heard: number[][] = []
+    createGameView({
+      ...{ world: innWorld, playerId: "ann", container: document.body },
+      getFrame: () => frame,
+      isBellRung(last, now) {
+        heard.push([last.step, now.step])
+        return true
+      },
+    })
+    const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+    const bell = scene.getObjectByName("desk bell")!
+    const still = bell.rotation.z
+    frame = { previous: state, current: { ...state, step: 3 }, alpha: 0.5 }
+    drawFrame()
+    expect(heard).toEqual([[state.step, 3]])
+    expect(bell.rotation.z).not.toBe(still)
+  })
+
   it("asks not to disturb on doors in the player's words", () => {
     const cardWith = (doNotDisturb?: string) => {
       const doorCards = doNotDisturb
@@ -396,6 +415,30 @@ describe("the view of the game", () => {
     zoom = 0.5
     drawFrame(performance.now() + 3016)
     expect(views.at(-1)).toEqual(wanted(0.5))
+  })
+
+  it("goes a little closer while its player talks, but not with reduced motion", () => {
+    const views: Picture["view"][] = []
+    createGameView({
+      ...{ world: innWorld, playerId: "ann", container: document.body },
+      getFrame: () => frame,
+      onDraw: (picture) => {
+        if (picture) views.push(picture.view)
+      },
+    })
+    const start = performance.now() + 1000
+    const [guest] = state.guests
+    const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
+    const [ann, bob] = state.players
+    drawFrame(start)
+    const usual = views.at(-1)!
+    frame = still({ ...state, players: [{ ...ann, talk }, bob] })
+    drawFrame(start + 16)
+    drawFrame(start + 5000)
+    expect(views.at(-1)!.pixelsPerTile).toBeGreaterThan(usual.pixelsPerTile)
+    reducedMotion = true
+    drawFrame(start + 5016)
+    expect(views.at(-1)).toEqual(usual)
   })
 
   it("holds people still with reduced motion, from when it is asked for", () => {

@@ -12,6 +12,7 @@ import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
+import { wetnessAt } from "./drying"
 import { secondsOf, type Frame } from "./frame"
 import { withHeadlights } from "./headlights"
 import type { createInnRooms } from "./innRooms"
@@ -146,6 +147,9 @@ export const createInnLight = (
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : secondsOf(frame, config)
     shine.follow(daylight, seconds, within)
+    const wet = wetnessAt(played, config)
+    // With reduced motion, no drop would come down.
+    shine.wet(wet, isCalm ? 0 : wet)
     shine.burn(seconds, isFireLow(current, config))
     surroundings.follow(daylight, seconds)
     shine.lightScreens(phone)

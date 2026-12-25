@@ -1414,3 +1414,37 @@ and those of the stars in `src/sim/config/happiness.ts`. None of them has been p
 - Two guests can now go down to check out at the same time, if both have waited. Default: so.
 - How to play says nothing of luggage or the cart. Default: later.
 - SAVE_VERSION 88, no upgrade. Default: so.
+
+## Small life in the picture (graphics plan, 2026-12-25)
+
+Built overnight, without a graphics card to look at it with: colours, speed and how lively it is are to be judged on
+the Mac.
+
+- (6.2) The bell shakes for 0.9 seconds with each ring that is heard in play, whoever rings it. It keeps no memory of rings:
+  who comes into the lobby later finds it still. Default: so.
+- (6.2) Five coins hop over the desk beside the bell as a guest pays, whatever the amount, and are gone after 2.4 seconds.
+  More coins for more money would give away the stars before the report. Default: always five.
+- (6.2) They come too when nobody serves the guest, who leaves the money there. Default: so.
+- (6.2) The glint is three small stars on the brass posts of the bed, one after another in 1.1 seconds. On the white linen it
+  could hardly be seen. It comes for Sally's beds as well, if one is there to see it. Default: so.
+- (6.2) With reduced motion the bell stays still, the coins only lie there for as long, and one star lights up and fades.
+  Default: so.
+- (5.4) Curtains stir by 0.035 tiles on a fine day, 0.09 in the storm, and 0.2 in the lobby for some seconds after the
+  wind throws the front door open. All windows are shut, so it is a draught. Too much, or too little? The numbers are
+  `DRAUGHT` in `src/render/stirring.ts`. Default: so.
+- (5.4) There is one clock, in the lobby. It doesn't tick aloud, and its hands glide. Default: left as it is.
+- (5.4) Dust is seen only while the sun is strong, from about 7 AM to 6 PM, and never in rain or by the moon. So there is none
+  on the first day. The plainest graphics go without. Default: so.
+- (3.4) Whoever comes in wet from the storm drips from their hem and cuffs until they are dry: about two drops a second. They
+  are gone at the floor, as water there would look like a job. None with reduced motion. Default: so.
+- (3.5) Since the storm lasts the whole first day, the morning on which all dries is Saturday's. Windows are all wet until the storm
+  is over at 4:30 AM, and dry by 11:30 AM. Default: so.
+- (3.5) No roof is drawn anywhere, so the eaves are only seen dripping past the windows, and not in the street. Default: so.
+- (3.5) With reduced motion the beads stay on the glass, and nothing falls past it. Default: so.
+- (6.3) In a conversation all gets 7% larger over 1.8 seconds, around the two who talk, who stay where they are in the window. It
+  goes back in 0.7. It is off with reduced motion. Too much, or too little? The numbers are `CLOSE_UP` in
+  `src/render/closeUp.ts`. Default: so.
+- (6.3) "Never while somebody walks" is taken as either of the two who talk. If others who pass by counted, the camera would
+  go to and fro all the time. Who walks off from a talk still sees it go back in their first 0.7 seconds. Default: so.
+- (6.3) On the phone it goes closer to the player alone. Default: so.
+- (2.6) No floor reflections, as they would cost too much: the plan says why. Worth a try on the Mac? Default: left out.
