@@ -61,7 +61,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day, and on others a bus stops (`busAt`). No more than that goes wrong on a day.
+- **Who comes by bus** (`bus.ts`) is no guest: `bus` in the state has them all, until it is gone, with random numbers of its
+  own. They line up in the lobby. The first in line goes to any guest room whose door stands open, if nobody is in there
+  and its toilet works, and shuts the door on the way out. Some leave the toilet blocked, which is a job as if its guest
+  had called about it. Who waits for too long strays into a room, and a guest there is `disturbed`. They all leave with
+  the bus, and nobody of them is there for long after. In `src/render/` they wear the clothes of guests.
+- **An event on demand** (`onDemand.ts`): in the dev build, "Play alone" at `?event=tour-bus` starts a new game right before
+  it, on a tidy later day. Tests call `eventOnDemand`.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
