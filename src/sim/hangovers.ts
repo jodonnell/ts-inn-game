@@ -34,15 +34,18 @@ export const soberedUp = (guest: Guest, now: number, config: Config): Guest => {
 /**
  * How far a guest walks in a step. It is less for who is drunk, and less still
  * with a hangover, which comes only once they are back in their room. A mouse has
- * them forget it, and run.
+ * them forget it, and run, and so does a train to catch.
  */
 export const paceOf = (
-  { hungover, tipsy, doing, bitten }: Guest,
-  { guestSpeed, hangover, panic, singing }: Config,
+  { hungover, tipsy, doing, bitten, plan, trainAt }: Guest,
+  { guestSpeed, hangover, panic, singing, troubles }: Config,
 ): number => {
   // From the goose they run too.
   if (bitten) return panic.speed
   if (tipsy) return singing.speed
   if (isUpForMouse(doing)) return panic.speed
+  // Nor does anybody dawdle who has a train to catch.
+  if (trainAt !== undefined && (plan === "bringKey" || plan === "leave"))
+    return troubles.train.speed
   return hungover ? hangover.speed : guestSpeed
 }

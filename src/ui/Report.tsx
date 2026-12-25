@@ -69,7 +69,7 @@ const Paid = ({
 
 /** Who checked out, and what is left undone. */
 const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
-  const { checkedOut, undone, binsLeft, revealed } = report
+  const { checkedOut, undone, binsLeft, forTrain, revealed } = report
   const left = [...undone.map(words.notMadeUp), ...binsLeft.map(words.binLeft)]
   return (
     <div className="paper">
@@ -123,12 +123,28 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           isShown={revealed.isAllShown}
         />
       ))}
+      {forTrain > 0 && (
+        <>
+          <Heading isShown={revealed.isAllShown}>
+            {words.report("tomorrow")}
+          </Heading>
+          {[words.forTrain(forTrain), words.report("lineForTrain")].map(
+            (text) => (
+              <Line
+                key={text}
+                {...{ text, className: "train", size: 34, height: HIGH.left }}
+                isShown={revealed.isAllShown}
+              />
+            ),
+          )}
+        </>
+      )}
     </div>
   )
 }
 
 /** How high all that is on the paper is. */
-const listHeight = ({ checkedOut, undone, binsLeft }: ReportHud) => {
+const listHeight = ({ checkedOut, undone, binsLeft, forTrain }: ReportHud) => {
   const left = undone.length + binsLeft.length
   const reasons = checkedOut.flatMap(({ reasons }) => reasons).length
   const changes = checkedOut.filter(
@@ -138,7 +154,8 @@ const listHeight = ({ checkedOut, undone, binsLeft }: ReportHud) => {
     HIGH.heading +
     HIGH.guest * Math.max(1, checkedOut.length) +
     HIGH.reason * (reasons + changes) +
-    (left > 0 ? HIGH.heading + HIGH.left * left : 0)
+    (left > 0 ? HIGH.heading + HIGH.left * left : 0) +
+    (forTrain > 0 ? HIGH.heading + HIGH.left * 2 : 0)
   )
 }
 

@@ -1288,6 +1288,21 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
 
+## The 9:15 train
+
+- It is one of the events of later days, so it comes as often as each of them, and a second one may come on its day. If
+  fewer than two leave on that day there is none, and nothing in its place. How often two leave on the same day in real
+  play isn't measured. Default: so.
+- The report counts who is to leave by then. Who gets a room after that, and leaves the next day, takes it too. Default: so.
+- Behind the desk one has to press E, or step along it, for who stands further down the line: they don't begin by
+  themselves from there. Four can be served alone in time by who keeps at it, and three by who only stands there.
+  With five it is close. Default: so.
+- Who isn't served in time loses one star, for a long wait, and leaves all their money by those stars. There is no reason
+  of its own in the report. Default: so, as in the draft.
+- Being walked away from costs them no patience, as they all wait until 9:15. It still costs a star, as ever. Default: so.
+- Who is being served at 9:15 is served to the end. Who only comes down later just checks out. Default: so.
+- No train is seen or heard. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

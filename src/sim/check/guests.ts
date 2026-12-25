@@ -200,6 +200,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seat: maybe(isId),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
+    trainAt: maybe(isMinute),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
     outing: maybe(
       recordOf<Outing>({

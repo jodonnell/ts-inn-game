@@ -1168,6 +1168,11 @@ describe.each([
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
     ],
+    [
+      "Tomorrow",
+      "3 guests take the 9:15 train.",
+      "They'll be at the desk at 8:50, in a hurry.",
+    ],
     "Continue",
   ],
   [
@@ -1215,11 +1220,16 @@ describe.each([
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
+    [
+      "Mañana",
+      "3 huéspedes toman el tren de las 9:15.",
+      "Bajarán al mostrador a las 8:50, con prisa.",
+    ],
     "Continuar",
   ],
 ] as const)(
   "the report in %s",
-  (locale, headings, ends, reasons, stars, undone, binsLeft, goOn) => {
+  (locale, headings, ends, reasons, stars, undone, binsLeft, train, goOn) => {
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
@@ -1265,6 +1275,11 @@ describe.each([
       ]
       expect(rooms.map(words.notMadeUp)).toEqual(undone)
       expect(rooms.map(words.binLeft)).toEqual(binsLeft)
+    })
+
+    it("warns of the train of the next day", () => {
+      const lines = [words.report("tomorrow"), words.forTrain(3)]
+      expect([...lines, words.report("lineForTrain")]).toEqual(train)
     })
   },
 )

@@ -65,6 +65,8 @@ describe("the dialogue", () => {
       ...SURPRISES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
+      // Of who has a train to catch: see train.test.ts
+      ...["callsTrain", "needsTrain", "offToTrain", "runsToTrain"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake

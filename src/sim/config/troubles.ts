@@ -15,5 +15,19 @@ export const TROUBLES = {
     some: { first: 55, rises: 5, most: 90 },
     /** And on so many of those days a second thing does, if there is one that fits. */
     two: { first: 30, rises: 5, most: 60 },
+    /** The train that all who leave on a day take: see train.ts. */
+    train: {
+      /** There is one on a day on which at least so many leave. */
+      atLeast: 2,
+      /** By when all of them are in line at the desk, in minutes after midnight, */
+      linesUp: 8 * 60 + 50,
+      /** each so many minutes before it, less what doors and others on the way take, */
+      early: { from: 5, to: 10 },
+      /** and until when they wait. */
+      // 25 minutes are 16 seconds
+      leaves: 9 * 60 + 15,
+      /** How far they run in a step, in place of `guestSpeed`. */
+      speed: 700,
+    },
   },
 }

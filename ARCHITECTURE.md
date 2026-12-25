@@ -94,6 +94,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
+- **The 9:15 train** (`train.ts`) is such an event. It begins in the night, as the day does, if at least two leave on that
+  day: each of them has a train to catch (`trainAt`). The report of the evening before warns of it, by `comingTomorrow`.
+  As they get up they draw when to set off, by how far they have to the desk, for all to be in line by 8:50, and run. At
+  9:15 all who are there and aren't being served leave the key and the money, as after a long wait. Who comes down later
+  has missed it and has time.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

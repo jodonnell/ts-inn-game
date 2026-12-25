@@ -139,6 +139,10 @@ export const es: Language = {
       "No puedo esperar más.",
       "Dejo la llave y el dinero en el mostrador.",
     ],
+    callsTrain: ["¡Mi tren sale a las 9:15!"],
+    needsTrain: ["{{bill}}, la llave, ¡y me voy!"],
+    offToTrain: ["¡Adiós!"],
+    runsToTrain: ["¡Ya no llego!", "¡Ahí tiene la llave!"],
     isMiserable: ["Este sitio es deprimente."],
     regretsComing: ["Tendría que haberme ido a otro sitio."],
     asksToShutDoor: ["Al salir, cierre mi puerta, por favor."],
@@ -395,6 +399,8 @@ export const es: Language = {
   },
   report: {
     undone: "Quedó pendiente",
+    tomorrow: "Mañana",
+    lineForTrain: "Bajarán al mostrador a las 8:50, con prisa.",
     title: "Fin del día",
     taken: "Ingresos de hoy",
     takenInAll: "En total hasta ahora",
@@ -534,6 +540,7 @@ export const es: Language = {
   masterNotMadeUp:
     "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
   binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
+  forTrain: "{{guests}} huéspedes toman el tren de las 9:15.",
   masterBinLeft: "Falta vaciar la papelera de la habitación principal.",
   tap: {
     talk: "Hablar",

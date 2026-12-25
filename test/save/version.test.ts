@@ -328,6 +328,7 @@ const SHAPE = [
   "guests[][12].tipsy.again: number",
   "guests[][12].tipsy.hushed: number",
   "guests[][12].tipsy.voice: string",
+  "guests[][12].trainAt: number",
   "guests[][12].unanswered: number",
   "guests[][12].waited: null",
   "guests[][12].waited: number",
@@ -990,8 +991,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  const byTrain: GameState = {
+    ...known,
+    guests: known.guests.map((guest) => ({ ...guest, trainAt: DAY })),
+  }
   const states = [
-    mouseComes,
+    ...[mouseComes, byTrain],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1068,6 +1073,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "buysSnack",
       "callsOut",
       "callsOutAngry",
+      "callsTrain",
       "cannotSeeMyHand",
       "charmingPlace",
       "checksOut",
@@ -1172,6 +1178,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomByDay",
       "needsRoomImpatient",
       "needsRoomToday",
+      "needsTrain",
       "nightIsYoung",
       "noCoffeeNoHurry",
       "noIWas",
@@ -1179,6 +1186,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "nobodyBeforeCoffee",
       "notMyLuggage",
       "notTiredYet",
+      "offToTrain",
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
@@ -1186,6 +1194,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "runsToTrain",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
