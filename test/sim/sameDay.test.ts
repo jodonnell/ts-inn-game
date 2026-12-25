@@ -5,8 +5,12 @@ import { startHotWater } from "@/src/sim/hotWater"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { startPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { saidAside } from "@/src/sim/aside"
+import { saysSoothing } from "@/src/sim/fedUp"
+import { bringSnow, stepSnow } from "@/src/sim/snowballs"
+import { saysInSnow } from "@/src/sim/snowTaps"
 import { sendToddler } from "@/src/sim/toddler"
 import { stagedEvening } from "./stagedEvening"
 import { NINE, stormyMorning, untilStormy } from "./stormyDay"
@@ -86,6 +90,58 @@ it("leaves who only came in for shelter alone while the hot water is short", () 
   const stranger = short.guests.find(({ shelters }) => shelters)!
   expect(stranger.plan).toBe("sit")
   expect(stranger.busyUntil).toBeUndefined()
+})
+
+describe("what is said aside", () => {
+  const [ann] = evening.players
+  const since = evening.step
+  const answered = { choice: "offerRoom5", since } as const
+  const talk = {
+    ...({ guest: evening.guests[0].id, line: "assigned" } as const),
+    since: since + CONFIG.replySteps,
+  } as const
+  const inTalk: Player = { ...ann, talk, said: answered }
+  const says = [
+    ["by who throws snow", saysInSnow, { kind: "throwSnow", fighter: "a" }],
+    ["by who soothes somebody", (each: Player) => saysSoothing(each, since)],
+    ["by anybody else", (each: Player) => saidAside(each, "brr", since + 1)],
+  ] as const
+
+  it.each(says)(
+    "isn't said in the place of an answer in a talk: %s",
+    (...row) => {
+      const [, say, tap] = row
+      const speak = say as (
+        player: Player,
+        tap?: unknown,
+        since?: number,
+      ) => Player
+      expect(speak(inTalk, tap, since + 1).said).toBe(answered)
+      expect(speak(ann, tap, since + 1).said).toMatchObject({
+        since: since + 1,
+      })
+    },
+  )
+
+  it("isn't by who is hit by a snowball, whose save would be refused", () => {
+    const start = bringSnow(world, evening, CONFIG)
+    const { place } = ann
+    const ball = {
+      ...{ by: "neighbor-1", from: place, to: place },
+      ...{ since: start.step, lands: start.step + 1 },
+    }
+    const hit = (player: Player) =>
+      stepSnow(
+        world,
+        {
+          ...{ ...start, step: start.step + 1, players: [player] },
+          snowFight: { ...start.snowFight!, balls: [ball] },
+        },
+        CONFIG,
+      ).players[0]
+    expect(hit(ann).said?.choice).toBe("brr")
+    expect(hit(inTalk).said).toEqual(answered)
+  })
 })
 
 describe("events that want the same guests at the same hour", () => {

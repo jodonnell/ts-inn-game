@@ -1,3 +1,4 @@
+import { saidAside } from "./aside"
 import type { Config } from "./config"
 import { nearestInReach } from "./reach"
 import { bodyOf } from "./standing"
@@ -69,10 +70,8 @@ export const saysInSnow = (
   player: Player,
   { kind }: SnowTap,
   since: number,
-): Player => ({
-  ...player,
-  said: { choice: kind === "throwSnow" ? "takeThat" : "takeItOutside", since },
-})
+): Player =>
+  saidAside(player, kind === "throwSnow" ? "takeThat" : "takeItOutside", since)
 
 /** How many steps a ball flies from one place to another. */
 export const flightOf = (from: Place, to: Place, { snow }: Config): number =>

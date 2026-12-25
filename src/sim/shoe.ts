@@ -1,3 +1,4 @@
+import { saidAside } from "./aside"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { ShoeWordId } from "./dialogue"
@@ -171,10 +172,7 @@ export const meetOwner = <T extends Met>(
   // Once that has been said
   const answers = since + config.replySteps
   const saying = (choice: ShoeWordId) =>
-    withChanged(players, by, (player) => ({
-      ...player,
-      said: { choice, since },
-    }))
+    withChanged(players, by, (player) => saidAside(player, choice, since))
   if (tap.kind === "askToWait") {
     if (shoe.asked) return state
     const says = { line: "waitsForShoe", since: answers } as const

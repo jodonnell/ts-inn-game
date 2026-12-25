@@ -1,3 +1,4 @@
+import { saidAside } from "./aside"
 import { timeOf, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -214,10 +215,8 @@ export const sootheTapOf = (
 }
 
 /** A player who does so, from the step after this one on. */
-export const saysSoothing = (player: Player, step: number): Player => ({
-  ...player,
-  said: { choice: "willTellTheWeather", since: step + 1 },
-})
+export const saysSoothing = (player: Player, step: number): Player =>
+  saidAside(player, "willTellTheWeather", step + 1)
 
 /** Somebody who goes back from the desk to the seat they had. */
 const goBack = (guest: Guest): Guest => {

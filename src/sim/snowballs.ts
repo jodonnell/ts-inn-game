@@ -1,3 +1,4 @@
+import { saidAside } from "./aside"
 import { isFairGame } from "./bitten"
 import { isNight } from "./bedtime"
 import { stepsIn } from "./clock"
@@ -182,14 +183,13 @@ const land = (around: Around, before: Now, ball: Snowball): Now => {
     }
   if (hit?.kind !== "player") return now
   const player = state.players.find(({ id }) => id === hit.id)!
-  const said = { choice: "brr", since: state.step } as const
   return {
     fight,
     state: {
       ...{ ...state, ...withoutLitterOf(world, state, player, config) },
       cart: cartLeftBy(world, state, player, config),
       players: state.players.map((each) =>
-        each === player ? { ...each, said } : each,
+        each === player ? saidAside(each, "brr", state.step) : each,
       ),
     },
   }
