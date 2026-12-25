@@ -1,3 +1,4 @@
+import { tapBucket, type BucketTap } from "./bucketTaps"
 import type { Config } from "./config"
 import { tapCup, type CupTap } from "./cups"
 import { tapLaundry, type LaundryTap } from "./laundry"
@@ -36,11 +37,13 @@ export type HandlingTap =
   | SwapSheetsTap
   | NeedsTap
   | LaundryTap
+  | BucketTap
 
 type Handled = Carriables &
   Pick<
     GameState,
-    "bins" | "cans" | "guests" | "fixtures" | "laundry" | "innOwns"
+    | ("bins" | "cans" | "guests" | "fixtures" | "laundry" | "innOwns")
+    | ("leaks" | "closedRooms")
   >
 
 /**
@@ -73,6 +76,9 @@ export const handle = <T extends Handled>(
       return { ...state, ...putInCan(state, tap, by.id, config) }
     case "emptyCan":
       return { ...state, ...emptyCan(state, tap, by.id, step) }
+    case "setBucket":
+    case "emptyBucket":
+      return { ...state, buckets: tapBucket(world, state, tap, by.id, config) }
     case "stripBed":
       return stripBed(world, state, tap, by.id, config)
     case "giveSheets":

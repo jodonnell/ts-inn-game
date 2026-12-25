@@ -1,5 +1,6 @@
 import { isInBed } from "./beds"
 import { isToBeMended } from "./blackout"
+import { roomsForBucket } from "./bucketTaps"
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
@@ -13,6 +14,7 @@ import {
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
+import { heldOf } from "./loose"
 import { strippedIn } from "./linen"
 import { isClosed } from "./openRooms"
 import { isRailBare } from "./towels"
@@ -189,6 +191,16 @@ export const whereItGoes = (
   const here = roomAt(world, player.place)
   if (all.length === 0)
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+  const [bucket] = heldOf(state.buckets, player.id) ?? []
+  // It is seen where it drips, and only the way there isn't.
+  if (bucket !== undefined) {
+    const there = roomsForBucket(world, state, bucket, config)
+    const isHere = there.includes(here)
+    return {
+      goals: [],
+      door: isHere ? null : doorTowards(world, here, there),
+    }
+  }
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.

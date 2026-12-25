@@ -1,4 +1,5 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
+import { bucketTapOf, type BucketTap } from "./bucketTaps"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
@@ -12,10 +13,10 @@ import {
   canPickUp,
   canToEmptyIn,
   hasOnlyLaundry,
-  litterIn,
   placesFor,
   putDownTapOf,
   takeOutTapOf,
+  toPickUpIn,
   type LitterTap,
 } from "./litter"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
@@ -70,6 +71,7 @@ export type TapTarget =
   | CalmTap
   | ChatTap
   | BedtimeTap
+  | BucketTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -158,7 +160,7 @@ const isByTheirGuest = (
  * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee or clean sheets. A full bin does
  * too, and a stripped bed, such a rail or the shelves with what isn't clean in hand, though they take nothing, so that
  * nothing is put down beside them by
- * mistake.
+ * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
@@ -195,7 +197,7 @@ const tapTarget = (
     if (swap) return swap
   }
   if (isLaundry) {
-    const lying = litterIn(world, state, room, config).filter(({ id }) =>
+    const lying = toPickUpIn(world, state, room, config).filter(({ id }) =>
       canPickUp(state, id, player.id),
     )
     const thing = nearestInReach(place, lying, config)
@@ -221,6 +223,8 @@ const tapTarget = (
     const back = nearestInReach(place, places, config)
     if (back) return back.tap
   }
+  const bucket = bucketTapOf(world, state, player, config)
+  if (bucket) return bucket
   const hook = nearestInReach(
     place,
     hooksFor(world, state, player, config),

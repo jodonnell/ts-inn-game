@@ -4,9 +4,11 @@ import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
 import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
-import { roomAt, type Litter, type Point } from "@/src/sim/world"
+import { isOn, roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
+import { ON_BED } from "./beds"
 import { bagShape, bigBagShape } from "./bins"
+import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
 import {
   cleanLinen,
@@ -35,6 +37,8 @@ const BELOW_HAND = new Vector3(0, -0.32, 0)
 const ON_LINEN = new Vector3(0, -0.12, 0)
 /** A big bag hangs lower, with its knot in the hand. */
 const BIG_BAG_FROM_HAND = new Vector3(0, -0.53, 0)
+/** A bucket hangs from its handle. */
+const BUCKET_FROM_HAND = new Vector3(0, -0.47, 0)
 /** A cup is held by its side. */
 const CUP_FROM_HAND = new Vector3(0, -0.04, 0)
 
@@ -133,7 +137,8 @@ export const createLooseThings = (
       mesh.visible = maps.includes(room)
       mesh.material = materialOf(room)
       mesh.castShadow = room === own
-      mesh.position.copy(toSpace(middle, 0, config))
+      const isOnBed = beds.some((bed) => isOn(middle, bed))
+      mesh.position.copy(toSpace(middle, isOnBed ? ON_BED : 0, config))
       return
     }
     const hand =
@@ -145,6 +150,18 @@ export const createLooseThings = (
     mesh.castShadow = false
     mesh.position.copy(hand).add(fromHand)
   }
+
+  /** A bucket for each of the ways that one looks, by how full it is. */
+  const buckets = new Map<string, Mesh>()
+  const bucketShapes = Array.from({ length: BUCKET_LOOKS }, (_, i) =>
+    bucketShape(
+      i / (BUCKET_LOOKS - 1),
+      areaRound(config.leaks.bucketSize, config),
+    ),
+  )
+  const beds = Object.values(world.rooms).flatMap(({ fixtures }) =>
+    fixtures.filter(({ type }) => type === "bed"),
+  )
 
   /** What there can be several of, all of one shape. */
   type LooseKind = Readonly<{
@@ -190,6 +207,7 @@ export const createLooseThings = (
         meshes.set(id, mesh)
         inn.add(mesh)
       }
+      mesh.geometry = shape
       showThing(mesh, loose[id], size, maps, own, fromHand)
     }
   }
@@ -203,6 +221,17 @@ export const createLooseThings = (
     {
       ...{ loose: state.cups, meshes: cups },
       kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
+    },
+    {
+      ...{ loose: state.buckets, meshes: buckets },
+      kindOf: (id) => {
+        const share = state.buckets[id].water / config.leaks.holds
+        return {
+          shape: bucketShapes[Math.ceil(share * (BUCKET_LOOKS - 1))],
+          size: config.leaks.bucketSize,
+          fromHand: BUCKET_FROM_HAND,
+        }
+      },
     },
     ...(
       [
@@ -249,6 +278,7 @@ export const createLooseThings = (
     /** What there may be none of as play starts. */
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapes.emptyCup],
+      ...bucketShapes,
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
     ],
   }

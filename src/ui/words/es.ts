@@ -482,6 +482,8 @@ export const es: Language = {
     takeUsedTowels: "Tomar las toallas usadas",
     hangTowels: "Colgar toallas limpias",
     needsTowels: "Hacen falta toallas limpias del almacén",
+    setBucket: "Poner el cubo bajo la gotera",
+    emptyBucket: "Vaciar el cubo",
   },
   tapMaster: {
     giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -514,6 +516,7 @@ export const es: Language = {
     usedLinen: "Recoger las sábanas usadas",
     wetLinen: "Recoger las sábanas mojadas",
     cleanLinen: "Recoger las sábanas limpias",
+    bucket: "Recoger el cubo",
     usedTowels: "Recoger las toallas usadas",
     wetTowels: "Recoger las toallas mojadas",
   },
@@ -538,6 +541,7 @@ export const es: Language = {
     usedLinen: "Dejar las sábanas usadas",
     wetLinen: "Dejar las sábanas mojadas",
     cleanLinen: "Dejar las sábanas limpias",
+    bucket: "Dejar el cubo",
     usedTowels: "Dejar las toallas usadas",
     wetTowels: "Dejar las toallas mojadas",
     linenAndTowels: "Dejar las sábanas y las toallas",
@@ -559,6 +563,7 @@ export const es: Language = {
   },
   job: {
     mud: "Limpiar el barro",
+    puddle: "Fregar el agua",
     bed: "Hacer la cama",
     coffee: "Hacer café",
     toilet: "Desatascar el váter",
@@ -569,6 +574,7 @@ export const es: Language = {
   },
   working: {
     mud: "Limpiando",
+    puddle: "Fregando",
     bed: "Haciendo la cama",
     coffee: "Haciendo café",
     toilet: "Desatascando el váter",

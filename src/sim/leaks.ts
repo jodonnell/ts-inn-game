@@ -2,7 +2,7 @@ import { bedOf, isInBed, withBedUnmade } from "./beds"
 import { bucketIdsOf, bucketUnder, standingAt } from "./buckets"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
-import { withPatch } from "./mud"
+import { PUDDLE, withPatch } from "./mud"
 import { isClosed } from "./openRooms"
 import { deal } from "./random"
 import { isNear, isWithin } from "./reach"
@@ -166,12 +166,6 @@ export const startLeaks = (
   }
 }
 
-const PUDDLE = "puddle-"
-
-/** Whether some of what lies on the floors is water, and no mud. */
-export const isPuddle = ({ id }: Pick<Mud, "id">): boolean =>
-  id.startsWith(PUDDLE)
-
 /** Which way a puddle grows, in its own sizes: to the sides, and then back and forth. */
 const GROWS = [
   [0, 0],
@@ -294,8 +288,7 @@ export const stepLeaks = (
       ? { ...state, leaks: {}, buckets: {} }
       : state
   if (!isWet) return state
-  if (now >= (troubles.rain?.until ?? 0))
-    return { ...state, leaks: {} }
+  if (now >= (troubles.rain?.until ?? 0)) return { ...state, leaks: {} }
   return Object.keys(leaks).reduce((now, id) => drip(world, now, id, config), {
     ...state,
     buckets: outOfClosed(world, state, config),

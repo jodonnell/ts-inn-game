@@ -4,6 +4,7 @@ import type { Config } from "./config"
 import { isBroken } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
+import { isPuddle } from "./mud"
 import { freshPot } from "./pot"
 import { shared } from "./shared"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
@@ -11,14 +12,21 @@ import type { FixtureState, GameState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
- * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
+ * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire, the fuse
  * box, a cobweb, or a floorboard.
  */
 export type Job = Rect &
   Readonly<{
     id: string
     type:
-      Fixture["type"] | "mud" | "toilet" | "fire" | "fuses" | "web" | "board"
+      | Fixture["type"]
+      | "mud"
+      | "puddle"
+      | "toilet"
+      | "fire"
+      | "fuses"
+      | "web"
+      | "board"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -175,7 +183,7 @@ export const jobsIn = (
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
-      type: "mud" as const,
+      type: isPuddle({ id }) ? ("puddle" as const) : ("mud" as const),
       workSteps: config.mudWorkSteps,
     })),
   ...websIn(world, state, room, config),

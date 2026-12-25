@@ -1,39 +1,53 @@
-import { Mesh } from "three"
-import type { GameState } from "@/src/sim/state"
+import { Mesh, type BufferGeometry } from "three"
+import { isPuddle } from "@/src/sim/mud"
+import type { GameState, Mud } from "@/src/sim/state"
 import { middleOf, roomAt } from "@/src/sim/world"
-import { mudPatch } from "./mud"
+import { mudPatch, puddlePatch } from "./mud"
 import { toSpace, type SpacePoint } from "./space"
 import type { Stage } from "./stage"
 
-/** All the mud in the inn, as far as it is in view. */
+/** All the mud and puddles in the inn, as far as they are in view. */
 export const createMudView = ({ world, config, inn, meshOf }: Stage) => {
-  const mudShape = mudPatch(config.mudPatch, config.unitsPerTile)
-  /** They are used again and again, for whatever mud there is. */
-  const patches: Mesh[] = []
-  const addPatch = () => {
-    const mesh = meshOf(mudShape, "mud")
-    mesh.castShadow = false
-    patches.push(mesh)
-    inn.add(mesh)
-    return mesh
-  }
+  /** Patches of one shape, which are used again and again, for whatever there is of it. */
+  const patchesOf = (
+    shape: BufferGeometry,
+    name: string,
+    isOne: (mud: Mud) => boolean,
+  ) => ({ shape, name, isOne, meshes: [] as Mesh[] })
+  const kinds = [
+    patchesOf(
+      ...([mudPatch(config.mudPatch, config.unitsPerTile), "mud"] as const),
+      (mud) => !isPuddle(mud),
+    ),
+    patchesOf(
+      ...([
+        puddlePatch(config.mudPatch, config.unitsPerTile),
+        "puddle",
+      ] as const),
+      isPuddle,
+    ),
+  ]
   const show = (state: GameState, maps: readonly string[]) => {
-    const here = state.mud.filter((mud) =>
+    const all = state.mud.filter((mud) =>
       maps.includes(roomAt(world, middleOf(mud))),
     )
-    here.forEach((patch, index) => {
-      const { x, y, width, height } = patch
-      const middle: SpacePoint = toSpace(
-        { x: x + width / 2, y: y + height / 2 },
-        0,
-        config,
-      )
-      const mesh = patches[index] ?? addPatch()
-      mesh.position.set(middle.x, 0, middle.z)
-    })
-    patches.forEach((mesh, index) => {
-      mesh.visible = index < here.length
-    })
+    for (const { shape, name, isOne, meshes } of kinds) {
+      const here = all.filter(isOne)
+      here.forEach((patch, index) => {
+        const middle: SpacePoint = toSpace(middleOf(patch), 0, config)
+        let mesh = meshes[index]
+        if (!mesh) {
+          mesh = meshOf(shape, name)
+          mesh.castShadow = false
+          meshes.push(mesh)
+          inn.add(mesh)
+        }
+        mesh.position.set(middle.x, 0, middle.z)
+      })
+      meshes.forEach((mesh, index) => {
+        mesh.visible = index < here.length
+      })
+    }
   }
-  return { shape: mudShape, show }
+  return { shapes: kinds.map(({ shape }) => shape), show }
 }

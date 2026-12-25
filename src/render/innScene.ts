@@ -31,6 +31,7 @@ import {
   type RoomNames,
 } from "./keyViews"
 import { createLeavesView } from "./leaves"
+import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
 import { createProps } from "./props"
@@ -193,10 +194,12 @@ export const createInnScene = (
   const showKeys = createKeyViews(stage, hooks, keyRacks.isSeen, crowd)
 
   const mud = createMudView(stage)
+  const leaks = createLeaksView(stage)
+  inn.add(leaks.group)
   const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mud.shape, ...looseThings.spares])
+  for (const shape of [...mud.shapes, ...leaks.shapes, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -269,6 +272,7 @@ export const createInnScene = (
       )
       crowd.spares.visible = false
       mud.show(current, shown)
+      leaks.show(frame, shown, reducedMotion)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       showBedding(frame, reducedMotion)

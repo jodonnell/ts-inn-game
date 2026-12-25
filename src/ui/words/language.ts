@@ -7,6 +7,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
+import type { BucketTap } from "@/src/sim/bucketTaps"
 import type { CupTap } from "@/src/sim/cups"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
@@ -40,6 +41,7 @@ export type TapHint =
         | "goToBed"
         | TowelTap["kind"]
         | CupTap["kind"]
+        | BucketTap["kind"]
         | StripTap["kind"]
         | SwapSheetsTap["kind"]
         | LaundryTap["kind"]

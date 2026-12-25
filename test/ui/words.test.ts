@@ -556,6 +556,32 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
   ])
 })
 
+it("tells what to do with a bucket, and with what dripped past it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.tap({ kind: "pickUp", thing: "bucket" }),
+      words.tap({ kind: "putDown", thing: "bucket" }),
+      words.tap({ kind: "setBucket" }),
+      words.tap({ kind: "emptyBucket" }),
+      words.job("puddle"),
+      words.working("puddle"),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      ...["Pick up the bucket", "Put down the bucket"],
+      ...["Put the bucket under the leak", "Pour out the water"],
+      ...["Mop up the water", "Mopping"],
+    ],
+    [
+      ...["Recoger el cubo", "Dejar el cubo"],
+      ...["Poner el cubo bajo la gotera", "Vaciar el cubo"],
+      ...["Fregar el agua", "Fregando"],
+    ],
+  ])
+})
+
 it("has a guest call for a coffee, and thank who brings it", () => {
   const said = LOCALES.map((each) => {
     const words = createWords(each)

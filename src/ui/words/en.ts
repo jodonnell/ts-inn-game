@@ -484,6 +484,8 @@ export const en: Language = {
     takeUsedTowels: "Take the used towels",
     hangTowels: "Hang up clean towels",
     needsTowels: "It needs clean towels from the supply closet",
+    setBucket: "Put the bucket under the leak",
+    emptyBucket: "Pour out the water",
   },
   tapMaster: {
     giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -516,6 +518,7 @@ export const en: Language = {
     usedLinen: "Pick up the used sheets",
     wetLinen: "Pick up the wet sheets",
     cleanLinen: "Pick up the clean sheets",
+    bucket: "Pick up the bucket",
     usedTowels: "Pick up the used towels",
     wetTowels: "Pick up the wet towels",
   },
@@ -540,6 +543,7 @@ export const en: Language = {
     usedLinen: "Put down the used sheets",
     wetLinen: "Put down the wet sheets",
     cleanLinen: "Put down the clean sheets",
+    bucket: "Put down the bucket",
     usedTowels: "Put down the used towels",
     wetTowels: "Put down the wet towels",
     linenAndTowels: "Put down the sheets and towels",
@@ -561,6 +565,7 @@ export const en: Language = {
   },
   job: {
     mud: "Clean up the mud",
+    puddle: "Mop up the water",
     bed: "Make the bed",
     coffee: "Make coffee",
     toilet: "Unblock the toilet",
@@ -571,6 +576,7 @@ export const en: Language = {
   },
   working: {
     mud: "Cleaning up",
+    puddle: "Mopping",
     bed: "Making the bed",
     coffee: "Making coffee",
     toilet: "Unblocking the toilet",

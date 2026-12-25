@@ -18,6 +18,13 @@ import {
  * mud: what would is not left at all, and not made up for further on.
  */
 
+/** How the id of water on a floor begins, which is kept among the mud: see leaks.ts. */
+export const PUDDLE = "puddle-"
+
+/** Whether some of what lies on the floors is water, and no mud. */
+export const isPuddle = ({ id }: Pick<Mud, "id">): boolean =>
+  id.startsWith(PUDDLE)
+
 /** A step of walking in one room: where it ended, and how far that was. */
 export type Walked = Readonly<{ end: Place; distance: number }>
 
