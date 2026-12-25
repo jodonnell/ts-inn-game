@@ -32,7 +32,7 @@ import {
 } from "@/src/sim/litter"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isLoose } from "@/src/sim/mice"
-import { isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
+import { canBeGiven, roomsToGiveIn } from "@/src/sim/openRooms"
 import { isPowerOut } from "@/src/sim/power"
 import { distanceSquared, isNear } from "@/src/sim/reach"
 import { isReserved } from "@/src/sim/reserved"
@@ -322,6 +322,7 @@ class Head {
         ? []
         : [
             () => this.coffee(minute),
+            () => (level.mends === "everywhere" ? this.mendsHere() : []),
             () => this.rooms(),
             ...(level.tidies
               ? [() => this.strays(), () => this.housework(undefined)]
@@ -688,9 +689,12 @@ class Head {
       canGoOnIn(world, theirs, room, CONFIG)
     if (this.own === undefined || !canDo(this.own)) this.own = undefined
     const waits = state.guests.some(({ plan }) => plan === "wait")
+    // Those first that somebody could have at once
+    const rank = (room: string) =>
+      isTheirs(room) ? 2 : isReserved(world, state, room) ? 1 : 0
     const all = Object.keys(world.guestRooms)
       .filter(canDo)
-      .toSorted((one, other) => Number(isTheirs(one)) - Number(isTheirs(other)))
+      .toSorted((one, other) => rank(one) - rank(other))
     // What they have begun goes first, unless somebody waits for another.
     if (this.own === undefined || (waits && isTheirs(this.own)))
       [this.own] = all
@@ -765,8 +769,21 @@ class Head {
     )
   }
 
+  /** The same in the guest room that they are in, while nobody waits for it. */
+  private mendsHere(): readonly Chore[] {
+    const { world, state } = this
+    const own = suiteOf(world, roomAt(world, this.self.place))
+    if (own === undefined) return []
+    const isWaitedFor = state.guests.some(({ plan }) => plan === "wait")
+    return isWaitedFor
+      ? []
+      : this.repairs((room) => suiteOf(world, room) === own)
+  }
+
   /** Cobwebs and floorboards where guests get, the nearest first. */
-  private repairs(): readonly Chore[] {
+  private repairs(
+    isIn: (room: string) => boolean = () => true,
+  ): readonly Chore[] {
     const { world, state, level, self } = this
     if (level.mends === "nowhere") return []
     const { desk, guestRooms } = world
@@ -777,7 +794,7 @@ class Head {
     ]
     const rooms = [
       ...Object.keys(guestRooms).flatMap((own) =>
-        isClosed(world, state, own) || isGuestIn(world, state, own)
+        !canBeGiven(world, state, own) || isGuestIn(world, state, own)
           ? []
           : [
               own,
@@ -787,14 +804,16 @@ class Head {
       ...(level.mends === "everywhere" ? others : []),
     ]
     const here = roomAt(world, self.place)
-    const all = rooms.flatMap((room) =>
+    const all = rooms.filter(isIn).flatMap((room) =>
       jobsIn(world, state, room, CONFIG)
         .filter(isChore)
         .map((job) => ({
           ...{ room, job },
           far:
             Math.sqrt(distanceSquared(self.place, middleOf(job))) +
-            (room === here ? 0 : 15 * CONFIG.unitsPerTile),
+            (room === here ? 0 : 15 * CONFIG.unitsPerTile) +
+            // Guests are in their rooms for longest.
+            (suiteOf(world, room) ? 0 : 100 * CONFIG.unitsPerTile),
         })),
     )
     return all

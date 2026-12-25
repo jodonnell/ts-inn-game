@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { HOPEFUL } from "@/src/sim/arrivals"
 import { isFullyClean } from "@/src/sim/faults"
+import { jobsIn } from "@/src/sim/jobs"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -75,7 +76,20 @@ describe("a player who plays by rules", () => {
     const start = withMess(quiet(8), rooms)
     const isDone = (state: GameState) =>
       rooms.every((room) => isFullyClean(inn, state, room))
-    expect(isDone(play(start, isDone, { minutes: 14 * HOUR }))).toBe(true)
+    expect(isDone(play(start, isDone, { minutes: 2 * DAY }))).toBe(true)
+  })
+
+  it("mends a room before it goes on to the next, if it is attentive", () => {
+    const rooms = Object.keys(inn.guestRooms)
+    const start = withMess(quiet(8), rooms)
+    const isMended = ({ webs, boards }: GameState, room: string) =>
+      jobsIn(inn, { ...start, webs, boards }, room, CONFIG).every(
+        ({ type }) => type !== "web" && type !== "board",
+      )
+    const isOneMade = (state: GameState) =>
+      rooms.filter((room) => isFullyClean(inn, state, room)).length > 1
+    const end = play(start, isOneMade, { minutes: 14 * HOUR })
+    expect(rooms.some((room) => isMended(end, room))).toBe(true)
   })
 
   it("gives a guest at the desk a room that is ready", () => {

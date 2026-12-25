@@ -20,7 +20,10 @@ export type Level = Readonly<{
   makesUpForGuests: boolean
   /** Whether they see to what guests don't pay for at once: mud and laundry. */
   tidies: boolean
-  /** Where they sweep cobwebs and repair floorboards. */
+  /**
+   * Where they sweep cobwebs and repair floorboards. Who does so everywhere begins with the
+   * room that they make up, while no guest is in it or waits for it, and others with nothing else to do.
+   */
   mends: "everywhere" | "guestRooms" | "nowhere"
   /** Until when they make new coffee, in minutes after midnight, once the machine is empty. */
   coffeeUntil: number
