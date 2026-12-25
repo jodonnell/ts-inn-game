@@ -99,6 +99,7 @@ export const eventsIn = (
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
     out: isStep,
     work: whole(0, config.power.workSteps - 1),
+    byHand: maybe(isTrue),
   })
   const isPowerBack = recordOf<Extract<Power, { back: number }>>({
     back: isStep,
