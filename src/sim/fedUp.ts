@@ -138,7 +138,15 @@ export const stepFedUp = (
   state: Around,
   config: Config,
 ): GameState["guests"] => {
-  const { step, guests, players } = state
+  const { step, guests, players, troubles } = state
+  // On nearly all days there is nothing to go through them for.
+  if (
+    !troubles.stormIn &&
+    !guests.some(
+      ({ fedUp, says }) => fedUp || (says && OF_STORM.includes(says.line)),
+    )
+  )
+    return guests
   const now = timeOf(state, config)
   const quiet = guests.map((guest) =>
     guest.plan === "protest"

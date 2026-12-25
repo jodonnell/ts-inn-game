@@ -112,6 +112,7 @@ export const stepStormIn = (
     return { ...come, guests: takeSeat(world, { ...state, ...come }, config) }
   }
   const { guests, troubles } = state
+  if (!guests.some(({ shelters }) => shelters)) return { guests, troubles }
   return {
     guests: shared(
       guests,
