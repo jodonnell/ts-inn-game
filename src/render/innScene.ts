@@ -182,6 +182,7 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...(state.maid.here ? [state.maid.here] : []),
+      ...(state.handyman?.here ? [state.handyman.here] : []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,

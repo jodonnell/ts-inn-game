@@ -1362,3 +1362,21 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+### The handyman (a prototype on a branch of its own)
+
+- (7.1) He is called Lyle, and hired from Saturday evening on for 60 a day, twice what Sally costs. As with her full days it
+  holds from the next day on until somebody lets him go, and costs nothing at once. Or should he be hired for one day at a time,
+  and be gone after it? Default: until he is let go.
+- (7.1) He isn't in the list of the shop but on a card beside it, as the page has pictures only for what Sally can have, and is
+  being changed elsewhere. It goes once the page takes him: `kind: "hire"` in `waresFor`. Default: so.
+- (7.1) He comes between 8 and 8:30 AM and goes between 4:30 and 5:30 PM. He walks as fast as a player, and works twice as
+  fast. Default: so.
+- (7.1) He goes for the nearest work in the room he is in, and then in the nearest other. He leaves alone what a player has
+  begun. Default: so.
+- (7.1) In a guest's room he does no more once they are back in it. Guests don't mind that he was there. Default: so.
+- (7.1) With only such rooms left he waits out front, and with nothing left he goes home early, and is paid all the same.
+  Default: so.
+- (7.1) Nobody can speak to him. Default: so.
+- (7.1) He makes no sound at work. Default: so, as Sally makes none.
+- (7.1) SAVE_VERSION 86, no upgrade. To be renumbered at the merge. Default: so.

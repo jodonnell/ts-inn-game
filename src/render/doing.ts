@@ -55,7 +55,7 @@ import { isSaidBy } from "@/src/sim/speech"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid" | "visitor"
+  kind: "player" | "guest" | "maid" | "handyman" | "visitor"
   id: string
 }>
 
@@ -101,6 +101,24 @@ const doorOf = (stove: Rect, { unitsPerTile }: Config): Point => {
 
 type Doing = Omit<Deed, "holdsKey" | "holds">
 const STANDING: Doing = { pose: "stand", towards: null, job: null }
+
+/** Somebody at a place who sweeps the web of this id, if there is one in their room. */
+const sweeping = (
+  world: World,
+  state: GameState,
+  place: Place,
+  id: string,
+  config: Config,
+): Doing | null => {
+  const { webs = [] } = world.rooms[roomAt(world, place)]
+  const web = webs.find((each) => each.id === id)
+  if (!web) return null
+  const at = sweptAt(web, config)
+  const from = stepsNearTo(
+    ...([at, SWEEPS_FROM, world, state, { place }, config] as const),
+  )
+  return { pose: "sweep", towards: at, job: at, from }
+}
 
 const doneByPlayer = (
   world: World,
@@ -149,15 +167,8 @@ const doneByPlayer = (
     return { pose: "feedFire", towards: door, job: door, ...at }
   }
   if (job.type === "web") {
-    const { webs = [] } = world.rooms[roomAt(world, place)]
-    const web = webs.find(({ id }) => id === job.id)
-    if (web) {
-      const at = sweptAt(web, config)
-      const from = stepsNearTo(
-        ...([at, SWEEPS_FROM, world, state, player, config] as const),
-      )
-      return { pose: "sweep", towards: at, job: at, from }
-    }
+    const sweeps = sweeping(world, state, place, job.id, config)
+    if (sweeps) return sweeps
   }
   if (job.type === "board") {
     const stand = stepsUpTo(
@@ -431,6 +442,26 @@ const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   }
 }
 
+/** Lyle at a cobweb or a board, as a player would be. */
+const doneByHandyman = (
+  world: World,
+  state: GameState,
+  config: Config,
+): Doing => {
+  const { place, busy } = state.handyman?.here ?? {}
+  if (!place || !busy || busy.steps === 0) return STANDING
+  const sweeps = sweeping(world, state, place, busy.id, config)
+  if (sweeps) return sweeps
+  const { boards = [] } = world.rooms[roomAt(world, place)]
+  const board = boards.find(({ id }) => id === busy.id)
+  if (!board) return STANDING
+  const [nearest] = standsAtBoard(board, world, state, config).toSorted(
+    (one, other) => distance(one.from, place) - distance(other.from, place),
+  )
+  const { nail = middleOf(board), ...at } = nearest ?? {}
+  return { pose: "repair", towards: nail, job: nail, ...at }
+}
+
 /** Someone who stares at the nearest of the children, but not all as one. */
 const appalledBy = (
   world: World,
@@ -487,6 +518,8 @@ export const deedOf = (
     const holds = heldBy(world, state, SALLY)
     return { ...doneByMaid(world, state, config), holdsKey, holds }
   }
+  if (kind === "handyman")
+    return { ...doneByHandyman(world, state, config), holdsKey, holds: null }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
     if (guest && isInUproar)

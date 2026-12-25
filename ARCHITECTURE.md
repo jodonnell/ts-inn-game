@@ -313,6 +313,15 @@ The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what
 Who can't pay all of it finds a letter from the bank there, ruder on each evening in a row (`eveningsShort`). For that the
 state keeps the last day on which all was paid (`paidUp`), which stays as it is however many players close the bill.
 
+### Lyle
+
+Lyle, the handyman, is hired and let go in the shop by the day (`hiring.ts`), as Sally's extras are, and what he costs is on
+each evening's bill besides her. There is nothing of him in the state (`handyman`) before that. On a day he is hired for he
+comes in the morning, and sweeps cobwebs and mends floorboards (`handyman.ts`), twice as fast as a player and nothing else: all
+in one room, and then in the nearest other. He goes into no closed room, nor into that of a guest who is in it. If only such
+work is left he waits out front, and with none he goes home. He has random numbers of his own.
+In the shop he is on a card beside the sign (`Hire.tsx`), as its page only knows what Sally can have.
+
 ### Happiness
 
 Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
