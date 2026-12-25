@@ -1281,6 +1281,23 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## The roof that leaks
+
+- On 35 rainy days of a hundred, on none of which the power fails, the roof leaks 45 to 90 minutes after it began to rain, until
+  the rain is over: over two beds, in two places in the hallway and one in the lobby, for three buckets. Too often, or too many?
+  Default: so. All of it is in `troubles.roofLeaks` and `leaks` in `src/sim/config/troubles.ts`.
+- A bucket is full after 45 seconds, and can only be emptied out in the street, for that to be a way to go. In a toilet or a
+  basin too? Default: no, as the bathrooms are guests'.
+- Three buckets stand ready in front of the supply closet as it begins, though nobody has put them there. Fetch them from inside it?
+  Default: no, they are to be seen on the way.
+- Leaks are only over guests' beds and in the hallway and the lobby, not in bathrooms or the manager's room. Default: so.
+- A soaked bed that nobody has is stripped and made with clean sheets like after a guest, and looks like that too. Should it look
+  wet? One of a guest who stays is only to be made again. Default: so, as nothing else has to be learned.
+- Who sleeps under a leak minds it, but sleeps on. Should it wake them? Default: no.
+- `?trouble=roof-leaks` takes the address and `rehearsal.ts` from `claude/day-sleepwalker`, in the same shape, to be merged into one
+  list. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

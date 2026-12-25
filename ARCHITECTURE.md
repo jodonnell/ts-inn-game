@@ -60,8 +60,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`, and `config/troubles.ts` for how often). `troubles` in the state has what that is, and the rules for each
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
-  that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
+  that rain the power fails (`cutAt`), and is back at the latest as it is over, and in some other the roof leaks
+  (`leaksAt`, see below). On some dry days a mouse comes in by the
   front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+- **The roof leaks** (`leaks.ts`, and `CONFIG.leaks`) in five of the `leakSpots`, which are worked out from the world, over
+  guests' beds and open floor of the hallway and the lobby, one after another until the rain is over. `leaks` in the state has
+  for each how many steps it has dripped past any bucket. That makes puddles, which are kept among the `mud` and only told
+  from it by their ids (`isPuddle`), so players and Sally mop them up alike. Or it soaks the bed: one that nobody has needs
+  clean sheets, and a guest's is to be made again. Who is in their room then minds it once a stay (`wetBed`), and who comes
+  near a puddle minds that like litter.
+  There are fewer `buckets`, which stand ready in front of the supply closet. They are carried by the rules of `litter.ts`, but are
+  no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
+  anywhere in the street. All of them are gone the next day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -454,6 +464,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
   plays the whole story with every ending, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
+- In a development build, `?trouble=roof-leaks` begins a game just before that, and saves none of it (`rehearsal.ts` in
+  `src/sim/`, which tests can call too).
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.
