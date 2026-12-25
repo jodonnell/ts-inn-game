@@ -111,7 +111,12 @@ const isFreeToCall = (
  * Whether a guest could ring the desk now: nothing else is on their mind. Who envies
  * somebody a coffee doesn't care what else they are about to do.
  */
-const canCall = (guest: Guest, { envies }: Call, now: number, config: Config) =>
+export const canCall = (
+  guest: Guest,
+  { envies }: Call,
+  now: number,
+  config: Config,
+) =>
   guest.plan === "stay" &&
   (guest.doing === "reading" || guest.doing === "working") &&
   !guest.wants &&

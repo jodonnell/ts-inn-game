@@ -11,7 +11,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { middleOf } from "@/src/sim/world"
 import { guestIn, morning, NEVER, untilSo } from "./downstairs"
 import { askedAt } from "./heard"
-import { HOUR, minutesOf } from "./saturday"
+import { at, HOUR, minutesOf } from "./saturday"
 import { PRESS, playerOf } from "./states"
 import { asleepSince } from "./tired"
 
@@ -177,6 +177,54 @@ describe("a coffee that is brought to a guest", () => {
     const envy = { at: NOON - 1, rooms }
     const now = served({ ...start, troubles: { ...start.troubles, envy } })
     expect(envious(now)).toEqual([])
+  })
+})
+
+describe("a day on which guests envy each other", () => {
+  /** Nobody has had a coffee yet. */
+  const callOf = ({ phone }: GameState) => phone.calls[0]
+  const roomOf = (state: GameState) =>
+    state.guests.find(({ id }) => id === callOf(state).by)!.room!
+
+  it("begins with one who rings for a coffee, with somebody up next door", () => {
+    const start = { ...inn([ROOM, NEXT[0]]) }
+    const last = {
+      ...start,
+      phone: { ...start.phone, last: "coffee" } as const,
+    }
+    // As soon as they have put down what they do
+    const now = untilSo(last, isRinging, NEVER).at(-1)!
+    expect(minutesOf(now) - NOON).toBeLessThan(HOUR / 4)
+    expect(now.phone.rings?.by).toBe(callOf(now).by)
+    expect(callOf(now)).toMatchObject({ what: "coffee" })
+    expect(callOf(now).envies).toBeUndefined()
+    expect(now.troubles.envy!.rooms).toEqual({ [roomOf(now)]: null })
+    expect(stateOf(now, world)).toBe(now)
+    // Once, also if nobody hears them out
+    const quiet = { ...now, phone: { ...start.phone, calls: [] } }
+    expect(step(step(quiet)).phone.calls).toEqual([])
+    const taken = pressed(now)
+    expect(playerOf(taken).talk?.line).toBe("asksForCoffee")
+  })
+
+  it("waits for that until somebody is up next door, but not for ever", () => {
+    const calls = (state: GameState) => {
+      let now = state
+      while (minutesOf(now) < minutesOf(state) + HOUR / 4) now = step(now)
+      return now.phone.calls
+    }
+    expect(calls(inn([ROOM]))).toEqual([])
+    const start = inn([ROOM, NEXT[0]])
+    const late = at(start, rules.until)
+    expect(calls(late)).toEqual([])
+    const early = { at: NOON + HOUR, rooms: {} }
+    const before = { ...start, troubles: { ...start.troubles, envy: early } }
+    expect(calls(before)).toEqual([])
+  })
+
+  it("doesn't need that if somebody has been brought one already", () => {
+    const now = served(inn())
+    expect(now.phone.calls.every(({ envies }) => envies)).toBe(true)
   })
 })
 

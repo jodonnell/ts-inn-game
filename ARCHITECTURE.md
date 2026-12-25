@@ -61,7 +61,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others guests envy each other their coffee (`envy`). No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -295,7 +295,8 @@ moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`)
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
 
-On some later days they envy each other their coffee (`envy.ts`): once somebody has been brought one, whoever is up next door
+On some later days they envy each other their coffee (`envy.ts`). In the afternoon one rings for a coffee as soon as somebody
+next door is up too. Once somebody has been brought one, whoever is up next door
 and drinks any rings for one too, and so does who is next door to them, three times in a row at most and once a day for each
 room. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
 if they are about to leave, or have only just called.

@@ -1,7 +1,7 @@
-import { timeOf } from "./clock"
+import { minutesIntoDay, timeOf } from "./clock"
 import type { Config } from "./config"
-import { canBeOnPhone } from "./phone"
-import { numberIn } from "./random"
+import { canBeOnPhone, canCall } from "./phone"
+import { numberIn, randomBelow } from "./random"
 import { distanceSquared } from "./reach"
 import type { Call, GameState, Guest, Troubles } from "./state"
 import { isStayingOn } from "./stays"
@@ -11,8 +11,9 @@ import type { World } from "./world"
  * A day on which word gets around: a guest is brought a coffee, and whoever is up next
  * door has smelled it and rings for one too, see phone.ts. So does who is next door to
  * them once they have theirs, and so on, a few times in a row at most. No room does so
- * twice on a day. The state keeps for each room that had a part in it whose coffee it
- * envied, and with the day it is over.
+ * twice on a day. It begins with one who rings for a coffee by themselves, once somebody
+ * next door is up. The state keeps, for each room that had a part in it, whose coffee it
+ * envied. With the day it is over.
  */
 
 type Envied = NonNullable<Troubles["envy"]>["rooms"]
@@ -72,13 +73,49 @@ const servedIn = (
     return now && !now.wants && isStayingOn(now) ? [room] : []
   })
 
+type Changed = Pick<GameState, "phone" | "troubles">
+
+/**
+ * The same with somebody who rings for a coffee at once, whom somebody up next door would
+ * envy it, if there is anyone like that and it isn't too late.
+ */
+const withFirst = (
+  world: World,
+  state: Around,
+  envy: NonNullable<Troubles["envy"]>,
+  config: Config,
+): Changed => {
+  const { guests, phone, troubles } = state
+  const now = timeOf(state, config)
+  if (minutesIntoDay(now, config) >= config.troubles.envy.until) return state
+  const at = Math.floor(now)
+  const up = guests.filter(wouldEnvy)
+  const able = up.filter(
+    (guest) =>
+      canCall(guest, { at }, now, config) &&
+      !phone.calls.some(({ by }) => by === guest.id) &&
+      up.some(({ room }) => isNextDoor(world, guest.room!, room!, config)),
+  )
+  if (able.length === 0) return state
+  const { value, random } = randomBelow(phone.random, able.length)
+  const { id: by, room } = able[value]
+  // They want one also if the last who called did.
+  const { last: _, ...others } = phone
+  void _
+  const calls = [{ at, by, what: "coffee" } as const, ...phone.calls]
+  return {
+    phone: { ...others, random, calls },
+    troubles: { ...troubles, envy: { ...envy, rooms: { [room!]: null } } },
+  }
+}
+
 /** The calls to come and who envies whom after a step, given the guests before it. */
 export const stepEnvy = (
   world: World,
   before: GameState["guests"],
   state: Around,
   config: Config,
-): Pick<GameState, "phone" | "troubles"> => {
+): Changed => {
   const { guests, phone, troubles } = state
   const { envy } = troubles
   const now = timeOf(state, config)
@@ -105,6 +142,8 @@ export const stepEnvy = (
       rooms = { [room]: null, ...rooms, [theirs!]: room }
     }
   }
+  if (Object.keys(rooms).length === 0)
+    return withFirst(world, state, envy, config)
   if (rooms === envy.rooms) return state
   return {
     phone: { ...phone, random, calls },

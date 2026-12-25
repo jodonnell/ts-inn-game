@@ -234,6 +234,34 @@ describe("the power on a later day", () => {
   })
 })
 
+describe("a day of envy", () => {
+  const { envy: rules } = CONFIG.troubles
+  const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+  const all = days.filter(({ troubles }) => troubles.envy)
+
+  it("is some of those on which nothing else goes wrong", () => {
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+      expect(troubles.envy!.rooms).toEqual({})
+      const comes = troubles.envy!.at - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+  })
+
+  it("leaves some on which nothing goes wrong", () => {
+    const calm = days.filter(
+      ({ troubles: { rain, mouseAt, envy } }) =>
+        !rain && !envy && mouseAt === undefined,
+    )
+    expect(calm.length).toBeGreaterThan(days.length / 5)
+  })
+})
+
 describe("a mouse on a later day", () => {
   const { mouse: rules } = CONFIG.troubles
   const day = 2

@@ -38,7 +38,17 @@ export const TROUBLES = {
     },
     /** The coffee that guests envy each other: see envy.ts. */
     envy: {
-      /** It is smelled as far as this from door to door, in tiles, */
+      /** They do on so many days of a hundred, on which nothing else goes wrong, */
+      percent: 15,
+      /** from one of these times on, in minutes after midnight. */
+      // 2 to 5 PM. Most are out before that.
+      comes: { from: 14 * 60, to: 17 * 60 },
+      /**
+       * One rings for the first as soon as somebody next door is up to smell it, but not
+       * after this.
+       */
+      until: 19 * 60,
+      /** A coffee is smelled as far as this from door to door, in tiles, */
       // As far as the second door on the same side of the hallway
       smellTiles: 18,
       /** and so many minutes later who smells it rings, */
