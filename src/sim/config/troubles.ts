@@ -47,6 +47,14 @@ export const TROUBLES = {
       again: 20,
       /** and never from then on. */
       until: 16 * 60,
+      /** They come by so many minutes after somebody has heard them out, */
+      // A minute and a half
+      comesAfter: 150,
+      /** and wait for so many, or so many more if they are asked to. */
+      waits: 60,
+      waitsLonger: 45,
+      /** What they pay for it. */
+      tip: 10,
     },
   },
 }

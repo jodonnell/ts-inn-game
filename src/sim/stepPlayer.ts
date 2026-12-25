@@ -15,6 +15,7 @@ import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
+import type { OwnerTap } from "./shoe"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -55,6 +56,7 @@ export type Did =
   | HushTap
   | CalmTap
   | ChatTap
+  | OwnerTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>

@@ -1,7 +1,7 @@
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { isOnPhone } from "./phone"
-import { isWithOwner, OWNER } from "./shoe"
+import { isWithOwner, OWNER, ownerDoes } from "./shoe"
 import { shared } from "./shared"
 import type { GameState, Phone, Shoe } from "./state"
 import { isAsked, withoutTalk } from "./talking"
@@ -45,10 +45,10 @@ const stepCall = (
     const ringsAt = Math.floor(now) + again
     return missed < tries
       ? { ...line, shoe: { ...shoe, missed, ringsAt } }
-      : { ...line, shoe: undefined }
+      : { ...line, shoe: null }
   }
   const midnight = dayOf(now, config) * MINUTES_PER_DAY
-  if (now >= midnight + until) return { ...line, shoe: undefined }
+  if (now >= midnight + until) return { ...line, shoe: null }
   const isFree =
     !phone.rings &&
     !players.some(isOnPhone) &&
@@ -78,7 +78,7 @@ const hungUp = (
 
 /** What of the state has to do with the shoe, at the end of a step. */
 export const stepShoe = (
-  _: World,
+  world: World,
   before: GameState,
   state: GameState,
   config: Config,
@@ -87,5 +87,21 @@ export const stepShoe = (
   if (!shoe || !before.shoe) return {}
   const { told } = shoe
   if (told === undefined) return stepCall(shoe, before, state, config)
-  return { players: hungUp(state, config) }
+  const players = hungUp(state, config)
+  const { step } = state
+  switch (ownerDoes(world, state, config)) {
+    case "waits": {
+      if (shoe.says) return { players }
+      const says = { line: "cameForShoe", since: step } as const
+      return { players, shoe: { ...shoe, says } }
+    }
+    case "isFedUp": {
+      const says = { line: "leavesWithoutShoe", since: step } as const
+      return { players, shoe: { ...shoe, left: step, says } }
+    }
+    case "isGone":
+      return { players, shoe: null }
+    default:
+      return { players }
+  }
 }

@@ -472,17 +472,24 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "shoe.asked: boolean",
   "shoe.id: string",
+  "shoe.left: number",
   "shoe.look: number",
   "shoe.missed: number",
   "shoe.ringsAt: number",
+  "shoe.says.line: string",
+  "shoe.says.since: number",
   "shoe.told: number",
+  "shoe: null",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
   "step: number",
   "stormHit.room-4: number",
   "stormHit.room-5: number",
+  "tips[].amount: number",
+  "tips[].paidAt: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -902,7 +909,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const toldOfShoe: GameState = {
     ...known,
-    shoe: { id: "room-3-shoe", look: 1, told: step },
+    shoe: {
+      ...{ id: "room-3-shoe", look: 1, told: step, asked: true, left: step },
+      says: { line: "getsShoe", since: step },
+    },
+    tips: [{ amount: 1, paidAt: step }],
   }
   const states = [
     ...[rainy, mouseComes, missesShoe, toldOfShoe],
@@ -938,7 +949,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 90,
+    version: 91,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -969,6 +980,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "bringAMop",
       "callsOut",
       "callsOutAngry",
+      "cameForShoe",
       "cannotSeeMyHand",
       "charmingPlace",
       "checksOut",
@@ -1006,6 +1018,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsCoffeeLate",
       "getsSheets",
       "getsSheetsLate",
+      "getsShoe",
       "getsTheKids",
       "getsTowel",
       "getsTowelLate",
@@ -1038,6 +1051,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "leafInMyMouth",
       "leaveMeAlone",
       "leavesKey",
+      "leavesWithoutShoe",
       "leftShoe",
       "lickedMyFoot",
       "lightAgain",
@@ -1111,6 +1125,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waitsForShoe",
       "wantsMaster",
       "wasHereFirst",
       "wasNotMyCoffee",

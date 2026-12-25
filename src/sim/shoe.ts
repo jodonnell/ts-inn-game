@@ -1,9 +1,24 @@
+import { stepsIn } from "./clock"
 import type { Config } from "./config"
+import type { ShoeWordId } from "./dialogue"
+import { isHeldBy } from "./loose"
 import { isClosed } from "./openRooms"
 import { randomBelow } from "./random"
-import type { GameState, Player } from "./state"
+import { isInReach } from "./reach"
+import { withChanged } from "./shared"
+import { lineSteps } from "./speech"
+import { bodyOf } from "./standing"
+import type { GameState, Player, Shoe } from "./state"
 import { isStayingOn } from "./stays"
-import type { Litter, Rect, World } from "./world"
+import {
+  distance,
+  partWay,
+  roomAt,
+  type Litter,
+  type Place,
+  type Rect,
+  type World,
+} from "./world"
 
 /*
  * The shoe that somebody who left has forgotten, on some later days: see troubles.ts. It
@@ -32,7 +47,10 @@ export type TakeShoeTap = Readonly<{
   id: string
   room: string
 }>
-export type ShoeTap = TakeShoeTap
+/** What one beside whose it is does: hand it over, or ask them to wait longer without it. */
+export type OwnerTap =
+  Readonly<{ kind: "giveShoe"; id: string }> | Readonly<{ kind: "askToWait" }>
+export type ShoeTap = TakeShoeTap | OwnerTap
 
 /** The wardrobe of a room, if the shoe that somebody has been told of is in it. */
 export const wardrobeToOpenIn = (
@@ -48,13 +66,138 @@ export const wardrobeToOpenIn = (
     .map((wardrobe) => ({ ...wardrobe, tap }))
 }
 
+/** Where they wait: out front, beside the way to the door. */
+const waitingSpot = (
+  world: World,
+  { unitsPerTile }: Config,
+): Place | undefined => {
+  const { rooms, desk, wayOut } = world
+  if (!wayOut) return undefined
+  const lobby = roomAt(world, desk)
+  const door = rooms[roomAt(world, wayOut)].doors.find(
+    ({ to }) => to.room === lobby,
+  )
+  return (
+    door && {
+      x: door.x + door.width + Math.round(unitsPerTile / 2),
+      y: door.y - Math.round((3 * unitsPerTile) / 4),
+    }
+  )
+}
+
+/** The steps from which on they come, stand out front, and have waited for long enough. */
+const timesOf = (world: World, shoe: Shoe, config: Config) => {
+  const { comesAfter, waits, waitsLonger } = config.troubles.shoe
+  const spot = waitingSpot(world, config)
+  const { told } = shoe
+  if (told === undefined || !spot || !world.wayOut) return null
+  const walks = Math.ceil(distance(world.wayOut, spot) / config.guestSpeed)
+  const comes = told + stepsIn(comesAfter, config)
+  const stays = waits + (shoe.asked ? waitsLonger : 0)
+  const until = comes + walks + stepsIn(stays, config)
+  return { spot, walks, comes, isThere: comes + walks, until }
+}
+
+/** What they do in a step: nothing before they come, and once they are gone. */
+export const ownerDoes = (
+  world: World,
+  { shoe, step }: Pick<GameState, "shoe" | "step">,
+  config: Config,
+): "comes" | "waits" | "isFedUp" | "leaves" | "isGone" | null => {
+  const times = shoe && timesOf(world, shoe, config)
+  if (!times || step < times.comes) return null
+  if (shoe.left !== undefined)
+    return step >= setsOffAt(shoe, config) + times.walks ? "isGone" : "leaves"
+  if (step < times.isThere) return "comes"
+  return step < times.until ? "waits" : "isFedUp"
+}
+
+/** They finish what they say first. */
+const setsOffAt = ({ left = 0, says }: Shoe, config: Config) =>
+  says ? says.since + lineSteps(says.line, config) : left
+
+/** Where they are, or null while they aren't on the street. */
+export const ownerAt = (
+  world: World,
+  state: Pick<GameState, "shoe" | "step">,
+  config: Config,
+): Place | null => {
+  const { shoe, step } = state
+  const does = ownerDoes(world, state, config)
+  const times = shoe && timesOf(world, shoe, config)
+  if (!does || does === "isGone" || !times || !world.wayOut) return null
+  const { spot, walks } = times
+  const gone =
+    does === "comes"
+      ? times.isThere - step
+      : does === "leaves"
+        ? Math.max(0, step - setsOffAt(shoe, config))
+        : 0
+  return gone === 0 ? spot : partWay(spot, world.wayOut, gone / walks)
+}
+
+/** What a tap beside them does, while they wait. */
+export const ownerTapOf = (
+  world: World,
+  state: Pick<GameState, "shoe" | "step" | "litter">,
+  { id, place }: Player,
+  config: Config,
+): OwnerTap | null => {
+  const at = ownerAt(world, state, config)
+  if (!at || ownerDoes(world, state, config) !== "waits") return null
+  if (roomAt(world, at) !== roomAt(world, place)) return null
+  if (!isInReach(place, bodyOf({ place: at }, config), config)) return null
+  const shoe = state.shoe!
+  if (isHeldBy(state.litter[shoe.id], id))
+    return { kind: "giveShoe", id: shoe.id }
+  return shoe.asked ? null : { kind: "askToWait" }
+}
+
+type Met = Pick<GameState, "shoe" | "litter" | "tips" | "players">
+
 /**
- * The state after such a tap. It changes nothing if someone settled before them has left
+ * The state after such a tap, from this step on. It changes nothing if someone settled
+ * before them has left it nothing to do.
+ */
+export const meetOwner = <T extends Met>(
+  state: T,
+  tap: OwnerTap,
+  by: string,
+  since: number,
+  config: Config,
+): T => {
+  const { shoe, litter, tips = [], players } = state
+  if (!shoe || shoe.left !== undefined) return state
+  const saying = (choice: ShoeWordId) =>
+    withChanged(players, by, (player) => ({
+      ...player,
+      said: { choice, since },
+    }))
+  if (tap.kind === "askToWait") {
+    if (shoe.asked) return state
+    const says = { line: "waitsForShoe", since } as const
+    return {
+      ...{ ...state, shoe: { ...shoe, asked: true, says } },
+      players: saying("shoeIsComing"),
+    }
+  }
+  if (!isHeldBy(litter[tap.id], by)) return state
+  return {
+    ...state,
+    litter: { ...litter, [tap.id]: { kind: "putAway" } },
+    shoe: { ...shoe, left: since, says: { line: "getsShoe", since } },
+    tips: [...tips, { amount: config.troubles.shoe.tip, paidAt: since }],
+    players: saying("hereIsShoe"),
+  }
+}
+
+/**
+ * The state after such a tap at the wardrobe. It changes nothing if someone settled before them has left
  * it nothing to do.
  */
 export const tapShoe = <T extends Pick<GameState, "litter">>(
   state: T,
-  { id }: ShoeTap,
+  { id }: TakeShoeTap,
   by: string,
 ): T =>
   state.litter[id].kind === "putAway"

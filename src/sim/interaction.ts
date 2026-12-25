@@ -22,7 +22,7 @@ import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
-import { wardrobeToOpenIn, type ShoeTap } from "./shoe"
+import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -184,6 +184,8 @@ const tapTarget = (
   const isEmpty = all.length === 0
   /** Also with sheets or towels in hand, there is one free for the others. */
   const isLaundry = hasOnlyLaundry(state, player.id)
+  const owner = ownerTapOf(world, state, player, config)
+  if (owner?.kind === "giveShoe") return owner
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -232,6 +234,7 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  if (owner) return owner
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []

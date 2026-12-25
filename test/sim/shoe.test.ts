@@ -5,8 +5,10 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
-import { OWNER } from "@/src/sim/shoe"
+import { OWNER, ownerAt } from "@/src/sim/shoe"
+import { moneyOf } from "@/src/sim/money"
 import { createGame, type GameState } from "@/src/sim/state"
+import { roomAt } from "@/src/sim/world"
 import { stepTroubles } from "@/src/sim/troubles"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedAt } from "./heard"
@@ -15,7 +17,9 @@ import {
   BY_PHONE,
   BY_WARDROBE,
   beforeShoe,
+  beside,
   isRinging,
+  placed,
   playUntil,
   RINGS_AT,
   ROOM,
@@ -158,5 +162,76 @@ describe("the shoe in the wardrobe", () => {
   it("stays there while one has something else in hand", () => {
     const bags = { "bag-room-2-1": { kind: "carried", by: "ann" } } as const
     expect(tapOf({ ...wanted, bags })?.kind).not.toBe("takeShoe")
+  })
+})
+
+const ownerIn = (state: GameState) => ownerAt(world, state, CONFIG)
+/** They stand and wait, and don't walk any more. */
+const isWaiting = (state: GameState) => state.shoe?.says?.line === "cameForShoe"
+
+describe("whose shoe it is", () => {
+  const indoors = toldOf(beforeShoe())
+  const waiting = playUntil(indoors, isWaiting)
+  const at = ownerIn(waiting)!
+  const outside = placed(waiting, beside(at))
+  const withShoe: GameState = {
+    ...outside,
+    litter: { ...outside.litter, [SHOE]: { kind: "carried", by: "ann" } },
+  }
+
+  it("comes along the street after a while, and waits out front", () => {
+    expect(ownerIn(indoors)).toBeNull()
+    const first = playUntil(indoors, (state) => ownerIn(state) !== null)
+    const passed = minutesOf(first) - minutesOf(indoors)
+    expect(Math.abs(passed - rules.comesAfter)).toBeLessThan(2)
+    const street = roomAt(world, world.wayOut!)
+    expect(roomAt(world, ownerIn(first)!)).toBe(street)
+    expect(roomAt(world, at)).toBe(street)
+    expect(ownerIn(step(waiting))).toEqual(at)
+    expect(stateOf(waiting, world)).toBe(waiting)
+  })
+
+  it("gets it from who has it in hand, once, and pays for it", () => {
+    expect(tapOf(withShoe)).toEqual({ kind: "giveShoe", id: SHOE })
+    const given = step(withShoe, { ann: PRESS })
+    expect(moneyOf(given)).toBe(moneyOf(withShoe) + rules.tip)
+    expect(given.litter[SHOE]).toEqual({ kind: "putAway" })
+    expect(playerOf(given).said?.choice).toBe("hereIsShoe")
+    expect(stateOf(given, world)).toBe(given)
+    const again = step(step(given), { ann: PRESS })
+    expect(moneyOf(again)).toBe(moneyOf(given))
+    expect(readSave(writeSave(given), { world })).toMatchObject({
+      ...{ ok: true, state: { tips: given.tips } },
+    })
+    // Then they walk off, and it is all over.
+    const over = playUntil(given, ({ shoe }) => !shoe)
+    expect(moneyOf(over)).toBe(moneyOf(given))
+  })
+
+  it("waits longer if asked to, by somebody without it, and once", () => {
+    expect(tapOf(outside)).toEqual({ kind: "askToWait" })
+    const asked = step(outside, { ann: PRESS })
+    expect(playerOf(asked).said?.choice).toBe("shoeIsComing")
+    expect(stateOf(asked, world)).toBe(asked)
+    expect(tapOf(asked)?.kind).not.toBe("askToWait")
+    const leaves = (state: GameState) =>
+      playUntil(state, ({ shoe }) => shoe?.left !== undefined).step
+    const longer = leaves(asked) - leaves(outside)
+    expect(longer).toBe(stepsIn(rules.waitsLonger, CONFIG))
+  })
+
+  it("leaves without it in the end, and pays nothing", () => {
+    const over = playUntil(waiting, ({ shoe }) => !shoe)
+    expect(moneyOf(over)).toBe(moneyOf(waiting))
+    expect(minutesOf(over)).toBeLessThan(
+      (Math.floor(RINGS_AT / DAY) * 24 + 20) * 60,
+    )
+    const late = playUntil(withShoe, ({ shoe }) => !shoe)
+    expect(tapOf(late)?.kind).not.toBe("giveShoe")
+  })
+
+  it("is reached from the street only", () => {
+    const inside = placed(withShoe, world.rooms.lobby.markers["front-door"])
+    expect(tapOf(inside)?.kind).not.toBe("giveShoe")
   })
 })

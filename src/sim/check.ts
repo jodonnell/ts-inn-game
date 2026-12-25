@@ -24,7 +24,7 @@ import { playerIn } from "./check/players"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
-import type { Fire, GameState, Payment } from "./state"
+import type { Fire, GameState, Payment, Tip } from "./state"
 import type { World } from "./world"
 
 /*
@@ -68,6 +68,9 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         reasons: setOf(isReason),
         paidAt: isStep,
       }),
+    ),
+    tips: maybe(
+      listOf(recordOf<Tip>({ amount: whole(0, MOST_MONEY), paidAt: isStep })),
     ),
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),

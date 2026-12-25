@@ -65,7 +65,10 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.phone.day <= today &&
     state.maid.day <= today &&
     state.troubles.day <= today &&
-    (state.shoe?.told ?? 0) <= step &&
+    [state.shoe?.told, state.shoe?.left, state.shoe?.says?.since].every(
+      (since = 0) => since <= step,
+    ) &&
+    (state.tips ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
@@ -156,7 +159,7 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
 
 /** Whether it may ring for who has left a shoe: until somebody has heard them out. */
 const isShoeCall = ({ phone, shoe }: GameState) =>
-  phone.rings?.by === OWNER && shoe !== undefined && shoe.told === undefined
+  phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
 
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
@@ -191,7 +194,7 @@ const isTalkRight: Rule = (_, state, config) => {
       (id) =>
         guestIds.has(id) ||
         (id === VISITOR && isWaiting(state, config)) ||
-        (id === OWNER && state.shoe !== undefined),
+        (id === OWNER && state.shoe !== null),
     ) &&
     // Who has left a shoe is only ever on the phone.
     players.filter(isWithOwner).every(isOnPhone) &&

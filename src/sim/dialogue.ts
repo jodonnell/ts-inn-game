@@ -185,6 +185,11 @@ export type LineId =
   /** The same by somebody who has left, and as somebody will look for it: see shoe.ts. */
   | "leftShoe"
   | "comesForShoe"
+  /** And as they come by for it, are asked to wait for it, get it, or don't. */
+  | "cameForShoe"
+  | "waitsForShoe"
+  | "getsShoe"
+  | "leavesWithoutShoe"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -313,8 +318,12 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
+/** What a player says to who comes by for the shoe that they left: see shoe.ts. */
+export type ShoeWordId = "hereIsShoe" | "shoeIsComing"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ShoeWordId | ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -620,6 +629,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     ],
     isByPhone: true,
   },
+  cameForShoe: plain(15, 25),
+  waitsForShoe: plain(10, 35),
+  getsShoe: plain(16, 35),
+  leavesWithoutShoe: plain(21, 45),
   comesForShoe: { ...plain(14, 40), isByPhone: true },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),

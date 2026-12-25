@@ -58,6 +58,8 @@ export const tapMarkOf = (
   switch (tap.kind) {
     case "putDown":
     case "greet":
+    case "askToWait":
+    case "giveShoe":
     case "calm":
       return null
     case "putBack":

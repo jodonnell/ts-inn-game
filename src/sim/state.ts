@@ -478,7 +478,16 @@ export type Shoe = Readonly<{
   missed?: number
   /** The step in which somebody was told. It is missing until then. */
   told?: number
+  /** They have been asked to wait longer for it. It is missing if they haven't. */
+  asked?: true
+  /** Since when they are on their way home, with it or without. It is missing until then. */
+  left?: number
+  /** What they last said out front, since the step it begins. */
+  says?: Guest["says"]
 }>
+
+/** What somebody paid for something other than their stay, and in which step. */
+export type Tip = Readonly<{ amount: number; paidAt: number }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
@@ -576,8 +585,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
-  /** It is missing while nobody misses any. */
-  shoe?: Shoe
+  /** It is null while nobody misses any. */
+  shoe: Shoe | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -601,7 +610,9 @@ export type GameState = Readonly<{
   maid: Maid
   /** Oldest first. */
   payments: readonly Payment[]
-  /** What of that has been spent since the game began, and on what: see money.ts. */
+  /** Oldest first. It is missing until there is one. */
+  tips?: readonly Tip[]
+  /** What of all that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number

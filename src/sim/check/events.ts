@@ -191,11 +191,14 @@ export const eventsIn = (
       ringsAt: maybe(isMinute),
       missed: maybe(whole(1, config.troubles.shoe.tries - 1)),
       told: maybe(isStep),
+      asked: maybe(isTrue),
+      left: maybe(isStep),
+      says: maybe(isSaid),
     }),
-    ({ id, ringsAt, missed, told }) =>
+    ({ id, ringsAt, missed, told, asked, left, says }) =>
       roomOfShoe(world, id) !== undefined &&
       (told === undefined
-        ? ringsAt !== undefined
+        ? ringsAt !== undefined && !(asked ?? left ?? says)
         : ringsAt === undefined && missed === undefined),
   )
 
@@ -244,7 +247,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
-    shoe: maybe(isShoe),
+    shoe: orNull(isShoe),
     phone: isPhone,
     maid: isMaid,
   }
