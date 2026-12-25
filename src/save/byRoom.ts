@@ -524,6 +524,24 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
   })
 }
 
+/**
+ * What the inspector has noted. Mud that is still there is said by which it is among all of
+ * it, counted from 0, as its id would be there twice: see inspector.ts.
+ */
+const NOTED_MUD = "mud:"
+const notedToSave = (noted: readonly string[], mud: GameState["mud"]) =>
+  noted.map((each) => {
+    const which = mud.findIndex(({ id }) => each === `${NOTED_MUD}${id}`)
+    return which < 0 ? each : which
+  })
+
+/** The same again, of the mud of that save. It throws for some that isn't there. */
+const notedOfSave = (noted: unknown, mud: readonly unknown[]) =>
+  asList(noted).map((each) => {
+    if (typeof each === "string") return each
+    return `${NOTED_MUD}${String(asRecord(mud[each as number]).id)}`
+  })
+
 /** Who has the key of each room, if it is nobody else: its guest, or it is on the rack. */
 const usualKeys = (
   { guestRooms }: World,
@@ -734,7 +752,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
   }),
   // Mostly there is none, nor has there been one.
   inspector: state.inspector
-    ? withPlaces(state.inspector, (place) => byRoom(world, place))
+    ? {
+        ...withPlaces(state.inspector, (place) => byRoom(world, place)),
+        noted: notedToSave(state.inspector.noted, state.mud),
+      }
     : undefined,
   inspections: orNothing(
     state.inspections.map((each) => INSPECTION_ROW.map((field) => each[field])),
@@ -991,6 +1012,7 @@ export const placedInInn =
         : withPlace(each)
     })
     const { here, ...maid } = asRecord(state.maid)
+    const mud = mudOfRows(world, state.mud)
     const valuerInInn = (valuer: Readonly<Record<string, unknown>>) =>
       valuer.here === undefined
         ? valuer
@@ -1004,7 +1026,12 @@ export const placedInInn =
       ...(state.valuer !== undefined && {
         valuer: valuerInInn(asRecord(state.valuer)),
       }),
-      inspector: state.inspector ? withPlace(state.inspector as Placed) : null,
+      inspector: state.inspector
+        ? {
+            ...withPlace(state.inspector as Placed),
+            noted: notedOfSave(asRecord(state.inspector).noted, mud),
+          }
+        : null,
       inspections: asList(state.inspections ?? []).map((each) =>
         named(INSPECTION_ROW, asList(each, INSPECTION_ROW.length)),
       ),
@@ -1046,7 +1073,7 @@ export const placedInInn =
       ...(state.choir !== undefined && {
         choir: choirInInn(world, state.choir),
       }),
-      mud: mudOfRows(world, state.mud).flatMap((each) => {
+      mud: mud.flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),

@@ -95,6 +95,8 @@ const SHORT = [
   ...['"coffee-machine":', '"bed-3":', '"room-3-towels":', '-pillow":'],
   ...words("good-goldClock", "good-vase", "good-candlestick", "good-bust"),
   ...words("good-gramophone"),
+  // That an inspector has noted
+  ...['"mud:mud-', '"litter:', '"web:', '"board:'],
 ]
 
 /** Each piece with its character, the longest first, as others may be part of it. */

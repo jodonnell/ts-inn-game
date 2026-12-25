@@ -465,6 +465,7 @@ const SHAPE = [
   "inspections[][2]: number",
   "inspections[][3].mud: number",
   "inspector.looks: number",
+  "inspector.noted[]: number",
   "inspector.noted[]: string",
   "inspector.place.room: string",
   "inspector.place.x: number",
@@ -1362,10 +1363,16 @@ it("has a new version whenever older saves may not fit any more", () => {
       },
     })),
   }
+  // One patch that is still there, and one that isn't any more
+  const patch = { ...CONFIG.mudPatch, id: "mud-1-gus", work: 0 }
   const inspected: GameState = {
-    ...known,
+    ...{ ...known, mud: [{ ...patch, ...innWorld.desk }] },
     inspector: {
-      ...{ place: innWorld.desk, seen: ["lobby"], noted: ["mud:mud-1"] },
+      ...{
+        place: innWorld.desk,
+        seen: ["lobby"],
+        noted: ["mud:mud-1", "mud:mud-1-gus"],
+      },
       through: { from: "lobby", to: "hallway", shut: true },
       ...{ stalled: { by: "chat", left: 5 }, stalls: { chat: 1, coffee: 1 } },
       ...{ looks: 1, writes: 1, says: { line: "notesMud", since: 1 } },

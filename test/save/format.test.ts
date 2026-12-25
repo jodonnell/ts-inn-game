@@ -273,6 +273,32 @@ it("says in one number all that is so of a guest", () => {
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+it("says which mud the inspector has noted by where that is among the rest", () => {
+  const { x, y } = innWorld.desk
+  const lying = { ...CONFIG.mudPatch, work: 0, x, y }
+  const mud = [3, 7].map((step) => ({ id: `mud-${step}-gus`, ...lying }))
+  // One of them has been mopped up since.
+  const noted = ["mud:mud-7-gus", "web:lobby", "mud:mud-1-gus", "mud:mud-3-gus"]
+  const inspector = { place: innWorld.desk, seen: ["lobby"], noted }
+  const state: GameState = { ...game, mud, inspector }
+  const saved = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.state.inspector!.noted).toEqual([
+    ...[1, "web:lobby", "mud:mud-1-gus", 0],
+  ])
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  for (const wrong of [2, -1, 0.5, null, "3"]) {
+    const inspector = { ...saved.state.inspector, noted: [wrong] }
+    const text = JSON.stringify({
+      ...saved,
+      state: { ...saved.state, inspector },
+    })
+    const isId = typeof wrong === "string"
+    expect(readSave(text)).toMatchObject(
+      isId ? { ok: true } : { ok: false, problem: "damaged" },
+    )
+  }
+})
+
 it("says of a call that nobody has made yet only when it comes", () => {
   const calls = [{ at: DAY }, { at: DAY + HOUR, by: "guest-1" }]
   const state = { ...game, phone: { ...game.phone, calls } }
