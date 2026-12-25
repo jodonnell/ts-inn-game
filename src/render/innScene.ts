@@ -55,6 +55,7 @@ import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
 import { createSmokeView } from "./smoke"
+import { createTeethView } from "./teeth"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -165,6 +166,8 @@ export const createInnScene = (
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
+
+  const showTeeth = createTeethView(stage, crowd.keyOf)
 
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)
@@ -316,6 +319,7 @@ export const createInnScene = (
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
+      showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showReserved(current)

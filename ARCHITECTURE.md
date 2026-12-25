@@ -104,6 +104,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   soot falls down by itself after `smoke.lasts`. `GameState.smoke` is null while there is none. Once it is thick enough all
   guests who stay go out to the street (`smokedOut.ts`), by the plans `getOut`, `outside` and `goIn`, until most of it has
   gone. Who is at the desk keeps their place. What they had on is in `smokedOut`, for them to be drawn in their pajamas.
+- **On some later evenings guests hold a séance** in the lobby (`seance.ts`), `seance` in the state while it lasts. A few of
+  them get a seat each and stay in it. If too few are free they try for an hour, until `seanceBy`. Meanwhile the fuses work
+  loose now and then: a job at the fuse box of its own, to be done in time, or the power fails and frightens who is there.
+  It is dry, so `weather.ts` has the power back at `lightsBackAt`. The noises come from wind-up teeth (`teeth.ts`), which a
+  player can take and show them. It takes itself out of the state as it ends, so it is apart from the other rules of a step.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

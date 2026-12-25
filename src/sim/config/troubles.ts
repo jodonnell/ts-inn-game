@@ -39,6 +39,37 @@ export const TROUBLES = {
       // 8 seconds
       claimsEvery: 160,
     },
+    /** The séance that guests hold in the lobby: see seance.ts. */
+    seance: {
+      /** For so many minutes they still begin if there were too few of them at first. */
+      tries: 60,
+      /** So many sit in the circle, */
+      least: 2,
+      most: 4,
+      /** for so many minutes from when they come down. */
+      // 94 seconds
+      lasts: 150,
+      /** The fuses, which work loose meanwhile, in steps. */
+      fuses: {
+        /** The first time so long after they come down, */
+        first: 500,
+        /** and then so long after somebody has pushed them back in, */
+        every: { from: 240, to: 400 },
+        /** which has to be done within so many, or the power fails. */
+        // 23 seconds: it takes 19 to walk there from the lobby
+        within: 460,
+        /** That takes so much work. */
+        workSteps: 40,
+      },
+      /** How large the teeth are that make the noises, to pick up: see teeth.ts. */
+      teethTiles: 0.4,
+      /** One of them says something every so many steps. */
+      talks: 130,
+      /** For how many minutes they sit there still, frightened, or once it went well. */
+      staysAfter: { fright: 60, well: 15 },
+      /** The power is back by itself after so many minutes, before the day ends. */
+      darkFor: 45,
+    },
   },
   /** The smoke in the lobby while the chimney is blocked: see smoke.ts. */
   smoke: {

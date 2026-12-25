@@ -20,6 +20,7 @@ import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
+import type { TeethTap } from "./teeth"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
@@ -84,6 +85,7 @@ export type Did =
   | HushTap
   | TellTimeTap
   | CalmTap
+  | TeethTap
   | ChatTap
   | CartTap
   | ShooTap

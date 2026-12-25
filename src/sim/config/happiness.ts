@@ -60,6 +60,10 @@ export const HAPPINESS = {
     gooseBit: -1,
     /** Smoke drove them out to the street: see smokedOut.ts. It counts once. */
     smokedOut: -1,
+    /** The lights went out in the middle of their séance: see seance.ts. */
+    sawGhost: -1,
+    /** Their séance went well, or they have seen what haunted them. */
+    goodSeance: 1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */

@@ -46,6 +46,8 @@ export type TapHint =
         | "answerPhone"
         | "greet"
         | "calm"
+        | "takeTeeth"
+        | "showTeeth"
         | "chat"
         | "hush"
         | "tellTime"

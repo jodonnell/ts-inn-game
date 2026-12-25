@@ -1064,13 +1064,14 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
-          ...(["douse", "flue"] as const),
+          ...(["douse", "flue", "looseFuses"] as const),
         ] as const
       ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
           ...(["greet", "calm", "hush", "tellTime"] as const),
+          ...(["takeTeeth", "showTeeth"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1182,6 +1183,8 @@ describe.each([
       "They saw a mouse running about the inn.",
       "A goose bit them.",
       "Smoke drove them out to the street.",
+      "The lights went out during their séance.",
+      "They held a séance, and it went well.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "They were an hour early, and nobody told them.",
@@ -1236,6 +1239,8 @@ describe.each([
       "Vio un ratón suelto por la posada.",
       "Le mordió un ganso.",
       "El humo les echó a la calle.",
+      "Se fue la luz en plena sesión de espiritismo.",
+      "Su sesión de espiritismo salió bien.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Iba una hora adelantado y nadie se lo dijo.",
@@ -1296,7 +1301,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
-        "smokedOut",
+        ...["smokedOut", "sawGhost", "goodSeance"],
         ...["lateWish", "noCoffee", "hourEarly"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

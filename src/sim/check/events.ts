@@ -13,6 +13,7 @@ import type {
   Power,
   Smoke,
   Phone,
+  Seance,
   Troubles,
   Visit,
 } from "../state"
@@ -63,6 +64,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | ("seance" | "seanceBy" | "lightsBackAt")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -198,6 +200,26 @@ export const eventsIn = (
     },
   )
 
+  /** The fuses work loose in it, so it isn't held in an inn without any. */
+  const isSeance = where(
+    recordOf<Seance>({
+      random: isRandom,
+      since: isStep,
+      until: isMinute,
+      circle: listOf(recordOf({ guest: isId, seat: isId })),
+      next: whole(0, MOST_STEPS + config.troubles.seance.fuses.first),
+      loose: maybe(
+        recordOf({
+          since: isStep,
+          work: whole(0, config.troubles.seance.fuses.workSteps - 1),
+        }),
+      ),
+      teeth: recordOf<Seance["teeth"]>({ at: isPlace, by: maybe(isId) }),
+      shownTo: maybe(isId),
+    }),
+    ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -244,6 +266,8 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
+    lightsBackAt: maybe(isMinute),
     phone: isPhone,
     maid: isMaid,
   }

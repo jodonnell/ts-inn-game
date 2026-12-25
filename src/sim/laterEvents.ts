@@ -1,8 +1,10 @@
 import { startClocks } from "./clocksBack"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { startSeance } from "./seance"
 import { beginSmoke } from "./smoke"
-import { allLeaveByTrain, startTrain } from "./train"
+import { allLeaveThen, allStayThen } from "./stayingLonger"
+import { startTrain } from "./train"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -29,7 +31,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 4 * 60 + 1, to: 4 * 60 + 2 },
     start: startTrain,
     // From shortly before bedtime, for the report that warns of it
-    tryOut: { before: 8 * 60 + 11, prepare: allLeaveByTrain },
+    tryOut: { before: 8 * 60 + 11, prepare: allLeaveThen },
   },
   {
     id: "clocks",
@@ -50,5 +52,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Nobody could be in line for that from out there.
     notWith: ["train"],
     start: beginSmoke,
+  },
+  {
+    id: "seance",
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
+    // The power that fails in it is back after a while, as no rain is to end first.
+    dry: true,
+    start: startSeance,
+    tryOut: { prepare: allStayThen },
   },
 ]

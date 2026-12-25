@@ -13,6 +13,7 @@ import {
   rubbishOf,
   type TidiedInto,
 } from "@/src/sim/litter"
+import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
@@ -131,6 +132,12 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "takeTeeth":
+      return {
+        ...{ kind: "litter", id: "teeth" },
+        area: areaOf(teethIn(world, state, config)!),
+      }
+    case "showTeeth":
     case "hush":
     case "tellTime":
     case "giveTowel":

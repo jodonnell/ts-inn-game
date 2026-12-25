@@ -93,6 +93,7 @@ export const MARK_HEIGHTS: Readonly<
     douse: 1,
     flue: 1,
     fuses: 1.75,
+    looseFuses: 1.75,
     can: 1.3,
     web: 1.5,
     board: 0.1,

@@ -41,20 +41,6 @@ export const startTrain = (
   }
 }
 
-/** The same guests, but all of them leave on the day that is drawn: to try the train out. */
-export const allLeaveByTrain = (_: World, state: GameState): GameState => ({
-  ...state,
-  guests: state.guests.map((guest) => {
-    const checksOut = state.troubles.day
-    const later = (checksOut - guest.checksOut) * MINUTES_PER_DAY
-    const { alarm } = guest
-    return {
-      ...{ ...guest, checksOut },
-      ...(alarm !== undefined && { alarm: alarm + later }),
-    }
-  }),
-})
-
 /**
  * When somebody goes down for the train of a day. It goes by how far they have to the
  * desk, so that all are there at nearly the same time.

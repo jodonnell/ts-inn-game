@@ -489,6 +489,26 @@ export type Troubles = Readonly<{
   seen: readonly string[]
 }>
 
+/** A séance that guests hold in the lobby: see seance.ts. */
+export type Seance = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** The step of the first state with it. */
+  since: number
+  /** Until when it lasts, in minutes since the game's first midnight. */
+  until: number
+  /** Who sits in the circle, or is on the way there, and in which seat. */
+  circle: readonly Readonly<{ guest: string; seat: string }>[]
+  /** The step from which on the fuses may work loose. */
+  next: number
+  /** Since which step they are, and how much work they have had. It is missing if they aren't. */
+  loose?: Readonly<{ since: number; work: number }>
+  /** Where the teeth chatter that make the noises, and the player who has them in hand. */
+  teeth: Readonly<{ at: Place; by?: string }>
+  /** Within a step only: the guest to whom they have just been shown, which ends it. */
+  shownTo?: string
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -595,6 +615,12 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is missing while there is none. */
+  seance?: Seance
+  /** Until when guests try to begin one, as there were too few of them. Missing if none do. */
+  seanceBy?: number
+  /** When the power that failed in one is back by itself. It is missing if it didn't. */
+  lightsBackAt?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
