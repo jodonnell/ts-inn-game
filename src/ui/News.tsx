@@ -8,6 +8,8 @@ type NewsProps = Readonly<{
   friend: string
   /** The rooms of those who wait to. */
   checkingOut: readonly string[]
+  /** The room whose guest has vanished, while their taxi waits. */
+  taxiWaits: string | null
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
   checkedOut: readonly CheckedOut[]
@@ -31,6 +33,7 @@ export const News = ({
   news,
   friend,
   checkingOut,
+  taxiWaits,
   isNewAtDesk,
   checkedOut,
   stormGotInto,
@@ -44,6 +47,11 @@ export const News = ({
         <p>{words.checkingOut(room)}</p>
       </div>
     ))}
+    {taxiWaits !== null && (
+      <div className="note">
+        <p>{words.taxiWaits(taxiWaits)}</p>
+      </div>
+    )}
     {isNewAtDesk && (
       <div className="note">
         <p>{words.newAtDesk()}</p>

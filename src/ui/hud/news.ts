@@ -3,6 +3,7 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
+import { missingIn } from "@/src/sim/vanished"
 import type { Rect, World } from "@/src/sim/world"
 import type { CheckedOut } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
@@ -98,3 +99,9 @@ export const checkingOutFor = (
       ? [numberOf(world, room)]
       : [],
   )
+
+/** The room whose guest has vanished, while their taxi waits, or null. */
+export const taxiWaitsFor = (world: World, state: GameState): string | null => {
+  const room = missingIn(state)?.room
+  return room ? numberOf(world, room) : null
+}
