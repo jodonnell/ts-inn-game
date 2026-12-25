@@ -221,24 +221,27 @@ describe("two guests who aren't speaking", () => {
     expect(greetTapOf(world, at, playerOf(at).place, CONFIG)).toBeNull()
   })
 
-  it.each([2, 4, 6])("come together in other games too: seed %i", (seed) => {
-    let state = notSpeakingDay(world, { seed, players: ["ann"] })
-    const steps = stepsIn(rules.waits + rules.lasts, CONFIG)
-    let sat = false
-    let hasBegun = false
-    for (let i = 0; i < steps && !(hasBegun && !state.feud); i += 1) {
-      state = tick(world, state, {})
-      hasBegun ||= state.feud !== null
-      sat ||=
-        state.feud?.pair.every(
-          (id) => guestOf(state, id).doing === "sitting",
-        ) ?? false
-      if (i % 200 === 0) expect(stateOf(state, world)).toBe(state)
-    }
-    expect(sat).toBe(true)
-    // It has ended by itself.
-    expect(state.feud).toBeNull()
-  })
+  it.each([2, 4, 6, 8])(
+    "soon do in any game made to try it out: seed %i",
+    (seed) => {
+      let state = notSpeakingDay(world, { seed, players: ["ann"] })
+      expect(stateOf(state, world)).toBe(state)
+      for (let i = 0; i < stepsIn(60, CONFIG) && !state.feud; i += 1)
+        state = tick(world, state, {})
+      expect(state.feud).not.toBeNull()
+      const areSitting = () =>
+        state.feud?.pair.every((id) => guestOf(state, id).doing === "sitting")
+      for (let i = 0; state.feud && !areSitting(); i += 1)
+        state = tick(world, state, {})
+      expect(areSitting()).toBe(true)
+      // And it ends by itself.
+      for (let i = 0; i < stepsIn(rules.lasts, CONFIG) && state.feud; i += 1) {
+        state = tick(world, state, {})
+        if (i % 200 === 0) expect(stateOf(state, world)).toBe(state)
+      }
+      expect(state.feud).toBeNull()
+    },
+  )
 
   it("don't come together at all while there aren't two who can", () => {
     const [{ id }] = start.guests

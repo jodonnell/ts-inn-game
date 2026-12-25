@@ -29,6 +29,19 @@ const movedOn = (guest: Guest, days: number): Guest => {
   }
 }
 
+/** A guest who is well and stays in on that day, so that there are always two for it. */
+const keptIn = (guest: Guest): Guest => {
+  const {
+    outing: _,
+    hungover: __,
+    shift: ___,
+    leavesMess: ____,
+    ...others
+  } = guest
+  void [_, __, ___, ____]
+  return others
+}
+
 export const notSpeakingDay = (
   world: World,
   { seed, players }: Readonly<{ seed: number; players: readonly string[] }>,
@@ -59,6 +72,11 @@ export const notSpeakingDay = (
     troubles: { random: game.troubles.random, day, notSpeakingAt },
   }
   while (timeOf(state, config) < notSpeakingAt - BEFORE)
-    state = tick(world, state, {}, config)
-  return state
+    state = tick(
+      world,
+      { ...state, guests: state.guests.map(keptIn) },
+      {},
+      config,
+    )
+  return { ...state, guests: state.guests.map(keptIn) }
 }
