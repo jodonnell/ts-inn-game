@@ -18,7 +18,12 @@ vi.mock("howler", () => import("./fakeHowler"))
 
 const menu = {
   ...{ name: vi.fn(() => ""), setName: vi.fn(), join: vi.fn(() => true) },
-  ...{ playAlone: vi.fn(), withFriend: vi.fn(), enterCode: vi.fn() },
+  ...{
+    playAlone: vi.fn(),
+    rehearse: vi.fn(),
+    withFriend: vi.fn(),
+    enterCode: vi.fn(),
+  },
   ...{ host: vi.fn(), setReady: vi.fn(), tryAgain: vi.fn() },
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
   ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
