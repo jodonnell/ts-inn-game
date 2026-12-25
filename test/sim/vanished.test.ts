@@ -7,7 +7,7 @@ import { heardAt } from "@/src/sim/hearing"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import { stayOf } from "@/src/sim/stays"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import {
   hidingPlaces,
@@ -225,6 +225,19 @@ describe("a guest who has vanished", () => {
       latest: leaves + 12 * 60,
     }).at(-1)!
     expect(end.payments.at(-1)!.reasons).toContain("missedTaxi")
+  })
+
+  it("can have a hangover, and sleeps it off there", () => {
+    const start = before()
+    const party = { ...theGuest(start), purpose: "party", hungover: true }
+    const state = until(
+      world,
+      { ...start, guests: [party as Guest] },
+      isSearchedFor,
+      { latest: TAXI_AT + 5 },
+    ).at(-1)!
+    expect(theGuest(state).hungover).toBeUndefined()
+    expect(stateOf(state, world)).toBe(state)
   })
 
   it("is nobody if nobody checks out, and it isn't tried for ever", () => {

@@ -193,9 +193,9 @@ export const search = <T extends Searched>(
 
 /** Whether somebody can vanish now: alone in their room, and nothing else is up with them. */
 const canVanish = (state: GameState, guest: Guest, today: number): boolean => {
-  const { id, room, plan, checksOut, wants, hungover, bitten } = guest
+  const { id, room, plan, checksOut, wants, bitten } = guest
   if (plan !== "stay" || room === null || checksOut !== today) return false
-  if (wants || hungover || bitten || isBothered(guest.doing)) return false
+  if (wants || bitten || isBothered(guest.doing)) return false
   if (isKeptByMouse(state.mice, guest) || isInTalk(state.players, id))
     return false
   if (state.phone.rings?.by === id) return false
@@ -215,16 +215,16 @@ const roomsSeen = (
       .flatMap(({ place }) => roomsInView(world, doors, roomAt(world, place))),
   )
 
-/** The guest once they sleep in a hiding place, with nothing left of what they did. */
+/** The guest once they sleep in a hiding place, with nothing left of what they did, nor of a hangover. */
 const gone = (
   guest: Guest,
   { id, beside }: HidingPlace,
   until: number,
 ): Guest => {
-  const { doing: _, busyUntil: __, abed: ___, alarm: ____, ...left } = guest
-  const { checkOutAt: _____, says: ______, seat: _______, ...rest } = left
-  const { through: ________, cup: _________, ...hidden } = rest
-  void [_, __, ___, ____, _____, ______, _______, ________, _________]
+  const { doing: _a, busyUntil: _b, abed: _c, alarm: _d, ...up } = guest
+  const { checkOutAt: _e, says: _f, seat: _g, through: _h, ...rest } = up
+  const { cup: _i, hungover: _j, ...hidden } = rest
+  void [_a, _b, _c, _d, _e, _f, _g, _h, _i, _j]
   return { ...hidden, plan: "out", place: beside, hides: { at: id, until } }
 }
 
