@@ -127,6 +127,7 @@ export const createWords = (locale: Locale) => {
       i18n.t("choice.payMortgage", { amount: money(amount) }),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
+    taxiWaits: (room: string) => i18n.t("taxiWaits", { room }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),

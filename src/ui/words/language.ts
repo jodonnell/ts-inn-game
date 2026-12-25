@@ -37,6 +37,7 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | "search"
         | "goToBed"
         | TowelTap["kind"]
         | CupTap["kind"]
@@ -286,6 +287,8 @@ export type Language = Readonly<{
   /** For screen readers: on screen they are drawn. */
   stars: string
   checkingOut: string
+  /** Its guest has vanished: see vanished.ts. */
+  taxiWaits: string
   newAtDesk: string
   checkedOut: string
   stormGotInto: string

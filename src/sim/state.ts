@@ -460,6 +460,11 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * When a taxi comes for a guest who can't be found, on a day with neither: see
+   * vanished.ts. It is missing if none does, and once it has come.
+   */
+  taxiAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

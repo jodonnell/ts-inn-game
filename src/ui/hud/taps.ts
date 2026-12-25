@@ -8,6 +8,7 @@ import type { Machine, Shelf } from "@/src/sim/laundry"
 import { litterIn, type TidiedInto } from "@/src/sim/litter"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
+import { hidingPlaces } from "@/src/sim/vanished"
 import { hasTheirKey } from "@/src/sim/visit"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
@@ -33,6 +34,7 @@ export type Mark =
         | Shelf
         | Machine
         | TidiedInto
+        | "hideout"
         | Job["type"]
       id: string
       area: Rect
@@ -124,6 +126,10 @@ export const tapMarkOf = (
       const id = world.coffee!.machine
       const machine = here.fixtures.find((fixture) => fixture.id === id)!
       return { kind: "coffee", id, area: areaOf(machine) }
+    }
+    case "search": {
+      const place = hidingPlaces(world, config).find(({ id }) => id === tap.at)!
+      return { kind: "hideout", id: tap.at, area: areaOf(place) }
     }
     case "goToBed": {
       const bed = freeBedIn(world, state, room)!

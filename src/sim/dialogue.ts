@@ -158,6 +158,15 @@ export type LineId =
   | "singsSoftlyOn"
   /** Said by them as a player asks that. */
   | "saysSorry"
+  /** By who has vanished, asleep, as they are found, and with their taxi gone: see vanished.ts. */
+  | "snoresInWardrobe"
+  | "snoresInBath"
+  | "snoresInCart"
+  | "snoresBehindSettee"
+  | "snoresInCoats"
+  | "snoresInYourBed"
+  | "taxiNow"
+  | "taxiGone"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -295,6 +304,9 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** What a player says as they look for who has vanished: see vanished.ts. */
+export type SearchWordId = "thereYouAre" | "nobodyHere"
+
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
  * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
@@ -310,7 +322,8 @@ export type OwnWordId =
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -545,6 +558,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
   saysSorry: plain(14),
+  snoresInWardrobe: shouted(21),
+  snoresInBath: shouted(28),
+  snoresInCart: shouted(27),
+  snoresBehindSettee: shouted(25),
+  snoresInCoats: shouted(27),
+  snoresInYourBed: shouted(22),
+  taxiNow: plain(13, 9),
+  taxiGone: criedOut(9, 22),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
   youShouldSeeWhatTheyLeave: plain(38),

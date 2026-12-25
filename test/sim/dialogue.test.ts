@@ -14,6 +14,7 @@ import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import { MUMBLES } from "@/src/sim/vanished"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
 /** All that is shouted at somebody who stays, one after another. */
@@ -60,6 +61,8 @@ describe("the dialogue", () => {
       // Of who comes home from a party, and of whom they wake
       ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
       ...WOKEN_BY_SONG,
+      // By who has vanished, asleep, and once they are up
+      ...[...Object.values(MUMBLES), "taxiNow", "taxiGone"],
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,

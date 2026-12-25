@@ -1004,7 +1004,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush"] as const),
+          ...(["greet", "calm", "hush", "search"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1112,6 +1112,7 @@ describe.each([
       "A goose bit them.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
+      "Nobody found them in time for their taxi.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
     ],
@@ -1151,6 +1152,7 @@ describe.each([
       "Le mordió un ganso.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
+      "Nadie lo encontró a tiempo para su taxi.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
     ],
@@ -1195,7 +1197,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
-        ...["lateWish", "noCoffee"],
+        ...["lateWish", "noCoffee", "missedTaxi"],
         ...["madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

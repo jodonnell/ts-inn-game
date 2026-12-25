@@ -43,6 +43,7 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
+import { stepVanished } from "./vanished"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
@@ -135,6 +136,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepTroubles,
+  stepVanished,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,

@@ -23,6 +23,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { search } from "./vanished"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import type { World } from "./world"
@@ -119,6 +120,8 @@ export const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
           }
+        case "search":
+          return search(world, current, did, step + 1)
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":

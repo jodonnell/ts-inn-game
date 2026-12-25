@@ -36,5 +36,23 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The guest who can't be found as their taxi comes: see vanished.ts. */
+    vanished: {
+      /** One is on so many days of a hundred, with neither rain nor a mouse, if anybody checks out, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // Before most go down to check out
+      comes: { from: 7 * 60 + 30, to: 8 * 60 + 30 },
+      /** Up to so many minutes later, if nobody can vanish unseen at first. */
+      atLatest: 60,
+      /** The taxi waits for so many minutes. */
+      // 77 seconds: to the far end of the hallway and back, with a look into most rooms
+      waits: 120,
+      /** Who misses it stays for so many more. */
+      staysOn: 60,
+      /** They mumble in their sleep every so many steps. */
+      // 6 seconds
+      mumblesEvery: 120,
+    },
   },
 }

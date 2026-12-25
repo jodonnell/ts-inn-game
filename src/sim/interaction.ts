@@ -46,6 +46,7 @@ import {
   type TowelTap,
 } from "./towels"
 import { VISITOR } from "./ending"
+import { toSearchIn, type SearchTap } from "./vanished"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
@@ -68,6 +69,7 @@ export type TapTarget =
   | HushTap
   | GreetTap
   | CalmTap
+  | SearchTap
   | ChatTap
   | BedtimeTap
 
@@ -162,7 +164,7 @@ const isByTheirGuest = (
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
- * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
+ * machine, in the evening the bed that players sleep in, Sally and where a missing guest may be with empty hands: the
  * nearest of them. What is in hand is put down when there is nothing else to tap.
  */
 const tapTarget = (
@@ -243,7 +245,11 @@ const tapTarget = (
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
-  const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
+  const hideouts = isEmpty && !player.talk ? toSearchIn(world, state, room) : []
+  const near = [
+    ...[...doors, ...stock, ...can, ...machine, ...beds, ...sally],
+    ...hideouts,
+  ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
   // Beside the guest who talks to them, a press is to answer.
