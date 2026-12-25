@@ -44,6 +44,7 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepWishes } from "./wishes"
+import { stepSnacks } from "./snacks"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -149,6 +150,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepSinging(world, before.guests, state, config),
   stepRacket,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
+  stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,
   (world, state, config, { before, pressed }) => ({

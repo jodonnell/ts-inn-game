@@ -47,6 +47,7 @@ describe("the dialogue", () => {
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
+      "buysSnack",
       ...SHOUTS,
       ...FLOOD_SHOUTS,
       ...SURPRISES,

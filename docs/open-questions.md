@@ -1386,4 +1386,9 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   room. Who sleeps there already pays as before. Default: so.
 - (Better beds) They mind more as follows: once anything has bothered them, it costs one star more, once a stay, and the
   report says "They expected more for what they paid". A stay with nothing wrong is as good as in any other bed. Default: so.
+- (Vending machine) It stands at the lobby's end of the hallway, against the wall. A guest who walks past it buys a snack for 8 on four days of five, once a day. With five
+  guests that is some 32 a day. They don't stop for it, and only say so. Default: so.
+- (Vending machine) They drop the wrapper 2 to 5 seconds later, in the lobby or the hallway. There are six wrappers. Other
+  guests mind them like all that lies on a floor. Any bin takes them. Sally doesn't pick them up. Default: so.
+- (Vending machine) What it earns is in the report's "Taken in today", with no line of its own. Default: so.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

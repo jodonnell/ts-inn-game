@@ -4,7 +4,11 @@
 export type ItemId = "runningShoes" | "keyRing"
 /** And what it sells to the inn, for all of them. */
 export type InnItemId =
-  "bigCoffeeMachine" | "doorClosers" | "tipJar" | "fasterWasher"
+  | "bigCoffeeMachine"
+  | "doorClosers"
+  | "tipJar"
+  | "fasterWasher"
+  | "vendingMachine"
 
 /** Or a better bed for one of its rooms, by the room's name: see betterBeds.ts. */
 export type BedId = `bed:${string}`
@@ -37,6 +41,15 @@ const INN_SHOP = {
      * each time that so many minutes have gone by: see racket.ts.
      */
     loud: { withinTiles: 16, every: 10, percent: 10 },
+  },
+  /**
+   * What a snack out of it costs, how likely each guest is to want one who comes so near on a
+   * day, in percent, and after how many steps they drop the wrapper: see snacks.ts.
+   */
+  // 2 to 5 seconds
+  vendingMachine: {
+    ...{ price: 100, sells: 8, percent: 80, withinTiles: 5 },
+    eats: { from: 40, to: 101 },
   },
 } satisfies Record<
   InnItemId,

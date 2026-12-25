@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, type Scene } from "three"
+import { isStuckIn } from "@/src/sim/walking"
 import { bedIdOf } from "@/src/sim/betterBeds"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type Place } from "@/src/sim/world"
+import type { Place } from "@/src/sim/world"
 import { shownIn } from "./looking"
 import { builtInn, find, game, hall, lobby } from "./shownInn"
 import { still } from "./still"
@@ -18,6 +19,7 @@ type Thing = GameState["innOwns"][number]
 /** What each is called in the picture, and where somebody is who sees it. */
 const SEEN: readonly (readonly [Thing, string, Place])[] = [
   ["tipJar", "tip jar", lobby],
+  ["vendingMachine", "vending machine", hall],
   ...Object.keys(world.guestRooms).map(
     (room) =>
       [
@@ -44,7 +46,8 @@ describe.each(SEEN)("%s", (id, name, place) => {
   it("is there once the inn has bought it, for who is in its room", () => {
     expect(shownIn(showing([], place))).not.toContain(name)
     expect(shownIn(showing([id], place))).toContain(name)
-    if (place !== hall) expect(shownIn(showing([id], hall))).not.toContain(name)
+    const elsewhere = place === hall ? lobby : hall
+    expect(shownIn(showing([id], elsewhere))).not.toContain(name)
   })
 
   it("is made at the start, for nothing to be made as it is bought", () => {
@@ -52,23 +55,19 @@ describe.each(SEEN)("%s", (id, name, place) => {
     expect(meshesIn(showing([id], place))).toEqual(before)
   })
 
-  it("is in nobody's way", () => {
+  it("is in nobody's way, as nobody can stand where it is", () => {
     const scene = showing([id], place)
     scene.updateMatrixWorld()
     const { min, max } = new Box3().setFromObject(find(scene, name))
-    const { furniture, fixtures, walls } = world.rooms[roomAt(world, place)]
-    // Over a piece of furniture, or on or at a wall
-    const [x, z] = [(min.x + max.x) / 2, (min.z + max.z) / 2].map(
-      (each) => each * CONFIG.unitsPerTile,
-    )
-    const solid = [...furniture, ...fixtures, ...walls]
-    const isOver = solid.some(
-      (area) =>
-        x >= area.x &&
-        x <= area.x + area.width &&
-        z >= area.y &&
-        z <= area.y + area.height + CONFIG.unitsPerTile / 4,
-    )
-    expect(isOver).toBe(true)
+    const { doors } = game({})
+    const across = (from: number, to: number) =>
+      [0.02, 0.25, 0.5, 0.75, 0.98].map((share) =>
+        Math.round((from + share * (to - from)) * CONFIG.unitsPerTile),
+      )
+    for (const x of across(min.x, max.x))
+      for (const y of across(min.z, max.z))
+        expect(isStuckIn(world, doors, { x, y }, CONFIG), `${x}, ${y}`).toBe(
+          true,
+        )
   })
 })

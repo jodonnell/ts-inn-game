@@ -10,6 +10,7 @@ import {
 } from "./world"
 import { sizeOfRoom, type RoomSize } from "./roomSizes"
 import { buildWorld } from "./buildWorld"
+import { WRAPPERS } from "./wrappers"
 
 /*
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down
@@ -182,6 +183,12 @@ const hallway: RoomPlan = {
       { x: 49.5, y: 6.45, kind: "fern" },
     ],
   },
+  // What guests drop who have had a snack: see snacks.ts. On the runner, where no board is
+  // broken, so that all others stay where they are
+  litter: WRAPPERS.map((id) => ({
+    ...{ ...box(46, 7.7, 0.6, 0.5), id, kind: "crisps" as const },
+    startsAway: true as const,
+  })),
   markers: {
     "room-3-door": { x: 26, y: 8 },
     "room-1-door": { x: 43, y: 8 },

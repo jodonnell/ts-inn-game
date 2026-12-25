@@ -17,6 +17,7 @@ import {
   type Guest,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { WRAPPERS } from "@/src/sim/wrappers"
 import { blownTo, WIND } from "@/src/sim/wind"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
@@ -183,6 +184,9 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "earned.day: number",
+  "earned.inAll: number",
+  "earned.onDay: number",
   "extras.coffeeBreaks[]: number",
   "extras.fullDays[]: number",
   "fire.fed: number",
@@ -282,6 +286,9 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].snack.day: number",
+  "guests[][12].snack.dropsAt: number",
+  "guests[][12].snack.left: string",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -866,6 +873,13 @@ it("has a new version whenever older saves may not fit any more", () => {
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const ajar = { "hallway/lobby": step }
   const closing: GameState = { ...known, innOwns: ["doorClosers"], ajar }
+  const snacked = {
+    ...{ ...known, earned: { inAll: 8, day: 0, onDay: 8 } },
+    guests: known.guests.map((each) => ({
+      ...each,
+      snack: { day: 0, left: WRAPPERS[0] },
+    })),
+  }
   // What wakes them, costs them or is with them since the shop sells it
   const bothering = {
     ...known,
@@ -873,6 +887,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...each,
       heardWasher: true as const,
       fineBed: true as const,
+      snack: { day: 0, dropsAt: step },
     })),
   }
   const longDays: GameState = {
@@ -887,7 +902,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
-    ...[closing, bothering],
+    ...[closing, bothering, snacked],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -946,6 +961,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "assigned",
       "assignedToday",
       "bringAMop",
+      "buysSnack",
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",

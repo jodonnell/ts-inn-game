@@ -64,6 +64,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.phone.day <= today &&
     state.maid.day <= today &&
     state.paidUp <= today &&
+    (state.earned?.day ?? 0) <= today &&
+    state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
   )

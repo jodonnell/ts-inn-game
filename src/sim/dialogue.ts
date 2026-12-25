@@ -193,6 +193,8 @@ export type LineId =
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
   /** Said as they see something lie on the floor: see minding.ts. */
+  /** In front of the vending machine: see snacks.ts. */
+  | "buysSnack"
   | "isThatToLieThere"
   | "somebodyCouldTrip"
   | "doesNobodyTidy"
@@ -579,6 +581,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsCoffeeLate: plain(15, 24),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
+  buysSnack: plain(15),
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),

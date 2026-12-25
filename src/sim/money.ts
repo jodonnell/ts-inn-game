@@ -3,7 +3,7 @@ import { wageOn, wagesUntil } from "./extras"
 import type { GameState, Payment } from "./state"
 
 /*
- * What the inn has: all that guests have paid, less what has been spent. The mortgage
+ * What the inn has: all that guests have paid, and machines earned, less what has been spent. The mortgage
  * is due each evening, and before it what Sally is paid for each day from her first on.
  * What there isn't enough for is added to the next day's.
  */
@@ -27,12 +27,26 @@ export const tipFor = (
 export const sumOf = (payments: readonly Payment[]): number =>
   payments.reduce((sum, { amount }) => sum + amount, 0)
 
+/** What machines have earned by a day, once they take in more on it. */
+export const withEarned = (
+  { earned }: Pick<GameState, "earned">,
+  amount: number,
+  day: number,
+): NonNullable<GameState["earned"]> => ({
+  inAll: (earned?.inAll ?? 0) + amount,
+  day,
+  onDay: (earned?.day === day ? earned.onDay : 0) + amount,
+})
+
 /** What there is to spend. */
 export const moneyOf = ({
   payments,
+  earned,
   spent,
-}: Pick<GameState, "payments" | "spent">): number =>
-  sumOf(payments) - spent.mortgage - spent.shop - spent.wages
+}: Pick<GameState, "payments" | "earned" | "spent">): number =>
+  sumOf(payments) +
+  (earned?.inAll ?? 0) -
+  (spent.mortgage + spent.shop + spent.wages)
 
 /** What there is to pay for one thing on an evening. */
 export type Bill = Readonly<{
@@ -46,7 +60,7 @@ export type Bill = Readonly<{
   left: number
 }>
 
-type Money = Pick<GameState, "payments" | "spent" | "extras">
+type Money = Pick<GameState, "payments" | "earned" | "spent" | "extras">
 
 /**
  * What is due on a day that costs so much, and on all until then so much together, of

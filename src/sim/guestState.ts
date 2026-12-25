@@ -305,6 +305,12 @@ export type Speech = Readonly<{
    */
   lastOutburst?: Outburst
   /**
+   * The last day on which they came by the vending machine. If they bought anything, it has
+   * the step at which they drop its wrapper, and then which that was: see snacks.ts. It is
+   * missing until they have.
+   */
+  snack?: Readonly<{ day: number; dropsAt?: number; left?: string }>
+  /**
    * They are still to tell a player they pass that the door of their room was open. It is
    * missing otherwise.
    */

@@ -3,6 +3,7 @@ import { bedOf } from "@/src/sim/beds"
 import { bedIdOf } from "@/src/sim/betterBeds"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
+import { spotOf, STANDING, type Standing } from "@/src/sim/upgradeSpots"
 import type { Point, World } from "@/src/sim/world"
 import { TOPS } from "./furniture"
 import {
@@ -117,7 +118,60 @@ const bedCrown = (width: number): BufferGeometry[] => {
   ]
 }
 
-/** What one sees of something the inn has, and where: in tiles from the corner of a room. */
+/** The colours of what is in the vending machine, from its top shelf down. */
+const SNACKS = [
+  [0xd8433b, 0xf0be57, 0x3f86ad, 0x6f9a6a],
+  [0xf0be57, 0x6f9a6a, 0xd8433b, 0xb8543f],
+  [0x3f86ad, 0xe06a50, 0xf0be57, 0x8c303d],
+]
+
+/** A flat machine on the wall at the back, so wide and so deep. */
+const vendingMachine = (width: number, depth: number): BufferGeometry[] => {
+  const [red, dark, tall] = [0xb7352f, 0x2b2f35, 1.6]
+  const bag = 0.15
+  const front = depth - 0.04
+  return [
+    glazed(block({ x: 0, z: 0, width, depth: front }, 0, tall, red)),
+    // The window that one sees them through, and the light over it
+    glazed(
+      block(
+        { x: 0.07, z: front - 0.01, width: width - 0.32, depth: 0.03 },
+        ...([0.55, 0.88, dark, 0.01] as const),
+      ),
+    ),
+    cover(
+      block(
+        { x: 0.07, z: front - 0.01, width: width - 0.14, depth: 0.03 },
+        ...([1.46, 0.09, 0xfff3d0, 0.01] as const),
+      ),
+      "plain",
+      0.3,
+    ),
+    ...SNACKS.flatMap((shelf, row) =>
+      shelf.map((color, i) =>
+        glazed(
+          block(
+            { x: 0.09 + i * bag, z: front, width: bag - 0.03, depth: 0.04 },
+            ...([1.2 - row * 0.28, 0.19, color, 0.012] as const),
+          ),
+        ),
+      ),
+    ),
+    // Where the money goes in, and the snack comes out
+    polished(
+      block(
+        { x: width - 0.18, z: front - 0.01, width: 0.1, depth: 0.04 },
+        ...([0.95, 0.22, BRASS, 0.01] as const),
+      ),
+    ),
+    block(
+      { x: 0.14, z: front - 0.01, width: width - 0.28, depth: 0.03 },
+      ...([0.2, 0.2, dark, 0.01] as const),
+    ),
+  ]
+}
+
+/** What one sees of something the inn has, and where: the corner of it on the map. */
 type Seen = Readonly<{
   id: GameState["innOwns"][number]
   name: string
@@ -128,27 +182,54 @@ type Seen = Readonly<{
   shapes: () => BufferGeometry[]
 }>
 
-const IN_ROOMS: readonly Seen[] = [
-  {
-    // On the desk, between the bell and the post
-    ...{ id: "tipJar", name: "tip jar", room: "lobby" },
-    ...{ at: { x: 5.6, y: 7.65 }, height: TOPS.desk, shapes: tipJar },
+/** How each of those looks that stand somewhere, from the corner of their area. */
+const LOOKS: Readonly<
+  Record<
+    Standing,
+    Readonly<{
+      name: string
+      height: number
+      shapes: (width: number, depth: number) => BufferGeometry[]
+    }>
+  >
+> = {
+  tipJar: {
+    ...{ name: "tip jar", height: TOPS.desk },
+    shapes: (width, depth) =>
+      tipJar().map((shape) => shape.translate(width / 2, 0, depth / 2)),
   },
-]
+  vendingMachine: {
+    ...{ name: "vending machine", height: 0, shapes: vendingMachine },
+  },
+}
+
+const standing = (world: World, config: Config): readonly Seen[] =>
+  STANDING.flatMap((id) => {
+    const spot = spotOf(world, id, config)
+    if (!spot) return []
+    const { room, area } = spot
+    const { unitsPerTile } = config
+    const { name, height, shapes } = LOOKS[id]
+    const [width, depth] = [area.width, area.height].map(
+      (each) => each / unitsPerTile,
+    )
+    return [
+      {
+        ...{ id, name, room, at: area, height },
+        shapes: () => shapes(width, depth),
+      },
+    ]
+  })
 
 /** The same over the bed of each guest room, for once that is a better one. */
 const overBeds = (world: World, { unitsPerTile }: Config): readonly Seen[] =>
   Object.keys(world.guestRooms).flatMap((room) => {
     const bed = bedOf(world, room)
     if (!bed) return []
-    const corner = world.rooms[room]
     return [
       {
         ...{ id: bedIdOf(room), name: `${room}: bed crown`, room, height: 0 },
-        at: {
-          x: (bed.x - corner.x) / unitsPerTile,
-          y: (bed.y - corner.y) / unitsPerTile,
-        },
+        at: bed,
         shapes: () => bedCrown(bed.width / unitsPerTile),
       },
     ]
@@ -162,20 +243,13 @@ export const createUpgradeViews = ({
   materialOf,
   meshOf,
 }: Stage) => {
-  const all = [...IN_ROOMS, ...overBeds(world, config)]
-  const views = all.flatMap(({ id, name, room, at, height, shapes }) => {
-    const corner = world.rooms[room] as World["rooms"][string] | undefined
-    if (!corner) return []
-    const { unitsPerTile } = config
-    const spot = {
-      x: corner.x + at.x * unitsPerTile,
-      y: corner.y + at.y * unitsPerTile,
-    }
+  const all = [...standing(world, config), ...overBeds(world, config)]
+  const views = all.map(({ id, name, room, at, height, shapes }) => {
     const mesh = meshOf(join(shapes()), name, materialOf(room))
-    mesh.position.copy(toSpace(spot, height, config))
+    mesh.position.copy(toSpace(at, height, config))
     mesh.visible = false
     roomOf(room).group.add(mesh)
-    return [{ id, mesh }]
+    return { id, mesh }
   })
   return ({ innOwns }: Pick<GameState, "innOwns">) => {
     for (const { id, mesh } of views) mesh.visible = innOwns.includes(id)

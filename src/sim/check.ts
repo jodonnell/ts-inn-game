@@ -19,6 +19,7 @@ import {
   isMinute,
   isRandom,
   isDay,
+  where,
 } from "./check/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
@@ -81,6 +82,16 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
     }),
+    earned: maybe(
+      where(
+        recordOf<NonNullable<GameState["earned"]>>({
+          inAll: whole(0, MOST_MONEY),
+          day: isDay,
+          onDay: whole(0, MOST_MONEY),
+        }),
+        ({ inAll, onDay }) => onDay <= inAll,
+      ),
+    ),
     paidUp: whole(-1, MOST_DAYS),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),

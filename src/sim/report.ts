@@ -27,7 +27,7 @@ const roomsLeftWith = (
 
 /** How a day went, for whoever goes to bed at the end of it. */
 export type DayReport = Readonly<{
-  /** The money that guests paid on it, and on all days until then. */
+  /** The money that guests paid and machines earned on it, and on all days until then. */
   taken: number
   takenInAll: number
   /** Who checked out on it, in the order they did. */
@@ -46,11 +46,13 @@ export const dayReportOf = (
   config: Config,
 ): DayReport => {
   const onDay = paidOn(state, day, config)
+  const { earned } = state
   return {
-    taken: sumOf(onDay),
-    takenInAll: sumOf(
-      state.payments.filter((each) => dayPaid(state, each, config) <= day),
-    ),
+    taken: sumOf(onDay) + (earned?.day === day ? earned.onDay : 0),
+    takenInAll:
+      sumOf(
+        state.payments.filter((each) => dayPaid(state, each, config) <= day),
+      ) + (earned?.inAll ?? 0),
     checkedOut: onDay.map(({ room, amount, fullPrice, stars, reasons }) => ({
       ...{ room, amount, fullPrice, stars, reasons },
     })),

@@ -565,6 +565,11 @@ export type GameState = Readonly<{
   maid: Maid
   /** Oldest first. */
   payments: readonly Payment[]
+  /**
+   * What machines have earned besides, such as one for snacks, in all and on the last day on
+   * which they did. It is missing until they have: see snacks.ts.
+   */
+  earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What of that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
