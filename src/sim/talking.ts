@@ -15,7 +15,7 @@ import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
-import { isReserved, type When } from "./reserved"
+import { isReserved } from "./reserved"
 import { shared, replaced, withChanged } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
@@ -23,7 +23,14 @@ import { visitorAt } from "./visitor"
 import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
 import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
-import { isTaken, otherRoomFor, roomToOffer, isFull } from "./freeRooms"
+import { isClosed } from "./openRooms"
+import {
+  isTaken,
+  otherRoomFor,
+  roomToOffer,
+  isFull,
+  type WhenOpen,
+} from "./freeRooms"
 import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
@@ -67,11 +74,14 @@ const isSo = (
   if (condition === "masterIsFree") {
     return (
       !isTaken(state.guests, MASTER_BEDROOM, guestId) &&
+      !isClosed(world, state, MASTER_BEDROOM) &&
       !isReserved(world, state, MASTER_BEDROOM)
     )
   }
   if (condition === "room5IsFree")
-    return !isTaken(state.guests, ROOM_5, guestId)
+    return (
+      !isTaken(state.guests, ROOM_5, guestId) && !isClosed(world, state, ROOM_5)
+    )
   if (condition === "hasRoom") return roomToOffer(world, state) !== null
   const guest = state.guests.find(({ id }) => id === guestId)
   if (guest?.plan !== "complain" || guest.room === null) return false
@@ -228,14 +238,14 @@ const setOff = (
   return { ...guest, plan }
 }
 
-type Handover = Pick<GameState, "keys" | "guests">
+type Handover = Pick<GameState, "keys" | "guests" | "closedRooms">
 
 /**
  * The room whose key a player's tap at a guest would give them: the one the
- * player carries, if the guest wants a room and nobody has that one, nor is it kept.
+ * player carries, if the guest wants a room and nobody has that one, nor is it kept or closed.
  */
 export const keyToGive = (
-  { keys, guests }: Pick<GameState, "keys" | "guests">,
+  { keys, guests, closedRooms }: Handover,
   playerId: string,
   guestId: string,
   kept?: string,
@@ -245,7 +255,9 @@ export const keyToGive = (
   if ((plan !== "wait" && plan !== "complain") || room === undefined) {
     return null
   }
-  return room === kept || isTaken(guests, room) ? null : room
+  const isToBeHad =
+    room !== kept && !closedRooms.includes(room) && !isTaken(guests, room)
+  return isToBeHad ? room : null
 }
 
 /**
@@ -328,7 +340,7 @@ const isFree = ({ talk, reads, away, bitten }: Player) =>
  * told that someone will be right with them waits to be talked to instead.
  */
 export const speakUp = <
-  T extends Pick<GameState, "players" | "guests" | "doors" | "keys">,
+  T extends Handover & Pick<GameState, "players" | "doors">,
 >(
   world: World,
   state: T,
@@ -442,7 +454,7 @@ export const answer = <T extends Pick<GameState, "guests">>(
 export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
   world: World,
   state: T,
-  when: When,
+  when: WhenOpen,
 ): T => {
   const { guests, players } = state
   const [from, to] = isFull(world, guests, when)

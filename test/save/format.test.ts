@@ -90,10 +90,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
     boards: ________,
     goose: _________,
     pileUp: __________,
+    closedRooms: ___________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
-  void __________
+  void [__________, ___________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -433,6 +434,23 @@ it("keeps a big bag where its middle is, as large as it is", () => {
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+it("keeps which rooms are closed, and says nothing of it while none is", () => {
+  // None that is kept for somebody
+  const free = Object.entries(innWorld.guestRooms).flatMap(
+    ([room, { reservedOn }]) => (reservedOn === undefined ? [room] : []),
+  )
+  const [first, , third] = free
+  const state = {
+    ...{ ...game, guests: game.guests.filter(({ room }) => room === null) },
+    keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
+    closedRooms: [first, third],
+  } satisfies GameState
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  expect(savedGame().state).not.toHaveProperty("closedRooms")
+  const saved = JSON.parse(writeSave(state)) as { state: object }
+  expect(saved.state).toHaveProperty("closedRooms", [first, third])
+})
+
 it("says how full the big can is, and nothing of it while it is empty", () => {
   const savedOf = (state: GameState) =>
     (JSON.parse(writeSave(state)) as { state: object }).state
@@ -642,8 +660,10 @@ it.each([
   76,
   // The last in which the bank didn't write
   77,
+  // The last in which every room was open
+  78,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(78)
+  expect(SAVE_VERSION).toBe(79)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

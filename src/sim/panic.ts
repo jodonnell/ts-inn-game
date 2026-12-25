@@ -15,6 +15,7 @@ import {
   MOUSE_SCREAMS,
   mostMouseSteps,
 } from "./mice"
+import { isClosed } from "./openRooms"
 import { randomBelow } from "./random"
 import { stepMouse } from "./scurrying"
 import { shared } from "./shared"
@@ -50,6 +51,7 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "closedRooms"
 >
 type Changed = Pick<GameState, "guests" | "doors" | "mice">
 
@@ -430,7 +432,9 @@ const beforeMouse = (
   const { before } = world.guestRooms[room].mouse!
   const isDue =
     isUpstairs(world, around, room) &&
-    isLeftUndone(world, around, before, dayOf(now, usual))
+    // Nobody can make up a closed one, and the guest isn't to wait for ever.
+    (isClosed(world, around, before) ||
+      isLeftUndone(world, around, before, dayOf(now, usual)))
   const same = { guest, doors, mouse: "notYet" } as const
   if (!isUpForMouse(guest.doing))
     return isDue ? { ...same, guest: called(guest) } : same

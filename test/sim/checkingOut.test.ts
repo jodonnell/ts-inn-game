@@ -723,7 +723,7 @@ describe("the first morning", () => {
       ),
       [FREE]: { kind: "player", id: "ann" },
     } as const
-    expect(keyToGive({ keys, guests: end.guests }, "ann", walkIn.id)).toBe(FREE)
+    expect(keyToGive({ ...end, keys }, "ann", walkIn.id)).toBe(FREE)
   })
 })
 

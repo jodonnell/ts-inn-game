@@ -45,6 +45,7 @@ export type Around = Pick<
   | "wind"
   | "goose"
   | "power"
+  | "closedRooms"
 >
 
 /**

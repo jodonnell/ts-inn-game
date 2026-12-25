@@ -3,6 +3,7 @@ import { biteGuest, bitePlayer, isFairGame, stepBitten } from "./bitten"
 import { MINUTES_PER_DAY, playStepAt, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { endingStartOf } from "./ending"
+import { isBoardedUp } from "./doors"
 import { nearestSays } from "./mouseOut"
 import {
   FAR_PER_TILE,
@@ -118,8 +119,11 @@ type Around = Readonly<{
 const waysFrom = (floor: Floor, doors: GameState["doors"], place: Place) =>
   reachedFrom(floor, doors, floor.cellAt(place), [], 0, Infinity, 0)
 
-const allOpen = (doors: GameState["doors"]): GameState["doors"] =>
-  Object.fromEntries(Object.keys(doors).map((id) => [id, true]))
+/** All doors open that it can open: all but those that are boarded up. */
+const allOpen = (world: World, state: GameState): GameState["doors"] =>
+  Object.fromEntries(
+    Object.keys(state.doors).map((id) => [id, !isBoardedUp(world, state, id)]),
+  )
 
 const between = (from: Place, to: Place, share: number): Place => ({
   x: from.x + Math.round((to.x - from.x) * share),
@@ -212,7 +216,12 @@ const stalk = (around: Around, goose: Goose): Did => {
   const open = waysFrom(floor, doors, goose.place)
   const next =
     choose(around, goose, targets, open) ??
-    choose(around, goose, targets, waysFrom(floor, allOpen(doors), goose.place))
+    choose(
+      around,
+      goose,
+      targets,
+      waysFrom(floor, allOpen(world, state), goose.place),
+    )
   const { after: _, way: __, ...idle } = goose
   void [_, __]
   if (!next) return { goose: idle }
@@ -328,8 +337,8 @@ const wayOutOf = (
 
 /** The goose as it goes on out of the inn, or null once it is at the end of the street. */
 const leave = (around: Around, goose: Goose, speed: number): Did | null => {
-  const { floor, state } = around
-  const doors = allOpen(state.doors)
+  const { world, floor, state } = around
+  const doors = allOpen(world, state)
   const way = goose.way ?? wayOutOf(around, goose.place, doors)
   const next = goAlong(goose.place, way, speed)
   if (next.way.length === 0) return null

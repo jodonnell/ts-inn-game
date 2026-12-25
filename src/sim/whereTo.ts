@@ -14,6 +14,7 @@ import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { strippedIn } from "./linen"
+import { isClosed } from "./openRooms"
 import { isRailBare } from "./towels"
 import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
@@ -117,7 +118,7 @@ const goalsFor = (
     wanted: (room: string) => Goal[],
     back: (room: string) => Goal[],
   ) =>
-    Object.keys(world.rooms).some((room) => wanted(room).length > 0)
+    roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
   if (Object.hasOwn(state.linen, id)) {
@@ -155,6 +156,10 @@ const goalsFor = (
     : placed
 }
 
+/** The rooms that anything can be brought to. */
+const roomsToGoTo = (world: World, state: GameState) =>
+  Object.keys(world.rooms).filter((room) => !isClosed(world, state, room))
+
 const NOWHERE: WhereTo = { goals: [], door: null }
 
 /** Where the fuse box is, for who is to see to it. */
@@ -182,7 +187,7 @@ export const whereItGoes = (
   const here = roomAt(world, player.place)
   if (all.length === 0)
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
-  const rooms = Object.keys(world.rooms)
+  const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.
   const goalsIn = (room: string) =>

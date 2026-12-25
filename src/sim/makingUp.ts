@@ -4,6 +4,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
 import { isInSuite } from "./intruding"
+import { isClosed } from "./openRooms"
 import { offWork } from "./outings"
 import { isHereToParty } from "./purposes"
 import { numberIn } from "./random"
@@ -59,8 +60,8 @@ const isGoingForGood = ({ plan }: Guest) =>
 
 /**
  * Whether a room is to be made up: it isn't fully clean, and its guests have gone
- * out and left it so, or for good, or nobody has it. For a while it begins with
- * what `stepRooms` does as they go.
+ * out and left it so, or for good, or nobody has it. A closed one never is. For a while
+ * it begins with what `stepRooms` does as they go.
  */
 export const isToMakeUp = (
   world: World,
@@ -74,9 +75,11 @@ export const isToMakeUp = (
     | "towels"
     | "cups"
     | "linen"
+    | "closedRooms"
   >,
   room: string,
 ): boolean => {
+  if (isClosed(world, state, room)) return false
   const isLeft = state.guests
     .filter((guest) => guest.room === room)
     .every(

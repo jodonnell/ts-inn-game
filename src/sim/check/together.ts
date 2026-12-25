@@ -10,6 +10,8 @@ import { SALLY } from "../housework"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
 import { isKeptByMouse } from "../mice"
+import { isTaken } from "../freeRooms"
+import { isReserved } from "../reserved"
 import { amountFor, moneyOf } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { seatWith } from "../seats"
@@ -322,12 +324,22 @@ const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
   })
 }
 
+/** Nobody has or is to get a closed room, or cleans it, and its door is shut. */
+const areClosedRoomsRight: Rule = (world, state, config) =>
+  state.closedRooms.every(
+    (room) =>
+      !isTaken(state.guests, room) &&
+      !isReserved(world, state, room, config) &&
+      state.maid.here?.room !== room &&
+      !state.doors[doorOf(world, room)?.id ?? ""],
+  )
+
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
-  ...[areTakingsRight, areKeysRight],
+  ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

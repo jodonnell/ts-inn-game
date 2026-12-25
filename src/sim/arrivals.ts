@@ -15,6 +15,7 @@ import {
 } from "./config"
 import { ratesIn, traitsFor } from "./meters"
 import { comingIn } from "./mud"
+import { openRoomsIn } from "./openRooms"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
 import { settleRestless } from "./restless"
@@ -25,8 +26,8 @@ import type { Place, World } from "./world"
 /*
  * New guests come in from the street while play goes on, and ask for a room at the
  * desk, as the walk-in of the opening does. When each comes is drawn as the game
- * starts for the first day, and for every other as it begins: one for each room that is
- * free by its evening, and at times one more. What they are like is drawn as they come.
+ * starts for the first day, and for every other as it begins: one for each open room that
+ * is free by its evening, and at times one more. What they are like is drawn as they come.
  */
 
 /** Somebody who hopes for a room, before anything has come of it. */
@@ -73,13 +74,13 @@ export const arrivalsFor = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "guests" | "arrivals" | "random"
+  "step" | "playFrom" | "guests" | "arrivals" | "random" | "closedRooms"
 >
 
 /** Who is to come on a day after the first, drawn once, as it begins. */
 const planDay = (
   world: World,
-  { guests, arrivals, random }: Around,
+  { guests, arrivals, random, closedRooms }: Around,
   now: number,
   config: Config,
 ): Pick<GameState, "arrivals" | "random"> => {
@@ -87,7 +88,7 @@ const planDay = (
   if (day <= arrivals.day || !insideFrontDoor(world))
     return { arrivals, random }
   const { later } = config.arrivals
-  const free = Object.keys(world.guestRooms).filter(
+  const free = openRoomsIn(world, { closedRooms }).filter(
     (room) =>
       !guests.some((guest) => guest.room === room && guest.checksOut > day),
   )

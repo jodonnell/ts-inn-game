@@ -7,6 +7,9 @@ import { SALLY } from "@/src/sim/housework"
 import { patienceOf } from "@/src/sim/personalities"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
 import { quietInn as innWorld } from "../quietInn"
+import { bookedInn } from "../bookedInn"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { doorOf } from "@/src/sim/doors"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { inRoom } from "../places"
@@ -336,6 +339,61 @@ describe("stateOf", () => {
     const paidUp = (day: unknown) => read({ ...game, paidUp: day })
     for (const day of [-1, today]) expect(paidUp(day)).not.toBeNull()
     for (const day of [-2, today + 1, null, 0.5]) expect(paidUp(day)).toBeNull()
+  })
+
+  describe("with closed rooms", () => {
+    const rooms = Object.keys(innWorld.guestRooms)
+    const closing = (closedRooms: unknown, change: object = {}) =>
+      read(copy({ ...game, closedRooms, ...change }))
+    const doorOut = (room: string) => doorOf(innWorld, room)!.id
+    const [taken, other] = rooms
+
+    it("takes any of the guest rooms, once each, and nothing else", () => {
+      for (const room of rooms) expect(closing([room])).not.toBeNull()
+      expect(closing(rooms)).not.toBeNull()
+      const wrong = [[taken, taken], ["lobby"], ["room-99"], taken, null]
+      for (const closed of [...wrong, undefined])
+        expect(closing(closed)).toBeNull()
+    })
+
+    it("lets nobody have one but who leaves", () => {
+      const has = (change: Partial<Guest>) => {
+        const having = { ...guest, room: taken, ...change }
+        const keys = { ...game.keys, [taken]: { kind: "guest", id: guest.id } }
+        const isGone = having.plan === "leave"
+        return {
+          guests: [having],
+          ...(!isGone && { keys }),
+        }
+      }
+      expect(closing([other], has({}))).not.toBeNull()
+      expect(closing([taken], has({}))).toBeNull()
+      expect(closing([taken], has({ plan: "bringKey" }))).toBeNull()
+      expect(closing([taken], has({ plan: "leave" }))).not.toBeNull()
+    })
+
+    it("has its door shut", () => {
+      const open = { doors: { ...game.doors, [doorOut(taken)]: true } }
+      expect(closing([other], open)).not.toBeNull()
+      expect(closing([taken], open)).toBeNull()
+    })
+
+    it("has Sally turn over no such room", () => {
+      const here = { place: innWorld.wayOut!, room: taken }
+      const maid = { ...game.maid, shift: { from: 0, until: HOUR }, here }
+      expect(closing([other], { maid })).not.toBeNull()
+      expect(closing([taken], { maid })).toBeNull()
+    })
+
+    it("closes none that is kept for somebody", () => {
+      const reads = (closedRooms: readonly string[]) =>
+        stateOf({ ...booked, closedRooms }, bookedInn)
+      const booked = createGame(bookedInn, { seed: 1, players: ["ann"] })
+      expect(reads([MASTER_BEDROOM])).toBeNull()
+      expect(reads(rooms.filter((room) => room !== MASTER_BEDROOM))).not.toBe(
+        null,
+      )
+    })
   })
 
   it("takes what a player owns if the shop has it, once each", () => {

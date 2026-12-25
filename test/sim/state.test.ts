@@ -114,6 +114,7 @@ describe("createGame", () => {
       payments: [],
       spent: { mortgage: 0, shop: 0, wages: 0 },
       paidUp: -1,
+      closedRooms: [],
     })
   })
 

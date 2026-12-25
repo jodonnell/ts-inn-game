@@ -164,6 +164,7 @@ const SHAPE = [
   "boards[].work: number",
   "boards[]: string",
   "cans.supply-closet: number",
+  "closedRooms[]: string",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
   "cups.cup-1.room: string",
@@ -840,8 +841,10 @@ it("has a new version whenever older saves may not fit any more", () => {
     (visit) => ({ ...known, visit }),
   )
   const flooded = { ...known, pileUp: step }
+  const boardedUp = { ...known, closedRooms: ["room-5"] }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
+    boardedUp,
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -872,7 +875,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 78,
+    version: 79,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

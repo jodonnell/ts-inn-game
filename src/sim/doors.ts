@@ -10,6 +10,12 @@ import {
   type World,
 } from "./world"
 
+/** What tells whether a door can be used. */
+type Doors = Pick<
+  GameState,
+  "doors" | "players" | "guests" | "maid" | "closedRooms"
+>
+
 /** What a press on a door does: open it, or close it. */
 export type DoorTap = Readonly<{
   kind: "door"
@@ -41,12 +47,21 @@ export const isInDoorway = (
   )
 }
 
+/** Whether a door is boarded up, as it leads into a closed guest room. */
+export const isBoardedUp = (
+  world: World,
+  state: Pick<GameState, "closedRooms">,
+  door: string,
+): boolean => state.closedRooms.some((room) => doorOf(world, room)?.id === door)
+
 /** What a press on a door would do, or null if nothing: nobody is shut in one. */
 export const doorTapOf = (
+  world: World,
   door: InnDoor,
-  state: Pick<GameState, "doors" | "players" | "guests" | "maid">,
+  state: Doors,
   config: Config,
 ): DoorTap | null => {
+  if (isBoardedUp(world, state, door.id)) return null
   const isOpen = state.doors[door.id] ?? false
   if (isOpen && isInDoorway(door, state, config)) return null
   return { kind: "door", door: door.id, opens: !isOpen }
@@ -58,7 +73,7 @@ export const doorTapOf = (
  */
 export const farCloseTapOf = (
   world: World,
-  state: Pick<GameState, "doors" | "players" | "guests" | "maid">,
+  state: Doors,
   place: Place,
   config: Config,
 ): DoorTap | null => {
@@ -66,7 +81,7 @@ export const farCloseTapOf = (
     (door) => state.doors[door.id] && isNear(place, door, config.closeReach),
   )
   const door = nearest(place, open)
-  const tap = door && doorTapOf(door, state, config)
+  const tap = door && doorTapOf(world, door, state, config)
   return tap ? { ...tap, isFar: true } : null
 }
 

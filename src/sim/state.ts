@@ -525,6 +525,8 @@ export type GameState = Readonly<{
   mud: readonly Mud[]
   guests: readonly Guest[]
   arrivals: Arrivals
+  /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
+  closedRooms: readonly string[]
   phone: Phone
   maid: Maid
   /** Oldest first. */

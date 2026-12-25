@@ -72,6 +72,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       wages: whole(0, MOST_MONEY),
     }),
     paidUp: whole(-1, MOST_DAYS),
+    closedRooms: setOf(isGuestRoom),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

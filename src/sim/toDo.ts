@@ -5,6 +5,7 @@ import { canAct } from "./interaction"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import { isToMakeUp } from "./makingUp"
 import { isMorningAfter } from "./morningAfter"
+import { isClosed } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { isRailBare, usedOnRailIn } from "./towels"
@@ -30,7 +31,7 @@ export type LeftToDo = Readonly<{
 
 const NOTHING: LeftToDo = { things: [], doors: [] }
 
-/** All there is to do for a guest room, each with the room that it is in. */
+/** All that can be done for a guest room, each with the room that it is in. */
 const leftIn = (
   world: World,
   state: GameState,
@@ -40,7 +41,10 @@ const leftIn = (
   const { bathroom } = world.guestRooms[own]
   const suite = [own, ...(bathroom === undefined ? [] : [bathroom])]
   const strays = new Set(outOfPlaceIn(world, state, own).map(({ id }) => id))
-  const lying = Object.keys(world.rooms).flatMap((room) =>
+  const open = Object.keys(world.rooms).filter(
+    (room) => !isClosed(world, state, room),
+  )
+  const lying = open.flatMap((room) =>
     litterIn(world, state, room, config)
       .filter(({ id }) => suite.includes(room) || strays.has(id))
       .map((thing) => ({

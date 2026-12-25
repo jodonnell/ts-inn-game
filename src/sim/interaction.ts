@@ -20,6 +20,7 @@ import {
 } from "./litter"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
+import { isClosed } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
@@ -87,11 +88,10 @@ const hooksFor = (
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     const isHere = keySlot.room === roomAt(world, place)
     const tap = isHere ? keyTapAt(state.keys, room, id) : null
-    const isKept =
-      tap?.kind === "takeKey" &&
-      isReserved(world, state, room) &&
-      !isKeyWanted(state, config)
-    return tap && !isKept ? [{ ...keySlot, tap }] : []
+    const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
+    const staysThere =
+      tap?.kind === "takeKey" && (isKept || isClosed(world, state, room))
+    return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
 
 /**
@@ -222,7 +222,7 @@ const tapTarget = (
   if (guest) return guest.tap
   if (hush) return hush
   const doors = world.rooms[room].doors.flatMap((door) => {
-    const tap = doorTapOf(door, state, config)
+    const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []
   })
   const stock = isLaundry ? stockIn(world, state, player.id, room, config) : []
