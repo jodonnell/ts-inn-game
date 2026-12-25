@@ -1,4 +1,4 @@
-import { MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
+import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
@@ -13,7 +13,7 @@ import type { World } from "./world"
  * playing all days before it. No game of players begins so.
  */
 
-/** How long before the event it begins, in minutes of the clock. */
+/** How long before the event it begins, in minutes of the clock, unless that says. */
 // 19 seconds
 const BEFORE = 30
 
@@ -26,38 +26,47 @@ export type LaterDayOptions = Readonly<{
   day?: number
 }>
 
-/** A sleeping guest, with their whole stay so many days later. */
-const movedOn = (guest: Guest, days: number): Guest => {
+/** A sleeping guest, with their whole stay so many days later, as it is by `now`. */
+const movedOn = (guest: Guest, days: number, now: number): Guest => {
   const minutes = days * MINUTES_PER_DAY
+  const later = <T extends Readonly<{ at: number }>>(meter: T): T => ({
+    ...meter,
+    at: Math.min(meter.at + minutes, now),
+  })
   const { cameOn, checksOut, alarm, tired, restless, craving } = guest
   return {
     ...guest,
     ...{ cameOn: cameOn + days, checksOut: checksOut + days },
     ...(alarm !== undefined && { alarm: alarm + minutes }),
-    tired: { ...tired, at: tired.at + minutes },
-    restless: { ...restless, at: restless.at + minutes },
-    ...(craving && { craving: { ...craving, at: craving.at + minutes } }),
+    ...{ tired: later(tired), restless: later(restless) },
+    ...(craving && { craving: later(craving) }),
   }
 }
 
 /**
  * The morning of the first day, as if it were that of a later one: the same guests are
  * asleep in their rooms, but there is no walk-in, and nothing is left of what the first day
- * has for itself.
+ * has for itself. It is earlier than that if it is to be, while they still sleep.
  */
 const morningOf = (
   world: World,
   { seed, players }: LaterDayOptions,
   day: number,
+  begins: number,
   config: Config,
 ): GameState => {
   const game = createGame(world, { seed, players })
+  const step = stepsIn(
+    Math.min(day * MINUTES_PER_DAY, begins - config.startMinute),
+    config,
+  )
+  const now = timeOf({ ...game, step }, config)
   const guests = game.guests
     .filter(({ wasHere }) => wasHere)
-    .map((guest) => movedOn(guest, day))
+    .map((guest) => movedOn(guest, day, now))
   return {
     ...{ ...game, guests, mud: [], goose: "gone", pileUp: 0 },
-    step: stepsIn(day * MINUTES_PER_DAY, config),
+    step,
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
     ),
@@ -67,7 +76,7 @@ const morningOf = (
         closesOn === undefined ? [] : [[room, 0]],
       ),
     ),
-    fire: { ...game.fire, fed: game.fire.fed + day * MINUTES_PER_DAY },
+    fire: { ...game.fire, fed: now },
     paidUp: day - 1,
   }
 }
@@ -80,14 +89,20 @@ export const laterDay = (
 ): GameState => {
   const { event, day } = options
   const from = day ?? firstDayOf(LATER_EVENTS, event, config)
-  let state = withAsked(
-    morningOf(world, options, from, config),
-    event,
-    from,
-    config,
+  const { before = BEFORE, prepare } =
+    LATER_EVENTS.find(({ id }) => id === event)?.tryOut ?? {}
+  // By the random numbers of the game, so it is known before the morning is.
+  const drawn = withAsked(
+    createGame(world, options),
+    ...([event, from, config] as const),
   )
-  const { at } = state.troubles.due.find(({ id }) => id === event)!
-  while (timeOf(state, config) < at - BEFORE)
-    state = tick(world, state, {}, config)
+  const { at } = drawn.troubles.due.find(({ id }) => id === event)!
+  const begins = at - before
+  const morning: GameState = {
+    ...morningOf(world, options, dayOf(begins, config), begins, config),
+    troubles: drawn.troubles,
+  }
+  let state = prepare?.(world, morning, config) ?? morning
+  while (timeOf(state, config) < begins) state = tick(world, state, {}, config)
   return state
 }

@@ -40,6 +40,8 @@ export const comingTomorrow = (
   config: Config,
 ): Troubles["due"] => {
   const tomorrow = todayOf({ step, playFrom }, config) + 1
+  // It is only known by now if it was asked for: see `withAsked`.
+  if (troubles.day === tomorrow) return troubles.due
   return tomorrow < config.troubles.fromDay
     ? []
     : drawFor(tomorrow, troubles, config).due

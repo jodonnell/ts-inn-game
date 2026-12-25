@@ -74,6 +74,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     dry: true, // may be left out; it then comes on days with planned weather too
     notWith: ["mouse"], // may be left out; either of two may say it
     start: startGeyser, // (world, state, config) => state
+    // Only for games begun to try it out, and may be left out, as each of the two may
+    tryOut: {
+      before: 120, // how long before it they begin, in minutes of the clock; else 30
+      prepare: fillRooms, // (world, state, config) => state, as they begin
+    },
   }
   ```
 
@@ -86,7 +91,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   `test/sim/troubles.test.ts` checks every entry by itself.
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
-  clock before it, with guests in the inn. A development build does so with `?event=mouse`, and `&day=3` for another day
+  clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the

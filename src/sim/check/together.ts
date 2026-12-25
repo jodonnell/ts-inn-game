@@ -66,7 +66,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
-    state.troubles.day <= today &&
+    // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.
+    state.troubles.day <= today + 1 &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&
