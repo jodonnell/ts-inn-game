@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { LATER_EVENTS } from "../laterEvents"
 import type {
   Goose,
   GooseState,
@@ -160,22 +161,32 @@ export const eventsIn = (
     )
   }
 
-  /** All that is drawn for a day is on it. */
+  const isEvent = keyOf(
+    Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
+  )
+  /** All that is drawn for a day is on it, and what comes in something else is after that. */
   const isTroubles = where(
     recordOf<Troubles>({
       random: isRandom,
       day: whole(-1, MOST_DAYS),
+      due: listOf(recordOf({ id: isEvent, at: isMinute })),
+      seen: setOf(isEvent),
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
-      cutAt: maybe(isMinute),
-      mouseAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
-      (cutAt === undefined ||
-        (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
-        (at) => at === undefined || dayOf(at, config) === day,
-      ),
+    ({ day, due, rain }) => {
+      const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
+      return (
+        idsOf(due).size === due.length &&
+        due.every(({ id, at }) => {
+          const { comes } = LATER_EVENTS.find((each) => each.id === id)!
+          return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
+        }) &&
+        (rain === undefined || timeOfDue("rain") !== undefined) &&
+        [rain?.from, rain?.until, ...due.map(({ at }) => at)].every(
+          (at) => at === undefined || dayOf(at, config) === day,
+        )
+      )
+    },
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>

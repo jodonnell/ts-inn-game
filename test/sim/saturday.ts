@@ -37,7 +37,7 @@ export const NOBODY_COMES = {
 
 /** Nothing goes wrong by chance on any later day: see troubles.ts. */
 export const NO_TROUBLE = {
-  troubles: { random: 0, day: 1000 },
+  troubles: { random: 0, day: 1000, due: [], seen: [] },
 } as const satisfies Partial<GameState>
 
 /** All that goes wrong late on the first day is long over: see pileUp.ts. */

@@ -1265,21 +1265,27 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 
 - It comes from Sunday on. Saturday has the children who leave, two rooms that close, and everybody checking out. Default:
   so.
-- It rains on 35 days of a hundred, from between 10 AM and 2 PM on, for four to eight hours. Default: so.
+- It rains from between 10 AM and 2 PM on, for four to eight hours. Default: so.
 - That rain is six tenths as strong as the storm, to be seen and heard, but who comes in from it brings as much mud. It
   has no lightning. Default: so.
 - The rain opens no door and closes no room, and nobody speaks of it. Default: so.
-- On 40 rainy days of a hundred the power fails, one to three hours after it began to rain, with a strike and the same
+- On some rainy days the power fails, one to three hours after it began to rain, with a strike and the same
   moment in the dark as on the first day. It never does in dry weather, as that moment is all about lightning. Default: so.
-- Rain with a power failure counts as one trouble, and is the most that goes wrong on a day. Default: so.
 - If nobody sees to the fuse box, the power is back as the rain is over, so that no day begins without. Default: so.
-- On 20 days of a hundred, on none of which it rains, a mouse comes in by the front door between 9 AM and 6 PM, shut or
+- On some days, on none of which it rains, a mouse comes in by the front door between 9 AM and 6 PM, shut or
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
-- A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 89, no upgrade. Default: so.
+- Something goes wrong on 55 days of a hundred at first, as before, and on 5 more with each day, up to 90. On 30 of a
+  hundred of those a second thing does, on 5 more with each day, up to 60. Default: so.
+- Never more than two on a day. Rain with a power failure is two. Default: so.
+- Nothing comes again before all else that could come was seen, nor twice in a row. With only rain and the mouse, they
+  take turns until there are more events. Default: so.
+- What only comes in the course of something else, as the power failure in rain, holds up nobody's turn. Default: so.
+- An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
+  all it takes. Its other numbers are in `config/`. Default: so.
+- An event may be tried out on any day from Sunday on, also before the first day that it says. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

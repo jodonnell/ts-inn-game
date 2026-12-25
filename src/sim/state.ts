@@ -452,14 +452,17 @@ export type Troubles = Readonly<{
   /** The last day for which it was drawn, counted as a guest's days are, or -1. */
   day: number
   /**
-   * From when until when it rains on that day, in minutes since the game's first midnight.
-   * It is missing if it doesn't.
+   * What that day brings, each by its id in laterEvents.ts, and when it begins, in minutes
+   * since the game's first midnight. It stays here after that, until the next day.
+   */
+  due: readonly Readonly<{ id: string; at: number }>[]
+  /** The ids of all that came since each could last come again, the last one last. */
+  seen: readonly string[]
+  /**
+   * From when until when it rains on that day, by the same minutes. It is missing if it
+   * doesn't, and before it has begun to.
    */
   rain?: Readonly<{ from: number; until: number }>
-  /** When the power fails in that rain. It is missing if it doesn't. */
-  cutAt?: number
-  /** When a mouse comes in, on a day without rain. It is missing if none does. */
-  mouseAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

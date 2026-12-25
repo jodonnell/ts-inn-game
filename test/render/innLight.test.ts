@@ -347,7 +347,10 @@ describe("the light", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     const [, sun] = lightsIn(scene).filter(({ castShadow }) => castShadow)
     const lookWith = (of: GameState["troubles"]["rain"]) => {
-      const troubles = { random: 0, day: fromDay, ...(of && { rain: of }) }
+      const troubles = {
+        ...{ random: 0, day: fromDay, due: [], seen: [] },
+        ...(of && { rain: of }),
+      }
       show(still(game({ ann: hall }, { step, troubles })), "ann")
       const street = scene.getObjectByName("rain on the street") as Mesh
       const { uRain } = (street.material as ShaderMaterial).uniforms

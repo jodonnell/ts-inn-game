@@ -1,58 +1,68 @@
-import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
+import { dayOf, timeAfter, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
+import { LATER_EVENTS } from "./laterEvents"
 import { goesOn } from "./laundry"
-import { bringMouse } from "./pileUp"
-import { cutPower, isPowerOut } from "./power"
-import { numberIn, randomBelow } from "./random"
+import { pickAsked, pickEvents } from "./pickEvents"
+import { isPowerOut } from "./power"
 import type { GameState, Troubles } from "./state"
 import type { World } from "./world"
 
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
- * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
- * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
- * on without power to outage.ts, and what the mouse does to scurrying.ts.
+ * so has the morning after it. From then on it is drawn as each day begins what it brings,
+ * out of the list in laterEvents.ts and as pickEvents.ts has it, by random numbers of its
+ * own, so that nothing else that is drawn changes with it. Each event begins here at its
+ * time, and what it does from then on is up to its own rules.
  */
 
-/** What goes wrong on a day, given the random numbers for it. */
-const drawFor = (
-  day: number,
-  drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
-): Troubles => {
-  const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
-    return { random: chance.random, day }
-  if (chance.value >= rain.percent) {
-    const comes = numberIn(mouse.comes, chance.random)
-    const mouseAt = day * MINUTES_PER_DAY + comes.value
-    return { random: comes.random, day, mouseAt }
-  }
-  const begins = numberIn(rain.begins, chance.random)
-  const lasts = numberIn(rain.lasts, begins.random)
-  const from = day * MINUTES_PER_DAY + begins.value
-  const drawn = { day, rain: { from, until: from + lasts.value } }
-  const fails = randomBelow(lasts.random, 100)
-  if (fails.value >= powerCut.percent) return { ...drawn, random: fails.random }
-  const after = numberIn(powerCut.after, fails.random)
-  return { ...drawn, random: after.random, cutAt: from + after.value }
-}
+type Around = Pick<GameState, "step" | "playFrom" | "troubles">
+
+/** What a day brings, given what those before it did. */
+const drawFor = (day: number, troubles: Troubles, config: Config): Troubles =>
+  day < config.troubles.fromDay
+    ? troubles
+    : { ...pickEvents(LATER_EVENTS, day, troubles, config), day }
 
 /** What goes wrong by the end of a step, which is drawn anew as a day begins. */
 export const stepTroubles = (
   _: World,
-  {
-    step,
-    playFrom,
-    troubles,
-  }: Pick<GameState, "step" | "playFrom" | "troubles">,
+  { step, playFrom, troubles }: Around,
   config: Config,
 ): Pick<GameState, "troubles"> => {
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
-  if (today < config.troubles.fromDay || today <= troubles.day)
-    return { troubles }
-  return { troubles: drawFor(today, troubles.random, config) }
+  return {
+    troubles:
+      today <= troubles.day ? troubles : drawFor(today, troubles, config),
+  }
+}
+
+/** What the next day will bring, for whoever tells of it the evening before. */
+export const comingTomorrow = (
+  { step, playFrom, troubles }: Around,
+  config: Config,
+): Troubles["due"] => {
+  const tomorrow = todayOf({ step, playFrom }, config) + 1
+  return tomorrow < config.troubles.fromDay
+    ? []
+    : drawFor(tomorrow, troubles, config).due
+}
+
+/**
+ * The state with this event on a day, and nothing else but what it comes in the course of:
+ * for tests, and to try an event out. It is as if that day had been drawn, so nothing is
+ * for any day before it.
+ */
+export const withAsked = (
+  state: GameState,
+  id: string,
+  day: number,
+  config: Config,
+): GameState => {
+  const { fromDay } = config.troubles
+  if (day < fromDay)
+    throw new RangeError(`No event comes on day ${day}, before ${fromDay}`)
+  const drawn = pickAsked(LATER_EVENTS, id, day, state.troubles)
+  return { ...state, troubles: { ...drawn, day } }
 }
 
 /**
@@ -65,14 +75,19 @@ export const stepTrouble = (
   config: Config,
 ): GameState => {
   const { step, playFrom, troubles } = state
-  const { rain, cutAt, mouseAt } = troubles
   const now = timeOf(state, config)
-  const isNow = (at: number | undefined) =>
-    at !== undefined &&
-    now >= at &&
-    timeOf({ step: step - 1, playFrom }, config) < at
-  if (isNow(cutAt)) return cutPower(state)
-  if (isNow(mouseAt)) return bringMouse(world, state, config)
-  if (!isNow(rain?.until) || !isPowerOut(state)) return state
-  return { ...state, power: { back: step }, laundry: goesOn(state, config) }
+  const before = timeOf({ step: step - 1, playFrom }, config)
+  const isNow = (at: number) => now >= at && before < at
+  const begun = troubles.due.reduce(
+    (each, { id, at }) =>
+      isNow(at)
+        ? LATER_EVENTS.find((event) => event.id === id)!.start(
+            ...([world, each, config] as const),
+          )
+        : each,
+    state,
+  )
+  const { rain } = troubles
+  if (!rain || !isNow(rain.until) || !isPowerOut(begun)) return begun
+  return { ...begun, power: { back: step }, laundry: goesOn(begun, config) }
 }

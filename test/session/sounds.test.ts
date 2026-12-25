@@ -578,7 +578,7 @@ describe("rain", () => {
     const { rain, fromDay } = CONFIG.troubles
     const noon = (fromDay * 24 + 12) * 60
     const day = when(Math.ceil(stepAt(noon)))
-    const troubles = { random: 0, day: fromDay }
+    const troubles = { random: 0, day: fromDay, due: [], seen: [] }
     const wet: GameState = {
       ...day,
       troubles: { ...troubles, rain: { from: noon - 180, until: noon + 180 } },

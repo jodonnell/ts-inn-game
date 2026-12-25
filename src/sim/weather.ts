@@ -1,7 +1,9 @@
-import { minutesAt } from "./clock"
+import { minutesAt, timeOf } from "./clock"
 import type { Config } from "./config"
+import { numberIn } from "./random"
 import type { GameState } from "./state"
 import { stormStrengthAt } from "./storm"
+import type { World } from "./world"
 
 /*
  * How hard it rains: in the storm of the first day, see storm.ts, and on some later days,
@@ -10,6 +12,19 @@ import { stormStrengthAt } from "./storm"
  */
 
 type Weather = Pick<GameState, "troubles">
+
+/** The state as it begins to rain on a later day. */
+export const startRain = (
+  _: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const from = Math.floor(timeOf(state, config))
+  // As good as by chance
+  const { value } = numberIn(config.troubles.rain.lasts, state.step)
+  const rain = { from, until: from + value }
+  return { ...state, troubles: { ...state.troubles, rain } }
+}
 
 /** The rain of a later day at some time, in minutes since the game's first midnight. */
 const rainAt = (
