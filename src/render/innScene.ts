@@ -13,6 +13,7 @@ import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createClockViews } from "./clocks"
+import { createCoinsView } from "./coins"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { createBellView, type IsRung } from "./deskBell"
@@ -153,6 +154,7 @@ export const createInnScene = (
   inn.add(mice.group, geese.group, flood.group)
 
   const showBell = createBellView(stage, isBellRung)
+  const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
   const looseThings = createLooseThings(stage, crowd.keyOf, props)
@@ -275,6 +277,7 @@ export const createInnScene = (
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       showBell(frame, reducedMotion)
+      showCoins?.(frame, reducedMotion)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
         withVisitorInBed(world, state, config),
