@@ -152,6 +152,21 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
         (doorLeft === "noticed" || doorLeft <= step)),
   )
 
+/** Only who has a broken bed is up for it, or has the manager's, and only players hold one. */
+const isBrokenBedRight: Rule = (_, { step, guests, players, brokenBed }) => {
+  const elsewhere = guests.filter(({ plan }) => plan === "takesBed")
+  if (!brokenBed) return elsewhere.length === 0
+  const { guest, room, since, heldBy, takes } = brokenBed
+  const playerIds = idsOf(players)
+  return (
+    since <= step &&
+    heldBy.every((id) => playerIds.has(id)) &&
+    guests.some((each) => each.id === guest && each.room === room) &&
+    elsewhere.length === (takes ? 1 : 0) &&
+    elsewhere.every(({ id }) => id === guest)
+  )
+}
+
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
   const { step, players, guests } = state
@@ -392,7 +407,12 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
 
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
-  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
+  ...[
+    areOnesWithMouseRight,
+    areInLobbyRight,
+    areGuestsInTime,
+    isBrokenBedRight,
+  ],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],

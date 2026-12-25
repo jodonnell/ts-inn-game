@@ -14,6 +14,7 @@ import { hasToGetUp, isOffToBed, stayingIn, withDayPlanned } from "./outings"
 import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
+import { draggingIn, hasBrokenBed, isJustGivenBed } from "./spareBed"
 import { isShoutedAtSong } from "./singing"
 import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
@@ -31,7 +32,7 @@ import { roomAt, type World } from "./world"
  */
 
 /** What makes noise, or keeps someone awake. */
-type Around = Pick<GameState, "players" | "doors">
+type Around = Pick<GameState, "players" | "doors" | "brokenBed">
 
 /**
  * How likely what players did in a step is to wake someone in a room, in percent:
@@ -58,14 +59,14 @@ const shout = (line: LineId, since: number): Pick<Guest, "says"> => ({
   says: { line, since },
 })
 
-const wake = (guest: Guest, now: number): Guest => {
+const wake = (guest: Guest, now: number, line: LineId): Guest => {
   const { woken = 0 } = guest
   return {
     ...guest,
     doing: { upset: 0 },
     woken: woken + 1,
     ...(guest.hungover && { wantedQuiet: true }),
-    ...shout(toldToGetOut(guest), now),
+    ...shout(line, now),
   }
 }
 
@@ -212,6 +213,7 @@ export const stepSleepers = (
   /** When two get up in the same step, the second knows when the first goes down. */
   let known = after.guests
   const guests = after.guests.map((each, index) => {
+    if (hasBrokenBed(after, each)) return each
     const isNewDay =
       dayOf(minutes, config) > dayOf(minutesBefore, config) &&
       isUpForTheDay(each, minutes, config)
@@ -233,11 +235,16 @@ export const stepSleepers = (
     if (!isInBed(guest) || isRising(doing)) return guest
     if (doing !== resting) return { ...guest, doing: resting }
     if (doing === "reading") return guest
-    const percent = noiseIn(world, before, after, room, config)
+    if (isJustGivenBed(guest, now, config)) return guest
+    const near = noiseIn(world, before, after, room, config)
+    const dragged = draggingIn(world, before, after, room, config)
+    const percent = Math.max(near, dragged)
     if (percent === 0) return guest
     const drawn = randomBelow(random, 100)
     random = drawn.random
-    return drawn.value < percent ? wake(guest, now) : guest
+    if (drawn.value >= percent) return guest
+    const line = near > 0 ? toldToGetOut(guest) : "whatIsThatNoise"
+    return wake(guest, now, line)
   })
   return { guests: shared(after.guests, guests), random }
 }

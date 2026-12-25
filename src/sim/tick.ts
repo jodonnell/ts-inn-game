@@ -4,6 +4,8 @@ import { CONFIG, type Config } from "./config"
 import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
+import { stepBrokenBed } from "./brokenBed"
+import { haul } from "./spareBed"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
@@ -182,6 +184,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
   stepTrouble,
+  stepBrokenBed,
 ]
 
 /**
@@ -210,7 +213,8 @@ const stepPlay = (
   )
   const now = state.step + 1
   const minutes = timeAfter(state, config)
-  const settled = settle(world, state, stepped, config)
+  const done = settle(world, state, stepped, config)
+  const settled = { ...done, ...haul(world, state.players, done, config) }
   const promised = keepPromises(world, settled, state)
   const kept = keptRoomsOf(world, state)
   const asked = speakUp(world, promised, now, config, kept)

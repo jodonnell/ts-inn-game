@@ -14,7 +14,8 @@ import {
 type Doors = Pick<
   GameState,
   "doors" | "players" | "guests" | "maid" | "closedRooms"
->
+> &
+  Partial<Pick<GameState, "brokenBed">>
 
 /** What a press on a door does: open it, or close it. */
 export type DoorTap = Readonly<{
@@ -42,17 +43,25 @@ export const isTouching = (
 }
 
 /**
- * Whether anyone's body is in the doorway: then the door can't be closed. Touching it
+ * Whether anyone's body is in the doorway, or the spare bed: then the door can't be closed. Touching it
  * counts, as it does for walls: they couldn't walk away from the closed door.
  */
 export const isInDoorway = (
   door: InnDoor,
-  { players, guests, maid }: Pick<GameState, "players" | "guests" | "maid">,
+  {
+    players,
+    guests,
+    maid,
+    brokenBed,
+  }: Pick<GameState, "players" | "guests" | "maid"> &
+    Partial<Pick<GameState, "brokenBed">>,
   config: Config,
 ) =>
-  [...players, ...guests, ...(maid.here ? [maid.here] : [])].some(({ place }) =>
-    isTouching(door, place, config),
-  )
+  [
+    ...[...players, ...guests].map(({ place }) => place),
+    ...(maid.here ? [maid.here.place] : []),
+    ...(brokenBed ? [brokenBed.spare] : []),
+  ].some((place) => isTouching(door, place, config))
 
 /** Whether a door is boarded up, as it leads into a closed guest room. */
 export const isBoardedUp = (
@@ -98,7 +107,8 @@ export const farCloseTapOf = (
  */
 export const pressDoor = (
   world: World,
-  state: Pick<GameState, "doors" | "players" | "guests" | "maid">,
+  state: Pick<GameState, "doors" | "players" | "guests" | "maid"> &
+    Partial<Pick<GameState, "brokenBed">>,
   { door, opens }: DoorTap,
   config: Config,
 ): GameState["doors"] => {

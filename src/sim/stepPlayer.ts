@@ -15,6 +15,7 @@ import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
+import { pace, type SpareTap } from "./spareBed"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -55,6 +56,7 @@ export type Did =
   | HushTap
   | CalmTap
   | ChatTap
+  | SpareTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -99,7 +101,12 @@ export const stepPlayer = (
       did: outcome ? [outcome] : [],
     }
   }
-  const walked = go(world, state.doors, player, input, config)
+  const walked = go(
+    world,
+    state.doors,
+    player,
+    ...pace(state, player, input, config),
+  )
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)

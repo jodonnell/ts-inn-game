@@ -6,6 +6,7 @@ import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
+import { startOfEvent } from "@/src/sim/eventStart"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
@@ -169,6 +170,15 @@ const SHAPE = [
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: string",
+  "brokenBed.goesHome: boolean",
+  "brokenBed.guest: string",
+  "brokenBed.heldBy[]: string",
+  "brokenBed.room: string",
+  "brokenBed.since: number",
+  "brokenBed.spare.room: string",
+  "brokenBed.spare.x: number",
+  "brokenBed.spare.y: number",
+  "brokenBed.takes: boolean",
   "cans.supply-closet: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
@@ -264,6 +274,8 @@ const SHAPE = [
   "guests[][12].mudLeft: number",
   "guests[][12].nearBoards: number",
   "guests[][12].nearWebs: number",
+  "guests[][12].newBed.at: number",
+  "guests[][12].newBed.came: string",
   "guests[][12].noCoffee: boolean",
   "guests[][12].notMadeUp: boolean",
   "guests[][12].outing.at: number",
@@ -485,6 +497,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.bedAt: number",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -889,7 +902,29 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // A bed breaks, is carried off with, and its guest takes another.
+  const bedNight = startOfEvent(innWorld, "broken-bed", {
+    ...{ seed: 1, players: ["ann"] },
+  })
+  const bedBreaks = until(
+    innWorld,
+    bedNight,
+    ({ brokenBed }) => brokenBed !== null,
+    { latest: 4 * DAY },
+  ).at(-1)!
+  const bedNightOn = until(
+    innWorld,
+    {
+      ...bedBreaks,
+      brokenBed: { ...bedBreaks.brokenBed!, heldBy: ["ann"] },
+    },
+    ({ brokenBed }) => brokenBed?.goesHome === true,
+    { latest: 4 * DAY },
+  )
   const states = [
+    ...[bedNight, bedBreaks],
+    ...bedNightOn.filter((_, i) => i % 100 === 1),
+    ...[bedNightOn[0], bedNightOn.at(-1)!],
     ...[rainy, mouseComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
@@ -923,7 +958,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -951,6 +986,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bedBroke",
+      "bedIsHere",
+      "bedIsHereLate",
       "bringAMop",
       "callsOut",
       "callsOutAngry",
@@ -1074,13 +1112,16 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsOn",
       "singsSoftly",
       "singsSoftlyOn",
+      "sleepsOnFloor",
       "sleptWell",
       "smellsGood",
       "somebodyCouldTrip",
+      "spareInCloset",
       "stillThere",
       "stopShoving",
       "stretchesLegs",
       "stubbedMyToe",
+      "takesYourBed",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
@@ -1101,6 +1142,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "waterEverywhere",
       "whatAreYouDoing",
       "whatDidIMiss",
+      "whatIsThatNoise",
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",
@@ -1207,6 +1249,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "return",
       "sit",
       "stay",
+      "takesBed",
       "wait",
       "walk",
     ],

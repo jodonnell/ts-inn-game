@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  BrokenBed,
   Goose,
   GooseState,
   Arrivals,
@@ -59,6 +60,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "brokenBed"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,14 +170,25 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      bedAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, bedAt }) =>
+      [rain, mouseAt, bedAt].filter((each) => each !== undefined).length <= 1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, bedAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
+  )
+
+  const isBrokenBed = where(
+    recordOf<BrokenBed>({
+      ...{ guest: isId, room: keyOf(world.guestRooms), since: isStep },
+      ...{ spare: isPlace, heldBy: setOf(isId) },
+      ...{ takes: maybe(isTrue), goesHome: maybe(isTrue) },
+    }),
+    ({ heldBy, takes, goesHome }) =>
+      heldBy.length <= (takes ? 0 : 2) && (takes || !goesHome) === true,
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -223,6 +236,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    brokenBed: orNull(isBrokenBed),
     phone: isPhone,
     maid: isMaid,
   }

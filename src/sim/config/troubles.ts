@@ -36,5 +36,45 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The bed that breaks at midnight: see brokenBed.ts. */
+    brokenBed: {
+      /** It does on so many days of a hundred, on which nothing else goes wrong. */
+      percent: 15,
+      /** If nobody is in bed by then, it does as soon as somebody is, until then. */
+      // 3 AM, in minutes after the midnight that the day began with
+      atLatest: 27 * 60,
+    },
+  },
+  /** A guest's bed that has broken, and the spare one for it: see brokenBed.ts. */
+  brokenBed: {
+    /** After so many minutes with no other bed, its guest takes the manager's, */
+    // 75 seconds. Alone it takes about half of that to drag one to the far end.
+    lasts: 120,
+    /** or after so many while somebody has hold of the spare one. */
+    atMost: 180,
+    /** Who has another within so many minutes is pleased. */
+    soon: 75,
+    /** They shout of it again after so many steps. */
+    // 9 seconds
+    shoutEvery: 180,
+    /** How wide and deep the spare one is to those who take hold of it. */
+    size: 3200,
+    /** How far who holds it can be from its middle, and up to where it stays put. */
+    // 1.6 and 1.1 tiles
+    grip: 5120,
+    slack: 3520,
+    /** How far it is moved in a step at most. */
+    follows: 900,
+    /** How far who drags it alone walks in a step, by which two carry it as they walk. */
+    // Two fifths of that
+    dragSpeed: 240,
+    /** It is put up from so far to the broken one. */
+    // 2.5 tiles, past the nightstands
+    fits: 8000,
+    /** Who sleeps behind a door within so many tiles of it can wake as one drags it, */
+    heardFrom: 3,
+    /** in each step with such a chance, in percent. */
+    // One in three or so who are passed do
+    wakes: 1,
   },
 }

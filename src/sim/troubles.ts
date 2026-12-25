@@ -1,4 +1,5 @@
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
+import { breakBed } from "./brokenBed"
 import type { Config } from "./config"
 import { goesOn } from "./laundry"
 import { bringMouse } from "./pileUp"
@@ -10,20 +11,25 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
+ * on it, and whether the power fails in that, or whether a mouse comes in or a bed breaks, by random numbers of its own, so that nothing
  * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
- * on without power to outage.ts, and what the mouse does to scurrying.ts.
+ * on without power to outage.ts, what the mouse does to scurrying.ts, and what comes of the bed to
+ * brokenBed.ts.
  */
 
 /** What goes wrong on a day, given the random numbers for it. */
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, mouse, brokenBed } }: Config,
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
-    return { random: chance.random, day }
+  const { value, random } = chance
+  const mouseTo = rain.percent + mouse.percent
+  if (value >= mouseTo + brokenBed.percent) return { random, day }
+  // At midnight, which is still that day
+  if (value >= mouseTo)
+    return { random, day, bedAt: (day + 1) * MINUTES_PER_DAY }
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value
@@ -65,7 +71,7 @@ export const stepTrouble = (
   config: Config,
 ): GameState => {
   const { step, playFrom, troubles } = state
-  const { rain, cutAt, mouseAt } = troubles
+  const { rain, cutAt, mouseAt, bedAt } = troubles
   const now = timeOf(state, config)
   const isNow = (at: number | undefined) =>
     at !== undefined &&
@@ -73,6 +79,8 @@ export const stepTrouble = (
     timeOf({ step: step - 1, playFrom }, config) < at
   if (isNow(cutAt)) return cutPower(state)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
+  if (bedAt !== undefined && now >= bedAt)
+    return breakBed(world, state, now, config)
   if (!isNow(rain?.until) || !isPowerOut(state)) return state
   return { ...state, power: { back: step }, laundry: goesOn(state, config) }
 }

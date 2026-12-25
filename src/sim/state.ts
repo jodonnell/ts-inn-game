@@ -460,6 +460,28 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * From when a guest's bed is to break, on a day without any of that. It is missing if
+   * none does, and once one has.
+   */
+  bedAt?: number
+}>
+
+/** A guest's bed that has broken, and what becomes of it: see brokenBed.ts. */
+export type BrokenBed = Readonly<{
+  /** Whose bed it is, by their id, and in which room. */
+  guest: string
+  room: string
+  /** The step of the first state with it. */
+  since: number
+  /** Where the middle of the spare bed is, */
+  spare: Place
+  /** and the ids of the players who have hold of it: two at most. */
+  heldBy: readonly string[]
+  /** Its guest has had enough, and has the manager's bed. It is missing until then. */
+  takes?: true
+  /** It is morning, and they go home from there. */
+  goesHome?: true
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -558,6 +580,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null while no bed is broken. */
+  brokenBed: BrokenBed | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
