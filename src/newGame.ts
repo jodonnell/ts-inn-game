@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { bringerOf } from "./sim/bring"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -39,6 +40,13 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** What `?trouble=` asks to bring to each game alone, in a development build only. */
+const stageAsked = () => {
+  if (import.meta.env.MODE === "production") return undefined
+  const bring = bringerOf(searchParams().get("trouble"))
+  return bring && ((state: GameState) => bring(innWorld, state))
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -208,6 +216,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    stage: stageAsked(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

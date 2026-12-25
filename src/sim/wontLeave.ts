@@ -5,7 +5,7 @@ import { getUp } from "./days"
 import type { LineId } from "./dialogue"
 import { isHoldingOut } from "./holdingOut"
 import { withLinenUsed } from "./linen"
-import { isUpForMouse } from "./mice"
+import { isKeptByMouse, isUpForMouse } from "./mice"
 import { shared, replaced } from "./shared"
 import { withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
@@ -182,6 +182,38 @@ export const stepWontLeave = (
   return {
     guests: shared(state.guests, after.guests),
     ...{ troubles: after.troubles, fixtures, litter, laundry },
+  }
+}
+
+/**
+ * Any game as it would be with a guest who is to go now and won't: to look at it in a
+ * development build, see bring.ts. It is somebody who already stays, up and in bed.
+ */
+export const bringWontLeave = (
+  _: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const now = Math.floor(timeAfter(state, config))
+  const today = dayOf(now, config)
+  const { guests, mice, troubles } = state
+  const chosen = guests.find(
+    (guest) =>
+      guest.plan === "stay" &&
+      (isAsleep(guest) || guest.doing === "reading") &&
+      guest.cameOn < today &&
+      !isKeptByMouse(mice, guest) &&
+      !guests.some((each) => each !== guest && each.room === guest.room),
+  )
+  if (!chosen) return { ...state, troubles: { ...troubles, wontLeave: true } }
+  const { abed: _abed, alarm: _alarm, ...rest } = chosen
+  void [_abed, _alarm]
+  return {
+    ...{ ...state, troubles: { ...troubles, wontLeave: true } },
+    guests: replaced(guests, chosen, {
+      ...{ ...rest, doing: "reading", checksOut: today, checkOutAt: now },
+      tired: { ...chosen.tired, isFalling: false, at: now },
+    }),
   }
 }
 
