@@ -4,9 +4,10 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { trayIdsOf } from "@/src/sim/cooking"
 import type { GameState } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { shownIn } from "./looking"
-import { builtOnce, game } from "./shownInn"
+import { builtOnce, find, game } from "./shownInn"
 import { still } from "./still"
 
 /*
@@ -56,9 +57,51 @@ describe("the kitchen", () => {
     const lying = { kind: "floor", x, y } as const
     for (const at of [held, lying]) {
       expect(partsOf({ [first]: at }, first)).toBe(1)
-      expect(partsOf({ [first]: { ...at, toast: "good" } }, first)).toBe(2)
-      const both = { ...at, toast: "burnt", eggs: "good" } as const
+      expect(
+        partsOf({ [first]: { ...at, toast: "good", since: 0 } }, first),
+      ).toBe(2)
+      const both = { ...at, toast: "burnt", eggs: "good", since: 0 } as const
       expect(partsOf({ [second]: both }, second)).toBe(3)
+      // It steams while it is hot.
+      expect(partsOf({ [second]: { ...both, since: 4990 } }, second)).toBe(4)
+    }
+  })
+
+  it("has them hold it before them with both hands, wherever they look", () => {
+    const { scene, show } = inn()
+    const held = { [first]: { kind: "carried", by: "ann" } } as const
+    const start = game({ ann: entrance }, { kitchen: { opensOn: 0 } })
+    const tile = CONFIG.unitsPerTile
+    let [step, place] = [
+      5000,
+      { x: entrance.x - tile, y: entrance.y - tile } as Place,
+    ]
+    const now = (): GameState => ({
+      ...{ ...start, step, trays: held, players: [{ id: "ann", place }] },
+    })
+    // Round in a square
+    const ways = [
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+      { x: -1, y: 0 },
+      { x: 0, y: -1 },
+    ]
+    for (const { x, y } of ways) {
+      for (let i = 0; i < 10; i += 1) {
+        const previous = now()
+        const by = CONFIG.playerSpeed
+        ;[step, place] = [
+          step + 1,
+          { x: place.x + x * by, y: place.y + y * by },
+        ]
+        show({ previous, current: now(), alpha: 1 }, "ann")
+      }
+      const tray = find(scene, first).position
+      const ann = find(scene, "ann").position
+      expect(Math.sign(Math.round(4 * (tray.x - ann.x))) + 0).toBe(x)
+      expect(Math.sign(Math.round(4 * (tray.z - ann.z))) + 0).toBe(y)
+      expect(tray.y).toBeGreaterThan(0.4)
+      expect(tray.y).toBeLessThan(0.9)
     }
   })
 })

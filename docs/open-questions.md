@@ -1396,3 +1396,16 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.3) There are three trays, each with one plate, which are one thing. Default: so.
 - (6.3) Bread and eggs cost nothing and never run out. Default: so.
 - (6.3) SAVE_VERSION 88, no upgrade. Default: so.
+- (6.4) A tray takes both hands: nobody takes one with a key in hand, or a key, a call or any work with one. The note says
+  so in the kitchen. Doors they still open. Default: so.
+- (6.4) What is on a tray is hot for 28 seconds from the first thing that is put on it. The way to the furthest room is some
+  16 at a walk. It steams until then, and the note says when it is cold. Default: so.
+- (6.4) Guests are handed it once they are awake, in bed or at their desk, and not while they sleep. All that they ordered has
+  to be on the tray, and more does no harm. Nobody eats at a table: it is gone at once. Default: so.
+- (6.4) Toast costs 15 and eggs 20, on top of the nights. The stars change what they pay for all of it. Default: so. With
+  four in five of three to five guests that is some 60 to 90 a day, so the kitchen has earned its 400 after five days or
+  so: more than the two to four that the plan wants. To be counted in 6.6.
+- (6.4) Hot and in time wins a star. Burnt, late, cold or never costs one: the worst of a breakfast counts, each once a stay,
+  so good and bad ones cancel each other out. They pay for what they got, however it was. Default: so.
+- (6.4) Early is as good as in time, as long as they are up. Default: so.
+- (6.4) SAVE_VERSION 89, no upgrade. Default: so.

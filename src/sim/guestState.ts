@@ -6,6 +6,7 @@ import type { Place } from "./world"
 import type {
   Breakfast,
   Doing,
+  Meal,
   Outing,
   Shift,
   Tipsy,
@@ -390,6 +391,11 @@ export type Memories = Readonly<{
    * answer. It is missing until then, and stays.
    */
   ignored?: true
+  /**
+   * What their breakfasts cost so far, which is on their bill, and how those were, each
+   * once however often. It is missing until they have had one, or it never came.
+   */
+  ate?: Readonly<{ costs: number; were: readonly Meal[] }>
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */

@@ -1,5 +1,6 @@
 import { Mesh, Vector3, type BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
+import { isHot } from "@/src/sim/cooking"
 import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
@@ -14,7 +15,7 @@ import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { bagShape, bigBagShape } from "./bins"
 import type { Crowd } from "./crowd"
-import { onTray, trayShape } from "./kitchen"
+import { onTray, steamShape, trayShape } from "./kitchen"
 import {
   cleanLinen,
   foldedTowel,
@@ -45,9 +46,6 @@ const BIG_BAG_FROM_HAND = new Vector3(0, -0.53, 0)
 /** A cup is held by its side. */
 const CUP_FROM_HAND = new Vector3(0, -0.04, 0)
 
-/** A tray lies on the hand. */
-const TRAY_FROM_HAND = new Vector3(0, -0.02, 0)
-
 type Size = Readonly<{ width: number; height: number }>
 
 /** The middle of something on a floor, from its corner, and how far it reaches from there. */
@@ -63,7 +61,7 @@ export const spotOn = (
 export const createLooseThings = (
   { world, config, inn, material, meshOf, materialOf }: Stage,
   /** Where a key is in the hand of someone who can be seen: see `Crowd`. */
-  keyOf: Crowd["keyOf"],
+  { keyOf, trayOf }: Pick<Crowd, "keyOf" | "trayOf">,
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
 ) => {
   const thingShapes = new Map<string, BufferGeometry>()
@@ -134,8 +132,8 @@ export const createLooseThings = (
     { width, height }: Size,
     maps: readonly string[],
     own: string,
-    /** Where it is from the hand it is in. */
-    fromHand = BELOW_HAND,
+    /** Where it is from the hand it is in, or null for a tray, which is in both. */
+    fromHand: Vector3 | null = BELOW_HAND,
   ) => {
     if (at.kind === "floor") {
       const middle = { x: at.x + width / 2, y: at.y + height / 2 }
@@ -144,9 +142,20 @@ export const createLooseThings = (
       mesh.material = materialOf(room)
       mesh.castShadow = room === own
       mesh.position.copy(toSpace(middle, 0, config))
+      mesh.rotation.y = 0
+      return
+    }
+    const tray = fromHand === null && at.kind === "carried" && trayOf(at.by)
+    if (tray) {
+      mesh.visible = true
+      mesh.material = material
+      mesh.castShadow = false
+      mesh.position.copy(tray.at)
+      mesh.rotation.y = tray.heading
       return
     }
     const hand =
+      fromHand !== null &&
       at.kind === "carried" &&
       keyOf({ kind: at.by === SALLY ? "maid" : "player", id: at.by })
     mesh.visible = Boolean(hand)
@@ -160,7 +169,7 @@ export const createLooseThings = (
   type LooseKind = Readonly<{
     shape: BufferGeometry
     size: Size
-    fromHand?: Vector3
+    fromHand?: Vector3 | null
   }>
   type LooseThings = Readonly<{
     loose: Readonly<Record<string, Loose>>
@@ -179,15 +188,19 @@ export const createLooseThings = (
   }
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
   /** A tray, and each thing that can be on it, in the same place. */
-  const ofTray = (shape: BufferGeometry, isOn: (tray: Tray) => boolean) => ({
+  const ofTray = (
+    shape: BufferGeometry,
+    isOn: (tray: Tray, step: number) => boolean,
+  ) => ({
     ...{ isOn, meshes: new Map<string, Mesh>() },
     kind: {
       ...{ shape, size: config.breakfast.traySize },
-      fromHand: TRAY_FROM_HAND,
+      fromHand: null,
     },
   })
   const trayParts = [
     ofTray(trayShape(), () => true),
+    ofTray(steamShape(), (tray, step) => isHot(tray, step, config)),
     ...(["toast", "eggs"] as const).flatMap((course) =>
       (["good", "burnt"] as const).map((how) =>
         ofTray(onTray[course](how), (tray) => tray[course] === how),
@@ -232,7 +245,9 @@ export const createLooseThings = (
     },
     ...trayParts.map(({ isOn, meshes, kind }) => ({
       loose: Object.fromEntries(
-        Object.entries(state.trays).filter(([, tray]) => isOn(tray)),
+        Object.entries(state.trays).filter(([, tray]) =>
+          isOn(tray, state.step),
+        ),
       ),
       ...{ meshes, kindOf: () => kind },
     })),

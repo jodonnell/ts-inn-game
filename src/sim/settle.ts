@@ -166,6 +166,8 @@ export const settle = (
         case "plate":
         case "takeTray":
         case "returnTray":
+        case "serveBreakfast":
+        case "notOrdered":
           return handle(world, current, did, player, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }

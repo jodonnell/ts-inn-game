@@ -139,7 +139,7 @@ describe("the trays", () => {
   it("are put down and picked up with all that is on them", () => {
     const { entrance } = world.rooms[KITCHEN].markers
     const tray = {
-      ...({ toast: "good", eggs: "burnt" } as const),
+      ...({ toast: "good", eggs: "burnt", since: 1 } as const),
       ...({ kind: "carried", by: "ann" } as const),
     }
     const start: GameState = {
@@ -176,7 +176,12 @@ describe("what is cooked in a state", () => {
   const state = {
     ...cooking,
     trays: {
-      "breakfast-tray-1": { kind: "carried", by: "ann", eggs: "good" },
+      "breakfast-tray-1": {
+        kind: "carried",
+        by: "ann",
+        eggs: "good",
+        since: 1,
+      },
     } as const,
   }
 

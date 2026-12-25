@@ -152,7 +152,7 @@ export const GameHud = ({
         isLate={hud.isLate}
         words={words}
       />
-      <Breakfast orders={hud.orders} cooking={hud.cooking} words={words} />
+      <Breakfast hud={hud} words={words} />
       {hud.scene && (
         <SkipScene
           scene={hud.scene}

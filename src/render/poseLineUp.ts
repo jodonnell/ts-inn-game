@@ -17,7 +17,7 @@ import { POSE_NAMES, toolAt } from "./poses"
 import { buildRoom } from "./room"
 import { createShine } from "./shine"
 import { toSpace } from "./space"
-import type { OwnSpot } from "./stance"
+import type { OwnSpot, Side } from "./stance"
 import { createSurfaces } from "./surfaces"
 import { KEY_COLORS, keyShape } from "./keys"
 import { toolShapes } from "./toolShapes"
@@ -32,8 +32,13 @@ import { buildWallThings } from "./windowsAndLamps"
 
 const PEOPLE = ["manager 1", "manager 2", "guest"] as const
 
-type Shown = Readonly<{ name: string; reachesFor: OwnSpot | null }> &
-  Pick<Doing, "pose" | "carrying" | "isWalking" | "pace">
+type Shown = Readonly<{
+  name: string
+  reachesFor: OwnSpot | null
+  /** Only a key, which one hand has */
+  carrying: Side | null
+}> &
+  Pick<Doing, "pose" | "isWalking" | "pace">
 /** Walking on the spot, as fast as players do. */
 const paceOf = (speed: number) =>
   (speed * CONFIG.stepsPerSecond) / CONFIG.unitsPerTile

@@ -1561,6 +1561,27 @@ describe("what is being made in the kitchen", () => {
     expect(shown(before(toaster), idle)?.cooking).toEqual([])
   })
 
+  it("tells who has a tray wherever they are whether that is still hot", () => {
+    const tray = { kind: "carried", by: "ann", toast: "good" } as const
+    const with_ = (since: number, place = IN_HALLWAY) =>
+      shown(place, { trays: { "breakfast-tray-1": { ...tray, since } } })?.tray
+    expect(with_(step - 10)).toBe("hot")
+    expect(with_(0)).toBe("cold")
+    expect(with_(0, before(toaster))).toBe("cold")
+    expect(shown(IN_HALLWAY)?.tray).toBeNull()
+    const empty = {
+      "breakfast-tray-1": { kind: "carried", by: "ann" } as const,
+    }
+    expect(shown(IN_HALLWAY, { trays: empty })?.tray).toBeNull()
+  })
+
+  it("tells who has a key in hand in there that a tray takes both", () => {
+    const keys = { ...ON_RACK, "room-1": annHas }
+    expect(shown(before(toaster), { keys })?.needsBothHands).toBe(true)
+    expect(shown(before(toaster))?.needsBothHands).toBe(false)
+    expect(shown(IN_HALLWAY, { keys })?.needsBothHands).toBe(false)
+  })
+
   it("has its places marked, and a hint of what E does there", () => {
     const kind = "carried" as const
     const tray = { "breakfast-tray-1": { kind, by: "ann" } }

@@ -110,6 +110,11 @@ export const WISHES = {
       toast: { takes: 16, burnsAfter: 16 },
       eggs: { takes: 28, burnsAfter: 20 },
     },
+    /** After how many minutes on a tray it is cold. */
+    // 28 seconds. The way to the furthest room takes 16, or 10 for who runs
+    coldAfter: 45,
+    /** What each costs, on the bill of who gets it. */
+    prices: { toast: 15, eggs: 20 },
     /** How many trays there are, each with a plate, and how wide and deep one is. */
     // 30 by 20 px
     trays: 3,

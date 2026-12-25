@@ -154,7 +154,7 @@ export const createInnScene = (
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
   const showKitchen = createKitchenView(stage)
-  const looseThings = createLooseThings(stage, crowd.keyOf, props)
+  const looseThings = createLooseThings(stage, crowd, props)
 
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)

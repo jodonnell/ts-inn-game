@@ -1,7 +1,7 @@
 import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { cookedOn } from "@/src/sim/cooking"
+import { cookedOn, hasKey, isHot, trayOf } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState, Player } from "@/src/sim/state"
 import { roomAt, type World } from "@/src/sim/world"
 import { numberOf } from "./places"
@@ -61,3 +61,24 @@ export const cookingFor = (
     return how === null ? [] : [{ course, how }]
   })
 }
+
+/** Whether what is on the tray that they have in hand is still hot, or null for none. */
+export const trayFor = (
+  state: GameState,
+  { id }: Player,
+  config: Config,
+): "hot" | "cold" | null => {
+  const tray = trayOf(state, id)?.[1]
+  if (!tray?.toast && !tray?.eggs) return null
+  return isHot(tray, state.step, config) ? "hot" : "cold"
+}
+
+/** Whether they are in the kitchen with a key in hand, and so can't take a tray. */
+export const needsBothHands = (
+  world: World,
+  state: GameState,
+  { id, place, inBed }: Player,
+): boolean =>
+  inBed === undefined &&
+  roomAt(world, place) === world.kitchen &&
+  hasKey(state, id)

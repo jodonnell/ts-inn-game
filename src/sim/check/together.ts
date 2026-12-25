@@ -2,7 +2,7 @@ import { newGuestId } from "../arrivals"
 import { hasGivenUpOn } from "../breakfast"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
-import { trayIdsOf } from "../cooking"
+import { hasKey, trayIdsOf } from "../cooking"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf, kitchenDoorOf } from "../doors"
@@ -295,7 +295,7 @@ const isLaundryRight: Rule = (world, state, config) => {
   )
 }
 
-/** Who is there carries one thing at a time, or sheets and towels. */
+/** Who is there carries one thing at a time, or sheets and towels. A tray takes both hands. */
 const areHandsRight: Rule = (_, state) => {
   const { litter, bags, towels, cups, trays, linen } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
@@ -309,6 +309,8 @@ const areHandsRight: Rule = (_, state) => {
       (id) =>
         playerIds.has(id) || (id === SALLY && state.maid.here !== undefined),
     ) &&
+    !carriersOf(trays).some((id) => hasKey(state, id)) &&
+    Object.values(trays).every(({ since = 0 }) => since <= state.step) &&
     areAllDifferent([...carriers, ...ofLinen]) &&
     areAllDifferent([...carriers, ...ofTowels])
   )

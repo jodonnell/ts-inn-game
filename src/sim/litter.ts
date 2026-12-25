@@ -643,3 +643,7 @@ export const withoutLitterOf = (
   const place = leftAt(world, player.place)
   return withAllPutDown(world, things, player.id, place, config)
 }
+
+/** Whether it is one of the kitchen's trays, with anything on it or not. */
+export const isTray = (kind: Carried): boolean =>
+  kind === "breakfastTray" || kind === "emptyTray"

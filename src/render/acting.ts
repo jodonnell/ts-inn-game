@@ -14,6 +14,12 @@ import { strideOf, walkAt } from "./stride"
 /** A key is held up beside the head, clear of the body, for everyone to see. */
 const HOLDING = armTowards("left", { x: 0.38, y: 1.01, z: 0 }, 0.2)
 
+/** A tray is held before the belly with both. */
+const holdingTray = (side: Side) =>
+  armTowards(side, { x: side === "left" ? 0.27 : -0.27, y: 0.6, z: 0.3 }, 0.7)
+/** Where the middle of its underside is, from their feet, and how far ahead. */
+export const TRAY_AT = { up: 0.6, ahead: 0.52 }
+
 export const mix = (from: Stance, to: Stance, share: number): Stance =>
   share >= 1
     ? to
@@ -121,8 +127,8 @@ export type Reach = Readonly<{
 /** What someone is doing, as far as it can be seen. */
 export type Doing = Readonly<{
   pose: PoseName
-  /** The hand with a key in it. */
-  carrying: Side | null
+  /** The hand with a key in it, or both under a tray. */
+  carrying: Side | "both" | null
   isWalking: boolean
   /** How many tiles they have come, ever. It only counts while they walk. */
   walked: number
@@ -176,6 +182,8 @@ export const createActor = (): Actor => {
   let going = 0
   /** How far each hand is lifted with a key, from 0 to 1. */
   const lifted = { left: 0, right: 0 }
+  /** What they hold up, or did last, is a tray. */
+  let hasTray = false
 
   return {
     act(doing, seconds, isCalm) {
@@ -221,12 +229,14 @@ export const createActor = (): Actor => {
       }
 
       const arms = { ...shown.arms }
+      if (carrying) hasTray = carrying === "both"
       for (const side of SIDES) {
-        const to = carrying === side ? 1 : 0
+        const to = carrying === side || carrying === "both" ? 1 : 0
         lifted[side] = nearing(lifted[side], to, passed, LIFT)
         const up = smooth(lifted[side])
-        if (up === 1) arms[side] = HOLDING
-        else if (up > 0) arms[side] = mixParts(arms[side], HOLDING, up)
+        const holding = hasTray ? holdingTray(side) : HOLDING
+        if (up === 1) arms[side] = holding
+        else if (up > 0) arms[side] = mixParts(arms[side], holding, up)
       }
       if (reach && reach.share > 0 && !isWalking) {
         const { side, spot, share } = reach

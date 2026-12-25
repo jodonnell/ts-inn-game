@@ -347,7 +347,18 @@ export type Cooked = "good" | "burnt"
  * A tray with its plate that is off its shelf, and what is on it: see cooking.ts. Each is
  * missing if it isn't on there.
  */
-export type Tray = Loose & Readonly<Partial<Record<Course, Cooked>>>
+export type Tray = Loose &
+  Readonly<Partial<Record<Course, Cooked>>> &
+  Readonly<{
+    /**
+     * The step of the first state in which something was on it: from then on it gets cold.
+     * It is missing while nothing is.
+     */
+    since?: number
+  }>
+
+/** How a breakfast was: at its best hot and in time, or it never came. */
+export type Meal = "good" | "burnt" | "late" | "cold" | "none"
 
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{

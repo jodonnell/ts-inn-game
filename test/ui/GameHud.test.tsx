@@ -297,6 +297,49 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", ["On your tray: hot"], ["On your tray: cold"]],
+    ["es", ["En tu bandeja: caliente"], ["En tu bandeja: frío"]],
+  ] as const)(
+    "says whether a tray in hand is hot: %s",
+    async (locale, hot, cold) => {
+      const lines = () =>
+        [...document.querySelectorAll(".breakfast li")].map(
+          ({ textContent }) => textContent,
+        )
+      const state = gameWith({ ann: { place: IN_HALLWAY } }, { step: 5000 })
+      const having = (since: number): GameState => ({
+        ...{ ...state, kitchen: { opensOn: 0 } },
+        trays: {
+          "breakfast-tray-1": {
+            ...{ kind: "carried", by: "ann", eggs: "good", since },
+          },
+        },
+      })
+      await mount(having(4990), locale)
+      expect(lines()).toEqual(hot)
+      await show(having(0))
+      expect(lines()).toEqual(cold)
+    },
+  )
+
+  it.each([
+    ["en", "Hang up the key first: a tray takes both hands."],
+    ["es", "Primero cuelga la llave: la bandeja ocupa las dos manos."],
+  ] as const)(
+    "says in the kitchen why a tray can't be taken with a key: %s",
+    async (locale, text) => {
+      const place = innWorld.rooms[innWorld.kitchen!].markers.entrance
+      const state = gameWith({ ann: { place } }, { kitchen: { opensOn: 0 } })
+      const keys = {
+        ...state.keys,
+        "room-1": { kind: "player", id: "ann" },
+      } as const
+      await mount({ ...state, keys }, locale)
+      expect(document.querySelector(".breakfast p")?.textContent).toBe(text)
+    },
+  )
+
+  it.each([
     ["en", ["toast: burnt!", "eggs: cooking"], "E Throw away the burnt toast"],
     [
       "es",

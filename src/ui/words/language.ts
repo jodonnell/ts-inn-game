@@ -4,6 +4,7 @@ import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
+import type { ServeTap } from "@/src/sim/serving"
 import type { Cooked, Course, Dish, Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
@@ -46,6 +47,7 @@ export type TapHint =
         | NeedsTowelsTap["kind"]
         | "takeTray"
         | "returnTray"
+        | ServeTap["kind"]
     }>
   | Readonly<{ kind: "cook" | "scrape" | "plate"; course: Course }>
   | Readonly<{
@@ -108,7 +110,9 @@ export type MortgageId =
   "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
 /** What is said on the note about breakfast. */
-export type KitchenId = "breakfast" | "late" | Cooked | "raw"
+export type KitchenId =
+  | ("breakfast" | "late" | Cooked | "raw")
+  | ("onTray" | "hot" | "cold" | "needsBothHands")
 
 /** What is said in the shop besides its things. */
 export type ShopId = "title" | "have" | "yours" | "takeBack"

@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { tapKitchen, type KitchenTap } from "./cooking"
+import { hasKey, tapKitchen, type KitchenTap } from "./cooking"
 import { tapCup, type CupTap } from "./cups"
 import { tapLaundry, type LaundryTap } from "./laundry"
 import { stripBed, type NeedsTap, type StripTap } from "./linen"
@@ -13,6 +13,7 @@ import {
   type LitterTap,
 } from "./litter"
 import type { Carriables } from "./loose"
+import { serveBreakfast, type ServeTap } from "./serving"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import type { World } from "./world"
@@ -31,12 +32,13 @@ export type HandlingTap =
   | NeedsTap
   | LaundryTap
   | KitchenTap
+  | ServeTap
 
 type Handled = Carriables &
   Pick<
     GameState,
     | ("bins" | "cans" | "guests" | "fixtures" | "laundry")
-    | ("innOwns" | "kitchen")
+    | ("innOwns" | "kitchen" | "keys")
   >
 
 /**
@@ -53,7 +55,14 @@ export const handle = <T extends Handled>(
 ): T => {
   const { step, playFrom, power } = before
   switch (tap.kind) {
+    case "serveBreakfast":
+    case "notOrdered":
+      return serveBreakfast(state, tap, by.id, before, config)
     case "pickUp":
+      // A tray takes both hands, and somebody may have been given a key in this step.
+      if (Object.hasOwn(state.trays, tap.id) && hasKey(state, by.id))
+        return state
+      return { ...state, ...tapLitter(world, state, tap, by, config) }
     case "putDown":
     case "putBack":
     case "hangBack":

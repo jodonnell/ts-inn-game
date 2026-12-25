@@ -931,17 +931,23 @@
   gap: 0 0.7em;
 }
 
+.breakfast p {
+  margin: 0.2em 0 0;
+}
+
 .breakfast time {
   font-variant-numeric: tabular-nums;
 }
 
-.breakfast li[data-how="good"] {
+.breakfast li[data-how="good"],
+.breakfast li[data-how="hot"] {
   color: #2f6b34;
   font-weight: 700;
 }
 
 .breakfast li[data-late="true"],
 .breakfast li[data-how="burnt"],
+.breakfast li[data-how="cold"],
 .breakfast em {
   color: #a3261f;
   font-weight: 700;

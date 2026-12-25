@@ -1,18 +1,20 @@
-import type { CookingHud, OrderHud } from "./hud/kitchen"
+import type { Hud } from "./hud"
 import type { Words } from "./words"
 
 type BreakfastProps = Readonly<{
-  orders: readonly OrderHud[]
-  cooking: readonly CookingHud[]
+  hud: Pick<Hud, "orders" | "cooking" | "tray" | "needsBothHands">
   words: Words
 }>
 
 /**
  * The note at the edge of the screen that says who wants what for breakfast, and when, and
- * in the kitchen how far that is.
+ * in the kitchen how far that is. It says as well whether what one carries is still hot.
  */
-export const Breakfast = ({ orders, cooking, words }: BreakfastProps) =>
-  orders.length + cooking.length > 0 && (
+export const Breakfast = ({
+  hud: { orders, cooking, tray, needsBothHands },
+  words,
+}: BreakfastProps) =>
+  (orders.length + cooking.length > 0 || tray || needsBothHands) && (
     <section className="breakfast note" aria-label={words.kitchen("breakfast")}>
       <h2>{words.kitchen("breakfast")}</h2>
       <ul>
@@ -29,6 +31,12 @@ export const Breakfast = ({ orders, cooking, words }: BreakfastProps) =>
             {`${words.dish(course)}: ${words.kitchen(how)}`}
           </li>
         ))}
+        {tray && (
+          <li data-how={tray}>
+            {`${words.kitchen("onTray")}: ${words.kitchen(tray)}`}
+          </li>
+        )}
       </ul>
+      {needsBothHands && <p>{words.kitchen("needsBothHands")}</p>}
     </section>
   )

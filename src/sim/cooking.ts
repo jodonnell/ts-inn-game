@@ -1,7 +1,8 @@
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
+import { keyCarriedBy } from "./keys"
 import { firstFree, heldOf, without } from "./loose"
-import type { Cooked, Course, GameState, Tray } from "./state"
+import type { Cooked, Course, Dish, GameState, Tray } from "./state"
 import type { Furniture, Rect, World } from "./world"
 
 /*
@@ -9,12 +10,13 @@ import type { Furniture, Rect, World } from "./world"
  * while by itself. Once it is done it is put on a tray that somebody has in hand, or it
  * burns: that can be put on one too, or thrown away.
  *
- * There are so many trays, each with its plate. The state keeps those that are off their
+ * There are so many trays, each with its plate. One takes both hands. The state keeps those that are off their
  * shelf, in hand or lying about, with what is on them. So the shelf has all the others.
  */
 
 type Kitchen = Pick<GameState, "kitchen">
 type Trays = Pick<GameState, "trays">
+type Keys = Pick<GameState, "keys">
 
 /** Which piece of furniture each is made on. */
 export const MADE_ON = {
@@ -26,6 +28,15 @@ const COURSES = Object.keys(MADE_ON) as readonly Course[]
 
 /** The pieces of a kitchen that something is done at. */
 export type KitchenPiece = Appliance | "trays"
+
+/** What a breakfast is made of. */
+export const coursesOf = (what: Dish): readonly Course[] =>
+  what === "both" ? COURSES : [what]
+
+/** Whether what is on a tray is still hot. Nothing is not. */
+export const isHot = ({ since }: Tray, step: number, config: Config): boolean =>
+  since !== undefined &&
+  step < since + stepsIn(config.breakfast.coldAfter, config)
 
 /** How far something is that has been made since a step, or null if nothing is. */
 export const cookedOn = (
@@ -55,6 +66,10 @@ export const trayOf = (
   playerId: string,
 ): readonly [string, Tray] | undefined => heldOf(trays, playerId)
 
+/** Whether somebody has a key in hand: then they have no two hands for a tray. */
+export const hasKey = ({ keys }: Keys, playerId: string): boolean =>
+  keyCarriedBy(keys, playerId) !== undefined
+
 /** What a tap at a piece of the kitchen does. */
 export type KitchenTap =
   /** Begins something, with empty hands, or throws away what has burnt. */
@@ -79,7 +94,7 @@ const applianceTapOf = (
   return isReady && !tray[course] ? { kind: "plate", course } : null
 }
 
-type Tapped = Kitchen & Trays & Pick<GameState, "step">
+type Tapped = Kitchen & Trays & Keys & Pick<GameState, "step">
 
 /**
  * The pieces of a room where a tap does something for a player who has nothing in hand, or
@@ -99,7 +114,9 @@ export const kitchenTapsIn = (
     if (course) return applianceTapOf(state, course, playerId, config)
     if (kind !== "trays") return null
     if (hasTray) return { kind: "returnTray" }
-    return traysLeft(state, config) > 0 ? { kind: "takeTray" } : null
+    return traysLeft(state, config) > 0 && !hasKey(state, playerId)
+      ? { kind: "takeTray" }
+      : null
   }
   return rooms[room].furniture.flatMap((piece) => {
     const tap = tapAt(piece.kind)
@@ -111,7 +128,7 @@ export const kitchenTapsIn = (
  * The state after a player's tap in the kitchen, in the step after this one. It changes
  * nothing if someone settled before them has left it nothing to do.
  */
-export const tapKitchen = <T extends Kitchen & Trays>(
+export const tapKitchen = <T extends Kitchen & Trays & Keys>(
   state: T,
   tap: KitchenTap,
   playerId: string,
@@ -123,7 +140,7 @@ export const tapKitchen = <T extends Kitchen & Trays>(
   const held = trayOf(state, playerId)
   if (tap.kind === "takeTray") {
     const id = firstFree(trayIdsOf(config), trays)
-    if (held || id === undefined) return state
+    if (held || id === undefined || hasKey(state, playerId)) return state
     const tray: Tray = { kind: "carried", by: playerId }
     return { ...state, trays: { ...trays, [id]: tray } }
   }
@@ -143,7 +160,13 @@ export const tapKitchen = <T extends Kitchen & Trays>(
     ...{ ...state, kitchen: cleared },
     ...(tap.kind === "plate" &&
       held && {
-        trays: { ...trays, [held[0]]: { ...held[1], [course]: how as Cooked } },
+        trays: {
+          ...trays,
+          [held[0]]: {
+            ...{ since: step + 1, ...held[1] },
+            [course]: how as Cooked,
+          },
+        },
       }),
   }
 }

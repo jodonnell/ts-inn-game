@@ -220,6 +220,8 @@ const SHAPE = [
   "guests[][12].abed: boolean",
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
+  "guests[][12].ate.costs: number",
+  "guests[][12].ate.were[]: string",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
   "guests[][12].bitten.back.y: number",
@@ -491,9 +493,11 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "trays.breakfast-tray-1.by: string",
   "trays.breakfast-tray-1.kind: string",
+  "trays.breakfast-tray-1.since: number",
   "trays.breakfast-tray-1.toast: string",
   "trays.breakfast-tray-2.eggs: string",
   "trays.breakfast-tray-2.room: string",
+  "trays.breakfast-tray-2.since: number",
   "trays.breakfast-tray-2.x: number",
   "trays.breakfast-tray-2.y: number",
   "visit.alone: boolean",
@@ -876,11 +880,17 @@ it("has a new version whenever older saves may not fit any more", () => {
   const cooking: GameState = {
     ...{ ...known, kitchen: { opensOn: 1, toast: 1, eggs: 1 } },
     trays: {
-      "breakfast-tray-1": { kind: "carried", by: "ann", toast: "good" },
-      "breakfast-tray-2": { ...lying, eggs: "burnt" },
+      "breakfast-tray-1": {
+        kind: "carried",
+        by: "ann",
+        toast: "good",
+        since: 1,
+      },
+      "breakfast-tray-2": { ...lying, eggs: "burnt", since: 1 },
     },
     guests: known.guests.map((each) => ({
       ...{ ...each, breakfast: { what: "both", by: DAY } },
+      ate: { costs: 1, were: ["good"] },
     })),
   }
   const longDays: GameState = {
@@ -925,7 +935,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 88,
+    version: 89,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -952,6 +962,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "breakfastIsBurnt",
+      "breakfastIsCold",
+      "breakfastIsLate",
       "bringAMop",
       "callsOut",
       "callsOutAngry",
@@ -989,6 +1002,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsTowel",
       "getsTowelLate",
       "givesUp",
+      "givesUpOnBreakfast",
       "goesAsFastAsSheCan",
       "goodbye",
       "goodbyeHappy",
@@ -1024,6 +1038,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "looksOutLast",
       "looksOutToo",
       "losesCoffee",
+      "lovesBreakfast",
       "lovesMornings",
       "machineIsEmpty",
       "mayHaveCoffee",

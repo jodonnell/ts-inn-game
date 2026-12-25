@@ -1,12 +1,13 @@
 import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
+import { isTray } from "@/src/sim/litter"
 import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isAtWork } from "@/src/sim/stays"
 import { roomAt, type Place, type World } from "@/src/sim/world"
-import { createActor, type Reach } from "./acting"
+import { createActor, TRAY_AT, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import {
   placeCup,
@@ -104,6 +105,8 @@ export type Crowd = Readonly<{
    * would be, as what else they carry is held by it.
    */
   keyOf: (who: Who) => Vector3 | null
+  /** Where a tray is that a player holds who can be seen, and which way they face. */
+  trayOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player who is on the phone has its handset, and which way they face. */
   handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where everybody is drawn who can be seen on their feet, and whether they walk. */
@@ -362,7 +365,12 @@ export const createCrowd = (
         // With reduced motion, nobody jumps.
         pose: pose === "jolt" && isCalm ? (deed.calm ?? "scold") : pose,
         isWalking: isOnFoot,
-        carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
+        carrying:
+          holds !== null && isTray(holds)
+            ? "both"
+            : (holdsKey && member.isKeyOut) || holds !== null
+              ? hand
+              : null,
         walked,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
         ...{ beat, job, reach, gotUpFrom, hand: deed.hand },
@@ -518,6 +526,21 @@ export const createCrowd = (
       return at("left")
         .clone()
         .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
+    },
+    trayOf(id) {
+      const member = members.get(nameOf({ kind: "player", id }))
+      if (!member?.figure.mesh.visible) return null
+      const { mesh } = member.figure
+      const heading = mesh.rotation.y
+      const { up, ahead } = TRAY_AT
+      return {
+        at: new Vector3(
+          mesh.position.x + ahead * Math.sin(heading),
+          mesh.position.y + up,
+          mesh.position.z + ahead * Math.cos(heading),
+        ),
+        heading,
+      }
     },
     handsetOf(id) {
       const member = members.get(nameOf({ kind: "player", id }))

@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import { CONFIG, type Config } from "./config"
+import { trayOf } from "./cooking"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
 import { withLinenUsed } from "./linen"
@@ -18,24 +19,26 @@ import { isTalkedTo } from "./standing"
  * without having paid, or pays twice, as only `payBill` has them leave a room.
  */
 
-/** What all the nights of a guest cost, in the room they have, if any. */
+/** What all the nights of a guest cost, in the room they have, if any, and what they ate. */
 const fullPriceOf = (
-  { room, cameOn, checksOut }: Guest,
+  { room, cameOn, checksOut, ate }: Guest,
   { roomPrices }: Config,
-): number => (room === null ? 0 : (checksOut - cameOn) * roomPrices[room])
+): number =>
+  (room === null ? 0 : (checksOut - cameOn) * roomPrices[room]) +
+  (ate?.costs ?? 0)
 
-/** What they would pay for them now: it goes by how happy they are. */
+/** What they would pay for all of it now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
   amountFor(fullPriceOf(guest, config), starsOf(guest, config), config)
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
- * their key has it in hand, unless they carry another, or the room is one of those kept
+ * their key has it in hand, unless they carry another or a tray, or the room is one of those kept
  * now: then it goes on its hook, as it does with no player. It changes nothing for
  * anyone else.
  */
 export const payBill = <
-  T extends Pick<GameState, "keys" | "guests" | "payments">,
+  T extends Pick<GameState, "keys" | "guests" | "payments" | "trays">,
 >(
   state: T,
   guestId: string,
@@ -52,6 +55,8 @@ export const payBill = <
   const { room } = guest
   const canTake =
     playerId !== null &&
+    // Which takes both hands
+    trayOf(state, playerId) === undefined &&
     !kept.includes(room) &&
     keyCarriedBy(keys, playerId) === undefined
   const holder: KeyHolder = canTake ? { kind: "player", id: playerId } : "rack"
@@ -113,6 +118,7 @@ type Around = Pick<
   | "fixtures"
   | "litter"
   | "laundry"
+  | "trays"
 >
 type Left = Pick<
   GameState,

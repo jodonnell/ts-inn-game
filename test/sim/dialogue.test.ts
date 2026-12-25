@@ -45,6 +45,8 @@ describe("the dialogue", () => {
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
+      ...["lovesBreakfast", "breakfastIsBurnt", "breakfastIsLate"],
+      ...["breakfastIsCold", "givesUpOnBreakfast"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
       ...SHOUTS,

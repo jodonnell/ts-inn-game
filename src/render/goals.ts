@@ -208,6 +208,9 @@ const SHAPES: Readonly<
   towels: (area) => join(FURNITURE.towels(area)),
   washer: (area) => join(FURNITURE.washer(area)),
   dryer: (area) => join(FURNITURE.dryer(area)),
+  trays: (area) => join(FURNITURE.trays(area)),
+  toaster: (area) => join(FURNITURE.toaster(area)),
+  cooker: (area) => join(FURNITURE.cooker(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
   // From the foot of the wall it hangs on
@@ -247,6 +250,8 @@ const goalsIn = (world: World) =>
       ...{ bin, can, dumpster, rail },
       ...{ linens: pieceOf("linens"), towels: pieceOf("towels") },
       ...{ washer: pieceOf("washer"), dryer: pieceOf("dryer") },
+      ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
+      trays: pieceOf("trays"),
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       "writing-desk": pieceOf("writing-desk"),

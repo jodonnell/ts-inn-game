@@ -1,7 +1,16 @@
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import { isGoneAtOnce, mouseCostsOf } from "./mice"
-import type { Guest, Wrong } from "./state"
+import type { Guest, Meal, Wrong } from "./state"
+
+/** What each breakfast is told as, in the order that they are. */
+const MEALS = [
+  ...([["good", "goodBreakfast"]] as const),
+  ...([["burnt", "burntBreakfast"]] as const),
+  ...([["late", "lateBreakfast"]] as const),
+  ...([["cold", "coldBreakfast"]] as const),
+  ...([["none", "noBreakfast"]] as const),
+] as const satisfies readonly (readonly [Meal, keyof Config["stars"]])[]
 
 /**
  * What made a stay better or worse than one in a room that was simply ready. What
@@ -29,6 +38,7 @@ export type Reason =
   | "noCoffee"
   | "madeUp"
   | "notMadeUp"
+  | (typeof MEALS)[number][1]
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -46,7 +56,10 @@ const causesOf = (guest: Guest, config: Config) => {
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
-  const causes: readonly (readonly [Reason | false | null, number])[] = [
+  const causes: readonly (readonly [
+    Reason | false | null | undefined,
+    number,
+  ])[] = [
     [hasChosen && "couldChoose", stars.couldChoose],
     [wrong, stars.complained],
     [waited === longWaitSteps && "longWait", stars.longWait],
@@ -68,6 +81,10 @@ const causesOf = (guest: Guest, config: Config) => {
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
+    ...MEALS.map(
+      ([meal, reason]) =>
+        [guest.ate?.were.includes(meal) && reason, stars[reason]] as const,
+    ),
   ]
   return causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],

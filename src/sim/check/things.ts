@@ -38,6 +38,7 @@ import {
   isBoolean,
   isId,
   isMinute,
+  isStep,
   idsOf,
 } from "./is"
 import { placesIn, isPerson } from "./places"
@@ -227,10 +228,19 @@ export const thingsIn = (
       count: whole(1, MOST_IN_LIST),
     }),
     cups: isLoose(() => config.coffee.cupSize),
-    trays: isLooseWith<Tray>(config.breakfast.traySize, {
-      toast: maybe(isCooked),
-      eggs: maybe(isCooked),
-    }),
+    // It gets cold from when anything is on it.
+    trays: where(
+      isLooseWith<Tray>(config.breakfast.traySize, {
+        toast: maybe(isCooked),
+        eggs: maybe(isCooked),
+        since: maybe(isStep),
+      }),
+      (trays) =>
+        Object.values(trays).every(
+          ({ toast, eggs, since }) =>
+            (toast ?? eggs) === undefined || since !== undefined,
+        ),
+    ),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
