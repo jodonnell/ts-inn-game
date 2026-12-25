@@ -3,6 +3,7 @@ import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
+import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
@@ -249,7 +250,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const chased = stepGoose(world, played, config)
+  const chased = stepBees(world, stepGoose(world, played, config), config)
   let next = stepEnding(world, stepFirstDay(world, chased, config), config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {

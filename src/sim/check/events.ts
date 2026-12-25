@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Bees,
   Goose,
   GooseState,
   Arrivals,
@@ -51,6 +52,7 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "bees"
       | "power"
       | "wind"
       | "visit"
@@ -71,6 +73,14 @@ export const eventsIn = (
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const isBees = recordOf<Bees>({
+    place: isPlace,
+    random: isRandom,
+    rests: whole(0, config.bees.rests.to),
+    way: maybe(isWay),
+    leaves: maybe(isTrue),
+  })
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -211,6 +221,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    bees: maybe(isBees),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

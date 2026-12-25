@@ -127,4 +127,15 @@ export const CREATURES = {
     // 5 seconds
     hidesSteps: 100,
   },
+  /** The bees that come in on some later days: see bees.ts. */
+  bees: {
+    /** How far they drift in a step: slower than anybody walks */
+    // 70 px a second
+    speed: 350,
+    /** For how many steps they stay where they have got to */
+    // 2 to 6 seconds
+    rests: { from: 40, to: 120 },
+    /** At which minute of the day they have had enough */
+    leavesAt: 18 * 60 + 30,
+  },
 }
