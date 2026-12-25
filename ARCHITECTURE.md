@@ -92,19 +92,40 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
-  `test/sim/troubles.test.ts` checks every entry by itself.
+  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
+  saves of players to keep, new ones go to its end.
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
+- **The 9:15 train** (`train.ts`) is such an event. It begins in the night, as the day does, if at least two leave on that
+  day: each of them has a train to catch (`trainAt`). The report of the evening before warns of it, by `comingTomorrow`.
+  As they get up they draw when to set off, by how far they have to the desk, for all to be in line by 8:50, and run. At
+  9:15 all who are there and aren't being served leave the key and the money, as after a long wait. Who comes down later
+  has missed it and has time.
+- **Smoke** (`smoke.ts`), another one, gets thicker while the fire burns, and goes out by the front door while that is
+  open. At the stove the fire is put out first, and then the flue is cleared, both by the job `flue`. If nobody does, the
+  soot falls down by itself after `smoke.lasts`. `GameState.smoke` is null while there is none. Once it is thick enough all
+  guests who stay go out to the street (`smokedOut.ts`), by the plans `getOut`, `outside` and `goIn`, until most of it has
+  gone. Who is at the desk keeps their place. What they had on is in `smokedOut`, for them to be drawn in their pajamas.
+- **On some later evenings guests hold a séance** in the lobby (`seance.ts`), `seance` in the state while it lasts. A few of
+  them get a seat each and stay in it. If too few are free they try for an hour, until `seanceBy`. Meanwhile the fuses work
+  loose now and then: a job at the fuse box of its own, to be done in time, or the power fails and frightens who is there.
+  It is dry, so `weather.ts` has the power back at `lightsBackAt`. The noises come from wind-up teeth (`teeth.ts`), which a
+  player can take and show them. It takes itself out of the state as it ends, so it is apart from the other rules of a step.
+- **A snowball fight** (`snowballs.ts`, `snowFight` in the state while there is one) is four neighbors, who are no guests.
+  They throw open the front door, run about the lobby, and throw at whoever is there. Whom a ball hits drops what they
+  carry, and a guest minds it once a stay (`snowed`). Where a ball lands there can be slush, which is mud by another look
+  (`isSlush`). What players do about it is in `snowTaps.ts`: with the front door open they throw back, and two hits send
+  one home. With it shut nobody gets more snow, and each goes home once told to. All go by themselves after two hours of the clock.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
 - **The weather** follows from the step alone (`storm.ts`): the storm of the first day (`CONFIG.storm`), and after it the
   spells of rain in `CONFIG.weather`, each from when to when, how strong, with lightning or not, and when that puts the
   power out. So far it rains on Sunday, and there is a thunderstorm on Tuesday. All that is wet, drawn or heard goes by
-  `stormStrengthAt` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
+  `rainIn` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
   as the rain is over if nobody has seen to it. The bill of the evening before says what is to come (`forecastFor`).
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
@@ -398,6 +419,14 @@ There are fewer `buckets`, which stand ready in front of the supply closet. They
 no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
 anywhere in the street. All of them are gone the next day.
 
+### The morning after the clocks went back
+
+On some later days half of the guests don't know that the clocks went back (`clocksBack.ts`). The clock of the game goes on
+as ever, and no hour is played twice: only what those guests go by is an hour ahead (`aheadBy`), for when they get up, have
+a coffee, go out and check out. `hourOff` of a guest is "unseen" until they are out of their room, and then "about", in which
+they wonder aloud. E beside one tells them the time. At 10 AM all others notice by themselves, so nobody is off for longer.
+It is the event `clocks` of `laterEvents.ts`, which begins at 4 AM. A game to try it out begins as players get up.
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
@@ -413,6 +442,21 @@ before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and d
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.
+
+### A day on which nobody goes out
+
+On some later days it storms all day: the event `storm-in`, on days without planned weather, and `stormIn` in the state until it
+is over. How hard it rains then is that and the planned weather together (`rainIn` in `storm.ts`), without lightning. Whoever has no work to go to calls off their outing or
+walk, and soon wants to get out of their room. People from the street come in for shelter besides (`stormIn.ts`): guests
+like others, but with `shelters`, who never have a room, pay nothing, and are drawn from random numbers of the storm's
+own. They bring mud and take the seats, and leave once it is over. With no seat free one stands about, at one of the
+`spots` that `seats.ts` works out from the lobby.
+Everybody in the lobby gets fed up (`fedUp.ts`), faster on their feet, and says so on the way there. A coffee ends that for
+as long as it lasts: any player can hand one to anybody there, asked for or not. Once one has had enough, all who nearly
+have go to the desk with them and shout (`toProtest`, `protest`), with a ring of the bell. Each keeps their seat meanwhile, and
+goes back to it with a coffee, or once a player has talked them down, which doesn't last as long. If nobody listens they give up:
+who stays here is less happy, once a stay (`coopedUp`), and the others go out in the rain. As they are many, a save has a
+short row for each who shelters, without what is the same for all of them (`alikeIn`).
 
 ### Doors left open, and what they say in passing
 

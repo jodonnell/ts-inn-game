@@ -63,6 +63,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const { step, playFrom, power, pileUp, visit, stormHit, geyser, foam } = state
+  const { smoke, snowFight, stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
@@ -73,8 +74,11 @@ const areEventsInTime: Rule = (_, state, config) => {
       [geyser.since, geyser.spreadsFrom, ...eruptionsOf(geyser)].every(
         (since) => since <= step,
       )) &&
+    (smoke === null || smoke.since <= step) &&
     (pileUp === undefined || pileUp <= step) &&
     (foam === null || (foam.stopped ?? foam.since) <= step) &&
+    (snowFight === undefined || snowFight.since <= step) &&
+    (stormIn === null || stormIn.from <= now) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
@@ -87,6 +91,33 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
+  )
+}
+
+/**
+ * Who sits in a séance is there, each once, with no other seat than theirs, and whoever
+ * has the teeth plays. It is held with the power on.
+ */
+const isSeanceRight: Rule = (
+  world,
+  { seance, guests, players, power, step },
+) => {
+  if (!seance) return true
+  const { circle, since, loose, teeth } = seance
+  return (
+    since <= step &&
+    (loose?.since ?? 0) <= step &&
+    !(power && "out" in power) &&
+    areAllDifferent(circle.map(({ guest }) => guest)) &&
+    circle.every(({ guest: id, seat }) => {
+      const guest = guests.find((each) => each.id === id)
+      return (
+        guest !== undefined &&
+        seatWith(world, seat) !== undefined &&
+        (guest.seat === undefined || guest.seat === seat)
+      )
+    }) &&
+    (teeth.by === undefined || players.some(({ id }) => id === teeth.by))
   )
 }
 
@@ -146,6 +177,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
         (goes) => goes === undefined || dayOf(goes, config) === decided,
       ) &&
       (!guest.cameLater ||
+        guest.shelters ||
         (newIds.has(guest.id) && cameOn >= 0 && cameOn <= today)) &&
       (!guest.hungover || isHangoverTime(now, config)) &&
       // Who begins again has by then.
@@ -155,6 +187,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (wants === undefined || wants.since <= step) &&
       (guest.awaitsLuggage ?? 0) <= step &&
       (guest.asksDown ?? 0) <= step &&
+      (typeof guest.hourOff !== "object" || guest.hourOff.told <= step) &&
       calledAt <= now &&
       (!guest.shower ||
         (guest.shower.on <= today && guest.shower.since <= step)) &&
@@ -535,7 +568,7 @@ const RULES: readonly Rule[] = [
   ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
-  ...[isCatRight, isRingRight, areLeaksRight],
+  ...[isCatRight, isRingRight, areLeaksRight, isSeanceRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

@@ -10,6 +10,7 @@ import {
   type CartTap,
 } from "./cart"
 import { catsIn, type ShooTap } from "./cat"
+import { tellTimeTapOf, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
@@ -42,7 +43,10 @@ import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import type { GameState, Player } from "./state"
+import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
+import { sootheTapOf, type SootheTap } from "./fedUp"
 import { hushTapOf, type HushTap } from "./singing"
+import { hushFightTapOf, throwTapOf, type SnowTap } from "./snowTaps"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -109,6 +113,9 @@ export type TapTarget =
   | DoorTap
   | PhoneTap
   | HushTap
+  | TellTimeTap
+  | SnowTap
+  | SootheTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -119,6 +126,7 @@ export type TapTarget =
   | ShooTap
   | CatchTap
   | BucketTap
+  | TeethTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -246,7 +254,7 @@ const keptBackTapOf = (
  * The phone goes ahead of all else while it rings, as that is soon over, and
  * also behind the counter. There a tap is otherwise only for guests, whether or
  * not there is one to talk to, so a press that comes too late never does
- * something else.
+ * something else. Only snowballs fly over it.
  *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
@@ -260,10 +268,10 @@ const keptBackTapOf = (
  * nothing is put down beside them by
  * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
- * Then come the rack, guests, and one who sings, who has soon walked on, and so
+ * Then come the rack, guests, and one who sings or doesn't know the time, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
- * empty hands: the nearest of them. What is in hand is put down when there is nothing else to tap, all of it
+ * empty hands: the nearest of them. Last with empty hands comes a snowball to throw back. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
  *
@@ -281,16 +289,34 @@ const tapTarget = (
   if (phone) return phone
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
-  const hush = hushTapOf(world, state, place, config)
-  if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const isPushing = hasCart(state, player.id)
+  const tell = player.talk ? null : tellTimeTapOf(world, state, place, config)
+  const hush =
+    sootheTapOf(world, state, place, config) ??
+    hushTapOf(world, state, place, config)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
+  const hasTeeth = state.seance?.teeth.by === player.id
+  const thrown =
+    isEmpty && !hasTeeth ? throwTapOf(world, state, player, config) : null
+  if (isBehindCounter(world, place)) return guest?.tap ?? hush ?? tell ?? thrown
+  // Both hands are needed for them, as they bite.
+  if (hasTeeth) {
+    const show = showTeethTapOf(world, state, place, config)
+    if (show) return show
+    const doors = world.rooms[room].doors.flatMap((door) => {
+      const tap = doorTapOf(world, door, state, config)
+      return tap ? [{ ...door, tap }] : []
+    })
+    return nearestInReach(place, doors, config)?.tap ?? null
+  }
   const isOpen = isOpenHanded(state, player) && !isPushing
   if (isPushing) {
     const push = pushingTapOf(world, state, player, config)
     if (push) return push
   }
+  const teeth = isEmpty ? takeTeethTapOf(world, state, place, config) : null
+  if (teeth) return teeth
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -343,6 +369,9 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  if (tell) return tell
+  const quieten = hushFightTapOf(world, state, place, config)
+  if (quieten) return quieten
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []
@@ -365,6 +394,7 @@ const tapTarget = (
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
+  if (thrown) return thrown
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.

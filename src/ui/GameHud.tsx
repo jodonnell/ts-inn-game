@@ -144,10 +144,12 @@ export const GameHud = ({
         friend={friend}
         checkingOut={hud.checkingOut}
         luggageDown={hud.luggageDown}
+        isFedUpAtDesk={hud.isFedUpAtDesk}
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
         stormGotInto={hud.stormGotInto}
         repaired={hud.repaired}
+        haveClocksGoneBack={hud.haveClocksGoneBack}
         isLate={hud.isLate}
         words={words}
       />

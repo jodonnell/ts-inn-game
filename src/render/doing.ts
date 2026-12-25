@@ -57,7 +57,7 @@ import { isSaidBy } from "@/src/sim/speech"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid" | "visitor"
+  kind: "player" | "guest" | "maid" | "visitor" | "fighter"
   id: string
 }>
 
@@ -101,6 +101,9 @@ const doorOf = (stove: Rect, { unitsPerTile }: Config): Point => {
   return { x: door.x * unitsPerTile, y: door.z * unitsPerTile }
 }
 
+/** How many tiles up the pipe of a stove one gets at its flue. */
+const FLUE_HEIGHT = 1.45
+
 type Doing = Omit<Deed, "holdsKey" | "holds">
 const STANDING: Doing = { pose: "stand", towards: null, job: null }
 
@@ -132,7 +135,7 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  if (["coffee", "fuses", "washer"].includes(job.type)) {
+  if (["coffee", "fuses", "looseFuses", "washer"].includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }
   if (job.type === "toilet") {
@@ -150,13 +153,21 @@ const doneByPlayer = (
     )
     return { pose: "plungeBasin", towards: bowl, job: bowl, ...at }
   }
-  if (job.type === "fire") {
+  if (job.type === "fire" || job.type === "douse") {
     const door = doorOf(job, config)
     const at = stepsUpTo(
       standsRound(door, FEEDS_FROM, FEEDING, config),
       ...([world, state, player, job, config] as const),
     )
     return { pose: "feedFire", towards: door, job: door, ...at }
+  }
+  if (job.type === "flue") {
+    // Up the pipe over it, with the duster for cobwebs
+    const at = { ...middle, up: FLUE_HEIGHT }
+    const from = stepsNearTo(
+      ...([at, SWEEPS_FROM, world, state, player, config] as const),
+    )
+    return { pose: "sweep", towards: at, job: at, from }
   }
   if (job.type === "web") {
     const { webs = [] } = world.rooms[roomAt(world, place)]
@@ -197,6 +208,7 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   settledInToday: "relief",
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
+  runsToTrain: "cross",
 }
 
 /** Where the nearest of some people is, but for players whose window is gone. */
@@ -377,6 +389,14 @@ const doneByGuest = (
       towards: nearestTo(place, rivals),
     }
   }
+  if (plan === "protest") {
+    const isLoud = says && !isSaidBy(says, state.step, config)
+    const { counter } = world
+    return {
+      ...{ ...STANDING, pose: isLoud ? "scold" : "cross" },
+      towards: counter ? edgeOf(counter.behind, place) : null,
+    }
+  }
   if (isAtFrontDesk(guest)) {
     const isCross = plan === "complain" || moodOf(guest, config) !== "calm"
     const pose = isCross ? "cross" : wet ? "shiver" : "stand"
@@ -474,6 +494,17 @@ const holdsKeyOf = ({ keys }: GameState, kind: Who["kind"], id: string) =>
     (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
   )
 
+/** For how many steps one who has thrown a snowball is seen to. */
+const THROWS_FOR = 8
+
+/** One of those in a snowball fight, who swing at whom they throw at. */
+const doneByFighter = ({ snowFight, step }: GameState, id: string): Doing => {
+  const ball = snowFight?.balls.find(({ by }) => by === id)
+  return ball && step - ball.since < THROWS_FOR
+    ? { ...STANDING, pose: "scold", towards: ball.to }
+    : STANDING
+}
+
 export const deedOf = (
   world: World,
   state: GameState,
@@ -496,6 +527,8 @@ export const deedOf = (
       ...{ holdsKey: holdsKeyOf(state, "guest", id), holds: null },
     }
   }
+  if (kind === "fighter")
+    return { ...doneByFighter(state, id), holdsKey: false, holds: null }
   const isInUproar = isAghast(world, state, { kind, id }, config)
   const holdsKey = holdsKeyOf(state, kind, id)
   if (kind === "maid") {

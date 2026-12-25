@@ -83,11 +83,32 @@ export type LineId =
   | "whoIsBreathingOnMe"
   /** Shouted by one who is surprised: see surprise.ts. */
   | "whatWasThat"
+  /** Said by one whom a storm keeps indoors, and who has nearly had enough: see fedUp.ts. */
+  | "readFireNotice"
+  | "coffeeWouldHelp"
+  /** Shouted by those who have, at the desk, */
+  | "countedTheBoards"
+  | "wantsAnotherSky"
+  | "heardOfHisBoat"
+  | "socksAreLouder"
+  | "saidJustAShower"
+  /** said as a player talks them down, */
+  | "beFirmWithIt"
+  /** or as they give up on that. */
+  | "wouldRatherBeWet"
+  | "angryInRoom"
   | "leafInMyMouth"
   | "doorAgain"
   | "isThatAGoose"
   | "didItBite"
   | "lightAgain"
+  /** Shouted by one whom smoke drives out of the inn, and in the street: see smokedOut.ts. */
+  | "smokeEverybodyOut"
+  | "isThatBreakfast"
+  | "isItMe"
+  | "isTheStreetExtra"
+  | "paidForABed"
+  | "nobodyLookAtMe"
   /** Shouted by one whose toilet runs over: see pileUp.ts. */
   | "toiletRunsOver"
   | "waterEverywhere"
@@ -127,8 +148,24 @@ export type LineId =
   | "whoseBathIsThis"
   /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
   | "rainsOnMyBed"
+  /** Said by one in a séance, in turns: see seance.ts. */
+  | "isAnybodyThere"
+  | "somethingChatters"
+  | "thatWasMyKnee"
+  | "askWhereTheSpoonsAre"
+  | "holdsMyHand"
+  /** The same as the lights flicker, */
+  | "itHearsUs"
+  /** shouted once they are out, and said a while after, */
+  | "itIsInTheRoom"
+  | "wontGoUpYet"
+  /** as they see what haunted them, and if nothing did in the end. */
+  | "areThoseMine"
+  | "sheSaidGoodnight"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
+  /** Shouted by one whom a snowball has hit: see snowballs.ts. */
+  | "snowballHitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -142,6 +179,11 @@ export type LineId =
   | "goodbyeUnhappy"
   /** Said as they go, by one whom nobody served as they checked out. */
   | "leavesKey"
+  /** The same by one with a train to catch, from first to last: see train.ts. */
+  | "callsTrain"
+  | "needsTrain"
+  | "offToTrain"
+  | "runsToTrain"
   /** Said in passing, by how they feel: see passingBy.ts. */
   | "isMiserable"
   | "regretsComing"
@@ -189,6 +231,15 @@ export type LineId =
   | "singsSoftlyOn"
   /** Said by them as a player asks that. */
   | "saysSorry"
+  /** Wondered by who is an hour early, as the clocks went back: see clocksBack.ts. */
+  | "whereIsEverybody"
+  | "wallClockIsSlow"
+  | "watchIsNeverWrong"
+  /** Said by them once a player has told them, */
+  | "upSinceFiveTwice"
+  | "couldHaveSlept"
+  /** or as they find out by themselves. */
+  | "foundOutTheTime"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -361,19 +412,20 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** What a player says to a guest who is an hour early: see clocksBack.ts. */
+export type TimeId = "clocksWentBack"
+/** And to one who complains of a day indoors: see fedUp.ts. */
+export type SootheId = "willTellTheWeather"
+
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
- * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
- * once the children have left: see morningAfter.ts. And one is for as the hot water runs
- * short: see hotWater.ts.
+ * power has gone out: see mouseOut.ts, wind.ts, blackout.ts and, for smoke in the lobby,
+ * smokedOut.ts. The last is what they say once the children have left: see
+ * morningAfter.ts. And one is for as the hot water runs short: see hotWater.ts.
  */
 export type OwnWordId =
-  | "andStayOut"
-  | "theDoor"
-  | "andStayShut"
-  | "theLights"
-  | "neverAgain"
-  | "hotWaterForTwo"
+  | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
+  | ("theChimney" | "theFuses" | "hotWaterForTwo")
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -381,8 +433,22 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
+/**
+ * What a player says in a snowball fight: as a ball hits them, as they throw one, and to
+ * have the others go home: see snowballs.ts.
+ */
+export type SnowWordId = "brr" | "takeThat" | "takeItOutside"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  | ChoiceId
+  | KindWordId
+  | HushId
+  | SootheId
+  | TimeId
+  | OwnWordId
+  | GooseWordId
+  | SnowWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -556,11 +622,27 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   wasNotMyCoffee: shouted(23),
   whoIsBreathingOnMe: shouted(31),
   whatWasThat: shouted(28),
+  readFireNotice: plain(31, 21),
+  coffeeWouldHelp: plain(20, 10),
+  countedTheBoards: shouted(36, 11),
+  wantsAnotherSky: shouted(27),
+  heardOfHisBoat: shouted(35),
+  socksAreLouder: shouted(41),
+  saidJustAShower: shouted(31),
+  beFirmWithIt: plain(10, 12),
+  wouldRatherBeWet: plain(17, 17),
+  angryInRoom: plain(32),
   leafInMyMouth: shouted(27),
   doorAgain: shouted(45),
   isThatAGoose: shouted(20),
   didItBite: shouted(39),
   lightAgain: shouted(26),
+  smokeEverybodyOut: shouted(21),
+  isThatBreakfast: shouted(22),
+  isItMe: shouted(32),
+  isTheStreetExtra: shouted(27),
+  paidForABed: shouted(36),
+  nobodyLookAtMe: shouted(34),
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
@@ -587,7 +669,18 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   trodOnSomething: shouted(20, 9),
   whoseBathIsThis: shouted(23),
   rainsOnMyBed: { ...plain(16, 12), isShouted: true },
+  isAnybodyThere: plain(17, 21),
+  somethingChatters: plain(38),
+  thatWasMyKnee: plain(19, 24),
+  askWhereTheSpoonsAre: plain(43),
+  holdsMyHand: plain(36),
+  itHearsUs: shouted(29),
+  itIsInTheRoom: shouted(34),
+  wontGoUpYet: plain(22, 25),
+  areThoseMine: plain(3, 28),
+  sheSaidGoodnight: plain(31, 27),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
+  snowballHitMe: shouted(17, 33),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },
@@ -596,6 +689,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goodbye: plain(10, 8),
   goodbyeUnhappy: plain(25, 6),
   leavesKey: plain(21, 42),
+  callsTrain: plain(25),
+  needsTrain: { ...CHECKS_OUT, sentences: [25] },
+  offToTrain: plain(7),
+  runsToTrain: plain(13, 20),
   isMiserable: plain(25),
   regretsComing: plain(37),
   longsToLeave: plain(32),
@@ -637,6 +734,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
   saysSorry: plain(14),
+  whereIsEverybody: plain(26, 29),
+  wallClockIsSlow: plain(31, 11),
+  watchIsNeverWrong: plain(31, 17),
+  upSinceFiveTwice: plain(29, 10),
+  couldHaveSlept: plain(16, 22),
+  foundOutTheTime: shouted(26, 25),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
   youShouldSeeWhatTheyLeave: plain(38),

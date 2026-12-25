@@ -338,6 +338,29 @@ it("has a singer asked to keep it down, who is sorry", () => {
   ])
 })
 
+it("has a player tell the time to who is an hour early", () => {
+  const said = LOCALES.map((locale) => {
+    const words = createWords(locale)
+    return [
+      words.tap({ kind: "tellTime" }),
+      words.choice("clocksWentBack", null),
+      words.line("upSinceFiveTwice", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Tell them the time",
+      "The clocks went back an hour!",
+      "I've been up since five. Twice.",
+    ],
+    [
+      "Decirle qué hora es",
+      "¡Han atrasado una hora los relojes!",
+      "Llevo en pie desde las cinco. Dos veces.",
+    ],
+  ])
+})
+
 it("has a player see off a mouse that they got out of the inn", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("andStayOut", null)),
@@ -370,6 +393,12 @@ it("has a player know how far the hot water goes, and tell who may shower", () =
   ])
   for (const text of said.flat())
     expect(text.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+})
+
+it("has a player know where smoke comes from", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("theChimney", null)),
+  ).toEqual(["Smoke! …The chimney!", "¡Humo! …¡La chimenea!"])
 })
 
 it("has a player know what they think of children", () => {
@@ -1000,20 +1029,20 @@ describe("the words of hints", () => {
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
-      "fuses",
-      ...(["plug", "cord"] as const),
+      ...(["fuses", "douse", "flue", "plug", "cord"] as const),
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire"],
-      "Put the power back on",
+      ...["Put the power back on", "Put out the fire", "Clear the chimney"],
       ...["Pull the plug", "Take the washer by its cord"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
+      ...["Putting out the fire", "Clearing the chimney"],
       ...["Pulling the plug", "Taking the cord"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
@@ -1082,13 +1111,18 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const).flatMap(
-        (job) => [words.job(job), words.working(job)],
-      ),
+      ...(
+        [
+          ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
+          ...(["douse", "flue", "looseFuses"] as const),
+        ] as const
+      ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush"] as const),
+          ...(["greet", "calm", "hush", "tellTime"] as const),
+          ...(["takeTeeth", "showTeeth"] as const),
+          ...(["throwSnow", "hushFight"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1204,8 +1238,13 @@ describe.each([
       "A goose bit them.",
       "There was water up to their door.",
       "The hot water ran out on them in the shower.",
+      "Smoke drove them out to the street.",
+      "The lights went out during their séance.",
+      "They held a séance, and it went well.",
+      "A snowball hit them, indoors.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
+      "They were an hour early, and nobody told them.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
       "They expected more for what they paid.",
@@ -1223,6 +1262,11 @@ describe.each([
     [
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
+    ],
+    [
+      "Tomorrow",
+      "3 guests take the 9:15 train.",
+      "They'll be at the desk at 8:50, in a hurry.",
     ],
     "Continue",
   ],
@@ -1256,8 +1300,13 @@ describe.each([
       "Le mordió un ganso.",
       "El agua le llegaba hasta la puerta.",
       "Se quedó sin agua caliente en plena ducha.",
+      "El humo les echó a la calle.",
+      "Se fue la luz en plena sesión de espiritismo.",
+      "Su sesión de espiritismo salió bien.",
+      "Le dieron con una bola de nieve, y dentro.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
+      "Iba una hora adelantado y nadie se lo dijo.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
       "Esperaba más por lo que pagó.",
@@ -1276,11 +1325,16 @@ describe.each([
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
+    [
+      "Mañana",
+      "3 huéspedes toman el tren de las 9:15.",
+      "Bajarán al mostrador a las 8:50, con prisa.",
+    ],
     "Continuar",
   ],
 ] as const)(
   "the report in %s",
-  (locale, headings, ends, reasons, stars, undone, binsLeft, goOn) => {
+  (locale, headings, ends, reasons, stars, undone, binsLeft, train, goOn) => {
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
@@ -1309,10 +1363,9 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "inFoam", "wetBed"],
-        "gooseBit",
-        "wetSlippers",
-        "coldShower",
-        ...["lateWish", "noCoffee"],
+        ...["gooseBit", "wetSlippers", "coldShower"],
+        ...["smokedOut", "sawGhost", "goodSeance", "snowed"],
+        ...["lateWish", "noCoffee", "hourEarly"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],
@@ -1328,6 +1381,11 @@ describe.each([
       ]
       expect(rooms.map(words.notMadeUp)).toEqual(undone)
       expect(rooms.map(words.binLeft)).toEqual(binsLeft)
+    })
+
+    it("warns of the train of the next day", () => {
+      const lines = [words.report("tomorrow"), words.forTrain(3)]
+      expect([...lines, words.report("lineForTrain")]).toEqual(train)
     })
   },
 )

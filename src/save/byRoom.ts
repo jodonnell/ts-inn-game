@@ -26,6 +26,7 @@ import type {
   Whereabouts,
 } from "@/src/sim/state"
 import { firstLaundry } from "@/src/sim/state"
+import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
 import { blownTo, WIND } from "@/src/sim/wind"
 import {
@@ -211,6 +212,7 @@ const named = (fields: readonly string[], row: readonly unknown[]) =>
 /** Where something is, was or goes, each given another way. */
 const withPlaces = <From, To>(
   thing: Readonly<{
+    from?: From
     place?: From
     back?: From
     to?: From
@@ -221,6 +223,7 @@ const withPlaces = <From, To>(
   ...thing,
   ...(thing.place && { place: change(thing.place) }),
   ...(thing.back && { back: change(thing.back) }),
+  ...(thing.from && { from: change(thing.from) }),
   ...(thing.to && { to: change(thing.to) }),
   ...(thing.way && { way: thing.way.map(change) }),
 })
@@ -274,7 +277,8 @@ const CAN_BE_SO = [
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed"] as const),
   ...(["coldShower", "inFoam", "washerBanged"] as const),
-  ...(["wetBed", "wetSlippers"] as const),
+  ...(["wetBed", "wetSlippers", "shelters", "coopedUp"] as const),
+  ...(["sawGhost", "goodSeance", "snowed"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -302,9 +306,41 @@ const soByNumber = (is: unknown) => {
   )
 }
 
+/**
+ * Who only came in for shelter from a storm has a shorter row, without all that goes for
+ * each of them: see stormIn.ts.
+ */
+const SHELTER_ROW = ["id", "look", "plan"] satisfies (keyof Guest)[]
+const SHELTERS = { ...USUAL_GUEST, room: null, ...alikeIn(CONFIG) }
+
+const sheltererToRow = (world: World, { place, ...guest }: Guest) => {
+  const { room, x, y } = byRoom(world, place)
+  const others = Object.entries(butUsual(guest, SHELTERS)).filter(
+    ([field]) =>
+      !(SHELTER_ROW as readonly string[]).includes(field) &&
+      !["tired", "restless"].includes(field),
+  )
+  return [
+    ...SHELTER_ROW.map((field) => guest[field]),
+    ...[room, x, y, withSoAsNumber(Object.fromEntries(others))],
+  ]
+}
+
+const sheltererOfRow = (row: readonly unknown[]) => {
+  const [room, x, y, others] = row.slice(SHELTER_ROW.length)
+  const elsewhere = [...SHELTER_ROW, "place", ...CAN_BE_SO]
+  const { is, ...said } = othersIn(others, elsewhere)
+  return {
+    ...{ ...SHELTERS, ...said, ...soByNumber(is) },
+    ...named(SHELTER_ROW, row),
+    place: { room, x, y } as RoomPlace,
+  } as Partial<Guest> & Placed
+}
+
 /** The same guest again, still by their room. It throws for a row of another length. */
 const guestOfRow = (saved: unknown) => {
-  const row = asList(saved, ...GUEST_LENGTHS)
+  const row = asList(saved, ...GUEST_LENGTHS, SHELTER_ROW.length + 4)
+  if (row.length === SHELTER_ROW.length + 4) return sheltererOfRow(row)
   const [room, x, y, others, ...meters] = row.slice(OF_GUEST)
   const [level, at, rises, falls] = meters
   const from = (first: number) => ({
@@ -606,6 +642,15 @@ const fixturesInInn = ({ rooms }: World, saved: unknown) => {
   )
 }
 
+/** A saved séance, with the place of what makes its noises on the map again. */
+const withTeethInInn = (world: World, seance: Record<string, unknown>) => {
+  const teeth = asRecord(seance.teeth)
+  return {
+    ...seance,
+    teeth: { ...teeth, at: inInn(world, teeth.at as RoomPlace) },
+  }
+}
+
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -616,7 +661,11 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ...player,
     place: byRoom(world, player.place),
   })),
-  guests: state.guests.map((guest) => guestToRow(world, guest)),
+  guests: state.guests.map((guest) =>
+    guest.shelters && !guest.bitten
+      ? sheltererToRow(world, guest)
+      : guestToRow(world, guest),
+  ),
   maid: {
     ...state.maid,
     ...(state.maid.here && {
@@ -652,6 +701,24 @@ export const placedByRoom = (world: World, state: GameState) => ({
   // Mostly it stands in its place.
   walker:
     state.walker && withPlaces(state.walker, (place) => byRoom(world, place)),
+  seance: state.seance && {
+    ...state.seance,
+    teeth: {
+      ...state.seance.teeth,
+      at: byRoom(world, state.seance.teeth.at),
+    },
+  },
+  ...(state.snowFight && {
+    snowFight: {
+      ...state.snowFight,
+      fighters: state.snowFight.fighters.map((each) =>
+        withPlaces(each, (place) => byRoom(world, place)),
+      ),
+      balls: state.snowFight.balls.map((each) =>
+        withPlaces(each, (place) => byRoom(world, place)),
+      ),
+    },
+  }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -674,8 +741,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
-  troubles: troublesByLetter(state.troubles),
   foam: foamToSave(world, state.foam),
+  smoke: state.smoke ?? undefined,
+  stormIn: state.stormIn ?? undefined,
+  troubles: troublesByLetter(state.troubles),
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -753,6 +822,16 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
+
+/** A snowball fight of a save, where it is in this inn. */
+const snowFightInInn = (world: World, saved: unknown) => {
+  const { fighters, balls, ...fight } = asRecord(saved)
+  const placed = (all: unknown) =>
+    asList(all).map((each) =>
+      withPlaces(each as Placed, (place) => inInn(world, place)),
+    )
+  return { ...fight, fighters: placed(fighters), balls: placed(balls) }
+}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -917,6 +996,12 @@ export const placedInInn =
       ...(state.walker !== undefined && {
         walker: withPlaces(state.walker as Placed, (at) => inInn(world, at)),
       }),
+      ...(state.seance !== undefined && {
+        seance: withTeethInInn(world, asRecord(state.seance)),
+      }),
+      ...(state.snowFight !== undefined && {
+        snowFight: snowFightInInn(world, state.snowFight),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
@@ -936,6 +1021,8 @@ export const placedInInn =
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
+      smoke: state.smoke ?? null,
+      stormIn: state.stormIn ?? null,
       troubles: troublesOfLetters(state.troubles),
       cans: {
         ...emptyIn(world, "can"),

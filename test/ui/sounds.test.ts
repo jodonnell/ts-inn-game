@@ -922,24 +922,33 @@ describe("createSounds", () => {
     sounds.loop("mop", 1)
     sounds.loop("spark", 1)
     sounds.loop("flood", 1)
+    sounds.loop("chatter", 1)
     sounds.loop("air", 1)
     sounds.loop("crickets", 1)
     await wait(2000)
     sounds.quiet()
     await wait(2000)
     const playing = () =>
-      ["rain", "ring", "mopping", "sparks", "flood", "air", "crickets"].filter(
-        (name) => Howl.of(name).playing(),
-      )
+      [
+        "rain",
+        "ring",
+        "mopping",
+        "sparks",
+        "flood",
+        "chatter",
+        "air",
+        "crickets",
+      ].filter((name) => Howl.of(name).playing())
     expect(playing()).toEqual([])
     sounds.loop("rain", 1)
     sounds.loop("ring", 1)
     sounds.loop("mop", 1)
     sounds.loop("spark", 1)
     sounds.loop("flood", 1)
+    sounds.loop("chatter", 1)
     sounds.loop("air", 1)
     sounds.loop("crickets", 1)
-    expect(playing()).toHaveLength(7)
+    expect(playing()).toHaveLength(8)
   })
 
   it("stops and unloads everything when it is disposed of", async () => {
@@ -952,7 +961,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(39).fill(true),
+      Array(40).fill(true),
     )
   })
 })

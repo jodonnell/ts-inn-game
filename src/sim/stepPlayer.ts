@@ -3,8 +3,10 @@ import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
+import { saysTime, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
+import { saysSoothing, type SootheTap } from "./fedUp"
 import { isInFoam } from "./foam"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
@@ -20,12 +22,14 @@ import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
+import type { TeethTap } from "./teeth"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
+import { saysInSnow, type SnowTap } from "./snowTaps"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -83,7 +87,11 @@ export type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | TellTimeTap
+  | SnowTap
+  | SootheTap
   | CalmTap
+  | TeethTap
   | ChatTap
   | CartTap
   | ShooTap
@@ -195,6 +203,18 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  if (tap.kind === "hushFight" || tap.kind === "throwSnow") {
+    const player = saysInSnow(pressed, tap, state.step + 1)
+    return { player, worked, did: [...did, tap] }
+  }
+  const { step } = state
+  const acts =
+    tap.kind === "hush"
+      ? saysHush(pressed, step)
+      : tap.kind === "tellTime"
+        ? saysTime(pressed, step)
+        : tap.kind === "soothe"
+          ? saysSoothing(pressed, step)
+          : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

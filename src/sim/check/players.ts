@@ -3,7 +3,10 @@ import type { Config } from "../config"
 import {
   DIALOGUE,
   type GooseWordId,
+  type SnowWordId,
   type HushId,
+  TimeId,
+  type SootheId,
   type KindWordId,
   type OwnWordId,
   type LineId,
@@ -39,17 +42,31 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ haveANiceDay: 0, haveANiceEvening: 0, sleepWell: 0 },
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
-const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
+const TIME: Readonly<Record<TimeId, 0>> = { clocksWentBack: 0 }
+const HUSH: Readonly<Record<HushId | SootheId, 0>> = {
+  ...{ keepItDown: 0, willTellTheWeather: 0 },
+}
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }
+const SNOW_WORDS: Readonly<Record<SnowWordId, 0>> = {
+  ...{ brr: 0, takeThat: 0, takeItOutside: 0 },
+}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
-  ...{ neverAgain: 0, hotWaterForTwo: 0 },
+  ...{ theChimney: 0, theFuses: 0, neverAgain: 0, hotWaterForTwo: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
-  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
+  ...{
+    ...ANSWERS,
+    ...KIND_WORDS,
+    ...HUSH,
+    ...TIME,
+    ...OWN_WORDS,
+    ...GOOSE_WORDS,
+    ...SNOW_WORDS,
+  },
 }
 
 /** Whether data is a player in this inn. */

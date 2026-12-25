@@ -1,7 +1,7 @@
 import { Color, type BufferGeometry } from "three"
 import { BLACKOUT, clunksAt } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Power } from "@/src/sim/state"
+import type { Power, Seance } from "@/src/sim/state"
 import { smooth } from "./easing"
 import {
   ball,
@@ -145,6 +145,37 @@ export const lightsAt = (
     flash: levelIn(course.flash, seconds),
     sight: seconds < OUT_AT ? 1 : levelIn(SIGHT, seconds),
   }
+}
+
+/** While the fuses are loose in a séance they sag twice, and then are nearly up again. */
+const LOOSE: Course = [
+  ...([
+    [0, 1],
+    [0.3, 0.3],
+    [0.8, 0.85],
+    [1.2, 0.35],
+    [1.9, 1],
+    [2.6, 1],
+  ] as const),
+]
+/** With reduced motion they only are dimmer, */
+const LOOSE_CALM: Course = [
+  [0, 1],
+  [1, 0.55],
+]
+
+/** How bright the lamps are for that, from 0 to 1: see src/sim/seance.ts. */
+export const flickerAt = (
+  seance: Seance | undefined,
+  step: number,
+  isCalm: boolean,
+  { stepsPerSecond }: Config = CONFIG,
+): number => {
+  if (!seance?.loose) return 1
+  const seconds = Math.max(0, step - seance.loose.since) / stepsPerSecond
+  return isCalm
+    ? levelIn(LOOSE_CALM, seconds)
+    : levelIn(LOOSE, seconds % LOOSE.at(-1)![0])
 }
 
 /** Lamps nearer to each other than this go out at once, in tiles. */

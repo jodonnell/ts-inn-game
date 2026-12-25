@@ -14,6 +14,7 @@ import {
   type TidiedInto,
 } from "@/src/sim/litter"
 import { basinWithRing, RING_JOB } from "@/src/sim/ring"
+import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
@@ -26,7 +27,7 @@ import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
-  | Readonly<{ kind: "guest" | "maid"; id: string }>
+  | Readonly<{ kind: "guest" | "maid" | "fighter"; id: string }>
   /** Who has reserved a room, and where they stand. */
   | Readonly<{ kind: "visitor"; id: string; at: Place }>
   | Readonly<{
@@ -134,7 +135,18 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "takeTeeth":
+      return {
+        ...{ kind: "litter", id: "teeth" },
+        area: areaOf(teethIn(world, state, config)!),
+      }
+    case "hushFight":
+    case "throwSnow":
+      return { kind: "fighter", id: tap.fighter }
+    case "showTeeth":
     case "hush":
+    case "tellTime":
+    case "soothe":
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":

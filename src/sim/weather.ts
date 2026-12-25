@@ -1,10 +1,10 @@
-import { dayOf, playStepAt, stepsIn } from "./clock"
+import { dayOf, playStepAt, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { mayBegin } from "./disasters"
 import { powerBack } from "./outage"
 import { cutPower, isPowerOut } from "./power"
 import type { GameState } from "./state"
-import { stormStrengthAt, type Spell } from "./storm"
+import { rainIn, type Spell } from "./storm"
 
 /*
  * What the weather of later days does to the inn, besides the mud: see mud.ts. A
@@ -47,13 +47,23 @@ const isPowerDue = (
   return !wasOut && mayBegin(state, powerOut, config)
 }
 
+/** The same once it is time for the power to be back that failed in a séance: see seance.ts. */
+const withLightsBack = (state: GameState, config: Config): GameState => {
+  const { lightsBackAt, ...lit } = state
+  if (!isPowerOut(state)) return lit
+  return timeOf(state, config) >= lightsBackAt!
+    ? { ...lit, ...powerBack(state, config) }
+    : state
+}
+
 /** The state after a step of play, with what the weather does in it. */
 export const stepWeather = (state: GameState, config: Config): GameState => {
   if (state.playFrom === null) return state
   if (config.weather.some((spell) => isPowerDue(state, spell, config)))
     return cutPower(state)
+  if (state.lightsBackAt !== undefined) return withLightsBack(state, config)
   // Lightning goes on for as long as it is out, so it isn't to outlast the rain.
-  const isDry = stormStrengthAt(playStepAt(state), config) === 0
+  const isDry = rainIn(state, playStepAt(state), config) === 0
   return isPowerOut(state) && isDry
     ? { ...state, ...powerBack(state, config) }
     : state

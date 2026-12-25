@@ -1,10 +1,12 @@
 import { cartLeftBy, tapCart } from "./cart"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
+import { tellTime } from "./clocksBack"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
+import { soothe } from "./fedUp"
 import { handle } from "./handling"
 import { tellOfShower } from "./hotWater"
 import { tapKey, withoutKeysOf } from "./keys"
@@ -15,6 +17,8 @@ import { payEvening } from "./money"
 import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
+import { tapTeeth } from "./teeth"
+import { hushFight, throwBack } from "./snowTaps"
 import type { GameState } from "./state"
 import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
@@ -74,6 +78,8 @@ type Shared = Pick<
   | "extras"
   | "cat"
   | "ring"
+  | "seance"
+  | "snowFight"
 >
 
 /**
@@ -93,7 +99,7 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, ring } = state
-  const { buckets, leaks } = state
+  const { buckets, leaks, snowFight } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -145,10 +151,30 @@ export const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
           }
+        case "tellTime":
+          return {
+            ...current,
+            guests: tellTime(state, current.guests, did, config),
+          }
+        case "hushFight":
+          return { ...current, ...hushFight(current, did) }
+        case "throwSnow":
+          return {
+            ...current,
+            ...throwBack(current, did, player, step + 1, config),
+          }
+        case "soothe":
+          return {
+            ...current,
+            guests: soothe(current.guests, did, step + 1, config),
+          }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "catchRing":
           return catchRing(world, current, step + 1, config)
+        case "takeTeeth":
+        case "showTeeth":
+          return tapTeeth(current, did, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
@@ -228,6 +254,8 @@ export const settle = (
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...{ buckets, leaks },
+      ...(state.seance && { seance: state.seance }),
+      ...(snowFight && { snowFight }),
       players: stepped.map(({ player }) => player),
     },
   )

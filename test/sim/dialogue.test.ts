@@ -7,7 +7,9 @@ import {
   THANKS_FOR_LUGGAGE,
 } from "@/src/sim/awaiting"
 import { CLUES } from "@/src/sim/clues"
+import { CLAIMS, WHEN_TOLD } from "@/src/sim/clocksBack"
 import { CONFIG } from "@/src/sim/config"
+import { OF_STORM } from "@/src/sim/fedUp"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -19,6 +21,8 @@ import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
+import { IN_STREET, LEAVING } from "@/src/sim/smokedOut"
+import { SEANCE_LINES } from "@/src/sim/seance"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
@@ -53,7 +57,7 @@ describe("the dialogue", () => {
       ...RING_LINES,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       ...IN_FOAM,
-      ...["gooseBitMe", "rainsOnMyBed"],
+      ...["gooseBitMe", "rainsOnMyBed", "snowballHitMe"],
       // While the hot water is short: see hotWater.test.ts
       ...["asksToShower", ...ABOUT_SHOWER],
       ...["washerWakes", "washerKnocks", "washerPasses"],
@@ -72,13 +76,19 @@ describe("the dialogue", () => {
       ...FLOOD_SHOUTS,
       ...["toiletErupts", "toiletGurgles", "slippersSwim"],
       ...SURPRISES,
+      ...[...LEAVING, ...IN_STREET],
+      ...SEANCE_LINES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
+      // Of who has a train to catch: see train.test.ts
+      ...["callsTrain", "needsTrain", "offToTrain", "runsToTrain"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
       ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
       ...WOKEN_BY_NOISE,
+      // By who is an hour early
+      ...[...CLAIMS, ...WHEN_TOLD, "foundOutTheTime"],
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
@@ -94,6 +104,7 @@ describe("the dialogue", () => {
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
+      ...OF_STORM,
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

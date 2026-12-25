@@ -98,8 +98,10 @@ export const laterDay = (
   )
   const { at } = drawn.troubles.due.find(({ id }) => id === event)!
   const begins = at - before
+  // The event has to begin in it too.
+  const first = Math.min(begins, at - 1)
   const morning: GameState = {
-    ...morningOf(world, options, dayOf(begins, config), begins, config),
+    ...morningOf(world, options, dayOf(begins, config), first, config),
     troubles: drawn.troubles,
   }
   let state = prepare?.(world, morning, config) ?? morning

@@ -54,6 +54,11 @@ export const counterOf = (world: World, guest: Standing) => {
     : null
 }
 
+/** Whether someone stands in the row in front of the counter, whatever for. */
+export const isAcrossCounter = (world: World, place: Place) =>
+  world.counter?.room === roomAt(world, place) &&
+  isWithin(place, world.counter.front)
+
 /** Whether someone there stands behind the counter. */
 export const isBehindCounter = (world: World, place: Place) =>
   world.counter?.room === roomAt(world, place) &&

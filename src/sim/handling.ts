@@ -55,7 +55,7 @@ export const handle = <T extends Handled>(
   state: T,
   tap: HandlingTap,
   by: Carrier & Pick<Player, "place">,
-  before: Pick<GameState, "step" | "playFrom" | "power" | "foam">,
+  before: Pick<GameState, "step" | "playFrom" | "power" | "foam" | "stormIn">,
   config: Config,
 ): T => {
   const { step, playFrom, power, foam } = before

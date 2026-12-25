@@ -8,7 +8,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
+import { rainIn, strikesOf } from "@/src/sim/storm"
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
@@ -22,6 +22,7 @@ import { smallLampSpots } from "./ornaments"
 import {
   ALARM,
   blinkAt,
+  flickerAt,
   fuseBox,
   fuseLamp,
   fuseLampAt,
@@ -123,7 +124,12 @@ export const createInnLight = (
     const { lit, left, phone } = openingAt(current, alpha, config)
     const step = current.step + alpha
     const played = playStepAt(current, alpha)
-    const now = lightsAt(current.power, step, isCalm, config)
+    const steady = lightsAt(current.power, step, isCalm, config)
+    const flicker = flickerAt(current.seance, step, isCalm, config)
+    const now = {
+      ...steady,
+      ...{ lamps: steady.lamps * flicker, around: steady.around * flicker },
+    }
     const struck = flashIn(frame, left, isCalm)
     const flash = {
       room: Math.max(struck.room, now.flash),
@@ -132,7 +138,7 @@ export const createInnLight = (
     const stormy = madeOut(
       inStorm(
         litBy(daylightAt(minuteOfDayAt(played, config)), now.around),
-        stormStrengthAt(played, config),
+        rainIn(current, played, config),
         flash,
         lit * now.around,
         clockAt(played, config).night,
@@ -239,7 +245,12 @@ export const createInnLight = (
     const out = cutSince(current.power)
     const moment = blackoutOf(current, config)
     if (out === undefined || moment === "failing") {
-      shine.lightFuses(...lampOfFuses(false, Math.min(1, lamps)))
+      // Red too while they are loose, for whoever looks for what is wrong
+      const loose = current.seance?.loose
+      const blinks = loose
+        ? blinkAt(isCalm ? 0 : seconds - loose.since / config.stepsPerSecond)
+        : Math.min(1, lamps)
+      shine.lightFuses(...lampOfFuses(loose !== undefined, blinks))
       return lights.carry([])
     }
     // The first thing to be seen in the black, and so on from there

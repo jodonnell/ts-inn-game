@@ -1,3 +1,4 @@
+import { mindsHour } from "./clocksBack"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import { isGoneAtOnce, mouseCostsOf } from "./mice"
@@ -32,8 +33,14 @@ export type Reason =
   | "gooseBit"
   | "wetSlippers"
   | "coldShower"
+  | "smokedOut"
+  | "sawGhost"
+  | "goodSeance"
+  | "snowed"
   | "lateWish"
   | "noCoffee"
+  | "hourEarly"
+  | "coopedUp"
   | "madeUp"
   | "bathrobes"
   | "notMadeUp"
@@ -57,8 +64,8 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardWasher, heardKaraoke, washerBanged } = guest
   const { noCoffee, doorLeftOpen, luggageCame, wetSlippers, inFoam } = guest
-  const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
-  const { coldShower, wetBed } = guest
+  const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit, smokedOut } = guest
+  const { coldShower, wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -88,8 +95,14 @@ const causesOf = (guest: Guest, config: Config) => {
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [wetSlippers === true && "wetSlippers", stars.wetSlippers],
     [coldShower === true && "coldShower", stars.coldShower],
+    [smokedOut !== undefined && "smokedOut", stars.smokedOut],
+    [sawGhost === true && "sawGhost", stars.sawGhost],
+    [goodSeance === true && "goodSeance", stars.goodSeance],
+    [snowed === true && "snowed", stars.snowed],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
+    [mindsHour(guest) && "hourEarly", stars.hourEarly],
+    [coopedUp === true && "coopedUp", stars.coopedUp],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
@@ -171,9 +184,16 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
     isFetchingCoffee(guest) ||
     plan === "goSit" ||
     plan === "sit" ||
+    plan === "stand" ||
+    plan === "toProtest" ||
+    plan === "protest" ||
     plan === "goUp"
   )
 }
+
+/** Whether smoke has a guest out in the street, or on the way there or back. */
+export const isOutForSmoke = ({ plan }: Pick<Guest, "plan">): boolean =>
+  plan === "getOut" || plan === "outside" || plan === "goIn"
 
 /** Whether that is for a day's work there, and not only to sit. */
 export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
@@ -193,7 +213,8 @@ export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" ||
   isOnOuting(guest) ||
   isDownstairs(guest) ||
-  isAboutShower(guest)
+  isAboutShower(guest) ||
+  isOutForSmoke(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */
 export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>

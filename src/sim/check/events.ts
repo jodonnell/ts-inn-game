@@ -3,6 +3,7 @@ import type { Config } from "../config"
 import { foamSpotsOf } from "../foam"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Fighter,
   Foam,
   Goose,
   GooseState,
@@ -13,12 +14,18 @@ import type {
   MouseState,
   Maid,
   Power,
+  Smoke,
+  StormIn,
+  Snowball,
+  SnowFight,
   Phone,
   Ring,
+  Seance,
   Troubles,
   Visit,
   Walker,
 } from "../state"
+import { smokingStove } from "../smoke"
 import { frontDoorOf } from "../visitor"
 import { rainOn } from "../weather"
 import { isWhereWasherGoes } from "../washer"
@@ -60,6 +67,7 @@ export const eventsIn = (
       | "mice"
       | "goose"
       | "power"
+      | "smoke"
       | "wind"
       | "visit"
       | "arrivals"
@@ -67,6 +75,8 @@ export const eventsIn = (
       | "maid"
     )
   | ("troubles" | "ring" | "foam" | "walker")
+  | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
+  | "snowFight"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -104,6 +114,42 @@ export const eventsIn = (
     Object.values(world.rooms).flatMap(({ doors }) => doors),
   )
 
+  const { enough, pockets, fighters } = config.snow
+  const isFighter = recordOf<Fighter>({
+    id: isId,
+    look: whole(1, config.arrivals.looks - 1),
+    place: isPlace,
+    way: maybe(isWay),
+    next: isStep,
+    left: whole(0, pockets),
+    hits: whole(0, enough),
+    goesHome: maybe(isTrue),
+    opened: maybe(isTrue),
+  })
+  const isSnowball = where(
+    recordOf<Snowball>({
+      by: isId,
+      at: maybe(isId),
+      from: isPlace,
+      to: isPlace,
+      since: isStep,
+      lands: isStep,
+    }),
+    ({ since, lands }) => lands > since,
+  )
+  const isSnowFight = where(
+    recordOf<SnowFight>({
+      since: isStep,
+      random: isRandom,
+      fighters: listOf(isFighter),
+      balls: listOf(isSnowball),
+    }),
+    (fight) =>
+      fight.fighters.length <= fighters &&
+      idsOf(fight.fighters).size === fight.fighters.length &&
+      frontDoorOf(world) !== undefined,
+  )
+
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
     out: isStep,
     work: whole(0, config.power.workSteps - 1),
@@ -113,6 +159,16 @@ export const eventsIn = (
   })
   const isPower: Is<Power> = (data): data is Power =>
     isPowerCut(data) || isPowerBack(data)
+  const { most, clears } = config.smoke
+  /** It comes from the lobby's stove, so not to an inn without one. */
+  const isSmoke = where(
+    recordOf<Smoke>({
+      since: isStep,
+      thick: whole(0, most),
+      work: maybe(whole(0, clears - 1)),
+    }),
+    () => smokingStove(world) !== undefined,
+  )
   const isWind = recordOf<NonNullable<GameState["wind"]>>({
     blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
     again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
@@ -237,6 +293,37 @@ export const eventsIn = (
     ({ place }) => isWhereWasherGoes(world, place),
   )
 
+  const isStormIn = where(
+    recordOf<StormIn>({
+      ...{ random: isRandom, from: isMinute, until: isMinute },
+      due: listOf(isMinute),
+    }),
+    ({ from, until, due }) =>
+      from < until &&
+      due.length < config.stormIn.shelter.to &&
+      [until, ...due].every((at) => dayOf(at, config) === dayOf(from, config)),
+  )
+
+  /** The fuses work loose in it, so it isn't held in an inn without any. */
+  const isSeance = where(
+    recordOf<Seance>({
+      random: isRandom,
+      since: isStep,
+      until: isMinute,
+      circle: listOf(recordOf({ guest: isId, seat: isId })),
+      next: whole(0, MOST_STEPS + config.troubles.seance.fuses.first),
+      loose: maybe(
+        recordOf({
+          since: isStep,
+          work: whole(0, config.troubles.seance.fuses.workSteps - 1),
+        }),
+      ),
+      teeth: recordOf<Seance["teeth"]>({ at: isPlace, by: maybe(isId) }),
+      shownTo: maybe(isId),
+    }),
+    ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -270,7 +357,9 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    snowFight: maybe(isSnowFight),
     power: orNull(isPower),
+    smoke: orNull(isSmoke),
     wind: orNull(isWind),
     visit: orNull(isVisit),
     arrivals: where(
@@ -287,6 +376,9 @@ export const eventsIn = (
     ),
     foam: orNull(isFoam),
     walker: maybe(isWalker),
+    stormIn: orNull(isStormIn),
+    ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
+    lightsBackAt: maybe(isMinute),
     phone: isPhone,
     maid: isMaid,
   }

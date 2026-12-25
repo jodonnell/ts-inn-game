@@ -1651,6 +1651,29 @@ describe("the news of a room that is repaired", () => {
   })
 })
 
+describe("the news that the clocks went back", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const day = 2
+  const after = (seconds: number, id?: string) => {
+    const due = id ? [{ id, at: day * DAY + CONFIG.newDay + 1 }] : []
+    const all = { troubles: { random: 1, day, due, seen: [] } }
+    const up = at(gameWith(places, all), day * DAY + CONFIG.bedtime.wakeAt)
+    const step = up.step + seconds * CONFIG.stepsPerSecond
+    return ["ann", "bob"].map(
+      (id) => hudFor({ ...up, step }, id)?.haveClocksGoneBack,
+    )
+  }
+
+  it("is told to everybody as they get up, for long enough to read", () => {
+    const back = "clocks"
+    expect(after(-1, back)).toEqual([false, false])
+    expect(after(0, back)).toEqual([true, true])
+    expect(after(9, back)).toEqual([true, true])
+    expect(after(60, back)).toEqual([false, false])
+    expect(after(0)).toEqual([false, false])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>
@@ -1794,4 +1817,33 @@ it("has every player say they are done with it once the children have left", () 
     { by: annHas, choice: "neverAgain", since: says },
   ])
   expect(saidAt(says + 200)).toEqual([])
+})
+
+describe("the news of people who complain of a day indoors", () => {
+  const isNews = (plan: Guest["plan"], playerId: string) =>
+    hudFor(
+      gameWith(
+        { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+        { guests: [{ ...guest, plan, place: innWorld.desk }] },
+      ),
+      playerId,
+    )?.isFedUpAtDesk
+
+  it("tells whoever can't see them at the desk", () => {
+    expect(isNews("protest", "ann")).toBe(true)
+    expect(isNews("protest", "bob")).toBe(false)
+    expect(isNews("toProtest", "ann")).toBe(false)
+  })
+
+  it("marks who can be talked down from where one stands", () => {
+    const hud = hudFor(
+      gameWith(
+        { ann: { place: innWorld.desk } },
+        { guests: [{ ...guest, plan: "protest", place: innWorld.desk }] },
+      ),
+    )
+    expect(hud).toMatchObject({
+      ...{ tap: { kind: "soothe" }, marks: [{ kind: "guest", id: guest.id }] },
+    })
+  })
 })

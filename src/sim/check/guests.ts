@@ -9,6 +9,8 @@ import {
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
+import type { HourOff } from "../guestState"
+import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
@@ -70,7 +72,9 @@ const isPlan = keyOf<Guest["plan"]>({
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
-  ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ getOut: 0, outside: 0, goIn: 0 },
+  ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ toProtest: 0, protest: 0 },
   ...{ toAsk: 0, asks: 0, toShower: 0, showers: 0, toGripe: 0, gripes: 0 },
 })
 
@@ -102,6 +106,10 @@ export const isReason = keyOf<Reason>({
     gooseBit: 0,
     wetSlippers: 0,
     coldShower: 0,
+    smokedOut: 0,
+    sawGhost: 0,
+    goodSeance: 0,
+    snowed: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -114,8 +122,16 @@ export const isReason = keyOf<Reason>({
     expectedMore: 0,
     ringBack: 0,
     ringLost: 0,
+    hourEarly: 0,
+    coopedUp: 0,
   },
 })
+
+const isHourOff: Is<HourOff> = (data): data is HourOff =>
+  data === "unseen" ||
+  data === "about" ||
+  data === "foundOut" ||
+  recordOf<Extract<HourOff, object>>({ told: isStep })(data)
 
 /** Whether data is what a guest can be doing. */
 const doingBy = (config: Config) => {
@@ -196,10 +212,13 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     }),
     cup: maybe(isMinute),
     noCoffee: maybe(isTrue),
+    coopedUp: maybe(isTrue),
+    fedUp: maybe(whole(1, mostFedUp(config))),
     hungover: maybe(isTrue),
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
     alarm: maybe(isMinute),
+    hourOff: maybe(isHourOff),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: isDay,
     place: isPlace,
@@ -208,6 +227,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seat: maybe(isId),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
+    trainAt: maybe(isMinute),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
     outing: maybe(
       recordOf<Outing>({
@@ -249,6 +269,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
+    shelters: maybe(isTrue),
     room: orNull(isGuestRoom),
     fineBed: maybe(isTrue),
     asked: isBoolean,
@@ -295,8 +316,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     wetSlippers: maybe(isTrue),
     inFoam: maybe(isTrue),
     wetBed: maybe(isTrue),
+    sawGhost: maybe(isTrue),
+    goodSeance: maybe(isTrue),
+    snowed: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     ring: maybe(keyOf({ back: 0, lost: 0 })),
+    smokedOut: maybe(keyOf({ inPajamas: 0, dressed: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
         steps: isStep,
@@ -333,8 +358,12 @@ const isLikelyIn = (world: World, config: Config) => {
   }
   /** Who sits, or gets up from there, is in their seat. */
   const isWhereTheySit = (guest: Guest) => {
-    if (!isInSeat(guest)) return true
-    const down = seatWith(world, guest.seat)?.down
+    const { plan } = guest
+    const { kind, down } = seatWith(world, guest.seat) ?? {}
+    // One stands at a spot, and never sits there.
+    if (plan === "stand" && kind !== "spot") return false
+    if (plan === "sit" && kind === "spot") return false
+    if (plan !== "stand" && !isInSeat(guest)) return true
     return guest.place.x === down?.x && guest.place.y === down.y
   }
   const isAtMachine = ({ x, y }: Place) =>

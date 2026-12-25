@@ -5,7 +5,7 @@ import {
 } from "three"
 import { playStepAt } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { stormStrengthAt } from "@/src/sim/storm"
+import { rainIn } from "@/src/sim/storm"
 import type { OnWall } from "@/src/sim/world"
 import { lerp, smooth } from "./easing"
 import { secondsOf, type Frame } from "./frame"
@@ -63,7 +63,7 @@ const GUST = { rises: 0.3, falls: 3.6 }
 /** How far curtains stir at a moment, in tiles: by the front door, and everywhere else. */
 export const drawsAt = (frame: Frame, config: Config) => {
   const { current, alpha } = frame
-  const storm = stormStrengthAt(playStepAt(current, alpha), config)
+  const storm = rainIn(current, playStepAt(current, alpha), config)
   const turn = (2 * Math.PI * secondsOf(frame, config)) / COMES.seconds
   const wave = 0.6 * Math.sin(turn) + 0.4 * Math.sin(2.7 * turn + 1)
   const everywhere =

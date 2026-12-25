@@ -68,10 +68,22 @@ export const HAPPINESS = {
     wetSlippers: -1,
     /** The hot water ran out on them in the shower: see hotWater.ts. */
     coldShower: -1,
+    /** Smoke drove them out to the street: see smokedOut.ts. It counts once. */
+    smokedOut: -1,
+    /** The lights went out in the middle of their séance: see seance.ts. */
+    sawGhost: -1,
+    /** Their séance went well, or they have seen what haunted them. */
+    goodSeance: 1,
+    /** A snowball has hit them, in the inn. It counts once. */
+    snowed: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
+    /** They were up and about an hour early, and nobody told them: see clocksBack.ts. */
+    hourEarly: -1,
+    /** They complained of a storm that kept them indoors, and nobody listened. Once. */
+    coopedUp: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,

@@ -48,6 +48,8 @@ export const stepShabbiness = (
     guests,
     guests.map((guest): Guest => {
       if (guest.sawCobwebs && guest.sawBrokenFloor) return guest
+      // Who only came in for shelter has no stay for it to cost.
+      if (guest.shelters) return guest
       if (!isLooking(world, after, guest)) return guest
       const room = world.rooms[roomAt(world, guest.place)]
       const isClose = (thing: Rect) =>

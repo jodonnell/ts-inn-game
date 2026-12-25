@@ -110,6 +110,12 @@ it("says which version of saves it is, and where everybody is by their room", ()
     walker: _________________________,
     leaks,
     buckets,
+    smoke,
+    stormIn,
+    seance,
+    seanceBy,
+    lightsBackAt,
+    snowFight,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
@@ -120,6 +126,9 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [_______________________, ________________________]
   void _________________________
   expect([leaks, buckets]).toEqual([{}, {}])
+  expect([smoke, stormIn]).toEqual([null, null])
+  const missing = [seance, seanceBy, lightsBackAt, snowFight]
+  expect(missing.every((each) => each === undefined)).toBe(true)
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(

@@ -197,9 +197,10 @@ describe("what a guest who goes out leaves on the floor", () => {
 
   it("is more from the second day on, as there is more time for it", () => {
     const { firstDay, later } = CONFIG.makingUp.othersLeft
+    // Nobody goes out in a storm: see stormIn.ts.
     const countsOn = (day: number) =>
       Array.from({ length: 20 }, (_, seed) => {
-        const start = beforeOuting({ seed, day })
+        const start = { ...beforeOuting({ seed, day }), ...NO_TROUBLE }
         const latest = day * DAY + 13 * HOUR
         const left = until(world, start, isOut(FRONT), { latest }).at(-1)!
         // Besides the towels

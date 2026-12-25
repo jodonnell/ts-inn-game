@@ -449,6 +449,10 @@ export const createCrowd = (
       ...guests
         .filter((guest) => !isOut(guest) && guest.plan !== "showers")
         .map((person) => ({ kind: "guest" as const, person })),
+      ...(state.snowFight?.fighters ?? []).map((person) => ({
+        kind: "fighter" as const,
+        person,
+      })),
       // And so is who has reserved a room.
       ...(visitor
         ? [
@@ -510,6 +514,7 @@ export const createCrowd = (
         })
         if ("wet" in person && person.id !== VISITOR)
           mesh.geometry = pool.clothesOf(person)
+        if ("hits" in person) mesh.geometry = pool.dressedAs(person.look)
       }
     },
     passingOf(room) {

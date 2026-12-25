@@ -1,3 +1,4 @@
+import { startClocks } from "./clocksBack"
 import { startFoam } from "./foam"
 import { startGeyser } from "./geyser"
 import { startHotWater } from "./hotWater"
@@ -6,6 +7,12 @@ import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { stayOn } from "./stayingOn"
 import { startRing } from "./stepRing"
+import { startSeance } from "./seance"
+import { beginSmoke } from "./smoke"
+import { bringSnow } from "./snowballs"
+import { allLeaveThen, allStayIdle, allStayThen } from "./stayingLonger"
+import { startStormIn } from "./stormIn"
+import { startTrain } from "./train"
 import { hasUpgrade } from "./upgrades"
 import { setWasherOff } from "./walkingWasher"
 
@@ -77,5 +84,71 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Once it rains as hard as it will, and long before that is over
     comes: { inRain: { from: 45, to: 90 } },
     start: startLeaks,
+  },
+  {
+    id: "train",
+    ...{ weight: 1, fromDay: 1 },
+    // As the day begins, before anybody gets up to check out
+    comes: { from: 4 * 60 + 1, to: 4 * 60 + 2 },
+    start: startTrain,
+    // From shortly before bedtime, for the report that warns of it
+    tryOut: { before: 8 * 60 + 11, prepare: allLeaveThen },
+  },
+  {
+    id: "clocks",
+    ...{ weight: 1, fromDay: 1 },
+    // As the day begins, while all sleep
+    comes: { from: 4 * 60 + 1, to: 4 * 60 + 2 },
+    // Both have to do with when guests come down to check out.
+    notWith: ["train"],
+    start: startClocks,
+    // From when players get up, at 6 AM
+    tryOut: { before: -119 },
+  },
+  {
+    id: "smoke",
+    ...{ weight: 1, fromDay: 1 },
+    // While many are still in bed, for them to stand in the street in their pajamas
+    comes: { from: 7 * 60, to: 8 * 60 + 30 },
+    // Nobody could be in line for that from out there.
+    notWith: ["train"],
+    start: beginSmoke,
+  },
+  {
+    id: "seance",
+    ...{ weight: 1, fromDay: 1 },
+    comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
+    // The power that fails in it is back after a while, as no rain is to end first.
+    dry: true,
+    start: startSeance,
+    tryOut: { prepare: allStayThen },
+  },
+  {
+    id: "snowball-fight",
+    ...{ weight: 1, fromDay: 1 },
+    // By daylight
+    comes: { from: 10 * 60, to: 17 * 60 },
+    dry: true,
+    start: bringSnow,
+    // With the players at the desk, where it happens
+    tryOut: {
+      prepare: ({ desk }, state) => ({
+        ...state,
+        players: state.players.map((each) => ({ ...each, place: desk })),
+      }),
+    },
+  },
+  {
+    id: "storm-in",
+    ...{ weight: 1, fromDay: 1 },
+    // As players are up and most guests aren't
+    comes: { from: 6 * 60 + 30, to: 7 * 60 + 30 },
+    // It brings its own storm,
+    dry: true,
+    // and all of these have to do with who is in the lobby, or with its front door.
+    notWith: ["mouse", "smoke", "seance", "snowball-fight"],
+    start: startStormIn,
+    // From when it storms, for people to come in for shelter within two minutes
+    tryOut: { before: -30, prepare: allStayIdle },
   },
 ]

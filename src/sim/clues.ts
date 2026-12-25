@@ -39,7 +39,9 @@ export const cluesOf = (
   now: number,
   config: Config,
 ): readonly LineId[] => {
-  const { plan, trait, purpose, hungover, cup } = guest
+  const { plan, trait, purpose, hungover, cup, shelters } = guest
+  // Who only came in for shelter keeps their secrets.
+  if (shelters) return []
   const { earlyUntil, lateFrom, tiredFrom, coopedFrom } = config.clues
   const today = dayOf(now, config)
   const minute = minutesIntoDay(now, config)

@@ -14,6 +14,7 @@ import { restlessnessAt } from "./restless"
 import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
+import { isStormedIn } from "./storm"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
 import { isInTalk } from "./standing"
@@ -50,6 +51,7 @@ export type Around = Pick<
   | "ring"
   | "phone"
   | "random"
+  | "stormIn"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -124,24 +126,46 @@ export const isFree = (
   )
 }
 
+type Taken = Pick<GameState, "guests">
+
+/** The seats that nobody sits or sleeps in, or is on the way to. */
+export const freeSeats = (
+  world: World,
+  around: Pick<Around, "step" | "playFrom" | "visit" | "guests">,
+  config: Config,
+): readonly Seat[] =>
+  world.seats.filter(
+    ({ id, down }) =>
+      !around.guests.some(({ seat }) => seat === id) &&
+      !isSleptIn(world, around, down, config),
+  )
+
+/** And the spots to stand about at that are nobody's. */
+export const freeSpots = (
+  { spots = [] }: World,
+  guests: Taken["guests"],
+): readonly Seat[] =>
+  spots.filter(({ id }) => !guests.some(({ seat }) => seat === id))
+
 /**
  * The seats for somebody that nobody sits or sleeps in, or is on the way to. Those who work
- * need room for a laptop, which a chess table hasn't, and leave seats for others.
+ * need room for a laptop, which a chess table hasn't, and leave seats for others. On a day
+ * on which nobody goes out, the others stand about if there is none: see stormIn.ts.
  */
 const seatsFor = (
   world: World,
   around: Around,
   { shift }: Guest,
+  now: number,
   config: Config,
 ): readonly Seat[] => {
   const { guests } = around
   const { worksHere } = config
-  const free = world.seats.filter(
-    ({ id, down }) =>
-      !guests.some(({ seat }) => seat === id) &&
-      !isSleptIn(world, around, down, config),
-  )
-  if (!shift) return free
+  const free = freeSeats(world, around, config)
+  if (!shift)
+    return free.length === 0 && isStormedIn(around, now)
+      ? freeSpots(world, guests)
+      : free
   const others = guests.filter((each) => each.shift && each.seat !== undefined)
   return others.length < worksHere.atOnce
     ? free.filter(({ kind }) => kind !== "games")
@@ -171,7 +195,10 @@ export const nextFor = (
     return { does: "waits" }
   if (restingAt(guest, now, config) === "sleeping") return { does: "sleeps" }
 
-  const { full, goFrom } = config.restless
+  const { full, goFrom: usual } = config.restless
+  const goFrom = isStormedIn(around, now)
+    ? Math.min(usual, config.stormIn.goFrom)
+    : usual
   const isDone = now >= busyUntil
   const urge = restlessnessAt(guest, now, config)
   const wantsOut = !guest.hungover && urge >= goFrom && (isDone || urge >= full)
@@ -179,7 +206,7 @@ export const nextFor = (
     (isDone || doing === "working") && wantsCoffee(world, guest, now, config)
   if (!isThirsty && !wantsOut && !(shift && isDone)) return { does: "staysIn" }
 
-  const free = seatsFor(world, around, guest, config)
+  const free = seatsFor(world, around, guest, now, config)
   const seatsWithTime = (isForCoffee: boolean) =>
     free.filter((seat) =>
       hasTimeFor(world, guest, seat, now, config, isForCoffee),
@@ -196,7 +223,7 @@ export const nextFor = (
     forCoffee.length > 0 && cravingAt(guest, now, config) >= urge
   if (shift || !wantsOut || isForCoffee)
     return canFetch ? comeDown(forCoffee) : { does: "staysIn" }
-  return canStroll(world, guest, now, config)
+  return !isStormedIn(around, now) && canStroll(world, guest, now, config)
     ? { does: "goesOut" }
     : comeDown(seatsWithTime(false))
 }

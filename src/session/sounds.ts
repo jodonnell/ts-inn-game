@@ -16,7 +16,7 @@ import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
 import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
-import { stormStrengthAt } from "@/src/sim/storm"
+import { rainIn } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { hearSnow } from "./sounds/snow"
 import { createWasherEars } from "./sounds/washer"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
@@ -79,6 +80,8 @@ export type Loop =
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
   | "flood"
+  /** The teeth that make the noises of a séance. */
+  | "chatter"
   /** The air outdoors when it doesn't rain, */
   | "air"
   /** and the crickets on such a night. */
@@ -103,10 +106,12 @@ const HEARS_DOORS_WITHIN = 4
 const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse. */
 const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
+/** And the teeth of a séance, for players to go by. */
+const HEARS_TEETH: Heard = { loud: 2, silent: 18, throughWalls: 0.45 }
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "puddle", "foam"]
 /** What gives off sparks as it is worked on. */
-const SPARKING: readonly Job["type"][] = ["fuses"]
+const SPARKING: readonly Job["type"][] = ["fuses", "looseFuses"]
 
 type EarsOptions = Readonly<{
   world: World
@@ -242,6 +247,13 @@ export const createEars = ({
       : 0
   }
 
+  const teethHeard = (state: GameState) => {
+    const { teeth } = state.seance ?? {}
+    if (!teeth || !placeIn(state)) return 0
+    const holder = state.players.find(({ id }) => id === teeth.by)
+    return loudnessAt(state, holder?.place ?? teeth.at, HEARS_TEETH)
+  }
+
   /** Whether more of such a job in their room is done than was in the state before. */
   const isWorkedOn = (
     types: readonly Job["type"][],
@@ -294,8 +306,8 @@ export const createEars = ({
     const isDark = blackoutOf(state, config) === "black"
     const isSilent = isBlack || isDark
     const weather = isSilent ? 0 : weatherIn(state)
-    const outdoors = outdoorsAt(playStepAt(state), config)
-    loop("rain", weather * stormStrengthAt(playStepAt(state), config))
+    const outdoors = outdoorsAt(state, playStepAt(state), config)
+    loop("rain", weather * rainIn(state, playStepAt(state), config))
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))
@@ -304,6 +316,7 @@ export const createEars = ({
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))
+    loop("chatter", isSilent ? 0 : teethHeard(state))
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
@@ -352,6 +365,7 @@ export const createEars = ({
     hearGeyser(last, state)
     hearDrips(last, state)
     hearBites(last, state)
+    hearSnow(listener, play, last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
@@ -360,6 +374,7 @@ export const createEars = ({
     }
     const late = playStepAt(state) - cues.mostLate
     const bird = birdBetween(
+      state,
       Math.max(playStepAt(last), late),
       playStepAt(state),
       config,

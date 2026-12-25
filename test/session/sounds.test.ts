@@ -562,6 +562,14 @@ describe("rain", () => {
     expect(rainFor("cid", [when(1)])).toEqual([inside])
   })
 
+  it("is heard in a storm that is no planned weather too", () => {
+    const noon = 3 * 24 * 60 + 12 * 60
+    const dry = when(Math.round(stepAt(noon)))
+    expect(rainFor("ann", [dry])).toEqual([0])
+    const storm = { random: 1, from: noon - 300, until: noon + 300, due: [] }
+    expect(rainFor("ann", [{ ...dry, stormIn: storm }])).toEqual([1])
+  })
+
   it("gets louder for whoever walks out, and softer as they come in", () => {
     const outside = gameWith({ ...apart, cid: { place: IN_STREET } })
     const states = [when(1), { ...outside, step: 2 }, when(3)]
@@ -1542,5 +1550,66 @@ describe("a geyser", () => {
     expect(near.length).toBeGreaterThan(1)
     expect(near.length).toBeLessThan(6)
     expect(new Set(near)).toEqual(new Set(["drain"]))
+  })
+})
+
+describe("the teeth of a séance", () => {
+  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const at = innWorld.guestRooms["room-1"].hallwayEntrance
+  const heardFrom = (place: Place) => {
+    const state: GameState = {
+      ...game,
+      players: [{ id: "ann", place }],
+      seance: {
+        ...{ random: 1, since: 0, until: 9999, next: 9999, circle: [] },
+        teeth: { at },
+      },
+    }
+    return loudnessOf("chatter", "ann", [state])[0]
+  }
+
+  it("chatter louder the nearer one is, also through walls", () => {
+    const near = heardFrom(at)
+    const { x, y } = at
+    const further = heardFrom({ x: x + 8 * CONFIG.unitsPerTile, y })
+    const inside = heardFrom(innWorld.guestRooms["room-1"].guestDestination)
+    expect(near).toBe(1)
+    expect(further).toBeLessThan(near)
+    expect(further).toBeGreaterThan(0)
+    expect(inside).toBeGreaterThan(0)
+    expect(inside).toBeLessThan(near)
+  })
+
+  it("aren't heard without one", () => {
+    expect(loudnessOf("chatter", "ann", [game])).toEqual([0])
+  })
+})
+
+describe("a snowball fight", () => {
+  const { place } = gameWith({ ann: { place: BEHIND_DESK } }).players[0]
+  const fight = (balls: number, step = 1): GameState => ({
+    ...{ ...gameWith({ ann: { place: BEHIND_DESK } }), step },
+    snowFight: {
+      ...{ since: 0, random: 1, fighters: [] },
+      balls: Array.from({ length: balls }, (_, i) => ({
+        ...{ by: `neighbor-${i}`, from: place, to: place },
+        ...{ since: 0, lands: 2 },
+      })),
+    },
+  })
+
+  it("is heard as each ball lands, and not as it flies", () => {
+    const heard = heardBy("ann", [fight(1), fight(1, 2), fight(0, 3)])
+    expect(heard.map((all) => all.filter((each) => each === "rustle"))).toEqual(
+      [...[[], [], ["rustle"]]],
+    )
+  })
+
+  it("is not heard in another room", () => {
+    const upstairs = [fight(1), fight(0, 3)].map((state) => ({
+      ...state,
+      players: gameWith({ ann: { place: IN_ROOM_1 } }).players,
+    }))
+    expect(heardBy("ann", upstairs).flat()).not.toContain("rustle")
   })
 })

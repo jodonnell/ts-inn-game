@@ -162,6 +162,49 @@ export type Goose = Readonly<{
   door?: string
 }>
 
+/** One of the neighbors who are in a snowball fight. */
+export type Fighter = Readonly<{
+  id: string
+  /** What they look like, as with guests. */
+  look: number
+  place: Place
+  /** The corners of their way, the next one first. It is missing while they stand. */
+  way?: readonly Place[]
+  /** The step in which they throw their next ball, if they have one. */
+  next: number
+  /** How many they have, */
+  left: number
+  /** and how many of the players have hit them. */
+  hits: number
+  /** They have had enough, or were told to go. It is missing until then. */
+  goesHome?: true
+  /** They have opened the front door to go, and shut it behind them. */
+  opened?: true
+}>
+
+/** A snowball in the air. */
+export type Snowball = Readonly<{
+  /** The id of who has thrown it. */
+  by: string
+  /** The fighter at whom a player has thrown it. It is missing if a fighter has. */
+  at?: string
+  from: Place
+  to: Place
+  /** From which step until which it flies. */
+  since: number
+  lands: number
+}>
+
+/** A snowball fight that has come in from the street: see snowballs.ts. */
+export type SnowFight = Readonly<{
+  /** The step in which it began. */
+  since: number
+  /** Its own random number generator. */
+  random: number
+  fighters: readonly Fighter[]
+  balls: readonly Snowball[]
+}>
+
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
@@ -464,6 +507,19 @@ export type Maid = Readonly<{
   }>
 }>
 
+/** The smoke that fills the lobby: see smoke.ts. */
+export type Smoke = Readonly<{
+  /** The step of the first state with it. */
+  since: number
+  /** How thick it is, from none to `most`. */
+  thick: number
+  /**
+   * How many steps of work putting the fire out has had, or clearing the flue once it is.
+   * It is missing as soon as that is clear.
+   */
+  work?: number
+}>
+
 /** What goes wrong on a later day: see troubles.ts. */
 export type Troubles = Readonly<{
   /** The state of its own random number generator. */
@@ -548,6 +604,37 @@ export type Walker = Readonly<{
   by?: string
 }>
 
+/** A séance that guests hold in the lobby: see seance.ts. */
+export type Seance = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** The step of the first state with it. */
+  since: number
+  /** Until when it lasts, in minutes since the game's first midnight. */
+  until: number
+  /** Who sits in the circle, or is on the way there, and in which seat. */
+  circle: readonly Readonly<{ guest: string; seat: string }>[]
+  /** The step from which on the fuses may work loose. */
+  next: number
+  /** Since which step they are, and how much work they have had. It is missing if they aren't. */
+  loose?: Readonly<{ since: number; work: number }>
+  /** Where the teeth chatter that make the noises, and the player who has them in hand. */
+  teeth: Readonly<{ at: Place; by?: string }>
+  /** Within a step only: the guest to whom they have just been shown, which ends it. */
+  shownTo?: string
+}>
+
+/** A storm that lasts all day, in which nobody goes out: see stormIn.ts. */
+export type StormIn = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** From when until when it storms, in minutes since the game's first midnight. */
+  from: number
+  until: number
+  /** When each of those does who are still to come in for shelter, in the same, in order. */
+  due: readonly number[]
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -579,6 +666,8 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is missing while there is none. */
+  snowFight?: SnowFight
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -624,6 +713,8 @@ export type GameState = Readonly<{
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */
   power: Power | null
+  /** It is null while the chimney draws, and there is none left: see smoke.ts. */
+  smoke: Smoke | null
   /** The wind of the first day. It is null until it rises: see wind.ts. */
   wind: Wind | null
   /**
@@ -668,6 +759,14 @@ export type GameState = Readonly<{
   leaks: Readonly<Record<string, number>>
   /** Every bucket, by its id. There are only any on a day on which the roof leaks. */
   buckets: Readonly<Record<string, Bucket>>
+  /** It is null on all days on which it doesn't storm so, and once it is over. */
+  stormIn: StormIn | null
+  /** It is missing while there is none. */
+  seance?: Seance
+  /** Until when guests try to begin one, as there were too few of them. Missing if none do. */
+  seanceBy?: number
+  /** When the power that failed in one is back by itself. It is missing if it didn't. */
+  lightsBackAt?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

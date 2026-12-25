@@ -10,23 +10,25 @@ import { isRoofPuddle } from "./mud"
 import { freshPot } from "./pot"
 import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
+import { FLUE, flueJob, isFlueBlocked } from "./smoke"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import { areaOfWasher, WASHER, washerJobOf } from "./washer"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
- * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire, the fuse
- * box, a drain with a ring in it, a cobweb, a floorboard, foam, or the washer that it
- * comes from.
+ * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
+ * which is also to be put out, or its flue, the fuse box, a drain with a ring in it, a
+ * cobweb, a floorboard, foam, or the washer that it comes from.
  */
 export type Job = Rect &
   Readonly<{
     id: string
     type:
       | Fixture["type"]
-      | ("mud" | "puddle" | "toilet" | "fire" | "fuses" | "ring")
-      | ("web" | "board" | "foam" | "washer" | "plug" | "cord")
+      | ("mud" | "puddle" | "toilet" | "fire" | "douse" | "flue" | "fuses")
+      | ("looseFuses" | "ring" | "web" | "board" | "foam" | "washer")
+      | ("plug" | "cord")
     /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
     /** How much it has had. */
@@ -34,6 +36,9 @@ export type Job = Rect &
     /** Its room is under water, and it is worked on from anywhere in there. */
     floods?: true
   }>
+
+/** The id of the job that fuses are which work loose in a séance: see seance.ts. */
+export const LOOSE_FUSES = "loose-fuses"
 
 /** The id of the job that the blocked toilet of a guest room is. */
 export const toiletIdOf = (room: string) => `toilet-${room}`
@@ -94,7 +99,7 @@ const toiletsIn = (
   })
 }
 
-/** The fire of a room, if it has burned down. */
+/** The fire of a room, if it has burned down, or its chimney is blocked. */
 const firesIn = (
   { rooms }: World,
   state: GameState,
@@ -102,8 +107,15 @@ const firesIn = (
   config: Config,
 ): Job[] => {
   const stove = stoveIn(rooms[room])
-  if (!stove || !isFireLow(state, config)) return []
+  if (!stove) return []
   const { x, y, width, height } = stove
+  if (isFlueBlocked(state)) {
+    const work = workOn(state, FLUE)
+    return [
+      { ...{ x, y, width, height, id: FLUE, work }, ...flueJob(state, config) },
+    ]
+  }
+  if (!isFireLow(state, config)) return []
   const { workSteps } = config.fire
   return [
     {
@@ -113,16 +125,24 @@ const firesIn = (
   ]
 }
 
-/** The fuse box, if it is in this room and the power is out. */
+/** The fuse box, if it is in this room and the power is out, or the fuses are loose. */
 const fusesIn = (
   world: World,
   state: GameState,
   room: string,
-  { power: { workSteps } }: Config,
+  { power: { workSteps }, troubles: { seance } }: Config,
 ): Job[] => {
   const { fuseBox } = world
-  if (!fuseBox || !isPowerOut(state)) return []
+  const loose = state.seance?.loose
+  if (!fuseBox || (!isPowerOut(state) && !loose)) return []
   if (roomAt(world, middleOf(fuseBox)) !== room) return []
+  if (loose && !isPowerOut(state))
+    return [
+      {
+        ...{ ...fuseBox, id: LOOSE_FUSES, type: "looseFuses" },
+        ...{ workSteps: seance.fuses.workSteps, work: loose.work },
+      },
+    ]
   const work = workOnFuses(state)
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
@@ -251,6 +271,7 @@ export const workOn = (
     guests,
     fire,
     power,
+    smoke,
     mud,
     webs,
     boards,
@@ -258,19 +279,22 @@ export const workOn = (
     ring,
     foam,
     walker,
+    seance,
   }: Pick<
     GameState,
     | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
-    | ("geyser" | "ring" | "foam" | "walker")
+    | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
+  if (id === FLUE) return smoke?.work ?? 0
   if (id === FUSES) return workOnFuses({ power })
   if (id === RING_JOB) return ringIn({ ring })?.work ?? 0
   if (id === SOAPY_WASHER) return foam?.work ?? 0
   if (foam && Object.hasOwn(foam.spots, id)) return foam.spots[id]
   if (id === WASHER) return walker?.work ?? 0
+  if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

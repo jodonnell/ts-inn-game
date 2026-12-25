@@ -42,6 +42,7 @@ import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
+import { createSnowballView } from "./snowballs"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
@@ -59,6 +60,8 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
+import { createSmokeView } from "./smoke"
+import { createTeethView } from "./teeth"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -165,12 +168,15 @@ export const createInnScene = (
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
   const ring = createRingView(world, personMaterial(), config)
-  inn.add(mice.group, geese.group, flood.group, ring.mesh)
+  const smoke = createSmokeView(world, config)
+  inn.add(mice.group, geese.group, flood.group, ring.mesh, smoke.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
+
+  const showTeeth = createTeethView(stage, crowd.keyOf)
 
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)
@@ -206,6 +212,7 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...[state.maid.here, state.walker].filter((each) => each !== undefined),
+      ...(state.snowFight?.fighters ?? []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,
@@ -221,12 +228,13 @@ export const createInnScene = (
   const foam = createFoamView(stage)
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
+  const snowballs = createSnowballView(stage)
   const leaves = createLeavesView(stage)
   const showGeysers = createGeyserView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [
-    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes],
+    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes, snowballs.shape],
     ...looseThings.spares,
   ])
     crowd.spares.add(meshOf(shape, "spare"))
@@ -303,6 +311,7 @@ export const createInnScene = (
       mud.show(current, shown)
       foam.show(frame, shown, reducedMotion)
       leaks.show(frame, shown, reducedMotion)
+      snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       stirring.follow(frame, reducedMotion)
@@ -318,6 +327,7 @@ export const createInnScene = (
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       showGeysers(frame, shown, reducedMotion)
+      smoke.show(frame, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
       glint.show(frame, shown, reducedMotion)
@@ -333,6 +343,7 @@ export const createInnScene = (
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
+      showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showReserved(current)
@@ -369,8 +380,8 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
-        ring,
+        ...[crowd, children, mice, geese, goalMarks, leaves, flood, smoke],
+        ...[glint, ring],
       ]
       for (const each of all) {
         each.dispose()

@@ -12,11 +12,15 @@ type NewsProps = Readonly<{
   luggageDown: readonly string[]
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
+  /** Some complain there of a day indoors. */
+  isFedUpAtDesk: boolean
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
+  /** The clocks went back last night. */
+  haveClocksGoneBack: boolean
   /** It is late enough to go to bed. */
   isLate: boolean
   words: Words
@@ -25,8 +29,8 @@ type NewsProps = Readonly<{
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, that the storm has got into a room or one is repaired, that somebody new is
- * at the desk, and that they can go to bed. It is there without any news too, or the
+ * done so, that the storm has got into a room or one is repaired, that the clocks
+ * went back, that somebody new is at the desk, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
 export const News = ({
@@ -35,9 +39,11 @@ export const News = ({
   checkingOut,
   luggageDown,
   isNewAtDesk,
+  isFedUpAtDesk,
   checkedOut,
   stormGotInto,
   repaired,
+  haveClocksGoneBack,
   isLate,
   words,
 }: NewsProps) => (
@@ -57,6 +63,11 @@ export const News = ({
         <p>{words.newAtDesk()}</p>
       </div>
     )}
+    {isFedUpAtDesk && (
+      <div className="note">
+        <p>{words.fedUpAtDesk()}</p>
+      </div>
+    )}
     {checkedOut.map((each) => (
       <div key={each.room} className="note">
         <p>{words.checkedOut(each)}</p>
@@ -72,6 +83,11 @@ export const News = ({
         <p>{words.repaired(room)}</p>
       </div>
     ))}
+    {haveClocksGoneBack && (
+      <div className="note">
+        <p>{words.clocksBack()}</p>
+      </div>
+    )}
     {isLate && (
       <div className="note">
         <p>{words.bedtime()}</p>

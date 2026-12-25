@@ -1368,6 +1368,88 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   wet? One of a guest who stays is only to be made again. Default: so, as nothing else has to be learned.
 - Who sleeps under a leak minds it, but sleeps on. Should it wake them? Default: no.
 
+## The 9:15 train
+
+- It is one of the events of later days, so it comes as often as each of them, and a second one may come on its day. If
+  fewer than two leave on that day there is none, and nothing in its place. How often two leave on the same day in real
+  play isn't measured. Default: so.
+- The report counts who is to leave by then. Who gets a room after that, and leaves the next day, takes it too. Default: so.
+- Behind the desk one has to press E, or step along it, for who stands further down the line: they don't begin by
+  themselves from there. Four can be served alone in time by who keeps at it, and three by who only stands there.
+  With five it is close. Default: so.
+- Who isn't served in time loses one star, for a long wait, and leaves all their money by those stars. There is no reason
+  of its own in the report. Default: so, as in the draft.
+- Being walked away from costs them no patience, as they all wait until 9:15. It still costs a star, as ever. Default: so.
+- Who is being served at 9:15 is served to the end. Who only comes down later just checks out. Default: so.
+- No train is seen or heard. Default: so.
+
+## The clocks go back
+
+- It is one of the events of later days, in any season and on any day of the week. It comes again only once all others were
+  seen. Something else may go wrong on its day, but for the train, which nobody is to catch an hour early. Default: so.
+- No hour is played twice, as the clock of the game follows from its step. The news of the morning says that the clocks went
+  back, and the guests who don't know are an hour early. Default: so.
+- That is half of those who are in their rooms at 4 AM, rounded up. It can be only one, or none in an empty inn, and then
+  there is only the news. Default: so.
+- They get up, come for coffee, go out and check out an hour early, and are back from work or a trip as much earlier. They go
+  to bed as ever. Default: so.
+- A coffee machine that is empty before 7:30 AM costs a star as at any time, on top of that for not being told. Default: so.
+- Who is told gives no extra star, but doesn't mind any more. That goes for a guest who pays too, if told before that.
+  Default: so.
+- Who is told on their way out or to check out goes on with it. Only from the way to a coffee they turn back. Default: so.
+- Sally isn't on time on that day, though the draft has her right for once. Default: later.
+
+## The séance
+
+- It is one of the events of later days, and never on one with planned rain or thunder. Two to four guests hold a séance in
+  the lobby, from between 6:30 and 7:15 PM on, for two and a half hours of the clock. If too few are free they try for an
+  hour, and else there is none. Default: so.
+- What makes the noises is a set of wind-up teeth on a broken floorboard, in a room that is nobody's. They turn out to
+  belong to whoever is shown them. It is never a ghost. Default: so.
+- The fuses first work loose 25 seconds after guests set out, and then 12 to 20 seconds after somebody has pushed them back
+  in. There are 23 seconds for that, and it takes 19 to walk there from the circle. Hard enough alone, or too hard? Default: so, to be seen in play.
+- If they come out, the power fails with the strike and the dark of the first day, though it is dry. The strike is that of
+  the storm, as that moment is made of it. Another start for it? Default: later.
+- The power is back by itself 45 minutes of the clock later, if nobody sees to the fuse box. Default: so.
+- Who was there thinks a star less of the inn, says that they won't go up yet, and dares not for an hour. They don't ask
+  for another room, as they can't be given one: nobody changes rooms in the game yet. Should they? Default: later.
+- A séance that goes well, or ends with the teeth, is worth a star more. Default: so.
+- Whoever has the teeth can use doors, serve at the desk and work, but take nothing else. They can't be put down, and are
+  back on their board once who has them leaves, is bitten or goes to bed. Default: so.
+- It goes on while both players sleep, so to go to bed then is to let the fuses fail. Default: so.
+
+## The snowball fight
+
+- It is one of the events of later days, and comes in by the front door between 10 AM and 5 PM, never on a day with planned
+  rain or thunder. Default: so.
+- Nothing outside is drawn as snowy, and the season doesn't matter: the neighbors bring their snow along. Should it lie
+  before the door on such a day? Default: later.
+- A player's snowball always hits, and two send a neighbor home. Theirs go to where somebody stood, so one can step aside.
+  Whom they hit drops what they carry, lets go of a luggage cart, and isn't held up. Default: so.
+- With the front door shut, the neighbors inside have two balls each left, and go home as they are told to with E, one by
+  one. Who was still outside gives up at once. Default: so.
+- A guest who is hit is a star less happy, once a stay. Default: so.
+- Half of the snowballs leave slush, up to 8 patches at once. It is mopped like mud, and its hint says mud too. Default: so.
+
+### A day on which nobody goes out
+
+- It is one of the events of later days, never on one with planned rain or thunder, and brings its own storm, from about
+  7 AM to between 6 and 7:30 PM. A mouse, smoke, a snowball fight or a séance don't come on that day. Default: so.
+- The bill of the evening before says nothing of it, as that only knows the planned weather. Should it? Default: later.
+- The inn has five guests at most, for six seats. So five or six people from the street come in for shelter between 8:30 AM
+  and noon. They have no room, pay nothing and aren't in the report. Should they tip for a coffee, or ask for a free
+  room? Default: neither.
+- Guests of the inn who work go out all the same. All others stay in, also who is here to party, until it is over. Default:
+  so.
+- One in a seat has had enough after three hours without a coffee, one who stands after half of that. A coffee that a player
+  brings lasts for 45 minutes and takes them back to the start. Talked down at the desk, they are back in two thirds of
+  the time. Default: so, to be seen in play.
+- If nobody listens for an hour and a quarter they give up, and it costs each guest of the inn a star, once a stay.
+  Default: so.
+- Who never drinks coffee does so from then on, once a player has handed them one. Default: so.
+- It rains as hard as in the storm of the first day, but without lightning, as that is part of its story. Default: so.
+- With six from the street and four of the inn, two of them can look alike, as there are eight looks. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
@@ -1788,3 +1870,18 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+## The smoke
+
+- (Smoke) It is one of the events of later days, and begins between 7 and 8:30 AM. It never comes on the day of the train,
+  which nobody could catch from out in the street. Default: so.
+- (Smoke) There is a good fire as it begins, even if nobody had fed it: a cold stove wouldn't smoke. Default: so.
+- (Smoke) The fire is put out before the flue is cleared, so the lobby has a low fire afterwards until somebody feeds it.
+  Nobody minds a low fire. Default: so.
+- (Smoke) An open front door gets rid of more than the fire makes, so opening it is enough for as long as it stays open.
+  Guests who open it shut it behind them. Default: so.
+- (Smoke) If nobody does anything guests go out after 45 seconds, and it is over after a minute and a half, but for what
+  is still in the air. Default: so.
+- (Smoke) Being driven out costs a guest one star, once a stay. Default: so.
+- (Smoke) Who waits, complains or checks out at the desk stays there in the smoke, and Sally works on. Default: so.
+- (Smoke) It makes no sound of its own. Default: none.

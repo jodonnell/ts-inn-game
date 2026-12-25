@@ -215,6 +215,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (plan === "asks") return "asksToShower"
+  if (plan === "checkOut" && guest.trainAt !== undefined) return "needsTrain"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
@@ -436,7 +437,8 @@ export const callOut = <
     if (isTalkedTo(players, guest.id)) return quiet
     if (!isImpatient(guest)) return guest
     if (says && since < says.since + config.callEvery) return guest
-    const line = CALLS[moodOf(guest, config)]
+    const line =
+      guest.trainAt === undefined ? CALLS[moodOf(guest, config)] : "callsTrain"
     const isHeard = players.some(
       (player) =>
         !player.away &&
@@ -602,6 +604,7 @@ const replyOf = (
     isFull(world, state.guests, state)
   )
     return "turnedAwayFull"
+  if (next === "goodbye" && guest.trainAt !== undefined) return "offToTrain"
   if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
   return asSaidBy(guest, next)
 }

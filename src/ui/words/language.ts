@@ -48,8 +48,14 @@ export type TapHint =
         | "greet"
         | "calm"
         | "catchRing"
+        | "takeTeeth"
+        | "showTeeth"
         | "chat"
         | "hush"
+        | "tellTime"
+        | "throwSnow"
+        | "hushFight"
+        | "soothe"
         | "goToBed"
         | "shoo"
         | TowelTap["kind"]
@@ -120,7 +126,14 @@ export type Undone = RoomName & Readonly<{ price: number }>
 
 /** What the report says besides numbers and reasons: its headings come first. */
 export type ReportId =
-  "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
+  | "title"
+  | "taken"
+  | "takenInAll"
+  | "checkedOut"
+  | "nobody"
+  | "undone"
+  | "tomorrow"
+  | "lineForTrain"
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
@@ -320,10 +333,13 @@ export type Language = Readonly<{
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
   newAtDesk: string
+  fedUpAtDesk: string
   checkedOut: string
   stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
+  /** In the morning after they did. */
+  clocksBack: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string
@@ -333,6 +349,8 @@ export type Language = Readonly<{
   masterNotMadeUp: string
   binLeft: string
   masterBinLeft: string
+  /** How many want to be on the train of the next day. */
+  forTrain: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
