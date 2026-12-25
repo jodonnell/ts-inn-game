@@ -1,4 +1,4 @@
-import { MINUTES_PER_DAY } from "../clock"
+import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
   Goose,
@@ -11,6 +11,7 @@ import type {
   Maid,
   Power,
   Phone,
+  Troubles,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
@@ -47,7 +48,17 @@ export const eventsIn = (
   config: Config,
 ): Pick<
   Fields<GameState>,
-  "mice" | "goose" | "power" | "wind" | "visit" | "arrivals" | "phone" | "maid"
+  | (
+      | "mice"
+      | "goose"
+      | "power"
+      | "wind"
+      | "visit"
+      | "arrivals"
+      | "phone"
+      | "maid"
+    )
+  | "troubles"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -149,6 +160,19 @@ export const eventsIn = (
     )
   }
 
+  /** All that is drawn for a day is on it. */
+  const isTroubles = where(
+    recordOf<Troubles>({
+      random: isRandom,
+      day: whole(-1, MOST_DAYS),
+      rain: maybe(where(isShift, ({ from, until }) => from < until)),
+    }),
+    ({ day, rain }) =>
+      [rain?.from, rain?.until].every(
+        (at) => at === undefined || dayOf(at, config) === day,
+      ),
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -193,6 +217,7 @@ export const eventsIn = (
       }),
       isArrivals,
     ),
+    troubles: isTroubles,
     phone: isPhone,
     maid: isMaid,
   }

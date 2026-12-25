@@ -268,6 +268,19 @@ describe("the way in", () => {
     const due = [DAY + comes.from + 1]
     expect(mudOf({ ...start, arrivals: { day: 1, came: 0, due } })).toEqual([])
   })
+
+  it("is wet on a later day too, while it rains on it", () => {
+    const now = 2 * DAY + comes.from
+    const rain = { from: now - 2 * HOUR, until: now + 2 * HOUR }
+    const start = at(before(), now)
+    const later = {
+      ...{ ...start, arrivals: { day: 2, came: 0, due: [now + 1] } },
+      troubles: { ...start.troubles, day: 2 },
+    }
+    expect(mudOf(later)).toEqual([])
+    const wet = { ...later, troubles: { ...later.troubles, rain } }
+    expect(mudOf(wet).length).toBeGreaterThan(0)
+  })
 })
 
 it("greets somebody new on their way in, but wishes them no stay before they have a room", () => {

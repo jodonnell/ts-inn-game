@@ -1,12 +1,13 @@
 import { clockAt } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { randomBelow, seedRandom } from "@/src/sim/random"
-import { stormStrengthAt } from "@/src/sim/storm"
+import type { GameState } from "@/src/sim/state"
+import { weatherIn } from "@/src/sim/weather"
 
 /*
  * What is heard outdoors when it doesn't rain: air at any time, birds by day and
- * crickets at night. Like the storm, it follows from the step of play alone, so
- * players hear the same birds and nothing is kept in the state. All of it is as
+ * crickets at night. It follows from the step of play and the weather alone, so
+ * players hear the same birds and nothing more is kept in the state. All of it is as
  * loud as in the street, from 0 to 1.
  */
 
@@ -50,12 +51,15 @@ const breezeAt = (step: number, { stepsPerSecond }: Config) => {
   return LULL + ((1 - LULL) * (1 + sum / BREEZE_SECONDS.length)) / 2
 }
 
+type Weather = Pick<GameState, "troubles">
+
 /** How loud what goes on by itself is, after some steps of play. */
 export const outdoorsAt = (
+  state: Weather,
   step: number,
   config: Config = CONFIG,
 ): Readonly<{ air: number; crickets: number; birds: number }> => {
-  const dry = 1 - stormStrengthAt(step, config)
+  const dry = 1 - weatherIn(state, config)(step)
   const { night } = clockAt(step, config)
   return {
     air: dry * breezeAt(step, config),
@@ -65,7 +69,11 @@ export const outdoorsAt = (
 }
 
 /** The bird of one of the stretches that a day is cut into, if any calls then. */
-const birdIn = (stretch: number, config: Config): Bird | null => {
+const birdIn = (
+  state: Weather,
+  stretch: number,
+  config: Config,
+): Bird | null => {
   let random = seedRandom(stretch)
   const below = (max: number) => {
     const drawn = randomBelow(random, max)
@@ -75,7 +83,7 @@ const birdIn = (stretch: number, config: Config): Bird | null => {
   if (below(NONE_ONE_IN) === 0) return null
   const steps = BIRD_SECONDS * config.stepsPerSecond
   const step = stretch * steps + below(steps)
-  const day = outdoorsAt(step, config).birds
+  const day = outdoorsAt(state, step, config).birds
   if (day < LEAST_DAY) return null
   return {
     step,
@@ -87,13 +95,14 @@ const birdIn = (stretch: number, config: Config): Bird | null => {
 
 /** The last bird that called after one step of play and by another, if any did. */
 export const birdBetween = (
+  state: Weather,
   after: number,
   by: number,
   config: Config = CONFIG,
 ): Bird | null => {
   const last = Math.floor(by / (BIRD_SECONDS * config.stepsPerSecond))
   for (const stretch of [last, last - 1]) {
-    const bird = birdIn(stretch, config)
+    const bird = birdIn(state, stretch, config)
     if (bird && bird.step > after && bird.step <= by) return bird
   }
   return null

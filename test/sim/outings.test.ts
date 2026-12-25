@@ -12,6 +12,7 @@ import { VISITOR } from "@/src/sim/ending"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs, stayOf } from "@/src/sim/stays"
+import { stepOutings } from "@/src/sim/outings"
 import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -228,6 +229,21 @@ describe("a guest who goes out", () => {
     expect(guestOf(last, id)).not.toHaveProperty("mudLeft")
     expect(guestOf(last, id).wet).toBe(true)
     expect(planIs(id, "comeBack")(last)).toBe(true)
+  })
+
+  it("comes back wet from the rain of a later day, and dry once that is over", () => {
+    const now = 2 * DAY + 12 * HOUR
+    const out = { ...during("out")[0], step: 0 }
+    const back = withGuest(at(out, now), id, { busyUntil: now - 1 })
+    const isWetAfter = (rain?: GameState["troubles"]["rain"]) => {
+      const troubles = { ...back.troubles, day: 2, ...(rain && { rain }) }
+      const { guests } = stepOutings({ ...back, troubles }, CONFIG)
+      expect(guestOf({ guests }, id).plan).toBe("comeBack")
+      return guestOf({ guests }, id).wet
+    }
+    expect(isWetAfter()).toBe(false)
+    expect(isWetAfter({ from: now - HOUR, until: now + HOUR })).toBe(true)
+    expect(isWetAfter({ from: now - 4 * HOUR, until: now - 2 })).toBe(false)
   })
 
   it("comes back dry, with no mud, once the storm is over", () => {

@@ -1261,6 +1261,17 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   before. So there are fewer calls for towels, coffee and toilets. Default: so.
 - SAVE_VERSION 86, no upgrade. Default: so.
 
+## Trouble on later days
+
+- It comes from Sunday on. Saturday has the children who leave, two rooms that close, and everybody checking out. Default:
+  so.
+- It rains on 35 days of a hundred, from between 10 AM and 2 PM on, for four to eight hours. Default: so.
+- That rain is six tenths as strong as the storm, to be seen and heard, but who comes in from it brings as much mud. It
+  has no lightning. Default: so.
+- The rain opens no door and closes no room, and nobody speaks of it. Default: so.
+- A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
+- SAVE_VERSION 87, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

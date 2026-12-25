@@ -16,7 +16,7 @@ import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
 import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
-import { stormStrengthAt } from "@/src/sim/storm"
+import { weatherIn as rainIn } from "@/src/sim/weather"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
@@ -289,8 +289,8 @@ export const createEars = ({
     const isDark = blackoutOf(state, config) === "black"
     const isSilent = isBlack || isDark
     const weather = isSilent ? 0 : weatherIn(state)
-    const outdoors = outdoorsAt(playStepAt(state), config)
-    loop("rain", weather * stormStrengthAt(playStepAt(state), config))
+    const outdoors = outdoorsAt(state, playStepAt(state), config)
+    loop("rain", weather * rainIn(state, config)(playStepAt(state)))
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))
@@ -351,6 +351,7 @@ export const createEars = ({
     }
     const late = playStepAt(state) - cues.mostLate
     const bird = birdBetween(
+      state,
       Math.max(playStepAt(last), late),
       playStepAt(state),
       config,

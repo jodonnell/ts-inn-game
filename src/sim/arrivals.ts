@@ -14,6 +14,7 @@ import {
   type TimeRange,
 } from "./config"
 import { ratesIn, traitsFor } from "./meters"
+import { weatherIn } from "./weather"
 import { comingIn } from "./mud"
 import { roomsToGiveIn, type Givable } from "./openRooms"
 import { settleWork } from "./purposes"
@@ -75,7 +76,7 @@ export const arrivalsFor = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "guests" | "arrivals" | "random"
+  "step" | "playFrom" | "guests" | "arrivals" | "random" | "troubles"
 > &
   Givable
 
@@ -136,9 +137,10 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
  */
 const newcomer = (
   place: Place,
-  { step, playFrom, guests, arrivals, random: drawnBefore }: Around,
+  around: Around,
   config: Config,
 ): Readonly<{ guest: Guest; random: number }> => {
+  const { step, playFrom, guests, arrivals, random: drawnBefore } = around
   const { tired, later } = config.arrivals
   const playStep = playStepAt({ step: step + 1, playFrom })
   const now = minutesAt(playStep, config)
@@ -184,7 +186,8 @@ const newcomer = (
     restless: { level: 0, at, rises: 0 },
     ...{ place, plan: "comeIn" },
   }
-  const outside = comingIn(guest, playStep, config, random)
+  const rain = weatherIn(around, config)(playStep)
+  const outside = comingIn(guest, rain, config, random)
   const settled = settleWork([outside.guest], outside.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config, at)
   const all = settleRestless(thirsty.guests, thirsty.random, config)

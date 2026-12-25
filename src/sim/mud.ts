@@ -2,7 +2,6 @@ import type { Config } from "./config"
 import { passageTowards } from "./doors"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest, Mud } from "./state"
-import { stormStrengthAt } from "./storm"
 import {
   isOverlapping,
   roomAt,
@@ -38,15 +37,14 @@ export const soaked = (
   return { soaked: { ...inLobby, hallMud: along }, random }
 }
 
-/** Somebody who comes in from the street at a step of play: in the rain they get wet. */
+/** Somebody who comes in from the street while it rains so hard, or not: they get wet. */
 export const comingIn = (
   guest: Guest,
-  playStep: number,
+  rain: number,
   config: Config,
   drawnBefore: number,
 ): Readonly<{ guest: Guest; random: number }> => {
-  if (stormStrengthAt(playStep, config) <= 0)
-    return { guest, random: drawnBefore }
+  if (rain <= 0) return { guest, random: drawnBefore }
   const rained = soaked(config, drawnBefore)
   return { guest: { ...guest, ...rained.soaked }, random: rained.random }
 }

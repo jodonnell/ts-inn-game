@@ -445,6 +445,19 @@ export type Maid = Readonly<{
   }>
 }>
 
+/** What goes wrong on a later day: see troubles.ts. */
+export type Troubles = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** The last day for which it was drawn, counted as a guest's days are, or -1. */
+  day: number
+  /**
+   * From when until when it rains on that day, in minutes since the game's first midnight.
+   * It is missing if it doesn't.
+   */
+  rain?: Readonly<{ from: number; until: number }>
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -540,6 +553,7 @@ export type GameState = Readonly<{
   mud: readonly Mud[]
   guests: readonly Guest[]
   arrivals: Arrivals
+  troubles: Troubles
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

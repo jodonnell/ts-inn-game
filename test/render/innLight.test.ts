@@ -7,6 +7,7 @@ import {
   Material,
   Mesh,
   PointLight,
+  type ShaderMaterial,
   ShaderLib,
   SkinnedMesh,
   Vector3,
@@ -18,6 +19,7 @@ import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { openingOf, lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
+import { stepsIn } from "@/src/sim/clock"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState } from "@/src/sim/state"
@@ -336,6 +338,26 @@ describe("the light", () => {
     const calm = sunAt(strike + 18, true)
     expect(calm).toBeGreaterThan(1)
     expect(calm).toBeLessThan(flash / 2)
+  })
+
+  it("has rain fall on a later day on which it rains, under darker clouds", () => {
+    const { fromDay, rain } = CONFIG.troubles
+    const noon = (fromDay * 24 + 12) * 60
+    const step = stepsIn(noon - CONFIG.startMinute, CONFIG)
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const [, sun] = lightsIn(scene).filter(({ castShadow }) => castShadow)
+    const lookWith = (of: GameState["troubles"]["rain"]) => {
+      const troubles = { random: 0, day: fromDay, ...(of && { rain: of }) }
+      show(still(game({ ann: hall }, { step, troubles })), "ann")
+      const street = scene.getObjectByName("rain on the street") as Mesh
+      const { uRain } = (street.material as ShaderMaterial).uniforms
+      return { rain: uRain.value as number, sun: sun.intensity }
+    }
+    const dry = lookWith(undefined)
+    const wet = lookWith({ from: noon - 180, until: noon + 180 })
+    expect(dry.rain).toBe(0)
+    expect(wet.rain).toBeCloseTo(rain.strength)
+    expect(wet.sun).toBeLessThan(dry.sun)
   })
 
   it("has the lightning of the opening scene, and then the storm's own", () => {

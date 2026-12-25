@@ -485,6 +485,10 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.day: number",
+  "troubles.rain.from: number",
+  "troubles.rain.until: number",
+  "troubles.random: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -871,7 +875,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{ ...sally, extras: { fullDays: [], coffeeBreaks: [1] } },
     maid: { ...sally.maid, here },
   }
+  const rainy: GameState = {
+    ...known,
+    troubles: { ...known.troubles, rain: { from: DAY, until: DAY + 60 } },
+  }
   const states = [
+    rainy,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -904,7 +913,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 86,
+    version: 87,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

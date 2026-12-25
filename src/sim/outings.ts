@@ -9,6 +9,7 @@ import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
 import { isKeptByMouse } from "./mice"
+import { weatherIn } from "./weather"
 import { comingIn } from "./mud"
 import { bedtimeOf } from "./meters"
 import { isHereToParty, isWorkday, outingOn } from "./purposes"
@@ -222,7 +223,7 @@ export const goForWalk = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "guests" | "mice" | "random"
+  "step" | "playFrom" | "guests" | "mice" | "random" | "troubles"
 >
 
 /** One who stays in, once it is time for them to go, if they still can. */
@@ -249,7 +250,7 @@ const setOut = (
 /** One who is out. In the rain they get wet, and leave a little mud as they come in. */
 const comeHome = (
   guest: Guest,
-  step: number,
+  rain: number,
   now: number,
   config: Config,
   drawnBefore: number,
@@ -269,7 +270,7 @@ const comeHome = (
     ...{ ...back, plan: "comeBack", wet: false },
     ...(party && { ...afterParty(guest, now, config), tipsy: party.tipsy }),
   }
-  return comingIn(home, step, config, random)
+  return comingIn(home, rain, config, random)
 }
 
 /**
@@ -283,11 +284,12 @@ export const stepOutings = (
   const { step: before, playFrom, guests } = around
   const step = playStepAt({ step: before + 1, playFrom })
   const now = minutesAt(step, config)
+  const rain = weatherIn(around, config)(step)
   let { random } = around
   const next = guests.map((guest) => {
     if (!isOut(guest))
       return guest.plan === "stay" ? setOut(guest, around, now, config) : guest
-    const drawn = comeHome(guest, step, now, config, random)
+    const drawn = comeHome(guest, rain, now, config, random)
     random = drawn.random
     return drawn.guest
   })

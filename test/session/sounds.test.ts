@@ -574,6 +574,24 @@ describe("rain", () => {
     expect(after).toEqual([0, 0])
   })
 
+  it("is heard on a later day on which it rains, softer than the storm", () => {
+    const { rain, fromDay } = CONFIG.troubles
+    const noon = (fromDay * 24 + 12) * 60
+    const day = when(Math.ceil(stepAt(noon)))
+    const troubles = { random: 0, day: fromDay }
+    const wet: GameState = {
+      ...day,
+      troubles: { ...troubles, rain: { from: noon - 180, until: noon + 180 } },
+    }
+    expect(rainFor("ann", [{ ...day, troubles }, wet])).toEqual([
+      ...[0, rain.strength],
+    ])
+    // Less is heard then of what is there on a dry day.
+    const [dry, less] = loudnessOf("air", "ann", [{ ...day, troubles }, wet])
+    expect(less).toBeLessThan(dry)
+    expect(less).toBeGreaterThan(0)
+  })
+
   it("is heard all through the opening scene, and on into play", () => {
     const states = [inScene(0), inScene(100), begun(101)]
     const [first, ...rest] = rainFor("ann", states)

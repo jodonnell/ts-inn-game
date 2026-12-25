@@ -56,6 +56,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest's `look` is a number in the state, for `lodgers.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
+- **What goes wrong on later days** is drawn as each of them begins, from Sunday on, by random numbers of its own
+  (`troubles.ts`, and `config/troubles.ts` for how often). `troubles` in the state has what that is, and the rules for each
+  trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
+  asks that: only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
