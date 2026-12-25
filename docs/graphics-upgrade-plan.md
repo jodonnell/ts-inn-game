@@ -178,6 +178,17 @@ split so each part can be reviewed.
 - [x] 2.5 **The finish.** Corner shading, glow and colour in one pass, from `post.ts`.
 - [ ] 2.6 **Floor reflections,** faint, from `reflections.ts`.
 
+      Left out for now (2026-12-25), as it doesn't cost little:
+
+      - A mirrored picture draws all that is in view once more. That is some 40 draws and 80,000 triangles in a frame,
+        and two windows at once are at the limit of 60 fps already.
+      - Looking it up in the finished picture draws nothing twice, but reads the depth many times for each pixel of the
+        floor, which is most of the screen. The finish doesn't know which pixels are floor either.
+      - Neither could be measured where it was looked at, without a graphics card.
+
+      The varnish shows lamps and windows as it is, worked out in the shader (`GLEAM` in `surfaces.ts`). What is missing is
+      furniture and people in it. If it is tried, try the second way on the Mac first, with a place in the quality steps.
+
 ## Stage 3: water and the storm
 
 Water was to be the first day's main problem, as paint is in Hue And Me. Since the leak is gone, it is only

@@ -1395,3 +1395,4 @@ the Mac.
 - (6.3) "Never while somebody walks" is taken as either of the two who talk. If others who pass by counted, the camera would
   go to and fro all the time. Who walks off from a talk still sees it go back in their first 0.7 seconds. Default: so.
 - (6.3) On the phone it goes closer to the player alone. Default: so.
+- (2.6) No floor reflections, as they would cost too much: the plan says why. Worth a try on the Mac? Default: left out.
