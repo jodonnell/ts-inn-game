@@ -238,17 +238,20 @@ describe("the report at the end of the day", () => {
     ])
   })
 
-  it("tells of the money of all days once there was more than one", async () => {
+  it("tells only of the money of that day, with its name for screen readers", async () => {
     const state = reading([{ ...pat, paidAt: 10 }])
     const tomorrow = {
       ...state,
       step: state.step + CONFIG.stepsPerDay,
       players: state.players.map((each) => ({ ...each, inBed: 1 })),
     }
-    const parts = partsOf(await mount(tomorrow))
-    expect(parts.slice(0, 4)).toEqual([
-      ...["Taken in today", "$0", "In all so far", "$180"],
+    const container = await mount(tomorrow)
+    expect(partsOf(container).slice(0, 3)).toEqual([
+      ...["Taken in today", "$0", "Checked out"],
     ])
+    expect(container.textContent).not.toContain("$180")
+    const name = container.querySelector(".takings dt")!
+    expect(name.className).toBe("read-out")
   })
 
   it("is in Spanish too", async () => {

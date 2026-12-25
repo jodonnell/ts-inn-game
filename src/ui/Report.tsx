@@ -42,23 +42,14 @@ type ReportProps = Readonly<{
   controls: Controls
 }>
 
-/** What guests paid, which counts up on screen. */
+/** What guests paid, which counts up on screen, with no word of what it is. */
 const Paid = ({
-  report: { taken, takenInAll, revealed },
+  report: { taken, revealed },
   words,
 }: Omit<ReportProps, "controls">) => {
   const all = words.money(taken)
-  const inAll = {
-    label: words.report("takenInAll"),
-    amount: words.money(takenInAll),
-    isShown: revealed.isAllShown,
-  }
   return (
-    <Takings
-      label={words.report("taken")}
-      amount={all}
-      under={takenInAll > taken ? inAll : undefined}
-    >
+    <Takings label={words.report("taken")} amount={all} isPlain>
       <span className="read-out">{all}</span>
       <span className="counted" aria-hidden="true">
         {words.money(revealed.taken)}

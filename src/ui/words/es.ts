@@ -1184,7 +1184,6 @@ export const es: Language = {
     lineForTrain: "Bajarán al mostrador a las 8:50, con prisa.",
     title: "Fin del día",
     taken: "Ingresos de hoy",
-    takenInAll: "En total hasta ahora",
     checkedOut: "Cuentas pagadas",
     nobody: "Hoy, nadie.",
   },

@@ -187,11 +187,13 @@ export type RoomName = Readonly<{
 /** A guest room that isn't made up, and what it pays. */
 export type Undone = RoomName & Readonly<{ price: number }>
 
-/** What the report says besides numbers and reasons: its headings come first. */
+/**
+ * What the report says besides numbers and reasons: its headings come first. What the money
+ * is, only screen readers say.
+ */
 export type ReportId =
   | "title"
   | "taken"
-  | "takenInAll"
   | "checkedOut"
   | "nobody"
   | "undone"

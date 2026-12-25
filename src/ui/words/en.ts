@@ -1145,7 +1145,6 @@ export const en: Language = {
     lineForTrain: "They'll be at the desk at 8:50, in a hurry.",
     title: "End of the day",
     taken: "Taken in today",
-    takenInAll: "In all so far",
     checkedOut: "Checked out",
     nobody: "Nobody today.",
   },

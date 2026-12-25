@@ -141,9 +141,8 @@ describe("what machines earn", () => {
     earned: { inAll: 30, day: DAY, onDay: 12 },
   }
 
-  it("is in the report on its day, and in all that was taken", () => {
-    const { taken, takenInAll } = dayReportOf(world, state, DAY, CONFIG)
-    expect([taken, takenInAll]).toEqual([12, 30])
+  it("is in the report on its day, and not on others", () => {
+    expect(dayReportOf(world, state, DAY, CONFIG).taken).toBe(12)
     expect(dayReportOf(world, state, DAY - 1, CONFIG).taken).toBe(0)
   })
 

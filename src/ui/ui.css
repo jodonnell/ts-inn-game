@@ -1506,7 +1506,11 @@
   place-items: center;
 }
 
-.takings > dt {
+.takings[data-is-plain="true"] {
+  grid-template-rows: 1fr;
+}
+
+.takings > dt:not(.read-out) {
   display: flex;
   gap: 0.5em;
   align-items: center;
@@ -1514,8 +1518,8 @@
 }
 
 /* A line on each side */
-.takings > dt::before,
-.takings > dt::after {
+.takings > dt:not(.read-out)::before,
+.takings > dt:not(.read-out)::after {
   width: 1.6em;
   height: max(1px, var(--u) * 4);
   background: #e9c27c;

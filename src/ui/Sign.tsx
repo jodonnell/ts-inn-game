@@ -52,7 +52,9 @@ type TakingsProps = Readonly<{
   /** The sum, for which its letters are as large as there is room. */
   amount: string
   /** Another sum under it, for which it is smaller. */
-  under?: Readonly<{ label: string; amount: string; isShown?: boolean }>
+  under?: Readonly<{ label: string; amount: string }>
+  /** Only screen readers are told the label, and the sum has all of the room. */
+  isPlain?: boolean
   /** What shows the sum, if it isn't only written. */
   children?: ReactNode
 }>
@@ -61,18 +63,23 @@ export const Takings = ({
   label,
   amount,
   under,
+  isPlain = false,
   children = amount,
 }: TakingsProps) => (
-  <div className="takings">
-    <dt>{label}</dt>
+  <div className="takings" data-is-plain={isPlain}>
+    <dt className={isPlain ? "read-out" : undefined}>{label}</dt>
     <dd
       className="taken"
-      style={{ fontSize: units(sizeFor(amount, under ? 112 : 136, 400, 0.5)) }}
+      style={{
+        fontSize: units(
+          sizeFor(amount, under ? 112 : isPlain ? 176 : 136, 400, 0.5),
+        ),
+      }}
     >
       {children}
     </dd>
     {under && (
-      <div className="in-all" data-is-shown={under.isShown}>
+      <div className="in-all">
         <dt>{under.label}</dt>
         <dd>{under.amount}</dd>
       </div>

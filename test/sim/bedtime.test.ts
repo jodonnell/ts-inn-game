@@ -202,7 +202,7 @@ describe("the report at the end of the day", () => {
     ]
     const state = { ...evening({ ann: BY_BED }, 2 * DAY + HOUR), payments }
     expect(dayReportOf(inn, state, SATURDAY, CONFIG)).toMatchObject({
-      ...{ taken: 200, takenInAll: 300 },
+      taken: 200,
       checkedOut: [
         { room: "room-2", amount: 100, stars: 4, reasons: ["mouse"] },
         { room: "room-3", amount: 100, stars: 4, reasons: ["mouse"] },
@@ -224,7 +224,7 @@ describe("the report at the end of the day", () => {
     expect(up).toMatchObject({ payments: [early], takenBefore: 250 })
     expect(moneyOf(up)).toBe(moneyOf(last))
     expect(dayReportOf(inn, up, SATURDAY, CONFIG)).toMatchObject({
-      ...{ taken: 100, takenInAll: 350 },
+      taken: 100,
     })
   })
 

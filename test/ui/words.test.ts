@@ -1326,7 +1326,7 @@ describe.each([
   [
     "en",
     ["End of the day", "Taken in today", "Checked out", "Left undone"],
-    ["In all so far", "Nobody today."],
+    "Nobody today.",
     [
       "They could choose their room.",
       "The bed wasn't made.",
@@ -1425,7 +1425,7 @@ describe.each([
   [
     "es",
     ["Fin del día", "Ingresos de hoy", "Cuentas pagadas", "Quedó pendiente"],
-    ["En total hasta ahora", "Hoy, nadie."],
+    "Hoy, nadie.",
     [
       "Pudo elegir su habitación.",
       "La cama estaba sin hacer.",
@@ -1529,9 +1529,7 @@ describe.each([
     it("says what each part of it is, and how it ended", () => {
       const ids = ["title", "taken", "checkedOut", "undone"] as const
       expect(ids.map(words.report)).toEqual(headings)
-      expect((["takenInAll", "nobody"] as const).map(words.report)).toEqual(
-        ends,
-      )
+      expect(words.report("nobody")).toBe(ends)
       expect(words.choice("goOn", null)).toBe(goOn)
     })
 
