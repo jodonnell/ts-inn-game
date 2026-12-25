@@ -31,6 +31,7 @@ export type Around = Pick<
   | "step"
   | "playFrom"
   | "visit"
+  | "stormHit"
   | "players"
   | "fixtures"
   | "litter"
@@ -97,9 +98,11 @@ const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
 /**
  * The guest after a step of inspecting their room. Their nights in it count from
  * the day they settle in, and are over once the storm gets into it, but for the first.
+ * It gets into a room only once: one that is repaired is theirs for as long as they like.
  */
 const inspect = (
   { guestRooms }: World,
+  { stormHit }: Pick<GameState, "stormHit">,
   guest: Guest & Readonly<{ room: string }>,
   wrong: Guest["wrong"],
   today: number,
@@ -108,7 +111,9 @@ const inspect = (
   if (wrong === null) {
     const { alarm, checksOut: planned } = guest
     const cameOn = Math.max(guest.cameOn, today)
-    const { closesOn = Infinity } = guestRooms[guest.room]
+    const closesOn = Object.hasOwn(stormHit, guest.room)
+      ? Infinity
+      : (guestRooms[guest.room].closesOn ?? Infinity)
     const checksOut = Math.min(
       planned + cameOn - guest.cameOn,
       Math.max(closesOn, cameOn + 1),
@@ -223,7 +228,9 @@ const stepGuest = (
   if (plan === "inspect" && room !== null) {
     const wrong = wrongIn(world, state, room)
     const today = dayOf(now, config)
-    return changeTo(inspect(world, { ...guest, room }, wrong, today, config))
+    return changeTo(
+      inspect(world, state, { ...guest, room }, wrong, today, config),
+    )
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))

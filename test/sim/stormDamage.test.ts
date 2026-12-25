@@ -66,8 +66,13 @@ it("gets into the two rooms at the far end, on the second day", () => {
 
 describe("who takes a room before the storm gets into it", () => {
   /** They look at a room that is ready, and settle in. */
-  const settled = (room: string, day: number, nights: number) => {
-    const empty = innOn(day, 15 * HOUR)
+  const settled = (
+    room: string,
+    day: number,
+    nights: number,
+    change: Partial<GameState> = {},
+  ) => {
+    const empty = { ...innOn(day, 15 * HOUR), ...change }
     const checksOut = day + nights
     const looking: Guest = {
       ...{ ...someone, plan: "inspect", room, cameOn: day, checksOut },
@@ -106,6 +111,17 @@ describe("who takes a room before the storm gets into it", () => {
     const day = dayOfClosing(room)
     expect(settled(room, day, 2).guest.checksOut).toBe(day + 1)
   })
+
+  it.each(CLOSING)(
+    "stays as long as they like once it is repaired: %s",
+    (room) => {
+      const day = dayOfClosing(room) + 2
+      for (const nights of [1, 2, 3])
+        expect(settled(room, day, nights, ALL_REPAIRED).guest.checksOut).toBe(
+          day + nights,
+        )
+    },
+  )
 })
 
 const PLAYERS = ["ann", "bob"]
