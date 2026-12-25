@@ -252,6 +252,10 @@ export type LineId =
   | "isCaught"
   /** Said in place of a goodbye by one who still has it. */
   | "goodbyeWithLoot"
+  /** Said in passing by one with some of it in hand: see passingBy.ts. */
+  | "nothingToSee"
+  | "isForAFriend"
+  | "foundItLikeThis"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -683,6 +687,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   likewise: plain(22),
   goodbyeWithLoot: plain(8, 24),
+  nothingToSee: plain(26),
+  isForAFriend: plain(18),
+  foundItLikeThis: plain(21),
   isInsulted: { ...shouted(6, 28), outcome: "accuse" },
   isCaught: { ...plain(10, 30, 23), outcome: "accuse" },
 }

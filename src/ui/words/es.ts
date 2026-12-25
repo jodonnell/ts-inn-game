@@ -286,6 +286,9 @@ export const es: Language = {
     overDeadBody: ["¡Por encima de mi cadáver!"],
     whatIsIt: ["¿Sí?", "¿Quería algo?"],
     goodbyeWithLoot: ["¡Adiós!", "No me llevo nada."],
+    nothingToSee: ["¡Aquí no hay nada que ver!"],
+    isForAFriend: ["Es para un amigo."],
+    foundItLikeThis: ["Me lo encontré así."],
     likewise: ["Pues gracias, supongo."],
     isInsulted: ["¡¿Yo?!", "¡Nunca me han insultado así!"],
     isCaught: [

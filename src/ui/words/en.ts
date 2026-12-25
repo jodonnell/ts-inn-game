@@ -292,6 +292,9 @@ export const en: Language = {
     overDeadBody: ["Over my dead body!"],
     whatIsIt: ["Yes?", "Can I help you?"],
     goodbyeWithLoot: ["Goodbye!", "I haven't taken a thing."],
+    nothingToSee: ["Nothing to see here!"],
+    isForAFriend: ["It's for a friend."],
+    foundItLikeThis: ["I found it like this."],
     likewise: ["Thank you, I suppose."],
     isInsulted: ["Me?!", "I've never been so insulted!"],
     isCaught: [

@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { lootInHand, lootOf, spotFor, type Loot } from "@/src/sim/loot"
+import { EXCUSES } from "@/src/sim/passingBy"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { moneyOf } from "@/src/sim/money"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
-import { roomAt } from "@/src/sim/world"
+import { placeOf, roomAt } from "@/src/sim/world"
 import { guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
 import { HOUR } from "./saturday"
 import { withGuest } from "./states"
@@ -132,5 +133,29 @@ describe("a thief whom nobody has caught", () => {
     expect(lineAfter({ ...pays, players })).toBe("goodbyeWithLoot")
     const honest = withGuest(pays, id, { thief: undefined })
     expect(lineAfter({ ...honest, players })).not.toBe("goodbyeWithLoot")
+  })
+})
+
+describe("a thief who passes by a player", () => {
+  it("has an excuse for what they carry, and else speaks like others", () => {
+    // In front of the supply closet
+    const closet = Object.values(world.rooms).find(({ furniture }) =>
+      furniture.some(({ kind }) => kind === "towels"),
+    )!
+    const place = placeOf(world.rooms, closet.doors[0].to)
+    const beside = (state: GameState): GameState => ({
+      ...state,
+      players: state.players.map((player) => ({ ...player, place })),
+    })
+    const trip = untilSo(beside(start()), isHome, NEVER, 2 * HOUR)
+    const said = trip.flatMap((state) => {
+      const { says, thief } = guestIn(state)
+      return says ? [{ line: says.line, carries: thief!.carries }] : []
+    })
+    const loaded = said.filter(({ carries }) => carries)
+    expect(loaded.length).toBeGreaterThan(0)
+    for (const { line } of loaded) expect(EXCUSES).toContain(line)
+    for (const { line } of said.filter(({ carries }) => !carries))
+      expect(EXCUSES).not.toContain(line)
   })
 })
