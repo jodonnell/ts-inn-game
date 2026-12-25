@@ -176,6 +176,20 @@ const SHAPE = [
   "cups.cup-1.room: string",
   "cups.cup-1.x: number",
   "cups.cup-1.y: number",
+  "dog.barks.door: string",
+  "dog.barks.since: number",
+  "dog.does: string",
+  "dog.owner: string",
+  "dog.paws: number",
+  "dog.place.room: string",
+  "dog.place.x: number",
+  "dog.place.y: number",
+  "dog.random: number",
+  "dog.sinceMud: number",
+  "dog.until: number",
+  "dog.way[].room: string",
+  "dog.way[].x: number",
+  "dog.way[].y: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
@@ -487,6 +501,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.dogAt: number",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -889,8 +904,21 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // Somebody has their dog there, or is to bring one.
+  const dogComes: GameState = {
+    ...known,
+    troubles: { ...known.troubles, dogAt: DAY },
+  }
+  const barking: GameState = {
+    ...known,
+    dog: {
+      ...{ place, owner: known.guests[0].id, random: 1, does: "rests" },
+      ...{ until: DAY, way: [place], sinceMud: 0, paws: 1 },
+      barks: { door: street.id, since: known.step },
+    },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, dogComes, barking],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +951,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

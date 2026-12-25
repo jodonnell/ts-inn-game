@@ -127,4 +127,26 @@ export const CREATURES = {
     // 5 seconds
     hidesSteps: 100,
   },
+  /** The dog that a guest brings: see dog.ts. */
+  dog: {
+    /** How far he goes in a step, and beside somebody who walks */
+    // 130 px a second
+    speed: 650,
+    besideSpeed: 450,
+    /** How near he keeps to somebody, and from where on he hurries after them, in tiles */
+    besideTiles: 1.2,
+    hurriesTiles: 2.5,
+    /** After how many steps he looks again for his way */
+    looksSteps: 10,
+    /** For how many steps he barks at a door until he has got it open himself */
+    // 12 seconds
+    opensAfter: 240,
+    /** For how many minutes of the clock he rests between two looks round */
+    // 50 to 95 seconds
+    rests: { from: 80, to: 150 },
+    /** How many patches of mud his paws leave as he has come in, and from the rain */
+    paws: { dry: 3, wet: 6 },
+    /** How far apart those are, in tiles */
+    pawsEvery: 2,
+  },
 }

@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Dog,
   Goose,
   GooseState,
   Arrivals,
@@ -51,6 +52,7 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "dog"
       | "power"
       | "wind"
       | "visit"
@@ -94,6 +96,26 @@ export const eventsIn = (
       (data.door === undefined || doorIds.has(data.door)))
   const doorIds = idsOf(
     Object.values(world.rooms).flatMap(({ doors }) => doors),
+  )
+
+  const { paws, pawsEvery, speed } = config.dog
+  const isDog = where(
+    recordOf<Dog>({
+      place: isPlace,
+      owner: isId,
+      random: isRandom,
+      does: keyOf<Dog["does"]>({
+        ...{ heels: 0, homes: 0, rests: 0, roams: 0, leaves: 0 },
+      }),
+      until: maybe(isMinute),
+      way: maybe(isWay),
+      barks: maybe(recordOf({ door: isId, since: isStep })),
+      paws: maybe(whole(1, Math.max(paws.dry, paws.wet))),
+      sinceMud: whole(0, pawsEvery * config.unitsPerTile + speed),
+    }),
+    ({ barks }) =>
+      frontDoorOf(world) !== undefined &&
+      (barks === undefined || doorIds.has(barks.door)),
   )
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
@@ -168,12 +190,13 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      dogAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
+    ({ day, rain, cutAt, mouseAt, dogAt }) =>
       (rain === undefined || mouseAt === undefined) &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, dogAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -211,6 +234,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    dog: maybe(isDog),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

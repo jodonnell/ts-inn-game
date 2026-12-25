@@ -162,6 +162,30 @@ export type Goose = Readonly<{
   door?: string
 }>
 
+/** The enormous dog of a guest: see dog.ts. */
+export type Dog = Readonly<{
+  place: Place
+  /** Whose he is, by the guest's id. They may have left already. */
+  owner: string
+  /** His own random number generator, so that he changes nothing else that is drawn. */
+  random: number
+  /**
+   * He keeps by his owner, goes to their room and rests there, or leaves the inn once
+   * they have. Between two rests he has a look round.
+   */
+  does: "heels" | "homes" | "rests" | "roams" | "leaves"
+  /** Until when he rests, in minutes since the game's first midnight. */
+  until?: number
+  /** The corners of his way, the next one first. It is missing while he has none. */
+  way?: readonly Place[]
+  /** The shut door that he barks at, and since which step. It is missing if he doesn't. */
+  barks?: Readonly<{ door: string; since: number }>
+  /** How many patches of mud his paws still leave. It is missing once they are clean. */
+  paws?: number
+  /** How far he has gone since he left the last. */
+  sinceMud: number
+}>
+
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
@@ -460,6 +484,11 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * From when on the next new guest brings a dog. It is missing if nobody does on that
+   * day, and once he is there.
+   */
+  dogAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -493,6 +522,8 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is missing while no guest has one with them. */
+  dog?: Dog
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
