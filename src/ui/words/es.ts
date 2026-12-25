@@ -179,6 +179,7 @@ export const es: Language = {
     singsSoftly: ["♪ …ay, la luna… en mi zapato… ♪", "♪ …la luna, la luna… ♪"],
     singsSoftlyOn: ["♪ …buenas noches, puertecita… ♪", "♪ …noches, noches… ♪"],
     saysSorry: ["Shhh… ¡perdón!"],
+    isTheOther: ["Yo soy el otro."],
     ohMyBack: ["Ay, mi espalda."],
     goesAsFastAsSheCan: ["Voy todo lo rápido que puedo, cielo."],
     youShouldSeeWhatTheyLeave: ["Si vieras cómo lo dejan todo."],

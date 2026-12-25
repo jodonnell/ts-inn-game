@@ -27,6 +27,7 @@ import {
   untilSo,
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
+import { nightOfTwo } from "../sim/twoSingers"
 import { aTowel, towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
 
@@ -248,6 +249,8 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].duet.back: number",
+  "guests[][12].duet.with: string",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
@@ -780,6 +783,8 @@ it("has a new version whenever older saves may not fit any more", () => {
     EAGER,
   ).slice(-2)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
+  // Two come home together.
+  const two = nightOfTwo(innWorld, { players: ["ann"] })
   // And somebody new comes in from the street.
   const start = createGame(innWorld, { seed: 1, players: ["ann"] })
   const comesIn = until(
@@ -895,7 +900,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
-    ...[comesIn, atWork, ...coffees, ...rested, ...sung],
+    ...[comesIn, atWork, ...coffees, ...rested, ...sung, two],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
     ...[askedToSkip(), ...playTogether().history, inBed, shops, kept],
@@ -923,7 +928,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1016,6 +1021,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isThatAGoose",
       "isThatToLieThere",
       "isTheDarkExtra",
+      "isTheOther",
       "isTooBright",
       "isWettest",
       "justWhatINeeded",

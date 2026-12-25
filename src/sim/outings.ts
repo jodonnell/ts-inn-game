@@ -264,7 +264,13 @@ const comeHome = (
     return { ...still, guest: { ...back, busyUntil: backBy } }
   }
   if (now < busyUntil) return still
-  const party = isHereToParty(guest) ? getTipsy(config, drawnBefore) : null
+  // Two who come home together begin again for other reasons: see duet.ts.
+  const party =
+    guest.duet?.back === busyUntil
+      ? { tipsy: { voice: "loudly" as const }, random: drawnBefore }
+      : isHereToParty(guest)
+        ? getTipsy(config, drawnBefore)
+        : null
   const random = party?.random ?? drawnBefore
   const home: Guest = {
     ...{ ...back, plan: "comeBack", wet: false },

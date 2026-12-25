@@ -27,7 +27,8 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
- * Only who is here to party has a hangover, or wanted quiet for it as they were bothered.
+ * Only who is here to party, or went to one with another, has a hangover, or wanted quiet
+ * for it as they were bothered.
  * Only who comes back from there is drunk.
  * Nobody goes down to sit in the lobby with a hangover, or while they wait for a
  * towel.
@@ -42,8 +43,8 @@ export const isLikely = (guest: Guest) => {
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.bitten && !guest.gooseBit) return false
   if (!isDoorLikely(guest)) return false
-  if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
-    return false
+  const hasBeenOut = isHereToParty(guest) || guest.duet !== undefined
+  if ((guest.hungover || guest.wantedQuiet) && !hasBeenOut) return false
   const { disturbed, woken, heardSinging } = guest
   if (guest.wantedQuiet && !disturbed && !woken && !heardSinging) return false
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false

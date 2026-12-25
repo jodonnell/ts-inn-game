@@ -36,5 +36,11 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The two who come home from the same party, singing: see duet.ts. */
+    twoSingers: {
+      /** How many minutes the second is behind the first. */
+      // 6 seconds
+      apart: 10,
+    },
   },
 }

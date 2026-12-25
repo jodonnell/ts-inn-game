@@ -158,6 +158,8 @@ export type LineId =
   | "singsSoftlyOn"
   /** Said by them as a player asks that. */
   | "saysSorry"
+  /** The same by one of two, while the other sings on: see duet.ts. */
+  | "isTheOther"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -545,6 +547,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
   saysSorry: plain(14),
+  isTheOther: plain(18),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
   youShouldSeeWhatTheyLeave: plain(38),
