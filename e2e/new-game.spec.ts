@@ -477,19 +477,21 @@ test("has the letters of a scream side by side on one line", async ({
   )!
   await startAt(page, doorOf(room))
   const letters = page.locator(".bouncing .letter")
-  await expect(letters.first()).toBeAttached({ timeout: 15_000 })
-  // Where each is without its bounce, from left to right
-  const places = await letters.evaluateAll((all) =>
-    (all as HTMLElement[]).map(({ offsetLeft, offsetTop }) => ({
-      left: offsetLeft,
-      top: offsetTop,
-    })),
-  )
-  expect(places.length).toBeGreaterThan(1)
-  for (const [i, { left, top }] of places.entries()) {
-    expect(top).toBe(places[0].top)
-    if (i > 0) expect(left).toBeGreaterThan(places[i - 1].left)
-  }
+  // While there are only dots to see, as the guest is far off, the letters are nowhere.
+  await expect(async () => {
+    // Where each is without its bounce, from left to right
+    const places = await letters.evaluateAll((all) =>
+      (all as HTMLElement[]).map(({ offsetLeft, offsetTop }) => ({
+        left: offsetLeft,
+        top: offsetTop,
+      })),
+    )
+    expect(places.length).toBeGreaterThan(1)
+    for (const [i, { left, top }] of places.entries()) {
+      expect(top).toBe(places[0].top)
+      if (i > 0) expect(left).toBeGreaterThan(places[i - 1].left)
+    }
+  }).toPass({ timeout: 15_000 })
 })
 
 test("carries a bag out of the front door, and throws it in the big bin in the street", async ({
