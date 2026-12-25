@@ -3,6 +3,7 @@ import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { endIdOf, extrasIn } from "./extras"
 import { leftUndoneIn } from "./faults"
+import { truckOn } from "./garbage"
 import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
 import { answersWithInteract } from "./interaction"
@@ -35,6 +36,11 @@ export type DayReport = Readonly<{
   undone: readonly string[]
   /** Those that only lack an empty bin to be fully clean. */
   binsLeft: readonly string[]
+  /**
+   * When the garbage truck comes on the day after it, in minutes since the game's first
+   * midnight. It is missing if it doesn't.
+   */
+  truckAt?: number
 }>
 
 /** It is worked out from what the state keeps, and never kept itself. */
@@ -45,6 +51,7 @@ export const dayReportOf = (
   config: Config,
 ): DayReport => {
   const onDay = paidOn(state, day, config)
+  const truckAt = truckOn(day + 1, config)
   return {
     taken: sumOf(onDay),
     takenInAll: sumOf(
@@ -55,6 +62,7 @@ export const dayReportOf = (
     })),
     undone: roomsLeftWith(world, state, "room", day),
     binsLeft: roomsLeftWith(world, state, "bin", day),
+    ...(truckAt !== undefined && { truckAt }),
   }
 }
 

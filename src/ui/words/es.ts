@@ -437,6 +437,7 @@ export const es: Language = {
     "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
   binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
   masterBinLeft: "Falta vaciar la papelera de la habitación principal.",
+  truckComes: "El camión de la basura pasa mañana a las {{time}}.",
   tap: {
     talk: "Hablar",
     giveKey: "Dar la llave de la habitación {{room}}",

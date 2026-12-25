@@ -439,6 +439,7 @@ export const en: Language = {
   masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
   binLeft: "Room {{room}}'s bin wasn't emptied.",
   masterBinLeft: "The master bedroom's bin wasn't emptied.",
+  truckComes: "The garbage truck comes tomorrow at {{time}}.",
   tap: {
     talk: "Talk",
     giveKey: "Give the Room {{room}} key",

@@ -1,3 +1,4 @@
+import { truckOn } from "@/src/sim/garbage"
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
 import { SERVED, startOf } from "../ending"
@@ -1428,6 +1429,17 @@ describe("the report", () => {
     expect(undone).toContainEqual({ room: "1", isMaster: true, price: 90 })
     expect(binsLeft).toContainEqual({ room: "2", isMaster: false })
     expect(hudFor(state, "bob")!.report).toBeNull()
+  })
+
+  it("warns of the garbage truck on the evening before it comes, and on no other", () => {
+    const reportOn = (inBed: number) =>
+      hudFor(gameWith({ ann: { place: BY_GUEST, inBed, reads: 3 } }))!.report!
+    const evenings = Array.from({ length: 8 }, (_, day) => day)
+    const warned = evenings.filter((day) => reportOn(day).truckAt !== undefined)
+    const comes = evenings.filter((day) => truckOn(day + 1, CONFIG))
+    expect(warned).toEqual(comes)
+    expect(warned.length).toBeGreaterThan(0)
+    expect(reportOn(warned[0]).truckAt).toMatchObject({ hour: 8, minute: 0 })
   })
 
   it("leaves nothing for E to do but to close it", () => {

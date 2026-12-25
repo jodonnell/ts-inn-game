@@ -82,6 +82,18 @@ describe("the report over the game", () => {
     expect(await show(game(0))).toBeNull()
   })
 
+  it("says when the garbage truck comes, on the evening before", async () => {
+    const { show } = await mount(game(0))
+    expect(dialog()!.textContent).not.toContain("garbage")
+    // Sunday, in bed
+    const { players, ...others } = game(0)
+    const inBed = players.map((player) => ({ ...player, inBed: 2 }))
+    await show({ ...others, players: inBed })
+    expect(dialog()!.textContent).toContain(
+      "The garbage truck comes tomorrow at 08:00.",
+    )
+  })
+
   it("has the focus, and is read out, with nothing behind it to be reached", async () => {
     const { show } = await mount(game())
     const before = screen.getByRole("button", { name: "Menu" })
