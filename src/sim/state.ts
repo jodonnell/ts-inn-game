@@ -464,6 +464,11 @@ export type Troubles = Readonly<{
   plumberAt?: number
   /** The day from which on toilets are blocked again, after a real plumber: see plumber.ts. */
   soundUntil?: number
+  /**
+   * The guest rooms whose toilets a fake has left blocked, with how many steps of work each
+   * has had, until somebody in the room wants it to work. It is missing if there is none.
+   */
+  clogged?: Readonly<Record<string, number>>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

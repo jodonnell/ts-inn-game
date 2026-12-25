@@ -4,13 +4,14 @@ import { CONFIG } from "@/src/sim/config"
 import { isToiletBlocked, toiletOf } from "@/src/sim/jobs"
 import type { ChoiceId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
+import { besideToilet } from "@/src/sim/plumbing"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { keyToGive, toldTo } from "@/src/sim/talking"
 import { stepTroubles } from "@/src/sim/troubles"
 import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { TAP } from "./states"
+import { HOLD, PRESS, TAP } from "./states"
 import { onlyResting } from "./tired"
 import { ALL_REPAIRED, at, DAY, fridayNight, HOUR } from "./saturday"
 
@@ -146,9 +147,9 @@ describe("a plumber at work", () => {
   const REAL = { isReal: true, knows: ASKS[0] }
   const isGone: Until = (state) => !plumberIn(state)
   const isAtWork: Until = (state) => plumberIn(state)?.plan === "plumb"
-  const blockedIn = ({ guests }: GameState) =>
-    Object.keys(world.guestRooms).filter((room) =>
-      isToiletBlocked(guests, room),
+  const blockedIn = ({ guests, troubles: { clogged = {} } }: GameState) =>
+    Object.keys(world.guestRooms).filter(
+      (room) => isToiletBlocked(guests, room) || Object.hasOwn(clogged, room),
     )
   /** Somebody wants their toilet seen to. */
   const withBlocked = (state: GameState): GameState => {
@@ -168,6 +169,53 @@ describe("a plumber at work", () => {
     expect(blockedIn(done)).toHaveLength(toilets)
     for (const room of blockedIn(done))
       expect(toiletOf(world, room)).toBeDefined()
+  })
+
+  /** He has been there, and nobody has a room. */
+  const empty = () => {
+    const start = comeAs(FAKE)
+    const guests = start.guests.filter(({ plumber }) => plumber)
+    const keys = Object.fromEntries(
+      Object.keys(start.keys).map((room) => [room, "rack" as const]),
+    )
+    return play({ ...start, guests, keys }, isGone, "letHimWork")
+  }
+
+  it("blocks them in empty rooms too, where players can see to them", () => {
+    const done = empty()
+    const [room, ...others] = blockedIn(done)
+    expect(others).toHaveLength(toilets - 1)
+    const place = besideToilet(world, room, CONFIG)!
+    let state: GameState = { ...done, players: [{ id: "ann", place }] }
+    state = frozenTick(world, state, { ann: PRESS })
+    for (let i = 0; blockedIn(state).includes(room); i += 1) {
+      if (i > 2 * CONFIG.toilet.workSteps) throw new Error("It stays blocked")
+      state = frozenTick(world, state, { ann: HOLD })
+      expect(stateOf(state, world)).toBe(state)
+    }
+    expect(blockedIn(state)).toEqual(others)
+  })
+
+  it("leaves it to who has the room next, or is back in it, to want it seen to", () => {
+    const done = empty()
+    const [room] = blockedIn(done)
+    const [first] = there.guests.filter(({ plumber }) => !plumber)
+    const keys = { ...done.keys, [room]: { kind: "guest", id: first.id } }
+    const back = { ...done, keys, guests: [{ ...first, room }] } as GameState
+    const wanted = frozenTick(world, back, {})
+    expect(wanted.guests[0].wants).toMatchObject({ what: "toilet" })
+    expect(wanted.troubles.clogged).not.toHaveProperty(room)
+    expect(stateOf(wanted, world)).toBe(wanted)
+  })
+
+  it("leaves them blocked overnight", () => {
+    const done = empty()
+    const { clogged } = done.troubles
+    expect(clogged).toBeDefined()
+    const tomorrow = at(done, 3 * DAY + 12 * HOUR)
+    expect(stepTroubles(world, tomorrow, CONFIG).troubles.clogged).toEqual(
+      clogged,
+    )
   })
 
   it("helps himself if nobody ever answers him", () => {

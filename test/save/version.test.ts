@@ -489,6 +489,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.clogged.room-1: number",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -897,7 +898,12 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const plumberComes: GameState = {
     ...known,
-    troubles: { ...known.troubles, plumberAt: DAY, soundUntil: 9 },
+    troubles: {
+      ...known.troubles,
+      plumberAt: DAY,
+      soundUntil: 9,
+      clogged: { "room-1": 0 },
+    },
     guests: known.guests.map((each) => ({
       ...each,
       plan: "plumb",

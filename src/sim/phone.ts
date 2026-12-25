@@ -147,7 +147,10 @@ export const stepPhone = (
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
   /** What a guest may call about: never what the last one wanted. */
   const mayWant = ({ room, craving }: Guest) => {
-    const isBlocked = isToiletBlocked(guests, room)
+    const { clogged = {} } = after.troubles
+    const isBlocked =
+      isToiletBlocked(guests, room) ||
+      (room !== null && Object.hasOwn(clogged, room))
     // Nobody asks for a towel that players have no way to bring.
     const towels = Object.values(after.towels)
       .filter(({ is }) => is === "clean")

@@ -23,6 +23,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  areOf,
   perId,
   isWhole,
   listOf,
@@ -171,6 +172,12 @@ export const eventsIn = (
       mouseAt: maybe(isMinute),
       plumberAt: maybe(isMinute),
       soundUntil: maybe(isWhole),
+      clogged: maybe(
+        areOf(
+          new Set(Object.keys(world.guestRooms)),
+          whole(0, config.toilet.workSteps - 1),
+        ),
+      ),
     }),
     ({ day, rain, cutAt, mouseAt, plumberAt }) =>
       [rain, mouseAt, plumberAt].filter((each) => each !== undefined).length <=
