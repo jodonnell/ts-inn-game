@@ -18,6 +18,8 @@ export type Reason =
   | "heardSinging"
   | "heardWasher"
   | "heardKaraoke"
+  | "heardHiccups"
+  | "hiccupsCured"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
@@ -52,6 +54,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { heardSinging, heardWasher, heardKaraoke, noCoffee } = guest
   const { doorLeftOpen, luggageCame, leftOut } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
+  const { heardHiccups, hiccupsCured } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -67,6 +70,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [heardSinging === true && "heardSinging", stars.heardSinging],
     [heardWasher === true && "heardWasher", stars.heardWasher],
     [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
+    [heardHiccups === true && "heardHiccups", stars.heardHiccups],
+    [hiccupsCured === true && "hiccupsCured", stars.hiccupsCured],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],

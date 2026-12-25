@@ -284,10 +284,17 @@ const SHAPE = [
   "guests[][12].fineBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
+  "guests[][12].heardHiccups: boolean",
   "guests[][12].heardKaraoke: boolean",
   "guests[][12].heardSinging: boolean",
   "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
+  "guests[][12].hiccups.seen[].at: number",
+  "guests[][12].hiccups.seen[].player: string",
+  "guests[][12].hiccups.until: number",
+  "guests[][12].hiccups.wary: number",
+  "guests[][12].hiccups.water: number",
+  "guests[][12].hiccupsCured: boolean",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
@@ -551,6 +558,7 @@ const SHAPE = [
   "troubles.due[].id: string",
   "troubles.envy.room-1: null",
   "troubles.envy.room-2: string",
+  "troubles.hiccupsAt: number",
   "troubles.named[]: string",
   "troubles.random: number",
   "troubles.seen[]: string",
@@ -1029,8 +1037,24 @@ it("has a new version whenever older saves may not fit any more", () => {
       says: { line: "promisedCoffee", since: step, room: "room-1" },
     })),
   }
+  const hiccupsCome: GameState = {
+    ...known,
+    troubles: { ...known.troubles, hiccupsAt: DAY },
+  }
+  // And one with the hiccups, another whom they woke, and one who was cured
+  const hiccuping: GameState = {
+    ...known,
+    guests: known.guests.map((guest, i) => {
+      if (i === 1) return { ...guest, heardHiccups: true }
+      if (i > 1) return { ...guest, hiccupsCured: true }
+      const seen = [{ player: "ann", at: DAY }]
+      const hiccups = { until: DAY, water: DAY, wary: DAY, seen }
+      return { ...guest, hiccups }
+    }),
+  }
   const states = [
     ...[mouseComes, envious, edgarComes, promises],
+    ...[hiccupsCome, hiccuping],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1127,6 +1151,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doorAgain",
       "doorWasOpen",
       "dressedToDance",
+      "drinksWater",
       "dutyCalls",
       "enviesCoffee",
       "eyesFollowMe",
@@ -1168,6 +1193,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "headHurts",
       "heldDoorForYou",
       "helpsHimself",
+      "hiccups",
+      "hiccupsAskForScare",
+      "hiccupsWatchDoor",
       "hums",
       "humsAgain",
       "isBetter",
@@ -1238,11 +1266,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassignedToday",
       "regretsComing",
       "sawMouse",
+      "sawYouCreep",
       "saysBinIsFull",
       "saysCobweb",
       "saysHello",
       "saysSorry",
       "saysToiletBlocked",
+      "scaredOutOfThem",
       "settledIn",
       "settledInToday",
       "sings",

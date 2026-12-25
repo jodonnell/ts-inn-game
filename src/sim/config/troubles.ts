@@ -31,5 +31,34 @@ export const TROUBLES = {
       /** until so many have in a row. */
       inRow: 3,
     },
+    /** The guest who gets the hiccups in the evening: see hiccups.ts. */
+    hiccups: {
+      /** They wait for up to so many minutes until anybody is up to have them. */
+      waits: 90,
+      /** For how many minutes they have them, if nobody helps. */
+      // 94 seconds
+      lasts: 150,
+      /** How often they hiccup, in minutes. */
+      // Every 5 seconds
+      every: 8,
+      /** How likely each hiccup is to wake each guest who sleeps, in percent. */
+      // More than half of them, if nobody helps
+      wakes: 5,
+      /** For how many minutes a glass of water keeps them quiet. */
+      // 20 seconds
+      water: 32,
+      /** For how many they look all around them, once they have seen somebody creep up. */
+      // 15 seconds
+      wary: 24,
+      /** For how many they know that somebody is there, once they have seen them. */
+      // 5 seconds
+      remembers: 8,
+      /** From how many tiles away they see who is in front of them, */
+      seesTiles: 7,
+      /** and hear who runs. */
+      hearsTiles: 5,
+      /** For how many minutes they sit there after it is over. */
+      sitsOn: 10,
+    },
   },
 }

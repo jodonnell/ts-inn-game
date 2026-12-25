@@ -1739,3 +1739,18 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Edgar) If players bring too late what he promised, it costs the guest's stars as if they had asked for it. Default: so.
 - (Edgar) He never rings himself, and can't be talked out of it. Nor does a player on the phone hear him. Default: so.
 - (Edgar) He never envies anybody a coffee either, but takes the calls of those who do. Default: so.
+
+### Hiccups
+
+- On their day somebody gets the hiccups between 9:15 and 10 PM: the
+  first guest who is up in their room with nothing to do, or else who sits in the lobby. If nobody is up until 90 minutes
+  later, nobody does. Default: so.
+- They have them down in the lobby and not in their room, for players to have room to creep up on them. The hiccups are
+  heard all over the inn, through any door. Default: so.
+- The hiccups wake each guest once at most, for one star, whatever else wakes them. Default: so.
+- Only running is heard, and no doors. Light or dark makes no difference to what they see. Default: so.
+- Water comes from nowhere: it is no thing to fetch and carry. It can only be given while they are wary. Should it be
+  fetched from a tap? Default: later.
+- Scaring them away is worth a star. No other guest minds the shout. Default: so.
+- Nothing new is drawn or heard: it shows by what they say. A jolt and a sound for each hiccup? Default: later.
+- Edgar never has them, as he would leave his seat for the phone. Default: so.

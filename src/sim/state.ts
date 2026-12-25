@@ -487,6 +487,11 @@ export type Troubles = Readonly<{
    * It is missing if there is none, and once they have.
    */
   named?: readonly NamedId[]
+  /**
+   * Since when somebody may get the hiccups. It is missing before that, once somebody has
+   * them, and once it is too late for it: see hiccups.ts.
+   */
+  hiccupsAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

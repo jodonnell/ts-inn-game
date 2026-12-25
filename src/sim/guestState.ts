@@ -377,6 +377,20 @@ export type Bothers = Readonly<{
    * mind nobody who comes in. It is missing until then.
    */
   helpedAt?: number
+  /** They have the hiccups. It is missing otherwise. */
+  hiccups?: Hiccups
+}>
+
+/** The hiccups that keep a guest down in the lobby in the evening: see hiccups.ts. */
+export type Hiccups = Readonly<{
+  /** Until when they have them, if nobody helps, in minutes since the first midnight. */
+  until: number
+  /** Until when water keeps them quiet. It is missing until they have had some. */
+  water?: number
+  /** Until when they look all around them. It is missing until they saw through somebody. */
+  wary?: number
+  /** The players they have seen or heard come, and when they last did. */
+  seen: readonly Readonly<{ player: string; at: number }>[]
 }>
 
 /** What has moved their happiness for good: see stays.ts. */
@@ -437,6 +451,10 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
+  /** The hiccups of another guest have woken them. It is missing until then, and stays. */
+  heardHiccups?: true
+  /** A player has scared their own hiccups away. It is missing until then, and stays. */
+  hiccupsCured?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

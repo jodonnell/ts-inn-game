@@ -1,5 +1,6 @@
 import { beginEnvy } from "./envy"
 import { expectNamed } from "./arrivals"
+import { awaitHiccups } from "./hiccups"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { settleEdgar } from "./porter"
@@ -41,5 +42,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     dry: true,
     start: (_, state) => expectNamed(state, "edgar"),
     tryOut: { prepare: settleEdgar },
+  },
+  {
+    id: "hiccups",
+    ...{ weight: 1, fromDay: 2 },
+    // The first are asleep by then, and others up for hours.
+    comes: { from: 21 * 60 + 15, to: 22 * 60 },
+    dry: true,
+    start: awaitHiccups,
+    tryOut: { prepare: allStayIn },
   },
 ]

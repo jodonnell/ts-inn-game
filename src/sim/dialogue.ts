@@ -102,6 +102,13 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Said by one with the hiccups, and as somebody creeps up or helps: see hiccups.ts. */
+  | "hiccups"
+  | "hiccupsAskForScare"
+  | "hiccupsWatchDoor"
+  | "sawYouCreep"
+  | "drinksWater"
+  | "scaredOutOfThem"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -353,7 +360,11 @@ export type OwnWordId =
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+/** What a player says to a guest with the hiccups: see hiccups.ts. */
+export type HiccupWordId = "boo" | "haveSomeWater"
+
+export type SaidId =
+  HiccupWordId | ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -542,6 +553,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
+  hiccups: shouted(5),
+  hiccupsAskForScare: shouted(4, 36),
+  hiccupsWatchDoor: shouted(4, 39),
+  sawYouCreep: plain(33, 23),
+  drinksWater: plain(33),
+  scaredOutOfThem: { ...shouted(8, 29), isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),

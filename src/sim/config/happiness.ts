@@ -40,6 +40,10 @@ export const HAPPINESS = {
     heardWasher: -1,
     /** And for the karaoke machine. */
     heardKaraoke: -1,
+    /** The hiccups of another guest woke them: see hiccups.ts. It counts once. */
+    heardHiccups: -1,
+    /** A player scared their own away. */
+    hiccupsCured: 1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */

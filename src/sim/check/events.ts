@@ -185,11 +185,12 @@ export const eventsIn = (
       due: listOf(recordOf({ id: isEvent, at: isMinute })),
       seen: setOf(isEvent),
       envy: maybe(isEnvy),
+      hiccupsAt: maybe(isMinute),
       named: maybe(
         where(setOf(keyOf(config.named)), ({ length }) => length > 0),
       ),
     }),
-    ({ day, due }) => {
+    ({ day, due, hiccupsAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
       return (
         idsOf(due).size === due.length &&
@@ -197,7 +198,8 @@ export const eventsIn = (
           const { comes } = LATER_EVENTS.find((each) => each.id === id)!
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
-        due.every(({ at }) => dayOf(at, config) === day)
+        due.every(({ at }) => dayOf(at, config) === day) &&
+        (hiccupsAt === undefined || dayOf(hiccupsAt, config) === day)
       )
     },
   )

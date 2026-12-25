@@ -11,6 +11,7 @@ import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
+import type { Hiccups } from "../guestState"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
@@ -37,6 +38,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  listOf,
   maybe,
   orNull,
   isWhole,
@@ -88,6 +90,8 @@ export const isReason = keyOf<Reason>({
     heardSinging: 0,
     heardWasher: 0,
     heardKaraoke: 0,
+    heardHiccups: 0,
+    hiccupsCured: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
@@ -157,6 +161,11 @@ const doingBy = (config: Config) => {
     data === "noticed" || isStep(data)
   return { isDoing, isTipsy, isDoorLeft }
 }
+
+const isHiccups = recordOf<Hiccups>({
+  ...{ until: isMinute, water: maybe(isMinute), wary: maybe(isMinute) },
+  seen: listOf(recordOf({ player: isId, at: isMinute })),
+})
 
 /** Whether data is the fields of a guest, whatever they say together. */
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
@@ -282,6 +291,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     heardWasher: maybe(isTrue),
     heardKaraoke: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
+    heardHiccups: maybe(isTrue),
+    hiccupsCured: maybe(isTrue),
+    hiccups: maybe(isHiccups),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
