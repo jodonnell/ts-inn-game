@@ -10,6 +10,7 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { createAlarmClockViews } from "./alarmClocks"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createClockViews } from "./clocks"
@@ -155,6 +156,7 @@ export const createInnScene = (
   const looseThings = createLooseThings(stage, crowd.keyOf, props)
 
   const showTime = createClockViews(stage)
+  const showAlarmClocks = createAlarmClockViews(stage)
   const showBedding = createBeddingViews(stage)
 
   const hooks = hooksIn(stage, roomNames)
@@ -271,6 +273,7 @@ export const createInnScene = (
       mud.show(current, shown)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
+      showAlarmClocks(frame, shown, map, reducedMotion)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
         withVisitorInBed(world, state, config),
