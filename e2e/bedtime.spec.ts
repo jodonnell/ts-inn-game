@@ -45,7 +45,7 @@ test("a day ends in bed, with its report, the mortgage and the shop, and the nex
   await expect(mortgage).toContainText("To pay")
   await clickAway(mortgage.getByRole("button"))
   const shop = page.getByRole("dialog", { name: "The shop" })
-  await expect(shop).toContainText("Running shoes")
+  await expect(shop).toContainText("Good broom")
   await clickAway(shop.getByRole("button", { name: "Goodnight" }))
   await expect
     .poll(async () => (await getState(page)).players[0].inBed)

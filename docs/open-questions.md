@@ -1401,3 +1401,12 @@ The plan is `docs/outer-loop-plan.md`.
   isn't told anywhere else on screen, as what E does isn't either. Default: so.
 - (3.3) SAVE_VERSION 86, no upgrade. Default: so.
 - (3.3) Beside a shelf with nothing on it, E still puts down all that is in a full basket. Default: so, to be seen in play.
+- (3.5) The labels in the fuse box never help as the game is now: the power is out once, on Friday, and the shop first
+  opens after that. Default: sold as asked. Take them out of the shop, or let the power go out on later days too?
+- (3.5) Floods are only on Friday as well, so the plunger helps with blocked toilets alone. Default: so.
+- (3.5) Half as long is for each: with a good broom, a better mop, the plunger or the labels one does the work of two. Two
+  at one job, one of them with a mop, take a third of the time that one without it does. Default: so.
+- (3.5) What is bought helps from the next step on, also with a job half done. Default: so.
+- (3.5) The things on a shelf are in the order of their prices, so the basket now comes before the running shoes. What is
+  bought still goes to the end. Default: so.
+- (3.5) No new SAVE_VERSION, as the state is the same. Default: so.

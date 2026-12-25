@@ -12,6 +12,7 @@ import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { nextRepair } from "@/src/sim/repairs"
 import { askedOf } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
+import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
@@ -49,7 +50,7 @@ const shopping = (
   return {
     ...evening,
     closedRooms: CLOSING,
-    innOwns: ["bigCoffeeMachine"],
+    innOwns: innItemsIn(CONFIG),
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),
@@ -85,12 +86,16 @@ const rested = (start: GameState, id = "ann") => {
 
 /** What can be agreed on with her, on any evening. */
 const SALLYS = extrasIn(CONFIG)
+/** What each can buy for themselves, in the order it is shown. */
+const OWN = itemsIn(CONFIG).toSorted(
+  (one, other) => CONFIG.shop[one].price - CONFIG.shop[other].price,
+)
 
 describe("the repair of a room in the shop", () => {
   it("is on offer for one room at a time, the second at a higher price", () => {
     const start = shopping(cheap + dear)
     expect(choicesOf(start)).toEqual([
-      ...["goodNight", "runningShoes", "basket", ...SALLYS, repair(first)],
+      ...["goodNight", ...OWN, ...SALLYS, repair(first)],
     ])
     const one = step(start, { ann: repair(first) })
     expect(moneyOf(one)).toBe(dear)
@@ -110,11 +115,11 @@ describe("the repair of a room in the shop", () => {
 
   it("isn't on offer while no room is closed, nor without the money", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
-    expect(choicesOf(open)).toEqual([
-      ...["goodNight", "runningShoes", "basket", ...SALLYS],
-    ])
+    expect(choicesOf(open)).toEqual([...["goodNight", ...OWN, ...SALLYS]])
     const poor = shopping(cheap - 1)
-    expect(choicesOf(poor)).toEqual(["goodNight", "basket", ...SALLYS])
+    expect(choicesOf(poor)).toEqual(
+      choicesOf(open)?.filter((id) => id !== "runningShoes"),
+    )
     expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
   })
 

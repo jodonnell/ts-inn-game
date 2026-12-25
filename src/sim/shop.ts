@@ -80,6 +80,11 @@ export const innItemsIn = ({ innShop }: Config): readonly InnItemId[] =>
 export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
   owns?.includes(item) ?? false
 
+/** These of a shelf in the order they are shown: the cheapest first. */
+const byPrice = <T extends Readonly<{ price: number }>>(
+  wares: readonly T[],
+): T[] => wares.toSorted((one, other) => one.price - other.price)
+
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
@@ -90,14 +95,18 @@ export const waresFor = (
   const repair = nextRepair(world, state, config)
   const day = player.inBed ?? 0
   return [
-    ...itemsIn(config).map((id) => ({
-      ...{ kind: "own" as const, id, price: config.shop[id].price },
-      isOwned: hasItem(player, id),
-    })),
-    ...innItemsIn(config).map((id) => ({
-      ...{ kind: "inn" as const, id, price: config.innShop[id].price },
-      isOwned: state.innOwns.includes(id),
-    })),
+    ...byPrice(
+      itemsIn(config).map((id) => ({
+        ...{ kind: "own" as const, id, price: config.shop[id].price },
+        isOwned: hasItem(player, id),
+      })),
+    ),
+    ...byPrice(
+      innItemsIn(config).map((id) => ({
+        ...{ kind: "inn" as const, id, price: config.innShop[id].price },
+        isOwned: state.innOwns.includes(id),
+      })),
+    ),
     // Nobody has met her before that.
     ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
       const isAgreed = hasExtraOn(state, extra, day + 1)

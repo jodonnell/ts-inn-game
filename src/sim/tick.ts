@@ -13,7 +13,7 @@ import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
 import { stepMorning } from "./stepMorning"
-import { stepFire, stepJobs } from "./jobs"
+import { stepFire, stepJobs, type Work } from "./jobs"
 import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
@@ -85,8 +85,8 @@ type Moment = Readonly<{
   pressed: GameState["doors"]
   /** The guests as they were before they walked. */
   atRest: GameState["guests"]
-  /** The ids of the jobs worked on. */
-  worked: readonly string[]
+  /** What was worked on. */
+  worked: readonly Work[]
   /** What time it is after the step. */
   minutes: number
 }>
@@ -197,9 +197,8 @@ const stepPlay = (
       config,
     ),
   )
-  const worked = stepped.flatMap(({ worked }) => worked ?? [])
-  const workers = stepped.flatMap(({ player, worked }) =>
-    worked === null ? [] : [{ by: player.id, job: worked }],
+  const worked = stepped.flatMap(({ player, worked }) =>
+    worked ? [{ by: player.id, ...worked }] : [],
   )
   const now = state.step + 1
   const minutes = timeAfter(state, config)
@@ -210,7 +209,7 @@ const stepPlay = (
   const called = { ...state, ...callOut(world, asked, now, config) }
   const jobs = stepJobs(world, called, worked, config)
   const acted = {
-    ...withBedsMade(world, called, called.fixtures, jobs.fixtures, workers),
+    ...withBedsMade(world, called, called.fixtures, jobs.fixtures, worked),
     ...jobs,
     fire: stepFire(state, worked, minutes, config),
   }

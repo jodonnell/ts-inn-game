@@ -12,6 +12,7 @@ import {
   type BasketFullTap,
   type NeedsHandsTap,
 } from "./interaction"
+import type { Work } from "./jobs"
 import type { KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
@@ -28,6 +29,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { workInStep } from "./tools"
 import type { World } from "./world"
 
 /*
@@ -45,8 +47,8 @@ const withWorkIn = (player: Player, workIn: number | undefined): Player => {
 /** What a player does in a step. Only `player` is theirs alone to change. */
 export type Stepped = Readonly<{
   player: Player
-  /** The id of the job they worked on. */
-  worked: string | null
+  /** What they worked on, if anything. */
+  worked: Work | null
   /** What they did to what others can use too, in order, still to be settled. */
   did: readonly Did[]
 }>
@@ -126,7 +128,11 @@ export const stepPlayer = (
   const can = interactionsOf(world, state, walked, config)
   const press = stepPress(workIn, input, can, config)
   const pressed = withWorkIn(talked.player, press.workIn)
-  const worked = press.action === "work" && can.hold ? can.hold.id : null
+  const { hold } = can
+  const worked =
+    press.action === "work" && hold
+      ? { job: hold.id, work: workInStep(hold.type, walked, state, config) }
+      : null
   const tap = press.action === "tap" ? can.tap : null
   if (tap?.kind === "greet") {
     const player = greet(state, pressed, tap, config)

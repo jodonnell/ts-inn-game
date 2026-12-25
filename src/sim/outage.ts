@@ -1,7 +1,7 @@
 import { isAsleep, isUpset } from "./beds"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
-import { workAfter } from "./jobs"
+import { workAfter, type Work } from "./jobs"
 import { goesOn } from "./laundry"
 import { isRemark } from "./passingBy"
 import { cutSince, FUSES, isPowerOut, workOnFuses } from "./power"
@@ -19,12 +19,12 @@ import { isInTalk } from "./standing"
 type Electric = Pick<GameState, "step" | "playFrom" | "power" | "laundry">
 
 /**
- * The power at the end of a step, given the ids of the jobs worked on, and what runs on
- * it.
+ * The power at the end of a step, given what was worked on, and what runs
+ * on it.
  */
 export const stepPower = (
   after: Electric,
-  worked: readonly string[],
+  worked: readonly Work[],
   config: Config,
 ): Pick<GameState, "power" | "laundry"> => {
   const { step, power, laundry } = after

@@ -6,7 +6,13 @@ import { NO_EXTRAS } from "@/src/sim/extras"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
-import { isBought, isWorthALook, leavesFor } from "@/src/sim/shop"
+import {
+  innItemsIn,
+  isBought,
+  isWorthALook,
+  itemsIn,
+  leavesFor,
+} from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
@@ -51,6 +57,8 @@ const rested = (start: GameState, id = "ann") => {
   while (askedIn(state, id)?.choices.length === 0) state = step(state, {})
   return state
 }
+const ALL_OWN = itemsIn(CONFIG)
+const ALL_OF_INN = innItemsIn(CONFIG)
 const ownedIn = ({ players }: GameState) => players.map(({ owns }) => owns)
 
 describe("the shop", () => {
@@ -140,7 +148,8 @@ describe("a thing for the inn in the shop", () => {
 
   it("isn't sold without the money, nor before the shop has opened", () => {
     const poor = shopping(machine - 1)
-    expect(askedIn(poor)?.choices).toEqual(["goodNight"])
+    expect(askedIn(poor)?.choices).toContain("goodNight")
+    expect(askedIn(poor)?.choices).not.toContain("bigCoffeeMachine")
     expect(moneyOf(step(poor, { ann: BUY_MACHINE }))).toBe(machine - 1)
     const early = shopping(machine, ["ann"], 3)
     expect(moneyOf(step(early, { ann: BUY_MACHINE }))).toBe(machine)
@@ -168,12 +177,13 @@ describe("the shelves of the shop", () => {
   const { firstDay } = CONFIG.maid
   const { perPage } = CONFIG.shelf
   /** So many more things for the inn that there are some for a third page. */
-  const names = Array.from({ length: 2 * perPage }, (_, i) => `thing-${i}`)
-  const things = names.map((name) => [name, { price: machine, holds: 1 }])
+  const more = Array.from({ length: 2 * perPage }, (_, i) => `thing-${i}`)
+  const things = more.map((name) => [name, { price: machine, holds: 1 }])
   const full: Config = {
     ...CONFIG,
     innShop: { ...CONFIG.innShop, ...Object.fromEntries(things) },
   }
+  const names = Object.keys(full.innShop)
   const leavesIn = (state: GameState, id = "ann", config = CONFIG) =>
     leavesFor(
       inn,
@@ -181,8 +191,9 @@ describe("the shelves of the shop", () => {
       state.players.find((each) => each.id === id)!,
       config,
     )
-  const shelvesIn = (state: GameState) =>
-    leavesIn(state).map(({ shelf }) => shelf)
+  const shelvesIn = (state: GameState) => [
+    ...new Set(leavesIn(state).map(({ shelf }) => shelf)),
+  ]
   const onDay = (state: GameState, inBed: number): GameState => ({
     ...state,
     players: state.players.map((each) => ({ ...each, inBed })),
@@ -190,11 +201,10 @@ describe("the shelves of the shop", () => {
   /** The shelves with something new for a player to pay for. */
   const lit = (state: GameState, id = "ann") => {
     const player = state.players.find((each) => each.id === id)!
-    return leavesIn(state, id)
-      .filter(({ wares }) =>
-        wares.some((ware) => isWorthALook(state, player, ware, CONFIG)),
-      )
-      .map(({ shelf }) => shelf)
+    const news = leavesIn(state, id).filter(({ wares }) =>
+      wares.some((ware) => isWorthALook(state, player, ware, CONFIG)),
+    )
+    return [...new Set(news.map(({ shelf }) => shelf))]
   }
 
   it("are there once they have anything on them", () => {
@@ -214,11 +224,24 @@ describe("the shelves of the shop", () => {
     const leaves = leavesIn(shopping(0), "ann", full).filter(
       ({ shelf }) => shelf === "inn",
     )
-    expect(leaves.map(({ wares }) => wares.length)).toEqual([
-      ...[perPage, perPage, 1],
-    ])
+    expect(leaves).toHaveLength(Math.ceil(names.length / perPage))
+    expect(leaves.length).toBeGreaterThan(2)
+    for (const { wares } of leaves.slice(0, -1))
+      expect(wares).toHaveLength(perPage)
     const ids = leaves.flatMap(({ wares }) => wares.map(({ id }) => id))
-    expect(new Set(ids)).toEqual(new Set(["bigCoffeeMachine", ...names]))
+    expect(new Set(ids)).toEqual(new Set(names))
+  })
+
+  it("have what is cheapest first, also if the prices are listed in no order", () => {
+    const { runningShoes, ...others } = CONFIG.shop
+    const config: Config = { ...CONFIG, shop: { runningShoes, ...others } }
+    for (const kind of ["own", "inn"] as const) {
+      const prices = leavesIn(shopping(0), "ann", config)
+        .flatMap(({ wares }) => wares)
+        .flatMap((ware) => (ware.kind === kind ? [ware.price] : []))
+      expect(prices.length).toBeGreaterThan(2)
+      expect(prices).toEqual(prices.toSorted((one, other) => one - other))
+    }
   })
 
   it("have what is bought after all that isn't, each player their own", () => {
@@ -229,23 +252,35 @@ describe("the shelves of the shop", () => {
     const wares = leavesIn(owned, "ann", full)
       .filter(({ shelf }) => shelf === "inn")
       .flatMap((leaf) => leaf.wares)
-    expect(wares.map(isBought)).toEqual([...names.map(() => false), true])
+    expect(wares).toHaveLength(names.length)
+    expect(wares.filter(isBought)).toEqual([wares.at(-1)])
     const start = shopping(price, ["ann", "bob"])
     const bought = step(start, { ann: BUY })
-    const isOwned = (id: string) => leavesIn(bought, id)[0].wares.map(isBought)
+    const isOwned = (id: string) =>
+      leavesIn(bought, id)
+        .filter(({ shelf }) => shelf === "own")
+        .flatMap(({ wares }) => wares.map(isBought))
     expect(isOwned("ann").filter(Boolean)).toHaveLength(1)
     expect(isOwned("ann").at(-1)).toBe(true)
     expect(isOwned("bob")).not.toContain(true)
   })
 
   it("are worth a look with something on them that the money is enough for", () => {
-    expect(lit(shopping(machine - 1))).toEqual([])
-    expect(lit(shopping(machine))).toEqual(["inn"])
-    const both = shopping(2 * price, ["ann", "bob"])
-    expect(lit(both)).toEqual(["own", "inn"])
-    const bought = step(both, { ann: BUY })
-    expect(lit(bought, "ann")).toContain("inn")
-    expect(lit(bought, "bob")).toEqual(["own", "inn"])
+    const { shop, innShop } = CONFIG
+    for (const [shelf, things] of [
+      ["own", Object.values(shop)],
+      ["inn", Object.values(innShop)],
+    ] as const) {
+      const cheapest = Math.min(...things.map(({ price }) => price))
+      expect(lit(shopping(cheapest - 1))).not.toContain(shelf)
+      expect(lit(shopping(cheapest))).toContain(shelf)
+    }
+    const rich = shopping(price, ["ann", "bob"])
+    const [ann, bob] = rich.players
+    const equipped = { ...rich, players: [{ ...ann, owns: ALL_OWN }, bob] }
+    expect(lit(equipped, "ann")).toEqual(["inn"])
+    expect(lit(equipped, "bob")).toEqual(["own", "inn"])
+    expect(lit({ ...equipped, innOwns: ALL_OF_INN }, "ann")).toEqual([])
   })
 
   it("are worth a look for what is paid by the day only on its first evening, until it is agreed on", () => {

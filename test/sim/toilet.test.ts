@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
+import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
@@ -166,6 +167,18 @@ describe("a blocked toilet", () => {
     const alone = unblock(blocked({ ann: place }), ["ann"]).steps
     const both = unblock(blocked({ ann: place, bob: place }), ["ann", "bob"])
     expect(both.steps).toBeLessThan(alone * 0.6)
+  })
+
+  it("takes half as long with a proper plunger, for whoever does it", () => {
+    const place = byToilet(ROOM)
+    const plain = blocked({ ann: place, bob: place })
+    const state: GameState = { ...plain, innOwns: ["properPlunger"] }
+    for (const ids of [["ann"], ["bob"], ["ann", "bob"]]) {
+      const before = unblock(plain, ids).steps
+      const { steps, state: after } = unblock(state, ids)
+      expect(steps).toBe(Math.ceil(before / 2))
+      expect(stateOf(after, world)).toBe(after)
+    }
   })
 
   it("is forgotten bit by bit while nobody works on it", () => {

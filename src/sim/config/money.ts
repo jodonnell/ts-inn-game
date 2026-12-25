@@ -1,9 +1,9 @@
 /* What guests pay, what the inn costs, and the report on it. */
 
 /** What the shop sells to each player for themselves: see shop.ts. */
-export type ItemId = "runningShoes" | "basket"
+export type ItemId = "goodBroom" | "betterMop" | "basket" | "runningShoes"
 /** And what it sells to the inn, for all of them. */
-export type InnItemId = "bigCoffeeMachine"
+export type InnItemId = "properPlunger" | "fuseLabels" | "bigCoffeeMachine"
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -38,6 +38,10 @@ export const MONEY = {
   mortgage: { perDay: 100, climbs: 25, climbsFrom: 2 },
   /** What each thing costs that the shop sells to a player, and does. */
   shop: {
+    /** How much work one does with it in a step, instead of 1: at cobwebs, see tools.ts, */
+    goodBroom: { price: 20, work: 2 },
+    /** and at mud. */
+    betterMop: { price: 60, work: 2 },
     /** For walking and running */
     runningShoes: { price: 200, percentFaster: 15 },
     /** How many small things one can carry in it at once: see `hasRoomFor` in loose.ts */
@@ -45,6 +49,10 @@ export const MONEY = {
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: {
+    /** How much work anybody does in a step then, instead of 1: at toilets, see tools.ts, */
+    properPlunger: { price: 30, work: 2 },
+    /** and at the fuse box. */
+    fuseLabels: { price: 30, work: 2 },
     /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
     bigCoffeeMachine: { price: 80, holds: 8 },
   },

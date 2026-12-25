@@ -69,6 +69,119 @@ const Basket = () => (
   </svg>
 )
 
+/** A broom with stiff bristles, and a cobweb in the corner over it. */
+const Broom = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M6 6L62 14M6 6L46 40M6 6L14 56M34 10Q32 20 28 25Q20 28 10 32M52 13Q50 28 39 34Q28 42 13 48"
+        fill="none"
+        stroke="#b9a78c"
+        strokeWidth="5"
+      />
+      <path d="M132 8L84 58" fill="none" strokeWidth="16" />
+      <path d="M132 8L84 58" fill="none" stroke="#c08a4a" strokeWidth="7" />
+      <path
+        d="M70 46L96 70Q92 98 62 106L22 72Q42 66 70 46Z"
+        fill="#f0be57"
+        strokeWidth="5"
+      />
+      <path
+        d="M66 62L38 80M75 70L50 92M84 77L64 100"
+        fill="none"
+        stroke="#b98a4a"
+        strokeWidth="5"
+      />
+      <path d="M74 40L102 66L94 76L64 50Z" fill="#85262c" strokeWidth="5" />
+    </g>
+  </svg>
+)
+
+/** A mop with thick strands, standing in its bucket. */
+const Mop = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M44 6L55 44" fill="none" strokeWidth="16" />
+      <path d="M44 6L55 44" fill="none" stroke="#c08a4a" strokeWidth="7" />
+      <path
+        d="M34 48Q56 32 76 46Q90 66 84 96Q78 106 70 96Q64 108 55 98Q46 108 39 97Q28 104 22 92Q20 64 34 48Z"
+        fill="#fff6dc"
+        strokeWidth="5"
+      />
+      <path
+        d="M44 54Q36 74 38 92M56 52V94M67 54Q74 74 71 92"
+        fill="none"
+        stroke="#b9a78c"
+        strokeWidth="5"
+      />
+      <path d="M36 40L74 36L78 50L36 54Z" fill="#85262c" strokeWidth="5" />
+      <path d="M94 58Q116 28 140 58" fill="none" strokeWidth="5" />
+      <path d="M90 58H144L136 104H98Z" fill="#3f86ad" strokeWidth="5" />
+      <path d="M96 72H139" stroke="#fff6dc" strokeWidth="5" />
+    </g>
+  </svg>
+)
+
+/** A plunger with a wide rubber cup, and drops flying from it. */
+const Plunger = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M75 8V50" fill="none" strokeWidth="18" />
+      <path d="M75 8V50" fill="none" stroke="#c08a4a" strokeWidth="8" />
+      <path
+        d="M62 46H88Q90 58 104 66Q118 76 116 92H34Q32 76 46 66Q60 58 62 46Z"
+        fill="#85262c"
+        strokeWidth="5"
+      />
+      <path d="M28 90H122V104H28Z" fill="#85262c" strokeWidth="5" />
+      <path
+        d="M52 78Q56 70 66 66"
+        fill="none"
+        stroke="#d98a7c"
+        strokeWidth="6"
+      />
+      <path
+        d="M20 34Q32 52 20 56Q8 52 20 34ZM128 26Q140 44 128 48Q116 44 128 26ZM38 14Q46 26 38 29Q30 26 38 14Z"
+        fill="#3f86ad"
+        strokeWidth="4"
+      />
+    </g>
+  </svg>
+)
+
+/** An open fuse box, with a name beside each of its fuses. */
+const LabelledFuses = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M20 6H130V104H20Z" fill="#b9b2a4" strokeWidth="5" />
+      {[14, 44, 74].map((y) => (
+        <g key={y}>
+          <path
+            d={`M30 ${y}H56V${y + 22}H30Z`}
+            fill="#4a3a30"
+            strokeWidth="4"
+          />
+          <path
+            d={`M39 ${y + 11}H47`}
+            stroke={y === 44 ? "#85262c" : "#f0be57"}
+            strokeWidth="10"
+          />
+          <path
+            d={`M66 ${y}H120V${y + 22}H66Z`}
+            fill="#fff6dc"
+            strokeWidth="4"
+          />
+          <path
+            d={`M75 ${y + 11}H${y === 44 ? 98 : 110}`}
+            stroke="#3f86ad"
+            strokeWidth="6"
+          />
+        </g>
+      ))}
+    </g>
+  </svg>
+)
+
 /** A hammer over a board with a nail in it, for a repair. */
 const Hammer = () => (
   <svg viewBox="0 0 150 110" aria-hidden="true">
@@ -224,8 +337,12 @@ type Picture = () => ReactElement
 export const WARE_PICTURES: Readonly<
   Record<ItemId | InnItemId | ExtraId, Picture>
 > = {
+  goodBroom: Broom,
+  betterMop: Mop,
   runningShoes: Shoe,
   basket: Basket,
+  properPlunger: Plunger,
+  fuseLabels: LabelledFuses,
   bigCoffeeMachine: CoffeeMachine,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,

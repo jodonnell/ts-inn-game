@@ -6,15 +6,17 @@ import {
   type Action,
   type Controls,
 } from "@/src/session/controls"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
+import { leavesFor } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { shopFor } from "@/src/ui/hud/evening"
 import { createPictures } from "@/src/ui/pictures"
 import { Shop } from "@/src/ui/Shop"
+import { WARE_PICTURES } from "@/src/ui/shopPictures"
 import { createWords, type Locale } from "@/src/ui/words"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
@@ -63,7 +65,19 @@ const mount = async (state: GameState, locale: Locale = "en") => {
   return { show }
 }
 const dialog = () => screen.getByRole("dialog")
-const shoes = () => screen.getByRole("button", { name: /^Running shoes/ })
+/** The button of a thing, once the pages are turned to where it is. */
+const buttonOf = (name: string) => {
+  const pages = 10
+  for (let i = 0; i < pages; i += 1) {
+    const [button] = screen.queryAllByRole("button", {
+      name: new RegExp(`^${name}`),
+    })
+    if (button) return button
+    fireEvent.click(document.querySelector(".turns.next")!)
+  }
+  throw new Error(`There is no "${name}" in the shop`)
+}
+const shoes = () => buttonOf("Running shoes")
 const shelf = (name: string) =>
   screen.getByRole("tab", { name: new RegExp(`^${name}`) })
 /** Has a shelf in view with a click on it. */
@@ -85,9 +99,9 @@ describe("the shop over the game", () => {
     await mount(game(price + 50))
     expect(dialog().querySelector("h2")!.textContent).toBe("The shop")
     expect(dialog().textContent).toContain("You have$250")
+    expect(shoes().textContent).toBe("$200")
     expect(dialog().textContent).toContain("Running shoes")
     expect(dialog().textContent).toContain("You move 15% faster.")
-    expect(shoes().textContent).toBe("$200")
     expect(shoes().getAttribute("aria-disabled")).toBe("false")
   })
 
@@ -112,7 +126,9 @@ describe("the shop over the game", () => {
 
   it("sells to who goes there with Tab", async () => {
     const { show } = await mount(game(price))
-    await act(async () => shoes().focus())
+    const button = shoes()
+    await show(game(price))
+    await act(async () => button.focus())
     key("Enter")()
     expect(await show(game(price))).toBe("runningShoes")
   })
@@ -145,8 +161,8 @@ describe("the shop over the game", () => {
 
   it("says how much is missing for what they can't buy", async () => {
     const { show } = await mount(game(price - 30))
-    expect(dialog().textContent).toContain("You need $30 more.")
     expect(shoes().getAttribute("aria-disabled")).toBe("true")
+    expect(dialog().textContent).toContain("You need $30 more.")
     fireEvent.click(shoes())
     expect(await show(game(price - 30))).toBeNull()
   })
@@ -168,7 +184,7 @@ describe("the shop over the game", () => {
   it("is in Spanish too", async () => {
     await mount(game(price), "es")
     expect(dialog().querySelector("h2")!.textContent).toBe("La tienda")
-    expect(dialog().textContent).toContain("Zapatillas de correr")
+    expect(buttonOf("Zapatillas de correr")).not.toBeNull()
     expect(screen.getByRole("button", { name: "Buenas noches" })).not.toBeNull()
   })
 
@@ -183,6 +199,12 @@ describe("the shop over the game", () => {
     const opened = () =>
       tabs().findIndex(({ ariaSelected }) => ariaSelected === "true")
     const items = () => dialog().querySelectorAll(".item")
+    /** For each page, the number of its shelf. */
+    const shelvesOf = (state: GameState) => {
+      const leaves = leavesFor(innWorld, state, state.players[0], CONFIG)
+      const names = [...new Set(leaves.map(({ shelf }) => shelf))]
+      return leaves.map(({ shelf }) => names.indexOf(shelf))
+    }
 
     it("has one in view at a time, and each with a picture and a name", async () => {
       await mount(all(0))
@@ -193,23 +215,29 @@ describe("the shop over the game", () => {
       const pictures = tabs().map((tab) => tab.querySelector("svg")!.innerHTML)
       expect(new Set(pictures).size).toBe(pictures.length)
       expect(opened()).toBe(0)
-      expect(dialog().textContent).toContain("Running shoes")
+      expect(dialog().textContent).toContain("Good broom")
       open("For the inn")
       expect(opened()).toBe(1)
-      expect(dialog().textContent).toContain("Bigger coffee machine")
-      expect(dialog().textContent).not.toContain("Running shoes")
+      expect(dialog().textContent).toContain("Proper plunger")
+      expect(dialog().textContent).not.toContain("Good broom")
     })
 
-    it("goes round them with left and right, with the way out still marked", async () => {
+    it("goes round them with left and right, page by page, with the way out still marked", async () => {
       const { show } = await mount(all(1000))
       const seen: number[] = []
-      for (const way of ["right", "right", "right", "right", "left"] as const) {
+      const shelves = shelvesOf(all(1000))
+      const round = [...shelves.slice(1), shelves[0]]
+      for (const way of [
+        ...round.map(() => "right" as const),
+        "left",
+      ] as const) {
         down.push(way)
         expect(await show(all(1000))).toBeNull()
         expect(document.activeElement).toBe(leave())
         seen.push(opened())
       }
-      expect(seen).toEqual([1, 2, 3, 0, 3])
+      expect(seen).toEqual([...round, shelves.at(-1)])
+      expect(new Set(seen).size).toBe(tabs().length)
     })
 
     it("goes from a thing on one to the first on the next", async () => {
@@ -217,20 +245,20 @@ describe("the shop over the game", () => {
       await goUpTo(shoes(), () => show(all(1000)))
       down.push("right")
       await show(all(1000))
-      expect(document.activeElement?.ariaLabel).toMatch(/^Bigger coffee/)
+      const [first] = items()
+      expect(document.activeElement).toBe(first.querySelector("button"))
     })
 
     it("tells on which there is something new that they can pay for", async () => {
-      const { price: machine } = CONFIG.innShop.bigCoffeeMachine
-      const { show } = await mount(all(machine))
+      const { price } = CONFIG.shop.goodBroom
+      const { show } = await mount(all(price))
       const lit = () =>
         tabs()
           .filter((tab) => tab.querySelector(".news-mark"))
           .map(({ ariaLabel }) => ariaLabel)
-      expect(lit()).toEqual([
-        "For the inn: something new you can pay for",
-        "Sally: something new you can pay for",
-      ])
+      expect(lit()).toContain("For you: something new you can pay for")
+      expect(lit()).toContain("Sally: something new you can pay for")
+      expect(lit()).not.toContain("Repairs: something new you can pay for")
       await show({ ...all(0), players: game(0, { inBed: 2 }).players })
       expect(lit()).toEqual([])
     })
@@ -247,21 +275,29 @@ describe("the shop over the game", () => {
 
     it("tells screen readers which one is open", async () => {
       const { show } = await mount(all(0))
+      const told = () =>
+        dialog().querySelector('[aria-live="polite"]')?.textContent
+      expect(told()).toMatch(/^For you/)
+      open("Repairs")
+      expect(told()).toBe("Repairs")
       down.push("right")
       await show(all(0))
-      const told = dialog().querySelector('[aria-live="polite"]')
-      expect(told?.textContent).toBe("For the inn")
+      expect(told()).toMatch(/^For you/)
     })
 
     it("has arrows to turn its pages with, also in quick clicks", async () => {
       await mount(all(0))
+      const shelves = shelvesOf(all(0))
       const next = screen.getByRole("button", { name: "Next page" })
       fireEvent.click(next, { detail: 1 })
       fireEvent.click(next, { detail: 2 })
-      expect(opened()).toBe(2)
+      expect(opened()).toBe(shelves[2])
       const before = screen.getByRole("button", { name: "Previous page" })
       fireEvent.click(before)
-      expect(opened()).toBe(1)
+      expect(opened()).toBe(shelves[1])
+      fireEvent.click(before)
+      fireEvent.click(before)
+      expect(opened()).toBe(shelves.at(-1))
     })
 
     it("is in Spanish too", async () => {
@@ -293,23 +329,71 @@ describe("the shop over the game", () => {
     })
   })
 
-  it.each<[Locale, string, string]>([
-    ["en", "Basket", "Carries 3 small things at once."],
-    ["es", "Cesta", "Lleva 3 cosas pequeñas a la vez."],
-  ])("sells a basket for oneself, in %s", async (locale, name, about) => {
-    const { price } = CONFIG.shop.basket
-    const { show } = await mount(game(price), locale)
-    const basket = screen.getByRole("button", { name: new RegExp(`^${name}`) })
-    expect(dialog().textContent).toContain(about)
-    expect(basket.textContent).toBe(`$${price}`)
-    fireEvent.click(basket)
-    expect(await show(game(price))).toBe("basket")
+  const OWN: readonly [Locale, ItemId, string, string][] = [
+    ["en", "basket", "Basket", "Carries 3 small things at once."],
+    ["es", "basket", "Cesta", "Lleva 3 cosas pequeñas a la vez."],
+    ["en", "goodBroom", "Good broom", "Cobwebs take half as long."],
+    [
+      ...(["es", "goodBroom", "Una buena escoba"] as const),
+      "Telarañas en la mitad de tiempo.",
+    ],
+    ["en", "betterMop", "Better mop", "Mud takes half as long."],
+    [
+      ...(["es", "betterMop", "Una fregona mejor"] as const),
+      "Barro en la mitad de tiempo.",
+    ],
+  ]
+  const OF_INN: readonly [Locale, InnItemId, string, string][] = [
+    [
+      ...(["en", "properPlunger", "Proper plunger"] as const),
+      "Toilets and floods take half as long.",
+    ],
+    [
+      ...(["es", "properPlunger", "Un buen desatascador"] as const),
+      "Desatasca en la mitad de tiempo.",
+    ],
+    [
+      ...(["en", "fuseLabels", "Labels for the fuse box"] as const),
+      "The power is back in half the time.",
+    ],
+    [
+      ...(["es", "fuseLabels", "Etiquetas de fusibles"] as const),
+      "La luz vuelve en la mitad de tiempo.",
+    ],
+  ]
+  it.each([...OWN, ...OF_INN])(
+    "sells, in %s, %s",
+    async (locale, id, name, about) => {
+      const { price } = { ...CONFIG.shop, ...CONFIG.innShop }[id]
+      const { show } = await mount(game(price), locale)
+      const button = buttonOf(name)
+      const item = button.closest(".item")!
+      expect(item.querySelector("dt")!.textContent).toBe(name)
+      expect(item.querySelector(".about")!.textContent).toBe(about)
+      expect(button.textContent).toBe(`$${price}`)
+      fireEvent.click(button)
+      expect(await show(game(price))).toBe(id)
+    },
+  )
+
+  it("says that things take half as long only while they do", () => {
+    const { goodBroom, betterMop } = CONFIG.shop
+    const { properPlunger, fuseLabels } = CONFIG.innShop
+    for (const { work } of [goodBroom, betterMop, properPlunger, fuseLabels])
+      expect(work).toBe(2)
+  })
+
+  it("has a picture of its own for each thing", () => {
+    const drawn = Object.values(WARE_PICTURES).map((Picture) => {
+      const { container } = render(<Picture />)
+      return container.innerHTML
+    })
+    expect(new Set(drawn).size).toBe(drawn.length)
   })
 
   describe("with a bigger coffee machine for the inn", () => {
     const { price } = CONFIG.innShop.bigCoffeeMachine
-    const machine = () =>
-      screen.getByRole("button", { name: /^Bigger coffee machine/ })
+    const machine = () => buttonOf("Bigger coffee machine")
 
     it("says what it does and costs, and sells it", async () => {
       const { show } = await mount(game(price))

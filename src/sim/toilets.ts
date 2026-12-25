@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { isFlooded, stepsToUnblock } from "./flood"
-import { toiletIdOf, workAfter } from "./jobs"
+import { toiletIdOf, workAfter, type Work } from "./jobs"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 import { withWishGranted } from "./wishes"
@@ -13,11 +13,11 @@ import type { World } from "./world"
  * its water never rises again: see flood.ts.
  */
 
-/** The guests after a step, given the id of the job each person worked on. */
+/** The guests after a step, given what each person worked on. */
 export const stepToilets = (
   world: World,
   state: Pick<GameState, "step" | "playFrom" | "guests">,
-  worked: readonly string[],
+  worked: readonly Work[],
   config: Config,
 ): GameState["guests"] => {
   const { step, guests } = state

@@ -77,6 +77,14 @@ it("takes back a cup for which the old one had no room", () => {
   expect(back(step(evening(holds), BUY))).toBe(holds + 1)
 })
 
+it("holds no more for anything else that the inn has", () => {
+  const { bigCoffeeMachine: _, ...others } = CONFIG.innShop
+  void _
+  const innOwns = Object.keys(others) as (keyof typeof others)[]
+  expect(innOwns.length).toBeGreaterThan(0)
+  expect(cupsIn(makeCoffee({ ...evening(0), innOwns }))).toBe(holds)
+})
+
 it("is the inn's for good, and is empty each morning too", () => {
   let state = step(evening(holds), BUY)
   const { innOwns } = state

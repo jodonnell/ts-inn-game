@@ -65,6 +65,20 @@ describe("the power", () => {
     expect(holdAt(run(begun, 5, () => ({})))?.work).toBe(0)
   })
 
+  it("is back in half the time with labels in the fuse box, for whoever finds it", () => {
+    const steps = workSteps / 2
+    const places = { ann: BY_BOX, bob: BY_BOX }
+    const labelled = dark(places, { innOwns: ["fuseLabels"] })
+    for (const id of ["ann", "bob"]) {
+      expect(isPowerOut(workAt(labelled, [id], steps - 1))).toBe(true)
+      expect(isPowerOut(workAt(labelled, [id], steps))).toBe(false)
+    }
+    // Two who read them are quicker still.
+    const both = Math.ceil(steps / 2)
+    expect(isPowerOut(workAt(labelled, ["ann", "bob"], both - 1))).toBe(true)
+    expect(isPowerOut(workAt(labelled, ["ann", "bob"], both))).toBe(false)
+  })
+
   it("can go out again after that", () => {
     const back = workAt(dark(), ["ann"], workSteps)
     const again = cutPower(back)

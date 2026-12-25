@@ -19,9 +19,9 @@ export type Job = Rect &
     id: string
     type:
       Fixture["type"] | "mud" | "toilet" | "fire" | "fuses" | "web" | "board"
-    /** How many steps one person takes to finish it. */
+    /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
-    /** How many steps of work it has had. */
+    /** How much it has had. */
     work: number
     /** Its room is under water, and it is worked on from anywhere in there. */
     floods?: true
@@ -182,7 +182,7 @@ export const jobsIn = (
   ...boardsIn(world, state, room, config),
 ]
 
-/** How many steps of work a job has had, by its id: none if it is done. */
+/** How much work a job has had, by its id: none if it is done. */
 export const workOn = (
   {
     fixtures,
@@ -217,24 +217,30 @@ export const workOn = (
 type Jobs = Pick<GameState, "fixtures" | "mud">
 type Worked = Jobs & Pick<GameState, "innOwns">
 
-/** How much work a job has had after a step in which these were worked on. */
+/** What somebody did in a step: on which job, by its id, and how much: see tools.ts. */
+export type Work = Readonly<{ job: string; work: number }>
+
+/** How much work a job has had after a step in which all of this was done. */
 export const workAfter = (
-  worked: readonly string[],
+  worked: readonly Work[],
   id: string,
-  work: number,
+  before: number,
 ): number => {
-  const people = worked.filter((each) => each === id).length
-  return people > 0 ? work + people : Math.max(0, work - 1)
+  const done = worked.reduce(
+    (sum, { job, work }) => (job === id ? sum + work : sum),
+    0,
+  )
+  return done > 0 ? before + done : Math.max(0, before - 1)
 }
 
 /**
- * The jobs after one step, given the id of the job each person worked on. Each
- * of them adds a step of work, and a job nobody worked on loses one.
+ * The jobs after one step, given what each person worked on. What each of them did is
+ * added, and a job nobody worked on loses a step of work.
  */
 export const stepJobs = (
   world: World,
   { fixtures, mud, innOwns }: Worked,
-  worked: readonly string[],
+  worked: readonly Work[],
   config: Config,
 ): Jobs => {
   const stepFixture = ({ id, type, workSteps }: Fixture): FixtureState => {
@@ -267,10 +273,10 @@ export const stepJobs = (
   }
 }
 
-/** The fire after a step that began at `state`, by the ids of the jobs worked on. */
+/** The fire after a step that began at `state`, by what was worked on. */
 export const stepFire = (
   state: Pick<GameState, "step" | "playFrom" | "fire">,
-  worked: readonly string[],
+  worked: readonly Work[],
   now: number,
   config: Config,
 ): GameState["fire"] => {
