@@ -1277,9 +1277,20 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- On 12 days of a hundred, with neither rain nor the mouse, a raccoon comes in between 9 AM and 3 PM, shut door or not, and
+  leaves by itself at 7 PM. Default: so.
+- It opens every door but the front door, those of rooms with guests in them too, and leaves them open. Nobody is blamed
+  for that. Should it stay out of rooms where somebody sleeps? Default: no.
+- Doors stay as they are left, so nobody has to hold the front door for it: one opens it, and drives it out alone or with
+  a second player. Default: so.
+- What it drops is rubbish of any open room of the inn, picked by chance. That room isn't ready until it is thrown away
+  again. Bags, the big can and rubbish on the floor don't interest it. Default: so.
+- What it carries isn't drawn, only what it has dropped. Default: so.
+- Measured with a bot that only drives it, with all doors open: out in 12 to 32 seconds. Default: to be seen in play.
+- `?raccoon` starts on Friday, with the storm and all, as nothing else gets one to a later day quickly. Default: so.
+- So nothing goes wrong on 33 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 89, no upgrade. Default: so.
+- SAVE_VERSION 89, and 90 with the raccoon, no upgrade. Default: so.
 
 ## The game from day to day
 
