@@ -39,6 +39,7 @@ import { stepScene } from "./scene"
 import { shared } from "./shared"
 import { stepSinging } from "./singing"
 import { stepSmoke } from "./smoke"
+import { sayWhereFrom, stepSmokedOut } from "./smokedOut"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
@@ -135,6 +136,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepSmokedOut,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -179,6 +181,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
+  (world, state, config) => ({ players: sayWhereFrom(world, state, config) }),
   stepMaid,
   stepMorning,
   (_, state, config) => wakeUp(state, config),

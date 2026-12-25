@@ -344,6 +344,12 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
+it("has a player know where smoke comes from", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("theChimney", null)),
+  ).toEqual(["Smoke! …The chimney!", "¡Humo! …¡La chimenea!"])
+})
+
 it("has a player know what they think of children", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
@@ -1114,6 +1120,7 @@ describe.each([
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
       "A goose bit them.",
+      "Smoke drove them out to the street.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1153,6 +1160,7 @@ describe.each([
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
       "Le mordió un ganso.",
+      "El humo les echó a la calle.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1199,6 +1207,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        "smokedOut",
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const

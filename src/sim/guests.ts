@@ -18,6 +18,7 @@ import { seatWith } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
+import { spotInStreet } from "./smokedOut"
 import { isStoppedShort } from "./surprise"
 import type { Place, World } from "./world"
 import { walkToGoal } from "./strolling"
@@ -66,6 +67,8 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "getCoffee" ||
     plan === "goSit" ||
     plan === "goUp" ||
+    plan === "getOut" ||
+    plan === "goIn" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -127,9 +130,12 @@ const inspect = (
 const goalOf = (
   world: World,
   state: Around,
-  { plan, room, seat }: Guest,
+  guest: Guest,
   config: Config,
 ): Place | null => {
+  const { plan, room, seat } = guest
+  if (plan === "getOut")
+    return spotInStreet(world, state.guests.indexOf(guest), config)
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
@@ -191,6 +197,8 @@ const ARRIVED = {
   getCoffee: "atMachine",
   goSit: "sit",
   goUp: "stay",
+  getOut: "outside",
+  goIn: "stay",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */
@@ -241,7 +249,8 @@ const stepGuest = (
     place,
     plan: place === goal ? arrived : plan,
     // To go on with their day from there
-    ...(plan === "comeBack" && place === goal && { doing: "toBed" as const }),
+    ...((plan === "comeBack" || plan === "goIn") &&
+      place === goal && { doing: "toBed" as const }),
     ...(plan === "goSit" &&
       place === goal && {
         place: seatWith(world, guest.seat)!.down,

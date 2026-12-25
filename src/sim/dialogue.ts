@@ -86,6 +86,13 @@ export type LineId =
   | "isThatAGoose"
   | "didItBite"
   | "lightAgain"
+  /** Shouted by one whom smoke drives out of the inn, and in the street: see smokedOut.ts. */
+  | "smokeEverybodyOut"
+  | "isThatBreakfast"
+  | "isItMe"
+  | "isTheStreetExtra"
+  | "paidForABed"
+  | "nobodyLookAtMe"
   /** Shouted by one whose toilet runs over: see pileUp.ts. */
   | "toiletRunsOver"
   | "waterEverywhere"
@@ -297,11 +304,17 @@ export type HushId = "keepItDown"
 
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
- * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
+ * power has gone out: see mouseOut.ts, wind.ts, blackout.ts and,
+ * for smoke in the lobby, smokedOut.ts. The last is what they say
  * once the children have left: see morningAfter.ts.
  */
 export type OwnWordId =
-  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
+  | "andStayOut"
+  | "theDoor"
+  | "andStayShut"
+  | "theLights"
+  | "theChimney"
+  | "neverAgain"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -488,6 +501,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isThatAGoose: shouted(20),
   didItBite: shouted(39),
   lightAgain: shouted(26),
+  smokeEverybodyOut: shouted(21),
+  isThatBreakfast: shouted(22),
+  isItMe: shouted(32),
+  isTheStreetExtra: shouted(27),
+  paidForABed: shouted(36),
+  nobodyLookAtMe: shouted(34),
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),

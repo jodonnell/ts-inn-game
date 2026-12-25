@@ -54,5 +54,12 @@ export const TROUBLES = {
     airs: 3,
     /** and up a chimney that is clear again, in place of what settles. */
     draws: 3,
+    /** How thick it is as guests go out to the street for it, and come back in. */
+    // They do after 45 seconds, if nobody does anything.
+    ...{ drivesOut: 900, letsIn: 300 },
+    /** In how many steps one of them shouts something out there. */
+    shoutEvery: 120,
+    /** After how many seconds a player says where it comes from. */
+    said: 3,
   },
 }

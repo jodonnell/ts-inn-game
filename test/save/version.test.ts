@@ -281,6 +281,7 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].smokedOut: string",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -897,8 +898,17 @@ it("has a new version whenever older saves may not fit any more", () => {
   const smoky = [{}, { work: 1 }].map((work) => ({
     ...{ ...known, smoke: { since: step, thick: 0, ...work } },
   }))
+  // And it drives somebody out, who comes back in.
+  const drivenOut = (["getOut", "outside", "goIn"] as const).map((plan) => ({
+    ...known,
+    guests: known.guests.map((guest) =>
+      guest.room === null
+        ? guest
+        : { ...guest, plan, smokedOut: "inPajamas" as const },
+    ),
+  }))
   const states = [
-    ...[rainy, mouseComes, ...smoky],
+    ...[rainy, mouseComes, ...smoky, ...drivenOut],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -931,7 +941,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 90,
+    version: 91,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1018,12 +1028,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       "humsAgain",
       "isBetter",
       "isBetterToday",
+      "isItMe",
       "isMiserable",
       "isNoBother",
       "isOnHerBreak",
       "isThatAGoose",
+      "isThatBreakfast",
       "isThatToLieThere",
       "isTheDarkExtra",
+      "isTheStreetExtra",
       "isTooBright",
       "isWettest",
       "justWhatINeeded",
@@ -1060,10 +1073,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noIWas",
       "noRush",
       "nobodyBeforeCoffee",
+      "nobodyLookAtMe",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
+      "paidForABed",
       "putsFeetUp",
       "reassigned",
       "reassignedToday",
@@ -1084,6 +1099,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "smokeEverybodyOut",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1207,12 +1223,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       "comeIn",
       "complain",
       "getCoffee",
+      "getOut",
+      "goIn",
       "goOut",
       "goSit",
       "goUp",
       "inspect",
       "leave",
       "out",
+      "outside",
       "return",
       "sit",
       "stay",
