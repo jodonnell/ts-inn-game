@@ -740,6 +740,16 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins shortly before a skunk comes on a later day, if asked to", async () => {
+    const address = "/?new&e2e=1&event=skunk&day=3"
+    window.history.replaceState(null, "", address)
+    await start()
+    const { troubles, players } = stateNow()!
+    expect(troubles).toMatchObject({ day: 3 })
+    expect(troubles.skunkAt).toBeDefined()
+    expect(players).toHaveLength(1)
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
