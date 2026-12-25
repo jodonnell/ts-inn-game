@@ -1281,6 +1281,20 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## The valuer whom the bank sends
+
+- He comes on 12 days of a hundred, with neither rain nor a mouse, between 10 AM and 3 PM. So nothing goes wrong on 33 days
+  of a hundred. Default: so, until there is a picker of events.
+- Five good things stand in the lobby and the hallway from the morning of that day, and are gone the next. Nobody says
+  where they come from. Should they be there on all days, or be bought in the shop? Default: later.
+- Nothing warns of him the evening before, only the good things and what he says all over the inn as he comes. Default: so.
+- Each thing on his list adds 10 to the mortgage of that day alone, so 50 at most. Default: so.
+- He goes into no guest room, nor the closet or the manager's room, unless a player who shows him round does. Default: so.
+- He sees what is carried past him within three tiles. Default: so.
+- Guests don't mind a good thing on the floor near them, but a guest room with one in it isn't ready. Default: so.
+- Whoever shows him round has him for 20 seconds, and then he has to look at one more place by himself. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
