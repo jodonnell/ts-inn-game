@@ -43,6 +43,7 @@ import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
+import { createRingView } from "./ring"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
@@ -148,7 +149,8 @@ export const createInnScene = (
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  const ring = createRingView(world, personMaterial(), config)
+  inn.add(mice.group, geese.group, flood.group, ring.mesh)
 
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
@@ -284,6 +286,7 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      ring.show(frame, shown, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)

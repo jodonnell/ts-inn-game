@@ -37,7 +37,9 @@ import type { PoseName } from "./poses"
 import { distance } from "./smoothing"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
+import { bowlOf } from "./ring"
 import {
+  AT_BASIN,
   FEEDING,
   jobOf,
   PLUNGING,
@@ -139,6 +141,14 @@ const doneByPlayer = (
       ...([world, state, player, job, config] as const),
     )
     return { pose: "plunge", towards: middle, job: middle, ...at }
+  }
+  if (job.type === "ring") {
+    const bowl = bowlOf(job, config)
+    const at = stepsUpTo(
+      standsRound(bowl, PLUNGES_FROM, AT_BASIN, config),
+      ...([world, state, player, job, config] as const),
+    )
+    return { pose: "plungeBasin", towards: bowl, job: bowl, ...at }
   }
   if (job.type === "fire") {
     const door = doorOf(job, config)

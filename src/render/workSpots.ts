@@ -41,6 +41,12 @@ export const PLUNGING: readonly Spot[] = [
   { round: 1.5, ahead: PLUNGES_IN / 2 },
 ]
 
+/** The same for a basin, which has its back to the wall: side by side in front of it. */
+export const AT_BASIN: readonly Spot[] = [
+  { round: -0.45 },
+  { round: 0.45, ahead: PLUNGES_IN / 2 },
+]
+
 /**
  * The same for the door of a stove: to both sides of it, with the hand that the camera
  * sees. Two who are there take turns with the wood and the poker.

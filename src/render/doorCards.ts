@@ -1,5 +1,6 @@
 import { isUpForMouse } from "@/src/sim/mice"
 import { isToMakeUp } from "@/src/sim/makingUp"
+import { roomWithRing } from "@/src/sim/ring"
 import type { GameState, Want } from "@/src/sim/state"
 import { isStayingOn } from "@/src/sim/stays"
 import type { World } from "@/src/sim/world"
@@ -37,6 +38,8 @@ export const doorCardOf = (
   const guests = state.guests.filter((guest) => guest.room === room)
   const [wish] = guests.flatMap(({ wants }) => wants ?? [])
   if (wish) return WANTED[wish.what]
+  // It shows a plunger, which is what they need for a ring in a drain too.
+  if (roomWithRing(state) === room) return WANTED.toilet
   const staying = guests.filter(isStayingOn)
   const inside = staying.filter(({ plan }) => plan === "stay")
   if (inside.length > 0)
