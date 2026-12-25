@@ -37,7 +37,11 @@ type Found = Readonly<{
 }>
 const known = new WeakMap<World, Found | null>()
 
-/** All spots on the floor of a room, but where something stands. */
+/** Whether something stands on a place, and not only right beside it. */
+const isUnder = ({ x, y }: Place, thing: Rect) =>
+  isOverlapping({ x, y, width: 0, height: 0 }, thing)
+
+/** All spots on the floor of a room, but for those with their middle under something. */
 const spotsIn = ({ rooms }: World, room: string) => {
   const { floors, furniture, walls } = rooms[room]
   return floors.flatMap((floor, on) => {
@@ -56,9 +60,7 @@ const spotsIn = ({ rooms }: World, room: string) => {
       }
     }).filter(
       (spot) =>
-        ![...furniture, ...walls].some((each) =>
-          isWithin(middleOf(spot), each),
-        ),
+        ![...furniture, ...walls].some((each) => isUnder(middleOf(spot), each)),
     )
   })
 }

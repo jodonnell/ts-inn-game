@@ -1397,3 +1397,17 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (foam) It comes on about 15 days in 100, on none with rain or the mouse, so now only some 3 in 10 have no trouble. Too
+  often? Default: so, until the picker of events has a say.
+- (foam) Who put in too much soap is never said. Default: a line for Sally could own up to it, later.
+- (foam) Nothing announces it but the guests who walk into it, and the foam that comes out under the closet's door.
+  Default: so, as it does no harm in the closet.
+- (foam) Foam in the hallway costs a guest who walks into it one star, once a stay, however short their way through it.
+  Default: so.
+- (foam) It goes under the closet's door, but not into guest rooms or the lobby. Default: so, as it is then all in two places.
+- (foam) Sally doesn't mop it, and finds things under it that players can't. Default: so, as she would need minutes for it.
+- (foam) At its most it is 24 patches. Left alone it is gone some six hours after it began. One player who begins at its
+  most has all of it mopped up in about a minute after stopping the washer. Default: so, to be seen in play.
+- (foam) `?event=foam` begins a new game shortly before it, in a development build. `src/sim/laterDay.ts` is a small copy
+  of the one on the branch of the event picker: keep that one when merging.
+- (foam) SAVE_VERSION 92, no upgrade. Other events raise it as well, so the merge needs a new one. Default: so.

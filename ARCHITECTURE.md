@@ -67,6 +67,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   patches on spots that follow from the world (`foam.ts`), and `foam` in the state has which there are. While the washer
   runs each new one is as near to it as there is room, so it is to be stopped first. After that they spread for a while
   at any of their ends, slower, and then go by themselves, the furthest first (`foamSpreads.ts`).
+  What lies under foam can't be picked up or mopped, nobody runs in it, and a guest who walks into it minds it once a
+  stay (`foamMinded.ts`). In a development build `?event=foam` begins a new game shortly before it (`laterDay.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

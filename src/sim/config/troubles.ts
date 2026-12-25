@@ -41,7 +41,7 @@ export const TROUBLES = {
       /** It does on so many days of a hundred, with none of the others, */
       percent: 15,
       /** at one of these times, in minutes after midnight. */
-      // While guests come and go, and for it to be gone by itself well before bed
+      // While guests come and go, and for it to be gone by itself before bed
       comes: { from: 9 * 60 + 30, to: 13 * 60 },
     },
   },

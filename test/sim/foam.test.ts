@@ -3,7 +3,13 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { foamSpotsOf, isInFoam, SOAPY_WASHER, startFoam } from "@/src/sim/foam"
+import {
+  foamSpotsOf,
+  isInFoam,
+  patchesOf,
+  SOAPY_WASHER,
+  startFoam,
+} from "@/src/sim/foam"
 import { IN_FOAM } from "@/src/sim/foamMinded"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -14,7 +20,14 @@ import { jobsIn, workOn } from "@/src/sim/jobs"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stepTroubles } from "@/src/sim/troubles"
-import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import {
+  distance,
+  isOverlapping,
+  middleOf,
+  roomAt,
+  type Place,
+  type Rect,
+} from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, NOBODY_COMES } from "./saturday"
 import { HOLD, PRESS } from "./states"
@@ -76,6 +89,34 @@ describe("the foam", () => {
     expect(idsIn(later)).toHaveLength(20)
     const rooms = idsIn(later).map((id) => spots.find((s) => s.id === id)!.room)
     expect(new Set(rooms)).toEqual(new Set([CLOSET, "hallway"]))
+  })
+
+  it("begins right at the washer", () => {
+    expect(isOverlapping(spots[0], washer)).toBe(true)
+  })
+
+  it("can be mopped up by one player alone, before it goes by itself", () => {
+    const most = goOn(foaming, rules.grows.running * (rules.most + 1))
+    let state = holds(
+      withAnn(most, AT_WASHER),
+      ({ foam }) => foam?.stopped !== undefined,
+    )
+    const { stopped } = state.foam!
+    while (state.foam) {
+      const { place } = state.players[0]
+      const farTo = (spot: Rect) => distance(middleOf(spot), place)
+      const [next] = patchesOf(world, state).toSorted(
+        (one, other) => farTo(one) - farTo(other),
+      )
+      // As long as it takes to walk there
+      state = goOn(state, Math.ceil(farTo(next) / CONFIG.playerSpeed))
+      state = holds(
+        withAnn(state, middleOf(next)),
+        ({ foam }) => !foam || !Object.hasOwn(foam.spots, next.id),
+      )
+    }
+    // With time to spare, or it would hardly be worth it
+    expect(state.step - stopped!).toBeLessThan(0.75 * rules.thinsAfter)
   })
 
   it("hides the floor where it is, and only there", () => {
@@ -225,12 +266,16 @@ describe("what is under the foam", () => {
 
   it("is a floor that nobody can run on", () => {
     const runs = { ...NO_INPUT, moveX: 1, runs: true } as const
+    const spot = spots.find(({ room }) => room === "hallway")!
+    const place = middleOf(spot)
+    const foam = { ...foamy.foam!, spots: { [spot.id]: 0 } }
     const farBy = (state: GameState) => {
-      const [ann] = frozenTick(world, state, { ann: runs }).players
-      return ann.place.x - inIt.x
+      const start = withAnn(state, place)
+      const [ann] = frozenTick(world, start, { ann: runs }).players
+      return ann.place.x - place.x
     }
-    expect(farBy(withAnn(quiet, inIt))).toBeGreaterThan(CONFIG.playerSpeed)
-    expect(farBy(withAnn(foamy, inIt))).toBe(CONFIG.playerSpeed)
+    expect(farBy(quiet)).toBeGreaterThan(CONFIG.playerSpeed)
+    expect(farBy({ ...quiet, foam })).toBe(CONFIG.playerSpeed)
   })
 
   it("has the washer do no laundry until it is stopped", () => {
