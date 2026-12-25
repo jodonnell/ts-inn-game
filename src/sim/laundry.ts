@@ -1,13 +1,35 @@
 import { timeOf } from "./clock"
 import type { Config } from "./config"
-import { linenOf, nextLinenId, strippedIn, type NeedsTap } from "./linen"
-import { without } from "./loose"
-import { cutSince } from "./power"
-import type { GameState, Laundry, Linen, Load, Towels } from "./state"
 import {
+  linenIdsOf,
+  nextLinenId,
+  sheetsOf,
+  strippedIn,
+  toStripIn,
+  type NeedsTap,
+} from "./linen"
+import { isClosed } from "./openRooms"
+import {
+  allHeldOf,
+  canHold,
+  hasRoomFor,
+  kindsHeldBy,
+  lyingAt,
+  spotsAround,
+  without,
+  type Carriables,
+  type Carrier,
+  type LooseKind,
+} from "./loose"
+import { cutSince } from "./power"
+import type { GameState, Laundry, Linen, Load, Player } from "./state"
+import {
+  countOf,
   hangingIn,
+  isRailBare,
+  usedOnRailIn,
   nextTowelId,
-  towelsOfPlayer,
+  towelsLike,
   type HangTap,
   type NeedsTowelsTap,
   type ShelfTap,
@@ -19,7 +41,8 @@ import type { Furniture, Rect, World } from "./world"
  * there into the dryer, and clean from there back on the shelves, or straight to a room.
  * One can have both in hand, and a machine takes and gives both in one press. It has room
  * for what one player can bring, and keeps it until somebody takes it out. Who has some
- * to put in then swaps it for that.
+ * to put in then swaps it for that. What of it they can't hold, as it was more than one can
+ * without a basket, lies before the machine.
  *
  * There is a shelf for sheets and one for towels. What they have is in the state, and
  * all sheets and towels are always somewhere: on those, in a machine, in hand or on a
@@ -71,11 +94,9 @@ export type NoShelfTap = Readonly<{
 }>
 export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
-type Stocked = Pick<
-  GameState,
-  "step" | "playFrom" | "power" | "linen" | "towels" | "laundry"
->
-type Around = Stocked & Pick<GameState, "fixtures" | "litter">
+type Stocked = Carriables &
+  Pick<GameState, "step" | "playFrom" | "power" | "laundry">
+type Around = Stocked & Pick<GameState, "fixtures">
 
 /** What time it is for the machines, which stands still for them while the power is out. */
 const nowIn = (
@@ -115,32 +136,57 @@ export const goesOn = (
 const piecesIn = ({ rooms }: World, room: string, wanted: Furniture["kind"]) =>
   rooms[room].furniture.filter(({ kind }) => kind === wanted)
 
-/** The sheets and the towels a player has in hand, each with its id. */
-const handsOf = (state: Stocked, playerId: string) => ({
-  sheets: linenOf(state, playerId),
-  towels: towelsOfPlayer(state, playerId),
+/** The sheets and the towels a player has in hand that are so, by their ids. */
+const handsOf = (state: Stocked, playerId: string, is: Linen["is"]) => ({
+  sheets: sheetsOf(state, playerId, is),
+  towels: towelsLike(state, playerId, is),
 })
 
+/** Whether any of the sheets and of the towels a player has in hand are clean, and any not. */
+const lookOver = ({ linen, towels }: Stocked, playerId: string) => {
+  const of = (all: Readonly<Record<string, Linen>>) => {
+    const held = allHeldOf(all, playerId).map(([, { is }]) => is)
+    return {
+      isAnyClean: held.includes("clean"),
+      isAnyDirty: held.some((is) => is !== "clean"),
+    }
+  }
+  return { sheets: of(linen), towels: of(towels) }
+}
+
+/** What a player still has in hand once all that a machine takes is in there. */
+const keptBy = (state: Stocked, machine: Machine, playerId: string) => {
+  const { sheets, towels } = handsOf(state, playerId, MACHINES[machine].takes)
+  const put: LooseKind[] = [
+    ...sheets.map(() => "linen" as const),
+    ...towels.map(() => "towels" as const),
+  ]
+  return put.reduce<readonly LooseKind[]>(
+    (left, kind) => left.toSpliced(left.indexOf(kind), 1),
+    kindsHeldBy(state, playerId),
+  )
+}
+
 /**
- * What a tap at a machine would do for a player with nothing in hand but sheets or
- * towels: all that it takes goes in, and all that is done comes out, if there is a hand
- * free for that.
+ * What a tap at a machine would do for a player whose hands are free for sheets and
+ * towels: all that it takes goes in, and all that is done comes out, if they can hold some
+ * of each.
  */
 const machineTapOf = (
   state: Stocked,
   machine: Machine,
-  playerId: string,
+  by: Carrier,
   config: Config,
 ): MachineTap | null => {
   if (isRunning(state, machine, config)) return null
   const { takes, taps } = MACHINES[machine]
-  const { sheets, towels } = handsOf(state, playerId)
   const load = state.laundry[machine]
-  const isKept = (held: readonly [string, Linen | Towels] | undefined) =>
-    held !== undefined && held[1].is !== takes
-  if (load && load.sheets > 0 && isKept(sheets)) return null
-  if (load && load.towels > 0 && isKept(towels)) return null
-  const isPut = [sheets, towels].some((held) => held?.[1].is === takes)
+  const kept = keptBy(state, machine, by.id)
+  const canTake = (kind: LooseKind) => canHold([...kept, kind], by, config)
+  if (load && load.sheets > 0 && !canTake("linen")) return null
+  if (load && load.towels > 0 && !canTake("towels")) return null
+  const { sheets, towels } = handsOf(state, by.id, takes)
+  const isPut = sheets.length > 0 || towels.length > 0
   if (!isPut && !load) return null
   const kind = !isPut ? taps.take : load ? taps.swap : taps.put
   return { kind, machine }
@@ -156,120 +202,202 @@ type Spot<T> = Rect & Readonly<{ tap: T }>
 export const placesForLaundry = (
   world: World,
   state: Around,
-  playerId: string,
+  by: Carrier,
   room: string,
   config: Config,
 ): Spot<LaundryTap | NeedsTap | HangTap | NeedsTowelsTap>[] => {
-  const { sheets, towels } = handsOf(state, playerId)
-  const isDirty = (held: readonly [string, Linen | Towels] | undefined) =>
-    held !== undefined && held[1].is !== "clean"
-  const notClean = (shelf: Shelf) =>
-    piecesIn(world, room, shelf).map((piece) => ({
-      ...piece,
-      tap: { kind: "notClean", shelf } as const,
-    }))
+  const { sheets, towels } = lookOver(state, by.id)
+  /** There are only others in hand, and no room for clean ones beside them. */
+  const notClean = (shelf: Shelf) => {
+    const { isAnyClean, isAnyDirty } = shelf === "linens" ? sheets : towels
+    const kind = shelf === "linens" ? "linen" : "towels"
+    return isAnyDirty && !isAnyClean && !hasRoomFor(state, kind, by, config)
+      ? piecesIn(world, room, shelf).map((piece) => ({
+          ...piece,
+          tap: { kind: "notClean", shelf } as const,
+        }))
+      : []
+  }
   return [
-    ...machinesIn(world, state, playerId, room, config).filter(
+    ...machinesIn(world, state, by, room, config).filter(
       ({ tap }) => tap.kind !== "takeWash" && tap.kind !== "takeDry",
     ),
-    ...(isDirty(sheets) ? notClean("linens") : []),
-    ...(isDirty(towels) ? notClean("towels") : []),
-    ...(isDirty(sheets)
+    ...notClean("linens"),
+    ...notClean("towels"),
+    ...(sheets.isAnyDirty && !sheets.isAnyClean
       ? strippedIn(world, state, room).map((bed) => ({
           ...bed,
           tap: { kind: "needsLinen", bed: bed.id } as const,
         }))
       : []),
-    ...(towels ? hangingIn(world, state, towels[1], room) : []),
+    ...(towels.isAnyClean || towels.isAnyDirty
+      ? hangingIn(world, state, towels.isAnyClean, room)
+      : []),
   ]
 }
 
 const machinesIn = (
   world: World,
   state: Stocked,
-  playerId: string,
+  by: Carrier,
   room: string,
   config: Config,
 ): Spot<MachineTap>[] =>
   ALL_MACHINES.flatMap((machine) => {
-    const tap = machineTapOf(state, machine, playerId, config)
+    const tap = machineTapOf(state, machine, by, config)
     return tap
       ? piecesIn(world, room, machine).map((piece) => ({ ...piece, tap }))
       : []
   })
 
+/** How many beds or rails of open rooms need clean ones, now or once they are stripped. */
+const neededOn = (
+  world: World,
+  state: Around & Pick<GameState, "closedRooms">,
+  shelf: Shelf,
+): number =>
+  Object.keys(world.rooms).filter((room) => {
+    if (isClosed(world, state, room)) return false
+    return shelf === "linens"
+      ? strippedIn(world, state, room).length > 0 ||
+          toStripIn(world, state, room).length > 0
+      : isRailBare(world, state, room) ||
+          usedOnRailIn(world, state, room).length > 0
+  }).length
+
+/** Whether a shelf has any clean ones left to take. */
+const isLeftOn = (state: Stocked, shelf: Shelf, config: Config): boolean =>
+  shelf === "linens"
+    ? state.laundry.sheets > 0
+    : state.laundry.towels > 0 && nextTowelId(state, config) !== undefined
+
+const TAKES = { linens: "takeLinen", towels: "takeTowel" } as const
+
 /**
- * What a room has for a player with nothing in hand but sheets or towels, if anything:
- * what is done in its machines, and its shelves, which take clean ones back too.
+ * What a room would have for a player if their basket weren't full: what is done in its
+ * machines, and what is on its shelves.
+ */
+export const stockLeftIn = (
+  world: World,
+  state: Stocked,
+  room: string,
+  config: Config,
+): Spot<LaundryTap | ShelfTap>[] => [
+  ...(["towels", "linens"] as const)
+    .filter((shelf) => isLeftOn(state, shelf, config))
+    .flatMap((shelf) =>
+      piecesIn(world, room, shelf).map((piece) => ({
+        ...piece,
+        tap: { kind: TAKES[shelf] },
+      })),
+    ),
+  ...ALL_MACHINES.filter(
+    (machine) =>
+      state.laundry[machine] !== null && !isRunning(state, machine, config),
+  ).flatMap((machine) =>
+    piecesIn(world, room, machine).map((piece) => ({
+      ...piece,
+      tap: { kind: MACHINES[machine].taps.take, machine },
+    })),
+  ),
+]
+
+/**
+ * What a room has for a player whose hands are free for sheets and towels, if anything:
+ * what is done in its machines, and its shelves. Those give a clean one to who has none of
+ * them, and more as long as more beds or rails need any than they have in hand. Else they
+ * take all clean ones back.
  */
 export const stockIn = (
   world: World,
-  state: Stocked,
-  playerId: string,
+  state: Around & Pick<GameState, "closedRooms">,
+  by: Carrier,
   room: string,
   config: Config,
 ): Spot<LaundryTap | ShelfTap>[] => {
-  const { sheets, towels } = handsOf(state, playerId)
-  const tapAt = (shelf: Shelf): LaundryTap | ShelfTap => {
+  const tapAt = (shelf: Shelf): LaundryTap | ShelfTap | null => {
     const isSheets = shelf === "linens"
-    if (isSheets ? sheets : towels)
-      return { kind: isSheets ? "shelveLinen" : "returnTowel" }
-    const isLeft = isSheets
-      ? state.laundry.sheets > 0
-      : state.laundry.towels > 0 && nextTowelId(state, config) !== undefined
-    if (!isLeft) return { kind: "noneClean", shelf }
-    return { kind: isSheets ? "takeLinen" : "takeTowel" }
+    const hasRoom = hasRoomFor(state, isSheets ? "linen" : "towels", by, config)
+    const { sheets, towels } = handsOf(state, by.id, "clean")
+    const inHand = isSheets ? sheets.length : countOf(towels)
+    const isLeft = isLeftOn(state, shelf, config)
+    const isWanted = () =>
+      inHand === 0 || neededOn(world, state, shelf) > inHand
+    if (hasRoom && isLeft && isWanted()) return { kind: TAKES[shelf] }
+    if (inHand > 0) return { kind: isSheets ? "shelveLinen" : "returnTowel" }
+    return hasRoom ? { kind: "noneClean", shelf } : null
   }
   return [
-    ...(["towels", "linens"] as const).flatMap((shelf) =>
-      piecesIn(world, room, shelf).map((piece) => ({
-        ...piece,
-        tap: tapAt(shelf),
-      })),
-    ),
-    ...machinesIn(world, state, playerId, room, config),
+    ...(["towels", "linens"] as const).flatMap((shelf) => {
+      const tap = tapAt(shelf)
+      return tap
+        ? piecesIn(world, room, shelf).map((piece) => ({ ...piece, tap }))
+        : []
+    }),
+    ...machinesIn(world, state, by, room, config),
   ]
 }
 
 /**
- * What a player has in hand goes in a machine, and what is in there and done comes out.
- * It changes nothing if someone settled before them has used the machine.
+ * All that a player has in hand and a machine takes goes in there, and what is in there and
+ * done comes out: in hand as much as they can hold, and the rest at their feet. The towels
+ * come out as one lot. It changes nothing if someone settled before them has used the machine.
  */
 const tapMachine = <T extends Stocked>(
   world: World,
   state: T,
   machine: Machine,
-  playerId: string,
+  by: Carrier & Pick<Player, "place">,
   config: Config,
 ): T => {
-  if (!machineTapOf(state, machine, playerId, config)) return state
+  if (!machineTapOf(state, machine, by, config)) return state
   const { takes, gives, minutes } = MACHINES[machine]
-  const { sheets, towels } = handsOf(state, playerId)
-  const sheetsPut = sheets?.[1].is === takes ? sheets[0] : undefined
-  const towelsPut = towels?.[1].is === takes ? towels : undefined
-  const linen = without(state.linen, sheetsPut)
-  const others = without(state.towels, towelsPut?.[0])
+  const put = handsOf(state, by.id, takes)
+  const linen = put.sheets.reduce((left, id) => without(left, id), state.linen)
+  const others = put.towels.reduce(
+    (left, [id]) => without(left, id),
+    state.towels,
+  )
   const load = state.laundry[machine]
-  const linenId = nextLinenId(world, { linen }, config)
+  const linenIds = linenIdsOf(world, config)
+    .filter((id) => !Object.hasOwn(linen, id))
+    .slice(0, load?.sheets ?? 0)
   const towelId = nextTowelId({ towels: others }, config)
-  if (load && load.sheets > 0 && linenId === undefined) return state
+  if (load && linenIds.length < load.sheets) return state
   if (load && load.towels > 0 && towelId === undefined) return state
   const now = Math.floor(nowIn({ ...state, step: state.step + 1 }, config))
-  const isPut = sheetsPut !== undefined || towelsPut !== undefined
+  const isPut = put.sheets.length > 0 || put.towels.length > 0
   const next: Load | null = isPut
     ? {
-        ...{ sheets: sheetsPut === undefined ? 0 : 1 },
-        ...{ towels: towelsPut?.[1].count ?? 0 },
+        ...{ sheets: put.sheets.length, towels: countOf(put.towels) },
         until: now + config.linen[minutes],
       }
     : null
-  const out = { kind: "carried", by: playerId, is: gives } as const
+  const kept = keptBy(state, machine, by.id)
+  const ofTowels: LooseKind[] = load?.towels ? ["towels"] : []
+  const inHand = { kind: "carried", by: by.id } as const
+  const fits = linenIds.filter((_, i) =>
+    canHold(
+      [
+        ...kept,
+        ...ofTowels,
+        ...linenIds.slice(0, i + 1).map(() => "linen" as const),
+      ],
+      by,
+      config,
+    ),
+  ).length
+  const spots = spotsAround(world, by.place, linenIds.length - fits, config)
+  const sheetsOut = linenIds.map((id, i) => {
+    const at = i < fits ? inHand : lyingAt(spots[i - fits], config.linen.size)
+    return [id, { ...at, is: gives }] as const
+  })
   return {
     ...state,
-    linen: load?.sheets && linenId ? { ...linen, [linenId]: out } : linen,
+    linen: { ...linen, ...Object.fromEntries(sheetsOut) },
     towels:
       load?.towels && towelId
-        ? { ...others, [towelId]: { ...out, count: load.towels } }
+        ? { ...others, [towelId]: { ...inHand, is: gives, count: load.towels } }
         : others,
     laundry: { ...state.laundry, [machine]: next },
   }
@@ -280,7 +408,7 @@ export const tapLaundry = <T extends Stocked>(
   world: World,
   state: T,
   tap: LaundryTap,
-  playerId: string,
+  by: Carrier & Pick<Player, "place">,
   config: Config,
 ): T => {
   const { linen, laundry } = state
@@ -291,9 +419,9 @@ export const tapLaundry = <T extends Stocked>(
       return state
     case "takeLinen": {
       const id = nextLinenId(world, state, config)
-      const isHeld = linenOf(state, playerId) !== undefined
-      if (id === undefined || isHeld || laundry.sheets === 0) return state
-      const taken = { kind: "carried", by: playerId, is: "clean" } as const
+      const hasRoom = hasRoomFor(state, "linen", by, config)
+      if (id === undefined || !hasRoom || laundry.sheets === 0) return state
+      const taken = { kind: "carried", by: by.id, is: "clean" } as const
       return {
         ...state,
         linen: { ...linen, [id]: taken },
@@ -301,15 +429,14 @@ export const tapLaundry = <T extends Stocked>(
       }
     }
     case "shelveLinen": {
-      const [id, held] = linenOf(state, playerId) ?? []
-      if (held?.is !== "clean") return state
+      const clean = sheetsOf(state, by.id, "clean")
       return {
         ...state,
-        linen: without(linen, id),
-        laundry: { ...laundry, sheets: laundry.sheets + 1 },
+        linen: clean.reduce((left, id) => without(left, id), linen),
+        laundry: { ...laundry, sheets: laundry.sheets + clean.length },
       }
     }
     default:
-      return tapMachine(world, state, tap.machine, playerId, config)
+      return tapMachine(world, state, tap.machine, by, config)
   }
 }

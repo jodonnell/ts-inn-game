@@ -1,7 +1,7 @@
 /* What guests pay, what the inn costs, and the report on it. */
 
 /** What the shop sells to each player for themselves: see shop.ts. */
-export type ItemId = "runningShoes"
+export type ItemId = "runningShoes" | "basket"
 /** And what it sells to the inn, for all of them. */
 export type InnItemId = "bigCoffeeMachine"
 
@@ -40,6 +40,8 @@ export const MONEY = {
   shop: {
     /** For walking and running */
     runningShoes: { price: 200, percentFaster: 15 },
+    /** How many small things one can carry in it at once: see `hasRoomFor` in loose.ts */
+    basket: { price: 120, holds: 3 },
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: {

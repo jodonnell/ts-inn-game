@@ -90,7 +90,7 @@ describe("the repair of a room in the shop", () => {
   it("is on offer for one room at a time, the second at a higher price", () => {
     const start = shopping(cheap + dear)
     expect(choicesOf(start)).toEqual([
-      ...["goodNight", "runningShoes", ...SALLYS, repair(first)],
+      ...["goodNight", "runningShoes", "basket", ...SALLYS, repair(first)],
     ])
     const one = step(start, { ann: repair(first) })
     expect(moneyOf(one)).toBe(dear)
@@ -110,9 +110,11 @@ describe("the repair of a room in the shop", () => {
 
   it("isn't on offer while no room is closed, nor without the money", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
-    expect(choicesOf(open)).toEqual(["goodNight", "runningShoes", ...SALLYS])
+    expect(choicesOf(open)).toEqual([
+      ...["goodNight", "runningShoes", "basket", ...SALLYS],
+    ])
     const poor = shopping(cheap - 1)
-    expect(choicesOf(poor)).toEqual(["goodNight", ...SALLYS])
+    expect(choicesOf(poor)).toEqual(["goodNight", "basket", ...SALLYS])
     expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
   })
 

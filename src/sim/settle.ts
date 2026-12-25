@@ -159,6 +159,10 @@ export const settle = (
         case "giveCoffee":
         case "leaveCoffee":
           return handle(world, current, did, player, state, config)
+        // It is only said, so that nothing is put down.
+        case "basketFull":
+        case "needsHands":
+          return current
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":

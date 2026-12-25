@@ -151,6 +151,7 @@ export const createWords = (locale: Locale) => {
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
     tap: (hint: TapHint) => {
+      if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {

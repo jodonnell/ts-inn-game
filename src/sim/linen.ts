@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { bedOf } from "./beds"
-import { heldOf, without, firstFree } from "./loose"
+import { allHeldOf, heldOf, without, firstFree } from "./loose"
 import { nearestInReach } from "./reach"
 import { withTowelsUsed } from "./towels"
 import type { FixtureState, GameState, Linen } from "./state"
@@ -82,9 +82,19 @@ export const linenOf = (
   playerId: string,
 ): readonly [string, Linen] | undefined => heldOf(linen, playerId)
 
+/** All the sheets like this that a player has in hand: of several beds in a basket. */
+export const sheetsOf = (
+  { linen }: Linens,
+  playerId: string,
+  is: Linen["is"],
+): readonly string[] =>
+  allHeldOf(linen, playerId).flatMap(([id, held]) =>
+    held.is === is ? [id] : [],
+  )
+
 /** Whether a player has what it takes to make a stripped bed. */
 export const hasSheets = (state: Linens, playerId: string): boolean =>
-  linenOf(state, playerId)?.[1].is === "clean"
+  sheetsOf(state, playerId, "clean").length > 0
 
 /** Whether a player beside a stripped bed has what it takes to make it. */
 export const isToMake = (
@@ -156,7 +166,7 @@ export const withBedsMade = <T extends Linens>(
       const maker = worked.find(
         ({ by, job }) => job === id && hasSheets(current, by),
       )
-      const [used] = (maker && linenOf(current, maker.by)) ?? []
+      const [used] = maker ? sheetsOf(current, maker.by, "clean") : []
       if (used === undefined) return current
       return {
         ...current,

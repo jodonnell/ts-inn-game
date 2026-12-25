@@ -1377,3 +1377,24 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.4) The smallest letters in the shop are now 10 pixels high in a window of 480 by 320, and 12 in one of 390 by 700.
   A name of more than some 23 letters is written smaller. Default: so.
 - (3.4) No new SAVE_VERSION, as the state is the same. Default: so.
+- (3.3) A basket holds three things: rubbish, what a guest forgot, pillows, sheets and towels. Bags and cups of coffee
+  don't go in it, and need empty hands. Default: so.
+- (3.3) Towels taken together, from a rail or out of a machine, count as one thing, however many they are. Default: so.
+- (3.3) One press at a bin, a wardrobe, a desk, a machine or a shelf is for all in the basket that goes there. Default: so.
+- (3.3) A shelf gives who has a clean one in hand another only as long as more beds, or rails, of open rooms need one
+  than they have: used ones count too. Else it takes back all clean ones of that kind. A guest who asks for a towel
+  doesn't count. Default: so.
+- (3.3) With a full basket, E beside a thing on the floor, a used bed, used towels, a shelf or a machine that is done does
+  nothing, and says that it is full. Default: so, as all in it would lie on the floor otherwise.
+- (3.3) With other things in a basket, E at a bin or the big can with a bag to take out does nothing either, and says that
+  it takes empty hands. Without a basket the thing in hand is put down there, as before. Default: so.
+- (3.3) What is put down out of a basket lies half a tile apart, to be seen and picked up one by one. Default: so.
+- (3.3) In a game in which anybody has a basket, Sally also shelves clean sheets and towels that lie in the closet, once
+  she has nothing else to do. Default: so.
+- (3.3) What comes out of a machine and doesn't fit in the hands of who takes it lies at their feet. So Sally, or a
+  friend without a basket, can empty one that somebody with a basket has filled. Default: so.
+- (3.3) The glow in the hallway leads first to the room that something in the basket is from, and then on. Default: so.
+- (3.3) Measured, the shortest ways to change the sheets and towels of one room are 79 tiles without a basket and 50
+  with one, and of three rooms 291 and 194: with it, one brings clean ones along and takes the used ones back. In
+  tidying up a room it saves little, up to a quarter, as each has its own bin. Worth 120? Default: so.
+- (3.3) SAVE_VERSION 86, no upgrade. Default: so.

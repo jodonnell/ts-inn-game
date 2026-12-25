@@ -267,7 +267,7 @@ describe("the shop over the game", () => {
     it("is in Spanish too", async () => {
       await mount(all(CONFIG.repair.prices[0]), "es")
       expect(tabs().map(({ ariaLabel }) => ariaLabel)).toEqual([
-        "Para ti",
+        "Para ti: hay algo nuevo que puedes pagar",
         "Para la posada: hay algo nuevo que puedes pagar",
         "Sally: hay algo nuevo que puedes pagar",
         "Reparaciones: hay algo nuevo que puedes pagar",
@@ -291,6 +291,19 @@ describe("the shop over the game", () => {
       expect(items()[0].textContent).not.toBe(first)
       expect(shelf("For you").textContent).not.toContain("/")
     })
+  })
+
+  it.each<[Locale, string, string]>([
+    ["en", "Basket", "Carries 3 small things at once."],
+    ["es", "Cesta", "Lleva 3 cosas pequeñas a la vez."],
+  ])("sells a basket for oneself, in %s", async (locale, name, about) => {
+    const { price } = CONFIG.shop.basket
+    const { show } = await mount(game(price), locale)
+    const basket = screen.getByRole("button", { name: new RegExp(`^${name}`) })
+    expect(dialog().textContent).toContain(about)
+    expect(basket.textContent).toBe(`$${price}`)
+    fireEvent.click(basket)
+    expect(await show(game(price))).toBe("basket")
   })
 
   describe("with a bigger coffee machine for the inn", () => {
@@ -430,7 +443,7 @@ describe("the shop over the game", () => {
       open("Sally")
       expect(dialog().textContent).toContain("Café para Sally")
       expect(dialog().textContent).toContain(
-        "Con una taza va un 50 % más rápido.",
+        "Con una taza va un 50\u00a0% más rápido.",
       )
     })
   })

@@ -306,6 +306,7 @@ export const en: Language = {
     payMortgage: "Pay {{amount}}",
     goodNight: "Goodnight",
     runningShoes: "Running shoes",
+    basket: "Basket",
     bigCoffeeMachine: "Bigger coffee machine",
     fullDays: "Sally works full days",
     coffeeBreaks: "Coffee for Sally",
@@ -377,6 +378,7 @@ export const en: Language = {
   shelfWithNews: "{{shelf}}: something new you can pay for",
   aboutItem: {
     runningShoes: "You move {{percentFaster}}% faster.",
+    basket: "Carries {{holds}} small things at once.",
     bigCoffeeMachine: "Holds {{holds}} cups instead of {{before}}.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     coffeeBreaks: "With a cup she is {{percentFaster}}% faster.",
@@ -437,6 +439,8 @@ export const en: Language = {
     calm: "Calm them down",
     chat: "Talk to Sally",
     hush: "Ask them to keep it down",
+    basketFull: "The basket is full",
+    needsHands: "You need empty hands for the bag",
     binFull: "The bin is full",
     takeOut: "Take out the bag",
     putInCan: "Put the bag in the trash can",
@@ -526,6 +530,7 @@ export const en: Language = {
     usedTowels: "Put down the used towels",
     wetTowels: "Put down the wet towels",
     linenAndTowels: "Put down the sheets and towels",
+    basketful: "Put down all that is in the basket",
   },
   putBack: { pillow: "Put the pillow back" },
   tidyAway: {
@@ -534,6 +539,10 @@ export const en: Language = {
     book: "Put the book on the desk",
     cards: "Put the cards on the desk",
   },
+  tidyAllAway: {
+    wardrobe: "Put them in the wardrobe",
+    "writing-desk": "Put them on the desk",
+  },
   throwAway: {
     bottle: "Put the bottle in the bin",
     tray: "Put the tray in the bin",
@@ -541,6 +550,7 @@ export const en: Language = {
     tin: "Put the empty can in the bin",
     crisps: "Put the crisp packet in the bin",
     takeaway: "Put the takeaway box in the bin",
+    several: "Put the trash in the bin",
   },
   job: {
     mud: "Clean up the mud",

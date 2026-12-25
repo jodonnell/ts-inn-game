@@ -189,7 +189,7 @@ export const whereItGoes = (
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
-  // Both sheets and towels may go in one machine.
+  // Several things may go in one machine, or in one bin.
   const goalsIn = (room: string) =>
     each
       .flatMap((goals) => goals(room))
@@ -200,14 +200,20 @@ export const whereItGoes = (
   const goals = roomsInView(world, state.doors, here).flatMap(goalsIn)
   const there = rooms.filter((room) => goalsIn(room).length > 0)
   if (there.includes(here)) return { goals, door: null }
-  const own = all
-    .filter((id) => Object.hasOwn(state.litter, id))
-    .map((id) => thingOf(world, id).room)
-    .at(0)
-  if (own === undefined) return { goals, door: doorTowards(world, here, there) }
-  // Any bin will do, but nobody is sent into another room where a guest stays.
+  const those = all.map((id, i) => ({
+    own: Object.hasOwn(state.litter, id) ? thingOf(world, id).room : null,
+    rooms: rooms.filter((room) => each[i](room).length > 0),
+  }))
+  // First to the room that anything of it is from
+  const first = those.flatMap(({ own, rooms }) =>
+    own !== null && rooms.includes(own) ? [own] : [],
+  )
+  if (first.length > 0) return { goals, door: doorTowards(world, here, first) }
+  // Any bin will do, but nobody is sent into another room where a guest stays for that.
   const isFree = (room: string) =>
     !state.guests.some((guest) => guest.room === room)
-  const best = there.includes(own) ? [own] : there.filter(isFree)
+  const best = those.flatMap(({ own, rooms }) =>
+    own === null ? rooms : rooms.filter(isFree),
+  )
   return { goals, door: doorTowards(world, here, best) }
 }

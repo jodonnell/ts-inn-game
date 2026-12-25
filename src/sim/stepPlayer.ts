@@ -6,7 +6,12 @@ import type { DoorTap } from "./doors"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
-import { answersWithInteract, interactionsOf } from "./interaction"
+import {
+  answersWithInteract,
+  interactionsOf,
+  type BasketFullTap,
+  type NeedsHandsTap,
+} from "./interaction"
 import type { KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
@@ -50,6 +55,8 @@ export type Did =
   | KeyTap
   | TalkTap
   | HandlingTap
+  | BasketFullTap
+  | NeedsHandsTap
   | DoorTap
   | PhoneTap
   | HushTap

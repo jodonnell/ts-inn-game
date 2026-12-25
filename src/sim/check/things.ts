@@ -127,7 +127,8 @@ export const thingsIn = (
   const isStock = whole(0, MOST_IN_LIST)
   const isLoad = where(
     recordOf<Load>({
-      ...{ sheets: whole(0, 1), towels: isStock },
+      // How many one can bring goes by whether they have a basket: see together.ts.
+      ...{ sheets: whole(0, config.shop.basket.holds), towels: isStock },
       until: isMinute,
     }),
     ({ sheets, towels }) => sheets + towels > 0,

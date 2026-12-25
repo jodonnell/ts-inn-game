@@ -7,7 +7,13 @@ import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
-import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
+import type {
+  Carried,
+  Forgotten,
+  Lying,
+  Rubbish,
+  TidiedInto,
+} from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap } from "@/src/sim/linen"
@@ -26,6 +32,8 @@ export type TapHint =
         | "talk"
         | "openDoor"
         | "closeDoor"
+        | "basketFull"
+        | "needsHands"
         | "binFull"
         | "takeOut"
         | "putInCan"
@@ -53,10 +61,15 @@ export type TapHint =
       isMaster: boolean
     }>
   | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
-  | Readonly<{ kind: "putDown"; thing: Carried | "linenAndTowels" }>
+  | Readonly<{
+      kind: "putDown"
+      thing: Carried | "linenAndTowels" | "basketful"
+    }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
-  | Readonly<{ kind: "throwAway"; thing: Rubbish }>
+  /** All that goes in or on it, out of a basket. */
+  | Readonly<{ kind: "tidyAway"; thing: "several"; into: TidiedInto }>
+  | Readonly<{ kind: "throwAway"; thing: Rubbish | "several" }>
 
 /** What a tap would do with a thing, which it names. */
 type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
@@ -314,13 +327,15 @@ export type Language = Readonly<{
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Lying["kind"]>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Carried | "linenAndTowels">
+  putDown: Texts<Carried | "linenAndTowels" | "basketful">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */
   tidyAway: Texts<Forgotten>
+  /** And with several of those. */
+  tidyAllAway: Texts<TidiedInto>
   /** And with rubbish in hand at a bin. */
-  throwAway: Texts<Rubbish>
+  throwAway: Texts<Rubbish | "several">
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */

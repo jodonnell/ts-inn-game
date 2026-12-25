@@ -1,5 +1,13 @@
 import type { Config } from "./config"
-import { heldOf, without, firstFree } from "./loose"
+import {
+  allHeldOf,
+  firstFree,
+  hasRoomFor,
+  heldOf,
+  without,
+  type Carriables,
+  type Carrier,
+} from "./loose"
 import { withChanged } from "./shared"
 import type { GameState, Towels } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
@@ -30,9 +38,21 @@ export const towelsOfPlayer = (
   playerId: string,
 ): readonly [string, Towels] | undefined => heldOf(towels, playerId)
 
+/** All the towels like this that a player has in hand: several lots in a basket. */
+export const towelsLike = (
+  { towels }: Loose,
+  playerId: string,
+  is: Towels["is"],
+): (readonly [string, Towels])[] =>
+  allHeldOf(towels, playerId).filter(([, held]) => held.is === is)
+
+/** How many towels these are. */
+export const countOf = (all: readonly (readonly [string, Towels])[]): number =>
+  all.reduce((sum, [, { count }]) => sum + count, 0)
+
 /** Whether a player has a clean towel in hand, for a guest or a rail. */
 export const hasTowel = (state: Loose, playerId: string): boolean =>
-  towelsOfPlayer(state, playerId)?.[1].is === "clean"
+  towelsLike(state, playerId, "clean").length > 0
 
 /** The first id there is for more of them, if there is any. */
 export const nextTowelId = (
@@ -83,11 +103,14 @@ export const isRailBare = (
   return own !== undefined && litter[own.id].kind === "inWash"
 }
 
-/** The rail of a room if it is empty, with what a tap there does with these in hand. */
+/**
+ * The rail of a room if it is empty, with what a tap there does with towels in hand, of
+ * which any are clean or not.
+ */
 export const hangingIn = (
   world: World,
   state: Pick<GameState, "litter">,
-  { is }: Towels,
+  isAnyClean: boolean,
   room: string,
 ): (Rect & Readonly<{ tap: HangTap | NeedsTowelsTap }>)[] => {
   const { rail } = world.rooms[room]
@@ -95,7 +118,7 @@ export const hangingIn = (
   return [
     {
       ...rail,
-      tap: { kind: is === "clean" ? "hangTowels" : "needsTowels", room },
+      tap: { kind: isAnyClean ? "hangTowels" : "needsTowels", room },
     },
   ]
 }
@@ -150,12 +173,12 @@ export const bringTapOf = (
     : { kind: "leaveTowel", guest, bed }
 }
 
-/** The towels once a player has parted with one of those they have in hand. */
+/** The towels once a player has parted with one of the clean ones they have in hand. */
 const withoutOneOf = (
   towels: GameState["towels"],
   playerId: string,
 ): GameState["towels"] => {
-  const [id, held] = towelsOfPlayer({ towels }, playerId) ?? []
+  const [[id, held] = []] = towelsLike({ towels }, playerId, "clean")
   if (id === undefined || !held) return towels
   const { count } = held
   return count > 1
@@ -169,22 +192,24 @@ const withoutOneOf = (
  * taken the last.
  */
 export const tapTowel = <
-  T extends Pick<GameState, "towels" | "guests" | "laundry" | "litter">,
+  T extends Carriables & Pick<GameState, "guests" | "laundry">,
 >(
   world: World,
   state: T,
   tap: TowelTap,
-  playerId: string,
+  by: Carrier,
   step: number,
   config: Config,
 ): T => {
   const { towels, guests, laundry, litter } = state
-  const held = towelsOfPlayer(state, playerId)
+  const { id: playerId } = by
   const taken = (is: Towels["is"], count: number): GameState["towels"] => {
     const id = nextTowelId(state, config)!
     return { ...towels, [id]: { kind: "carried", by: playerId, is, count } }
   }
-  const isFree = !held && nextTowelId(state, config) !== undefined
+  const isFree =
+    hasRoomFor(state, "towels", by, config) &&
+    nextTowelId(state, config) !== undefined
   if (tap.kind === "takeTowel") {
     if (!isFree || laundry.towels === 0) return state
     return {
@@ -205,13 +230,13 @@ export const tapTowel = <
       laundry: { ...laundry, lent: others },
     }
   }
-  if (held?.[1].is !== "clean") return state
+  const clean = towelsLike(state, playerId, "clean")
+  if (clean.length === 0) return state
   if (tap.kind === "returnTowel") {
-    const [id, { count }] = held
     return {
       ...state,
-      towels: without(towels, id),
-      laundry: { ...laundry, towels: laundry.towels + count },
+      towels: clean.reduce((left, [id]) => without(left, id), towels),
+      laundry: { ...laundry, towels: laundry.towels + countOf(clean) },
     }
   }
   if (tap.kind === "hangTowels") {

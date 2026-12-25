@@ -303,6 +303,7 @@ export const es: Language = {
     payMortgage: "Pagar {{amount}}",
     goodNight: "Buenas noches",
     runningShoes: "Zapatillas de correr",
+    basket: "Cesta",
     bigCoffeeMachine: "Cafetera más grande",
     fullDays: "Sally, jornada completa",
     coffeeBreaks: "Café para Sally",
@@ -373,10 +374,11 @@ export const es: Language = {
   shelfPage: "{{shelf}}, página {{page}} de {{pages}}",
   shelfWithNews: "{{shelf}}: hay algo nuevo que puedes pagar",
   aboutItem: {
-    runningShoes: "Te mueves un {{percentFaster}} % más rápido.",
+    runningShoes: "Te mueves un {{percentFaster}}\u00a0% más rápido.",
+    basket: "Lleva {{holds}} cosas pequeñas a la vez.",
     bigCoffeeMachine: "Hace {{holds}} tazas en vez de {{before}}.",
     fullDays: "Desde mañana, de 7 a 19 h.",
-    coffeeBreaks: "Con una taza va un {{percentFaster}} % más rápido.",
+    coffeeBreaks: "Con una taza va un {{percentFaster}}\u00a0% más rápido.",
   },
   aDay: "{{amount}} al día",
   untilTakenBack: "{{amount}} al día, hasta que lo anules.",
@@ -438,6 +440,8 @@ export const es: Language = {
     calm: "Intentar calmarle",
     chat: "Hablar con Sally",
     hush: "Pedirle que baje la voz",
+    basketFull: "La cesta está llena",
+    needsHands: "Necesitas las manos vacías para la bolsa",
     binFull: "La papelera está llena",
     takeOut: "Sacar la bolsa",
     putInCan: "Echar la bolsa al cubo de basura",
@@ -527,6 +531,7 @@ export const es: Language = {
     usedTowels: "Dejar las toallas usadas",
     wetTowels: "Dejar las toallas mojadas",
     linenAndTowels: "Dejar las sábanas y las toallas",
+    basketful: "Dejar todo lo que hay en la cesta",
   },
   putBack: { pillow: "Devolver la almohada a la cama" },
   tidyAway: {
@@ -535,6 +540,10 @@ export const es: Language = {
     book: "Dejar el libro en el escritorio",
     cards: "Dejar las cartas en el escritorio",
   },
+  tidyAllAway: {
+    wardrobe: "Guardarlos en el armario",
+    "writing-desk": "Dejarlos en el escritorio",
+  },
   throwAway: {
     bottle: "Echar la botella a la papelera",
     tray: "Echar la bandeja a la papelera",
@@ -542,6 +551,7 @@ export const es: Language = {
     tin: "Echar la lata vacía a la papelera",
     crisps: "Echar la bolsa de patatas a la papelera",
     takeaway: "Echar la caja de comida a la papelera",
+    several: "Echar la basura a la papelera",
   },
   job: {
     mud: "Limpiar el barro",

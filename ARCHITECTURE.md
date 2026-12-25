@@ -122,9 +122,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   off, which leaves them `inWash`. One can have both sheets and towels in hand, and nothing else with them. Clean ones
   come from two shelves in the supply closet, `linens` and `towels`: the sheets make any stripped bed, and the towels go
   on any empty rail. A bed that was only slept in, by a guest who is out, is made with the sheets that it has.
+- **A basket** from the shop is one player's own, and carries three small things at once: whatever lay on a floor at
+  first, sheets and towels, but no bag and no cup. `canHold` in `loose.ts` has the rule of what fits in somebody's hands
+  together, for taps, machines and the check of a state alike. E picks up until it is full. Beside a place that is for
+  any of it, all that goes there goes at once: rubbish in a bin, what was forgotten in a wardrobe or on a desk, sheets
+  and towels in a machine, clean ones on their shelf. A bed and a rail take one each. With nothing else to do there E
+  puts all of it down, each thing a bit apart (`spotsAround`). But it does nothing beside something that a full basket has
+  no room for (`basketFull`), a shelf with stock and a machine that is done among them, or beside a bag to take out, which
+  takes empty hands (`needsHands`). A shelf gives who has a clean one in hand more of them only as long as more beds or
+  rails need any, and else takes all back.
 - **The laundry** (`laundry.ts`) is a washer, which runs for two hours, and a dryer, for one. E puts all in hand that is
   used in the washer, and all that is wet in the dryer. A machine keeps it until someone takes it out, or swaps it for
-  what they hold. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
+  what they hold. It may be more than they can hold, if somebody with a basket brought it: the rest lies at their feet then. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
   on the shelves (`laundry`), two of each to begin with besides those in the rooms. All others are in a room, in a
   machine, in hand or on a floor, so there are always enough for every bed and rail.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words/`.

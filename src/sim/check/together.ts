@@ -11,6 +11,7 @@ import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
+import { canHold, kindsHeldBy, type Carrier, type LooseKind } from "../loose"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
@@ -18,7 +19,7 @@ import { amountFor, moneyOf } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
-import type { GameState, Power, Whereabouts } from "../state"
+import type { GameState, Load, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
@@ -253,6 +254,14 @@ const isLaundryRight: Rule = (world, state, config) => {
   const { towels, linen, laundry } = state
   const { washer, dryer } = laundry
   const now = timeOf(state, config)
+  // What is in a machine was brought there by somebody all at once.
+  const isBrought = (load: Load | null) => {
+    const kinds: LooseKind[] = [
+      ...Array<LooseKind>(load?.sheets ?? 0).fill("linen"),
+      ...(load?.towels ? (["towels"] as const) : []),
+    ]
+    return state.players.some((player) => canHold(kinds, player, config))
+  }
   /** All that are on no bed. */
   const sheets =
     laundry.sheets +
@@ -269,6 +278,7 @@ const isLaundryRight: Rule = (world, state, config) => {
     // A machine is done after as long as it runs.
     (washer?.until ?? 0) <= now + config.linen.washes &&
     (dryer?.until ?? 0) <= now + config.linen.dries &&
+    [washer, dryer].every(isBrought) &&
     // There is linen for every stripped bed, or it could never be made.
     Object.keys(world.rooms).flatMap((room) => strippedIn(world, state, room))
       .length <= sheets &&
@@ -278,23 +288,24 @@ const isLaundryRight: Rule = (world, state, config) => {
   )
 }
 
-/** Who is there carries one thing at a time, or sheets and towels. */
-const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
-  const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
-    Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  const carriers = [litter, bags, cups].flatMap(carriersOf)
-  const ofLinen = carriersOf(linen)
-  const ofTowels = carriersOf(towels)
-  const playerIds = idsOf(state.players)
-  return (
-    [...carriers, ...ofLinen, ...ofTowels].every(
-      (id) =>
-        playerIds.has(id) || (id === SALLY && state.maid.here !== undefined),
-    ) &&
-    areAllDifferent([...carriers, ...ofLinen]) &&
-    areAllDifferent([...carriers, ...ofTowels])
+/** Only who is there carries anything, and no more than they can. */
+const areHandsRight: Rule = (_, state, config) => {
+  const { litter, bags, towels, cups, linen, players, maid } = state
+  const carriers = new Set(
+    [litter, bags, towels, cups, linen]
+      .flatMap((all) => Object.values<Whereabouts>(all))
+      .flatMap((at) => (at.kind === "carried" ? [at.by] : [])),
   )
+  const people: readonly Carrier[] = [
+    ...players,
+    ...(maid.here ? [{ id: SALLY }] : []),
+  ]
+  return [...carriers].every((id) => {
+    const person = people.find((each) => each.id === id)
+    return (
+      person !== undefined && canHold(kindsHeldBy(state, id), person, config)
+    )
+  })
 }
 
 /** Each guest pays once, as much as goes with their stars, and is on their way out then, or gone. */

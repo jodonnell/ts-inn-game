@@ -34,6 +34,41 @@ const Shoe = () => (
   </svg>
 )
 
+/** A basket with a bottle, folded sheets and a newspaper in it. */
+const Basket = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M30 60Q34 6 75 6T120 60"
+        fill="none"
+        stroke="#2b1a12"
+        strokeWidth="15"
+      />
+      <path
+        d="M30 60Q34 6 75 6T120 60"
+        fill="none"
+        stroke="#c08a4a"
+        strokeWidth="6"
+      />
+      <path
+        d="M40 66V44Q40 38 45 36V24H55V36Q60 38 60 44V66Z"
+        fill="#5f9a63"
+        strokeWidth="5"
+      />
+      <path d="M62 38H98V68H62Z" fill="#fff6dc" strokeWidth="5" />
+      <path d="M64 48H96" stroke="#3f86ad" strokeWidth="5" />
+      <path d="M94 66L100 30L114 33L108 68Z" fill="#b9b2a4" strokeWidth="5" />
+      <path d="M22 66H128L116 104H34Z" fill="#c08a4a" strokeWidth="5" />
+      <path
+        d="M30 80H120M34 92H116M52 68L56 102M75 68V102M98 68L94 102"
+        stroke="#8a5a2a"
+        strokeWidth="4"
+      />
+      <path d="M16 58H134V70H16Z" fill="#d9a866" strokeWidth="5" />
+    </g>
+  </svg>
+)
+
 /** A hammer over a board with a nail in it, for a repair. */
 const Hammer = () => (
   <svg viewBox="0 0 150 110" aria-hidden="true">
@@ -190,6 +225,7 @@ export const WARE_PICTURES: Readonly<
   Record<ItemId | InnItemId | ExtraId, Picture>
 > = {
   runningShoes: Shoe,
+  basket: Basket,
   bigCoffeeMachine: CoffeeMachine,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,

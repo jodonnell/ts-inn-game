@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { es as spanish } from "@/src/ui/words/es"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
@@ -679,6 +680,33 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say what is in a basket, and that no more fits in there", () => {
+    const hints = (words: typeof en) => [
+      words.tap({ kind: "throwAway", thing: "several" }),
+      words.tap({ kind: "tidyAway", thing: "several", into: "wardrobe" }),
+      words.tap({ kind: "tidyAway", thing: "several", into: "writing-desk" }),
+      words.tap({ kind: "putDown", thing: "basketful" }),
+      words.tap({ kind: "basketFull" }),
+      words.tap({ kind: "needsHands" }),
+    ]
+    expect(hints(en)).toEqual([
+      "Put the trash in the bin",
+      "Put them in the wardrobe",
+      "Put them on the desk",
+      "Put down all that is in the basket",
+      "The basket is full",
+      "You need empty hands for the bag",
+    ])
+    expect(hints(es)).toEqual([
+      "Echar la basura a la papelera",
+      "Guardarlos en el armario",
+      "Dejarlos en el escritorio",
+      "Dejar todo lo que hay en la cesta",
+      "La cesta está llena",
+      "Necesitas las manos vacías para la bolsa",
+    ])
+  })
+
   it("say what there is to put in the bin, and when it is full", () => {
     const hints = (words: typeof en) => [
       ...(["bottle", "tray"] as const).map((thing) =>
@@ -1132,3 +1160,9 @@ describe.each([
     })
   },
 )
+
+it("keeps a number and its percent sign on one line in Spanish", () => {
+  const texts = JSON.stringify(spanish)
+  expect(texts).toMatch(/\u00a0%/)
+  expect(texts).not.toMatch(/ %/)
+})

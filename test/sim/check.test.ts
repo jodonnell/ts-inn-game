@@ -10,7 +10,12 @@ import { quietInn as innWorld } from "../quietInn"
 import { bookedInn } from "../bookedInn"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Player,
+} from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { inRoom } from "../places"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
@@ -134,6 +139,45 @@ describe("stateOf", () => {
     })
     expect(stateOf(copy(inHand(["tray-1"])), world)).toEqual(inHand(["tray-1"]))
     expect(stateOf(copy(inHand(["tray-1", "pillow-1"])), world)).toBeNull()
+  })
+
+  it("takes as much in hand as fits a basket, of who has one, and no bag in it", () => {
+    const { holds } = CONFIG.shop.basket
+    const ids = innWorld.rooms["room-3"].litter
+      .map(({ id }) => id)
+      .slice(0, holds + 1)
+    const holding = (
+      count: number,
+      owns: Player["owns"],
+      more: object = {},
+    ) => ({
+      ...state,
+      players: [{ ...state.players[0], owns }, bob],
+      litter: {
+        ...state.litter,
+        ...Object.fromEntries(
+          ids.slice(0, count).map((id) => [id, carried("ann")]),
+        ),
+      },
+      ...more,
+    })
+    const mixed = {
+      towels: towelsOf("ann"),
+      linen: { "linen-1": { ...carried("ann"), is: "wet" } },
+    }
+    const taken = [holding(holds, ["basket"]), holding(1, ["basket"], mixed)]
+    for (const each of taken) expect(read(copy(each))).toEqual(each)
+    for (const each of [
+      holding(holds + 1, ["basket"]),
+      holding(holds, undefined),
+      holding(2, ["runningShoes"]),
+      holding(1, undefined, mixed),
+      holding(1, ["basket"], { bags: { "bag-room-3-3": carried("ann") } }),
+      holding(1, ["basket"], { cups: { "cup-1": carried("ann") } }),
+      // What Ann has bought is of no use to Bob.
+      holding(1, ["basket"], { towels: towelsOf("bob", "bob") }),
+    ])
+      expect(read(copy(each))).toBeNull()
   })
 
   it("takes bags lying on a floor and in someone's hands", () => {
