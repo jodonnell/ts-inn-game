@@ -1,0 +1,63 @@
+import { Group, MeshPhongMaterial, TorusGeometry } from "three"
+import type { Config } from "@/src/sim/config"
+import type { GameState } from "@/src/sim/state"
+import { ringOf } from "@/src/sim/weddingParty"
+import { partWay, roomAt, type World } from "@/src/sim/world"
+import { makeReady, readyMesh } from "./readyMesh"
+import { toSpace } from "./space"
+
+/*
+ * The ring of a wedding, once it has rolled off: see weddingParty.ts in src/sim/. It is far
+ * too large, and glows, for one to find it. Whoever has it holds it up over their head.
+ */
+
+const RING = { radius: 0.13, tube: 0.035, color: 0xffc93c }
+/** It rolls for so many seconds, */
+const ROLLS = 1.4
+/** and then turns once in so many. */
+const TURNS = 2.4
+/** How high it is over whoever has it, in tiles. */
+const HELD_UP = 1.75
+
+export const createRingView = (world: World, config: Config) => {
+  const group = new Group()
+  const ring = readyMesh(
+    new TorusGeometry(RING.radius, RING.tube, 10, 28),
+    new MeshPhongMaterial({
+      ...{ color: RING.color, emissive: 0xb87a08, shininess: 120 },
+      specular: 0xffffff,
+    }),
+    "wedding ring",
+  )
+  makeReady(ring, "wedding ring", { casts: true })
+  ring.visible = false
+  group.add(ring)
+  return {
+    group,
+    show(
+      state: GameState,
+      alpha: number,
+      /** The rooms that are drawn. */
+      shown: readonly string[],
+      isCalm: boolean,
+    ) {
+      const lost = ringOf(world, state, config)
+      const holder = state.players.find(({ id }) => id === lost?.by)
+      const seconds = lost ? (lost.since + alpha) / config.stepsPerSecond : 0
+      const share = isCalm ? 1 : Math.min(1, seconds / ROLLS)
+      const place =
+        lost &&
+        (holder?.place ?? partWay(lost.from, lost.place, share * (2 - share)))
+      ring.visible = Boolean(place && shown.includes(roomAt(world, place)))
+      if (!place) return
+      const lies = RING.radius + RING.tube
+      const { x, y, z } = toSpace(place, holder ? HELD_UP : lies, config)
+      ring.position.set(x, y, z)
+      ring.rotation.y = isCalm ? 0.8 : (2 * Math.PI * seconds) / TURNS
+    },
+    dispose() {
+      ring.geometry.dispose()
+      ring.material.dispose()
+    },
+  }
+}

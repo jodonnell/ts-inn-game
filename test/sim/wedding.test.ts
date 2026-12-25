@@ -4,6 +4,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { seatWith } from "@/src/sim/seats"
 import { tick } from "@/src/sim/tick"
+import { asSeen } from "@/src/sim/uproar"
 import { isStuck } from "@/src/sim/walking"
 import { allDone } from "./allDone"
 import { EAGER, morning, untilSo } from "./downstairs"
@@ -328,5 +329,15 @@ describe("the ring of a wedding", () => {
   it("is with the same player once the two have changed places", () => {
     expect(swapPlayers(taken).wedding!.ringBy).toBe("bob")
     expect(swapPlayers(fallen).wedding!.ringBy).toBeUndefined()
+  })
+})
+
+describe("a wedding as it is seen and heard", () => {
+  it("has all of them among the guests, for as long as they are there", () => {
+    const { guests } = asSeen(world, gathered, CONFIG)
+    expect(guests).toEqual([...gathered.guests, ...there(gathered)])
+    expect(asSeen(world, gathered, CONFIG).guests).toBe(guests)
+    expect(asSeen(world, booked, CONFIG)).toBe(booked)
+    expect(gathered.guests).toEqual([])
   })
 })
