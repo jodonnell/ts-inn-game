@@ -141,6 +141,8 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "coax":
+      return { kind: "guest", id: tap.singer }
     case "hush":
     case "scare":
     case "water":

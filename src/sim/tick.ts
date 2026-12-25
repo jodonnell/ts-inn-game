@@ -8,6 +8,7 @@ import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
+import { stepChoir } from "./choir"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
@@ -274,7 +275,9 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  // Before their tiredness is turned, as whoever is woken isn't asleep any more
+  const sung = stepChoir(world, seenOff, config)
+  return follow(AFTER_WALKING, world, sung, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })

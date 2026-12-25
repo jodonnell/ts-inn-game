@@ -51,6 +51,7 @@ export type TapHint =
         | "scare"
         | "water"
         | "silence"
+        | "coax"
         | "goToBed"
         | "shoo"
         | TowelTap["kind"]

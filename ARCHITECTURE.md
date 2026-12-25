@@ -113,6 +113,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`stuckBellHeard.ts`). Meanwhile guests come to the desk to ask for something (`stuckBellAsks.ts`, on the plans `goAsk` and
   `ask`), from their seat in the lobby or from their room, and so interrupt who is at the bell. Once they are answered they
   want it as if they had called on the phone. It comes loose by itself after three hours.
+- **The choir** (`choir.ts`, numbers in `config/choir.ts`) comes in early in the morning to rehearse in the lobby, and each line
+  it sings can wake any guest who sleeps: less likely the fewer sing, and with the door to the hallway shut. A tap beside a
+  singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After
+  a while all go out by themselves. If it has woken hardly anybody it leaves a tip, which counts as `earned`. Its singers
+  aren't guests: `asSeen` only adds them to the guests of the state that is drawn and heard.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

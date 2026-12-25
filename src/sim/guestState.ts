@@ -460,6 +460,8 @@ export type Memories = Readonly<{
    * until then, and stays.
    */
   heardSinging?: true
+  /** The same for a choir in the lobby: see choir.ts. */
+  heardChoir?: true
   /** The same for the loud washer: see racket.ts. */
   heardWasher?: true
   /** And for the karaoke machine. */

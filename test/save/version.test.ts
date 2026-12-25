@@ -4,6 +4,7 @@ import { SAVE_VERSION, writeSave } from "@/src/save/format"
 import { isRising, isUpset } from "@/src/sim/beds"
 import { brokenIn } from "@/src/sim/boards"
 import { isBroken } from "@/src/sim/disrepair"
+import { sendChoir } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
@@ -197,9 +198,23 @@ const SHAPE = [
   "cat.on: string",
   "cat.random: number",
   "cat.until: number",
-  "clocks.all[].at: number",
-  "clocks.all[].off: boolean",
-  "clocks.all[].rings: number",
+  "choir[][0]: number",
+  "choir[][0]: string",
+  "choir[][1]: number",
+  "choir[][2]: number",
+  "choir[][2]: string",
+  "choir[][3]: number",
+  "choir[][4]: number",
+  "choir[][4]: string",
+  "choir[][5]: number",
+  "choir[][5]: string",
+  "choir[][6]: number",
+  "choir[][7]: number",
+  "choir[][8][]: number",
+  "choir[][8][]: string",
+  "clocks.all[]: number",
+  "clocks.all[][0]: number",
+  "clocks.all[][1]: number",
   "clocks.by: string",
   "clocks.day: number",
   "clocks.hasLeft: boolean",
@@ -296,6 +311,7 @@ const SHAPE = [
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardAlarm: boolean",
+  "guests[][12].heardChoir: boolean",
   "guests[][12].heardHiccups: boolean",
   "guests[][12].heardKaraoke: boolean",
   "guests[][12].heardSinging: boolean",
@@ -516,6 +532,7 @@ const SHAPE = [
   "phone.calls[].envies: string",
   "phone.calls[].missed: number",
   "phone.calls[].what: string",
+  "phone.calls[]: number",
   "phone.day: number",
   "phone.last: string",
   "phone.random: number",
@@ -578,8 +595,8 @@ const SHAPE = [
   "visit.served: number",
   "visit.told: number",
   "visit: null",
-  "webs[].work: number",
-  "webs[]: number",
+  "webs[].1.work: number",
+  "webs[]: string",
   "wind.again: number",
   "wind.blows: number",
   "wind.over: number",
@@ -1084,9 +1101,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     guests: known.guests.map((each) => ({ ...each, plan, asks: "bin" })),
   }))
+  const { choir } = sendChoir(innWorld, known, CONFIG)
+  const [one, ...others] = choir!.singers
+  const rehearses: GameState = {
+    ...known,
+    guests: known.guests.map((each) => ({ ...each, heardChoir: true })),
+    choir: {
+      ...{ ...choir!, ends: step, says: { line: "choirBegins", since: step } },
+      singers: [{ ...one, out: true, after: "ann", quiet: step }, ...others],
+    },
+  }
   const states = [
     ...[mouseComes, envious, edgarComes, promises],
     ...[hiccupsCome, hiccuping, kevinComes, stuckBell, ...asking],
+    rehearses,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1173,6 +1201,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "checksOut",
       "checksOutAgain",
       "chewsGum",
+      "choirBegins",
+      "choirEnds",
+      "choirGoesOn",
+      "choirSulks",
+      "choirSwells",
+      "choirThanks",
       "choosesMaster",
       "cobwebAtDesk",
       "coldAndTired",

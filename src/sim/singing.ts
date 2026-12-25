@@ -200,7 +200,9 @@ export const isShoutedAtNoise = (line: LineId): boolean =>
  * is, to get out. Kevin Strand sleeps on: see alarms.ts.
  */
 export const wokenBy = (
-  heard: "heardSinging" | "heardWasher" | "heardKaraoke" | "heardHiccups",
+  heard:
+    | ("heardSinging" | "heardChoir" | "heardWasher" | "heardKaraoke")
+    | "heardHiccups",
   guest: Guest,
   isSomebodyThere: boolean,
   step: number,

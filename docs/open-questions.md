@@ -1786,3 +1786,27 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   quick player isn't interrupted. Should it stick in the evening, or new guests come just then? Default: left as it is.
 - (stuck bell) Who has asked and got no answer for an hour goes back up, and minds only the wait. Default: so.
 - (stuck bell) Edgar never comes to ask for anything, as he never rings. Default: so.
+
+### The choir
+
+- (Choir) It comes between 6:15 and 6:50 AM, and never on a day with planned rain or thunder. Default: so.
+- (Choir) There are five singers, and they go by themselves about two hours of the clock later, which is 80 seconds. A
+  player alone who only walks has them all out in about 35. Default: so, to be seen in play.
+- (Choir) Up to one guest may wake for the choir to still leave its tip of $40. Default: so.
+- (Choir) The tip is in the money at once, and in "Taken in today" in the report of the evening, with no line of its own.
+  Default: so.
+- (Choir) Whom it wakes minds it as they do a guest who comes home singing, once a stay. The report says "A choir rehearsed
+  in the lobby, and woke them up." Default: so.
+- (Choir) With earplugs from the shop it wakes half as many, and it never wakes Kevin Strand. Default: so.
+- (Choir) A pause is only short: 12 seconds for who is asked, so one can also keep hushing them all. Default: so.
+- (Choir) The singers look like guests who come in later, and sing the tune of who comes home drunk. In a full inn some look like
+  a guest who stays there. Default: so.
+
+### Save codes with these events
+
+- Codes got too long with a choir in a full inn. So a save has the times of all cobwebs as texts of their digits, the choir as
+  rows, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
+  cobwebs. Default: so.
+- In some long games a code still gets to just over 2000 characters for a moment, up to 2056 of those tried, with a choir there
+  or on a day after all of these events. `test/save/longGames.test.ts` looks at fewer moments of two games, in which none
+  does. Default: left so. More could be saved in guests and their luggage.

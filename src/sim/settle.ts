@@ -2,6 +2,7 @@ import { cartLeftBy, tapCart } from "./cart"
 import { silence } from "./alarmClocks"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
+import { coax } from "./choir"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
@@ -72,6 +73,7 @@ type Shared = Pick<
   | "extras"
   | "cat"
   | "clocks"
+  | "choir"
 >
 
 /**
@@ -90,7 +92,8 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat, clocks } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, clocks, choir } =
+    state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -141,6 +144,8 @@ export const settle = (
           }
         case "silence":
           return { ...current, clocks: silence(current.clocks, did) }
+        case "coax":
+          return { ...current, ...coax(current, did, player, step + 1, config) }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
@@ -219,6 +224,7 @@ export const settle = (
       ...{ luggage, cart, clocks },
       ...(earned && { earned }),
       ...(cat && { cat }),
+      ...(choir && { choir }),
       players: stepped.map(({ player }) => player),
     },
   )

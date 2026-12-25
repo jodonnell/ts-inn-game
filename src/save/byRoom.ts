@@ -10,6 +10,8 @@ import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import type {
+  AlarmClock,
+  Choir,
   FixtureState,
   GameState,
   Guest,
@@ -17,6 +19,7 @@ import type {
   Luggage,
   Mud,
   Payment,
+  Singer,
   Whereabouts,
 } from "@/src/sim/state"
 import { firstLaundry } from "@/src/sim/state"
@@ -253,6 +256,88 @@ const guestOfRow = (saved: unknown) => {
   }
 }
 
+/** Ways turn in the middle of cells, which are a multiple of this from the corner of a room. */
+const CORNERS = CONFIG.unitsPerTile / 4
+
+/**
+ * One who sings in the choir: who they are, and where. Then come the corners of their way,
+ * if they have one, each with its room only if that isn't the one before.
+ */
+const singerToRow = (
+  world: World,
+  { id, look, after, quiet, out, place, way = [] }: Singer,
+) => {
+  const at = byRoom(world, place)
+  let last = at.room
+  const corners = way.flatMap((corner) => {
+    const { room, x, y } = byRoom(world, corner)
+    const isNew = room !== last
+    last = room
+    const at = [x / CORNERS, y / CORNERS]
+    return isNew ? [room, ...at] : at
+  })
+  return [
+    ...[id, look, after ?? 0, quiet ?? 0, out ? 1 : 0],
+    ...[at.room, at.x, at.y, corners],
+  ]
+}
+
+/** The same one again, still by their room. It throws for a row that says too little. */
+const singerOfRow = (saved: unknown) => {
+  const [id, look, after, quiet, out, ...at] = asList(saved, 9)
+  const [here, x, y, corners] = at
+  const all = asList(corners)
+  const way: RoomPlace[] = []
+  let room = here
+  for (let i = 0; i < all.length; i += 2) {
+    if (typeof all[i] === "string") {
+      room = all[i]
+      i += 1
+    }
+    const [x, y] = [all[i], all[i + 1]].map((each) =>
+      Math.round(Number(each) * CORNERS),
+    )
+    way.push({ room, x, y } as RoomPlace)
+  }
+  return {
+    ...{ id, look, place: { room: here, x, y } as RoomPlace },
+    ...(way.length > 0 && { way }),
+    ...(after !== 0 && { after }),
+    ...(quiet !== 0 && { quiet }),
+    ...(out !== 0 && { out: true }),
+  }
+}
+
+/** The choir: a row of its own values, and then one for each singer. */
+const choirToRow = (world: World, choir: Choir) => {
+  const { random, since, woke, ends, says, singers } = choir
+  return [
+    [random, since, woke, ends ?? 0, says?.line ?? 0, says?.since ?? 0],
+    ...singers.map((each) => singerToRow(world, each)),
+  ]
+}
+
+/** The same choir again, still by its rooms. It throws for a row that says too little. */
+const choirOfRow = (saved: unknown) => {
+  const [own, ...singers] = asList(saved)
+  const [random, since, woke, ends, line, said] = asList(own, 6)
+  return {
+    ...{ random, since, woke, singers: singers.map(singerOfRow) },
+    ...(ends !== 0 && { ends }),
+    ...(line !== 0 && { says: { line, since: said } }),
+  }
+}
+
+/** An alarm clock: when it goes off, alone, or in a list if it has, with since when it rings. */
+const clockToSave = ({ at, rings, off }: AlarmClock) =>
+  off ? [at] : rings === undefined ? at : [at, rings]
+
+const clockOfSave = (saved: unknown) => {
+  if (!Array.isArray(saved)) return { at: saved }
+  const [at, rings] = asList(saved, 1, 2)
+  return rings === undefined ? { at, off: true } : { at, rings }
+}
+
 /** The step and the guest in the id of a patch that one has left: see mud.ts. */
 const LEFT_BY = /^mud-(0|-?[1-9]\d{0,14})-(.+)$/s
 
@@ -371,9 +456,10 @@ const unusualKeys = (world: World, { keys, guests }: GameState) => {
 
 /*
  * Of cobwebs and broken floorboards there are many, and once players have seen to them
- * the state has something to say of each. So a save has one list for all cobwebs, and
- * one for all boards, without their ids: by those they are in order, whichever way the
- * rooms are. Each is 0 there if it is as at first.
+ * the state has something to say of each. So a save has them without their ids: by those
+ * they are in order, whichever way the rooms are. Boards are one list, in which each is 0
+ * if it is as at first. When each cobweb is back is a number that nothing else is like,
+ * so that is packed tighter: see `websToSave`.
  */
 
 const websOf = ({ rooms }: World): readonly string[] =>
@@ -405,6 +491,72 @@ const ofList = (
       said === 0 || i >= ids.length ? [] : [[ids[i], read(said)]],
     ),
   )
+
+/** Digits of numbers, from 0 to v. */
+const BASE = 32
+
+/**
+ * The cobwebs, if any isn't as at first: the first digits of when each is back as one text,
+ * then their second ones, and so on, with 0 for those that aren't swept. Those that are
+ * being swept come last, by their number, if there are any.
+ */
+const websToSave = (world: World, webs: GameState["webs"]) => {
+  if (Object.keys(webs).length === 0) return undefined
+  const all = websOf(world).map((id) => webs[id])
+  const times = all.map((web) =>
+    (web && "backAt" in web ? web.backAt : 0).toString(BASE),
+  )
+  const digits = Math.max(...times.map(({ length }) => length))
+  const begun = all.flatMap((web, i) =>
+    web && !("backAt" in web) ? [[i, web] as const] : [],
+  )
+  return [
+    ...Array.from({ length: digits }, (_, digit) =>
+      times.map((time) => time.padStart(digits, "0")[digit]).join(""),
+    ),
+    ...(begun.length > 0 ? [Object.fromEntries(begun)] : []),
+  ]
+}
+
+/** The same cobwebs again. It throws if there aren't as many as in this inn. */
+const websOfSave = (world: World, saved: unknown) => {
+  if (saved === undefined) return {}
+  const ids = websOf(world)
+  const all = asList(saved)
+  const texts = all.filter((each) => typeof each === "string")
+  if (texts.some(({ length }) => length !== ids.length))
+    throw new Error("Other cobwebs")
+  const others = all.slice(texts.length)
+  const begun = others.length > 0 ? asRecord(asList(others, 1)[0]) : {}
+  if (Object.keys(begun).some((i) => !Object.hasOwn(ids, i)))
+    throw new Error("No such cobweb")
+  return Object.fromEntries(
+    ids.flatMap((id, i) => {
+      if (Object.hasOwn(begun, i)) return [[id, begun[i]]]
+      const time = texts.map((text) => text[i]).join("")
+      const backAt = time === "" ? 0 : Number.parseInt(time, BASE)
+      return backAt === 0 ? [] : [[id, { backAt }]]
+    }),
+  )
+}
+
+/** The phone, with only the time of each call of which nothing else is known yet. */
+const phoneToSave = (phone: GameState["phone"]) => ({
+  ...phone,
+  calls: phone.calls.map((call) =>
+    Object.keys(call).length === 1 ? call.at : call,
+  ),
+})
+
+const phoneOfSave = (saved: unknown) => {
+  const phone = asRecord(saved)
+  return {
+    ...phone,
+    calls: asList(phone.calls).map((call) =>
+      typeof call === "number" ? { at: call } : call,
+    ),
+  }
+}
 
 /** What is in the laundry, but for what is as at first. */
 const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
@@ -490,6 +642,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
+  choir: state.choir && choirToRow(world, state.choir),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -512,16 +665,17 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
-  clocks: state.clocks ?? undefined,
+  clocks: state.clocks
+    ? { ...state.clocks, all: state.clocks.all.map(clockToSave) }
+    : undefined,
   bell: state.bell ?? undefined,
   troubles: {
     ...state.troubles,
     due: orNothing(state.troubles.due),
     seen: orNothing(state.troubles.seen),
   },
-  webs: listOf(websOf(world), state.webs, (web) =>
-    "backAt" in web ? web.backAt : web,
-  ),
+  webs: websToSave(world, state.webs),
+  phone: phoneToSave(state.phone),
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
@@ -572,6 +726,14 @@ const inInn = <T extends RoomPlace>(world: World, { room, ...rest }: T) => {
   }
   const corner = world.rooms[room]
   return { ...rest, x: corner.x + rest.x, y: corner.y + rest.y }
+}
+
+const choirInInn = (world: World, saved: unknown) => {
+  const { singers, ...choir } = choirOfRow(saved)
+  return {
+    ...choir,
+    singers: singers.map((each) => withPlaces(each, (at) => inInn(world, at))),
+  }
 }
 
 /** Which doors of this inn are open in a save. One it doesn't have open is closed. */
@@ -731,15 +893,17 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
+      ...(state.choir !== undefined && {
+        choir: choirInInn(world, state.choir),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
-      webs: ofList(websOf(world), state.webs, (said) =>
-        typeof said === "number" ? { backAt: said } : said,
-      ),
+      webs: websOfSave(world, state.webs),
+      phone: phoneOfSave(state.phone),
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
@@ -749,7 +913,13 @@ export const placedInInn =
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
-      clocks: state.clocks ?? null,
+      clocks:
+        state.clocks === undefined
+          ? null
+          : {
+              ...asRecord(state.clocks),
+              all: asList(asRecord(state.clocks).all).map(clockOfSave),
+            },
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
       cans: {

@@ -5,6 +5,7 @@ import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
+import type { CoaxTap } from "./choir"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
 import { canChat, type ChatTap } from "./grumbling"
@@ -86,6 +87,7 @@ export type Did =
   | HushTap
   | ScareTap
   | SilenceTap
+  | CoaxTap
   | CalmTap
   | ChatTap
   | CartTap
@@ -195,7 +197,7 @@ export const stepPlayer = (
     return { player: pressed, worked, did }
   }
   const acts =
-    tap.kind === "hush"
+    tap.kind === "hush" || tap.kind === "coax"
       ? saysHush(pressed, state.step)
       : tap.kind === "scare" || tap.kind === "water"
         ? saysBoo(pressed, tap, state.step)

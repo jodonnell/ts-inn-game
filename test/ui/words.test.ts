@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { es as spanish } from "@/src/ui/words/es"
+import { CHOIR_SONG } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
@@ -304,7 +305,12 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
 
 it("shows what is sung as notes, for as long as its phrase of the tune", () => {
   const sung = lineIds.filter((id) => DIALOGUE[id].sung)
-  expect(sung).toEqual([...SONG.loudly, ...SONG.softly])
+  expect(sung).toEqual([
+    ...SONG.loudly,
+    ...SONG.softly,
+    ...CHOIR_SONG,
+    "choirThanks",
+  ])
   for (const id of sung) {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))
@@ -1151,6 +1157,7 @@ describe.each([
       "Noise in their room woke them up.",
       "They were hungover, and wanted quiet.",
       "Somebody came home singing, and woke them up.",
+      "A choir rehearsed in the lobby, and woke them up.",
       "The washer rattled, and woke them up.",
       "Somebody sang karaoke in the lobby, and woke them up.",
       "Somebody's hiccups woke them up.",
@@ -1202,6 +1209,7 @@ describe.each([
       "Le despertó el ruido en su habitación.",
       "Tenía resaca y quería tranquilidad.",
       "Alguien volvió cantando y le despertó.",
+      "Un coro ensayó en el vestíbulo y le despertó.",
       "El traqueteo de la lavadora le despertó.",
       "Alguien cantó en el karaoke del vestíbulo y le despertó.",
       "El hipo de alguien le despertó.",
@@ -1262,6 +1270,7 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
+          "heardChoir",
           "heardWasher",
           "heardKaraoke",
           "heardHiccups",

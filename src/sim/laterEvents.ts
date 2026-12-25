@@ -1,3 +1,4 @@
+import { sendChoir } from "./choir"
 import { beginEnvy } from "./envy"
 import { settleKevin } from "./alarms"
 import { expectNamed } from "./arrivals"
@@ -72,5 +73,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     dry: true,
     start: (_, state) => stickBell(state),
     tryOut: { prepare: allStayIn },
+  },
+  {
+    id: "choir",
+    ...{ weight: 1, fromDay: 2 },
+    // Once players are up at 6 AM, and while most guests still sleep
+    comes: { from: 6 * 60 + 15, to: 6 * 60 + 50 },
+    dry: true,
+    start: sendChoir,
   },
 ]

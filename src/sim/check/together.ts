@@ -60,6 +60,9 @@ const areEventsInTime: Rule = (_, state, config) => {
   return (
     (playFrom === null || playFrom <= step) &&
     state.fire.fed <= now &&
+    [state.choir?.since, state.choir?.says?.since, state.choir?.ends].every(
+      (each = 0) => each <= step,
+    ) &&
     (power === null || sinceOf(power) <= step) &&
     (pileUp === undefined || pileUp <= step) &&
     (bell === null || bell.since <= step) &&

@@ -1,3 +1,4 @@
+import { CHOIR } from "./config/choir"
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
@@ -46,6 +47,7 @@ const NUMBERS = {
   ...STORY,
   ...TROUBLES,
   ...BELL_STICKS,
+  ...CHOIR,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

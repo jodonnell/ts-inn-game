@@ -11,6 +11,7 @@ import {
 import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
+import { coaxTapOf, type CoaxTap } from "./choir"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
@@ -108,6 +109,7 @@ export type TapTarget =
   | HushTap
   | ScareTap
   | SilenceTap
+  | CoaxTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -278,7 +280,8 @@ const tapTarget = (
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush =
     hushTapOf(world, state, place, config) ??
-    scareTapOf(world, state, place, config)
+    scareTapOf(world, state, place, config) ??
+    coaxTapOf(world, state, player, config)
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const isPushing = hasCart(state, player.id)
   const all = allCarriedBy(state, player.id)

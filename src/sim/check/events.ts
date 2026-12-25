@@ -1,10 +1,13 @@
 import { clockSpots } from "../alarmClocks"
+import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import { inRowBy } from "../envy"
 import { stepsToFree } from "../stuckBell"
 import type {
+  Choir,
+  Singer,
   Goose,
   StuckBell,
   GooseState,
@@ -69,6 +72,7 @@ export const eventsIn = (
   | "troubles"
   | "clocks"
   | "bell"
+  | "choir"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -170,6 +174,34 @@ export const eventsIn = (
       due.every((at, i) => i === 0 || at - due[i - 1] >= apart)
     )
   }
+
+  const isSinger = where(
+    recordOf<Singer>({
+      id: isId,
+      place: isPlace,
+      look: whole(0, config.arrivals.looks - 1),
+      way: maybe(isWay),
+      out: maybe(isTrue),
+      after: maybe(isId),
+      quiet: maybe(isStep),
+    }),
+    ({ id }) => isSingerId(id, config),
+  )
+  const isChoir = where(
+    recordOf<Choir>({
+      random: isRandom,
+      since: isStep,
+      singers: listOf(isSinger),
+      says: maybe(isSaid),
+      woke: whole(0, MOST_IN_LIST),
+      ends: maybe(isStep),
+    }),
+    ({ singers, says }) =>
+      frontDoorOf(world) !== undefined &&
+      singers.length > 0 &&
+      idsOf(singers).size === singers.length &&
+      (says === undefined || CHOIR_LINES.some((line) => line === says.line)),
+  )
 
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
@@ -286,6 +318,7 @@ export const eventsIn = (
         work: maybe(whole(1, stepsToFree(config) - 1)),
       }),
     ),
+    choir: maybe(isChoir),
     phone: isPhone,
     maid: isMaid,
   }

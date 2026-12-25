@@ -204,6 +204,27 @@ export const en: Language = {
       "♪ …so good night, little door… ♪",
       "♪ …good night, good night… ♪",
     ],
+    choirBegins: [
+      "♪ O wake, the morning's here ♪",
+      "♪ and nobody may sleep now ♪",
+    ],
+    choirGoesOn: [
+      "♪ O see, the sun is rising ♪",
+      "♪ the basses came in early ♪",
+    ],
+    choirSwells: [
+      "♪ Rejoice, rejoice, all sleepers ♪",
+      "♪ we have eleven verses ♪",
+    ],
+    choirEnds: ["♪ A-a-a-a-a-a-a-men ♪", "♪ and once more from the top ♪"],
+    choirThanks: [
+      "♪ Thank you for the lobby ♪",
+      "♪ now sleep a little longer ♪",
+    ],
+    choirSulks: [
+      "Woken? By us? They were moved.",
+      "We'll rehearse at the bank.",
+    ],
     saysSorry: ["Shhh… sorry!"],
     ohMyBack: ["Oh, my back."],
     goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
@@ -561,6 +582,7 @@ export const en: Language = {
     heardHiccups: "Somebody's hiccups woke them up.",
     hiccupsCured: "Somebody scared their hiccups away.",
     heardSinging: "Somebody came home singing, and woke them up.",
+    heardChoir: "A choir rehearsed in the lobby, and woke them up.",
     heardWasher: "The washer rattled, and woke them up.",
     heardKaraoke: "Somebody sang karaoke in the lobby, and woke them up.",
     heardAlarm: "An alarm clock went on ringing near them.",
@@ -616,6 +638,7 @@ export const en: Language = {
     calm: "Calm them down",
     chat: "Talk to Sally",
     silence: "Silence the alarm clock",
+    coax: "Ask them to come outside",
     hush: "Ask them to keep it down",
     basketFull: "The basket is full",
     needsHands: "You need empty hands for that",
