@@ -55,5 +55,7 @@ export const createMats = (
       for (const { who, isLying } of nappersAt(world, state, config))
         mats[who].visible = isLying
     },
+    /** Their shapes are freed with all others of the scene. */
+    dispose: () => material.dispose(),
   }
 }
