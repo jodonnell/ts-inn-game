@@ -4,7 +4,7 @@ import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
-import { tapKey, withoutKeyOf } from "./keys"
+import { withoutKeyOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { plead } from "./mice"
 import { payEvening } from "./money"
@@ -26,6 +26,7 @@ import {
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import type { World } from "./world"
+import { acceptSorry, tapHook } from "./wrongHook"
 
 /*
  * What comes of all that the players of a step did to what others can use too.
@@ -40,6 +41,7 @@ type Shared = Pick<
   GameState,
   | "players"
   | "keys"
+  | "wrongHook"
   | "litter"
   | "bins"
   | "cans"
@@ -79,7 +81,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras } = state
+  const { extras, wrongHook } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -118,6 +120,11 @@ export const settle = (
           return {
             ...current,
             guests: askToHush(current.guests, did, step + 1),
+          }
+        case "apologize":
+          return {
+            ...current,
+            guests: acceptSorry(current.guests, did, step + 1),
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
@@ -175,13 +182,13 @@ export const settle = (
             ...withoutLitterOf(world, current, player, config),
           }
         default:
-          return { ...current, keys: tapKey(current.keys, did, player.id) }
+          return tapHook(current, did, player.id)
       }
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
-      ...{ closedRooms, reopensOn, innOwns, extras },
+      ...{ closedRooms, reopensOn, innOwns, extras, wrongHook },
       players: stepped.map(({ player }) => player),
     },
   )

@@ -31,6 +31,7 @@ import {
   isFull,
   type WhenOpen,
 } from "./freeRooms"
+import { hookWith } from "./wrongHook"
 import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
@@ -200,7 +201,9 @@ const asSaidBy = ({ cameLater }: Guest, line: LineId): LineId =>
 
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
-  const { plan, moved, wrong, answer } = guest
+  const { plan, moved, wrong, answer, sentTo } = guest
+  if (sentTo && plan !== "walk") return "talksAtDesk"
+  if (plan === "wait" && guest.wrongRoom && !answer) return "wasInWrongRoom"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
@@ -239,11 +242,12 @@ const setOff = (
   return { ...guest, plan }
 }
 
-type Handover = Pick<GameState, "keys" | "guests" | "closedRooms">
+type Handover = Pick<GameState, "keys" | "guests" | "closedRooms" | "wrongHook">
 
 /**
  * The room whose key a player's tap at a guest would give them: the one the
  * player carries, if the guest wants a room and nobody has that one, nor is it kept or closed.
+ * That goes by the key, also if it hung on the hook of another: see `hookWith`.
  */
 export const keyToGive = (
   { keys, guests, closedRooms }: Handover,
@@ -277,9 +281,11 @@ const handKey = <T extends Handover>(
   const room = keyToGive(state, playerId, guest.id, kept)
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
+  const hook = hookWith(state, room)
   const settled: Guest = {
     ...setOff(guest),
     room,
+    ...(hook !== room && { sentTo: hook }),
     moved: guest.room !== null,
   }
   return {
@@ -290,6 +296,7 @@ const handKey = <T extends Handover>(
       [room]: holder,
     },
     guests: replaced(guests, guest, settled),
+    ...(hook !== room && { wrongHook: null }),
   }
 }
 

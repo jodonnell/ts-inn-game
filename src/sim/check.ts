@@ -24,7 +24,7 @@ import { playerIn } from "./check/players"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
-import type { Fire, GameState, Payment } from "./state"
+import type { Fire, GameState, Payment, WrongHook } from "./state"
 import type { World } from "./world"
 
 /*
@@ -75,6 +75,9 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       wages: whole(0, MOST_MONEY),
     }),
     paidUp: whole(-1, MOST_DAYS),
+    wrongHook: orNull(
+      recordOf<WrongHook>({ key: isGuestRoom, hook: isGuestRoom }),
+    ),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),

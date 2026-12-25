@@ -41,7 +41,7 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.bitten && !guest.gooseBit) return false
-  if (!isDoorLikely(guest)) return false
+  if (!isDoorLikely(guest) || !isSentLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
   const { disturbed, woken, heardSinging } = guest
@@ -74,7 +74,23 @@ export const isLikely = (guest: Guest) => {
   if (wasHere && !isStayingOn(guest) && !isGoing) return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
-  return room !== null && waited !== null && !(isBack && wrong === null)
+  return (
+    room !== null &&
+    waited !== null &&
+    !(isBack && wrong === null && !guest.sentTo)
+  )
+}
+
+/**
+ * Whether only who has got a key is sent to a room, which isn't the one that it is for,
+ * and minds a stranger in theirs.
+ */
+const isSentLikely = (guest: Guest) => {
+  const { plan, room, sentTo, strangerCameIn } = guest
+  if (strangerCameIn && room === null) return false
+  if (sentTo === undefined) return true
+  const isGoing = plan === "walk" || plan === "inspect" || plan === "return"
+  return isGoing && room !== null && sentTo !== room
 }
 
 /**

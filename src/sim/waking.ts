@@ -93,7 +93,10 @@ const calmDown = (
       return { ...guest, doing: { ...doing, upset: 0 }, ...shout(line, now) }
     return upset === 0 ? guest : { ...guest, doing: { ...doing, upset: 0 } }
   }
-  return upset + 1 < stepsIn(config.backToSleepMinutes, config)
+  const minutes = guest.strangerCameIn
+    ? config.wrongHook.staysUpMinutes
+    : config.backToSleepMinutes
+  return upset + 1 < stepsIn(minutes, config)
     ? { ...guest, doing: { ...doing, upset: upset + 1 } }
     : { ...rest, doing: then ?? resting }
 }
@@ -225,7 +228,9 @@ export const stepSleepers = (
     const resting = restingAt(guest, minutes, config)
     const room = roomAt(world, guest.place)
     if (isUpset(doing)) {
-      const isExpected = doing.then !== undefined && isExpecting(after, guest)
+      const isExpected =
+        (doing.then !== undefined || guest.strangerCameIn === true) &&
+        isExpecting(after, guest)
       const isSomebodyThere =
         !isExpected && isSomebodyIn(world, after.players, room)
       return calmDown(guest, doing, isSomebodyThere, now, resting, config)

@@ -668,6 +668,26 @@ describe("the words of hints", () => {
     ]).toEqual(["Abrir la puerta", "Cerrar la puerta", "Contestar el teléfono"])
   })
 
+  it("say what is done with a key on a wrong hook, and to say sorry", () => {
+    const kinds = ["takeFromHook", "hangOnHook", "sendWithKey"] as const
+    const hintsIn = (words: typeof en) => [
+      ...kinds.map((kind) => words.tap({ kind, room: "3", isMaster: false })),
+      words.tap({ kind: "apologize" }),
+    ]
+    expect(hintsIn(en)).toEqual([
+      "Take the key from the hook of Room 3",
+      "Hang the key on the hook of Room 3",
+      "Send them to Room 3 with this key",
+      "Say sorry",
+    ])
+    expect(hintsIn(es)).toEqual([
+      "Tomar la llave del gancho de la habitación 3",
+      "Colgar la llave en el gancho de la habitación 3",
+      "Mandarle a la habitación 3 con esta llave",
+      "Pedir perdón",
+    ])
+  })
+
   it("say which room is the master bedroom, whatever it has to do with", () => {
     const kinds = ["giveKey", "takeKey", "returnKey"] as const
     const hintsIn = (words: typeof en) =>

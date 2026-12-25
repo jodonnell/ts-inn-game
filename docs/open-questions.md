@@ -1397,3 +1397,14 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (Wrong hook) From Sunday on, on 20 of 100 days, none of which has rain or a mouse. It needs a guest who checks out and
+  another who stays on, so on some of those days nothing comes of it. Default: so.
+- (Wrong hook) Who goes by the hook is the guest: the key in their hand is that of the free room, but they walk to the
+  room of the hook. So who has noticed only by the tag in their hand has to hang it up on its own hook and take it again. Should
+  the tag count instead, once the key is in hand? Default: so, but it may seem unfair, and is to be seen in play.
+- (Wrong hook) On screen only the tag and the empty hook tell of it. The hints, which only screen readers tell, speak of
+  "the hook of Room 3" and not of "the Room 3 key". Default: so, as they would lie otherwise.
+- (Wrong hook) Walking into somebody's room costs the new guest a star, and who was in it two, which a player gets back by
+  saying sorry beside them. They stay up for that for two hours, 75 seconds. Default: so.
+- (Wrong hook) If who has the room is out, there is nobody to wake, and only the new guest minds. Default: so.
+- (Wrong hook) SAVE_VERSION 90, no upgrade. Default: so.

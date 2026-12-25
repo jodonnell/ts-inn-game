@@ -9,6 +9,7 @@ import { litterIn, type TidiedInto } from "@/src/sim/litter"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
+import { hookWith } from "@/src/sim/wrongHook"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
@@ -98,6 +99,7 @@ export const tapMarkOf = (
       return { kind: "guest", id: tap.guest }
     }
     case "hush":
+    case "apologize":
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":
@@ -166,7 +168,9 @@ export const hintFor = (
         : keyToGive(state, player.id, tap.guest, kept)
       return room === null
         ? { kind: "talk" }
-        : { kind: "giveKey", ...nameOf(world, room) }
+        : hookWith(state, room) === room
+          ? { kind: "giveKey", ...nameOf(world, room) }
+          : { kind: "sendWithKey", ...nameOf(world, hookWith(state, room)) }
     }
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
@@ -184,8 +188,12 @@ export const hintFor = (
     case "throwAway":
       return { kind: tap.kind, thing: tap.thing }
     case "takeKey":
-    case "returnKey":
-      return { kind: tap.kind, ...nameOf(world, tap.room) }
+    case "returnKey": {
+      const isOdd = state.wrongHook?.hook === tap.room
+      const odd = { takeKey: "takeFromHook", returnKey: "hangOnHook" } as const
+      const kind = isOdd ? odd[tap.kind] : tap.kind
+      return { kind, ...nameOf(world, tap.room) }
+    }
     default:
       return { kind: tap.kind }
   }

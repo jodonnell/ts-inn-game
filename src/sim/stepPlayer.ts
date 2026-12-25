@@ -24,6 +24,7 @@ import {
   type TalkTap,
 } from "./talking"
 import type { World } from "./world"
+import { saysSorryTo, type ApologyTap } from "./wrongHook"
 
 /*
  * What one player does in a step: they walk, talk, work or read, and act from where that
@@ -53,6 +54,7 @@ export type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | ApologyTap
   | CalmTap
   | ChatTap
   | Outcome
@@ -144,6 +146,10 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const says = { hush: saysHush, apologize: saysSorryTo } as const
+  const acts =
+    tap.kind === "hush" || tap.kind === "apologize"
+      ? says[tap.kind](pressed, state.step)
+      : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

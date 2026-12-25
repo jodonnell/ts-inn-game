@@ -208,6 +208,30 @@ describe("the hints", () => {
     expect(hudFor(gameWith({ ann }, { guests: [] }))?.tap).toBeNull()
   })
 
+  it("name the hook of a key that hangs on a wrong one, and where it sends them", () => {
+    const keys = { ...ON_RACK, "room-1": { kind: "guest", id: "bo" } } as const
+    const wrongHook = { key: "room-3", hook: "room-1" }
+    const there: Guest = {
+      ...{ ...guest, id: "bo", plan: "stay", room: "room-1" },
+      doing: "sleeping",
+    }
+    const tapWith = (change: Partial<GameState>, place = BY_HOOK_1) => {
+      const all = { keys, wrongHook, guests: [there, guest], ...change }
+      return hudFor(gameWith({ ann: { place } }, all))
+    }
+    const room = { room: "1", isMaster: true }
+    const hand = { keys: { ...keys, "room-3": annHas } }
+    expect(tapWith({})?.tap).toEqual({ kind: "takeFromHook", ...room })
+    expect(tapWith({})?.marks).toMatchObject([{ kind: "hook", id: "room-1" }])
+    expect(tapWith(hand)?.tap).toEqual({ kind: "hangOnHook", ...room })
+    expect(tapWith(hand, BY_HOOK_3)?.tap).toEqual({
+      ...{ kind: "returnKey", room: "3", isMaster: false },
+    })
+    expect(tapWith(hand, BY_GUEST)?.tap).toEqual({
+      ...{ kind: "sendWithKey", ...room },
+    })
+  })
+
   it("name the key to take, put back or give", () => {
     const tapWith = (change: Partial<GameState>, place = BY_HOOK_1) =>
       hudFor(gameWith({ ann: { place } }, change))?.tap

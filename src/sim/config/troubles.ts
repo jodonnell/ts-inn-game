@@ -36,5 +36,18 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The guest who is in a hurry as they check out: see wrongHook.ts. */
+    wrongHook: {
+      /** There is one on so many days of a hundred, on which nothing else goes wrong. */
+      percent: 20,
+    },
+  },
+  wrongHook: {
+    /**
+     * For how many minutes who was walked in on stays up and is upset, for a player to
+     * say sorry in.
+     */
+    // 75 seconds: from the desk to any room and back
+    staysUpMinutes: 120,
   },
 }

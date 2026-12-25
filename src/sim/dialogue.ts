@@ -115,6 +115,18 @@ export type LineId =
   | "goodbyeUnhappy"
   /** Said as they go, by one whom nobody served as they checked out. */
   | "leavesKey"
+  /** And by one in a hurry, who hangs their key on a wrong hook: see wrongHook.ts. */
+  | "leavesInAHurry"
+  /** Said by who was sent to the room of somebody else, with them in it, or not, */
+  | "bedIsTaken"
+  | "roomIsTaken"
+  /** and by those to a player on their way back, and at the desk. */
+  | "talksAtDesk"
+  | "wasInWrongRoom"
+  | "wantsAnother"
+  /** Shouted at them by who has it, and said to a player who is sorry. */
+  | "whoAreYou"
+  | "acceptsSorry"
   /** Said in passing, by how they feel: see passingBy.ts. */
   | "isMiserable"
   | "regretsComing"
@@ -260,6 +272,8 @@ export type ChoiceId =
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
+  /** To who was sent to a wrong room, or had them walk in: see wrongHook.ts. */
+  | "sorryForThat"
   /** To who has reserved a room: see visit.ts. */
   | "rightAway"
   | "welcomeIn"
@@ -507,6 +521,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goodbye: plain(10, 8),
   goodbyeUnhappy: plain(25, 6),
   leavesKey: plain(21, 42),
+  leavesInAHurry: plain(21, 20),
+  bedIsTaken: shouted(29),
+  roomIsTaken: plain(27),
+  talksAtDesk: plain(9, 12),
+  wasInWrongRoom: {
+    sentences: [27, 24],
+    choices: [{ id: "sorryForThat", next: "wantsAnother" }],
+  },
+  wantsAnother: { ...NEEDS_ROOM, sentences: [19, 13] },
+  whoAreYou: shouted(29),
+  acceptsSorry: plain(20, 23),
   isMiserable: plain(25),
   regretsComing: plain(37),
   longsToLeave: plain(32),

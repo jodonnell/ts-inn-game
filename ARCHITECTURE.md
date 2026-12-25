@@ -61,7 +61,16 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others the next guest to check out is in a `hurry`. No more than
+  that goes wrong on a day.
+- **A key on the wrong hook** (`wrongHook.ts`) is what comes of that hurry: the key of a room that is free again hangs on the
+  hook of one that somebody else has, best of one who is asleep. `wrongHook` in the state has whose key hangs on whose hook,
+  and `keys` still who has it. Its tag and the empty hook show it, and for screen readers the hints, which speak of the hook. A player
+  puts it right by hanging it where it belongs. If they give it to a guest instead, that one has the key of the free room
+  but is `sentTo` the other one, and walks in on who is there. They hand the key in at the desk (`wrongRoom`), and wait for
+  a room as at first. Who was walked in on (`strangerCameIn`) stays up for a while, minds nobody who comes in, and is
+  over it once a player has said sorry (`apologize`). It rights itself once the key of that hook is back or either room
+  can't be given, and who is on their way to a room that has become free goes to their own instead.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

@@ -62,18 +62,22 @@ export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
   woken === 0 ? "getOut" : "getOutAgain"
 
 /**
- * Whether a guest expects somebody to come in: they have called for something, or
- * who shares their room has. They don't mind who comes without it either.
+ * Whether a guest expects somebody to come in: they have called for something, or want to
+ * hear that somebody is sorry, or who shares their room does. They don't mind who comes without it either.
  */
 export const isExpecting = (
   { guests }: Pick<GameState, "guests">,
   { room }: Guest,
 ): boolean =>
   room !== null &&
-  guests.some((guest) => guest.room === room && guest.wants !== undefined)
+  guests.some(
+    (guest) =>
+      guest.room === room &&
+      (guest.wants !== undefined || guest.strangerCameIn),
+  )
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
-const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
+export const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
   if (doing === undefined) return "toBed"
   if (isUpset(doing)) return doing.then ?? null
   if (isUpForMouse(doing) || doing === "sleeping") return null

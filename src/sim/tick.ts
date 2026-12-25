@@ -53,6 +53,7 @@ import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
 import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
+import { stepSent, stepWrongHook } from "./wrongHook"
 
 type Tick = (
   world: World,
@@ -149,6 +150,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => ({
     guests: startleGuests(world, before.players, state, config),
   }),
+  (world, state, _, { before }) => ({
+    guests: stepSent(world, before, state),
+  }),
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
@@ -182,6 +186,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
   stepTrouble,
+  (world, state, config, { before }) =>
+    stepWrongHook(world, before, state, config),
 ]
 
 /**

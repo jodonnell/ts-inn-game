@@ -277,9 +277,11 @@ const SHAPE = [
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
   "guests[][12].seesLitter: number",
+  "guests[][12].sentTo: string",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].strangerCameIn: boolean",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -298,6 +300,7 @@ const SHAPE = [
   "guests[][12].wet: boolean",
   "guests[][12].worksHere: boolean",
   "guests[][12].wrong: string",
+  "guests[][12].wrongRoom: boolean",
   "guests[][13]: number",
   "guests[][14]: number",
   "guests[][15]: number",
@@ -487,6 +490,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.hurry: boolean",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -501,6 +505,9 @@ const SHAPE = [
   "wind.blows: number",
   "wind.over: number",
   "wind: null",
+  "wrongHook.hook: string",
+  "wrongHook.key: string",
+  "wrongHook: null",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
@@ -889,8 +896,21 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // A key hangs on a wrong hook, and somebody was sent to a wrong room.
+  const [sent, ...others] = known.guests
+  const mixedUp: GameState = {
+    ...{ ...known, wrongHook: { key: "room-1", hook: "room-3" } },
+    troubles: { ...known.troubles, hurry: true },
+    guests: [
+      {
+        ...{ ...sent, sentTo: "room-3" },
+        ...{ wrongRoom: true, strangerCameIn: true },
+      },
+      ...others,
+    ],
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, mixedUp],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +943,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -939,6 +959,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "acceptsSorry",
       "anybodyCouldWalkIn",
       "askedForQuiet",
       "asksForCoffee",
@@ -951,6 +972,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bedIsTaken",
       "bringAMop",
       "callsOut",
       "callsOutAngry",
@@ -1021,6 +1043,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "justWhatINeeded",
       "leafInMyMouth",
       "leaveMeAlone",
+      "leavesInAHurry",
       "leavesKey",
       "lickedMyFoot",
       "lightAgain",
@@ -1060,6 +1083,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "roomIsTaken",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
@@ -1081,6 +1105,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stopShoving",
       "stretchesLegs",
       "stubbedMyToe",
+      "talksAtDesk",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
@@ -1094,8 +1119,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "wantsAnother",
       "wantsMaster",
       "wasHereFirst",
+      "wasInWrongRoom",
       "wasNotMyCoffee",
       "wasOnLastPage",
       "waterEverywhere",
@@ -1104,6 +1131,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",
+      "whoAreYou",
       "whoIsBreathingOnMe",
       "whoTurnedOffTheLights",
       "whoseAreThese",

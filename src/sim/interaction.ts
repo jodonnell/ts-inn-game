@@ -4,7 +4,7 @@ import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
-import { keyTapAt, type KeyTap } from "./keys"
+import type { KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { calmTapOf, type CalmTap } from "./mice"
 import {
@@ -49,6 +49,7 @@ import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
+import { apologyTapOf, hookTapAt, type ApologyTap } from "./wrongHook"
 import { isBehindCounter, isInTalkingReach } from "./standing"
 
 /** What a tap would act on. */
@@ -66,6 +67,7 @@ export type TapTarget =
   | DoorTap
   | PhoneTap
   | HushTap
+  | ApologyTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -90,7 +92,7 @@ const hooksFor = (
 ) =>
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     const isHere = keySlot.room === roomAt(world, place)
-    const tap = isHere ? keyTapAt(state.keys, room, id) : null
+    const tap = isHere ? hookTapAt(state, room, id) : null
     const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
     const staysThere =
       tap?.kind === "takeKey" &&
@@ -161,7 +163,7 @@ const isByTheirGuest = (
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
+ * hides no door for long, and one to say sorry to. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
  * nearest of them. What is in hand is put down when there is nothing else to tap.
  */
@@ -229,6 +231,8 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  const sorry = apologyTapOf(world, state, place, config)
+  if (sorry) return sorry
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []

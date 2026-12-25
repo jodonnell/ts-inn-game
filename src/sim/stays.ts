@@ -21,6 +21,8 @@ export type Reason =
   | "sawCobwebs"
   | "sawBrokenFloor"
   | "doorLeftOpen"
+  | "wrongRoom"
+  | "strangerCameIn"
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
@@ -60,6 +62,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],
     [sawBrokenFloor === true && "sawBrokenFloor", stars.sawBrokenFloor],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
+    [guest.wrongRoom === true && "wrongRoom", stars.wrongRoom],
+    [guest.strangerCameIn === true && "strangerCameIn", stars.strangerCameIn],
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],

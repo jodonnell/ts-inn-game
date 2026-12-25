@@ -329,6 +329,18 @@ const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
   })
 }
 
+/** One key at most is on a wrong hook, whose own is with the guest of that room. */
+const isWrongHookRight: Rule = (_, { wrongHook, keys }) => {
+  if (!wrongHook) return true
+  const [own, theirs] = [keys[wrongHook.key], keys[wrongHook.hook]]
+  return (
+    wrongHook.key !== wrongHook.hook &&
+    (own === "rack" || own.kind === "player") &&
+    theirs !== "rack" &&
+    theirs.kind === "guest"
+  )
+}
+
 /** Nobody has or is to get a closed room, cleans it or is shut in, and its door is shut. */
 const areClosedRoomsRight: Rule = (world, state, config) => {
   const { players, guests, maid } = state
@@ -395,7 +407,7 @@ const RULES: readonly Rule[] = [
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
-  ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
+  ...[areTakingsRight, areKeysRight, isWrongHookRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight],
 ]
 
