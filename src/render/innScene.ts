@@ -53,6 +53,7 @@ import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
+import { createHenView } from "./henView"
 import { createMice } from "./mice"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
@@ -210,10 +211,11 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const glint = createGlintView(stage)
+  const hen = createHenView(stage)
   const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mud.shape, ...looseThings.spares])
+  for (const shape of [...mud.shapes, ...hen.spares, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -306,6 +308,7 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      hen.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)

@@ -60,7 +60,13 @@ export type Player = Readonly<{
    * The goose has just bitten them: for how many steps they can do nothing yet, and
    * which way they are pushed: see bitten.ts. It is missing otherwise.
    */
-  bitten?: Readonly<{ left: number; moveX: -1 | 0 | 1; moveY: -1 | 0 | 1 }>
+  bitten?: Readonly<{
+    left: number
+    moveX: -1 | 0 | 1
+    moveY: -1 | 0 | 1
+    /** Or it was no goose, and they have slipped on an egg: see slipping.ts. */
+    by?: "egg"
+  }>
   /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
@@ -72,6 +78,8 @@ export type Player = Readonly<{
    * once all is closed.
    */
   page?: "mortgage" | "shop"
+  /** How many eggs they have in a pocket: see eggs.ts. It is missing if there is none. */
+  eggs?: number
   /** What they have bought, in that order: see shop.ts. It is missing until they have. */
   owns?: readonly ItemId[]
   /**
@@ -171,6 +179,24 @@ export type GooseReturns = Readonly<{ openSince?: number; inSince?: number }>
 
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
+
+/** An egg on the floor, where its middle is. */
+export type Egg = Readonly<{ id: string; place: Place }>
+
+/** The hen that walks in on some later days, and her eggs: see hen.ts. */
+export type Hen = Readonly<{
+  /** She gets about as a mouse does. It is missing once she is gone, while eggs are left. */
+  bird?: Mouse &
+    Readonly<{
+      /** From when on she lays the next, in minutes since the game's first midnight. */
+      lays: number
+      goesHome?: true
+    }>
+  /** How many eggs she has laid, for each to have an id of its own. */
+  laid: number
+  /** Those that lie on the floor, the oldest first. */
+  eggs: readonly Egg[]
+}>
 
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
@@ -521,6 +547,8 @@ export type GameState = Readonly<{
   grudge: Person | null
   /** The goose that is back on a later day, or null while it is out of the way. */
   gooseReturns: GooseReturns | null
+  /** It is missing while there is neither a hen nor an egg of hers on a floor. */
+  hen?: Hen
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -646,6 +674,8 @@ export type GameState = Readonly<{
    * which they did. It is missing until they have: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
+  /** What eggs have brought in, besides. It is missing until any have: see eggs.ts. */
+  eggMoney?: number
   /** What of that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */

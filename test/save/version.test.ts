@@ -211,6 +211,7 @@ const SHAPE = [
   "earned.day: number",
   "earned.inAll: number",
   "earned.onDay: number",
+  "eggMoney: number",
   "extras.coffeeBreaks[]: number",
   "extras.fullDays[]: number",
   "extras.gum[]: number",
@@ -322,6 +323,7 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].slipped: number",
   "guests[][12].snack.day: number",
   "guests[][12].snack.dropsAt: number",
   "guests[][12].snack.left: string",
@@ -363,6 +365,22 @@ const SHAPE = [
   "guests[][8]: null",
   "guests[][8]: string",
   "guests[][9]: string",
+  "hen.bird.flees: boolean",
+  "hen.bird.goesHome: boolean",
+  "hen.bird.lays: number",
+  "hen.bird.place.room: string",
+  "hen.bird.place.x: number",
+  "hen.bird.place.y: number",
+  "hen.bird.random: number",
+  "hen.bird.sits: number",
+  "hen.bird.way[].room: string",
+  "hen.bird.way[].x: number",
+  "hen.bird.way[].y: number",
+  "hen.eggs[].id: string",
+  "hen.eggs[].place.room: string",
+  "hen.eggs[].place.x: number",
+  "hen.eggs[].place.y: number",
+  "hen.laid: number",
   "innOwns[]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
@@ -500,9 +518,11 @@ const SHAPE = [
   "playFrom: null",
   "playFrom: number",
   "players[].away: boolean",
+  "players[].bitten.by: string",
   "players[].bitten.left: number",
   "players[].bitten.moveX: number",
   "players[].bitten.moveY: number",
+  "players[].eggs: number",
   "players[].id: string",
   "players[].inBed: number",
   "players[].lastKindWord: string",
@@ -996,8 +1016,41 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const gooseWaits: GameState = { ...known, gooseReturns: { openSince: 1 } }
   const gooseIsBack: GameState = { ...known, gooseReturns: { inSince: 1 } }
+  const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
+  const henned: GameState = {
+    ...known,
+    players: known.players.map((player) => ({
+      ...{ ...player, eggs: 1 },
+      bitten: {
+        left: 1,
+        moveX: 0 as const,
+        moveY: 0 as const,
+        by: "egg" as const,
+      },
+    })),
+    guests: known.guests.map((guest) => ({ ...guest, slipped: step })),
+    eggMoney: 3,
+    hen: {
+      bird: {
+        place: desk,
+        random: 1,
+        lays: DAY,
+        way: [desk],
+        flees: true,
+        sits: 0,
+      },
+      ...{ laid: 1, eggs: [{ id: "egg-0", place: desk }] },
+    },
+  }
+  const homeward: GameState = {
+    ...henned,
+    hen: {
+      ...henned.hen!,
+      bird: { ...henned.hen!.bird!, goesHome: true },
+    },
+  }
   const states = [
-    ...[mouseComes, gooseWaits, gooseIsBack],
+    ...[mouseComes, gooseWaits, gooseIsBack, henned, homeward],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1018,7 +1071,6 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!, withBags],
   ]
-  const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   expect(
     {
       version: SAVE_VERSION,
@@ -1208,6 +1260,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftly",
       "singsSoftlyOn",
       "sleptWell",
+      "slippedOnEgg",
       "smellsGood",
       "somebodyCouldTrip",
       "stillThere",

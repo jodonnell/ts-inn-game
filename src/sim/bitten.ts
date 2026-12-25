@@ -150,6 +150,7 @@ export const stepYelp = (
   if (left <= 1) {
     const { bitten: _, ...over } = player
     void _
+    if (bitten.by === "egg") return over
     return { ...over, said: { choice: "itFollowsMe", since: step + 1 } }
   }
   const isPushed = yelpSteps - left < pushSteps

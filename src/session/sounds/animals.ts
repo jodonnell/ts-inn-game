@@ -113,8 +113,11 @@ export const createAnimalEars = ({
   }
   /** Those whom the goose has bitten since the state before. */
   const hearBites = (last: GameState, state: GameState) => {
-    const bittenIn = ({ players, guests }: GameState) =>
-      [...players, ...guests].filter(({ bitten }) => bitten)
+    const bittenIn = ({ players, guests }: GameState) => [
+      // Who slips on an egg has bitten in their state too.
+      ...players.filter(({ bitten }) => bitten && !bitten.by),
+      ...guests.filter(({ bitten }) => bitten),
+    ]
     const before = new Set(bittenIn(last).map(({ id }) => id))
     for (const { id, place } of bittenIn(state)) {
       if (before.has(id)) continue

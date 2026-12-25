@@ -5,6 +5,8 @@ import type {
   Goose,
   GooseReturns,
   GooseState,
+  Egg,
+  Hen,
   Arrivals,
   Call,
   GameState,
@@ -53,6 +55,8 @@ export const eventsIn = (
   | (
       | "mice"
       | ("goose" | "grudge" | "gooseReturns")
+      | "goose"
+      | "hen"
       | "power"
       | "wind"
       | "visit"
@@ -73,6 +77,26 @@ export const eventsIn = (
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const { sits: henSits, breath: henBreath } = config.hen.moves
+  const isHen = where(
+    recordOf<Hen>({
+      bird: maybe(
+        recordOf<NonNullable<Hen["bird"]>>({
+          place: isPlace,
+          random: isRandom,
+          way: maybe(isWay),
+          flees: maybe(isTrue),
+          sits: whole(0, Math.max(henSits.to, henBreath.to)),
+          lays: isMinute,
+          goesHome: maybe(isTrue),
+        }),
+      ),
+      laid: whole(0, MOST_IN_LIST),
+      eggs: listOf(recordOf<Egg>({ id: isId, place: isPlace })),
+    }),
+    ({ eggs }) => idsOf(eggs).size === eggs.length,
+  )
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -230,6 +254,7 @@ export const eventsIn = (
           openSince === undefined || inSince === undefined,
       ),
     ),
+    hen: maybe(isHen),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

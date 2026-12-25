@@ -58,6 +58,8 @@ export const HAPPINESS = {
     sawMouse: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
+    /** They have slipped on an egg: see slipping.ts. It counts once. */
+    slipped: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */

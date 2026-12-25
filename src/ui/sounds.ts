@@ -35,6 +35,9 @@ import title from "@/assets/sfx/title.wav"
 import titleRise from "@/assets/sfx/title-rise.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
+import cackle from "@/assets/sfx/cackle.wav"
+import cluck from "@/assets/sfx/cluck.wav"
+import splat from "@/assets/sfx/splat.wav"
 import yelp from "@/assets/sfx/yelp.wav"
 import { CALLS } from "@/src/session/outdoors"
 import type { Loop, Sound } from "@/src/session/sounds"
@@ -103,6 +106,10 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
+  // The hen, and an egg that is stepped on, made by scripts/make-hen.mjs
+  cluck: { src: cluck, volume: 0.3, patience: 150 },
+  cackle: { src: cackle, volume: 0.45, patience: 250 },
+  splat: { src: splat, volume: 0.7, patience: 150 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -160,7 +167,13 @@ export type HowPlayed = Readonly<{
 }>
 
 /** Heard so often that they are played a little differently each time. */
-const VARIED: readonly Sound[] = ["unlatch", "latch", "squeak", "patter"]
+const VARIED: readonly Sound[] = [
+  "unlatch",
+  "latch",
+  "squeak",
+  "patter",
+  "cluck",
+]
 
 /**
  * How one of those is played as the `count`th of them: up to 4% higher or lower,

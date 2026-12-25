@@ -13,6 +13,7 @@ import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
 import { stepGoose } from "./goose"
 import { stepGooseReturns } from "./gooseReturns"
+import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
@@ -46,6 +47,7 @@ import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
+import { stepSlipping } from "./slipping"
 import { stepSinging } from "./singing"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
@@ -253,10 +255,11 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const after = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  return stepHen(world, stepSlipping(world, state, after, config), config)
 }
 
 /**

@@ -16,7 +16,10 @@ export const chompedIn = (
   { goose: { yelpSteps } }: Config,
 ): Person[] => [
   ...players
-    .filter(({ bitten }) => bitten && yelpSteps - bitten.left < CHOMP_STEPS)
+    .filter(
+      ({ bitten }) =>
+        bitten && !bitten.by && yelpSteps - bitten.left < CHOMP_STEPS,
+    )
     .filter(({ place }) => isSeen(place))
     .map(({ id }) => ({ kind: "player" as const, id })),
   ...guests

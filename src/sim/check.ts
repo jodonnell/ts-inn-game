@@ -94,6 +94,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       }),
     ),
     takenBefore: whole(0, MOST_MONEY),
+    eggMoney: maybe(whole(1, MOST_MONEY)),
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
