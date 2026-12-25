@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import type { Mesh, OrthographicCamera, Scene } from "three"
+import { eventDay } from "@/src/eventDay"
 import { startGame } from "@/src/newGame"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -726,6 +727,18 @@ describe("startGame", () => {
     const wanted = buildInnScene(innWorld, CONFIG, {}, words)
     expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
     wanted.dispose()
+  })
+
+  it("begins on the day of an event, if asked to, but not in production", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=ostranders")
+    await start()
+    expect(stateNow()?.arrivals.named).toEqual(["neil", "carla"])
+    expect(stateNow()?.playFrom).not.toBeNull()
+    await stop()
+    vi.stubEnv("MODE", "production")
+    expect(eventDay("ostranders")).toBeUndefined()
+    vi.unstubAllEnvs()
+    expect(eventDay("nothing")).toBeUndefined()
   })
 
   it("shows every pose instead of a game, if asked to", async () => {

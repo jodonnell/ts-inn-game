@@ -6,7 +6,7 @@ import {
   type StateMessage,
 } from "@/src/net/messages"
 import { NO_INPUT } from "@/src/sim/input"
-import type { GameState } from "@/src/sim/state"
+import type { createGame, GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
 import { createInputQueue } from "./inputQueue"
@@ -54,6 +54,8 @@ type HostGameOptions = LoopTime &
      * player 2 is as one whose link was lost.
      */
     from?: GameState
+    /** What a new game begins in, if not as every game does. */
+    begin?: typeof createGame
     controls: InputSource
   }>
 
@@ -62,6 +64,7 @@ export const createHostGame = ({
   seed,
   scene,
   from,
+  begin,
   controls,
   ...time
 }: HostGameOptions) => {
@@ -74,7 +77,7 @@ export const createHostGame = ({
     return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
   }
   const game = createLocalGame({
-    ...{ seed, scene, from, keepsGoing: true },
+    ...{ seed, scene, from, begin, keepsGoing: true },
     players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: { ...inputs, takeInput } },
     ...time,
   })

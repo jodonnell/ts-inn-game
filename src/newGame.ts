@@ -1,3 +1,4 @@
+import { eventDay } from "./eventDay"
 import type { Broker } from "./net/broker"
 import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
@@ -151,6 +152,7 @@ const showGame = ({
 export const startGame = (reload = () => window.location.reload()) => {
   const poses = searchParams().get("poses")
   if (poses !== null) return showPoses(Number(poses) || 1)
+  const begin = eventDay(searchParams().get("event"))
   const controls = createControls([
     createKeyboard(),
     createMouse(),
@@ -207,7 +209,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory, reload },
+    ...{ controls: gate.game, seed: newSeed, begin, memory, reload },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -234,6 +236,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     startSeat({
       seat,
       seed: newSeed,
+      begin,
       scene: true,
       controls: gate.game,
       openTransport: createWindowTransport,

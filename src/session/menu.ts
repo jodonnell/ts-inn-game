@@ -5,7 +5,7 @@ import { readSaveCode, writeSaveCode, type CodeProblem } from "@/src/save/code"
 import type { ReadSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
 import { swapPlayers } from "@/src/save/swap"
-import type { GameState } from "@/src/sim/state"
+import type { createGame, GameState } from "@/src/sim/state"
 import { createAutosave, type Autosave } from "./autosave"
 import type { Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
@@ -112,6 +112,8 @@ type MenuOptions = Readonly<{
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
+  /** What a new game alone begins in, if not as every game does. */
+  begin?: typeof createGame
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
@@ -137,6 +139,7 @@ const setAddress = (code: string) => {
 export const createMenu = ({
   controls,
   seed,
+  begin,
   memory,
   openTransport,
   reload,
@@ -276,7 +279,9 @@ export const createMenu = ({
 
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
-    const game = createLocalGame({ seed: seed(), scene: true, from, players })
+    const game = createLocalGame({
+      ...{ seed: seed(), scene: true, from, begin, players },
+    })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
     isSaved = from !== undefined && alone.keep(from)
