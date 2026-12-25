@@ -537,7 +537,7 @@ export const es: Language = {
     lobbySofa: "En recepción esperan un {{percentLonger}}\u00a0% más.",
     deskCookies: "Los nuevos perdonan una molestia.",
     bathrobes: "Les gusta más ver su cuarto hecho.",
-    kitchen: "Los huéspedes piden desayuno. Abre mañana.",
+    kitchen: "Sirve desayunos. Abre mañana.",
     fullDays: "Desde mañana, de 7 a 19 h.",
     coffeeBreaks: "Con una taza va un {{percentFaster}}\u00a0% más rápido.",
     keyRing: "Llevas todas las llaves que quieras.",
@@ -558,8 +558,7 @@ export const es: Language = {
   untilTakenBack: "{{amount}} al día, hasta que lo anules.",
   lyle: {
     name: "Lyle, manitas",
-    about:
-      "Quita telarañas y arregla tablas del suelo, el doble de rápido que tú. Si aparece.",
+    about: "Para telarañas y tablas rotas. Si aparece.",
     letGo: "Despedir",
   },
   untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",

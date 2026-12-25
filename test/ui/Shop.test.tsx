@@ -468,8 +468,8 @@ describe("the shop over the game", () => {
   })
 
   it.each<[Locale, string, string]>([
-    ["en", "A kitchen", "Guests order breakfast. It opens tomorrow."],
-    ["es", "Una cocina", "Los huéspedes piden desayuno. Abre mañana."],
+    ["en", "A kitchen", "Serves breakfast. It opens tomorrow."],
+    ["es", "Una cocina", "Sirve desayunos. Abre mañana."],
   ])("has the kitchen in %s", async (locale, name, about) => {
     const { price } = CONFIG.innShop.kitchen
     const { show } = await mount(game(price), locale)

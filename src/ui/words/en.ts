@@ -547,7 +547,7 @@ export const en: Language = {
     parrot: "Repeats complaints to whoever comes in.",
     cat: "No more mice. Naps on made beds.",
     karaoke: "${{takes}} an hour at night. Wakes guests.",
-    kitchen: "Guests order breakfast. It opens tomorrow.",
+    kitchen: "Serves breakfast. It opens tomorrow.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     gum: "She smokes half as long, and complains.",
     coffeeBreaks: "With a cup she is {{percentFaster}}% faster.",
@@ -558,8 +558,7 @@ export const en: Language = {
   untilTakenBack: "{{amount}} a day, until you take it back.",
   lyle: {
     name: "Lyle, handyman",
-    about:
-      "Sweeps cobwebs and repairs floorboards, twice as fast as you. If he turns up.",
+    about: "For cobwebs and floorboards. If he turns up.",
     letGo: "Let go",
   },
   untilLetGo: "Hired for {{amount}} a day, until you let him go.",
