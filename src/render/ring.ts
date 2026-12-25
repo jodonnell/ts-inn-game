@@ -50,6 +50,8 @@ export const createRingView = (
   const mesh = readyMesh(makeShape(), material, "ring in the basin", SHADED)
   return {
     mesh,
+    // Its shape goes with those of the rooms: see innScene.ts.
+    dispose: () => material.dispose(),
     show(frame: Frame, shown: readonly string[], isCalm: boolean) {
       const { ring } = frame.current
       const at = basinWithRing(world, frame.current)

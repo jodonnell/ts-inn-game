@@ -327,6 +327,7 @@ export const createInnScene = (
       const all = [
         ...[surfaces, shine, lights, surroundings],
         ...[crowd, children, mice, geese, goalMarks, leaves, flood],
+        ring,
       ]
       for (const each of all) {
         each.dispose()
