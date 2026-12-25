@@ -44,12 +44,12 @@ export const stepWebs = (
     players.some(
       ({ place, away }) => !away && roomAt(world, place) === all.get(id)?.room,
     )
-  const ids = new Set([
-    ...Object.keys(webs),
-    ...worked.filter((id) => all.has(id)),
-  ])
+  // In the order of the world, as each that goes draws a number, and a save keeps no other
+  const ids = [...all.keys()].filter(
+    (id) => Object.hasOwn(webs, id) || worked.includes(id),
+  )
   let drawn = random
-  const after = [...ids].flatMap(
+  const after = ids.flatMap(
     (id): (readonly [string, GameState["webs"][string]])[] => {
       const web = webs[id] ?? { work: 0 }
       if ("backAt" in web)
