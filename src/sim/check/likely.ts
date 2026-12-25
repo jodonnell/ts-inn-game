@@ -1,4 +1,5 @@
 import { beforeUpset, isInSeat, isRising as getsUp } from "../beds"
+import { isInProtest } from "../fedUp"
 import { isInScene } from "../mice"
 import { isHereToParty } from "../purposes"
 import { isAtFrontDesk } from "../standing"
@@ -48,6 +49,8 @@ export const isLikely = (guest: Guest) => {
   if (guest.wantedQuiet && !disturbed && !woken && !heardSinging) return false
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
   if (heardSinging && room === null) return false
+  if (guest.coopedUp && room === null) return false
+  if (isInProtest(guest) && guest.busyUntil === undefined) return false
   const hasAsked = guest.wants !== undefined || guest.lateWish === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
@@ -152,6 +155,8 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     case "atMachine":
     case "goSit":
     case "stand":
+    case "toProtest":
+    case "protest":
       return seat !== undefined && doing === undefined
     case "sit":
       return seat !== undefined && doing === "sitting"

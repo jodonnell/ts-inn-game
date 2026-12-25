@@ -171,6 +171,8 @@ const goUp = (world: World, guest: Guest): Guest => {
     guest.plan === "goSit" ||
     guest.plan === "sit" ||
     guest.plan === "stand" ||
+    guest.plan === "toProtest" ||
+    guest.plan === "protest" ||
     guest.plan === "getCoffee" ||
     guest.plan === "atMachine"
   // Who is in a doorway gets through it first.

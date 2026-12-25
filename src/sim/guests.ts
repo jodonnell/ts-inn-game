@@ -65,6 +65,7 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "comeBack" ||
     plan === "getCoffee" ||
     plan === "goSit" ||
+    plan === "toProtest" ||
     plan === "goUp" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
@@ -133,7 +134,12 @@ const goalOf = (
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
-  if (plan === "comeIn" || plan === "return" || plan === "bringKey")
+  if (
+    plan === "comeIn" ||
+    plan === "return" ||
+    plan === "bringKey" ||
+    plan === "toProtest"
+  )
     return spotAtDesk(world, state, config)
   return room === null ? null : world.guestRooms[room].guestDestination
 }
@@ -190,6 +196,7 @@ const ARRIVED = {
   comeBack: "stay",
   getCoffee: "atMachine",
   goSit: "sit",
+  toProtest: "protest",
   goUp: "stay",
 } as const
 

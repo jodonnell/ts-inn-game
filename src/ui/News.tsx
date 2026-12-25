@@ -10,6 +10,8 @@ type NewsProps = Readonly<{
   checkingOut: readonly string[]
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
+  /** Some complain there of a day indoors. */
+  isFedUpAtDesk: boolean
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
@@ -32,6 +34,7 @@ export const News = ({
   friend,
   checkingOut,
   isNewAtDesk,
+  isFedUpAtDesk,
   checkedOut,
   stormGotInto,
   repaired,
@@ -47,6 +50,11 @@ export const News = ({
     {isNewAtDesk && (
       <div className="note">
         <p>{words.newAtDesk()}</p>
+      </div>
+    )}
+    {isFedUpAtDesk && (
+      <div className="note">
+        <p>{words.fedUpAtDesk()}</p>
       </div>
     )}
     {checkedOut.map((each) => (

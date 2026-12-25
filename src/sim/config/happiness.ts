@@ -58,6 +58,8 @@ export const HAPPINESS = {
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
+    /** They complained of a storm that kept them indoors, and nobody listened. Once. */
+    coopedUp: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,

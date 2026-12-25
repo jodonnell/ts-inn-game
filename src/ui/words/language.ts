@@ -37,6 +37,7 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | "soothe"
         | "goToBed"
         | TowelTap["kind"]
         | CupTap["kind"]
@@ -287,6 +288,7 @@ export type Language = Readonly<{
   stars: string
   checkingOut: string
   newAtDesk: string
+  fedUpAtDesk: string
   checkedOut: string
   stormGotInto: string
   /** In the morning after it was paid for. */

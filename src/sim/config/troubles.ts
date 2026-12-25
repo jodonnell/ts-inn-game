@@ -62,5 +62,18 @@ export const TROUBLES = {
     goFrom: 20_000,
     /** and for how many minutes they stay down in the lobby then. */
     lasts: { from: 90, to: 210 },
+    /** How everybody in the lobby gets fed up: see fedUp.ts. */
+    fedUp: {
+      /** After how many minutes in a seat without a coffee they have had enough, */
+      // Nearly two minutes: one who stands has in one
+      after: 180,
+      /** and how much faster that is for who has to stand. */
+      standing: 2,
+      /** For how many minutes they complain at the desk until they give up. */
+      // 47 seconds, to come down from the furthest room
+      lasts: 75,
+      /** For how many minutes a coffee lasts that a player has brought. */
+      coffeeLasts: 45,
+    },
   },
 }

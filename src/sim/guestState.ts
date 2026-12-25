@@ -140,7 +140,8 @@ export type Doings = Readonly<{
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
    * seat in the lobby, to sit there, and up again: see sitting.ts. On a day of storms
-   * they stand about there if none is free: see stormIn.ts. On the way there
+   * they stand about there if none is free: see stormIn.ts. Or they go to the desk to
+   * complain of it all together: see fedUp.ts. On the way there
    * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
@@ -161,6 +162,8 @@ export type Doings = Readonly<{
     | "goSit"
     | "sit"
     | "stand"
+    | "toProtest"
+    | "protest"
     | "goUp"
     | "return"
     | "complain"
@@ -324,6 +327,11 @@ export type Bothers = Readonly<{
    */
   seesLitter?: number
   /**
+   * How fed up they are with a storm that keeps them indoors, in steps of sitting there:
+   * see fedUp.ts. It is missing while they aren't at all.
+   */
+  fedUp?: number
+  /**
    * How many times they have looked around with a cobweb near them, and with a broken
    * floorboard: see shabbiness.ts. Each is missing until they have, and once they mind.
    */
@@ -353,6 +361,11 @@ export type Memories = Readonly<{
    * They came for a coffee, and there was none. It is missing until then, and stays.
    */
   noCoffee?: true
+  /**
+   * They have complained of a day indoors, and nobody listened. It is missing until then,
+   * and stays.
+   */
+  coopedUp?: true
   /**
    * What they asked for took too long, or never came. It is missing until then,
    * and stays, also once they have got it.

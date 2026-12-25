@@ -17,6 +17,7 @@ import { stepFire, stepJobs } from "./jobs"
 import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
+import { stepFedUp } from "./fedUp"
 import { stepFirstDay } from "./firstDay"
 import { stepLeftOpen } from "./leftOpen"
 import { stepMaid } from "./maid"
@@ -178,6 +179,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
+  (world, state, config) => ({ guests: stepFedUp(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   stepMaid,
   stepMorning,

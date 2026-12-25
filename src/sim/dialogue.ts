@@ -81,6 +81,20 @@ export type LineId =
   | "whoIsBreathingOnMe"
   /** Shouted by one who is surprised: see surprise.ts. */
   | "whatWasThat"
+  /** Said by one whom a storm keeps indoors, and who has nearly had enough: see fedUp.ts. */
+  | "readFireNotice"
+  | "coffeeWouldHelp"
+  /** Shouted by those who have, at the desk, */
+  | "countedTheBoards"
+  | "wantsAnotherSky"
+  | "heardOfHisBoat"
+  | "socksAreLouder"
+  | "saidJustAShower"
+  /** said as a player talks them down, */
+  | "beFirmWithIt"
+  /** or as they give up on that. */
+  | "wouldRatherBeWet"
+  | "angryInRoom"
   | "leafInMyMouth"
   | "doorAgain"
   | "isThatAGoose"
@@ -295,6 +309,9 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** And to one who complains of a day indoors: see fedUp.ts. */
+export type SootheId = "willTellTheWeather"
+
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
  * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
@@ -310,7 +327,8 @@ export type OwnWordId =
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ChoiceId | KindWordId | HushId | SootheId | OwnWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -483,6 +501,16 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   wasNotMyCoffee: shouted(23),
   whoIsBreathingOnMe: shouted(31),
   whatWasThat: shouted(28),
+  readFireNotice: plain(31, 21),
+  coffeeWouldHelp: plain(20, 10),
+  countedTheBoards: shouted(36, 11),
+  wantsAnotherSky: shouted(27),
+  heardOfHisBoat: shouted(35),
+  socksAreLouder: shouted(41),
+  saidJustAShower: shouted(31),
+  beFirmWithIt: plain(10, 12),
+  wouldRatherBeWet: plain(17, 17),
+  angryInRoom: plain(32),
   leafInMyMouth: shouted(27),
   doorAgain: shouted(45),
   isThatAGoose: shouted(20),

@@ -18,7 +18,14 @@ import {
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { blownTo, WIND } from "@/src/sim/wind"
-import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
+import {
+  at,
+  DAY,
+  HOUR,
+  fridayNight,
+  stayingFriday,
+  until,
+} from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
 import {
   EAGER,
@@ -234,6 +241,7 @@ const SHAPE = [
   "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
   "guests[][12].checkOutAt: number",
+  "guests[][12].coopedUp: boolean",
   "guests[][12].cup: number",
   "guests[][12].decided: number",
   "guests[][12].disturbed: boolean",
@@ -249,6 +257,7 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].fedUp: number",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
@@ -912,12 +921,24 @@ it("has a new version whenever older saves may not fit any more", () => {
         : guest,
     ),
   }
+  // They complain at the desk, some of them in vain.
+  const [stranger, ...others] = crowds.guests
+  const complains: GameState = {
+    ...crowds,
+    guests: [
+      {
+        ...{ ...stranger, plan: "protest", doing: undefined, fedUp: 1 },
+        ...{ busyUntil: NINE + HOUR, seat: spot.id, coopedUp: true },
+      },
+      ...others,
+    ],
+  }
   const mouseComes: GameState = {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
   const states = [
-    ...[rainy, storms, crowds, crowded, mouseComes],
+    ...[rainy, storms, crowds, crowded, complains, mouseComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -966,6 +987,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "angryInRoom",
       "anybodyCouldWalkIn",
       "askedForQuiet",
       "asksForCoffee",
@@ -978,6 +1000,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "beFirmWithIt",
       "bringAMop",
       "callsOut",
       "callsOutAngry",
@@ -986,11 +1009,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "checksOut",
       "checksOutAgain",
       "choosesMaster",
+      "coffeeWouldHelp",
       "coldAndTired",
       "comeBackLater",
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
+      "countedTheBoards",
       "didItBite",
       "doYouMind",
       "doesNobodyTidy",
@@ -1031,6 +1056,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hasBusToCatch",
       "hasReservation",
       "headHurts",
+      "heardOfHisBoat",
       "heldDoorForYou",
       "helpsHimself",
       "hums",
@@ -1084,9 +1110,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "onlyWantedOne",
       "overDeadBody",
       "putsFeetUp",
+      "readFireNotice",
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "saidJustAShower",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
@@ -1103,6 +1131,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "socksAreLouder",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1121,6 +1150,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "wantsAnotherSky",
       "wantsMaster",
       "wasHereFirst",
       "wasNotMyCoffee",
@@ -1145,6 +1175,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wontMind",
       "worksFullDays",
       "worksShortDays",
+      "wouldRatherBeWet",
       "yawns",
       "youShouldSeeWhatTheyLeave",
     ],
@@ -1231,6 +1262,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "inspect",
       "leave",
       "out",
+      "protest",
       "return",
       "sit",
       "stand",

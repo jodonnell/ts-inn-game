@@ -143,6 +143,7 @@ export const GameHud = ({
         news={news ?? null}
         friend={friend}
         checkingOut={hud.checkingOut}
+        isFedUpAtDesk={hud.isFedUpAtDesk}
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
         stormGotInto={hud.stormGotInto}

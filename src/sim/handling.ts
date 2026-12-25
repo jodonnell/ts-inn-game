@@ -52,7 +52,7 @@ export const handle = <T extends Handled>(
   state: T,
   tap: HandlingTap,
   by: Pick<Player, "id" | "place">,
-  before: Pick<GameState, "step" | "playFrom" | "power">,
+  before: Pick<GameState, "step" | "playFrom" | "power" | "troubles">,
   config: Config,
 ): T => {
   const { step, playFrom, power } = before

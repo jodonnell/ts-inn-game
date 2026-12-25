@@ -245,6 +245,19 @@ describe("what someone is seen doing", () => {
     })
   })
 
+  it("complains at the desk of a day indoors, out loud and in between", () => {
+    const { step } = started
+    const poseWith = (since: number) => {
+      const says = { line: "saidJustAShower", since } as const
+      const change = { plan: "protest", place: innWorld.desk, says } as const
+      const guest = { ...started.guests[0], ...change, id: "gus" }
+      return deed({ ...started, players: [], guests: [guest] }, "guest", "gus")
+    }
+    expect(poseWith(step).pose).toBe("scold")
+    expect(poseWith(step - 1000).pose).toBe("cross")
+    expect(poseWith(step).towards!.y).toBeLessThan(innWorld.desk.y)
+  })
+
   it("is mopping mud, and faces its middle from anywhere beside it", () => {
     const mud = {
       ...{ id: "mud", work: 10, width: 2400, height: 1200 },

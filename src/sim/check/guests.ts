@@ -9,6 +9,7 @@ import {
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
+import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
@@ -69,7 +70,16 @@ const isPlan = keyOf<Guest["plan"]>({
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
-  ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{
+    goSit: 0,
+    sit: 0,
+    stand: 0,
+    toProtest: 0,
+    protest: 0,
+    goUp: 0,
+    getCoffee: 0,
+    atMachine: 0,
+  },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -97,6 +107,7 @@ export const isReason = keyOf<Reason>({
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
+    coopedUp: 0,
   },
 })
 
@@ -179,6 +190,8 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     }),
     cup: maybe(isMinute),
     noCoffee: maybe(isTrue),
+    coopedUp: maybe(isTrue),
+    fedUp: maybe(whole(1, mostFedUp(config))),
     hungover: maybe(isTrue),
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
