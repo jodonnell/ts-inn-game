@@ -198,7 +198,13 @@ export type Doings = Readonly<{
 }>
 
 /** What becomes of a guest who is an hour early: see clocksBack.ts. */
-export type HourOff = "unseen" | "about"
+export type HourOff =
+  | "unseen"
+  | "about"
+  /** They have noticed by themselves, which they mind for the rest of their stay. */
+  | "foundOut"
+  /** A player has told them, in this step, and they are still to say something to it. */
+  | Readonly<{ told: number }>
 
 /** What they are still to do on a day, or have done. */
 export type Schedule = Readonly<{
@@ -210,7 +216,7 @@ export type Schedule = Readonly<{
   /**
    * They don't know that the clocks went back, and so are an hour early: "unseen" as long
    * as they have kept to their room, and "about" once they are out of it. Missing on
-   * other days, and for who knows.
+   * other days, and for who was told.
    */
   hourOff?: HourOff
   /**

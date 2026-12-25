@@ -42,6 +42,11 @@ export const TROUBLES = {
       percent: 10,
       /** by so many minutes, by which half of the guests are early for all they do. */
       minutes: 60,
+      /** By then all have noticed by themselves, in minutes after midnight. */
+      foundOutAt: 10 * 60,
+      /** How many steps there are from one thing they wonder about it to the next. */
+      // 8 seconds
+      claimsEvery: 160,
     },
   },
 }

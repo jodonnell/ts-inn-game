@@ -158,6 +158,15 @@ export type LineId =
   | "singsSoftlyOn"
   /** Said by them as a player asks that. */
   | "saysSorry"
+  /** Wondered by who is an hour early, as the clocks went back: see clocksBack.ts. */
+  | "whereIsEverybody"
+  | "wallClockIsSlow"
+  | "watchIsNeverWrong"
+  /** Said by them once a player has told them, */
+  | "upSinceFiveTwice"
+  | "couldHaveSlept"
+  /** or as they find out by themselves. */
+  | "foundOutTheTime"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -295,6 +304,9 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** What a player says to a guest who is an hour early: see clocksBack.ts. */
+export type TimeId = "clocksWentBack"
+
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
  * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
@@ -310,7 +322,8 @@ export type OwnWordId =
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ChoiceId | KindWordId | HushId | TimeId | OwnWordId | GooseWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -545,6 +558,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
   saysSorry: plain(14),
+  whereIsEverybody: plain(26, 29),
+  wallClockIsSlow: plain(31, 11),
+  watchIsNeverWrong: plain(31, 17),
+  upSinceFiveTwice: plain(29, 10),
+  couldHaveSlept: plain(16, 22),
+  foundOutTheTime: shouted(26, 25),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
   youShouldSeeWhatTheyLeave: plain(38),

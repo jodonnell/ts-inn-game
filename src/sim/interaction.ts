@@ -1,4 +1,5 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
+import { tellTimeTapOf, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
@@ -66,6 +67,7 @@ export type TapTarget =
   | DoorTap
   | PhoneTap
   | HushTap
+  | TellTimeTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -160,7 +162,7 @@ const isByTheirGuest = (
  * nothing is put down beside them by
  * mistake.
  *
- * Then come the rack, guests, and one who sings, who has soon walked on, and so
+ * Then come the rack, guests, and one who sings or doesn't know the time, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
  * nearest of them. What is in hand is put down when there is nothing else to tap.
@@ -177,7 +179,8 @@ const tapTarget = (
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
-  if (isBehindCounter(world, place)) return guest?.tap ?? hush
+  const tell = player.talk ? null : tellTimeTapOf(world, state, place, config)
+  if (isBehindCounter(world, place)) return guest?.tap ?? hush ?? tell
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0
   /** Also with sheets or towels in hand, there is one free for the others. */
@@ -229,6 +232,7 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  if (tell) return tell
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []

@@ -37,6 +37,7 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | "tellTime"
         | "goToBed"
         | TowelTap["kind"]
         | CupTap["kind"]

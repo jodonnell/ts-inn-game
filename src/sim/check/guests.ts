@@ -98,8 +98,15 @@ export const isReason = keyOf<Reason>({
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
+    hourEarly: 0,
   },
 })
+
+const isHourOff: Is<HourOff> = (data): data is HourOff =>
+  data === "unseen" ||
+  data === "about" ||
+  data === "foundOut" ||
+  recordOf<Extract<HourOff, object>>({ told: isStep })(data)
 
 /** Whether data is what a guest can be doing. */
 const doingBy = (config: Config) => {
@@ -184,7 +191,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
     alarm: maybe(isMinute),
-    hourOff: maybe(keyOf<HourOff>({ unseen: 0, about: 0 })),
+    hourOff: maybe(isHourOff),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: isDay,
     place: isPlace,

@@ -1,3 +1,4 @@
+import { mindsHour } from "./clocksBack"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import { isGoneAtOnce, mouseCostsOf } from "./mice"
@@ -27,6 +28,7 @@ export type Reason =
   | "gooseBit"
   | "lateWish"
   | "noCoffee"
+  | "hourEarly"
   | "madeUp"
   | "notMadeUp"
 
@@ -66,6 +68,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
+    [mindsHour(guest) && "hourEarly", stars.hourEarly],
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
   ]

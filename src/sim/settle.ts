@@ -1,4 +1,5 @@
 import { payBill } from "./checkingOut"
+import { tellTime } from "./clocksBack"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
@@ -118,6 +119,11 @@ export const settle = (
           return {
             ...current,
             guests: askToHush(current.guests, did, step + 1),
+          }
+        case "tellTime":
+          return {
+            ...current,
+            guests: tellTime(state, current.guests, did, config),
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
