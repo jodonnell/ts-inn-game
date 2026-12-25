@@ -1266,7 +1266,7 @@ export const en: Language = {
     unsupported:
       "This browser can't make or read save codes. Try a recent Chrome, Edge, Firefox or Safari.",
     notACode:
-      "That is no save code. One starts with INN2, and is some hundred letters and digits long.",
+      "That is no save code. One starts with INN3, and is some hundred letters and digits long.",
     damaged:
       "This code is cut short or damaged. Copy all of it again, and paste it here.",
     newer:

@@ -19,7 +19,7 @@ export type ReadCode =
   | Readonly<{ ok: false; problem: CodeProblem }>
 
 /** Which way to make a code this is. Raise it with any change of that. */
-const WAY = 2
+const WAY = 3
 /** What every code starts with. */
 const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */
@@ -31,7 +31,7 @@ const ANY_START = /^INN([1-9]\d*)-/
  * Any other name is packed as it is, so a new field needn't be here. To change this list
  * is another way to make a code.
  */
-const NAMES = [
+const NAMES: readonly string[] = [
   "alarm",
   "arrivals",
   "back",
@@ -63,14 +63,56 @@ const NAMES = [
   "unanswered",
   "visit",
   "wages",
-  "waited",
-].map((name, i) => ({ long: `"${name}":`, short: String.fromCharCode(i) }))
+]
+
+/** The last of those characters. The one after it says which of the others below it is. */
+const MARK = String.fromCharCode(31)
+/** The first that comes after it. There are as many as JSON is written with, up to `~`. */
+const FIRST = "#".charCodeAt(0)
+
+/**
+ * The next names, and what most often is said in long games, such as rooms and what guests
+ * are like: two characters for each, and at most 92 of them. The same goes for changing these.
+ */
+const MORE_NAMES: readonly string[] = [
+  ...["awaitsLuggage", "bids", "blocked", "boards", "busy"],
+  ...["calls", "coffee-machine", "cups", "does", "due"],
+  ...["feudWaits", "from", "goose", "here", "kept", "keys"],
+  ...["kind", "lasts", "laundry", "line", "look", "luggageCame"],
+  ...["nearBoards", "numbers", "outing", "owner", "power"],
+  ...["reopensOn", "reservation", "rings", "rises", "says"],
+  ...["seat", "seen", "shift", "shut", "since", "step", "steps"],
+  ...["stormHit", "supply-closet", "through", "tips", "troubles"],
+  ...["until", "version", "waited", "webs", "wrong"],
+]
+const WORDS: readonly string[] = [
+  ...["both", "busAsks", "carried", "complain", "disturbed"],
+  ...["earlyBird", "easygoing", "first", "givesUp", "gone"],
+  ...["hallway", "hurried", "inWash", "kids", "late", "lateWish"],
+  ...["later", "leave", "lobby", "longWait", "lostWay"],
+  ...["luggageLate", "madeUp", "manager-room", "nightOwl"],
+  ...["notMadeUp", "ordinary", "partyAnimal", "reading"],
+  ...["sawBrokenFloor", "sawCobwebs", "sawLitter", "sawMouse"],
+  ...["sheets", "soaked-guest", "strangerIn", "toBed", "toilet"],
+  ...["used", "vacation", "wantsLuggageNow", "whatDidIMiss"],
+  ...["working"],
+]
+
+const SHORTER = [
+  ...NAMES.map((name, i) => ({
+    ...{ long: `"${name}":`, short: String.fromCharCode(i) },
+  })),
+  ...[
+    ...MORE_NAMES.map((name) => `"${name}":`),
+    ...WORDS.map((word) => `"${word}"`),
+  ].map((long, i) => ({ long, short: MARK + String.fromCharCode(FIRST + i) })),
+]
 
 const shortened = (save: string) =>
-  NAMES.reduce((text, { long, short }) => text.replaceAll(long, short), save)
+  SHORTER.reduce((text, { long, short }) => text.replaceAll(long, short), save)
 
 const lengthened = (text: string) =>
-  NAMES.reduce((save, { long, short }) => save.replaceAll(short, long), text)
+  SHORTER.reduce((save, { long, short }) => save.replaceAll(short, long), text)
 
 /**
  * In characters, without spaces. A real code has less than two thousand. Browsers

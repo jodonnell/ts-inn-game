@@ -590,7 +590,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
 
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
-  the text of a save, with one character for each of the longest names in it (`NAMES` in `code.ts`), packed.
+  the text of a save, with one or two characters for each of the longest names and words in it (`SHORTER` in `code.ts`), packed.
 - A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
   more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
   never overwritten without asking.

@@ -24,7 +24,7 @@ it("gives back the game that a code was made of", async () => {
 })
 
 it("is made of nothing that a chat app or an address would change", async () => {
-  expect(await writeCode(game)).toMatch(/^INN2-[\w-]+$/)
+  expect(await writeCode(game)).toMatch(/^INN3-[\w-]+$/)
 })
 
 it.each([
@@ -120,7 +120,7 @@ it("tells a code that an older version of the game made in another way", async (
 })
 
 it("tells a code that a newer version of the game made in another way", async () => {
-  for (const typed of ["INN3-abc", "INN12-?", "INN4-"])
+  for (const typed of ["INN4-abc", "INN12-?", "INN5-"])
     expect(await readSaveCode(typed)).toEqual({
       ...{ ok: false, problem: "newer" },
     })
@@ -133,20 +133,23 @@ const codeOf = async (text: string) => {
     .stream()
     .pipeThrough(new CompressionStream("deflate"))
   const bytes = await new Response(packed).arrayBuffer()
-  return `INN2-${Buffer.from(bytes).toString("base64url")}`
+  return `INN3-${Buffer.from(bytes).toString("base64url")}`
 }
 
 it("is shorter than the save alone would make it, and has the same in it", async () => {
   const [state] = playTogether().history.slice(-1)
   const code = await writeCode(state)
   const plain = await codeOf(writeSave(state))
-  expect(code.length).toBeLessThan(0.95 * plain.length)
+  expect(code.length).toBeLessThan(0.9 * plain.length)
   for (const each of [code, plain])
     expect(await readSaveCode(each)).toEqual({ ok: true, state })
 })
 
 it("takes whatever a player is called, also what it has a short word for", async () => {
-  const ids = ['"alarm":', "\0\x01\x1f", "\n\t"]
+  const ids = [
+    ...['"alarm":', '"lobby"', '"since":', "\0\x01\x1f", "\x1f#"],
+    ...["\n\t", "lobby"],
+  ]
   const state = createGame(innWorld, { seed: 1, players: ids })
   expect(await readSaveCode(await writeCode(state))).toEqual({
     ...{ ok: true, state },
@@ -241,5 +244,5 @@ it("leaves out what only fills up the end, whatever its length", async () => {
   // Of bytes that don't come out even in threes, two lengths need filling up.
   const rests = new Set(codes.map((code) => (code.length - 5) % 4))
   expect(rests).toEqual(new Set([0, 2, 3]))
-  for (const code of codes) expect(code).toMatch(/^INN2-[\w-]+$/)
+  for (const code of codes) expect(code).toMatch(/^INN3-[\w-]+$/)
 })
