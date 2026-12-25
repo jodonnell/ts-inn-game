@@ -32,6 +32,8 @@ export const withRoomsLet = (
   return {
     ...state,
     keys: { ...state.keys, [room]: { kind: "guest", id: guest.id } },
+    // Its key hangs on no hook any more: see wrongHook.ts.
+    ...(state.wrongHook?.key === room && { wrongHook: null }),
     guests: state.guests.map((each) => (each === guest ? goes : each)),
   }
 }
