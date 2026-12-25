@@ -1,3 +1,4 @@
+import { isNight } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
@@ -11,6 +12,7 @@ const HEARS_MICE: Heard = { loud: 2, silent: 9 }
 export const PATTER_EVERY = 6
 /** The goose is loud. */
 const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
+const HEARS_BEES: Heard = { loud: 2, silent: 14, throughWalls: 0.3 }
 /** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
 export const HONK_EVERY = 0.72
 /** How many steps are between two bangs at a door. */
@@ -47,9 +49,9 @@ type AnimalEarsOptions = Readonly<{
   config: Config
 }>
 
-/** The mice, and the goose with whom it bites. */
+/** The mice, the bees, and the goose with whom it bites. */
 export const createAnimalEars = ({
-  listener: { loudnessAt },
+  listener: { loudnessAt, placeIn },
   play,
   config,
 }: AnimalEarsOptions) => {
@@ -111,5 +113,11 @@ export const createAnimalEars = ({
     }
   }
 
-  return { hearMice, hearGoose, hearBites }
+  /** How loud the bees are, if there are any. */
+  const beesHeard = (state: GameState) =>
+    state.bees && placeIn(state) && !isNight(state)
+      ? loudnessAt(state, state.bees.place, HEARS_BEES)
+      : 0
+
+  return { hearMice, hearGoose, hearBites, beesHeard }
 }

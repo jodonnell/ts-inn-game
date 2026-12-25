@@ -75,6 +75,8 @@ export type Loop =
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
   | "flood"
+  /** A swarm of bees, while there is one. */
+  | "bees"
   /** The air outdoors when it doesn't rain, */
   | "air"
   /** and the crickets on such a night. */
@@ -144,7 +146,7 @@ export const createEars = ({
 
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
-  const { hearMice, hearGoose, hearBites } = createAnimalEars({
+  const { hearMice, hearGoose, hearBites, beesHeard } = createAnimalEars({
     ...{ listener, play, config },
   })
   const { floodHeard, hearDrain } = createWaterEars({
@@ -299,6 +301,7 @@ export const createEars = ({
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))
+    loop("bees", isSilent ? 0 : beesHeard(state))
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
