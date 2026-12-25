@@ -23,6 +23,7 @@ import type { Stage } from "./stage"
  */
 
 const BEES = 42
+const SIZE = 1.5
 const YELLOW = 0xf6b81f
 const BLACK = 0x231a12
 const WING = 0xe9f3f6
@@ -103,7 +104,7 @@ const createSwarmShape = () => {
   const [corner, middle, size] = [
     new Vector3(),
     new Vector3(),
-    new Vector3(1, 1, 1),
+    new Vector3(SIZE, SIZE, SIZE),
   ]
   const [turn, angles, put] = [new Quaternion(), new Euler(), new Matrix4()]
   return {
