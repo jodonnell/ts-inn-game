@@ -61,7 +61,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some of the others twelve people come to nap in the lobby (`napAt`). No more
+  than that goes wrong on a day. In a development build, `?event=nap-convention` has that begin as a game alone does, a
+  new one or one that goes on (`broughtOn`).
+- **Those who nap** (`naps.ts`) are no guests. `nap` in the state has since when they are there, who is awake and what woke
+  them, and when they left. Where each is follows from the step, on a way to a mat that is worked out once. A noise in the
+  lobby wakes some of them: a player who runs, uses a door or treads on one, the phone, the bell, or a shout. They nod off
+  again after a while. Who sleeps as the hour is over pays, into `tips`, and if all are awake at once they leave unpaid.
+  `withNappers` adds them to the guests of the state that is drawn, and `mats.ts` in `src/render/` draws their mats.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

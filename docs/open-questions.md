@@ -1397,3 +1397,12 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (nap-convention) They come on 15 of a hundred later days, on none with rain or a mouse, between 1 and 4 PM, and nap for an
+  hour of the clock, which is 38 seconds. Default: so.
+- (nap-convention) Each pays $8 who is asleep as the hour ends, so $96 at most. It counts at once in the money on the plaque, but the
+  evening's report doesn't list it, nor count it in what was taken. Should it? Default: no.
+- (nap-convention) Who was woken nods off again after 20 minutes, 13 seconds, so that a mistake can be made good. Default: so.
+- (nap-convention) Doors that guests use wake nobody, as players can't help that. Default: so.
+- (nap-convention) The phone is made to ring once while they sleep, if a guest who can call is up in their room. Default: so.
+- (nap-convention) They can be walked through, but who stands on one wakes them. Default: so.
+- (nap-convention) SAVE_VERSION 90, no upgrade. Default: so.
