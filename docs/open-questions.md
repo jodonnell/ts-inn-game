@@ -1285,6 +1285,9 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
 - An event may be tried out on any day from Sunday on, also before the first day that it says. Default: so.
+- `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
+  windows. It has the guests of the first morning, and takes the place of the saved game alone, as any new one does, once
+  the menu has asked. Default: so.
 - SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
