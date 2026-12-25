@@ -2,6 +2,7 @@ import { ringingClocks } from "@/src/sim/alarmClocks"
 import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
+import { snowIn } from "@/src/sim/cold"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { isCutToBlack } from "@/src/sim/ending"
@@ -10,7 +11,7 @@ import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
-import { litterIn, luggageIn } from "@/src/sim/litter"
+import { litterIn, luggageIn, oldKeysIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
@@ -23,12 +24,14 @@ import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
-import { isBellRung, stuckRingOf } from "./bell"
+import { isBellRung, stuckRingOf } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createTaxiEars } from "./sounds/taxi"
+import { createNumberEars } from "./sounds/numbers"
+import { isTruckHeard } from "./sounds/truck"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -42,6 +45,7 @@ export type Sound =
   | "rumble"
   | "buzz"
   | "rustle"
+  | "clatter"
   | "unlatch"
   | "latch"
   | "slam"
@@ -49,6 +53,7 @@ export type Sound =
   | "patter"
   | "goose"
   | "chomp"
+  | "bark"
   | "yelp"
   | "cluck"
   | "cackle"
@@ -63,6 +68,7 @@ export type Sound =
   | "lastLamp"
   | "powerOn"
   | "bus"
+  | "truck"
   | "drain"
   | "childrenBurst"
   | "children"
@@ -158,11 +164,14 @@ export const createEars = ({
   const { placeIn, roomIn, loudnessAt } = listener
   const animals = createAnimalEars({ world, listener, play, config })
   const { hearMice, hearRaccoon, hearGoose, hearBites, beesHeard } = animals
+  const { hearBat, hearDog, hearSkunk } = animals
   const hearHen = createHenEars({ listener, play })
   const { hearTaxi } = createTaxiEars({ listener, play, config })
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
+
+  const hearNumbers = createNumberEars({ listener, play, config })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
   const isNear = (place: Place, id: string) => {
@@ -316,8 +325,10 @@ export const createEars = ({
     const isDark = blackoutOf(state, config) === "black"
     const isSilent = isBlack || isDark
     const weather = isSilent ? 0 : weatherIn(state)
-    const outdoors = outdoorsAt(playStepAt(state), config)
-    loop("rain", weather * stormStrengthAt(playStepAt(state), config))
+    const played = playStepAt(state)
+    const snow = snowIn(state, config)(played)
+    const outdoors = outdoorsAt(played, config, snow)
+    loop("rain", weather * stormStrengthAt(played, config))
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))
@@ -352,7 +363,9 @@ export const createEars = ({
     const reveal = revealed(last, state)
     if (reveal) play(reveal)
     const lying = (then: GameState) =>
-      litterIn(world, then, room).length + luggageIn(world, then, room).length
+      [litterIn, luggageIn, oldKeysIn].flatMap((lies) =>
+        lies(world, then, room),
+      ).length
     if (lying(state) < lying(last)) play("rustle")
     // With those of guests who look out at the children, once one sees that
     const [was, now] = [last, state].map((each) => asSeen(world, each, config))
@@ -369,12 +382,18 @@ export const createEars = ({
     }
     hearMice(last, state)
     hearRaccoon(last, state)
+    hearBat(last, state)
     hearSnores(last, state)
     hearTaxi(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
+    if (state.tips > last.tips) play("register")
     hearGoose(last, state)
+    hearDog(last, state)
+    hearSkunk(last, state)
     hearDrain(last, state)
+    hearNumbers(last, state)
+    if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearBites(last, state)
     hearHen(last, state)
     const ring = isBellRung(last, state, config)

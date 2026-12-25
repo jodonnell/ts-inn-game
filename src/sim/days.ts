@@ -19,6 +19,16 @@ export const getUp = (from: Rising["from"], then: Errand): Doing => ({
   ...{ rises: 0, from, then },
 })
 
+/** Who waited in the lobby for a room, as they begin to get up: see earlyGuest.ts. */
+export const upFromSeat = ({
+  busyUntil: _,
+  cup: __,
+  ...guest
+}: Guest): Guest => {
+  void [_, __]
+  return { ...guest, plan: "sit", doing: getUp("seat", "toBed") }
+}
+
 /**
  * Someone who stays, and is to go out of their room with this plan: they get up
  * from their bed or chair, and go as soon as they stand, whatever they were about

@@ -1,5 +1,6 @@
 import { isUpForMouse } from "@/src/sim/mice"
 import { isToMakeUp } from "@/src/sim/makingUp"
+import { isKept } from "@/src/sim/reserved"
 import type { GameState, Want } from "@/src/sim/state"
 import { isStayingOn } from "@/src/sim/stays"
 import type { World } from "@/src/sim/world"
@@ -14,6 +15,7 @@ export const DOOR_CARDS = [
   "bin is full",
   "cobweb over the bed",
   "wants clean sheets",
+  "reserved",
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
@@ -28,7 +30,8 @@ const WANTED = {
 /**
  * The one card on the door of a guest room, if any: what its guest wants goes
  * first. Once all who stay there have gone out, or nobody has it, it asks to make up
- * the room, until it is fully clean.
+ * the room, until it is fully clean. One that is kept for somebody on a later day says so
+ * instead.
  */
 export const doorCardOf = (
   world: World,
@@ -49,5 +52,6 @@ export const doorCardOf = (
     return inside.every(({ doing }) => isUpForMouse(doing))
       ? null
       : "do not disturb"
+  if (isKept(state, room)) return "reserved"
   return isToMakeUp(world, state, room) ? "make up room" : null
 }

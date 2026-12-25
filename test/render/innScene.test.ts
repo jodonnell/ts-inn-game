@@ -246,6 +246,22 @@ describe("the inn's scene", () => {
     }
   })
 
+  it("has the same for any room that is reserved on a later day", () => {
+    const { x, width } = innWorld.guestRooms["room-3"].keySlot
+    const middle = (x + width / 2) / CONFIG.unitsPerTile
+    const { scene, show } = namedInn()
+    const seenWith = (troubles: GameState["troubles"]) => {
+      const step = 2 * CONFIG.stepsPerDay
+      show(still(game({ ann: lobby }, { step, troubles })), "ann")
+      const z = cornerOf("lobby").z + 4.1
+      return seenAt(scene, { x: middle, y: 0.55, z })
+    }
+    const none = { random: 1, day: 2, due: [], seen: [] }
+    const reservation = { room: "room-3" }
+    expect(seenWith({ ...none, reservation })).toBe("reserved sign")
+    expect(seenWith(none)).toBe("walls")
+  })
+
   it("has the number of each guest room over its door, and its name on it", () => {
     const { hallway } = innWorld.rooms
     const { scene, show } = namedInn()

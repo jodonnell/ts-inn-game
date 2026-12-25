@@ -8,13 +8,14 @@ import { DISHES } from "./kitchen"
 import { freshPot } from "./pot"
 import { shared } from "./shared"
 import { bellAreaOf, STUCK_BELL, stepsToFree } from "./stuckBell"
+import { washesIn, workOnWash } from "./reek"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
  * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
- * box, a cobweb, a floorboard, what is in the sink, or the bell of the desk that is stuck.
+ * box, a cobweb, a floorboard, what is in the sink, or the bell of the desk that is stuck, or somebody whom the skunk has sprayed.
  */
 export type Job = Rect &
   Readonly<{
@@ -22,7 +23,7 @@ export type Job = Rect &
     type:
       | Fixture["type"]
       | ("mud" | "toilet" | "fire" | "fuses" | "web")
-      | ("board" | "dishes" | "bell")
+      | ("board" | "dishes" | "wash" | "bell")
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How much it has had. */
@@ -92,6 +93,23 @@ const toiletsIn = (
         ...(isFlooded(state, guest, config) && { floods: true }),
       },
     ]
+  })
+
+/** The toilet in a bathroom, if who came by bus has left it blocked: see bus.ts. */
+const leftBlockedIn = (
+  world: World,
+  { bus, guests }: GameState,
+  bathroom: string,
+  { toilet: { workSteps } }: Config,
+): Job[] =>
+  Object.entries(bus?.blocked ?? {}).flatMap(([room, work]): Job[] => {
+    const toilet = toiletOf(world, room)
+    if (!toilet || world.guestRooms[room].bathroom !== bathroom) return []
+    // Whoever plunges it for its guest does so for all.
+    if (isToiletBlocked(guests, room)) return []
+    const { x, y, width, height } = toilet
+    const id = toiletIdOf(room)
+    return [{ x, y, width, height, id, type: "toilet", workSteps, work }]
   })
 
 /** The fire of a room, if it has burned down. */
@@ -205,7 +223,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its bell, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, its sink, its bell, who is to wash, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -224,10 +242,12 @@ export const jobsIn = (
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...toiletsIn(world, state, room, config),
   ...cloggedIn(world, state, room, config),
+  ...leftBlockedIn(world, state, room, config),
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
   ...dishesIn(world, state, room, config),
   ...bellsIn(world, state, room, config),
+  ...washesIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -252,10 +272,12 @@ export const workOn = (
     kitchen,
     bell,
     troubles: { clogged = {} },
+    players,
+    bus,
   }: Pick<
     GameState,
     | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
-    | ("kitchen" | "bell" | "troubles")
+    | ("kitchen" | "bell" | "troubles" | "players" | "bus")
   >,
   id: string,
 ): number => {
@@ -263,6 +285,8 @@ export const workOn = (
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0
   if (id === STUCK_BELL) return bell?.work ?? 0
+  const washed = workOnWash({ players }, id)
+  if (washed !== undefined) return washed
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0
@@ -270,13 +294,19 @@ export const workOn = (
   if (board) return board === "mended" ? 0 : board.work
   const patch = mud.find((each) => each.id === id)
   if (patch) return patch.work
-  const left = Object.entries(clogged).find(([room]) => toiletIdOf(room) === id)
-  if (left) return left[1]
+  const stopped = Object.entries(clogged).find(
+    ([room]) => toiletIdOf(room) === id,
+  )
+  if (stopped) return stopped[1]
   const blocked = guests.find(
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,
   )
-  return blocked?.wants?.work ?? 0
+  if (blocked) return blocked.wants?.work ?? 0
+  const left = Object.entries(bus?.blocked ?? {}).find(
+    ([room]) => toiletIdOf(room) === id,
+  )
+  return left?.[1] ?? 0
 }
 
 type Jobs = Pick<GameState, "fixtures" | "mud">
@@ -336,18 +366,4 @@ export const stepJobs = (
       mud.map(stepMud).filter(({ work }) => work < config.mudWorkSteps),
     ),
   }
-}
-
-/** The fire after a step that began at `state`, by what was worked on. */
-export const stepFire = (
-  state: Pick<GameState, "step" | "playFrom" | "fire">,
-  worked: readonly Work[],
-  now: number,
-  config: Config,
-): GameState["fire"] => {
-  const { fire } = state
-  if (!isFireLow(state, config)) return fire
-  const work = workAfter(worked, FIRE, fire.work)
-  if (work >= config.fire.workSteps) return { fed: Math.floor(now), work: 0 }
-  return work === fire.work ? fire : { ...fire, work }
 }

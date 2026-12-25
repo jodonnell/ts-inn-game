@@ -3,6 +3,7 @@ import { CHOIR } from "./config/choir"
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
+import { GARBAGE } from "./config/garbage"
 import { GUESTS } from "./config/guests"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
@@ -11,6 +12,8 @@ import { LUGGAGE } from "./config/luggage"
 import { HEN } from "./config/hen"
 import { MONEY } from "./config/money"
 import { NAMED } from "./config/named"
+import { OSTRANDERS } from "./config/ostranders"
+import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
 import { BELL_STICKS } from "./config/stuckBell"
 import { STORY } from "./config/story"
@@ -58,6 +61,9 @@ const NUMBERS = {
   ...BELL_STICKS,
   ...CHOIR,
   ...INSPECTOR,
+  ...OSTRANDERS,
+  ...GARBAGE,
+  ...NAPS,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

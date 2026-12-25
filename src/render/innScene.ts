@@ -11,6 +11,7 @@ import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createAlarmClockViews } from "./alarmClocks"
+import { createBatView } from "./bat"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createCartView } from "./cartView"
@@ -24,6 +25,7 @@ import { createBoughtMatView } from "./boughtMat"
 import { createStuckBellView } from "./stuckBell"
 import { createCertificateView } from "./certificate"
 import { createDoorBoardViews } from "./doorBoards"
+import { createLockViews } from "./lockView"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
 import { createFixtureViews } from "./fixtureViews"
@@ -48,6 +50,10 @@ import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLights } from "./lights"
 import { createChildrenView } from "./children"
+import { withNappers } from "@/src/sim/naps"
+import { createMats } from "./mats"
+import { createRingView } from "./weddingRing"
+import { createVeilView } from "./weddingVeil"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
@@ -56,8 +62,10 @@ import { createSwings } from "./swinging"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
+import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
 import { createHenView } from "./henView"
+import { createSkunkView } from "./skunkView"
 import { createMice } from "./mice"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
@@ -164,8 +172,25 @@ export const createInnScene = (
   const mice = createMice(world, config, personMaterial)
   const raccoons = createRaccoons(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
+  const bat = createBatView(world, config, material)
+  const dogs = createDogs(world, config, personMaterial)
+  const skunk = createSkunkView(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, raccoons.group, geese.group, flood.group)
+  const mats = createMats(world, config, personMaterial())
+  const ring = createRingView(world, config)
+  const veil = createVeilView(crowd.headOf)
+  inn.add(
+    mice.group,
+    raccoons.group,
+    geese.group,
+    bat.group,
+    dogs.group,
+    skunk.group,
+    flood.group,
+    mats.group,
+    ring.group,
+    veil.group,
+  )
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -189,6 +214,7 @@ export const createInnScene = (
   const showBoughtMat = createBoughtMatView(stage)
   const showUpgrades = createUpgradeViews(stage)
   const showCertificate = createCertificateView(stage)
+  const showLocks = createLockViews(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -213,6 +239,8 @@ export const createInnScene = (
       ...(state.handyman?.here ? [state.handyman.here] : []),
       ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),
+      ...(state.dog ? [state.dog] : []),
+      ...(state.bus?.riders ?? []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,
@@ -311,11 +339,12 @@ export const createInnScene = (
       showAlarmClocks(frame, shown, map, reducedMotion)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withVisitorInBed(world, state, config),
+        withNappers(world, withVisitorInBed(world, state, config), config),
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
+      mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
@@ -327,6 +356,11 @@ export const createInnScene = (
       geese.show(frame, shown, seconds, reducedMotion)
       hen.show(frame, shown, seconds, reducedMotion)
       swarm.show(frame, shown, seconds, reducedMotion)
+      bat.show(frame, shown, seconds, reducedMotion)
+      dogs.show(frame, shown, seconds, reducedMotion)
+      skunk.show(frame, shown, seconds, reducedMotion)
+      veil.show()
+      ring.show(current, alpha, shown, reducedMotion)
       showMachines(frame, reducedMotion)
       showKitchen(current)
       // After the crowd too, for whose hand it is in
@@ -344,6 +378,7 @@ export const createInnScene = (
       showBoughtMat?.(current)
       showUpgrades(current)
       showCertificate(current)
+      showLocks(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
@@ -379,12 +414,13 @@ export const createInnScene = (
           mice,
           raccoons,
           geese,
+          dogs,
+          skunk,
           goalMarks,
           leaves,
           swarm,
-          flood,
-          glint,
         ],
+        ...[flood, glint, mats, ring, veil],
       ]
       for (const each of all) {
         each.dispose()

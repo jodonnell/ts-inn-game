@@ -28,6 +28,8 @@ const isAfterRoom = (world: World, guest: Guest) =>
   isNewWithoutRoom(guest) &&
   guest.answer !== "given" &&
   !guest.plumber &&
+  // They have other things to shout: see sitIn.ts.
+  !guest.claims?.sitsIn &&
   !isInStreet(world, guest.place)
 
 /** The others whom a guest quarrels with, if they do. */

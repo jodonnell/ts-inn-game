@@ -8,14 +8,18 @@ import {
   THANKS_FOR_LUGGAGE,
 } from "@/src/sim/awaiting"
 import { PRAISES_OF_CLOCKS, WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
+import { PROOF_LINES } from "@/src/sim/claims"
 import { CLUES } from "@/src/sim/clues"
 import { ASKS_TO_BOOK, COMES_FOR_ROOM } from "@/src/sim/booked"
 import { CHOIR_LINES } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { ANSWERS } from "@/src/sim/plumberTalk"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
+import { SAID_AT_NAP } from "@/src/sim/naps"
 import { CRIES } from "@/src/sim/uproar"
+import { REMARKED } from "@/src/sim/earlyGuest"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { DOG_LINES } from "@/src/sim/dog"
 import { QUARREL_LINES } from "@/src/sim/feud"
 import {
   GLOATS,
@@ -29,16 +33,23 @@ import { NOTES, VERDICTS } from "@/src/sim/inspector"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { HICS } from "@/src/sim/hiccups"
-import { MOUSE_SCREAMS, RUBBISH_SCREAMS } from "@/src/sim/mice"
+import { BAT, MOUSE, RUBBISH_SCREAMS } from "@/src/sim/fears"
+import { MESSAGES } from "@/src/sim/messages"
+import { BUS_LINES } from "@/src/sim/bus"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
+import { COZY, FREEZING } from "@/src/sim/cold"
+import { COLD_ASKS } from "@/src/sim/phone"
 import { SHOUTS } from "@/src/sim/outage"
+import { SMELLS } from "@/src/sim/stench"
 import { SURPRISES } from "@/src/sim/surprise"
+import { PARTY_LINES } from "@/src/sim/surpriseParty"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { MUMBLES } from "@/src/sim/vanished"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { TREVOR_CRIES } from "@/src/sim/trevor"
+import { CHANTS } from "@/src/sim/sitIn"
 
 /** All that is shouted at somebody who stays, one after another. */
 const shoutsWhileThere = () => {
@@ -57,17 +68,29 @@ describe("the dialogue", () => {
       // In place of those, by who comes in by day
       "needsRoomByDay",
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
+      ...["needsRoomEarly", "dontMindMe", "waitsSeated"],
+      ...[...Object.values(REMARKED), "writesItDown", "notOneCobweb"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",
       // And of Percy Vale, the magician
       ...["percyArrives", "percyGetsKey", "percySettlesIn", "percyLeaves"],
+      // Of a room that is reserved: see reservationKept.test.ts
+      ...["bidsForRoom", "bidsAgain"],
+      ...["asksForReserved", "asksForReservedAgain"],
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
       ...OUTBURSTS,
       ...shoutsWhileThere(),
-      ...[...MOUSE_SCREAMS, ...RUBBISH_SCREAMS, "binRustles"],
+      ...[...Object.values(BUS_LINES), ...RUBBISH_SCREAMS, "binRustles"],
+      ...[...MOUSE.screams, ...BAT.screams],
+      ...["putOutTheLight", "batComes", "sawBat", "batOut", "batOutAtOnce"],
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
+      ...[...SMELLS, "notSoClose", "isThatASkunk"],
+      ...["moonOnLock", "starOnLock", "heartOnLock", "cloverOnLock"],
+      ...["wrongKey", "stuckHello", "stuckWashing", "stuckHearsYou"],
+      ...["stuckSoap", "stuckLivesHere", "stuckMeeting", "stuckTowels"],
+      ...["outSoon", "outAtLast", "doorGaveWay"],
       "sawRaccoon",
       ...[...TREVOR_CRIES, "trevorFollows"],
       ...["trevorIsHome", "trevorWasChased", "trevorIsGone"],
@@ -82,11 +105,13 @@ describe("the dialogue", () => {
         "cobwebAtDesk",
         "asksForSheetsAtDesk",
       ],
-      "neverMind",
+      ...["neverMind", "isNotMyRoom", "isMyRoom"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       "enviesCoffee",
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
+      ...["leavesInAHurry", "bedIsTaken", "roomIsTaken", "whoAreYou"],
+      ...["talksAtDesk", "wasInWrongRoom", "wantsAnother", "acceptsSorry"],
       ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
@@ -96,13 +121,16 @@ describe("the dialogue", () => {
       ...["lovesBreakfast", "breakfastIsBurnt", "breakfastIsLate"],
       ...["breakfastIsCold", "givesUpOnBreakfast"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
+      ...DOG_LINES,
       ...[...MINDS, "notMyLuggage"],
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
       ...Object.values(THANKS_FOR_LUGGAGE),
       "buysSnack",
       ...SHOUTS,
+      ...[...COLD_ASKS, ...FREEZING, ...COZY],
       ...FLOOD_SHOUTS,
       ...SURPRISES,
+      ...PARTY_LINES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // By who won't leave: see wontLeave.test.ts
@@ -111,7 +139,13 @@ describe("the dialogue", () => {
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
-      ...[...SONG.loudly, ...SONG.softly, ...CHOIR_LINES, "saysSorry"],
+      ...[
+        ...SONG.loudly,
+        ...SONG.softly,
+        ...CHOIR_LINES,
+        "saysSorry",
+        "isTheOther",
+      ],
       ...WOKEN_BY_NOISE,
       // Of Kevin Strand, and of whom his clocks wake
       ...[...WOKEN_BY_CLOCK, ...PRAISES_OF_CLOCKS],
@@ -137,8 +171,12 @@ describe("the dialogue", () => {
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",
+      // By those who are there for a wedding: see wedding.test.ts
+      ...["weddingAsks", "weddingSeat", "weddingMud", "weddingFire"],
+      ...["weddingCoffee", "weddingBegins", "weddingRing"],
+      ...["weddingWed", "weddingNotReady", "weddingRuined"],
       // At the children: see uproar.test.ts
-      ...[...CRIES, ...LOOKS_AT_THEM],
+      ...[...CRIES, ...LOOKS_AT_THEM, ...SAID_AT_NAP],
       ...QUARREL,
       // By a secret reviewer
       "notesIt",
@@ -147,6 +185,33 @@ describe("the dialogue", () => {
       ...["inspectorChats", "inspectorChatsOn", "inspectorDrinks"],
       ...["inspectorSeesThrough", "inspectorHadCoffee"],
       ...Object.values(VERDICTS),
+      // By two who have booked the same room: see doubleBooked.test.ts
+      ...["bookedRoom", "sitsDown", "sitsIn", "endsSitIn"],
+      ...[...Object.values(PROOF_LINES), ...CHANTS],
+      // By the Ostranders: see ostranders.test.ts
+      "neilArrives",
+      "carlaArrives",
+      "neilTurnedAway",
+      "carlaTurnedAway",
+      "hearsHerNotSleeping",
+      "snoreIsOpinion",
+      "toStopCoughing",
+      "toStopWhistling",
+      "neilComplains",
+      "carlaComplains",
+      "neilIsPleased",
+      "carlaIsPleased",
+      "neilLeaves",
+      "carlaLeaves",
+      "neilLeavesCross",
+      "carlaLeavesCross",
+      "asksForHisTowel",
+      "asksForHisCoffee",
+      "asksForHisSheets",
+      // Between two who aren't speaking: see notSpeaking.test.ts
+      ...MESSAGES.flatMap(({ says, asks }) => [says, asks]),
+      ...["wontSpeakFirst", "wantsMessenger", "wantsToHear"],
+      ...["makesUp", "makesUpToo", "hadEnough", "hadEnoughToo"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),
@@ -155,6 +220,18 @@ describe("the dialogue", () => {
     expect(new Set([...starts, ...answers])).toEqual(
       new Set(Object.keys(DIALOGUE)),
     )
+  })
+
+  it("has each message be told word for word by one answer alone", () => {
+    for (const { asks, right, wrong } of MESSAGES) {
+      const closer = DIALOGUE[asks].choices.filter(
+        ({ next }) => DIALOGUE[next].outcome === "comesCloser",
+      )
+      expect(closer.map(({ id }) => id)).toEqual([right])
+      expect(DIALOGUE[asks].choices.map(({ id }) => id).sort()).toEqual(
+        [right, ...wrong].sort(),
+      )
+    }
   })
 
   it("tells the choices of a line apart", () => {

@@ -7,7 +7,7 @@ import type { GameState, Payment } from "./state"
 import { valuedOn, valuedUntil } from "./valued"
 
 /*
- * What the inn has: all that guests have paid, that machines earned, and a little for eggs, less what has been spent. The mortgage
+ * What the inn has: all that guests and others have paid, that machines earned, and a little for eggs, less what has been spent. The mortgage
  * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired, and
  * what the health inspector has fined the inn: see inspector.ts.
  * What there isn't enough for is added to the next day's.
@@ -54,15 +54,17 @@ export const moneyOf = ({
   takenBefore,
   earned,
   eggMoney = 0,
+  tips,
   spent,
 }: Pick<
   GameState,
-  "payments" | "takenBefore" | "earned" | "eggMoney" | "spent"
+  "payments" | "takenBefore" | "earned" | "eggMoney" | "tips" | "spent"
 >): number =>
   takenBefore +
   sumOf(payments) +
   (earned?.inAll ?? 0) +
-  eggMoney -
+  eggMoney +
+  tips -
   (spent.mortgage + spent.shop + spent.wages + (spent.fines ?? 0))
 
 type Takings = Pick<GameState, "step" | "playFrom" | "payments" | "takenBefore">
@@ -106,6 +108,7 @@ type Money = Pick<
       | "takenBefore"
       | "earned"
       | "eggMoney"
+      | "tips"
       | "spent"
       | "extras"
       | "handyman"

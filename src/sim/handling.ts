@@ -10,7 +10,6 @@ import {
   type SwapSheetsTap,
 } from "./linen"
 import {
-  dumpBag,
   emptyCan,
   putInCan,
   takeOut,
@@ -18,11 +17,13 @@ import {
   throwAway,
   type LitterTap,
 } from "./litter"
+import { dumpBag, isFillingUp } from "./garbage"
 import type { Carriables, Carrier } from "./loose"
 import { serveBreakfast, type ServeTap } from "./serving"
+import { hangNumber } from "./numbers"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
-import type { World } from "./world"
+import { roomAt, type World } from "./world"
 
 /*
  * What comes of a tap with something in hand, or for something: for players and for Sally
@@ -44,8 +45,8 @@ export type HandlingTap =
 type Handled = Carriables &
   Pick<
     GameState,
-    | ("bins" | "cans" | "guests" | "fixtures" | "laundry")
-    | ("innOwns" | "kitchen" | "keys")
+    | ("bins" | "cans" | "dumpsters" | "guests" | "fixtures" | "laundry")
+    | ("innOwns" | "kitchen" | "keys" | "wrongNumbers")
   >
 
 /**
@@ -80,11 +81,19 @@ export const handle = <T extends Handled>(
     case "takeOut":
       return { ...state, ...takeOut(state, tap, by.id, step) }
     case "dump":
-      return { ...state, bags: dumpBag(state.bags, tap, by.id) }
+      return {
+        ...state,
+        ...dumpBag(
+          ...([state, tap.id, roomAt(world, by.place), by.id] as const),
+          ...([isFillingUp(before, config), config] as const),
+        ),
+      }
     case "putInCan":
       return { ...state, ...putInCan(state, tap, by.id, config) }
     case "emptyCan":
       return { ...state, ...emptyCan(state, tap, by.id, step) }
+    case "hangNumber":
+      return hangNumber(world, state, tap, by.id, config)
     case "stripBed":
       return stripBed(world, state, tap, by.id, config)
     case "giveSheets":
@@ -92,6 +101,7 @@ export const handle = <T extends Handled>(
       return swapSheets(world, state, tap, by.id, step, config)
     // A full one takes nothing, nor does a stripped bed or a rail take what isn't clean.
     case "canFull":
+    case "bigBinFull":
     case "binFull":
     case "needsLinen":
     case "needsTowels":

@@ -47,8 +47,11 @@ export const drawnToday = (state: GameState): GameState => {
   return { ...state, troubles: { ...state.troubles, day } }
 }
 
-/** The rules by which only that goes wrong on a later day which a test asks for. */
-export const NOTHING_BY_CHANCE: Config = {
+/**
+ * The config of a game in which no later day brings anything, for tests of long stays. Unlike
+ * a state with NO_TROUBLE, each state of it is one that others take.
+ */
+export const QUIET_DAYS: Config = {
   ...CONFIG,
   troubles: { ...CONFIG.troubles, some: 0 },
 }
@@ -120,15 +123,18 @@ export const until = (
   {
     inputs = () => ({}),
     latest = DAY + 13 * HOUR,
+    // Of what goes wrong by chance on later days, others tell.
+    config = QUIET_DAYS,
   }: Readonly<{
     inputs?: (state: GameState) => Inputs
     latest?: number
+    config?: Config
   }> = {},
 ): GameState[] => {
   const states = [start]
   for (let state = start; !isSo(state); states.push(state)) {
     if (minutesOf(state) >= latest) throw new Error("It never came to that")
-    state = tick(world, state, inputs(state), NOTHING_BY_CHANCE)
+    state = tick(world, state, inputs(state), config)
   }
   return states
 }

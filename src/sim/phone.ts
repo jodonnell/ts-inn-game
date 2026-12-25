@@ -7,6 +7,7 @@ import {
   todayOf,
 } from "./clock"
 import { ASKS_TO_BOOK, CALLER } from "./booked"
+import { chillyFor, isCozy, isTurnOf } from "./cold"
 import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
@@ -40,11 +41,40 @@ const ASKS = {
 } as const satisfies Record<Want, LineId>
 /** And of a coffee, once the room next door has had one: see envy.ts. */
 const ENVIES = "enviesCoffee" satisfies LineId
+/** What they say in place of the first when they freeze, in turns: see cold.ts. */
+export const COLD_ASKS = [
+  ...(["wearsFourTowels", "seesTheirBreath", "wearsTheCurtains"] as const),
+] as const satisfies readonly LineId[]
 const WANTS = Object.keys(ASKS) as readonly Want[]
+/** And who wants it as somebody else has got one: see ostranders.ts. */
+const ASKS_TOO: Partial<Record<Want, LineId>> = {
+  ...{ towel: "asksForHisTowel", coffee: "asksForHisCoffee" },
+  sheets: "asksForHisSheets",
+}
 
 /** What somebody asks for who says this on the phone, if anything. */
 const askedForIn = (line: LineId): Want | undefined =>
-  line === ENVIES ? "coffee" : WANTS.find((what) => ASKS[what] === line)
+  COLD_ASKS.some((each) => each === line)
+    ? "towel"
+    : line === ENVIES
+      ? "coffee"
+      : WANTS.find((what) => ASKS[what] === line || ASKS_TOO[what] === line)
+
+/** What a guest who calls says first. */
+const asksOnPhone = (
+  { envies }: Call,
+  what: Want,
+  caller: Guest | undefined,
+  { since }: NonNullable<Phone["rings"]>,
+  isChilly: boolean,
+): LineId => {
+  if (envies !== undefined) {
+    if (caller?.named === "carla") return ASKS_TOO[what] ?? ASKS[what]
+    return what === "coffee" ? ENVIES : ASKS[what]
+  }
+  if (isChilly && what === "towel") return COLD_ASKS[since % COLD_ASKS.length]
+  return ASKS[what]
+}
 
 /** What a tap at the phone does while it rings. */
 export type PhoneTap = Readonly<{ kind: "answerPhone" }>
@@ -72,17 +102,20 @@ export const isOnPhone = ({ talk }: Pick<Player, "talk">): boolean =>
  * `since`. It changes nothing if someone settled before them has.
  */
 export const takeCall = <
-  T extends Pick<GameState, "players" | "phone" | "bookings">,
+  T extends Pick<GameState, "players" | "guests" | "phone" | "bookings">,
 >(
   state: T,
   playerId: string,
   since: number,
+  /** Whether they freeze as they call. */
+  isChilly = false,
 ): T => {
   const { rings, ...phone } = state.phone
   const call = phone.calls.find(({ by }) => by === rings?.by)
   const who = rings?.by === CALLER ? state.bookings.call?.who : undefined
+  const caller = state.guests.find(({ id }) => id === rings?.by)
   const asked =
-    call?.what && (call.envies === undefined ? ASKS[call.what] : ENVIES)
+    rings && call?.what && asksOnPhone(call, call.what, caller, rings, isChilly)
   const line: LineId | undefined = who ? ASKS_TO_BOOK[who] : asked
   if (!rings || !line) return state
   const talk = { guest: rings.by, line, since }
@@ -125,8 +158,9 @@ const isFreeToCall = (
   { calledAt, outing, shift, checkOutAt }: Guest,
   now: number,
   config: Config,
+  apart = config.phone.apart,
 ) =>
-  (calledAt === undefined || now - calledAt >= config.phone.apart) &&
+  (calledAt === undefined || now - calledAt >= apart) &&
   [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,
   )
@@ -140,18 +174,21 @@ export const canCall = (
   { envies }: Call,
   now: number,
   config: Config,
+  /** How long it is at least after their last call. */
+  apart?: number,
 ) =>
   // He answers it: see porter.ts.
   guest.named !== "edgar" &&
   guest.plan === "stay" &&
   (guest.doing === "reading" || guest.doing === "working") &&
   !guest.wants &&
-  (envies !== undefined || isFreeToCall(guest, now, config))
+  (envies !== undefined || isFreeToCall(guest, now, config, apart))
 
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
   | ("towels" | "laundry" | "innOwns" | "bins" | "webs" | "troubles")
+  | "fire"
 >
 
 /** What a guest may ask for now: only what players have a way to do. */
@@ -217,22 +254,30 @@ export const stepPhone = (
   const today = dayOf(now, config)
   const minuteOfDay = minutesIntoDay(now, config)
 
+  const chilly = chillyFor(after, config)
+  const isChilly = chilly !== undefined
+  const { cold } = config.troubles
+
   const draw = (range: typeof comes) => {
     const drawn = numberIn(range, random)
     random = drawn.random
     return drawn.value
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
-  /**
-   * What a guest may call about: never what the last one wanted, but for who envies them
-   * for it.
-   */
-  const mayWant = (guest: Guest, { envies }: Call): readonly Want[] =>
-    envies !== undefined
-      ? ["coffee"]
-      : mayWantOf(world, { ...after, guests, bins }, guest, config).filter(
-          (what) => what !== last,
-        )
+  /** How long after their last call those who freeze may ring again. */
+  const apart = isChilly ? cold.apart : config.phone.apart
+  /** What a guest may call about: never what the last one wanted, but for who envies them. */
+  const mayWant = (
+    guest: Guest,
+    { envies, what: envied }: Call,
+  ): readonly Want[] => {
+    // Then also one who else never drinks any.
+    if (envies !== undefined && envied === "coffee") return ["coffee"]
+    return mayWantOf(world, { ...after, guests, bins }, guest, config).filter(
+      (what) =>
+        isChilly ? what === "towel" : envies !== undefined || what !== last,
+    )
+  }
   const change = (id: string, changed: Partial<Guest>) => {
     guests = withChanged(guests, id, (guest) => ({ ...guest, ...changed }))
   }
@@ -323,9 +368,20 @@ export const stepPhone = (
     return day === today && minuteOfDay < until && !isGone
   })
 
+  // One more who freezes, but not while another waits to get through
+  if (
+    chilly !== undefined &&
+    isTurnOf(chilly, cold.callEvery, config) &&
+    minuteOfDay < until &&
+    !calls.some(({ at }) => at <= now)
+  )
+    calls = [{ at: Math.floor(now) }, ...calls]
+
   // Whoever stands at the desk without a room comes first.
   const isFree =
     !rings &&
+    // By a good fire they lack nothing.
+    !isCozy(after, config) &&
     !players.some(isOnPhone) &&
     !guests.some(({ onCall }) => onCall) &&
     !guests.some(({ plan }) => plan === "wait")
@@ -334,7 +390,7 @@ export const stepPhone = (
     const others = calls.flatMap(({ by }) => (by === call.by ? [] : (by ?? [])))
     const able = guests.filter(
       (guest) =>
-        canCall(guest, call, now, config) &&
+        canCall(guest, call, now, config, apart) &&
         mayWant(guest, call).length > 0 &&
         (call.by === undefined || call.by === guest.id) &&
         !others.includes(guest.id),
@@ -359,7 +415,10 @@ export const stepPhone = (
         continue
       }
     }
-    const known = { ...call, by, what }
+    // Something else they want for themselves.
+    const { envies: _, ...own } = call
+    void _
+    const known = { ...(what === call.what ? call : own), by, what }
     calls = calls.map((each) => (each === call ? known : each))
     rings = { by, since: step }
     break

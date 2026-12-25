@@ -141,13 +141,16 @@ it("is shorter than the save alone would make it, and has the same in it", async
   const [state] = playTogether().history.slice(-1)
   const code = await writeCode(state)
   const plain = await codeOf(writeSave(state))
-  expect(code.length).toBeLessThan(0.95 * plain.length)
+  expect(code.length).toBeLessThan(0.9 * plain.length)
   for (const each of [code, plain])
     expect(await readSaveCode(each)).toEqual({ ok: true, state })
 })
 
 it("takes whatever a player is called, also what it has a short word for", async () => {
-  const ids = ['"alarm":', "\0\x01\x1f", "\n\t"]
+  const ids = [
+    ...['"alarm":', '"lobby"', '"since":', "\0\x01\x1f", "\x1f#"],
+    ...["\n\t", "lobby"],
+  ]
   const state = createGame(innWorld, { seed: 1, players: ids })
   expect(await readSaveCode(await writeCode(state))).toEqual({
     ...{ ok: true, state },

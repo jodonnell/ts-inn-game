@@ -17,6 +17,10 @@ import {
  * hang out.
  */
 
+/** Where the number is over a door, and on the leaf of one in a wall at the front. */
+export const OVER_DOOR = { height: 1.72, out: 0.14 }
+export const ON_LEAF = { height: 1.25, out: 0.055 }
+
 /**
  * What tells guest rooms apart from the hallway, at doors that face south: the
  * number over each, as over its key.
@@ -27,7 +31,7 @@ export const doorSigns = (
   join(
     doors.flatMap(({ middle: x, wall, color, label }) =>
       // In front of the frame
-      numberPlate(label, [x, 1.72, wall + 0.14], color),
+      numberPlate(label, [x, OVER_DOOR.height, wall + OVER_DOOR.out], color),
     ),
   )
 
@@ -41,7 +45,19 @@ export const frontDoorSign = ({
   color,
   label,
 }: Signed & Readonly<{ middle: number; wall: number }>) =>
-  join(numberPlate(label, [middle, 1.25, wall + 0.055], color))
+  join(numberPlate(label, [middle, ON_LEAF.height, wall + ON_LEAF.out], color))
+
+/** The number of a guest room by itself, from the middle of its back, to hang on any door. */
+export const hangingNumber = ({ color, label }: Signed) =>
+  join(numberPlate(label, [0, 0, 0], color))
+
+/** How much larger one is drawn that is off its door, to be read on the floor. */
+const OFF_SCALE = 1.65
+/** The same as it lies on a floor, face up. */
+export const lyingNumber = (signed: Signed) =>
+  hangingNumber(signed)
+    .scale(OFF_SCALE, OFF_SCALE, OFF_SCALE)
+    .rotateX(-Math.PI / 2)
 
 /** The name of a guest room on its door, over the panels and clear of the knob. */
 export const doorName = (
@@ -92,6 +108,16 @@ export const makeUpRoomSign = (
   cardOn(
     door,
     nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xd9a02c }),
+  )
+
+/** The card of a room that is kept for somebody, with the red rim of the sign at its key. */
+export const reservedCard = (
+  door: Readonly<{ middle: number; wall: number }>,
+  words: string,
+) =>
+  cardOn(
+    door,
+    nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }),
   )
 
 /** The card that hangs there instead while they wait for a towel, with a blue rim. */

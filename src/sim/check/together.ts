@@ -4,11 +4,12 @@ import { CALLER } from "../booked"
 import { isAfterIt, isOnLine } from "../bookings"
 import { hasGivenUpOn } from "../breakfast"
 import { cartOnFloor, onCart } from "../cart"
-import { dayOf, stepsIn, timeOf } from "../clock"
+import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { hasKey, trayIdsOf, trayOf, traysLeft } from "../cooking"
 import { isGood } from "../goods"
 import { cupIdsOf, usedCupIdOf } from "../cups"
+import { bathroomDoorOf } from "../lockedIn"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
 import { doorOf, kitchenDoorOf } from "../doors"
 import { hasExtraOn } from "../extras"
@@ -28,17 +29,19 @@ import { isTaken } from "../freeRooms"
 import { timesOf } from "../goose"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf, tipFor } from "../money"
+import { numberIdOf } from "../numbers"
+import { OLD_KEYS } from "../oldKeys"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
-import type { GameState, Guest, Load, Power, Whereabouts } from "../state"
+import type { Call, GameState, Guest, Load, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
 import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
-import { middleOf, roomAt, type World } from "../world"
+import { findRoom, middleOf, roomAt, type World } from "../world"
 import { idsOf } from "./is"
 import { isOutForMouse } from "./likely"
 
@@ -65,7 +68,12 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const gooseTimes = timesOf(state)
-  const { step, playFrom, power, pileUp, visit, stormHit, bell } = state
+  const { step, playFrom, power, pileUp, visit, stormHit, bell, nap } = state
+  const { party } = state
+  const ofParty = [
+    ...[party?.since, party?.told, party?.held?.since, party?.ends?.at],
+    ...(party?.friends ?? []).flatMap(({ hid, says }) => [hid, says?.since]),
+  ]
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
@@ -78,7 +86,14 @@ const areEventsInTime: Rule = (_, state, config) => {
     (pileUp === undefined || pileUp <= step) &&
     (bell === null || bell.since <= step) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
+    (!nap ||
+      [
+        nap.since,
+        nap.leaves ?? 0,
+        ...nap.awake.map(({ since }) => since),
+      ].every((at) => at <= step)) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
+    ofParty.every((at = 0) => at <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
     // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.
@@ -107,6 +122,18 @@ const areEventsInTime: Rule = (_, state, config) => {
   )
 }
 
+/** Each with a name is there once, and who comes once in a game doesn't come again. */
+const areNamesRight: Rule = (_, { guests, arrivals, troubles }, config) => {
+  const { met = [] } = arrivals
+  const { named = [] } = troubles
+  const there = guests.flatMap((guest) => guest.named ?? [])
+  return (
+    areAllDifferent(there) &&
+    there.every((who) => !config.named[who].once || met.includes(who)) &&
+    !named.some((who) => met.includes(who))
+  )
+}
+
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
@@ -121,10 +148,11 @@ const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
 /** Nobody is up for a mouse that never was, out for one still to come, or sits while one is. */
 const areOnesWithMouseRight: Rule = (_, { mice, guests }) =>
   !guests.some(
-    ({ doing, room, named }) =>
+    ({ doing, room, named, bat }) =>
       room !== null &&
-      // Percy is up for a mouse of his own: see trevor.ts.
+      // Percy is up for a mouse of his own, see trevor.ts, and others for a bat.
       !isPercy({ named }) &&
+      !bat &&
       ((isUpForMouse(doing) && !Object.hasOwn(mice, room)) ||
         (isOutForMouse(doing) && isToCome(mice[room]))),
   ) &&
@@ -196,6 +224,12 @@ const areOrdersRight: Rule = (_, state, config) => {
   )
 }
 
+/** The dog is led by somebody who is there, and barks since a step that has come. */
+const isDogRight: Rule = (_, { step, players, dog }) =>
+  dog === undefined ||
+  ((dog.leader === undefined || idsOf(players).has(dog.leader)) &&
+    (dog.barks === undefined || dog.barks.since <= step))
+
 /** Only an open door is left so. */
 const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
   guests.every(
@@ -213,6 +247,26 @@ const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
 /** The cat only lies on a bed that is made. */
 const isCatRight: Rule = (_, { cat, fixtures }) =>
   cat?.on === undefined || fixtures[cat.on].done
+/**
+ * Only who is locked in is stuck, in their bathroom, behind a shut door, and all of the old
+ * keys are about then.
+ */
+const isLockRight: Rule = (world, { step, guests, doors, lockedIn, oldKeys }) =>
+  Object.keys(oldKeys).length === (lockedIn ? OLD_KEYS.length : 0) &&
+  Object.keys(oldKeys).every((id) => OLD_KEYS.some((key) => key === id)) &&
+  guests.filter(({ plan }) => plan === "stuck").length === (lockedIn ? 1 : 0) &&
+  (lockedIn === null ||
+    guests.some(
+      ({ id, plan, room, place }) =>
+        plan === "stuck" &&
+        id === lockedIn.guest &&
+        room !== null &&
+        bathroomDoorOf(world, room)?.id === lockedIn.door &&
+        world.guestRooms[room].bathroom === findRoom(world, place) &&
+        !doors[lockedIn.door] &&
+        lockedIn.since <= (lockedIn.jams ?? step) &&
+        (lockedIn.jams ?? lockedIn.since) <= step,
+    ))
 
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
@@ -225,8 +279,14 @@ const isPhoneRight: Rule = (world, state, config) => {
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
     ...guests.flatMap(({ onCall }) => onCall?.by ?? []),
   ]
+  // Carla Ostrander envies whatever Neil has got, and all others only a coffee.
+  const isEnvious = ({ by, what, envies }: Call) =>
+    envies === undefined ||
+    what === "coffee" ||
+    guests.some(({ id, named }) => id === by && named === "carla")
   return (
     callers.every((id) => guestIds.has(id)) &&
+    calls.every(isEnvious) &&
     areAllDifferent(callers) &&
     (rings === undefined ||
       ((callers.includes(rings.by) || rings.by === CALLER) &&
@@ -378,6 +438,22 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
   )
 }
 
+/** There is one number of each guest room, and those on wrong doors are off their own. */
+const areNumbersRight: Rule = (world, { numbers, wrongNumbers }) => {
+  const known = Object.keys(world.guestRooms).map(numberIdOf)
+  const off = [
+    ...Object.keys(numbers),
+    ...Object.values(wrongNumbers).map(numberIdOf),
+  ]
+  return (
+    areAllDifferent(off) &&
+    off.every((id) => known.includes(id)) &&
+    Object.entries(wrongNumbers).every(
+      ([door, room]) => door !== room && off.includes(numberIdOf(door)),
+    )
+  )
+}
+
 /** There is a cart in an inn that has one, with no more on it than it holds. */
 const isCartRight: Rule = (world, state, config) =>
   (state.cart !== null) === (world.cart !== undefined) &&
@@ -428,6 +504,7 @@ const isLaundryRight: Rule = (world, state, config) => {
  */
 const areHandsRight: Rule = (_, state, config) => {
   const { litter, bags, towels, cups, trays, linen, luggage, cart } = state
+  const { oldKeys, numbers } = state
   const { players, maid, step } = state
   if (Object.values(trays).some(({ since = 0 }) => since > step)) return false
   if (players.some(({ id }) => trayOf(state, id) && hasKey(state, id)))
@@ -440,7 +517,11 @@ const areHandsRight: Rule = (_, state, config) => {
   )
   const pusher = cart?.kind === "carried" ? cart.by : null
   const carriers = new Set([
-    ...[litter, bags, towels, cups, trays, linen, ofOthers]
+    ...[
+      ...[litter, bags, towels, cups, trays, linen, ofOthers],
+      oldKeys,
+      numbers,
+    ]
       .flatMap((all) => Object.values<Whereabouts>(all))
       .flatMap((at) => (at.kind === "carried" ? [at.by] : [])),
     ...(pusher === null ? [] : [pusher]),
@@ -505,6 +586,18 @@ const suiteOf = ({ guestRooms }: World, room: string): string[] => [
  * Nobody has or is to get a closed room, cleans it or is shut in, nor is luggage or its cart, and
  * its door is shut.
  */
+/** One key at most is on a wrong hook, whose own is with the guest of that room. */
+const isWrongHookRight: Rule = (_, { wrongHook, keys }) => {
+  if (!wrongHook) return true
+  const [own, theirs] = [keys[wrongHook.key], keys[wrongHook.hook]]
+  return (
+    wrongHook.key !== wrongHook.hook &&
+    (own === "rack" || own.kind === "player") &&
+    theirs !== "rack" &&
+    theirs.kind === "guest"
+  )
+}
+
 const areClosedRoomsRight: Rule = (world, state, config) => {
   const { players, guests, maid, handyman, inspector } = state
   const everybody = [
@@ -636,9 +729,27 @@ const isValuerRight: Rule = (_, state, config) => {
   )
 }
 
+/** A wedding is on the day that it is asked for, and each of its guests has a seat alone. */
+const isWeddingRight: Rule = (_, state, config) => {
+  const { wedding, step, guests, players } = state
+  if (!wedding) return true
+  const day = dayOf(timeOf(state, config), config)
+  const shown = wedding.seats.flatMap((each) => each ?? [])
+  const taken = guests.flatMap(({ seat }) => seat ?? [])
+  return (
+    wedding.booked <= step &&
+    (wedding.over?.since ?? 0) <= step &&
+    wedding.hour === day * MINUTES_PER_DAY + config.wedding.hour &&
+    (wedding.ringBy === undefined ||
+      (!wedding.over && players.some(({ id }) => id === wedding.ringBy))) &&
+    shown.every(({ since }) => since <= step) &&
+    areAllDifferent([...shown.map(({ seat }) => seat), ...taken])
+  )
+}
+
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
-  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
+  ...[areEventsInTime, isWindInTime, areIdsTheirOwn, areNamesRight],
+  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime, isLockRight],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],
   ...[
@@ -647,11 +758,12 @@ const RULES: readonly Rule[] = [
     isCartRight,
     isLaundryRight,
     areHandsRight,
+    areNumbersRight,
   ],
-  ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
+  ...[areTakingsRight, areKeysRight, isWrongHookRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
   ...[isCatRight, isKitchenRight, areOrdersRight, areTraysRight],
-  isValuerRight,
+  ...[isValuerRight, isDogRight, isWeddingRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

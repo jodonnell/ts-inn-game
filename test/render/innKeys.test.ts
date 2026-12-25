@@ -63,6 +63,23 @@ describe("keys", () => {
     )
   })
 
+  it("hang on the hook of another room for as long as one does", () => {
+    const keys = { ...ON_RACK, "room-4": { kind: "guest", id: "gus" } } as const
+    const state = game({ ann: lobby }, { keys })
+    const wrongHook = { key: "room-3", hook: "room-4" }
+    const { scene, show } = sceneOf(state)
+    const own = spotOf(scene, key)
+    show(still({ ...state, wrongHook }), "ann")
+    const wrong = spotOf(scene, key)
+    const theirs = innWorld.guestRooms["room-4"].keySlot
+    expect(wrong.x).toBeCloseTo(
+      (theirs.x + theirs.width / 2) / CONFIG.unitsPerTile,
+    )
+    expect(shownIn(scene)).not.toContain("key of room-4")
+    show(still(state), "ann")
+    expect(spotOf(scene, key)).toEqual(own)
+  })
+
   /** The eight ways people walk, as steps on the map. */
   const WAYS = [-1, 0, 1].flatMap((x) =>
     [-1, 0, 1].flatMap((y) => (x === 0 && y === 0 ? [] : [{ x, y }])),

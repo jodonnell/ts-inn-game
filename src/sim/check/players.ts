@@ -3,6 +3,7 @@ import type { Config } from "../config"
 import {
   DIALOGUE,
   type BeeWordId,
+  type DogWordId,
   type GooseWordId,
   type RaccoonWordId,
   type HushId,
@@ -10,8 +11,10 @@ import {
   type SearchWordId,
   type KindWordId,
   type OwnWordId,
+  type SkunkWordId,
   type LineId,
   type SaidId,
+  type StallId,
 } from "../dialogue"
 import type { Player } from "../state"
 import type { World } from "../world"
@@ -47,7 +50,9 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
 const SEARCH: Readonly<Record<SearchWordId, 0>> = {
   ...{ thereYouAre: 0, nobodyHere: 0 },
 }
-const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
+const HUSH: Readonly<Record<HushId | DogWordId, 0>> = {
+  ...{ keepItDown: 0, comeHereDog: 0 },
+}
 const HICCUP_WORDS: Readonly<Record<HiccupWordId, 0>> = {
   ...{ boo: 0, haveSomeWater: 0 },
 }
@@ -61,9 +66,15 @@ const BEE_WORDS: Readonly<Record<BeeWordId, 0>> = {
 const RACCOON_WORDS: Readonly<Record<RaccoonWordId, 0>> = {
   openForRaccoon: 0,
 }
+const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
+  ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
+}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
-  ...{ neverAgain: 0, anEgg: 0 },
+  ...{ neverAgain: 0, anEgg: 0, waitOneMore: 0 },
+}
+const STALLS: Readonly<Record<StallId, 0>> = {
+  ...{ seenTheCarpet: 0, seenTheCabinets: 0, seenTheWall: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
@@ -78,6 +89,8 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...RACCOON_WORDS,
     ...HICCUP_WORDS,
   },
+  ...SKUNK_WORDS,
+  ...STALLS,
 }
 
 /** Whether data is a player in this inn. */
@@ -112,6 +125,12 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
         moveX: isMove,
         moveY: isMove,
         by: maybe(keyOf({ egg: 0 })),
+      }),
+    ),
+    reeks: maybe(
+      recordOf({
+        left: whole(1, config.skunk.reekSteps),
+        work: whole(0, config.skunk.washSteps - 1),
       }),
     ),
     reads: maybe(whole(0, longestCeremony(config))),

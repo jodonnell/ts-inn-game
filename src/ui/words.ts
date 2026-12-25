@@ -19,6 +19,7 @@ import type { Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
+import type { WeddingNews } from "./hud/news"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -92,6 +93,8 @@ const isFixedOffer = (id: SaidId): id is keyof typeof FIXED_OFFERS =>
   Object.hasOwn(FIXED_OFFERS, id)
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
+const timeOf = ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
+  `${twoDigits(hour)}:${twoDigits(minute)}`
 
 /** The words for what is in the game's state, in one language. */
 export const createWords = (locale: Locale) => {
@@ -197,6 +200,7 @@ export const createWords = (locale: Locale) => {
     taxiWaits: (room: string) => i18n.t("taxiWaits", { room }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
+    skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),
     newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     inspecting: (list: Inspecting) => {
@@ -217,10 +221,32 @@ export const createWords = (locale: Locale) => {
         ...{ found: foundIn(found), fine: money(fine) },
       }),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
+    /** To who can't see that it was the numbers of the guest rooms. */
+    clatter: () => i18n.t("clatter"),
     repaired: (room: string) => i18n.t("repaired", { room }),
     kitchenNew: () => i18n.t("kitchenNew"),
     kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
     dish: (dish: Dish) => i18n.t(`dish.${dish}`),
+    /** What a wedding in the lobby still needs, or what has come of it. */
+    wedding: (news: WeddingNews) => {
+      switch (news.is) {
+        case "planned": {
+          const { hour, minute, needs } = news
+          return i18n.t(needs.length > 0 ? "weddingNeeds" : "weddingReady", {
+            time: `${twoDigits(hour)}:${twoDigits(minute)}`,
+            needs: needs
+              .map((each) => i18n.t(`weddingNeed.${each}`))
+              .join(", "),
+          })
+        }
+        case "ringLost":
+          return i18n.t("weddingRingLost")
+        case "wed":
+          return i18n.t("weddingTip", { amount: money(news.amount) })
+        case "off":
+          return i18n.t("weddingOff", { amount: money(news.amount) })
+      }
+    },
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {
@@ -233,6 +259,8 @@ export const createWords = (locale: Locale) => {
       }),
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
+    truckComes: (at: Pick<Clock, "hour" | "minute">) =>
+      i18n.t("truckComes", { time: timeOf(at) }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
@@ -259,8 +287,7 @@ export const createWords = (locale: Locale) => {
       `${weekday(clock)}, ${dayOfSeason(clock)}`,
     money,
     /** Like 05:32, in every language. */
-    time: ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
-      `${twoDigits(hour)}:${twoDigits(minute)}`,
+    time: timeOf,
     guest: () => i18n.t("guest"),
     /** Goes before the key that is held. */
     hold: () => i18n.t("hold"),
@@ -269,6 +296,7 @@ export const createWords = (locale: Locale) => {
     talking: () => i18n.t("talking"),
     chomp: () => i18n.t("chomp"),
     bang: () => i18n.t("bang"),
+    woof: () => i18n.t("woof"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
     /** Over a player who is in bed. */

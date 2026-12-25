@@ -10,6 +10,7 @@ import type { GameState, Guest } from "./state"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
 import { lineSteps } from "./speech"
+import { partyAt } from "./weddingParty"
 
 /*
  * How everybody takes it that children pour into the inn: see children.ts. It is only a
@@ -193,9 +194,21 @@ const seenIn = (world: World, state: GameState, now: Now): GameState => {
 
 const known = new WeakMap<GameState, GameState>()
 
+/** With those among the guests who are there for a wedding: see weddingParty.ts. */
+const withParty = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const party = partyAt(world, state, config)
+  return party.length > 0
+    ? { ...state, guests: [...state.guests, ...party] }
+    : state
+}
+
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
- * with the choir while there is one, and as it is at any other time.
+ * with the choir while there is one, with those who are there for a wedding, and as it is at any other time.
  */
 export const asSeen = (
   world: World,
@@ -204,12 +217,12 @@ export const asSeen = (
 ): GameState => {
   const now = endingAt(state, 0, config)
   const isUproar = now?.part === "children"
-  if (!isUproar && !state.choir) return state
+  if (!isUproar && !state.choir && !state.wedding) return state
   const before = known.get(state)
   if (before) return before
   const seen = isUproar
     ? seenIn(world, state, { state, seconds: now.seconds, config })
-    : withChoir(state, config)
+    : withParty(world, withChoir(state, config), config)
   known.set(state, seen)
   return seen
 }

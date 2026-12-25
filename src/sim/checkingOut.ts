@@ -23,18 +23,24 @@ import { withParting } from "./wontLeave"
  * without having paid, or pays twice, as only `payBill` has them leave a room.
  */
 
-/** What all the nights of a guest cost, in the room they have, if any, and what they ate, less what they were paid to go. */
+/**
+ * What all the nights of a guest cost, in the room they have, if any, and what they ate,
+ * less what they were paid to go. Who has offered more for it pays that: see
+ * reservation.ts.
+ */
 const fullPriceOf = (
-  { room, cameOn, checksOut, fineBed, booked, ate, ...guest }: Guest,
-  { roomPrices, betterBed, bookings: { callers }, wontLeave }: Config,
+  { room, cameOn, checksOut, fineBed, booked, bids, ate, ...guest }: Guest,
+  { roomPrices, betterBed, bookings: { callers }, ...config }: Config,
 ): number => {
   const eaten = ate?.costs ?? 0
   if (room === null) return eaten
   const perNight = roomPrices[room] + (fineBed ? betterBed.perNight : 0)
   // Who has phoned pays as they said, but as much as anybody for what they eat.
-  const percent = booked === undefined ? 100 : callers[booked].pays
+  const agreed = booked === undefined ? 100 : callers[booked].pays
+  const { bidsPercent } = config.troubles.reservation
+  const percent = bids === room ? bidsPercent : agreed
   const nights = Math.round(((checksOut - cameOn) * perNight * percent) / 100)
-  const paidToGo = guest.wontLeave === "paid" ? wontLeave.pays : 0
+  const paidToGo = guest.wontLeave === "paid" ? config.wontLeave.pays : 0
   return Math.max(0, nights - paidToGo) + eaten
 }
 
@@ -169,6 +175,7 @@ type Around = Pick<
   | "innOwns"
   | "fixtures"
   | "litter"
+  | "numbers"
   | "laundry"
   | "random"
   | "closedRooms"
@@ -187,6 +194,7 @@ type Left = Pick<
   | "payments"
   | "fixtures"
   | "litter"
+  | "numbers"
   | "laundry"
   | "random"
   | "mud"
@@ -251,9 +259,10 @@ export const stepCheckOuts = (
     (current, guest) => stepGuest(world, current, guest, config),
     state,
   )
-  const { keys, payments, fixtures, litter, laundry, random, mud } = left
+  const { keys, payments, fixtures, litter, numbers } = left
+  const { laundry, random, mud } = left
   return {
     guests: shared(state.guests, guests),
-    ...{ keys, payments, fixtures, litter, laundry, random, mud },
+    ...{ keys, payments, fixtures, litter, numbers, laundry, random, mud },
   }
 }

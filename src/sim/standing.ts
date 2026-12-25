@@ -44,6 +44,10 @@ export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
 export const isNewWithoutRoom = (guest: Guest) =>
   isNewAtDesk(guest) || (guest.cameLater === true && guest.plan === "comeIn")
 
+/** Whether they sit in the lobby, as they came in far too early for a room. */
+export const isWaitingSeated = ({ early, doing }: Guest) =>
+  early !== undefined && doing === "sitting"
+
 type Standing = Pick<Guest, "plan" | "place">
 
 /** The counter that a guest waits in front of, if they do. */

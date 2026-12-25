@@ -26,6 +26,7 @@ type Around = Pick<
   | "valuer"
   | "inspector"
   | "doors"
+  | "dog"
 >
 
 /** Whether a player who was in a guest room has just gone out of it. */
@@ -74,6 +75,8 @@ const doorLeftIn = (
 ): Guest["doorLeft"] => {
   const { room, doorLeft } = guest
   if (!isStayingOn(guest)) return undefined
+  // Whoever has the dog with them wants it open.
+  if (after.dog?.owner === guest.id) return undefined
   const door = doorOf(world, room)
   if (!door) return undefined
   if (!pressed[door.id] || !after.doors[door.id]) return undefined

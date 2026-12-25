@@ -6,7 +6,15 @@ import type { Rect, World } from "./world"
 
 type Around = Pick<
   GameState,
-  "fixtures" | "litter" | "bags" | "towels" | "cups" | "trays" | "linen" | "cat"
+  | "fixtures"
+  | "litter"
+  | "bags"
+  | "towels"
+  | "cups"
+  | "trays"
+  | "linen"
+  | "numbers"
+  | "cat"
 >
 
 /** Its beds that aren't made, or have the cat on them. */

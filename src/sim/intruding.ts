@@ -64,7 +64,7 @@ export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
 
 /**
  * Whether a guest expects somebody to come in: they have called for something, or wait
- * for their luggage, or are up and wait for their breakfast, or who shares their room does.
+ * for their luggage, or are up and wait for their breakfast or to hear that somebody is sorry, or who shares their room does.
  * They don't mind who comes without it either.
  */
 export const isExpecting = (
@@ -78,11 +78,12 @@ export const isExpecting = (
       (guest.wants !== undefined ||
         guest.awaitsLuggage !== undefined ||
         guest.asksDown !== undefined ||
-        (guest.breakfast !== undefined && !guest.abed)),
+        (guest.breakfast !== undefined && !guest.abed) ||
+        guest.strangerCameIn === true),
   )
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
-const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
+export const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
   if (doing === undefined) return "toBed"
   if (isUpset(doing)) return doing.then ?? null
   if (isUpForMouse(doing) || doing === "sleeping") return null
@@ -105,16 +106,16 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice" | "clocks"
+  "step" | "playFrom" | "players" | "guests" | "mice" | "clocks" | "bat" | "dog"
 >
 
 /**
- * Whether a room has a mouse in it, or its guest is out of there for that, or somebody
- * chased it out a little while ago.
+ * Whether a room has a mouse or a bat in it, or its guest is out of there for that, or somebody
+ * chased it out a little while ago, or the bathroom door has just been opened for them.
  */
 const isHelped = (
   world: World,
-  { step, guests, mice }: Around,
+  { step, guests, mice, bat }: Around,
   room: string,
   config: Config,
 ) => {
@@ -122,11 +123,14 @@ const isHelped = (
   const mouse = mice[room]
   return (
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
+    (bat !== null && isInSuite(world, room, bat.flies.place)) ||
     guests.some(
-      ({ room: theirs, doing, helpedAt }) =>
+      ({ room: theirs, doing, helpedAt, freedAt, bat }) =>
         theirs === room &&
         (isInScene(doing) ||
-          (helpedAt !== undefined && step < helpedAt + lasts)),
+          [helpedAt, freedAt, bat?.outAt].some(
+            (at) => at !== undefined && step < at + lasts,
+          )),
     )
   )
 }
@@ -134,7 +138,8 @@ const isHelped = (
 /**
  * Whether a guest minds nobody who comes into their room now: a player talks to
  * them there, so they aren't alone, or they were helped, or are about to be, or an alarm
- * clock rings there.
+ * clock rings there. Or they have a
+ * dog with them, and their door open for him.
  */
 export const isAtEase = (
   world: World,
@@ -143,6 +148,7 @@ export const isAtEase = (
   config: Config,
 ): boolean =>
   isTalkedTo(after.players, id) ||
+  after.dog?.owner === id ||
   (room !== null &&
     (isHelped(world, after, room, config) ||
       isRingingIn(world, after, room, config)))

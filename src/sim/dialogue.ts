@@ -36,6 +36,18 @@ export type LineId =
   | "asksForPromised"
   /** Asked by one who was answered while their room is made ready. */
   | "asksIfReady"
+  /** Asked by who offers more for a room that is reserved: see reservation.ts. */
+  | "bidsForRoom"
+  /** The same in short, */
+  | "bidsAgain"
+  /** and as it isn't for sale. */
+  | "wantedItMore"
+  /** Asked by who has reserved a room on a later day, */
+  | "asksForReserved"
+  | "asksForReservedAgain"
+  /** and said as it is sold, with another to be had or none. */
+  | "takesOther"
+  | "hasToldEverybody"
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
@@ -54,6 +66,18 @@ export type LineId =
   | "percyGetsKey"
   | "percySettlesIn"
   | "percyLeaves"
+  /** Said in place of "needsRoom" by who comes in far too early: see earlyGuest.ts. */
+  | "needsRoomEarly"
+  /** By them as they go and sit down, and to who talks to them there. */
+  | "dontMindMe"
+  | "waitsSeated"
+  /** By them there of what is wrong, as they mind it, and if nothing is. */
+  | "isThatDecor"
+  | "smellsNoCoffee"
+  | "countsCobwebs"
+  | "boardIsLoose"
+  | "writesItDown"
+  | "notOneCobweb"
   /** The same for "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -84,6 +108,15 @@ export type LineId =
   | "getOutNow"
   | "whyStillHere"
   | "leaveMeAlone"
+  /** Shouted on a freezing evening while the fire is low: see cold.ts. */
+  | "whoLetTheFireOut"
+  | "mustacheIsFrozen"
+  | "putWoodOnTheFire"
+  | "myTeaIsSolid"
+  /** Said by who sits in the lobby then with a good one. */
+  | "canFeelMyToes"
+  | "dontLetItGoOut"
+  | "notMovingTillSpring"
   /** Shouted by guests while the power is out: see outage.ts. */
   | "whoTurnedOffTheLights"
   | "cannotSeeMyHand"
@@ -109,6 +142,27 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /** Shouted by one who is locked in, of the mark on the lock: see lockedIn.ts. */
+  | "moonOnLock"
+  | "starOnLock"
+  | "heartOnLock"
+  | "cloverOnLock"
+  /** And of an old key that doesn't fit. */
+  | "wrongKey"
+  /** What else they shout in there: at first, */
+  | "stuckHello"
+  | "stuckWashing"
+  /** then, */
+  | "stuckHearsYou"
+  | "stuckSoap"
+  /** and in the end. */
+  | "stuckLivesHere"
+  | "stuckMeeting"
+  | "stuckTowels"
+  /** And as they are out: soon, late, or by themselves. */
+  | "outSoon"
+  | "outAtLast"
+  | "doorGaveWay"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -121,6 +175,14 @@ export type LineId =
   | "binRustles"
   /** The same to a player who presses at them, */
   | "getItOut"
+  /** By who has come by bus and needs a toilet, in turn as it goes on: see bus.ts. */
+  | "busComesIn"
+  | "busAsks"
+  | "busFindsOne"
+  | "busThanks"
+  | "busBlocked"
+  | "busStrays"
+  | "busMissed"
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
@@ -149,10 +211,39 @@ export type LineId =
   | "whoIsRinging"
   | "inEveryTooth"
   | "answerThatBell"
+  /** The same for a bat in their room, and by who sees one: see bat.ts. */
+  | "bat"
+  | "batInMyHair"
+  | "batLovesMyLamp"
+  | "notSleepingInThere"
+  | "putOutTheLight"
+  | "batComes"
+  | "sawBat"
+  | "batOut"
+  | "batOutAtOnce"
+  /** Said by one who has walked into another room for theirs, */
+  | "isNotMyRoom"
+  /** and shouted by who has that room: see astray.ts. */
+  | "isMyRoom"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** By one who has slipped on an egg: see slipping.ts. */
   | "slippedOnEgg"
+  /**
+   * Said of a dog: by who has brought him, as he is taken for a walk, and shouted by who
+   * has to hear him bark. See dog.ts.
+   */
+  | "introducesDog"
+  | "thanksForWalk"
+  | "hearsDog"
+  /** Said by one who smells the skunk, on a player or in the lobby: see stench.ts. */
+  | "whatIsThatSmell"
+  | "iCanTasteIt"
+  | "burnMyCoat"
+  /** By one at the desk, to a player who reeks, */
+  | "notSoClose"
+  /** and by one who comes past it. */
+  | "isThatASkunk"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -178,6 +269,18 @@ export type LineId =
   | "goesHappily"
   | "sheetsAreGone"
   | "givesIn"
+  /** And by one in a hurry, who hangs their key on a wrong hook: see wrongHook.ts. */
+  | "leavesInAHurry"
+  /** Said by who was sent to the room of somebody else, with them in it, or not, */
+  | "bedIsTaken"
+  | "roomIsTaken"
+  /** and by those to a player on their way back, and at the desk. */
+  | "talksAtDesk"
+  | "wasInWrongRoom"
+  | "wantsAnother"
+  /** Shouted at them by who has it, and said to a player who is sorry. */
+  | "whoAreYou"
+  | "acceptsSorry"
   /** Said in passing, by how they feel: see passingBy.ts. */
   | "isMiserable"
   | "regretsComing"
@@ -246,6 +349,8 @@ export type LineId =
   | "snoresInYourBed"
   | "taxiNow"
   | "taxiGone"
+  /** The same by one of two, while the other sings on: see duet.ts. */
+  | "isTheOther"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -254,6 +359,8 @@ export type LineId =
   | "fiveMoreMinutes"
   | "hasBusToCatch"
   | "willBeDirtyTomorrow"
+  /** The same on a morning on which the garbage truck is still to come. */
+  | "isGarbageDay"
   /** The first thing she says to a player once she works full days, and short ones again. */
   | "worksFullDays"
   | "worksShortDays"
@@ -321,6 +428,10 @@ export type LineId =
   | "asksForSheetsAtDesk"
   | "thanksAtDesk"
   | "neverMind"
+  /** In place of that on a freezing evening with a low fire: see cold.ts. */
+  | "wearsFourTowels"
+  | "wearsTheCurtains"
+  | "seesTheirBreath"
   | "saysToiletBlocked"
   | "asksForCoffee"
   /** The same by who has smelled the one of another room: see envy.ts. */
@@ -441,9 +552,51 @@ export type LineId =
   | "getsTheKids"
   /** And as they leave with them in the morning: see morningAfter.ts. */
   | "sleptWell"
+  /** Said by the friends who come for a surprise party: see surpriseParty.ts. */
+  | "itsABirthday"
+  | "needsToHide"
+  | "lightsMustGo"
+  | "whereDoIHide"
+  | "cantStayDown"
+  | "lightsAreOn"
+  | "stopBreathing"
+  | "surprise"
+  | "forYourTrouble"
+  | "surpriseAnyway"
+  | "wrongWeek"
+  /** And by the guest whom it is for, as they set off, */
+  | "goesDown"
+  /** as a player stalls them, */
+  | "likesCarpet"
+  | "likesCabinets"
+  | "seesAWall"
+  /** and as they come in, if it works or not. */
+  | "isSurprised"
+  | "sawItAll"
   /** Said by Sally at what those have left: see maid.ts. */
   | "whatDidIMiss"
+  /** Said by who asks for a wedding in the lobby: see weddingParty.ts. */
+  | "weddingAsks"
+  | "weddingSeat"
+  | "weddingMud"
+  | "weddingFire"
+  | "weddingCoffee"
+  | "weddingNotReady"
+  | "weddingBegins"
+  | "weddingRing"
+  | "weddingWed"
+  | "weddingRuined"
   /** Cried as those run through the inn: see uproar.ts. */
+  /** Said by those who nap in the lobby: see naps.ts. */
+  | "napArrives"
+  | "napRun"
+  | "napDoor"
+  | "napPhone"
+  | "napBell"
+  | "napShout"
+  | "napTread"
+  | "napThanks"
+  | "napNoPay"
   | "whatThe"
   | "whoseAreThese"
   | "askedForQuiet"
@@ -462,6 +615,71 @@ export type LineId =
   | "heldDoorForYou"
   | "hasBadBack"
   | "overDeadBody"
+  /** Said by who has booked the same room as another: see doubleBooked.ts. */
+  | "bookedRoom"
+  /** What they show for it, */
+  | "proofNapkin"
+  | "proofLetter"
+  | "proofPostcard"
+  | "proofOtherInn"
+  | "proofLastYear"
+  | "proofWetInk"
+  /** what they say as they get it, and if they don't: who is wrong, and who is right. */
+  | "getsClaim"
+  | "concedes"
+  | "sitsDown"
+  /** By who sits in at the desk for it, to a player, */
+  | "sitsIn"
+  /** shouted at everybody there, */
+  | "chantsRoom"
+  | "chantsWhen"
+  | "chantsFloor"
+  | "chantsKnees"
+  /** and as they give that up in the evening. */
+  | "endsSitIn"
+  /** Said by Neil and Carla Ostrander, see named.ts and ostranders.ts: at the desk, through
+   * the wall, in passing, as they leave, and by her on the phone. */
+  | "neilArrives"
+  | "carlaArrives"
+  | "neilTurnedAway"
+  | "carlaTurnedAway"
+  | "hearsHerNotSleeping"
+  | "snoreIsOpinion"
+  | "toStopCoughing"
+  | "toStopWhistling"
+  | "neilComplains"
+  | "carlaComplains"
+  | "neilIsPleased"
+  | "carlaIsPleased"
+  | "neilLeaves"
+  | "carlaLeaves"
+  | "neilLeavesCross"
+  | "carlaLeavesCross"
+  | "asksForHisTowel"
+  | "asksForHisCoffee"
+  | "asksForHisSheets"
+  /** Between two who only speak to each other through players: see messages.ts. */
+  | "tellsOfMap"
+  | "tellsOfLake"
+  | "tellsOfShouting"
+  | "tellsOfSandwich"
+  | "tellsOfGettingLost"
+  | "tellsOfSeat"
+  | "asksAboutMap"
+  | "asksAboutLake"
+  | "asksAboutShouting"
+  | "asksAboutSandwich"
+  | "asksAboutGettingLost"
+  | "asksAboutSeat"
+  | "wontSpeakFirst"
+  | "warmsToIt"
+  | "takesItBadly"
+  | "wantsMessenger"
+  | "wantsToHear"
+  | "makesUp"
+  | "makesUpToo"
+  | "hadEnough"
+  | "hadEnoughToo"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -472,14 +690,23 @@ export type ChoiceId =
   | "offerRoom"
   | "offerMaster"
   | "letThemChoose"
+  | "haveASeat"
   | "noRoomTonight"
   | "getItReady"
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
+  /** To who was sent to a wrong room, or had them walk in: see wrongHook.ts. */
+  | "sorryForThat"
   /** To who has reserved a room: see visit.ts. */
   | "rightAway"
   | "welcomeIn"
+  /** To who offers more for a room that is reserved, */
+  | "sellRoom"
+  | "keepReserved"
+  /** and to who has reserved it, once it is sold: see reservation.ts. */
+  | "offerInstead"
+  | "admitSold"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -497,6 +724,29 @@ export type ChoiceId =
   | QuestionId
   | "letHimWork"
   | "sendHimOff"
+  /** To who has booked the same room as another. */
+  | "showProof"
+  | "roomIsYours"
+  | "notYourRoom"
+  /** What one of two who aren't speaking has said, or nearly: see messages.ts. */
+  | "mapRightWayUp"
+  | "mapUpsideDown"
+  | "cannotReadMaps"
+  | "lakeTwice"
+  | "lakeAgain"
+  | "intoTheLake"
+  | "shoutedAtMap"
+  | "wouldShoutAgain"
+  | "shoutedAtYou"
+  | "sandwichForBoth"
+  | "ateBothHalves"
+  | "owesSandwich"
+  | "lostWithYou"
+  | "getLost"
+  | "lostTheCar"
+  | "keptYouSeat"
+  | "keepsTheSeat"
+  | "sitElsewhere"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -527,12 +777,17 @@ export type HushId = "keepItDown"
 /** What a player says as they look for who has vanished: see vanished.ts. */
 export type SearchWordId = "thereYouAre" | "nobodyHere"
 
+/** And as they call a dog: see dog.ts. */
+export type DogWordId = "comeHereDog"
+
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
- * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
+ * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The first is for the garbage
+ * truck, see garbage.ts, and the last is what they say
  * once the children have left: see morningAfter.ts.
  */
 export type OwnWordId =
+  | "waitOneMore"
   | "andStayOut"
   | "theDoor"
   | "andStayShut"
@@ -558,10 +813,20 @@ export type RaccoonWordId = "openForRaccoon"
 /** What a player says to a guest with the hiccups: see hiccups.ts. */
 export type HiccupWordId = "boo" | "haveSomeWater"
 
+/**
+ * What a player says of the skunk: as it sits there, as it warns them, as it sprays them, and as it is led
+ * off. See skunk.ts.
+ */
+export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
+
+/** What a player says to a guest who is to be surprised: see surpriseParty.ts. */
+export type StallId = "seenTheCarpet" | "seenTheCabinets" | "seenTheWall"
+
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
+  | (DogWordId | SkunkWordId | StallId)
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -575,6 +840,14 @@ export type Condition =
   | "mayLeave"
   | "canKeep"
   | "hasBooked"
+  /** Of a room that is reserved, for who offers more for it, */
+  | "isForSale"
+  /** and for who has reserved it. */
+  | "isKept"
+  | "isSold"
+  | "hasInstead"
+  /** Nobody has the key of the room that they say they booked. */
+  | "claimedIsFree"
 
 export type Line = Readonly<{
   /**
@@ -595,7 +868,15 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack" | "payOff" | "letWork"
+  outcome?:
+    | "turnAway"
+    | "letChoose"
+    | "sendBack"
+    | "payOff"
+    | "letWork"
+    | "tookMessage"
+    | "comesCloser"
+    | "takesOffence"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -612,6 +893,11 @@ export type Line = Readonly<{
    * is heard far through the inn, also through shut doors.
    */
   sung?: Readonly<{ phrase: number; isSoft?: true }>
+  /**
+   * It asks for what another guest has said: see messages.ts. It can't be put off, and
+   * nothing comes of it to be left with no answer.
+   */
+  isMessage?: true
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
   /**
@@ -656,11 +942,53 @@ const ASKS_FOR_TOMORROW: Answered = {
   isByPhone: true,
 }
 
+/** Who comes far too early can sit down first, so that isn't the last answer. */
+const COMES_EARLY: Answered = {
+  choices: [
+    ...NEEDS_ROOM.choices.slice(0, -1),
+    { id: "haveASeat", next: "dontMindMe" },
+    ...NEEDS_ROOM.choices.slice(-1),
+  ],
+}
+
+/** Which proof they show, and how they take it, is up to `replyOf` in talking.ts. */
+const SHOW_PROOF = { id: "showProof", next: "proofNapkin" } as const
+const BOOKED_ROOM: Answered = { choices: [SHOW_PROOF] }
+const SHOWS_PROOF: Answered = {
+  choices: [
+    { id: "roomIsYours", next: "getsClaim", when: "claimedIsFree" },
+    { id: "notYourRoom", next: "concedes" },
+  ],
+}
+const SITS_IN: Answered = {
+  choices: [
+    SHOW_PROOF,
+    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
+    { id: "offerRoom", next: "willWait", when: "hasRoom" },
+    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
+  ],
+}
+
 const COMPLAINT: Answered = {
   choices: [
     { id: "roomIsReady", next: "willLookAgain", when: "isReady" },
     { id: "getItReady", next: "willWaitUntilReady", when: "isNotReady" },
     { id: "offerOther", next: "willWait", when: "hasOther" },
+  ],
+}
+
+const BIDS: Answered = {
+  choices: [
+    { id: "sellRoom", next: "willWait", when: "isForSale" },
+    { id: "keepReserved", next: "wantedItMore" },
+  ],
+}
+
+const ASKS_FOR_RESERVED: Answered = {
+  choices: [
+    { id: "rightAway", next: "willWait", when: "isKept" },
+    { id: "offerInstead", next: "takesOther", when: "hasInstead" },
+    { id: "admitSold", next: "hasToldEverybody", when: "isSold" },
   ],
 }
 
@@ -690,7 +1018,7 @@ const shouted = (...sentences: readonly number[]): Line => ({
   isShouted: true,
 })
 
-/** Of a mouse, heard far through the hallway. */
+/** Of a mouse or a bat, heard far through the hallway. */
 const screamed = (...sentences: readonly number[]): Line => ({
   ...plain(...sentences),
   ...{ isShouted: "alarm", isPanicked: true },
@@ -726,12 +1054,28 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   waitsForKey: plain(26),
   asksForPromised: { ...NEEDS_ROOM, sentences: [35] },
   asksIfReady: { ...COMPLAINT, sentences: [29] },
+  bidsForRoom: { ...BIDS, sentences: [23, 19, 28] },
+  bidsAgain: { ...BIDS, sentences: [15] },
+  wantedItMore: { ...plain(9, 20), outcome: "turnAway" },
+  asksForReserved: { ...ASKS_FOR_RESERVED, sentences: [17, 33, 27] },
+  asksForReservedAgain: { ...ASKS_FOR_RESERVED, sentences: [24] },
+  takesOther: plain(29, 17),
+  hasToldEverybody: { ...plain(30, 15), outcome: "turnAway" },
   willWaitUntilReady: plain(10, 14, 35),
   willLookAgain: { ...plain(10, 35), outcome: "sendBack" },
   isBetter: plain(19, 27, 23),
   settledIn: plain(43, 25),
   needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
   needsRoomByDay: { ...NEEDS_ROOM, sentences: [9, 31] },
+  needsRoomEarly: { ...COMES_EARLY, sentences: [20, 21, 23] },
+  dontMindMe: plain(22, 13),
+  waitsSeated: plain(25, 25),
+  isThatDecor: plain(31, 18),
+  smellsNoCoffee: plain(21, 15),
+  countsCobwebs: plain(25, 10),
+  boardIsLoose: plain(26, 16),
+  writesItDown: plain(24, 20),
+  notOneCobweb: plain(16, 10),
   turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
   assignedToday: plain(22, 26, 24),
   reassignedToday: plain(31, 28, 16),
@@ -784,6 +1128,21 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  moonOnLock: criedOut(29),
+  starOnLock: criedOut(33),
+  heartOnLock: criedOut(31, 9),
+  cloverOnLock: criedOut(30, 12),
+  wrongKey: criedOut(11, 22),
+  stuckHello: criedOut(6, 31),
+  stuckWashing: criedOut(32),
+  stuckHearsYou: criedOut(29),
+  stuckSoap: criedOut(31),
+  stuckLivesHere: criedOut(17, 22),
+  stuckMeeting: criedOut(32),
+  stuckTowels: criedOut(34),
+  outSoon: shouted(19, 21),
+  outAtLast: shouted(16, 18),
+  doorGaveWay: shouted(21, 24),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
@@ -792,6 +1151,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseInMyBin: screamed(22),
   binRustles: shouted(35, 27),
   getItOut: screamed(23),
+  busComesIn: criedOut(29, 24),
+  busAsks: shouted(33),
+  busFindsOne: shouted(32),
+  busThanks: plain(26),
+  busBlocked: plain(34),
+  busStrays: shouted(21),
+  busMissed: shouted(24),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   beesInMyRoom: screamed(29),
@@ -810,8 +1176,27 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   sawYouCreep: plain(33, 23),
   drinksWater: plain(33),
   scaredOutOfThem: { ...shouted(8, 29), isPanicked: true },
+  bat: screamed(17),
+  batInMyHair: screamed(17),
+  batLovesMyLamp: screamed(30),
+  notSleepingInThere: screamed(26),
+  putOutTheLight: screamed(39),
+  batComes: screamed(23),
+  sawBat: { ...plain(22), isShouted: true, isPanicked: true },
+  batOut: shouted(10, 22),
+  batOutAtOnce: shouted(15, 30),
+  isNotMyRoom: plain(3, 34),
+  isMyRoom: shouted(23, 7),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   slippedOnEgg: shouted(15, 35),
+  introducesDog: plain(18, 32),
+  thanksForWalk: plain(25, 9),
+  hearsDog: shouted(25, 21),
+  whatIsThatSmell: shouted(20),
+  iCanTasteIt: shouted(20),
+  burnMyCoat: shouted(29),
+  notSoClose: plain(14, 23),
+  isThatASkunk: shouted(17, 25),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },
@@ -828,6 +1213,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goesHappily: plain(31),
   sheetsAreGone: plain(34),
   givesIn: plain(33),
+  leavesInAHurry: plain(21, 20),
+  bedIsTaken: shouted(29),
+  roomIsTaken: plain(27),
+  talksAtDesk: plain(9, 12),
+  wasInWrongRoom: {
+    sentences: [27, 24],
+    choices: [{ id: "sorryForThat", next: "wantsAnother" }],
+  },
+  wantsAnother: { ...NEEDS_ROOM, sentences: [19, 13] },
+  whoAreYou: shouted(29),
+  acceptsSorry: plain(20, 23),
   isMiserable: plain(25),
   regretsComing: plain(37),
   longsToLeave: plain(32),
@@ -886,6 +1282,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   snoresInYourBed: shouted(22),
   taxiNow: plain(13, 9),
   taxiGone: criedOut(9, 22),
+  isTheOther: plain(18),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
   youShouldSeeWhatTheyLeave: plain(38),
@@ -893,6 +1290,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   fiveMoreMinutes: plain(20),
   hasBusToCatch: plain(24),
   willBeDirtyTomorrow: plain(35),
+  isGarbageDay: plain(22, 23),
   // From the front door to behind the desk too
   worksFullDays: shouted(31, 30, 26),
   worksShortDays: shouted(31, 40, 29),
@@ -941,6 +1339,37 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   inspectorHadCoffee: plain(32),
   inspectorPasses: shouted(24, 38, 20),
   inspectorFines: shouted(35, 25),
+  wearsFourTowels: {
+    sentences: [23, 33, 30],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  wearsTheCurtains: {
+    sentences: [38, 28],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  seesTheirBreath: {
+    sentences: [35, 34],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  whoLetTheFireOut: shouted(35),
+  mustacheIsFrozen: shouted(29),
+  putWoodOnTheFire: shouted(27),
+  myTeaIsSolid: shouted(26),
+  canFeelMyToes: plain(36, 10),
+  dontLetItGoOut: plain(15, 36),
+  notMovingTillSpring: plain(36),
   asksForTowel: {
     sentences: [31, 28],
     choices: [
@@ -1151,8 +1580,44 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   wontMind: plain(21),
   getsTheKids: plain(34),
   sleptWell: plain(26, 20),
+  itsABirthday: plain(42),
+  needsToHide: plain(27, 24),
+  lightsMustGo: plain(10, 32),
+  whereDoIHide: plain(25),
+  cantStayDown: plain(39),
+  lightsAreOn: plain(30, 29),
+  stopBreathing: plain(25),
+  surprise: shouted(14),
+  forYourTrouble: shouted(16, 29),
+  surpriseAnyway: plain(11),
+  wrongWeek: plain(30),
+  goesDown: { ...plain(29), isShouted: "everywhere" },
+  likesCarpet: plain(35),
+  likesCabinets: plain(14, 20),
+  seesAWall: plain(15, 26),
+  isSurprised: shouted(21, 24),
+  sawItAll: plain(3, 30),
   // From the front door to behind the desk
   whatDidIMiss: shouted(19, 25),
+  napArrives: plain(30, 21),
+  napRun: plain(16),
+  napDoor: plain(12),
+  napPhone: plain(24),
+  napBell: plain(25),
+  napShout: plain(24),
+  napTread: plain(17),
+  napThanks: plain(25, 18),
+  napNoPay: plain(27, 22),
+  weddingAsks: plain(22, 22, 33),
+  weddingSeat: plain(20),
+  weddingMud: plain(30),
+  weddingFire: plain(34),
+  weddingCoffee: plain(24),
+  weddingNotReady: plain(19, 22),
+  weddingBegins: plain(18, 22),
+  weddingRing: plain(9, 24),
+  weddingWed: plain(12, 18),
+  weddingRuined: plain(12, 26),
   whatThe: plain(11),
   whoseAreThese: plain(17),
   askedForQuiet: plain(31),
@@ -1169,4 +1634,129 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   heldDoorForYou: shouted(25),
   hasBadBack: shouted(26),
   overDeadBody: shouted(26),
+  bookedRoom: { ...BOOKED_ROOM, sentences: [33, 14] },
+  proofNapkin: { ...SHOWS_PROOF, sentences: [29, 31, 30] },
+  proofLetter: { ...SHOWS_PROOF, sentences: [29, 31, 24] },
+  proofPostcard: { ...SHOWS_PROOF, sentences: [23, 31, 37] },
+  proofOtherInn: { ...SHOWS_PROOF, sentences: [28, 36, 31] },
+  proofLastYear: { ...SHOWS_PROOF, sentences: [22, 35, 34] },
+  proofWetInk: { ...SHOWS_PROOF, sentences: [28, 31, 36] },
+  getsClaim: plain(31, 27),
+  concedes: plain(3, 28),
+  sitsDown: plain(34, 29),
+  sitsIn: { ...SITS_IN, sentences: [20, 36] },
+  chantsRoom: shouted(28),
+  chantsWhen: shouted(31),
+  chantsFloor: shouted(39),
+  chantsKnees: shouted(31),
+  endsSitIn: plain(21, 31),
+  neilArrives: { ...NEEDS_ROOM, sentences: [39, 36, 28, 36] },
+  carlaArrives: { ...NEEDS_ROOM, sentences: [42, 37, 44] },
+  neilTurnedAway: { ...plain(22, 28), outcome: "turnAway" },
+  carlaTurnedAway: { ...plain(20, 17), outcome: "turnAway" },
+  hearsHerNotSleeping: { ...plain(35), isShouted: "everywhere" },
+  snoreIsOpinion: { ...plain(44), isShouted: "everywhere" },
+  toStopCoughing: { ...plain(27), isShouted: "everywhere" },
+  toStopWhistling: { ...plain(45), isShouted: "everywhere" },
+  neilComplains: plain(38),
+  carlaComplains: plain(36, 9),
+  neilIsPleased: plain(37, 18),
+  carlaIsPleased: plain(43, 17),
+  neilLeaves: plain(20, 21),
+  carlaLeaves: plain(38, 31),
+  neilLeavesCross: plain(37, 34),
+  carlaLeavesCross: plain(29, 38),
+  asksForHisTowel: {
+    sentences: [41, 29],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  asksForHisCoffee: {
+    sentences: [37, 36],
+    choices: [
+      { id: "bringCoffee", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  asksForHisSheets: {
+    sentences: [39, 31],
+    choices: [
+      { id: "bringSheets", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  tellsOfMap: { ...plain(28, 32), outcome: "tookMessage" },
+  tellsOfLake: { ...plain(31, 31), outcome: "tookMessage" },
+  tellsOfShouting: { ...plain(27, 31), outcome: "tookMessage" },
+  tellsOfSandwich: { ...plain(32, 30), outcome: "tookMessage" },
+  tellsOfGettingLost: { ...plain(30, 29), outcome: "tookMessage" },
+  tellsOfSeat: { ...plain(21, 32), outcome: "tookMessage" },
+  asksAboutMap: {
+    sentences: [24],
+    choices: [
+      { id: "mapRightWayUp", next: "warmsToIt" },
+      { id: "mapUpsideDown", next: "takesItBadly" },
+      { id: "cannotReadMaps", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  asksAboutLake: {
+    sentences: [20],
+    choices: [
+      { id: "lakeAgain", next: "takesItBadly" },
+      { id: "lakeTwice", next: "warmsToIt" },
+      { id: "intoTheLake", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  asksAboutShouting: {
+    sentences: [35],
+    choices: [
+      { id: "wouldShoutAgain", next: "takesItBadly" },
+      { id: "shoutedAtYou", next: "takesItBadly" },
+      { id: "shoutedAtMap", next: "warmsToIt" },
+    ],
+    isMessage: true,
+  },
+  asksAboutSandwich: {
+    sentences: [37],
+    choices: [
+      { id: "ateBothHalves", next: "takesItBadly" },
+      { id: "sandwichForBoth", next: "warmsToIt" },
+      { id: "owesSandwich", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  asksAboutGettingLost: {
+    sentences: [21],
+    choices: [
+      { id: "getLost", next: "takesItBadly" },
+      { id: "lostTheCar", next: "takesItBadly" },
+      { id: "lostWithYou", next: "warmsToIt" },
+    ],
+    isMessage: true,
+  },
+  asksAboutSeat: {
+    sentences: [21],
+    choices: [
+      { id: "keptYouSeat", next: "warmsToIt" },
+      { id: "keepsTheSeat", next: "takesItBadly" },
+      { id: "sitElsewhere", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  wontSpeakFirst: plain(16, 26),
+  warmsToIt: { ...plain(24, 4), outcome: "comesCloser" },
+  takesItBadly: { ...plain(20, 8), outcome: "takesOffence" },
+  wantsMessenger: plain(30),
+  wantsToHear: plain(35),
+  makesUp: plain(19, 17),
+  makesUpToo: plain(32, 20),
+  hadEnough: plain(25),
+  hadEnoughToo: plain(29),
 }

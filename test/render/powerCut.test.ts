@@ -431,3 +431,12 @@ describe("the inn with the power out", () => {
     expect(turnAt(NOW + 7, outFor(LONG))).toEqual(one)
   })
 })
+
+it("has no flash of lightning if somebody has pulled the fuses", () => {
+  const { stepsPerSecond } = CONFIG
+  const steps = Array.from({ length: 2 * stepsPerSecond }, (_, i) => i)
+  const brightest = (power: Power) =>
+    Math.max(...steps.map((step) => lightsAt(power, step, false).flash))
+  expect(brightest({ out: 0, work: 0 })).toBeGreaterThan(0)
+  expect(brightest({ out: 0, work: 0, byHand: true })).toBe(0)
+})

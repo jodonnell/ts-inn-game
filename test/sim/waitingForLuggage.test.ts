@@ -136,6 +136,7 @@ describe("a guest who has settled in", () => {
 })
 
 describe("somebody whose luggage doesn't come", () => {
+  const OF_IT = ["wantsLuggage", "wantsLuggageStill", "wantsLuggageNow"]
   /** All that they say of it, with when, in minutes since they settled in. */
   const said = (guest: Partial<Guest>) => {
     let state = settled(guest)
@@ -145,7 +146,7 @@ describe("somebody whose luggage doesn't come", () => {
     while (minutesOf(state) < from + soonWithin + 3 * asksEvery + 5) {
       state = tick(world, state, {})
       const { says } = owner(state)
-      if (says && says.since !== last)
+      if (says && says.since !== last && OF_IT.includes(says.line))
         lines.push([says.line, Math.round(minutesOf(state) - from)])
       last = says?.since
     }

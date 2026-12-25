@@ -3,9 +3,22 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type Rect, type World } from "@/src/sim/world"
 import { foundBy, nextRoomOf } from "@/src/sim/inspector"
 import { missingIn } from "@/src/sim/vanished"
+import {
+  isPaid,
+  ringOf,
+  waitingForSeat,
+  weddingNeeds,
+  type WeddingNeeds,
+} from "@/src/sim/weddingParty"
+import {
+  isInStreet,
+  roomAt,
+  type Place,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import type { CheckedOut, LyleNews, Inspected, Inspecting } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
 
@@ -42,6 +55,18 @@ export const bangedIn = (
   const opened = openedAt(state)
   const isNow = opened !== null && state.step - opened < BANG_STEPS
   return (isNow && isSeen(world.desk) && frontDoorOf(world)) || null
+}
+
+/** Where the dog is as he barks. The word stays for both of two barks in a row. */
+export const woofIn = (
+  { dog, step }: GameState,
+  isSeen: IsSeen,
+  { dog: { barks } }: Config,
+): Place | null => {
+  if (!dog?.barks || !isSeen(dog.place)) return null
+  const into = (step - dog.barks.since) % barks.every
+  const isNow = into >= barks.at[0] && into < barks.at.at(-1)! + barks.lasts
+  return isNow ? dog.place : null
 }
 
 /** How long the news stays that a guest has checked out. */
@@ -121,6 +146,29 @@ export const inspectedFor = (
   return { found: last.found, fine: last.fine }
 }
 
+/** How long the news stays that something has fallen down in the hallway. */
+const CLATTER_SECONDS = 8
+
+/** Whether the numbers have just fallen off the doors where they aren't seen: see numbers.ts. */
+export const isClatteringFor = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  const { numbers, troubles } = state
+  const fell = troubles.due.find(({ id }) => id === "room-numbers")?.at
+  if (fell === undefined || Object.keys(numbers).length === 0) return false
+  const steps = stepsIn(timeOf(state, config) - fell, config)
+  return (
+    steps >= 0 &&
+    steps < CLATTER_SECONDS * config.stepsPerSecond &&
+    !Object.values(world.guestRooms).some(({ hallwayEntrance }) =>
+      isSeen(hallwayEntrance),
+    )
+  )
+}
+
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (
   world: World,
@@ -173,4 +221,54 @@ export const luggageDownFor = (world: World, { guests }: GameState): string[] =>
 export const taxiWaitsFor = (world: World, state: GameState): string | null => {
   const room = missingIn(state)?.room
   return room ? numberOf(world, room) : null
+}
+
+/** Where the skunk is, but for who sees it there. */
+export const skunkInFor = (
+  world: World,
+  { skunk }: GameState,
+  isSeen: IsSeen,
+): "street" | "inn" | null => {
+  if (!skunk || isSeen(skunk.place)) return null
+  return isInStreet(world, skunk.place) ? "street" : "inn"
+}
+
+/** What a wedding in the lobby still needs, what has become of it, or that its ring is lost. */
+export type WeddingNews =
+  | Readonly<{
+      is: "planned"
+      /** By the clock. */
+      hour: number
+      minute: number
+      needs: readonly (keyof WeddingNeeds)[]
+    }>
+  | Readonly<{ is: "ringLost" }>
+  | Readonly<{ is: "wed" | "off"; amount: number }>
+
+export const weddingNewsFor = (
+  world: World,
+  state: GameState,
+  config: Config,
+): WeddingNews | null => {
+  const { wedding } = state
+  if (!wedding) return null
+  const { fee, tip } = config.wedding
+  if (wedding.over)
+    return wedding.over.how === "wed"
+      ? { is: "wed", amount: tip }
+      : { is: "off", amount: fee }
+  const ring = ringOf(world, state, config)
+  if (ring) return ring.by === undefined ? { is: "ringLost" } : null
+  // Nobody knows of it before they have said so.
+  if (!isPaid(world, state, config) || timeOf(state, config) >= wedding.hour)
+    return null
+  const needs = weddingNeeds(world, state, config)
+  const isThere = waitingForSeat(world, state, config).length > 0
+  const minutes = wedding.hour % MINUTES_PER_DAY
+  return {
+    ...{ is: "planned", hour: Math.floor(minutes / 60), minute: minutes % 60 },
+    needs: (["floor", "fire", "coffee", "seats"] as const).filter(
+      (each) => needs[each] && (each !== "seats" || isThere),
+    ),
+  }
 }

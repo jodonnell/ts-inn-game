@@ -11,6 +11,7 @@ import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { writeSave } from "@/src/save/format"
+import { isTruckToCome } from "@/src/sim/garbage"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { asleepAt } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
@@ -252,7 +253,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(43)
+      expect(Howl.all).toHaveLength(46)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -794,6 +795,27 @@ describe("startGame", () => {
     },
   )
 
+  it("begins before the garbage truck comes, if asked to", async () => {
+    const address = "/?new&e2e=1&event=garbage"
+    window.history.replaceState(null, "", address)
+    await start()
+    expect(isTruckToCome(stateNow()!, CONFIG)).toBe(true)
+    expect(stateNow()!.players).toHaveLength(1)
+  })
+
+  it.each([
+    "not-speaking",
+    "tour-bus",
+    "nap-convention",
+    "surprise-party",
+    "wedding",
+  ])("begins shortly before %s too", async (event) => {
+    const address = `/?new&e2e=1&event=${event}`
+    window.history.replaceState(null, "", address)
+    await start()
+    expect(stateNow()!.troubles.due).toMatchObject([{ id: event }])
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
@@ -1087,6 +1109,16 @@ describe("startGame", () => {
       await openOther(2)
       await vi.waitFor(() => expect(stateNow()).toBeDefined())
       expectMouseOn(firstDayOf(LATER_EVENTS, "mouse", CONFIG), stateNow()!)
+      expect(stateNow()!.players).toHaveLength(2)
+    })
+
+    it("begins before the garbage truck comes for both, if asked to", async () => {
+      const address = "/?new&e2e=1&seat=1&event=garbage"
+      window.history.replaceState(null, "", address)
+      await start()
+      await openOther(2)
+      await vi.waitFor(() => expect(stateNow()).toBeDefined())
+      expect(isTruckToCome(stateNow()!, CONFIG)).toBe(true)
       expect(stateNow()!.players).toHaveLength(2)
     })
 

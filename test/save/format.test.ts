@@ -113,6 +113,26 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "reopensOn",
     "innOwns",
     "extras",
+    "singersGo",
+    "batComesBy",
+    "bat",
+    "dogComesOn",
+    "skunk",
+    "fumes",
+    "wrongHook",
+    "lockedIn",
+    "oldKeys",
+    "numbers",
+    "wrongNumbers",
+    "dumpsters",
+    "feud",
+    "feudWaits",
+    "bus",
+    "nap",
+    "tips",
+    "party",
+    "partyWaits",
+    "wedding",
     "ajar",
     "earned",
     "parrot",
@@ -171,7 +191,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
         {
           ...Object.fromEntries(others),
           // What is so of them is one number: see below.
-          ...(isAnySo && { is: expect.any(Number) as unknown }),
+          ...(isAnySo && { is: expect.any(String) as unknown }),
         },
         ...[tired.level, tired.at, tired.rises, tired.falls],
         ...[restless.level, restless.at - tired.at, restless.rises],
@@ -223,7 +243,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
           ]
         }),
     ),
-  } satisfies Record<keyof typeof there, unknown>)
+    // No guest of theirs has a dog.
+  } satisfies Record<Exclude<keyof typeof there, "dog">, unknown>)
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {
@@ -268,16 +289,21 @@ it("says in one number all that is so of a guest", () => {
   for (const row of guests) {
     for (const field of Object.keys(isSo))
       expect(row[12]).not.toHaveProperty(field)
-    expect(row[12]).toHaveProperty("is", expect.any(Number))
+    expect(row[12]).toHaveProperty("is", expect.any(String))
   }
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
 it("says of a call that nobody has made yet only when it comes", () => {
-  const calls = [{ at: DAY }, { at: DAY + HOUR, by: "guest-1" }]
+  const calls = [
+    { at: DAY },
+    { at: DAY + HOUR, by: "guest-1", what: "towel" as const },
+  ]
   const state = { ...game, phone: { ...game.phone, calls } }
   const saved = JSON.parse(writeSave(state)) as { state: GameState }
-  expect(saved.state.phone.calls).toEqual([DAY, calls[1]])
+  expect(saved.state.phone.calls).toEqual([
+    ...[DAY, [DAY + HOUR, "guest-1", "towel", 0]],
+  ])
   // The guest who calls isn't there, but for that it is the same game.
   const known = { ...state, phone: { ...state.phone, calls: [calls[0]] } }
   expect(readSave(writeSave(known))).toEqual({ ok: true, state: known })
@@ -463,7 +489,7 @@ it("has only the time of a call of which nothing else is known yet", () => {
   ]
   const state = { ...game, phone: { ...game.phone, day: 0, calls } }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
-  expect(saved.phone.calls).toEqual([calls[0], 800])
+  expect(saved.phone.calls[1]).toBe(800)
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
@@ -518,14 +544,50 @@ it("keeps luggage as it keeps a bag, and says nothing of it while there is none"
   }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
   const { width, height } = CONFIG.luggage.sizes.suitcase
-  expect(saved.luggage["suitcase-1-guest-1"]).toEqual(
-    inItsRoom({ x, y }, middleOf({ x, y, width, height })),
-  )
+  const at = inItsRoom({ x, y }, middleOf({ x, y, width, height }))
+  expect(saved.luggage).toEqual({
+    "guest-1": [
+      ["s1", at.room, at.x, at.y],
+      ["h2", { kind: "carried", by: "ann" }],
+    ],
+  })
   const moved = innMovedBy({ x: 1, y: 2 })
   const read = readSave(writeSave(state), { world: moved })
   expect(read.ok && read.state.luggage).toEqual(
     movedInto(innWorld, moved, state).luggage,
   )
+})
+
+it("keeps what is so of a guest, however much else can be", () => {
+  const [guest, ...others] = game.guests
+  const all = { moved: true, goodParty: true, madePeace: true } as const
+  const state = { ...game, guests: [{ ...guest, ...all }, ...others] }
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("keeps cobwebs that are back at very different times", () => {
+  const webs = Object.values(innWorld.rooms).flatMap(({ webs = [] }) => webs)
+  const swept = Object.fromEntries(
+    webs.slice(1).map(({ id }, i) => [id, { backAt: 500 + i ** 4 }]),
+  )
+  const state: GameState = { ...game, webs: swept }
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("has a row for each call: when it comes, and who wants what once that is known", () => {
+  const [one, two, three] = game.guests.map(({ id }) => id)
+  const calls = [
+    ...[{ at: 400 }, { at: 410, by: one, what: "towel" }],
+    ...[{ at: 420, by: two, what: "bin", missed: 1 }],
+    { at: 430, by: three, what: "sheets", envies: "room-2" },
+  ] as GameState["phone"]["calls"]
+  const state = { ...game, phone: { ...game.phone, calls } }
+  const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.phone.calls).toEqual([
+    ...[400, [410, one, "towel", 0], [420, two, "bin", 1]],
+    [430, three, "sheets", 0, "room-2"],
+  ])
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
 it("keeps Sally in the same spot of the room she is in", () => {
@@ -653,6 +715,22 @@ it("says how full the big can is, and nothing of it while it is empty", () => {
   expect(savedOf(full)).toMatchObject({ cans: full.cans })
   for (const state of [game, full])
     expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("says how full the big bin is, and how many bags a big one has in it", () => {
+  const lying = {
+    kind: "floor",
+    ...innWorld.rooms.street.markers["front-door"],
+  }
+  const state = {
+    ...{ ...game, step: 90, dumpsters: { street: 3 } },
+    bags: { "big-bag-supply-closet-40": { ...lying, count: 4 } },
+  } as GameState
+  const saved = (JSON.parse(writeSave(state)) as { state: object }).state
+  expect(saved).toHaveProperty("dumpsters", state.dumpsters)
+  const empty = (JSON.parse(writeSave(game)) as { state: object }).state
+  expect(empty).not.toHaveProperty("dumpsters")
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
 describe("a game read back into an inn whose rooms have all moved", () => {
@@ -960,9 +1038,9 @@ it.each<[string, object]>([
       [savedGame().state.guests[0].with(12, ["wet"])],
       [savedGame().state.guests[0].with(12, { plan: "wait" })],
       // What is so of them is one whole number, of things that can be.
-      ...[null, "1", 0, -1, 0.5, 2 ** 53, true].map((is) => [
-        savedGame().state.guests[0].with(12, { is }),
-      ]),
+      ...[null, 1, "0", "-1", "0.5", "wet", `1${"0".repeat(40)}`, true].map(
+        (is) => [savedGame().state.guests[0].with(12, { is })],
+      ),
     ],
     mud: [
       ...[undefined, null, {}, [null], [5], [{}], [[]]],
@@ -989,9 +1067,17 @@ it.each<[string, object]>([
       ["0".repeat(WEBS + 1)],
     ],
     choir: [null, 5, [], {}, [[1, 2, 0, 0, 0, 0]], [[1, 2, 0, 0, 0, 0], []]],
+    luggage: [
+      ...[null, [], 5, { gus: 5 }, { gus: [[]] }, { gus: [["s1"]] }],
+      ...[{ gus: [["x1", "lobby", 1, 1]] }, { gus: [["s1", "lobby", 1]] }],
+    ],
+    oldKeys: [null, {}, 5, [5], [["lobby", 1, 1]]],
+    numbers: [null, {}, 5, [5], [["cellar", 1, 1]]],
+    phone: [null, 5, {}, { calls: [["0", "gus"]] }],
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
+    dumpsters: [null, [], 5, { street: null }, { "room-1": 1 }],
     keys: [undefined, null, [], 5, { "room-1": null }, { cellar: "rack" }],
     payments: [
       ...[undefined, null, {}, [null], [5], [{}], [[]]],

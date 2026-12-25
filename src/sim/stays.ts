@@ -1,6 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
-import { isGoneAtOnce, mouseCostsOf } from "./mice"
+import { BAT, MOUSE } from "./fears"
 import type { Guest, Meal, Wrong } from "./state"
 
 /** What each breakfast is told as, in the order that they are. */
@@ -32,25 +32,41 @@ export type Reason =
   | "heardHiccups"
   | "hiccupsCured"
   | "heardAlarm"
+  | "quarreled"
+  | "keptApart"
+  | "heardQuarrel"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
   | "sawBrokenFloor"
   | "doorLeftOpen"
+  | "wrongRoom"
+  | "strangerCameIn"
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
   | "sawRaccoon"
   | "trevorHome"
   | "trevorGone"
+  | "bat"
+  | "batOutAtOnce"
   | "gooseBit"
   | "slipped"
   | "stung"
   | "heardBell"
+  | "heardDog"
+  | "dogWalked"
+  | "smelledSkunk"
+  | "lostWay"
+  | "strangerIn"
+  | "stuckLong"
+  | "letOutSoon"
   | "lateWish"
   | "leftOut"
+  | "wasCold"
   | "noCoffee"
   | "missedTaxi"
+  | "notReserved"
   | "madeUp"
   | "bathrobes"
   | "notMadeUp"
@@ -62,6 +78,12 @@ export type Reason =
   | (typeof MEALS)[number][1]
   | "coaxed"
   | "carriedOut"
+  | "likedLobby"
+  | "satIn"
+  | "madePeace"
+  | "stillNotSpeaking"
+  | "goodParty"
+  | "partySpoiled"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -76,14 +98,21 @@ const causesOf = (guest: Guest, config: Config) => {
   const { heardSinging, heardChoir, heardWasher, heardKaraoke, noCoffee } =
     guest
   const { doorLeftOpen, luggageCame, leftOut, wontLeave, missedTaxi } = guest
+  const { quarreled, keptApart, heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung, trevor } = guest
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
+  const { lostWay, strangerIn } = guest
   const { longWaitSteps, stars, innShop } = config
-  const mouseCosts = mouseCostsOf(guest, config)
+  const { goodParty, partySpoiled } = guest
+  const mouseCosts = MOUSE.costsOf(guest, config)
+  const batCosts = BAT.costsOf(guest, config)
   const bellCosts = bellCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
+  const isElsewhere =
+    guest.reserves !== undefined && room !== null && room !== guest.reserves
+  const { stuckLong, letOutSoon } = guest
   const causes: readonly (readonly [
     Reason | false | null | undefined,
     number,
@@ -102,25 +131,44 @@ const causesOf = (guest: Guest, config: Config) => {
     [heardHiccups === true && "heardHiccups", stars.heardHiccups],
     [hiccupsCured === true && "hiccupsCured", stars.hiccupsCured],
     [heardAlarm === true && "heardAlarm", stars.heardAlarm],
+    [quarreled === true && "quarreled", stars.quarreled],
+    [keptApart === true && "keptApart", stars.keptApart],
+    [heardQuarrel === true && "heardQuarrel", stars.heardQuarrel],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],
     [sawBrokenFloor === true && "sawBrokenFloor", stars.sawBrokenFloor],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
+    [guest.wrongRoom === true && "wrongRoom", stars.wrongRoom],
+    [guest.strangerCameIn === true && "strangerCameIn", stars.strangerCameIn],
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
-    [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
+    [
+      MOUSE.isOverAtOnce(guest, config) && "mouseGoneAtOnce",
+      stars.mouseGoneAtOnce,
+    ],
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [sawRaccoon === true && "sawRaccoon", stars.sawRaccoon],
     [trevor === "home" && "trevorHome", stars.trevorHome],
     [trevor === "gone" && "trevorGone", stars.trevorGone],
+    [batCosts > 0 && "bat", batCosts * stars.bat],
+    [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [guest.slipped !== undefined && "slipped", stars.slipped],
     [stung === true && "stung", stars.stung],
     [bellCosts > 0 && "heardBell", bellCosts * stars.heardBell],
+    [guest.heardDog === true && "heardDog", stars.heardDog],
+    [guest.dogWalked === true && "dogWalked", stars.dogWalked],
+    [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],
+    [lostWay === true && "lostWay", stars.lostWay],
+    [strangerIn === true && "strangerIn", stars.strangerIn],
+    [stuckLong === true && "stuckLong", stars.stuckLong],
+    [letOutSoon === true && "letOutSoon", stars.letOutSoon],
     [lateWish === true && "lateWish", stars.lateWish],
     [leftOut === true && "leftOut", stars.leftOut],
+    [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [missedTaxi === true && "missedTaxi", stars.missedTaxi],
+    [isElsewhere && "notReserved", stars.notReserved],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
@@ -133,6 +181,15 @@ const causesOf = (guest: Guest, config: Config) => {
     ),
     [wontLeave === "coaxed" && "coaxed", stars.coaxed],
     [wontLeave === "carriedOut" && "carriedOut", stars.carriedOut],
+    [guest.likedLobby === true && "likedLobby", stars.likedLobby],
+    [guest.satIn === true && "satIn", stars.satIn],
+    [guest.madePeace === true && "madePeace", stars.madePeace],
+    [
+      guest.stillNotSpeaking === true && "stillNotSpeaking",
+      stars.stillNotSpeaking,
+    ],
+    [goodParty === true && "goodParty", stars.goodParty],
+    [partySpoiled === true && "partySpoiled", stars.partySpoiled],
   ]
   // Some mind everything more, but nothing pleases them more.
   const { minds = 1 } = guest.booked
@@ -225,6 +282,7 @@ export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" ||
   guest.plan === "goAsk" ||
   guest.plan === "ask" ||
+  guest.plan === "stuck" ||
   isOnOuting(guest) ||
   isDownstairs(guest)
 

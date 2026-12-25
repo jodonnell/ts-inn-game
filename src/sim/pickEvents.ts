@@ -36,7 +36,7 @@ export type LaterEvent = Readonly<{
   tryOut?: Readonly<{
     /**
      * It begins so many minutes of the clock before the event, if not the usual ones, or
-     * after it if that is less than none.
+     * after it if that is less than none, for one whose first hours have little to see.
      */
     before?: number
     /** Changes the inn as that game begins, such as who stays in it. */
@@ -46,6 +46,8 @@ export type LaterEvent = Readonly<{
      * go in one of them. It changes the game as that begins, so by then the event has too.
      */
     ways?: Readonly<Record<string, (state: GameState) => GameState>>
+    /** And changes it in each step from then on, until play begins. */
+    keep?: (state: GameState) => GameState
   }>
 }>
 

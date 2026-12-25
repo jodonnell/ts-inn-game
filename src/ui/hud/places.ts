@@ -10,7 +10,8 @@ import type { RoomName } from "../words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{
-  kind: "player" | "guest" | "maid" | "handyman" | "valuer" | "inspector"
+  kind:
+    "player" | "guest" | "maid" | "handyman" | "valuer" | "inspector" | "rider"
   id: string
 }>
 
@@ -26,20 +27,18 @@ export const VISITOR_THERE = { kind: "visitor", id: VISITOR } as const
 
 /** Where someone is, or nowhere if they aren't in the game or at the inn. */
 export const placeOf = (
-  { players, guests, maid, handyman, valuer, inspector }: GameState,
+  { players, guests, maid, handyman, valuer, inspector, bus }: GameState,
   { kind, id }: Person,
 ): Place | undefined =>
-  kind === "maid"
-    ? maid.here?.place
-    : kind === "handyman"
-      ? handyman?.here?.place
-      : kind === "valuer"
-        ? valuer?.here?.place
-        : kind === "inspector"
-          ? inspector?.place
-          : (kind === "player" ? players : guests).find(
-              (each) => each.id === id,
-            )?.place
+  ({
+    maid: maid.here?.place,
+    handyman: handyman?.here?.place,
+    valuer: valuer?.here?.place,
+    inspector: inspector?.place,
+    player: players.find((each) => each.id === id)?.place,
+    guest: guests.find((each) => each.id === id)?.place,
+    rider: bus?.riders.find((each) => each.id === id)?.place,
+  })[kind]
 
 /** Whether a place is in a room that the player sees into. */
 export type IsSeen = (place: Place) => boolean

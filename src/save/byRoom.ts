@@ -7,12 +7,15 @@ import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import { luggageSizeOf } from "@/src/sim/luggage"
+import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
+import { numberIdOf } from "@/src/sim/numbers"
+import { OLD_KEYS } from "@/src/sim/oldKeys"
 import { isWithin } from "@/src/sim/reach"
 import type {
   AlarmClock,
   Choir,
+  Call,
   FixtureState,
   GameState,
   Guest,
@@ -81,6 +84,83 @@ const looseByRoom = (
   withThingsPlaced(loose, (id, lying) =>
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(id) })),
   )
+
+/*
+ * Of luggage, old keys and the numbers of rooms there can be some twenty at once. So each
+ * is a row in a save: the room it lies in and where in it, or who else has it.
+ */
+type ThingRow = readonly unknown[]
+
+const toRow = (at: RoomPlace | Whereabouts): ThingRow =>
+  "room" in at ? [at.room, at.x, at.y] : [at]
+
+const ofRow = (row: unknown): unknown => {
+  const [room, x, y] = asList(row, 1, 3)
+  return x === undefined && y === undefined ? room : { room, x, y }
+}
+
+/** The row of each of these, in their order, or 0 for one that isn't there. */
+const rowsInOrder = (
+  ids: readonly string[],
+  things: Readonly<Record<string, RoomPlace | Whereabouts>>,
+) =>
+  Object.keys(things).length > 0
+    ? ids.map((id) => (Object.hasOwn(things, id) ? toRow(things[id]) : 0))
+    : undefined
+
+/** The numbers of all guest rooms, by their ids. */
+const numbersOf = ({ guestRooms }: World) =>
+  Object.keys(guestRooms).sort().map(numberIdOf)
+
+/** The luggage of each guest who has any, by their id: each piece is `h1` or `s2`, and its row. */
+const luggageToSave = (
+  luggage: Readonly<Record<string, RoomPlace | Whereabouts>>,
+) =>
+  Object.entries(luggage).reduce<Record<string, ThingRow[]>>(
+    (all, [id, at]) => {
+      const { kind, number, owner } = pieceOf(id)!
+      const piece = [`${kind[0]}${number}`, ...toRow(at)]
+      return { ...all, [owner]: [...(all[owner] ?? []), piece] }
+    },
+    {},
+  )
+
+/** The same pieces again, by their ids. */
+const luggageOfSave = (saved: unknown) =>
+  Object.fromEntries(
+    Object.entries(asRecord(saved === undefined ? {} : saved)).flatMap(
+      ([owner, pieces]) =>
+        asList(pieces).map((each) => {
+          const [piece, ...row] = asList(each, 2, 4)
+          const [, kind, number] =
+            /^([hs])([1-9]\d*)$/.exec(String(piece)) ?? []
+          if (kind === undefined) throw new Error("No luggage")
+          const id = `${kind === "h" ? "holdall" : "suitcase"}-${number}-${owner}`
+          return [id, ofRow(row)]
+        }),
+    ),
+  )
+
+/** A call as when it comes, or, once that is known, who calls for what, and all else. */
+const callToRow = ({ at, by, what, missed, envies }: Call) =>
+  by === undefined
+    ? at
+    : [at, by, what, missed ?? 0, ...(envies ? [envies] : [])]
+
+const callOfRow = (saved: unknown) => {
+  if (typeof saved === "number") return { at: saved }
+  const [at, by, what, missed, envies] = asList(saved, 4, 5)
+  return {
+    ...{ at, by, what },
+    ...(missed !== 0 && { missed }),
+    ...(envies !== undefined && { envies }),
+  }
+}
+
+const phoneOfSave = (saved: unknown) => {
+  const phone = asRecord(saved)
+  return { ...phone, calls: asList(phone.calls).map(callOfRow) }
+}
 
 /** Without what is where it belongs, as most things are: that keeps codes short. */
 const notPutAway = (litter: GameState["litter"]) =>
@@ -282,8 +362,8 @@ const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
 
 /**
  * All that can be so of a guest, or not, of what isn't said in a row. A save says it in one
- * number, which has a bit for each in this order. To change that takes a new version of
- * saves. Any other is said by its name, so a new one needn't be here.
+ * number, which has a bit for each in this order. They are more than a number of JavaScript
+ * tells apart, so it is a text of its digits. To change that takes a new version of saves. Any other is said by its name, so a new one needn't be here.
  */
 const CAN_BE_SO = [
   ...(["asked", "moved", "wet", "wasHere", "cameLater"] as const),
@@ -292,9 +372,21 @@ const CAN_BE_SO = [
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
-  ...(["leavesMess", "tellsOfDoor", "passed", "stung", "sawRaccoon"] as const),
+  ...([
+    "leavesMess",
+    "tellsOfDoor",
+    "passed",
+    "stung",
+    "sawRaccoon",
+    "dogWalked",
+  ] as const),
   ...(["leftOut", "heardChoir", "heardHiccups", "hiccupsCured"] as const),
   ...(["heardAlarm", "reviews", "missedTaxi"] as const),
+  ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
+  ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
+  ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
+  ...(["strangerCameIn", "wrongRoom", "madePeace"] as const),
+  ...(["stillNotSpeaking", "goodParty", "partySpoiled"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -302,22 +394,26 @@ const withSoAsNumber = (guest: Readonly<Record<string, unknown>>) => {
   const isIn = (field: string) =>
     guest[field] === true && CAN_BE_SO.some((each) => each === field)
   const is = CAN_BE_SO.reduce(
-    (sum, field, i) => (isIn(field) ? sum + 2 ** i : sum),
-    0,
+    (sum, field, i) => (isIn(field) ? sum + (1n << BigInt(i)) : sum),
+    0n,
   )
   const others = Object.entries(guest).filter(([field]) => !isIn(field))
-  return { ...Object.fromEntries(others), ...(is > 0 && { is }) }
+  return {
+    ...Object.fromEntries(others),
+    ...(is > 0n && { is: is.toString() }),
+  }
 }
 
 /** What is so by such a number. It throws for one that says anything else, or nothing. */
 const soByNumber = (is: unknown) => {
   if (is === undefined) return {}
-  const number = Number(is)
-  const isOne = Number.isInteger(is) && number > 0
-  if (!isOne || number >= 2 ** CAN_BE_SO.length) throw new Error("Not so")
+  if (typeof is !== "string" || !/^[1-9]\d{0,99}$/.test(is))
+    throw new Error("Not so")
+  const number = BigInt(is)
+  if (number >> BigInt(CAN_BE_SO.length) > 0n) throw new Error("Not so")
   return Object.fromEntries(
     CAN_BE_SO.flatMap((field, i) =>
-      Math.floor(number / 2 ** i) % 2 === 1 ? [[field, true]] : [],
+      (number >> BigInt(i)) % 2n === 1n ? [[field, true]] : [],
     ),
   )
 }
@@ -635,23 +731,11 @@ const websOfSave = (world: World, saved: unknown) => {
   )
 }
 
-/** The phone, with only the time of each call of which nothing else is known yet. */
+/** The phone, with a row for each call that more is known of than when it comes. */
 const phoneToSave = (phone: GameState["phone"]) => ({
   ...phone,
-  calls: phone.calls.map((call) =>
-    Object.keys(call).length === 1 ? call.at : call,
-  ),
+  calls: phone.calls.map(callToRow),
 })
-
-const phoneOfSave = (saved: unknown) => {
-  const phone = asRecord(saved)
-  return {
-    ...phone,
-    calls: asList(phone.calls).map((call) =>
-      typeof call === "number" ? { at: call } : call,
-    ),
-  }
-}
 
 /** What is in the laundry, but for what is as at first. */
 const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
@@ -678,10 +762,10 @@ const cartToSave = (world: World, state: GameState) => {
       }
 }
 
-/** The bins or the big cans of this inn, each with nothing in it. */
+/** The bins, the big cans or the big bins of this inn, each with nothing in it. */
 const emptyIn = (
   { rooms }: World,
-  kind: "bin" | "can",
+  kind: "bin" | "can" | "dumpster",
 ): Readonly<Record<string, number>> =>
   Object.fromEntries(
     Object.entries(rooms).flatMap(([room, has]) =>
@@ -748,6 +832,15 @@ export const placedByRoom = (world: World, state: GameState) => ({
   inspections: orNothing(
     state.inspections.map((each) => INSPECTION_ROW.map((field) => each[field])),
   ),
+  bus: state.bus
+    ? {
+        ...state.bus,
+        riders: state.bus.riders.map((rider) => ({
+          ...rider,
+          place: byRoom(world, rider.place),
+        })),
+      }
+    : undefined,
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -775,6 +868,17 @@ export const placedByRoom = (world: World, state: GameState) => ({
     raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
   }),
   choir: state.choir && choirToRow(world, state.choir),
+  bat: state.bat
+    ? {
+        ...state.bat,
+        flies: withPlaces(state.bat.flies, (place) => byRoom(world, place)),
+      }
+    : undefined,
+  ...(state.dog && {
+    dog: withPlaces(state.dog, (place) => byRoom(world, place)),
+  }),
+  skunk:
+    state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -804,9 +908,18 @@ export const placedByRoom = (world: World, state: GameState) => ({
   troubles: troublesByLetter(state.troubles),
   webs: websToSave(world, state.webs),
   phone: phoneToSave(state.phone),
+  wrongHook: state.wrongHook ?? undefined,
+  lockedIn: state.lockedIn ?? undefined,
+  oldKeys: rowsInOrder(
+    OLD_KEYS,
+    looseByRoom(world, state.oldKeys, () => CONFIG.lockedIn.keySize),
+  ),
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
+  // Mostly nobody has fallen out, or naps.
+  nap: state.nap ?? undefined,
+  ...{ feud: state.feud ?? undefined, feudWaits: state.feudWaits ?? undefined },
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -817,8 +930,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : undefined,
   // Mostly there are none.
   cans: orNothing(butUsual(state.cans, emptyIn(world, "can"))),
+  dumpsters: orNothing(butUsual(state.dumpsters, emptyIn(world, "dumpster"))),
   bags: orNothing(
-    looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
+      ).map(([id, at]) => {
+        const { count } = state.bags[id]
+        return [id, { ...at, ...(count !== undefined && { count }) }]
+      }),
+    ),
   ),
   towels: orNothing(
     Object.fromEntries(
@@ -849,10 +970,28 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ),
   ),
   luggage: orNothing(
-    looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
+    luggageToSave(
+      looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
+    ),
   ),
   cart: cartToSave(world, state),
+  numbers: rowsInOrder(
+    numbersOf(world),
+    looseByRoom(world, state.numbers, () => CONFIG.numbers.size),
+  ),
+  wrongNumbers: orNothing(state.wrongNumbers),
   laundry: orNothing(laundryToSave(state.laundry)),
+  party: state.party
+    ? {
+        ...state.party,
+        friends: state.party.friends.map((friend) =>
+          withPlaces(friend, (place) => byRoom(world, place)),
+        ),
+      }
+    : undefined,
+  partyWaits: state.partyWaits ?? undefined,
+  wedding: state.wedding ?? undefined,
+  tips: state.tips > 0 ? state.tips : undefined,
 })
 
 /** Where something kept by its room is in this inn. */
@@ -895,6 +1034,14 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
+
+/** The bat of a save, where it is in this inn, or null if there is none. */
+const batInInn = (world: World, bat: unknown) => {
+  if (typeof bat !== "object" || bat === null) return null
+  const flies = asRecord((bat as Readonly<{ flies?: unknown }>).flies)
+  const placed = withPlaces(flies as Placed, (place) => inInn(world, place))
+  return { ...bat, flies: placed }
+}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -1016,6 +1163,11 @@ export const placedInInn =
       valuer.here === undefined
         ? valuer
         : { ...valuer, here: withPlace(valuer.here as Placed) }
+    const busInInn = (saved: unknown) => {
+      const bus = asRecord(saved)
+      const riders = asList(bus.riders) as readonly Placed[]
+      return { ...bus, riders: riders.map(withPlace) }
+    }
     return {
       ...state,
       maid: {
@@ -1032,6 +1184,7 @@ export const placedInInn =
       inspections: asList(state.inspections ?? []).map((each) =>
         named(INSPECTION_ROW, asList(each, INSPECTION_ROW.length)),
       ),
+      bus: state.bus === undefined ? null : busInInn(state.bus),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
@@ -1070,6 +1223,15 @@ export const placedInInn =
       ...(state.choir !== undefined && {
         choir: choirInInn(world, state.choir),
       }),
+      bat: batInInn(world, state.bat),
+      ...(state.dog !== undefined && {
+        dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
+          inInn(world, at),
+        ),
+      }),
+      ...(state.skunk !== undefined && {
+        skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
@@ -1077,11 +1239,15 @@ export const placedInInn =
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
       webs: websOfSave(world, state.webs),
-      phone: phoneOfSave(state.phone),
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
       bell: state.bell ?? null,
+      lockedIn: state.lockedIn ?? null,
+      oldKeys: thingsInInn(ofList(OLD_KEYS, state.oldKeys, ofRow)),
+      phone: phoneOfSave(state.phone),
+      ...{ feud: state.feud ?? null, feudWaits: state.feudWaits ?? null },
+      nap: state.nap ?? null,
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
@@ -1095,22 +1261,40 @@ export const placedInInn =
               ...asRecord(state.clocks),
               all: asList(asRecord(state.clocks).all).map(clockOfSave),
             },
+      wrongHook: state.wrongHook ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       troubles: troublesOfLetters(state.troubles),
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),
       },
+      dumpsters: {
+        ...emptyIn(world, "dumpster"),
+        ...(state.dumpsters !== undefined && asRecord(state.dumpsters)),
+      },
+      party: state.party
+        ? {
+            ...asRecord(state.party),
+            friends: asList(asRecord(state.party).friends).map((friend) =>
+              withPlace(friend as Placed),
+            ),
+          }
+        : null,
+      partyWaits: state.partyWaits ?? null,
+      wedding: state.wedding ?? null,
+      tips: state.tips ?? 0,
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       trays: thingsInInn(state.trays),
       linen: thingsInInn(state.linen),
-      luggage: thingsInInn(state.luggage),
+      luggage: thingsInInn(luggageOfSave(state.luggage)),
       cart:
         state.cart === undefined
           ? cartAtHome(world, CONFIG)
           : thingsInInn({ cart: state.cart }).cart,
+      numbers: thingsInInn(ofList(numbersOf(world), state.numbers, ofRow)),
+      wrongNumbers: state.wrongNumbers ?? {},
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

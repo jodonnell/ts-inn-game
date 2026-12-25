@@ -27,10 +27,29 @@ import type {
  * all side by side: see `Guest` in state.ts.
  */
 
+/** What somebody has to show for a room that they say they booked: see claims.ts. */
+export type ProofId =
+  "napkin" | "letter" | "postcard" | "otherInn" | "lastYear" | "wetInk"
+
+/** The room that somebody says they booked, by its name, and what they have to show for it. */
+export type Claims = Readonly<{
+  room: string
+  proof: ProofId
+  /**
+   * They sit in at the desk until they get a room: see sitIn.ts. It is missing if they
+   * don't.
+   */
+  sitsIn?: true
+}>
+
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
   /** Who they are, if they have a name: see named.ts. It is missing for all others. */
   named?: NamedId
+  /**
+   * Who they are, for the few whom players are to know by name: see named.ts. It is missing
+   * for all others.
+   */
   /**
    * What they look like, by the number of their look: see people.ts in src/render. 0 is
    * that of the walk-in of the opening.
@@ -138,10 +157,26 @@ export type Booking = Readonly<{
    * bookings.ts. It is missing for all others.
    */
   booked?: CallerId
+  /**
+   * The room that they have reserved, whichever they get, and for others the one that
+   * they offer more for: see reservation.ts. Both are missing for everybody else.
+   */
+  reserves?: string
+  bids?: string
+  /**
+   * The room that they and somebody else have both booked: see doubleBooked.ts. It is
+   * missing for all others, and once they have a room or leave.
+   */
+  claims?: Claims
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** It had a better bed as they were given it: see betterBeds.ts. It is missing if not. */
   fineBed?: true
+  /**
+   * The room they take for theirs, as their key hung on its hook: see wrongHook.ts. It is
+   * missing for all others, and once they are back at the desk.
+   */
+  sentTo?: string
   /** They could choose their room themselves, and have said which. */
   asked: boolean
   /** They were given another room after their first. */
@@ -175,7 +210,7 @@ export type Doings = Readonly<{
    * a room. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts. While the bell of the desk is stuck they may go down to ask for
    * something, and up again: see stuckBellAsks.ts. A plumber goes round the toilets to
-   * plumb: see plumber.ts.
+   * plumb: see plumber.ts. Who is locked in their bathroom is stuck there: see lockedIn.ts.
    */
   plan:
     | "comeIn"
@@ -201,6 +236,7 @@ export type Doings = Readonly<{
     | "checkOut"
     | "plumb"
     | "leave"
+    | "stuck"
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
@@ -235,6 +271,13 @@ export type Doings = Readonly<{
    * opened it, and so shut it behind them. It is missing at other times.
    */
   through?: Readonly<{ from: string; to: string; shut: boolean }>
+  /**
+   * The guest room that they have taken for theirs on their way there, as the number of
+   * their own is off its door, and for how many steps they have looked round in it: see
+   * astray.ts. It stays until they are in their own, as they are only mistaken once on the
+   * way. It is missing otherwise.
+   */
+  astray?: Readonly<{ room: string; looked: number }>
   /**
    * They hop, and then run from it: for how many steps they have since then. Who was
    * waiting at the desk is to be back there, and has the way they run now, away from
@@ -278,6 +321,12 @@ export type Schedule = Readonly<{
    * once they are out.
    */
   outing?: Outing
+  /**
+   * They go, or went, to a party with this other guest, by their id, and are back at
+   * this time, in minutes since the game's first midnight: see duet.ts. It stays for the
+   * rest of their stay.
+   */
+  duet?: Readonly<{ with: string; back: number }>
   /** They have been for a walk on the day they decided for. It is missing otherwise. */
   walked?: true
   /**
@@ -291,7 +340,23 @@ export type Schedule = Readonly<{
    * leave it so then. It is missing otherwise.
    */
   leavesMess?: true
+  /** They came in hours before there is a room for them, and wait for it in the lobby. */
+  early?: Early
 }>
+
+/**
+ * How somebody waits in the lobby who came in far too early: see earlyGuest.ts. It is
+ * missing for all others, and once they get up with a key, or have had enough.
+ */
+export type Early = Readonly<{
+  /** Until when they do, in minutes since the game's first midnight. */
+  until: number
+  /** When they spoke of each thing that is wrong there, counted the same. */
+  told?: Readonly<Partial<Record<LobbyFault, number>>>
+}>
+
+/** What can be wrong with a lobby. */
+export type LobbyFault = "litter" | "coffee" | "webs" | "boards"
 
 /** How long they wait at the desk, and what came of it. */
 export type AtDesk = Readonly<{
@@ -442,6 +507,17 @@ export type Bothers = Readonly<{
    * it costs them no more: see stuckBellHeard.ts. It is missing if they haven't.
    */
   bellSteps?: number
+  /**
+   * For how many steps a bat has kept them out of their room, until it costs them no
+   * more, and the step of the first state in which it was out again: see bat.ts. All is
+   * missing if there was none, and the last until then.
+   */
+  bat?: Readonly<{ steps: number; outAt?: number }>
+  /**
+   * The step of the first state in which they were out of the bathroom that they were
+   * locked in. For a while after it they mind nobody either. It is missing until then.
+   */
+  freedAt?: number
 }>
 
 /** The hiccups that keep a guest down in the lobby in the evening: see hiccups.ts. */
@@ -495,6 +571,18 @@ export type Memories = Readonly<{
    * is missing until either is so, and stays.
    */
   luggageDown?: "brought" | "carried"
+  /** They have sat in at the desk for a room that they booked. It is missing until then. */
+  satIn?: true
+  /**
+   * They have made up with a guest whom they weren't speaking to, or haven't, see
+   * notSpeaking.ts. Each is missing until then, and stays.
+   */
+  madePeace?: true
+  stillNotSpeaking?: true
+  /** They were in the lobby as a surprise party there worked: see surpriseParty.ts. */
+  goodParty?: true
+  /** They have seen that of their own too early. */
+  partySpoiled?: true
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**
@@ -525,6 +613,15 @@ export type Memories = Readonly<{
   /** The same for an alarm clock that nobody silenced: see alarms.ts. */
   heardAlarm?: true
   /**
+   * Who they were married to had the room next door, and they quarreled through the wall:
+   * see ostranders.ts. It is missing until then, and stays.
+   */
+  quarreled?: true
+  /** The same for who slept far enough from them for a whole night. */
+  keptApart?: true
+  /** That quarrel has woken them. It is missing until then, and stays. */
+  heardQuarrel?: true
+  /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.
    */
@@ -536,6 +633,10 @@ export type Memories = Readonly<{
   ate?: Readonly<{ costs: number; were: readonly Meal[] }>
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
+  /** They have been in another room for theirs. It is missing until they have, and stays. */
+  lostWay?: true
+  /** The same for somebody else in theirs. */
+  strangerIn?: true
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
   /** A bee has stung them: see beeScare.ts. It is missing until one has, and stays. */
@@ -544,6 +645,10 @@ export type Memories = Readonly<{
   sawRaccoon?: true
   /** What has become of Percy's mouse: see trevor.ts. It is missing until something has. */
   trevor?: "home" | "gone"
+  /** They have minded that the fire was low on a freezing evening: see cold.ts. */
+  wasCold?: true
+  /** They have smelled the skunk: see stench.ts. */
+  smelledSkunk?: true
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
@@ -551,12 +656,31 @@ export type Memories = Readonly<{
   gooseBit?: "first" | "later"
   /** The step in which they last slipped on an egg. It is missing until they have, and stays. */
   slipped?: number
+  /** Somebody else's dog has barked at a door for long. It is missing until then, and stays. */
+  heardDog?: true
+  /** A player has taken their dog for a walk. It is missing until then, and stays. */
+  dogWalked?: true
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /** They were sent to a room that somebody else has. It is missing until then, and stays. */
+  wrongRoom?: true
+  /**
+   * Somebody who was came into theirs: see wrongHook.ts. It is missing until then, and
+   * again once a player has said sorry.
+   */
+  strangerCameIn?: true
+  /**
+   * They were locked in their bathroom for long, or somebody let them out soon. Each is
+   * missing until then, and stays.
+   */
+  stuckLong?: true
+  letOutSoon?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
+  /** They have found nothing wrong with the lobby. It is missing until then, and stays. */
+  likedLobby?: true
 }>

@@ -48,6 +48,12 @@ export const HAPPINESS = {
     hiccupsCured: 1,
     /** An alarm clock near them went on ringing: see alarms.ts. It counts once. */
     heardAlarm: -1,
+    /** Who they were married to had a room next door: see ostranders.ts. It counts once, */
+    quarreled: -1,
+    /** and so does it that they hadn't, */
+    keptApart: 1,
+    /** or, for others, that they were woken by it. */
+    heardQuarrel: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -58,6 +64,10 @@ export const HAPPINESS = {
     sawBrokenFloor: -1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
+    /** They were sent to a room that somebody else has: see wrongHook.ts. It counts once. */
+    wrongRoom: -1,
+    /** Somebody who was came into theirs, and nobody has said sorry. */
+    strangerCameIn: -2,
     /** A mouse in their room, once for each time in `panic` that it was there. */
     mouse: -1,
     /** It was out again in no time. */
@@ -69,6 +79,9 @@ export const HAPPINESS = {
     /** Percy Vale has his mouse back, or never will: see trevor.ts. */
     trevorHome: 1,
     trevorGone: -3,
+    /** A bat in their room, once for each time in `bat.fear`, and out again at once. */
+    bat: -1,
+    batOutAtOnce: 1,
     /** The goose has bitten them. */
     gooseBit: -1,
     /** They have slipped on an egg: see slipping.ts. It counts once. */
@@ -77,14 +90,30 @@ export const HAPPINESS = {
     stung: -1,
     /** The bell of the desk rang on and on: once for each time in `stuckBell`. */
     heardBell: -1,
+    /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
+    heardDog: -1,
+    dogWalked: 1,
+    /** They smelled the skunk, on a player or in the lobby. It counts once. */
+    smelledSkunk: -1,
+    /** They walked into another room, as theirs had no number: see astray.ts. It counts once. */
+    lostWay: -1,
+    /** Somebody who was lost walked in on them. It counts once. */
+    strangerIn: -1,
+    /** They were locked in their bathroom for long, or not: see lockedIn.ts. */
+    stuckLong: -1,
+    letOutSoon: 1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** The room next door got a coffee, and nobody took their call. It counts once. */
     leftOut: -1,
+    /** They froze while the fire was low: see cold.ts. It counts once. */
+    wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
     /** Nobody found them before their taxi left: see vanished.ts. */
     missedTaxi: -1,
+    /** They had reserved a room, and got another: see reservation.ts. */
+    notReserved: -2,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,
@@ -106,6 +135,16 @@ export const HAPPINESS = {
     coaxed: 1,
     /** Or because their sheets and towels were carried off. */
     carriedOut: -2,
+    /** They waited for hours in a lobby with nothing wrong: see earlyGuest.ts. */
+    likedLobby: 1,
+    /** They had to sit in at the desk for a room that they booked: see sitIn.ts. */
+    satIn: -1,
+    /** They made up with somebody through players, or never did: see notSpeaking.ts. */
+    madePeace: 1,
+    stillNotSpeaking: -1,
+    /** There was a surprise party around them, or their own was ruined. */
+    goodParty: 1,
+    partySpoiled: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

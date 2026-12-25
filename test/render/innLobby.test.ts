@@ -650,6 +650,27 @@ describe("what players judge a room by", () => {
     }
   })
 
+  it("is the big bin in the street as full as it is", () => {
+    const { dumpster, markers } = innWorld.rooms.street
+    const { scene, show } = builtInn()
+    const { x, y, width, height } = dumpster!
+    const middle = toSpace({ x: x + width / 2, y: y + height / 2 })
+    for (let count = 0; count <= CONFIG.garbage.binHolds; count += 1) {
+      const dumpsters = { street: count }
+      show(still(game({ ann: markers["front-door"] }, { dumpsters })), "ann")
+      const shown = shownIn(scene).filter((name) =>
+        name.includes("in the dumpster"),
+      )
+      expect(shown).toEqual(
+        count === 0 ? [] : [`street: ${count} in the dumpster`],
+      )
+      if (count === 0) continue
+      const top = new Box3().setFromObject(find(scene, shown[0])).max.y
+      const spot = { x: middle.x, y: top - 0.02, z: middle.z }
+      expect(isInSight(scene, spot), `${count}`).toBe(true)
+    }
+  })
+
   it("is a big bag larger than a bag, on the floor and in hand, where it hides no eyes", () => {
     const { x, y } = at("room-1", 12, 11)
     const lying = { kind: "floor", x, y } as const

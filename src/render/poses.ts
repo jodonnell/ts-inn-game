@@ -20,6 +20,8 @@ import {
   relief,
   scold,
   shiver,
+  hide,
+  cheer,
   slump,
   smoke,
   talk,
@@ -43,7 +45,14 @@ import {
   type Tool,
 } from "./jobPoses"
 import { stand, type Moment } from "./limbs"
-import { readInSeat, sitBack, work, workInSeat } from "./seatPoses"
+import {
+  chant,
+  readInSeat,
+  sitBack,
+  sitIn,
+  work,
+  workInSeat,
+} from "./seatPoses"
 import type { Stance } from "./stance"
 
 /*
@@ -79,12 +88,16 @@ const POSES = {
     letGo,
     scold,
   },
+  // Of friends at a surprise party
+  ...{ hide, cheer },
   // In bed, and out of it
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
   // At the desk of their room
   ...{ work },
   // In a seat in the lobby
   ...{ sitBack, readInSeat, workInSeat },
+  // On the floor in front of the desk, until they get a room
+  ...{ sitIn, chant },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]

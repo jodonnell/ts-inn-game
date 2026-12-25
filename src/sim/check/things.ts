@@ -1,8 +1,8 @@
 import { brokenIn } from "../boards"
 import { CONFIG, type Config } from "../config"
 import { linenIdsOf } from "../linen"
-import { bagSizeOf } from "../litter"
 import { luggageSizeOf } from "../luggage"
+import { bagKindOf, bagSizeOf } from "../litter"
 import type {
   Cooked,
   FixtureState,
@@ -71,13 +71,17 @@ export const thingsIn = (
   | "litter"
   | "bins"
   | "cans"
+  | "dumpsters"
   | "bags"
   | "towels"
   | "cups"
   | "trays"
+  | "oldKeys"
   | "linen"
   | "luggage"
   | "cart"
+  | "numbers"
+  | "wrongNumbers"
   | "laundry"
   | "webs"
   | "boards"
@@ -134,6 +138,26 @@ export const thingsIn = (
           isId(id) && !litterIds.has(id) && (isLying(id, at) || isCarried(at)),
       )
   }
+  const isCount = whole(2, config.canHolds)
+  /** Only a big bag says how many are in it. */
+  const isBags: Is<GameState["bags"]> = (data): data is GameState["bags"] =>
+    isRecord(data) &&
+    Object.entries(data).every(
+      ([id, bag]) =>
+        !isRecord(bag) ||
+        !Object.hasOwn(bag, "count") ||
+        (bagKindOf(id) === "bigBag" && isCount(bag.count)),
+    ) &&
+    isLoose((id) => bagSizeOf(id, config))(
+      Object.fromEntries(
+        Object.entries(data).map(([id, bag]) => {
+          if (!isRecord(bag)) return [id, bag]
+          const { count: _, ...at } = bag
+          void _
+          return [id, at]
+        }),
+      ),
+    )
   /** As many sheets or towels as there can be: far fewer, but nobody counts on it. */
   const isStock = whole(0, MOST_IN_LIST)
   const isLoad = where(
@@ -255,7 +279,12 @@ export const thingsIn = (
         can ? [[room, whole(0, config.canHolds)]] : [],
       ),
     ),
-    bags: isLoose((id) => bagSizeOf(id, config)),
+    dumpsters: perId(
+      Object.entries(world.rooms).flatMap(([room, { dumpster }]) =>
+        dumpster ? [[room, whole(0, config.garbage.binHolds)]] : [],
+      ),
+    ),
+    bags: isBags,
     towels: isLooseWith<Towels>(config.towel.size, {
       is: isLinenKind,
       count: whole(1, MOST_IN_LIST),
@@ -275,9 +304,15 @@ export const thingsIn = (
             (toast ?? eggs) === undefined || (since !== undefined && !used),
         ),
     ),
+    oldKeys: isLoose(() => config.lockedIn.keySize),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     luggage: isLuggage,
     cart: orNull(isCart),
+    numbers: isLoose(() => config.numbers.size),
+    wrongNumbers: areOf(
+      new Set(Object.keys(world.guestRooms)),
+      (data): data is string => isGuestRoom(data),
+    ),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),

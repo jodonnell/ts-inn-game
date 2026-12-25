@@ -1,3 +1,4 @@
+import { FLAKES } from "./snow"
 import {
   AdditiveBlending,
   Box3,
@@ -93,6 +94,7 @@ const createPane = () =>
       uRain: { value: 0 },
       uWet: { value: 0 },
       uEaves: { value: 0 },
+      uSnow: { value: 0 },
       uSeconds: { value: 0 },
     },
     vertexShader: WORLD_VERTEX,
@@ -102,6 +104,7 @@ const createPane = () =>
       uniform float uRain;
       uniform float uWet;
       uniform float uEaves;
+      uniform float uSnow;
       uniform float uSeconds;
       varying vec2 vUv;
       varying vec3 vPlace;
@@ -159,6 +162,7 @@ const createPane = () =>
         float along = far / (0.022 + 0.05 * min(since, 1.0));
         return step(own, uEaves) * smoothstep(1.0, 0.5, length(vec2(across, along)));
       }
+      ${FLAKES}
       void main() {
         // Along the wall, whichever way it faces, so each window has its own view.
         float along = vPlace.x - vPlace.z;
@@ -193,6 +197,11 @@ const createPane = () =>
           color += (uLow + 0.03) * left * (0.5 * beads(at) + 0.3 * runs);
           vec3 drop = 0.5 * uLow + 0.35 * uHigh + 0.12;
           color += drop * (0.45 + 0.55 * left) * eaves(at, (1.0 - vUv.y) * ${GLASS.height.toFixed(2)} + 0.05);
+        }
+        if (uSnow > 0.0) {
+          vec2 at = vec2(along, vPlace.y);
+          float snow = flakes(at, 9.0, 0.9) + 0.6 * flakes(at + 5.3, 15.0, 1.1);
+          color += (uLow + 0.12) * snow * uSnow;
         }
         gl_FragColor = vec4(color * 1.25, 1.0);
         #include <tonemapping_fragment>
@@ -625,15 +634,16 @@ export const createShine = () => {
         .multiplyScalar(WARMTH.strength * level)
     },
     /**
-     * `seconds` is how long it has rained, for the rain to fall by. Lamps are only on
+     * `seconds` is how long it has rained or snowed, for that to fall by. Lamps are only on
      * within the circle.
      */
-    follow(daylight: Daylight, seconds = 0, within = EVERYWHERE) {
+    follow(daylight: Daylight, seconds = 0, within = EVERYWHERE, snow = 0) {
       setCircle(shade, within)
       setCircle(halo, within)
       const { sky, lamps, sun, shift, rain } = daylight
       const { high, low } = daylight.pane
       pane.uniforms.uRain.value = rain
+      pane.uniforms.uSnow.value = snow
       pane.uniforms.uSeconds.value = seconds
       pane.uniforms.uHigh.value.copy(high)
       pane.uniforms.uLow.value.copy(low)

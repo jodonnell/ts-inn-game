@@ -11,7 +11,7 @@ import {
   HOUR,
   minutesOf,
   NOBODY_COMES,
-  NOTHING_BY_CHANCE,
+  QUIET_DAYS,
 } from "./saturday"
 import { allDone } from "./allDone"
 
@@ -43,7 +43,7 @@ export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
 export const playUntil = (start: GameState, minutes: number) => {
   const states = [start]
   while (minutesOf(states.at(-1)!) < minutes)
-    states.push(tick(world, states.at(-1)!, {}, NOTHING_BY_CHANCE))
+    states.push(tick(world, states.at(-1)!, {}, QUIET_DAYS))
   return states
 }
 /** The same with these rooms as guests leave them for good. */

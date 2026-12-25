@@ -68,6 +68,7 @@ export const createGame = (
     goose: "notYet",
     grudge: null,
     gooseReturns: null,
+    bat: null,
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
         room.litter.map(({ id, x, y, startsAway }) => [
@@ -86,6 +87,11 @@ export const createGame = (
         can ? [[name, 0]] : [],
       ),
     ),
+    dumpsters: Object.fromEntries(
+      Object.entries(world.rooms).flatMap(([name, { dumpster }]) =>
+        dumpster ? [[name, 0]] : [],
+      ),
+    ),
     bags: {},
     towels: {},
     cups: {},
@@ -93,6 +99,8 @@ export const createGame = (
     linen: {},
     luggage: {},
     cart: cartAtHome(world, CONFIG),
+    numbers: {},
+    wrongNumbers: {},
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,
@@ -104,6 +112,7 @@ export const createGame = (
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),
+    wrongHook: null,
     doors: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
         room.doors.map(({ id }) => [id, false]),
@@ -128,8 +137,13 @@ export const createGame = (
     clocks: null,
     bell: null,
     inspections: [],
+    lockedIn: null,
+    oldKeys: {},
+    ...{ feud: null, feudWaits: null, bus: null, nap: null },
+    ...{ party: null, partyWaits: null, wedding: null },
     payments: [],
     takenBefore: 0,
+    tips: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },
     paidUp: -1,
   }

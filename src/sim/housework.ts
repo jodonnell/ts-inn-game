@@ -1,4 +1,5 @@
 import { isGood } from "./goods"
+import { roomOfNumber } from "./numbers"
 import { bedOf, offOf } from "./beds"
 import type { Config } from "./config"
 import { isFullyClean } from "./faults"
@@ -99,7 +100,9 @@ const tapped = (
 }
 
 /** Nothing comes of these: the place is for what she has, but not now. */
-const IDLE: readonly PlaceTap["kind"][] = ["binFull", "canFull"]
+const IDLE: readonly PlaceTap["kind"][] = [
+  ...(["binFull", "canFull", "bigBinFull"] as const),
+]
 
 /** The task of taking this, which is no laundry, to where it goes, as seen from her room, if anywhere. */
 const taskFor = (
@@ -130,6 +133,11 @@ const taskFor = (
     .flatMap((room) =>
       placesFor(world, state, id, room, config)
         .filter(({ tap }) => !IDLE.includes(tap.kind))
+        // She knows which door the number of a room is from.
+        .filter(
+          ({ tap }) =>
+            tap.kind !== "hangNumber" || tap.room === roomOfNumber(tap.id),
+        )
         .map(({ tap, ...at }): Task => ({
           ...{ kind: "seeTo", id, at, room, steps },
           done: (now, place) => tapped(world, tap, now, place, config),
@@ -361,6 +369,18 @@ const laundryTask = (
   )
 }
 
+/** Whether there is a place for a bag anywhere: else it would only lie about. */
+const hasRoomForBag = (
+  { rooms }: World,
+  { cans, dumpsters }: GameState,
+  { canHolds, garbage }: Config,
+) =>
+  Object.entries(rooms).some(
+    ([room, { can, dumpster }]) =>
+      (can && cans[room] < canHolds) ||
+      (dumpster && dumpsters[room] < garbage.binHolds),
+  )
+
 /** What there is to do for her in a guest room next, with empty hands. */
 const nextIn = (
   world: World,
@@ -393,7 +413,7 @@ const nextIn = (
       .map((thing) => ({ thing, room })),
   )
   const emptyBin: Task | undefined =
-    bin && state.bins[own] > 0
+    bin && state.bins[own] > 0 && hasRoomForBag(world, state, config)
       ? {
           ...{ kind: "seeTo", id: `bin-${own}`, at: bin, room: own },
           steps: config.maid.tapSteps,

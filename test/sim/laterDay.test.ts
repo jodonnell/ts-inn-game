@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { isRinging } from "@/src/sim/alarmClocks"
 import { stateOf } from "@/src/sim/check"
 import { todayOf } from "@/src/sim/clock"
+import { chillyFor } from "@/src/sim/cold"
 import { CONFIG } from "@/src/sim/config"
 import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
@@ -42,6 +43,25 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   valuer: ({ valuer }) => valuer?.here?.began !== undefined,
   inspector: ({ inspector }) => (inspector?.seen.length ?? 0) > 0,
   reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
+  // They leave in the evening, and sing only on the morning after.
+  "two-singers": ({ guests }) => guests.some(({ duet }) => duet),
+  "early-guest": ({ guests }) => guests.some(({ early }) => early),
+  cold: (state) => chillyFor(state, CONFIG) !== undefined,
+  bat: ({ bat }) => bat !== null,
+  dog: ({ dog }) => dog !== undefined,
+  skunk: ({ skunk }) => skunk !== undefined,
+  reservation: ({ guests }) => guests.some(({ bids }) => bids),
+  "double-booked": ({ guests }) => guests.some(({ claims }) => claims),
+  ostranders: ({ guests }) => guests.some(({ named }) => named === "neil"),
+  // The next who checks out is in a hurry.
+  "wrong-hook": ({ troubles }) => troubles.hurry === true,
+  "locked-in": ({ lockedIn }) => lockedIn !== null,
+  "room-numbers": ({ numbers }) => Object.keys(numbers).length > 0,
+  "not-speaking": ({ feud }) => feud !== null,
+  "tour-bus": ({ bus }) => (bus?.riders.length ?? 0) > 0,
+  "nap-convention": ({ nap }) => nap !== null,
+  "surprise-party": ({ party }) => party !== null,
+  wedding: ({ wedding }) => wedding !== null,
 }
 
 describe("a game that begins on a later day", () => {

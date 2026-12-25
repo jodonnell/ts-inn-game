@@ -2,7 +2,8 @@ import { isAsleep, isInBed, isUpset } from "./beds"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isLooseGoose } from "./goose"
-import { isUpForMouse, MOUSE_SCREAMS } from "./mice"
+import { FIRST_SCREAMS } from "./fears"
+import { isUpForMouse } from "./mice"
 import { isOut } from "./outings"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
@@ -53,15 +54,18 @@ export const SURPRISES: readonly LineId[] = Object.values(SHOUTS_OF).flatMap(
   (shouts) => shouts.map(({ line }) => line),
 )
 
-type Around = Pick<GameState, "step" | "wind" | "goose" | "power" | "guests">
+type Around = Pick<
+  GameState,
+  "step" | "wind" | "goose" | "power" | "guests" | "party"
+>
 
 /** All that there is, or was, to be surprised at. */
 const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
-  const { goose, power, guests } = state
+  const { goose, power, guests, party } = state
   const opened = openedAt(state)
   const inside = insideFrontDoor(world)
   const screams = guests.flatMap(({ id, place, says }): Surprise[] =>
-    says?.line === MOUSE_SCREAMS[0]
+    says && FIRST_SCREAMS.includes(says.line)
       ? [{ kind: "scream", since: says.since, at: place, by: id }]
       : [],
   )
@@ -82,7 +86,8 @@ const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
         ]
       : []),
     ...screams,
-    ...(power && "back" in power
+    // At a party there is more to see than that.
+    ...(power && "back" in power && !party?.ends
       ? [{ kind: "light", since: power.back, at: null } as const]
       : []),
   ]

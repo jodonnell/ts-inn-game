@@ -7,13 +7,18 @@ import {
   type Loop,
   type Sound,
 } from "@/src/session/sounds"
-import { HONK_EVERY, PATTER_EVERY } from "@/src/session/sounds/animals"
+import {
+  HONK_EVERY,
+  PATTER_EVERY,
+  SQUEAKS_EVERY,
+} from "@/src/session/sounds/animals"
 import {
   CHILDREN_SECONDS,
   GUST_SECONDS,
   TITLE_BLOWS,
   TITLE_RISES_SECONDS,
 } from "@/src/session/sounds/cues"
+import { TRUCK_EMPTIES_AFTER } from "@/src/session/sounds/truck"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"
@@ -28,11 +33,13 @@ import {
   createGame,
   type GameState,
   type Goose,
+  type Skunk,
   type Guest,
   type Mouse,
   type Raccoon,
   type Player,
 } from "@/src/sim/state"
+import { dropNumbers, numberIdOf } from "@/src/sim/numbers"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { tick } from "@/src/sim/tick"
@@ -405,6 +412,14 @@ describe("picking something up", () => {
     expect(heardBy("ann", states)).toEqual([[], ["rustle"]])
   })
 
+  it("is heard for an old key too", () => {
+    const { x, y } = IN_ROOM_1
+    const lies = { ...when(1), oldKeys: { moonKey: { kind: "floor", x, y } } }
+    const held = { kind: "carried", by: "cat" } as const
+    const states = [lies, { ...when(2), oldKeys: { moonKey: held } }]
+    expect(heardBy("ann", states as GameState[])).toEqual([[], ["rustle"]])
+  })
+
   it("is silent for someone who isn't in the game", () => {
     const states = [when(1), when(2, "tray-1")]
     expect(heardBy("dan", states)).toEqual([[], []])
@@ -609,6 +624,53 @@ describe("rain", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(rainFor("cat", [when(1)])).toEqual([0])
+  })
+})
+
+describe("the garbage truck", () => {
+  const { stepsPerSecond, startMinute, garbage } = CONFIG
+  const day = 3
+  const truckAt = day * 24 * 60 + garbage.comesAt
+  const empties = stepsIn(truckAt - startMinute, CONFIG)
+  const heardFrom = empties - TRUCK_EMPTIES_AFTER * stepsPerSecond
+  const comes = (step: number, place?: Place): GameState => ({
+    ...at(step),
+    ...(place && {
+      players: newGame.players.map((player) => ({ ...player, place })),
+    }),
+  })
+  const around = (state = comes) =>
+    [-2, -1, 0, 1, 2].map((by) => state(heardFrom + by))
+
+  it("is heard once, some time before it empties the bin", () => {
+    const heard = heardBy("ann", around())
+    expect(heard.flat().filter((sound) => sound === "truck")).toHaveLength(1)
+    // For whoever still has a bag in hand to run
+    expect(TRUCK_EMPTIES_AFTER).toBeGreaterThan(5)
+    const rest = [empties - 1, empties, empties + 1].map((step) => comes(step))
+    expect(heardBy("ann", rest).flat()).not.toContain("truck")
+  })
+
+  it("isn't heard on another day", () => {
+    const dayBefore = stepsIn(24 * 60, CONFIG)
+    const none = (step: number) => at(step - dayBefore)
+    expect(heardBy("ann", around(none)).flat()).not.toContain("truck")
+  })
+
+  it("is louder in the street than in the inn", () => {
+    const loudIn = (place: Place) => {
+      const heard: number[] = []
+      const listen = createEars({
+        ...{ world: innWorld, playerId: "ann", loop() {}, hush() {} },
+        play: (sound, how) =>
+          sound === "truck" && heard.push(how?.loudness ?? 1),
+      })
+      around((step) => comes(step, place)).forEach(listen)
+      return heard[0]
+    }
+    const outside = loudIn(innWorld.rooms.street.markers["front-door"])
+    expect(loudIn(IN_HALLWAY)).toBeGreaterThan(0)
+    expect(outside).toBeGreaterThan(loudIn(IN_HALLWAY))
   })
 })
 
@@ -1023,6 +1085,60 @@ describe("the hen", () => {
   })
 })
 
+it("hears the dog bark twice in a row, less so through walls", () => {
+  const place = innWorld.desk
+  const { every, at } = CONFIG.dog.barks
+  const barking = (step: number) =>
+    gameWith(
+      { ann: { place }, bob: { place: IN_ROOM_1 } },
+      {
+        step,
+        dog: {
+          ...{ place, owner: "gus", random: 1, does: "homes", sinceMud: 0 },
+          barks: { door: "hallway/lobby", since: 1 },
+        },
+      },
+    )
+  const [near, behind] = ["ann", "bob"].map((playerId) => {
+    const heard: number[] = []
+    const listen = createEars({
+      ...{ world: innWorld, playerId, config: STILL, hush() {} },
+      play(sound, how) {
+        if (sound === "bark") heard.push(how!.loudness!)
+      },
+      loop() {},
+    })
+    for (let step = 0; step < every; step += 1) listen(barking(1 + step))
+    return heard
+  })
+  expect(near).toEqual(at.map(() => 1))
+  for (const loudness of behind) expect(loudness).toBeLessThan(0.5)
+})
+
+describe("the skunk", () => {
+  const place = innWorld.desk
+  const about = (step: number, does?: Skunk["does"]): GameState => ({
+    ...{ ...createGame(innWorld, { seed: 1, players: ["ann"] }), step },
+    players: [{ id: "ann", place }],
+    ...(does && { skunk: { place, does, since: 1 } }),
+  })
+  const heardAs = (does: Skunk["does"]) =>
+    heardBy("ann", [
+      about(0),
+      ...Array.from({ length: 30 }, (_, i) => about(i + 1, does)),
+    ])
+      .flat()
+      .filter((sound) => sound === "patter" || sound === "goose")
+
+  it("stamps its feet as a warning, and hisses once as it sprays", () => {
+    const stamps = heardAs("warns")
+    expect(stamps.length).toBeGreaterThan(1)
+    expect(new Set(stamps)).toEqual(new Set(["patter"]))
+    expect(heardAs("sprays")).toEqual(["goose"])
+    expect(heardAs("sits")).toEqual([])
+  })
+})
+
 describe("the goose", () => {
   const { place } = { place: innWorld.desk }
   const about = (
@@ -1165,6 +1281,45 @@ describe("a raccoon", () => {
     expect(digs(middleOf(innWorld.rooms["supply-closet"].floors[0]))).toEqual(
       [],
     )
+  })
+})
+
+describe("a bat", () => {
+  const { hallwayEntrance: HERE } = innWorld.guestRooms["room-1"]
+  const batty = (step: number, change: Partial<Mouse> = {}, dark = [""]) =>
+    gameWith(
+      { ann: { place: HERE } },
+      {
+        step,
+        bat: {
+          flies: { ...{ place: HERE, random: 1, sits: 0 }, ...change },
+          ...{ until: 1000, seenBy: [] },
+          dark: dark.filter((room) => room !== ""),
+        },
+      },
+    )
+  const steps = Array.from({ length: 4 * SQUEAKS_EVERY }, (_, i) => i + 1)
+
+  it("squeaks now and then and flutters, and squeaks at once in a fright", () => {
+    const calm = heardBy(
+      "ann",
+      steps.map((step) => batty(step)),
+    ).flat()
+    const squeaks = calm.filter((sound) => sound === "squeak").length
+    expect(squeaks).toBeGreaterThanOrEqual(3)
+    expect(squeaks).toBeLessThanOrEqual(5)
+    expect(calm).toContain("rustle")
+    const at = 1
+    const fright = heardBy("ann", [batty(at), batty(at + 1, { flees: true })])
+    expect(fright.flat()).toContain("squeak")
+  })
+
+  it("has lamps click as they are put out and lit, but not as it is gone", () => {
+    const out = batty(2, {}, ["hallway"])
+    expect(heardBy("ann", [batty(1), out]).flat()).toContain("latch")
+    expect(heardBy("ann", [out, batty(3)]).flat()).toContain("unlatch")
+    const gone = { ...batty(3), bat: null }
+    expect(heardBy("ann", [out, gone]).flat()).not.toContain("unlatch")
   })
 })
 
@@ -1359,6 +1514,15 @@ describe("the electricity", () => {
       ...[[], ["powerOut", "thunderclap"], [], ["powerOn"], []],
     ])
   })
+})
+
+it("rings up what those pay who napped in the lobby", () => {
+  const by = (step: number, tips?: number) =>
+    gameWith({ ann: { place: IN_ROOM_1 } }, { step, ...(tips && { tips }) })
+  const heard = heardBy("ann", [by(99), by(100, 8), by(101, 8)])
+  expect(heard.map((all) => all.includes("register"))).toEqual([
+    ...[false, true, false],
+  ])
 })
 
 describe("the moment the power goes out", () => {
@@ -1720,5 +1884,43 @@ describe("a taxi whose guest has vanished", () => {
     ]
     expect(count("bob", states, "snore")).toBe(1)
     expect(count("bob", [...states, states[1]], "snore")).toBe(1)
+  })
+})
+
+describe("the numbers of rooms", () => {
+  const players = [
+    { id: "ann", place: IN_HALLWAY },
+    { id: "bob", place: BEHIND_DESK },
+  ]
+  const before = { ...newGame, players, guests: [] }
+  const fallen = dropNumbers(innWorld, at(1, before), CONFIG)
+  // The one that lies nearest to ann, who hears it click
+  const id = numberIdOf("room-1")
+  const { [id]: lies, ...others } = fallen.numbers
+  const numbers = { ...others, [id]: { kind: "carried", by: "ann" } } as const
+  const inHand = at(2, { ...fallen, numbers })
+  const hung = at(3, { ...fallen, numbers: others })
+  const byDoor = innWorld.guestRooms["room-1"].hallwayEntrance
+  const near = (state: GameState): GameState => ({
+    ...state,
+    players: [{ id: "ann", place: byDoor }, players[1]],
+  })
+
+  it("clatter once as they all fall, all over the inn", () => {
+    const states = [before, fallen, at(2, fallen)]
+    expect(heardBy("ann", states)).toEqual([[], ["clatter"], []])
+    expect(heardBy("bob", states)).toEqual([[], ["clatter"], []])
+  })
+
+  it("clatter again as one falls off a wrong door, but not as it is put down", () => {
+    expect(lies.kind).toBe("floor")
+    expect(heardBy("ann", [hung, at(4, fallen)]).flat()).toEqual(["clatter"])
+    expect(heardBy("ann", [inHand, at(4, fallen)]).flat()).toEqual([])
+  })
+
+  it("click as one is hung up, for who is near", () => {
+    const states = [near(inHand), near(hung)]
+    expect(heardBy("ann", states).flat()).toEqual(["latch"])
+    expect(heardBy("bob", states).flat()).toEqual([])
   })
 })

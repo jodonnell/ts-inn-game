@@ -25,8 +25,21 @@ export const cutSince = (power: Power | null): number | undefined =>
 export const workOnFuses = ({ power }: Pick<GameState, "power">): number =>
   isOut(power) ? power.work : 0
 
+/** Whether it is out because somebody has pulled the fuses. */
+export const isPulled = ({ power }: Pick<GameState, "power">): boolean =>
+  isOut(power) && power.byHand === true
+
 /** The same state, but with the power out from now on. Out already, it stays as it is. */
 export const cutPower = <T extends Pick<GameState, "step" | "power">>(
   state: T,
+  isByHand = false,
 ): T =>
-  isPowerOut(state) ? state : { ...state, power: { out: state.step, work: 0 } }
+  isPowerOut(state)
+    ? state
+    : {
+        ...state,
+        power: {
+          ...{ out: state.step, work: 0 },
+          ...(isByHand && { byHand: true as const }),
+        },
+      }

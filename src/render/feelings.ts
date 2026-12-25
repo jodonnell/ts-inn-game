@@ -200,6 +200,48 @@ export const panic = (moment: Moment): Stance => {
   }
 }
 
+/** Hidden behind something low: down on their heels, with both hands over the mouth. */
+export const hide = (moment: Moment): Stance => {
+  const giggles = 0.02 * sway(moment, 1.6)
+  const body = { lean: 0.5, twist: 0, roll: giggles, rise: -0.15 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({ x: signOf(side) * 0.1, y: 0.62, z: 0.42 }),
+      0.7,
+    ),
+    legs: braced(0.1),
+    body,
+    // They peep over it.
+    head: { turn: 0, nod: -0.45, tilt: giggles },
+    face: { eyes: 1.25, brows: 0.8, worry: 0.2, smile: 0.8, open: 0 },
+  }
+}
+
+/** Arms in the air, and hopping. */
+export const cheer = (moment: Moment): Stance => {
+  const up = 0.12 * Math.max(0, sway(moment, 1.8))
+  const wave = sway(moment, 1.8)
+  const body = { lean: -0.06, twist: 0.05 * wave, roll: 0, rise: up }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * (0.5 + 0.05 * wave),
+        y: 1.15 + 0.06 * wave,
+        z: 0.12,
+      }),
+      1,
+    ),
+    legs: { left: { ahead: 0, up, toes: 0 }, right: { ahead: 0, up, toes: 0 } },
+    body,
+    head: { turn: 0, nod: -0.15, tilt: 0.05 * wave },
+    face: { eyes: 1.2, brows: 0.8, worry: 0, smile: 1, open: 1 },
+  }
+}
+
 /** Bitten from behind: they hop, with both hands on their bum, and yelp. */
 export const yowch = (moment: Moment): Stance => {
   const hops = 2.2

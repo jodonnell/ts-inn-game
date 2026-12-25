@@ -17,6 +17,7 @@ type Doors = Pick<
   | ("doors" | "players" | "guests" | "maid")
   | ("handyman" | "valuer" | "inspector")
   | ("closedRooms" | "kitchen" | "step" | "playFrom")
+  | "lockedIn"
 >
 
 /** What a press on a door does: open it, or close it. */
@@ -78,6 +79,15 @@ export const isBoardedUp = (
   state.closedRooms.some((room) => doorOf(world, room)?.id === door) ||
   (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config))
 
+/** Whether nobody can open a door: it is boarded up, or locked with a guest behind it. */
+export const isBarred = (
+  world: World,
+  state: Pick<GameState, "closedRooms" | "lockedIn"> & WhenBought,
+  door: string,
+  config: Config,
+): boolean =>
+  state.lockedIn?.door === door || isBoardedUp(world, state, door, config)
+
 /** What a press on a door would do, or null if nothing: nobody is shut in one. */
 export const doorTapOf = (
   world: World,
@@ -85,7 +95,7 @@ export const doorTapOf = (
   state: Doors,
   config: Config,
 ): DoorTap | null => {
-  if (isBoardedUp(world, state, door.id, config)) return null
+  if (isBarred(world, state, door.id, config)) return null
   const isOpen = state.doors[door.id] ?? false
   if (isOpen && isInDoorway(door, state, config)) return null
   return { kind: "door", door: door.id, opens: !isOpen }

@@ -21,8 +21,10 @@ import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
 import { isAtCoffee } from "@/src/sim/pot"
+import { isCheering, isHiding } from "@/src/sim/surpriseParty"
 import { isAghast } from "@/src/sim/uproar"
 import { isWaiting, saidByVisitor } from "@/src/sim/visit"
+import { looksAt } from "@/src/sim/weddingParty"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { openedAt } from "@/src/sim/wind"
@@ -66,6 +68,7 @@ export type Who = Readonly<{
     | "valuer"
     | "inspector"
     | "visitor"
+    | "rider"
   id: string
 }>
 
@@ -203,11 +206,17 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   isBetter: "relief",
   settledIn: "relief",
   ...{ turnedAwayToday: "slump", assignedToday: "relief" },
+  ...{ neilArrives: "cross", carlaArrives: "cross" },
+  ...{ neilTurnedAway: "slump", carlaTurnedAway: "cross" },
+  ...{ neilLeavesCross: "cross", carlaLeavesCross: "cross" },
+  ...{ neilLeaves: "relief", carlaLeaves: "relief" },
   turnedAwayFull: "slump",
   ...{ reassignedToday: "relief", isBetterToday: "relief" },
   settledInToday: "relief",
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
+  ...{ getsClaim: "relief", concedes: "slump" },
+  ...{ sitsDown: "sitIn", sitsIn: "sitIn" },
 }
 
 /** Where the nearest of some people is, but for players whose window is gone. */
@@ -351,6 +360,8 @@ const doneByGuest = (
   const { id, plan, room, wet, looked, place, doing, says } = guest
   if (guest.bitten || isDown(guest, state.step, config))
     return { ...STANDING, pose: "yowch" }
+  if (isHiding(state, id)) return { ...STANDING, pose: "hide" }
+  if (isCheering(state, id)) return { ...STANDING, pose: "cheer" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
@@ -395,6 +406,14 @@ const doneByGuest = (
   const goose = gooseNear(world, state, place, config)
   if (goose && isAtFrontDesk(guest))
     return { ...STANDING, pose: "shiver", towards: goose }
+  if (guest.claims?.sitsIn) {
+    const isShouting = says && !isSaidBy(says, state.step, config)
+    const host = nearestTo(place, players)
+    return {
+      ...{ ...STANDING, pose: isShouting ? "chant" : "sitIn" },
+      towards: host,
+    }
+  }
   const rivals = isNewAtDesk(guest) ? rivalsOf(world, state.guests, guest) : []
   if (rivals.length > 0) {
     const isLoud = isShoutingAtOthers(guest, state.step, config)
@@ -564,6 +583,12 @@ export const deedOf = (
   { kind, id }: Who,
   config: Config,
 ): Deed => {
+  if (kind === "rider") {
+    const does = state.bus?.riders.find((rider) => rider.id === id)?.does
+    // From one foot to the other
+    const pose = does === "waits" ? "shiver" : "stand"
+    return { ...STANDING, pose, holdsKey: false, holds: null }
+  }
   if (kind === "visitor") {
     const { place } = visitorAt(world, state, config) ?? {}
     // Over the desk, to whoever is behind it
@@ -600,6 +625,11 @@ export const deedOf = (
         holdsKey,
         holds: null,
       }
+    const looks = state.wedding ? looksAt(world, id, config) : null
+    if (guest && looks) {
+      const pose = guest.says ? "talk" : "stand"
+      return { ...STANDING, pose, towards: looks, holdsKey, holds: null }
+    }
     const doing = guest
       ? surprised(
           world,

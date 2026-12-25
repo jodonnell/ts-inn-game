@@ -10,8 +10,10 @@ import snore from "@/assets/sfx/snore.wav"
 import childrenBurst from "@/assets/sfx/children-burst.wav"
 import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
+import bark from "@/assets/sfx/bark.wav"
 import chomp from "@/assets/sfx/chomp.wav"
 import goose from "@/assets/sfx/goose.wav"
+import clatter from "@/assets/sfx/clatter.wav"
 import drain from "@/assets/sfx/drain.wav"
 import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
@@ -36,6 +38,7 @@ import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import title from "@/assets/sfx/title.wav"
 import titleRise from "@/assets/sfx/title-rise.wav"
+import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import cackle from "@/assets/sfx/cackle.wav"
@@ -92,6 +95,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   horn: { src: horn, volume: 0.5, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
+  // The numbers of rooms that fall off, made by scripts/make-clatter.mjs
+  clatter: { src: clatter, volume: 0.6, patience: 250 },
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },
@@ -115,6 +120,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   cluck: { src: cluck, volume: 0.3, patience: 150 },
   cackle: { src: cackle, volume: 0.45, patience: 250 },
   splat: { src: splat, volume: 0.7, patience: 150 },
+  // A big dog, made by scripts/make-bark.mjs
+  bark: { src: bark, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -148,6 +155,9 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   drain: { src: drain, volume: 0.6, patience: 250 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
   bus: { src: bus, volume: 0.5, patience: 500 },
+  // The garbage truck out in the street, made by scripts/make-truck.mjs. It is to be
+  // heard all over the inn.
+  truck: { src: truck, volume: 0.85, patience: 500 },
   // children burst in, made by scripts/make-children.mjs,
   childrenBurst: { src: childrenBurst, volume: 0.7, patience: 250 },
   children: { src: children, volume: 0.6, patience: 500 },

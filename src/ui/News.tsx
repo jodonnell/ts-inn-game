@@ -1,5 +1,6 @@
 import type { FriendNews } from "@/src/session/room"
 import { Code, CopyLink } from "./Invite"
+import type { WeddingNews } from "./hud/news"
 import type {
   CheckedOut,
   LyleNews,
@@ -20,18 +21,24 @@ type NewsProps = Readonly<{
   taxiWaits: string | null
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
+  /** Where there is a skunk that this player can't see. */
+  skunkIn: "street" | "inn" | null
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
   /** The list of the health inspector while they are there, and what came of it. */
   inspecting: Inspecting | null
   inspected: Inspected | null
+  /** Something has just fallen down in the hallway. */
+  isClattering: boolean
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
   /** So is the kitchen, for the first time. */
   isKitchenNew: boolean
   /** The handyman is late today, or doesn't come. */
   lyle?: LyleNews | null
+  /** A wedding in the lobby: see hud/news.ts. */
+  wedding: WeddingNews | null
   /** It is late enough to go to bed. */
   isLate: boolean
   words: Words
@@ -41,7 +48,7 @@ type NewsProps = Readonly<{
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
  * done so, that the storm has got into a room or one is repaired, what the handyman has to say, what the health inspector finds, that somebody new is
- * at the desk, and that they can go to bed. It is there without any news too, or the
+ * at the desk or something fell down in the hallway, that there is a skunk, what a wedding needs, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
 export const News = ({
@@ -51,13 +58,16 @@ export const News = ({
   luggageDown,
   taxiWaits,
   isNewAtDesk,
+  skunkIn,
   checkedOut,
   stormGotInto,
   inspecting,
   inspected,
+  isClattering,
   repaired,
   lyle,
   isKitchenNew,
+  wedding,
   isLate,
   words,
 }: NewsProps) => (
@@ -82,6 +92,11 @@ export const News = ({
         <p>{words.newAtDesk()}</p>
       </div>
     )}
+    {skunkIn && (
+      <div className="note">
+        <p>{words.skunkIn(skunkIn)}</p>
+      </div>
+    )}
     {checkedOut.map((each) => (
       <div key={each.room} className="note">
         <p>{words.checkedOut(each)}</p>
@@ -102,6 +117,11 @@ export const News = ({
         <p>{words.inspected(inspected)}</p>
       </div>
     )}
+    {isClattering && (
+      <div className="note">
+        <p>{words.clatter()}</p>
+      </div>
+    )}
     {repaired.map((room) => (
       <div key={`repaired: ${room}`} className="note">
         <p>{words.repaired(room)}</p>
@@ -115,6 +135,11 @@ export const News = ({
     {isKitchenNew && (
       <div className="note">
         <p>{words.kitchenNew()}</p>
+      </div>
+    )}
+    {wedding && (
+      <div className="note">
+        <p>{words.wedding(wedding)}</p>
       </div>
     )}
     {isLate && (

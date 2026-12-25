@@ -31,7 +31,7 @@ import { CONFIG, type Config } from "./config"
 import { trayIdsOf } from "./cooking"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type { Fire, GameState, Kitchen, Payment } from "./state"
+import type { Fire, GameState, Kitchen, Payment, WrongHook } from "./state"
 import type { World } from "./world"
 
 /*
@@ -98,6 +98,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     ),
     takenBefore: whole(0, MOST_MONEY),
     eggMoney: maybe(whole(1, MOST_MONEY)),
+    tips: whole(0, MOST_MONEY),
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
@@ -115,6 +116,11 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       ),
     ),
     paidUp: whole(-1, MOST_DAYS),
+    wrongHook: orNull(
+      recordOf<WrongHook>({
+        ...{ key: isGuestRoom, hook: isGuestRoom, told: maybe(isId) },
+      }),
+    ),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),

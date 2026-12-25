@@ -21,6 +21,7 @@ import {
   NO_TROUBLE,
   NOBODY_COMES,
   PILE_UP_OVER,
+  QUIET_DAYS,
   until,
 } from "./saturday"
 import { asleepSince, asleepUntil, awakeSince, outOfBed } from "./tired"
@@ -87,13 +88,13 @@ const timesOf = (
     .filter((state, i) => i > 0 && isSo(state) && !isSo(states[i - 1]))
     .map(minutesOf)
 
-// From Friday to Tuesday morning, with nothing that would keep somebody in
+// From Friday to Tuesday morning, with nothing that would keep somebody in, on which nobody goes out to sing either
 const start: GameState = { ...longStay(2), ...NO_TROUBLE }
 const states = until(
   world,
   start,
   (state) => minutesOf(state) >= 4 * DAY + newDay,
-  { latest: 5 * DAY },
+  { latest: 5 * DAY, config: QUIET_DAYS },
 )
 const comes = (purpose: PurposeId, isSo: (guest: Guest) => boolean): Times =>
   timesOf(states, (state) => isSo(guestFor(state, purpose)))

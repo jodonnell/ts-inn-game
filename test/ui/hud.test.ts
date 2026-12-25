@@ -1,3 +1,4 @@
+import { truckOn } from "@/src/sim/garbage"
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
 import { SERVED, startOf } from "../ending"
@@ -16,6 +17,7 @@ import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
+import { dropNumbers } from "@/src/sim/numbers"
 import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
@@ -84,6 +86,36 @@ it("has the bang at the front door as the wind throws it open, for who sees it",
   expect(blown(900)).toBeNull()
   const away = gameWith({ ann: { place: IN_ROOM_1 } }, { step: 1000 })
   expect(hudFor({ ...away, wind: { blows: 1000 } })?.banged).toBeNull()
+})
+
+it("has the word for a bark over the dog, for who sees him, as he does", () => {
+  const { at, every } = CONFIG.dog.barks
+  const dog = {
+    ...{ place: BY_GUEST, owner: guest.id, random: 1, sinceMud: 0 },
+    does: "homes" as const,
+    barks: { door: "lobby/street", since: 0 },
+  }
+  const heardAt = (step: number, place = BY_GUEST) =>
+    hudFor(gameWith({ ann: { place } }, { step, dog }))?.woofs
+  expect(heardAt(at[0])).toEqual(BY_GUEST)
+  expect(heardAt(at[1])).toEqual(BY_GUEST)
+  expect(heardAt(every - 1)).toBeNull()
+  expect(heardAt(at[0], IN_ROOM_1)).toBeNull()
+})
+
+it("marks the dog that E would call along, but not one who follows already", () => {
+  const dog = {
+    ...{ place: BY_GUEST, owner: guest.id, random: 1, sinceMud: 0 },
+    does: "homes" as const,
+  }
+  const { hallwayEntrance: place } = innWorld.guestRooms["room-1"]
+  const by = { x: place.x, y: place.y + 1.2 * CONFIG.unitsPerTile }
+  const start = gameWith({ ann: { place: by } }, { guests: [guest] })
+  const marksWith = (change: object) =>
+    hudFor({ ...start, dog: { ...dog, place: by, ...change } })?.marks
+  expect(marksWith({})).toContainEqual({ kind: "dog", id: "dog", at: by })
+  const led = marksWith({ does: "led", leader: "ann" })!
+  expect(led.some(({ kind }) => kind === "dog")).toBe(false)
 })
 
 it("has the word for a bite by whom the goose has just bitten, in view", () => {
@@ -218,6 +250,30 @@ describe("the hints", () => {
       ...{ kind: "giveKey", room: "1", isMaster: true },
     })
     expect(hudFor(gameWith({ ann }, { guests: [] }))?.tap).toBeNull()
+  })
+
+  it("name the hook of a key that hangs on a wrong one, and where it sends them", () => {
+    const keys = { ...ON_RACK, "room-1": { kind: "guest", id: "bo" } } as const
+    const wrongHook = { key: "room-3", hook: "room-1" }
+    const there: Guest = {
+      ...{ ...guest, id: "bo", plan: "stay", room: "room-1" },
+      doing: "sleeping",
+    }
+    const tapWith = (change: Partial<GameState>, place = BY_HOOK_1) => {
+      const all = { keys, wrongHook, guests: [there, guest], ...change }
+      return hudFor(gameWith({ ann: { place } }, all))
+    }
+    const room = { room: "1", isMaster: true }
+    const hand = { keys: { ...keys, "room-3": annHas } }
+    expect(tapWith({})?.tap).toEqual({ kind: "takeFromHook", ...room })
+    expect(tapWith({})?.marks).toMatchObject([{ kind: "hook", id: "room-1" }])
+    expect(tapWith(hand)?.tap).toEqual({ kind: "hangOnHook", ...room })
+    expect(tapWith(hand, BY_HOOK_3)?.tap).toEqual({
+      ...{ kind: "returnKey", room: "3", isMaster: false },
+    })
+    expect(tapWith(hand, BY_GUEST)?.tap).toEqual({
+      ...{ kind: "sendWithKey", ...room },
+    })
   })
 
   it("name the key to take, put back or give", () => {
@@ -563,6 +619,30 @@ describe("the hints", () => {
     })
     expect(hudWith(IN_HALLWAY, "none", "clean")?.tap).toEqual({
       ...{ kind: "putDown", thing: "cleanLinen" },
+    })
+  })
+
+  it("say which number of a room it is that lies there or is in hand", () => {
+    const { hallwayEntrance: place } = innWorld.guestRooms["room-3"]
+    const { size } = CONFIG.numbers
+    const [x, y] = [place.x - size.width / 2, place.y - size.height / 2]
+    const hudWith = (at: GameState["numbers"][string]) =>
+      hudFor(gameWith({ ann: { place } }, { numbers: { "number-room-3": at } }))
+    expect(hudWith({ kind: "floor", x, y })).toMatchObject({
+      tap: { kind: "takeNumber", room: "3" },
+      marks: [{ kind: "litter", id: "number-room-3" }],
+    })
+    const {
+      id,
+      x: left,
+      y: top,
+      width,
+      height,
+    } = innWorld.rooms.hallway.doors.find(({ to }) => to.room === "room-3")!
+    const area = { x: left, y: top, width, height }
+    expect(hudWith({ kind: "carried", by: "ann" })).toMatchObject({
+      tap: { kind: "hangNumber", room: "3" },
+      marks: [{ kind: "door", id, area }],
     })
   })
 
@@ -1168,6 +1248,39 @@ describe("an answer that a player gives", () => {
   })
 })
 
+describe("somebody from the bus", () => {
+  const start = gameWith(
+    { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+    { guests: [], step: 5 },
+  )
+  const by = { kind: "rider", id: "rider-1" } as const
+  const saying = (line: LineId): GameState => {
+    const says = { line, since: 5 }
+    const rider = {
+      ...{ id: by.id, look: 1, place: IN_LOBBY, since: 5, says },
+      does: "waits" as const,
+    }
+    return {
+      ...start,
+      bus: { random: 1, came: 0, blocked: {}, riders: [rider] },
+    }
+  }
+
+  it("is heard by who is in the room, over their head", () => {
+    const state = saying("busAsks")
+    expect(hudFor(state, "bob")?.saying).toMatchObject([
+      { by, line: "busAsks" },
+    ])
+    expect(hudFor(start, "bob")?.saying).toEqual([])
+  })
+
+  it("is heard all over the inn as the bus stops", () => {
+    const [said] = hudFor(saying("busComesIn"))!.saying
+    expect(said).toMatchObject({ by, line: "busComesIn" })
+    expect(said.door).toBeDefined()
+  })
+})
+
 describe("Sally, beside a player", () => {
   const start = gameWith(
     { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
@@ -1208,6 +1321,21 @@ describe("Sally, beside a player", () => {
     expect(hudFor(sayingSince(6))?.saying).toEqual([])
     const said = { ...sayingSince(5), step: 5 + lineSteps("ohMyBack", CONFIG) }
     expect(hudFor(said)?.saying).toEqual([])
+  })
+})
+
+describe("those who nap in the lobby", () => {
+  const players = { ann: { place: IN_LOBBY }, bob: { place: IN_HALLWAY } }
+
+  it("say over their heads what woke them, for who is there", () => {
+    const step = 9000
+    const awake = [{ who: 3, since: step, by: "phone" as const }]
+    const nap = { since: step - 500, random: 1, awake }
+    const state = gameWith(players, { guests: [], step, nap })
+    expect(hudFor(state)?.saying).toMatchObject([
+      { by: { kind: "guest", id: "napper-3" }, line: "napPhone" },
+    ])
+    expect(hudFor(state, "bob")?.saying).toEqual([])
   })
 })
 
@@ -1588,6 +1716,17 @@ describe("the report", () => {
     expect(hudFor(state, "bob")!.report).toBeNull()
   })
 
+  it("warns of the garbage truck on the evening before it comes, and on no other", () => {
+    const reportOn = (inBed: number) =>
+      hudFor(gameWith({ ann: { place: BY_GUEST, inBed, reads: 3 } }))!.report!
+    const evenings = Array.from({ length: 8 }, (_, day) => day)
+    const warned = evenings.filter((day) => reportOn(day).truckAt !== undefined)
+    const comes = evenings.filter((day) => truckOn(day + 1, CONFIG))
+    expect(warned).toEqual(comes)
+    expect(warned.length).toBeGreaterThan(0)
+    expect(reportOn(warned[0]).truckAt).toMatchObject({ hour: 8, minute: 0 })
+  })
+
   it("leaves nothing for E to do but to close it", () => {
     for (const place of [BY_GUEST, BY_BED]) {
       const state = gameWith({ ann: { place, inBed: 0, reads: 0 } })
@@ -1810,6 +1949,25 @@ describe("what is being made in the kitchen", () => {
   })
 })
 
+describe("the news of the numbers that have fallen off", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const numbersAt = 2 * DAY + 12 * 60
+  const after = (minutes: number) => {
+    const due = [{ id: "room-numbers", at: numbersAt }]
+    const troubles = { random: 1, day: 2, due, seen: ["room-numbers"] }
+    const state = at(gameWith(places, { troubles }), numbersAt + minutes)
+    const { numbers } = dropNumbers(innWorld, state, CONFIG)
+    const now = minutes < 0 ? state : { ...state, numbers }
+    return ["ann", "bob"].map((id) => hudFor(now, id)?.isClattering)
+  }
+
+  it("tells who can't see it of the noise, for a little while", () => {
+    expect(after(-1)).toEqual([false, false])
+    expect(after(1)).toEqual([false, true])
+    expect(after(60)).toEqual([false, false])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>
@@ -2018,4 +2176,22 @@ it("has every player say they are done with it once the children have left", () 
     { by: annHas, choice: "neverAgain", since: says },
   ])
   expect(saidAt(says + 200)).toEqual([])
+})
+
+describe("the news of a skunk", () => {
+  const street = innWorld.rooms.street.markers["front-door"]
+  const newsWith = (ann: Place, place: Place) =>
+    hudFor({
+      ...gameWith({ ann: { place: ann } }),
+      skunk: { place, does: "sits", since: 0 },
+    })?.skunkIn
+  const upstairs = innWorld.rooms.hallway.markers["room-5-door"]
+
+  it("says where it is to who can't see it, and nothing without one", () => {
+    expect(newsWith(upstairs, street)).toBe("street")
+    expect(newsWith(upstairs, innWorld.desk)).toBe("inn")
+    expect(newsWith(street, street)).toBeNull()
+    const calm = gameWith({ ann: { place: upstairs } })
+    expect(hudFor(calm)?.skunkIn).toBeNull()
+  })
 })

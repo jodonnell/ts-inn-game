@@ -1861,6 +1861,10 @@
   color: #7d2430;
 }
 
+.paper .truck {
+  color: #2f5a46;
+}
+
 .stars {
   display: inline-flex;
   gap: 0.22em;

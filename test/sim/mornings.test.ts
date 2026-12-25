@@ -12,7 +12,7 @@ import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
 import { calmInn as world } from "../calmInn"
-import { stayingFriday } from "./saturday"
+import { QUIET_DAYS, stayingFriday } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { PRESS } from "./states"
 import { allDone } from "./allDone"
@@ -75,12 +75,12 @@ const withGuest = (
 })
 const tiredIn = (state: GameState, room: string) =>
   tirednessAt(guestOf(state, room), minutesOf(state), CONFIG)
-/** The first state from this one on of which this is so, within two days. */
+/** The first state from this one on of which this is so, within two days that bring nothing. */
 const first = (start: GameState, isSo: (state: GameState) => boolean) => {
   let state = start
   for (let i = 0; !isSo(state); i += 1) {
     if (i > 2 * CONFIG.stepsPerDay) throw new Error("It never comes to that")
-    state = tick(world, state, {})
+    state = tick(world, state, {}, QUIET_DAYS)
   }
   return state
 }

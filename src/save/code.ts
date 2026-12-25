@@ -27,10 +27,11 @@ const ANY_START = /^INN([1-9]\d*)-/
 
 /**
  * The names of fields that most lengthen a code, as measured in long games. A code has
- * one character for each: those that JSON never has as they are, of which there are 32,
- * and take a byte.
+ * one character for each: those that JSON never has as they are, of which there are 32.
+ * Any other name is packed as it is, so a new field needn't be here. To change this list
+ * is another way to make a code.
  */
-const SHORTEST = [
+const NAMES: readonly string[] = [
   "alarm",
   "arrivals",
   "back",
@@ -62,96 +63,56 @@ const SHORTEST = [
   "unanswered",
   "visit",
   "wages",
-  "waited",
-]
-/**
- * And those that do so next. Theirs take two bytes, from U+0080 on: these 64 begin with
- * the same one, and no id or anything else in a save of ours has any of them.
- */
-const SHORT = [
-  "awaitsLuggage",
-  "bitten",
-  "boards",
-  "busy",
-  "choice",
-  "cups",
-  "does",
-  "doing",
-  "doors",
-  "eggs",
-  "fire",
-  "goose",
-  "gooseReturns",
-  "grudge",
-  "guests",
-  "inSince",
-  "kept",
-  "kind",
-  "lasts",
-  "lateWish",
-  "laundry",
-  "left",
-  "line",
-  "linen",
-  "loot",
-  "luggageCame",
-  "madeUp",
-  "missed",
-  "moveX",
-  "moveY",
-  "named",
-  "nearBoards",
-  "notMadeUp",
-  "outing",
-  "power",
-  "reopensOn",
-  "rings",
-  "said",
-  "sawLitter",
-  "sawRaccoon",
-  "says",
-  "seat",
-  "seen",
-  "seesLitter",
-  "sheets",
-  "shift",
-  "shut",
-  "since",
-  "sits",
-  "smokes",
-  "step",
-  "steps",
-  "stormHit",
-  "stung",
-  "through",
-  "towels",
-  "troubles",
-  "until",
-  "wasHere",
-  "washer",
-  "what",
-  "wind",
-  "worksHere",
-  "wrong",
 ]
 
+/** The last of those characters. The one after it says which of the others below it is. */
+const MARK = String.fromCharCode(31)
+/** The first that comes after it. There are as many as JSON is written with, up to `~`. */
+const FIRST = "#".charCodeAt(0)
+
 /**
- * Any other name is packed as it is, so a new field needn't be here. To change these lists
- * is another way to make a code.
+ * The next names, and what most often is said in long games, such as rooms and what guests
+ * are like: two characters for each, and at most 92 of them. The same goes for changing these.
  */
-const NAMES = [
-  ...SHORTEST.map((name, i) => [name, i] as const),
-  ...SHORT.map((name, i) => [name, 0x80 + i] as const),
-].map(([name, at]) => ({
-  long: `"${name}":`,
-  short: String.fromCharCode(at),
-}))
+const MORE_NAMES: readonly string[] = [
+  ...["awaitsLuggage", "bids", "blocked", "boards", "busy"],
+  ...["calls", "coffee-machine", "cups", "does", "due"],
+  ...["feudWaits", "from", "goose", "here", "kept", "keys"],
+  ...["kind", "lasts", "laundry", "line", "look", "luggageCame"],
+  ...["nearBoards", "numbers", "outing", "owner", "power"],
+  ...["reopensOn", "reservation", "rings", "rises", "says"],
+  ...["seat", "seen", "shift", "shut", "since", "step", "steps"],
+  ...["stormHit", "supply-closet", "through", "tips", "troubles"],
+  ...["until", "version", "waited", "webs", "wrong"],
+]
+const WORDS: readonly string[] = [
+  ...["both", "busAsks", "carried", "complain", "disturbed"],
+  ...["earlyBird", "easygoing", "first", "givesUp", "gone"],
+  ...["hallway", "hurried", "inWash", "kids", "late", "lateWish"],
+  ...["later", "leave", "lobby", "longWait", "lostWay"],
+  ...["luggageLate", "madeUp", "manager-room", "nightOwl"],
+  ...["notMadeUp", "ordinary", "partyAnimal", "reading"],
+  ...["sawBrokenFloor", "sawCobwebs", "sawLitter", "sawMouse"],
+  ...["sheets", "soaked-guest", "strangerIn", "toBed", "toilet"],
+  ...["used", "vacation", "wantsLuggageNow", "whatDidIMiss"],
+  ...["working"],
+]
+
+const SHORTER = [
+  ...NAMES.map((name, i) => ({
+    ...{ long: `"${name}":`, short: String.fromCharCode(i) },
+  })),
+  ...[
+    ...MORE_NAMES.map((name) => `"${name}":`),
+    ...WORDS.map((word) => `"${word}"`),
+  ].map((long, i) => ({ long, short: MARK + String.fromCharCode(FIRST + i) })),
+]
 
 const shortened = (save: string) =>
-  NAMES.reduce((text, { long, short }) => text.replaceAll(long, short), save)
+  SHORTER.reduce((text, { long, short }) => text.replaceAll(long, short), save)
 
 const lengthened = (text: string) =>
-  NAMES.reduce((save, { long, short }) => save.replaceAll(short, long), text)
+  SHORTER.reduce((save, { long, short }) => save.replaceAll(short, long), text)
 
 /**
  * In characters, without spaces. A real code has less than two thousand. Browsers

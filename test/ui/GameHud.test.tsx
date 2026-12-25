@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import {
   createControls,
   type Action,
@@ -242,6 +249,24 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "Something clattered in the hallway."],
+    ["es", "Algo cayó con estrépito en el pasillo."],
+  ] as const)(
+    "tells who is elsewhere of a noise in the hallway: %s",
+    async (locale, text) => {
+      const ann = { place: IN_LOBBY }
+      const numbersAt = 2 * DAY + 12 * 60
+      const due = [{ id: "room-numbers", at: numbersAt }]
+      const troubles = { random: 1, day: 2, due, seen: ["room-numbers"] }
+      const lies = { kind: "floor", ...IN_HALLWAY } as const
+      const numbers = { "number-room-1": lies }
+      const state = gameWith({ ann }, { troubles, numbers, guests: [] })
+      await mount(at(state, numbersAt + 1), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
     ["en", "Room 4 is repaired. It's filthy."],
     ["es", "La habitación 4 está reparada. Está sucísima."],
   ] as const)(
@@ -377,6 +402,51 @@ describe("what is shown over the game", () => {
       const lines = [...document.querySelectorAll(".breakfast li")]
       expect(lines.map((each) => each.textContent)).toEqual(texts)
       expect(hints()).toEqual([hint])
+    },
+  )
+
+  it.each([
+    [
+      "en",
+      "Wedding in the lobby at 15:00. Still to do: clean floor, lit fire, fresh coffee.",
+      "The wedding ring rolled off. Find it!",
+      "They're married! They left $45 on top.",
+      "The wedding is off. They have their $90 back.",
+    ],
+    [
+      "es",
+      "Boda en el vestíbulo a las 15:00. Falta: suelo limpio, fuego encendido, café recién hecho.",
+      "El anillo ha salido rodando. ¡A buscarlo!",
+      "¡Se han casado! Han dejado $45 de propina.",
+      "No hay boda. Se llevan sus $90.",
+    ],
+  ] as const)(
+    "tells what a wedding still needs, and what came of it: %s",
+    async (locale, plan, lost, married, off) => {
+      const ann = { place: IN_HALLWAY }
+      const hour = DAY + CONFIG.wedding.hour
+      const told = async (
+        minutes: number,
+        how?: "wed" | "notReady" | "ruined",
+      ) => {
+        const seats = [null, null, null]
+        const over = how && { over: { how, since: 1 } }
+        const wedding = { booked: 0, hour, seats, ...over }
+        const { width, height } = CONFIG.mudPatch
+        const mud = [
+          { id: "mud-1-pat", ...innWorld.desk, width, height, work: 0 },
+        ]
+        const state = at(gameWith({ ann }, { wedding, mud }), hour + minutes)
+        await mount(state, locale)
+        const news = document.querySelector(".news")!.textContent
+        cleanup()
+        return news
+      }
+      expect(await told(-5 * 60)).toBe(plan)
+      expect(await told(CONFIG.wedding.ringFalls + 1)).toBe(lost)
+      expect(await told(20, "wed")).toBe(married)
+      expect(await told(20, "ruined")).toBe(off)
+      expect(await told(1, "notReady")).toBe(off)
     },
   )
 

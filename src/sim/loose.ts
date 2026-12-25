@@ -6,19 +6,27 @@ import { findRoom, type Place, type World } from "./world"
 
 /*
  * What can be in somebody's hands or lie about: the things that lay on a floor at first, and
- * bags, towels, cups, trays, linen and the luggage of guests, which come and go. The state
+ * bags, towels, cups, trays, linen, the luggage of guests, old keys and the numbers of rooms, which come and go. The state
  * keeps each kind by itself, by their ids. What a tap does with them is in litter.ts,
- * towels.ts, cups.ts, cooking.ts and linen.ts.
+ * towels.ts, cups.ts, cooking.ts, linen.ts and numbers.ts.
  *
  * Somebody has one thing in hand, or sheets and towels. Who has bought a basket has
  * several small ones in it: whatever lay on a floor at first, sheets and towels. Bags, cups,
- * trays and luggage don't go in there, and take both hands.
+ * trays, luggage, old keys and numbers don't go in there, and take both hands.
  */
 
 /** Where all that can be carried is. */
 export type Carriables = Pick<
   GameState,
-  "litter" | "bags" | "towels" | "cups" | "trays" | "linen" | "luggage"
+  | "litter"
+  | "bags"
+  | "towels"
+  | "cups"
+  | "trays"
+  | "linen"
+  | "luggage"
+  | "oldKeys"
+  | "numbers"
 >
 
 /** What a thing is one of, by the names of a state. */
@@ -50,6 +58,7 @@ export const allHeldOf = <T extends Whereabouts>(
 const KINDS: readonly LooseKind[] = [
   ...(["litter", "bags", "towels", "cups"] as const),
   ...(["trays", "linen", "luggage"] as const),
+  ...(["oldKeys", "numbers"] as const),
 ]
 /** What everything is one of that somebody has in hand. */
 export const kindsHeldBy = (things: Carriables, playerId: string) =>
@@ -58,9 +67,12 @@ export const kindsHeldBy = (things: Carriables, playerId: string) =>
   )
 
 export const hasBasket = (by: Pick<Player, "owns">) => hasItem(by, "basket")
+/** What takes both hands. With several numbers in there nobody could say which to hang up. */
+const BY_HAND: readonly LooseKind[] = [
+  ...(["bags", "cups", "trays", "luggage", "oldKeys", "numbers"] as const),
+]
 /** Whether something is small enough for a basket. */
-export const goesInBasket = (kind: LooseKind) =>
-  kind === "litter" || kind === "linen" || kind === "towels"
+export const goesInBasket = (kind: LooseKind) => !BY_HAND.includes(kind)
 
 /** Whether somebody can have things of all these kinds in hand at once. */
 export const canHold = (

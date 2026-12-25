@@ -11,7 +11,14 @@ import { isOverlapping, type Litter, type World } from "./world"
 
 type Around = Pick<
   GameState,
-  "litter" | "bags" | "towels" | "cups" | "trays" | "linen" | "random"
+  | "litter"
+  | "bags"
+  | "towels"
+  | "cups"
+  | "trays"
+  | "linen"
+  | "numbers"
+  | "random"
 >
 
 /** The things of a room that are where they belong, and can land on its floor. */

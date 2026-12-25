@@ -8,6 +8,7 @@ import {
   Mesh,
   PointLight,
   ShaderLib,
+  type ShaderMaterial,
   SkinnedMesh,
   Vector3,
   type DirectionalLight,
@@ -17,6 +18,8 @@ import {
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { openingOf, lampSpots } from "@/src/render/windowsAndLamps"
+import { stepsIn } from "@/src/sim/clock"
+import { COLD } from "@/src/sim/cold"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"
@@ -336,6 +339,22 @@ describe("the light", () => {
     const calm = sunAt(strike + 18, true)
     expect(calm).toBeGreaterThan(1)
     expect(calm).toBeLessThan(flash / 2)
+  })
+
+  it("has snow fall on a freezing evening, and only then", () => {
+    const { fromDay } = CONFIG.troubles
+    const now = (fromDay * 24 + 17) * 60
+    const step = stepsIn(now - CONFIG.startMinute, CONFIG)
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const snowWith = (due: GameState["troubles"]["due"]) => {
+      const troubles = { random: 0, day: fromDay, due, seen: [] }
+      show(still(game({ ann: hall }, { step, troubles })), "ann")
+      const street = scene.getObjectByName("rain on the street") as Mesh
+      const { uSnow } = (street.material as ShaderMaterial).uniforms
+      return uSnow.value as number
+    }
+    expect(snowWith([])).toBe(0)
+    expect(snowWith([{ id: COLD, at: now - 120 }])).toBe(1)
   })
 
   it("has the lightning of the opening scene, and then the storm's own", () => {

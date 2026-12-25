@@ -155,7 +155,7 @@ const except = <T>(
 
 /**
  * What can be carried, once nothing that is needed elsewhere lies in a room. Bags and cups
- * are thrown away, and trays are back on their shelf. Sheets and towels are back on their
+ * are thrown away, and trays are back on their shelf, and the number of a room is back on its door. Sheets and towels are back on their
  * shelves, also those that its guest was brought, so that there are still as many in all.
  * Luggage waits in the lobby again.
  */
@@ -165,7 +165,7 @@ const withThingsOut = (
   room: string,
   config: Config,
 ): GameState => {
-  const { bags, cups, trays, linen, towels, laundry } = state
+  const { bags, cups, trays, linen, towels, numbers, laundry } = state
   const { bathroom } = world.guestRooms[room]
   const suite = [room, ...(bathroom === undefined ? [] : [bathroom])]
   const inside = new Set(
@@ -186,6 +186,7 @@ const withThingsOut = (
     ...{ bags: except(bags, inside), cups: except(cups, inside) },
     trays: except(trays, inside),
     ...{ linen: except(linen, inside), towels: except(towels, inside) },
+    numbers: except(numbers, inside),
     laundry: {
       ...laundry,
       sheets: laundry.sheets + sheetsIn.length,

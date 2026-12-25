@@ -3,7 +3,7 @@ import { biteGuest, bitePlayer, isFairGame, stepBitten } from "./bitten"
 import { MINUTES_PER_DAY, playStepAt, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { endingStartOf } from "./ending"
-import { isBoardedUp } from "./doors"
+import { isBarred } from "./doors"
 import { nearestSays } from "./mouseOut"
 import {
   FAR_PER_TILE,
@@ -160,8 +160,11 @@ type Around = Readonly<{
 }>
 
 /** All that it can get to, straight across the open floor too. */
-const waysFrom = (floor: Floor, doors: GameState["doors"], place: Place) =>
-  reachedFrom(floor, doors, floor.cellAt(place), [], 0, Infinity, 0)
+export const waysFrom = (
+  floor: Floor,
+  doors: GameState["doors"],
+  place: Place,
+) => reachedFrom(floor, doors, floor.cellAt(place), [], 0, Infinity, 0)
 
 /** All doors open that it can open: all but those that are boarded up. */
 export const allOpen = (
@@ -172,7 +175,7 @@ export const allOpen = (
   Object.fromEntries(
     Object.keys(state.doors).map((id) => [
       id,
-      !isBoardedUp(world, state, id, config),
+      !isBarred(world, state, id, config),
     ]),
   )
 

@@ -35,6 +35,15 @@ const goosed = (["player", "guest"] as const).map((kind): GameState => ({
   },
 }))
 states.push(...goosed)
+/** And a dog is led by one of them. */
+const { place } = played[0].players[0]
+states.push({
+  ...played[0],
+  dog: {
+    ...{ place, owner: played[0].guests[0].id, random: 1 },
+    ...{ does: "led", leader: "ann", until: 0, sinceMud: 0 },
+  },
+})
 
 /** A guest with the hiccups has seen one of them. */
 const [hiccuper, ...others] = played[0].guests

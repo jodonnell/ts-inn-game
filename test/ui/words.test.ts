@@ -356,6 +356,13 @@ it("has a player see off a mouse that they got out of the inn", () => {
   ).toEqual(["And stay out!", "¡Y no vuelvas!"])
 })
 
+it("has a player call after the garbage truck, and Sally remind them of it", () => {
+  const all = LOCALES.map(createWords)
+  expect(all.map((each) => each.choice("waitOneMore", null))).toEqual([
+    ...["Wait! There's one more!", "¡Espere! ¡Queda una más!"],
+  ])
+})
+
 it("has a player know what to do when the lights go out", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("theLights", null)),
@@ -708,6 +715,20 @@ it("has English and Spanish side by side, each in its own words", () => {
 describe("the words of hints", () => {
   const [en, es] = LOCALES.map(createWords)
 
+  it("name the number of a room that is off its door", () => {
+    const kinds = ["takeNumber", "dropNumber", "hangNumber"] as const
+    expect(kinds.map((kind) => en.tap({ kind, room: "3" }))).toEqual([
+      "Pick up the number 3",
+      "Put down the number 3",
+      "Hang the number 3 on this door",
+    ])
+    expect(kinds.map((kind) => es.tap({ kind, room: "3" }))).toEqual([
+      "Recoger el número 3",
+      "Dejar el número 3",
+      "Colgar el número 3 en esta puerta",
+    ])
+  })
+
   it("say what a tap does, and with which room", () => {
     expect([
       en.tap({ kind: "talk" }),
@@ -734,6 +755,26 @@ describe("the words of hints", () => {
       es.tap({ kind: "closeDoor" }),
       es.tap({ kind: "answerPhone" }),
     ]).toEqual(["Abrir la puerta", "Cerrar la puerta", "Contestar el teléfono"])
+  })
+
+  it("say what is done with a key on a wrong hook, and to say sorry", () => {
+    const kinds = ["takeFromHook", "hangOnHook", "sendWithKey"] as const
+    const hintsIn = (words: typeof en) => [
+      ...kinds.map((kind) => words.tap({ kind, room: "3", isMaster: false })),
+      words.tap({ kind: "apologize" }),
+    ]
+    expect(hintsIn(en)).toEqual([
+      "Take the key from the hook of Room 3",
+      "Hang the key on the hook of Room 3",
+      "Send them to Room 3 with this key",
+      "Say sorry",
+    ])
+    expect(hintsIn(es)).toEqual([
+      "Tomar la llave del gancho de la habitación 3",
+      "Colgar la llave en el gancho de la habitación 3",
+      "Mandarle a la habitación 3 con esta llave",
+      "Pedir perdón",
+    ])
   })
 
   it("say which room is the master bedroom, whatever it has to do with", () => {
@@ -894,17 +935,20 @@ describe("the words of hints", () => {
     const hints = (words: typeof en) => [
       words.tap({ kind: "putInCan" }),
       words.tap({ kind: "canFull" }),
+      words.tap({ kind: "bigBinFull" }),
       words.tap({ kind: "emptyCan" }),
       words.tap({ kind: "putDown", thing: "bigBag" }),
       words.tap({ kind: "pickUp", thing: "bigBag" }),
     ]
     expect(hints(en)).toEqual([
       ...["Put the bag in the trash can", "The trash can is full"],
+      "The big bin is full",
       ...["Take out the big bag", "Put down the big bag"],
       "Pick up the big bag",
     ])
     expect(hints(es)).toEqual([
       ...["Echar la bolsa al cubo de basura", "El cubo de basura está lleno"],
+      "El contenedor está lleno",
       ...["Sacar la bolsa grande", "Dejar la bolsa grande"],
       "Recoger la bolsa grande",
     ])
@@ -1205,6 +1249,9 @@ describe.each([
       "Somebody's hiccups woke them up.",
       "Somebody scared their hiccups away.",
       "An alarm clock went on ringing near them.",
+      "They could hear the one they used to be married to through the wall.",
+      "They slept far away from the one they used to be married to.",
+      "A quarrel next door woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1213,14 +1260,22 @@ describe.each([
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
+      "There was a bat in their room.",
+      "The bat was led out of their room in no time.",
       "They saw a raccoon in the rubbish.",
       "Percy Vale has Trevor back, and with him an act.",
       "Trevor is gone. Percy Vale has no act without him.",
       "A goose bit them.",
+      "Something, or somebody, smelled of skunk.",
+      "Their door had no number, so they walked into another room.",
+      "Another guest took their room for their own.",
+      "They were locked in their bathroom for hours.",
+      "Somebody let them out of their bathroom in no time.",
       "They slipped on an egg.",
       "A bee stung them.",
       "What they asked for came late, or not at all.",
       "Next door got a coffee, and nobody answered their call.",
+      "They froze, as the fire was left to burn down.",
       "They came for a coffee, and the machine was empty.",
       "Nobody found them in time for their taxi.",
       "Their room was made up while they were out.",
@@ -1231,6 +1286,9 @@ describe.each([
       "They had to carry their luggage down themselves.",
       "But there were cookies at the desk.",
       "There were bathrobes in it, too.",
+      "They waited in the lobby for hours, and found nothing wrong.",
+      "They fell out with a friend, and you got them talking again.",
+      "They fell out with a friend, and nobody could mend it.",
       "Their breakfast was hot and in time.",
       "Their breakfast was burnt.",
       "Their breakfast came late.",
@@ -1270,6 +1328,9 @@ describe.each([
       "El hipo de alguien le despertó.",
       "Alguien le quitó el hipo de un susto.",
       "Un despertador no paraba de sonar cerca.",
+      "Oían a su ex a través de la pared.",
+      "Durmieron bien lejos de su ex.",
+      "Una pelea en la habitación de al lado les despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1278,14 +1339,22 @@ describe.each([
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
+      "Había un murciélago en su habitación.",
+      "Sacaron al murciélago de su habitación enseguida.",
       "Vio un mapache en la basura.",
       "Percy Vale recuperó a Trevor, y con él su número.",
       "Trevor se fue. Sin él, Percy Vale no tiene número.",
       "Le mordió un ganso.",
+      "Algo, o alguien, olía a mofeta.",
+      "Su puerta no tenía número y se metió en otra habitación.",
+      "Otro huésped se metió en su habitación creyendo que era la suya.",
+      "Pasó horas sin poder salir del baño.",
+      "Le abrieron la puerta del baño enseguida.",
       "Resbaló con un huevo.",
       "Le picó una abeja.",
       "Lo que pidió llegó tarde o no llegó.",
       "La habitación de al lado tuvo café, y nadie cogió su llamada.",
+      "Pasó mucho frío, porque nadie echó leña al fuego.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Nadie lo encontró a tiempo para su taxi.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1296,6 +1365,9 @@ describe.each([
       "Tuvo que bajar su equipaje sin ayuda.",
       "Pero había galletas en recepción.",
       "Y además había albornoces.",
+      "Esperó horas en el vestíbulo, y todo estaba bien.",
+      "Hizo las paces con alguien, gracias a sus recados.",
+      "Se había peleado con alguien, y nadie lo arregló.",
       "El desayuno llegó caliente y a su hora.",
       "El desayuno estaba quemado.",
       "El desayuno llegó tarde.",
@@ -1344,27 +1416,38 @@ describe.each([
           "heardHiccups",
           "hiccupsCured",
           "heardAlarm",
+          "quarreled",
+          "keptApart",
+          "heardQuarrel",
           "ignored",
           "sawLitter",
           "sawCobwebs",
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
+        ...["mouse", "mouseGoneAtOnce", "sawMouse"],
         ...[
-          "mouse",
-          "mouseGoneAtOnce",
-          "sawMouse",
+          "bat",
+          "batOutAtOnce",
           "sawRaccoon",
           "trevorHome",
           "trevorGone",
           "gooseBit",
+          "smelledSkunk",
+        ],
+        ...[
+          "lostWay",
+          "strangerIn",
+          "stuckLong",
+          "letOutSoon",
           "slipped",
           "stung",
         ],
-        ...["lateWish", "leftOut", "noCoffee", "missedTaxi"],
+        ...["lateWish", "leftOut", "wasCold", "noCoffee", "missedTaxi"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
-        ...["cookies", "bathrobes"],
+        ...["cookies", "bathrobes", "likedLobby"],
+        ...["madePeace", "stillNotSpeaking"],
         ...["goodBreakfast", "burntBreakfast", "lateBreakfast"],
         ...["coldBreakfast", "noBreakfast"],
         ...["coaxed", "carriedOut"],

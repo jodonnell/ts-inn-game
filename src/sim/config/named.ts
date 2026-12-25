@@ -2,10 +2,11 @@ import type { PersonalityId, PurposeId, TraitId } from "./guests"
 
 /*
  * The guests who have a name and a story of their own: see named.ts in src/sim, trevor.ts
- * for that of Percy Vale, porter.ts for Edgar Lumley's, and alarms.ts for Kevin Strand's.
+ * for that of Percy Vale, porter.ts for Edgar Lumley's, alarms.ts for
+ * Kevin Strand's, and ostranders.ts for Neil and Carla Ostrander's.
  */
 
-export type NamedId = "percy" | "edgar" | "kevin"
+export type NamedId = "percy" | "edgar" | "kevin" | "neil" | "carla"
 
 /** What is known of one of them, where all is drawn for others. */
 export type Named = Readonly<{
@@ -19,6 +20,8 @@ export type Named = Readonly<{
    * guests.ts, and lodgers.ts in src/render. Without one it is any.
    */
   look?: number
+  /** Whether they come only once in a game. */
+  once?: true
 }>
 
 const PEOPLE: Readonly<Record<NamedId, Named>> = {
@@ -36,6 +39,14 @@ const PEOPLE: Readonly<Record<NamedId, Named>> = {
   kevin: {
     ...{ personality: "hurried", trait: "earlyBird", purpose: "work" },
     nights: 1,
+  },
+  neil: {
+    ...{ personality: "ordinary", trait: "ordinary", purpose: "vacation" },
+    ...{ nights: 1, look: 11, once: true },
+  },
+  carla: {
+    ...{ personality: "hurried", trait: "ordinary", purpose: "vacation" },
+    ...{ nights: 1, look: 12, once: true },
   },
 }
 

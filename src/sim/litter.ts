@@ -15,8 +15,10 @@ import {
   type Size,
 } from "./loose"
 import { luggageKindOf, luggageSizeOf, type LuggageKind } from "./luggage"
+import { doorsToHangOn, type HangNumberTap } from "./numbers"
+import type { OldKeyId } from "./oldKeys"
 import { isInReach, isWithin } from "./reach"
-import type { GameState, Linen, Loose, Player, Whereabouts } from "./state"
+import type { Bag, GameState, Linen, Loose, Player, Whereabouts } from "./state"
 import {
   middleOf,
   roomAt,
@@ -40,7 +42,7 @@ import {
  * What is carried: everything that lay on a floor at first, `towels` of a room
  * among it, bags, a `bigBag` of them, the clean `towel` that is from the closet or others that aren't, a `cup` of
  * coffee, an `emptyCup`, a `breakfastTray` with anything on it, an `emptyTray` or a
- * `usedTray`, the linen of a bed, and the luggage of guests.
+ * `usedTray`, the linen of a bed, the luggage of guests, the old keys, and the `number` of a room.
  */
 export type Carried =
   | Litter["kind"]
@@ -59,6 +61,8 @@ export type Carried =
   | "wetLinen"
   | "cleanLinen"
   | LuggageKind
+  | OldKeyId
+  | "number"
 
 /** Something lying on a floor now, whatever it is. */
 export type Lying = Rect & Readonly<{ id: string; kind: Carried }>
@@ -139,6 +143,8 @@ export type CanFullTap = Readonly<{ kind: "canFull"; room: string }>
 export type EmptyCanTap = Readonly<{ kind: "emptyCan"; room: string }>
 /** What a tap with a bag in hand, big or not, does at the big bin in the street. */
 export type DumpTap = Readonly<{ kind: "dump"; id: string }>
+/** What it does there once the bin is full: nothing. */
+export type BigBinFullTap = Readonly<{ kind: "bigBinFull"; room: string }>
 export type LitterTap =
   | PickUpTap
   | PutDownTap
@@ -152,6 +158,8 @@ export type LitterTap =
   | CanFullTap
   | EmptyCanTap
   | DumpTap
+  | HangNumberTap
+  | BigBinFullTap
 
 const LINEN_KINDS = {
   ...{ used: "usedLinen", wet: "wetLinen", clean: "cleanLinen" },
@@ -202,6 +210,14 @@ const LOOSE = {
     sizeOf: (_, { linen }) => linen.size,
   },
   luggage: { kindOf: (_, id) => luggageKindOf(id), sizeOf: luggageSizeOf },
+  oldKeys: {
+    kindOf: (_, id) => id as OldKeyId,
+    sizeOf: (_, { lockedIn }) => lockedIn.keySize,
+  },
+  numbers: {
+    kindOf: () => "number",
+    sizeOf: (_, { numbers }) => numbers.size,
+  },
 } as const satisfies Record<
   string,
   Readonly<{
@@ -212,11 +228,20 @@ const LOOSE = {
 type LooseKind = keyof typeof LOOSE
 type Come = Pick<
   GameState,
-  "bags" | "towels" | "cups" | "trays" | "linen" | "luggage"
+  | "bags"
+  | "towels"
+  | "cups"
+  | "trays"
+  | "linen"
+  | "luggage"
+  | "oldKeys"
+  | "numbers"
 >
 const LOOSE_KINDS = Object.keys(LOOSE) as readonly LooseKind[]
-/** All but luggage: nobody has to tidy that up, nor minds it as they do what lies about. */
-const TIDIED_KINDS = LOOSE_KINDS.filter((kind) => kind !== "luggage")
+/** All that has to be tidied up. Nobody minds luggage or old keys as they do the rest. */
+const TIDIED_KINDS = LOOSE_KINDS.filter(
+  (kind) => kind !== "luggage" && kind !== "oldKeys",
+)
 
 /** Among which of these something is, or none if it lay on a floor at first. */
 const looseKindOf = (things: Come, id: string): LooseKind | undefined =>
@@ -253,11 +278,11 @@ export const thingOf = (world: World, id: string): Belonging => {
 /**
  * What lies on the floor of a room now, wherever it lay at first: the things
  * of the inn in order, and then bags, towels, cups, trays and linen in the order they were
- * taken out. Luggage is apart from it: see `luggageIn`.
+ * taken out. Luggage is apart from it, and so are old keys: see `luggageIn` and `oldKeysIn`.
  */
 export const litterIn = (
   world: World,
-  state: Omit<Carriables, "luggage">,
+  state: Omit<Carriables, "luggage" | "oldKeys">,
   room: string,
   config: Config = CONFIG,
 ): Lying[] => {
@@ -265,7 +290,7 @@ export const litterIn = (
     const at = state.litter[thing.id]
     return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
   })
-  const all = { ...state, luggage: {} }
+  const all = { ...state, luggage: {}, oldKeys: {} }
   const others = TIDIED_KINDS.flatMap((kind) => lyingOf(all, kind, config))
   return [...things, ...others].filter(
     (lying) => roomAt(world, middleOf(lying)) === room,
@@ -281,6 +306,11 @@ const lyingOf = (things: Come, kind: LooseKind, config: Config): Lying[] =>
     return [{ id, kind: LOOSE[kind].kindOf(things, id), x, y, width, height }]
   })
 
+const NONE: Come = {
+  ...{ bags: {}, towels: {}, cups: {}, trays: {}, linen: {} },
+  ...{ luggage: {}, oldKeys: {}, numbers: {} },
+}
+
 /** The luggage that stands on the floor of a room now. */
 export const luggageIn = (
   world: World,
@@ -288,11 +318,21 @@ export const luggageIn = (
   room: string,
   config: Config = CONFIG,
 ): Lying[] => {
-  const none = { bags: {}, towels: {}, cups: {}, trays: {}, linen: {} }
-  return lyingOf({ ...none, luggage }, "luggage", config).filter(
+  return lyingOf({ ...NONE, luggage }, "luggage", config).filter(
     (lying) => roomAt(world, middleOf(lying)) === room,
   )
 }
+
+/** The old keys that lie there, which nobody minds: see oldKeys.ts. */
+export const oldKeysIn = (
+  world: World,
+  { oldKeys }: Pick<GameState, "oldKeys">,
+  room: string,
+  config: Config = CONFIG,
+): Lying[] =>
+  lyingOf({ ...NONE, oldKeys }, "oldKeys", config).filter(
+    (lying) => roomAt(world, middleOf(lying)) === room,
+  )
 
 /**
  * The things of a room, wherever they are now, that aren't put away: its towels too
@@ -314,6 +354,7 @@ export const allCarriedBy = (things: Carriables, playerId: string): string[] =>
   [
     ...[things.litter, things.bags, things.linen, things.towels],
     ...[things.cups, things.trays, things.luggage],
+    ...[things.oldKeys, things.numbers],
   ]
     .flatMap((all) => Object.entries<Whereabouts>(all))
     .filter(([, at]) => isHeldBy(at, playerId))
@@ -388,6 +429,8 @@ export type PlaceTap =
   | PutInCanTap
   | CanFullTap
   | DumpTap
+  | HangNumberTap
+  | BigBinFullTap
 
 /** How many things a bin of the inn holds, as it is now. */
 export const binHoldsOf = (
@@ -400,17 +443,21 @@ export const binHoldsOf = (
  * The places of a room that are for what somebody has in hand, each with what a
  * tap beside it does: a bed of its own room for the pillow, the rail of their
  * room's bathroom for the towels, a piece of its furniture for what a guest
- * forgot, any bin for rubbish, though a full one takes nothing, and the big bin, which never fills, for a bag. A big can is for a bag too,
- * but for no big one. For sheets and towels see laundry.ts.
+ * forgot, any bin for rubbish, though a full one takes nothing, and the big bin for a bag, until it is full too. A big can is for a bag too,
+ * but for no big one. The number of a room is for any door without its own. For sheets and towels see laundry.ts.
  */
 export const placesFor = (
   world: World,
-  state: Pick<GameState, "bins" | "cans" | "bags" | "innOwns">,
+  state: Pick<
+    GameState,
+    | ("bins" | "cans" | "dumpsters" | "bags" | "innOwns")
+    | ("numbers" | "wrongNumbers")
+  >,
   id: string,
   room: string,
   config: Config,
 ): (Rect & Readonly<{ tap: PlaceTap }>)[] => {
-  const { bins, cans, bags } = state
+  const { bins, cans, dumpsters, bags } = state
   const { bin, dumpster, can, rail, fixtures, furniture } = world.rooms[room]
   // Put down anywhere, and never thrown away
   if (isGood(id)) return []
@@ -419,13 +466,17 @@ export const placesFor = (
       cans[room] < config.canHolds
         ? { kind: "putInCan", id, room }
         : { kind: "canFull", room }
+    const dump: PlaceTap =
+      dumpsters[room] < config.garbage.binHolds
+        ? { kind: "dump", id }
+        : { kind: "bigBinFull", room }
     return [
-      ...(dumpster
-        ? [{ ...dumpster, tap: { kind: "dump", id } as const }]
-        : []),
+      ...(dumpster ? [{ ...dumpster, tap: dump }] : []),
       ...(can && !isBigBag(id) ? [{ ...can, tap }] : []),
     ]
   }
+  if (Object.hasOwn(state.numbers, id))
+    return doorsToHangOn(world, state, id, room)
   const found = thingsIn(world).get(id)
   if (!found) return []
   const { kind } = found.thing
@@ -610,9 +661,11 @@ export const emptyCan = (
 ): Pick<GameState, "cans" | "bags"> => {
   const id = bigBagIdOf(room, step)
   if (cans[room] === 0 || Object.hasOwn(bags, id)) return { cans, bags }
+  const count = cans[room]
+  const bag = { kind: "carried", by: playerId, ...(count > 1 && { count }) }
   return {
     cans: { ...cans, [room]: 0 },
-    bags: { ...bags, [id]: { kind: "carried", by: playerId } },
+    bags: { ...bags, [id]: bag as Bag },
   }
 }
 
@@ -625,16 +678,6 @@ const withoutBag = (
   Object.hasOwn(bags, id) && isHeldBy(bags[id], playerId)
     ? without(bags, id)
     : bags
-
-/**
- * The bags after a player throws one in the big bin: without it, if they still
- * carry it. So a bag is thrown away only once.
- */
-export const dumpBag = (
-  bags: GameState["bags"],
-  { id }: DumpTap,
-  playerId: string,
-): GameState["bags"] => withoutBag(bags, id, playerId)
 
 /** How wide and deep something that can be carried is. */
 const sizeOf = (
@@ -656,8 +699,28 @@ const withWhereabouts = (
   id: string,
   at: Loose,
 ): Carriables => {
-  const { litter, bags, towels, cups, trays, linen, luggage } = things
-  const all = { litter, bags, towels, cups, trays, linen, luggage }
+  const {
+    litter,
+    bags,
+    towels,
+    cups,
+    trays,
+    linen,
+    luggage,
+    oldKeys,
+    numbers,
+  } = things
+  const all = {
+    litter,
+    bags,
+    towels,
+    cups,
+    trays,
+    linen,
+    luggage,
+    oldKeys,
+    numbers,
+  }
   const kind = looseKindOf(things, id)
   if (kind) {
     // What they are goes with them, and how many, or what is on them.
@@ -675,13 +738,33 @@ const withWhereabouts = (
  */
 export const tapLitter = (
   world: World,
-  { litter, bags, towels, cups, trays, linen, luggage }: Carriables,
+  {
+    litter,
+    bags,
+    towels,
+    cups,
+    trays,
+    linen,
+    luggage,
+    oldKeys,
+    numbers,
+  }: Carriables,
   tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap | TidyAwayTap,
   by: Carrier & Pick<Player, "place">,
   config: Config,
 ): Carriables => {
   const { id: playerId, place } = by
-  const things = { litter, bags, towels, cups, trays, linen, luggage }
+  const things = {
+    litter,
+    bags,
+    towels,
+    cups,
+    trays,
+    linen,
+    luggage,
+    oldKeys,
+    numbers,
+  }
   const at = whereIs(things, tap.id)
   if (tap.kind === "pickUp") {
     if (at.kind !== "floor") return things
@@ -739,11 +822,31 @@ export const leftAt = ({ counter, desk }: World, place: Place): Place =>
  */
 export const withoutLitterOf = (
   world: World,
-  { litter, bags, towels, cups, trays, linen, luggage }: Carriables,
+  {
+    litter,
+    bags,
+    towels,
+    cups,
+    trays,
+    linen,
+    luggage,
+    oldKeys,
+    numbers,
+  }: Carriables,
   player: Player,
   config: Config,
 ): Carriables => {
-  const things = { litter, bags, towels, cups, trays, linen, luggage }
+  const things = {
+    litter,
+    bags,
+    towels,
+    cups,
+    trays,
+    linen,
+    luggage,
+    oldKeys,
+    numbers,
+  }
   const place = leftAt(world, player.place)
   return withAllPutDown(world, things, player, place, config)
 }

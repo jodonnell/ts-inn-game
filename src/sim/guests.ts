@@ -1,3 +1,4 @@
+import { wrongWayOf } from "./astray"
 import {
   isInBed,
   isOffFeet,
@@ -21,6 +22,7 @@ import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
+import { isHeldUpBy } from "./surpriseParty"
 import type { Place, World } from "./world"
 import { nextToilet } from "./plumbing"
 import { walkToGoal } from "./strolling"
@@ -44,6 +46,7 @@ export type Around = Pick<
   | "trays"
   | "linen"
   | "luggage"
+  | "numbers"
   | "doors"
   | "keys"
   | "guests"
@@ -52,11 +55,16 @@ export type Around = Pick<
   | "inspector"
   | "mud"
   | "wind"
+  | "numbers"
+  | "wrongNumbers"
   | "goose"
+  | "dog"
   | "power"
   | "closedRooms"
   | "innOwns"
   | "kitchen"
+  | "lockedIn"
+  | "party"
 >
 
 /**
@@ -64,7 +72,8 @@ export type Around = Pick<
  * so does one who upsets them. Whom the goose has just bitten hops first, and
  * who has slipped sits there.
  */
-const isWalking = (guest: Guest, { players, step }: Around, config: Config) => {
+const isWalking = (guest: Guest, around: Around, config: Config) => {
+  const { players, step } = around
   const { id, plan, bitten } = guest
   if (bitten && bitten.steps < config.goose.hopSteps) return false
   if (isDown(guest, step, config)) return false
@@ -83,7 +92,9 @@ const isWalking = (guest: Guest, { players, step }: Around, config: Config) => {
     plan === "goUp" ||
     plan === "toPhone" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
-  return isOnTheirWay && !isTalkedTo(players, id)
+  return (
+    isOnTheirWay && !isTalkedTo(players, id) && !isHeldUpBy(around, id, config)
+  )
 }
 
 /**
@@ -148,6 +159,25 @@ const isToPutDown = (world: World, around: Around, { id, plan }: Guest) =>
   plan === "comeIn" &&
   world.luggage !== undefined &&
   hasLuggageInHand(around, id)
+/** Somebody who finds that it isn't their room, for as long as they'd look at theirs. */
+const stare = (guest: Guest, config: Config): Guest =>
+  guest.looked + 1 < config.inspectSteps
+    ? { ...guest, looked: guest.looked + 1 }
+    : { ...guest, plan: "return", looked: 0 }
+
+/**
+ * Somebody who is back at the desk from the room of somebody else, and wants one as at
+ * first. They have handed in the key that they had: see `stepGuests`.
+ */
+const withoutRoom = ({
+  sentTo: _,
+  through: __,
+  says: ___,
+  ...guest
+}: Guest): Guest => {
+  void [_, __, ___]
+  return { ...guest, plan: "wait", room: null, wrong: null, unanswered: 0 }
+}
 
 /** Where a guest walks to, or null if there is no such place. */
 const goalOf = (
@@ -156,7 +186,7 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat, place, plumber } = guest
+  const { plan, room, seat, place, plumber, sentTo } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
@@ -168,7 +198,9 @@ const goalOf = (
     return spotAtDesk(world, state, config)
   if (plan === "bringKey" || plan === "goAsk")
     return spotAtDesk(world, state, config)
-  return room === null ? null : world.guestRooms[room].guestDestination
+  return room === null
+    ? null
+    : world.guestRooms[sentTo ?? room].guestDestination
 }
 
 /** How a guest who stays in their room gets into bed there, or onto the chair. */
@@ -202,6 +234,14 @@ const rise = (
   if (doing.from === "seat") {
     const { seat, ...up } = guest
     const place = seatWith(world, seat)?.beside ?? guest.place
+    // Who waited there for a room has the key of one now, or asks at the desk again.
+    if (guest.plan === "sit") {
+      const { doing: _, ...waited } = up
+      void _
+      // Or fetches a coffee, and comes back to their seat.
+      if (guest.early) return { ...waited, seat, place, plan: "getCoffee" }
+      return { ...waited, place, plan: guest.room === null ? "comeIn" : "walk" }
+    }
     return { ...up, doing: doing.then, place }
   }
   const room = guest.room!
@@ -245,6 +285,7 @@ const stepGuest = (
   })
   const gone = () => state.guests.filter((each) => each !== guest)
   const now = timeAfter(state, config)
+  if (plan === "inspect" && guest.sentTo) return changeTo(stare(guest, config))
   if (plan === "inspect" && room !== null) {
     const wrong = wrongIn(world, state, room)
     const today = dayOf(now, config)
@@ -262,11 +303,19 @@ const stepGuest = (
   // Who has settled in goes to bed first, if there is one.
   const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null
   if (plan === "stay" && way === null) return state
-  const goal = way?.beside ?? goalOf(world, state, guest, config)
+  const wrongWay = wrongWayOf(world, state, guest, config)
+  const goal = way?.beside ?? wrongWay ?? goalOf(world, state, guest, config)
   if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
-  const { place, through, doors } = walked
-  if (plan === "leave" && place === goal) return { ...state, guests: gone() }
+  const { place, doors } = walked
+  // Who has the dog with them shuts no door on him: see dog.ts.
+  const through =
+    walked.through?.shut && state.dog?.owner === guest.id
+      ? { ...walked.through, shut: false }
+      : walked.through
+  /** In the wrong room they aren't there yet. */
+  const isThere = place === goal && !wrongWay
+  if (plan === "leave" && isThere) return { ...state, guests: gone() }
   const isThereYet = !isToPutDown(world, state, guest)
   const arrived =
     isThereYet && Object.hasOwn(ARRIVED, plan)
@@ -274,13 +323,15 @@ const stepGuest = (
       : plan
   const { through: _, ...rest } = guest
   void _
+  if (plan === "return" && guest.sentTo && place === goal)
+    return { ...changeTo({ ...withoutRoom(guest), place }), doors }
   const moved: Guest = {
     ...rest,
     ...(through && { through }),
     place,
-    plan: place === goal ? arrived : plan,
+    plan: isThere ? arrived : plan,
     // To go on with their day from there
-    ...(plan === "comeBack" && place === goal && { doing: "toBed" as const }),
+    ...(plan === "comeBack" && isThere && { doing: "toBed" as const }),
     ...(plan === "goSit" &&
       place === goal && {
         place: seatWith(world, guest.seat)!.down,
@@ -321,6 +372,10 @@ export const stepGuests = (
     (state, guest) => stepGuest(world, state, guest, config),
     { ...around, guests: waiting },
   )
-  const keys = withKeysLeft(around.keys, around.guests, waiting)
+  // Who is gone has left theirs before.
+  const after = waiting.map(
+    (guest) => guests.find(({ id }) => id === guest.id) ?? guest,
+  )
+  const keys = withKeysLeft(around.keys, around.guests, after)
   return { guests, mud, doors, keys }
 }

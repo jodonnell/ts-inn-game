@@ -106,6 +106,8 @@ const lobby: RoomPlan = {
     "by-games": { x: 13.45, y: 13.45 },
     "by-settee": { x: 9.6, y: 13.45 },
     "by-window": { x: 2.5, y: 12 },
+    // In the open, before the settee and the chess table
+    wedding: { x: 11.5, y: 11.5 },
   },
   doors: [
     { ...box(2, 4, 2, 1), to: { room: "manager-room", marker: "entrance" } },

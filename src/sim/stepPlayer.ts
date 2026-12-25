@@ -1,6 +1,7 @@
 import { saysBoo, type ScareTap } from "./hiccups"
 import type { SilenceTap } from "./alarmClocks"
 import type { ShowRoundTap } from "./valuer"
+import type { LampTap } from "./bats"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
@@ -9,6 +10,7 @@ import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
 import type { CoaxTap } from "./choir"
 import type { Config } from "./config"
+import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
 import type { EggTap } from "./eggs"
 import { canChat, type ChatTap } from "./grumbling"
@@ -24,6 +26,7 @@ import type { Work } from "./jobs"
 import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
+import type { LockTap } from "./lockedIn"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
 import type { StallTap } from "./stalling"
@@ -32,6 +35,7 @@ import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
 import type { GameState, Player } from "./state"
+import { saysToStall, type PartyTap } from "./surpriseParty"
 import {
   outcomeOf,
   stepTalk,
@@ -42,7 +46,9 @@ import {
 import { workInStep } from "./tools"
 import { STUCK_BELL } from "./stuckBell"
 import { saysWhoIsThere, type SearchTap } from "./vanished"
+import type { WeddingTap } from "./wedding"
 import type { World } from "./world"
+import { saysSorryTo, type ApologyTap } from "./wrongHook"
 
 /*
  * What one player does in a step: they walk, talk, work or read, and act from where that
@@ -89,20 +95,26 @@ export type Did =
   | NeedsHandsTap
   | DoorTap
   | EggTap
+  | LockTap
   | PhoneTap
   | HushTap
   | ScareTap
   | SilenceTap
   | CoaxTap
+  | ApologyTap
   | CalmTap
   | SearchTap
+  | PartyTap
   | ChatTap
   | CartTap
   | ShooTap
   | ShowRoundTap
   | StallTap
+  | LampTap
+  | DogTap
   | Outcome
   | PageDeed
+  | WeddingTap
   | Readonly<{ kind: "leave" }>
 
 /**
@@ -216,10 +228,16 @@ export const stepPlayer = (
   const acts =
     tap.kind === "hush" || tap.kind === "coax"
       ? saysHush(pressed, state.step)
-      : tap.kind === "scare" || tap.kind === "water"
-        ? saysBoo(pressed, tap, state.step)
-        : tap.kind === "search"
-          ? saysWhoIsThere(pressed, state, tap)
-          : pressed
+      : tap.kind === "apologize"
+        ? saysSorryTo(pressed, state.step)
+        : tap.kind === "callDog"
+          ? saysCome(pressed, state.step)
+          : tap.kind === "scare" || tap.kind === "water"
+            ? saysBoo(pressed, tap, state.step)
+            : tap.kind === "search"
+              ? saysWhoIsThere(pressed, state, tap)
+              : tap.kind === "keepTalking"
+                ? saysToStall(pressed, state)
+                : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

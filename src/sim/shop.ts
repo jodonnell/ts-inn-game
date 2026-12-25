@@ -74,6 +74,7 @@ type Shop = Pick<
   | "payments"
   | "takenBefore"
   | "earned"
+  | "tips"
   | "spent"
   | "eggMoney"
   | "players"
@@ -210,7 +211,7 @@ export const priceOf = (ware: Ware): number =>
  * There always is for what is paid by the day, so that is only new on its first evening.
  */
 export const isWorthALook = (
-  state: Pick<Shop, "payments" | "takenBefore" | "earned" | "spent">,
+  state: Pick<Shop, "payments" | "takenBefore" | "earned" | "tips" | "spent">,
   player: Player,
   ware: Ware,
   { maid }: Config,

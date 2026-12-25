@@ -65,9 +65,9 @@ export const comingIn = (
 }
 
 /** The patch around somebody's feet. They leave at most one in a step. */
-const patchAt = (
+export const patchAt = (
   { x, y }: Place,
-  { id }: Guest,
+  { id }: Pick<Guest, "id">,
   step: number,
   { mudPatch }: Config,
 ): Mud => ({

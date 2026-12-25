@@ -1,3 +1,4 @@
+import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -17,25 +18,30 @@ import type {
 } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
-import type {
-  Carried,
-  Forgotten,
-  Lying,
-  Rubbish,
-  TidiedInto,
-} from "@/src/sim/litter"
+import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
+import type { LockTap } from "@/src/sim/lockedIn"
 import type { CupTap } from "@/src/sim/cups"
 import type { EggTap } from "@/src/sim/eggs"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
+import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
 
 /** What a tap would do with a guest room's key. */
-type AboutRoom = "giveKey" | "takeKey" | "returnKey"
+type AboutRoom =
+  | ("giveKey" | "takeKey" | "returnKey")
+  /** The same with a key that hangs on the hook of another room. */
+  | ("sendWithKey" | "takeFromHook" | "hangOnHook")
+
+/** What a tap would do with the number of a guest room. */
+type AboutNumber = "takeNumber" | "dropNumber" | "hangNumber"
+
+/** What is picked up and put down, and called by what it is. */
+type Thing = Exclude<Carried, "number">
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
@@ -52,6 +58,7 @@ export type TapHint =
         | "canFull"
         | "emptyCan"
         | "dump"
+        | "bigBinFull"
         | "hangBack"
         | "answerPhone"
         | "greet"
@@ -66,8 +73,18 @@ export type TapHint =
         | "silence"
         | "coax"
         | "search"
+        | "callDog"
+        | "letDogGo"
         | "goToBed"
         | "shoo"
+        | "lightLamps"
+        | "putOutLamps"
+        | "apologize"
+        | LockTap["kind"]
+        | PartyTap["kind"]
+        | "showToSeat"
+        | "takeRing"
+        | "giveRing"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -90,10 +107,12 @@ export type TapHint =
       /** Whether it is the master bedroom: the number alone doesn't say so. */
       isMaster: boolean
     }>
-  | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
+  /** With the number that is off its door, which is all it says. */
+  | Readonly<{ kind: AboutNumber; room: string }>
+  | Readonly<{ kind: "pickUp"; thing: Thing }>
   | Readonly<{
       kind: "putDown"
-      thing: Carried | "linenAndTowels" | "basketful"
+      thing: Thing | "linenAndTowels" | "basketful"
     }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
@@ -110,7 +129,7 @@ export type AboutGuest = Readonly<{
   bill: number
   /** What they had to complain of. */
   wrong: Wrong | null
-  /** The number of theirs, or nothing without one. */
+  /** The number of theirs, or of the one they have come for, or nothing without any. */
   room: string
   /** The number of the one whose coffee they envy, if they do. */
   envied?: string
@@ -382,6 +401,8 @@ export type Language = Readonly<{
   luggageDown: string
   /** Its guest has vanished: see vanished.ts. */
   taxiWaits: string
+  /** Where a skunk is that one can't see. */
+  skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   checkedOut: string
   stormGotInto: string
@@ -402,6 +423,14 @@ export type Language = Readonly<{
   /** On the note about breakfast. */
   kitchen: Texts<KitchenId>
   dish: Texts<Dish>
+  clatter: string
+  /** A wedding in the lobby, with what is still to be done, or nothing. */
+  weddingNeeds: string
+  weddingReady: string
+  weddingNeed: Texts<keyof WeddingNeeds>
+  weddingRingLost: string
+  weddingTip: string
+  weddingOff: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string
@@ -411,15 +440,17 @@ export type Language = Readonly<{
   masterNotMadeUp: string
   binLeft: string
   masterBinLeft: string
+  /** On the evening before the garbage truck does. */
+  truckComes: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
   /** On the doors of guest rooms. */
   doorCards: DoorCards
   /** What a tap would do with something on the floor. */
-  pickUp: Texts<Lying["kind"]>
+  pickUp: Texts<Thing>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Carried | "linenAndTowels" | "basketful">
+  putDown: Texts<Thing | "linenAndTowels" | "basketful">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */
@@ -442,6 +473,8 @@ export type Language = Readonly<{
   /** As the goose bites somebody */
   chomp: string
   bang: string
+  /** As a very big dog barks */
+  woof: string
   away: string
   asleep: string
   /** That it is late enough to go to bed. */

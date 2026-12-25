@@ -7,7 +7,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { NEVER, morning } from "./downstairs"
 import { frozenTick } from "./frozen"
-import { ALL_REPAIRED, DAY, HOUR, NOBODY_COMES } from "./saturday"
+import { ALL_REPAIRED, DAY, HOUR, NOBODY_COMES, QUIET_DAYS } from "./saturday"
 import { guestOf, withGuest } from "./states"
 
 /*
@@ -18,9 +18,9 @@ import { guestOf, withGuest } from "./states"
 export const EVENING = 2
 export const MORNING = EVENING + 1
 
-/** Everybody who can wants breakfast, and nobody wants to get out before it. */
+/** Everybody who can wants breakfast, nobody wants to get out before it, and nothing goes wrong. */
 export const HUNGRY: Config = {
-  ...NEVER,
+  ...{ ...NEVER, troubles: QUIET_DAYS.troubles },
   breakfast: { ...CONFIG.breakfast, percent: 100 },
 }
 

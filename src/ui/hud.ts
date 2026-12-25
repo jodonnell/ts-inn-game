@@ -1,5 +1,5 @@
 import type { Frame } from "@/src/render/frame"
-import { isBellRung, stuckRingOf } from "@/src/session/bell"
+import { isBellRung, stuckRingOf } from "@/src/sim/bell"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -35,15 +35,18 @@ import {
   criedIn,
   grumbledBy,
   saidByValuer,
+  calledFromBus,
   askedFor,
   repeatedBy,
   inspectorSays,
+  nappersSay,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
 import {
   chompedIn,
   bangedIn,
+  woofIn,
   checkedOutFor,
   checkingOutFor,
   luggageDownFor,
@@ -51,9 +54,13 @@ import {
   isKitchenNew,
   inspectedFor,
   inspectingFor,
+  isClatteringFor,
   repairedFor,
+  skunkInFor,
   stormGotIntoFor,
   taxiWaitsFor,
+  weddingNewsFor,
+  type WeddingNews,
 } from "./hud/news"
 import {
   reportFor,
@@ -112,6 +119,8 @@ export type Hud = Readonly<{
   taxiWaits: string | null
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
+  /** Where there is a skunk that this player can't see, if there is one. */
+  skunkIn: "street" | "inn" | null
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -120,6 +129,8 @@ export type Hud = Readonly<{
   inspecting: Inspecting | null
   /** And what came of it, once they have said so. */
   inspected: Inspected | null
+  /** Something has just fallen down in the hallway, where this player can't see it. */
+  isClattering: boolean
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The kitchen is, for as long too. */
@@ -136,6 +147,8 @@ export type Hud = Readonly<{
   hasNoTrays: boolean
   /** That the handyman is late today, or doesn't come, for a while in the morning. */
   lyle: LyleNews | null
+  /** What there is to know of a wedding in the lobby, for everybody. */
+  wedding: WeddingNews | null
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What the day cost, which comes after it. */
@@ -158,6 +171,8 @@ export type Hud = Readonly<{
   chomped: readonly Person[]
   /** The front door, for the bang as the wind throws it open. */
   banged: Rect | null
+  /** Where the dog barks, for the word for it. */
+  woofs: Place | null
   /** Everyone else in their room who is listening to a guest. */
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
@@ -221,10 +236,12 @@ export const hudOf = (
       (guest) =>
         isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
     ),
+    skunkIn: skunkInFor(world, current, isSeen),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     inspecting: inspectingFor(world, current, config),
     inspected: inspectedFor(current, config),
+    isClattering: isClatteringFor(world, current, isSeen, config),
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),
@@ -233,6 +250,7 @@ export const hudOf = (
     tray: trayFor(current, player, config),
     needsBothHands: needsBothHands(world, current, player),
     hasNoTrays: hasNoTrays(world, current, player, config),
+    wedding: weddingNewsFor(world, current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(world, current, player, config),
@@ -262,6 +280,9 @@ export const hudOf = (
           ...(isInBed ? [] : current.guests).flatMap((each) =>
             calledBy(world, current, each, player, isSeen, config),
           ),
+          ...(isInBed
+            ? []
+            : calledFromBus(world, current, player, isSeen, config)),
           ...grumbledBy(current, isSeen, config),
           ...(isInBed
             ? []
@@ -269,9 +290,11 @@ export const hudOf = (
           ...(isInBed ? [] : inspectorSays(current, isSeen, config)),
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),
+          ...(isInBed ? [] : nappersSay(world, current, isSeen, config)),
         ],
     chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),
+    woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.
     talking: othersHere(({ talk, said }) => Boolean(talk && !said)),
     away: othersHere(({ away }) => Boolean(away && !scene)),
