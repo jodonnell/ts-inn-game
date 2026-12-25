@@ -4,7 +4,7 @@ import type { Config } from "./config"
 import { numberIn, randomBelow } from "./random"
 import { freeSeats, freeSpots } from "./routine"
 import { shared } from "./shared"
-import type { GameState, Guest } from "./state"
+import type { GameState, Guest, StormIn } from "./state"
 import type { World } from "./world"
 import { isStormedIn } from "./storm"
 
@@ -57,11 +57,31 @@ export const startStormIn = (
   }
 }
 
+/**
+ * What goes for all of them, as nothing here goes by it: they never sleep here, or go out
+ * from here. So a save, which packs what is the same, has hardly more to say.
+ */
+const alike = (
+  { cameOn }: Guest,
+  since: number,
+  { traits, restless }: Config,
+): Pick<Guest, "trait" | "purpose" | "checksOut" | "tired" | "restless"> => {
+  const { rises, falls } = traits.ordinary
+  return {
+    ...{ trait: "ordinary", purpose: "vacation", checksOut: cameOn + 1 },
+    tired: {
+      ...{ level: 0, at: since, isFalling: false },
+      ...{ rises: rises.from, falls: falls.from },
+    },
+    restless: { level: 0, at: since, rises: restless.rises.from },
+  }
+}
+
 /** Somebody who comes in for shelter, on their way from the street to a seat of theirs. */
 const shelterer = (
   world: World,
   state: Around,
-  drawnBefore: number,
+  { random: drawnBefore, from }: StormIn,
   config: Config,
 ): Readonly<{ guest: Guest | null; random: number }> => {
   const { step } = state
@@ -76,11 +96,20 @@ const shelterer = (
     { ...state, random: drawnBefore },
     config,
   )
-  const { alarm: _, worksHere: __, cookies: ___, ...person } = guest
-  void [_, __, ___]
+  const {
+    alarm: _,
+    worksHere: __,
+    cookies: ___,
+    craving: ____,
+    ...person
+  } = guest
+  void [_, __, ___, ____]
   const id = `shelter-${step + 1}`
   const goes = { id, shelters: true, plan: "goSit", seat: seat.id } as const
-  return { guest: { ...person, ...goes }, random }
+  return {
+    guest: { ...person, ...alike(guest, from, config), ...goes },
+    random,
+  }
 }
 
 /** The state with who is due by now on their way in. */
@@ -93,7 +122,7 @@ const comeIn = (
   const { guests, stormIn } = state
   const [next, ...due] = stormIn?.due ?? []
   if (!stormIn || next === undefined || now < next) return { guests, stormIn }
-  const { guest, random } = shelterer(world, state, stormIn.random, config)
+  const { guest, random } = shelterer(world, state, stormIn, config)
   return {
     guests: guest ? [...guests, guest] : guests,
     stormIn: { ...stormIn, random, due },
