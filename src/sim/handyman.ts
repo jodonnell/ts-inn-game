@@ -18,7 +18,7 @@ import { roomAt, type Place, type Rect, type World } from "./world"
  *
  * As with Sally (maid.ts), what he does is worked out from what there is to do, so he goes
  * on with what players leave him. He does all in one room before he goes on to the next.
- * He isn't in the room of a guest who is in it. If only such rooms are left he waits out
+ * He isn't in the room of a guest who is in it, nor where Sally is at work. If only such rooms are left he waits out
  * front, and with nothing left at all he goes home, however early it is.
  *
  * He can't be relied on: on some days he is late, and on some he doesn't come, but is paid
@@ -66,10 +66,27 @@ const roomsIn = (
     return suite === undefined || canBeGiven(world, state, suite, config)
   })
 
+/** Whether Sally is at work in a room, or makes up the guest room that it belongs to. */
+const isSallysNow = (
+  world: World,
+  { maid: { here } }: GameState,
+  room: string,
+): boolean => {
+  if (!here) return false
+  const suite = suiteOf(world, room)
+  return (
+    (suite !== undefined && here.room === suite) ||
+    (here.busy !== undefined && roomAt(world, here.place) === room)
+  )
+}
+
 /** Whether he can be at work in one of them now. */
 const canWorkIn = (world: World, state: GameState, room: string): boolean => {
   const suite = suiteOf(world, room)
-  return suite === undefined || !isGuestIn(world, state, suite)
+  return (
+    (suite === undefined || !isGuestIn(world, state, suite)) &&
+    !isSallysNow(world, state, room)
+  )
 }
 
 /** The first of these by how far he has to walk to it. */
