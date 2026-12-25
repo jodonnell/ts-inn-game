@@ -285,6 +285,7 @@ export const es: Language = {
     hasBadBack: ["¡A mí me duele la ESPALDA!"],
     overDeadBody: ["¡Por encima de mi cadáver!"],
     whatIsIt: ["¿Sí?", "¿Quería algo?"],
+    goodbyeWithLoot: ["¡Adiós!", "No me llevo nada."],
     likewise: ["Pues gracias, supongo."],
     isInsulted: ["¡¿Yo?!", "¡Nunca me han insultado así!"],
     isCaught: [

@@ -586,6 +586,7 @@ const replyOf = (
   )
     return "turnedAwayFull"
   if (next === "isInsulted" && hasLoot(guest)) return "isCaught"
+  if (next === "goodbye" && hasLoot(guest)) return "goodbyeWithLoot"
   if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
   return asSaidBy(guest, next)
 }

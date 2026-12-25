@@ -482,6 +482,7 @@ const SHAPE = [
   "reopensOn.room-5: number",
   "spent.mortgage: number",
   "spent.shop: number",
+  "spent.stolen: number",
   "spent.wages: number",
   "step: number",
   "stormHit.room-4: number",
@@ -499,6 +500,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.thiefAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -910,8 +912,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       },
     })),
   }
+  const thiefComes: GameState = {
+    ...{ ...known, spent: { ...known.spent, stolen: 6 } },
+    troubles: { ...known.troubles, thiefAt: DAY },
+  }
   const states = [
-    ...[rainy, mouseComes, steals],
+    ...[rainy, mouseComes, thiefComes, steals],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -1019,6 +1025,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
+      "goodbyeWithLoot",
       "gooseBitMe",
       "hadToGetOut",
       "hasBadBack",

@@ -38,6 +38,10 @@ export const TROUBLES = {
     },
     /** The guest who takes things of the inn to their room: see thief.ts. */
     thief: {
+      /** It is one on so many days of a hundred, on none of which it rains or a mouse comes, */
+      percent: 10,
+      /** from one of these times on, in minutes after midnight. */
+      comes: { from: 9 * 60, to: 13 * 60 },
       /** They go for one between these times, in minutes after midnight, */
       hours: { from: 8 * 60, to: 22 * 60 },
       /** again after one of so many minutes, */
@@ -47,6 +51,9 @@ export const TROUBLES = {
       lasts: 60,
       /** They want no more than so many of each. */
       most: { towel: 3, mug: 2, sheets: 1 },
+      /** What it costs to buy another of what they leave with. */
+      // $41 at most: nearly a night in a room
+      price: { towel: 6, mug: 4, sheets: 15 },
     },
   },
 }

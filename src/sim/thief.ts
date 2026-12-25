@@ -1,18 +1,22 @@
 import { isUpset } from "./beds"
-import { minutesIntoDay, timeAfter } from "./clock"
+import { dayOf, minutesIntoDay, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
-import { LOOTS, lootOf, spotFor } from "./loot"
-import { numberIn } from "./random"
+import { hasLoot, LOOTS, lootOf, NO_LOOT, returned, spotFor } from "./loot"
+import { moneyOf } from "./money"
+import { isHereToParty } from "./purposes"
+import { numberIn, randomBelow } from "./random"
 import { isFree } from "./routine"
-import { shared } from "./shared"
+import { shared, withChanged } from "./shared"
 import type { GameState, Guest, Laundry, Loot } from "./state"
 import type { World } from "./world"
 
 /*
  * A guest who takes things of the inn to their room, one at a time: towels and sheets from
  * the supply closet, and mugs from the coffee machine. They do it by day, and all can see
- * what they carry. The last of a shelf they leave, so that a room can still be made up.
+ * what they carry. The last of a shelf they leave, so that a room can still be made up. Who
+ * it is, is drawn on some later days: see troubles.ts. Players can get it all back, see
+ * confronting.ts, until the thief leaves for good with it.
  */
 
 /** Which shelf has how many of what they take, if it is counted. */
@@ -129,6 +133,75 @@ const stepOne = <T extends Around>(
   )
 }
 
+/** Whether somebody may turn out to be a thief: they are up in their room, and stay on. */
+const couldBeOne = (
+  around: Around,
+  guest: Guest,
+  now: number,
+  config: Config,
+): boolean =>
+  guest.plan === "stay" &&
+  (guest.doing === "reading" || guest.doing === "working") &&
+  // They are down in the lobby for most of the day, or sleep through it.
+  !guest.worksHere &&
+  !isHereToParty(guest) &&
+  isFree(around, guest, now, config)
+
+/** The state with one of the guests a thief from now on, once it is time and any can be. */
+const withThief = <T extends Around>(
+  state: T,
+  now: number,
+  config: Config,
+): T => {
+  const { thiefAt, ...troubles } = state.troubles
+  if (thiefAt === undefined || now < thiefAt) return state
+  if (dayOf(now, config) !== troubles.day) return state
+  const able = state.guests.filter((guest) =>
+    couldBeOne(state, guest, now, config),
+  )
+  if (able.length === 0) return state
+  const drawn = randomBelow(troubles.random, able.length)
+  const thief = { took: NO_LOOT, nextAt: Math.floor(now) }
+  return {
+    ...state,
+    troubles: { ...troubles, random: drawn.random },
+    guests: withChanged(state.guests, able[drawn.value].id, (guest) => ({
+      ...guest,
+      thief,
+    })),
+  }
+}
+
+/**
+ * The state at the end of a step, in which a thief may have left the inn for good with all
+ * that they had. The inn buys as much anew, as far as it has the money, so that nobody is
+ * ever short of sheets or towels for it.
+ */
+export const buyAnew = <
+  T extends Pick<GameState, "guests" | "laundry" | "payments" | "spent">,
+>(
+  before: readonly Guest[],
+  state: T,
+  config: Config,
+): T => {
+  const gone = before.filter(
+    (guest) =>
+      hasLoot(guest) && !state.guests.some(({ id }) => id === guest.id),
+  )
+  if (gone.length === 0) return state
+  const { price } = config.troubles.thief
+  const costs = gone
+    .flatMap((guest) => LOOTS.map((loot) => lootOf(guest)[loot] * price[loot]))
+    .reduce((sum, each) => sum + each, 0)
+  const pays = Math.min(costs, moneyOf(state))
+  const { stolen = 0 } = state.spent
+  return {
+    ...state,
+    laundry: gone.reduce(returned, state.laundry),
+    ...(pays > 0 && { spent: { ...state.spent, stolen: stolen + pays } }),
+  }
+}
+
 /** The guests after a step in which a thief among them may go on with it, and the shelves. */
 export const stepThief = (
   world: World,
@@ -136,9 +209,10 @@ export const stepThief = (
   config: Config,
 ): Pick<GameState, "guests" | "laundry" | "troubles"> => {
   const now = timeAfter(state, config)
-  const { guests, laundry, troubles } = state.guests.reduce<Around>(
+  const begun = withThief(state, now, config)
+  const { guests, laundry, troubles } = begun.guests.reduce<Around>(
     (current, guest) => stepOne(world, current, guest, now, config),
-    state,
+    begun,
   )
   return { guests: shared(state.guests, guests), laundry, troubles }
 }

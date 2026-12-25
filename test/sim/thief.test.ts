@@ -4,6 +4,8 @@ import { CONFIG } from "@/src/sim/config"
 import { lootInHand, lootOf, spotFor, type Loot } from "@/src/sim/loot"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { moneyOf } from "@/src/sim/money"
+import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt } from "@/src/sim/world"
 import { guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
@@ -81,5 +83,54 @@ describe("a guest who takes things", () => {
     ).at(-1)!
     expect(lootInHand(guestIn(mug))).toBe("mug")
     expect(mug.laundry).toEqual(laundry)
+  })
+})
+
+describe("a thief whom nobody has caught", () => {
+  const took = { towel: 2, sheets: 1, mug: 1 }
+  const { price } = CONFIG.troubles.thief
+  const worth = 2 * price.towel + price.sheets + price.mug
+  /** In the state after which they are gone. */
+  const goneWith = (money: number) => {
+    const state = start(took)
+    const leaves = withGuest(state, guestIn(state).id, {
+      ...{ plan: "leave", doing: undefined, place: world.wayOut! },
+    })
+    const paid = {
+      ...{ guest: "gus", room: "room-2", amount: money, fullPrice: money },
+      ...{ stars: 4, reasons: [], paidAt: 1 },
+    }
+    const before: GameState = { ...leaves, payments: [paid] }
+    return { before, after: tick(world, before, {}, NEVER) }
+  }
+
+  it("leaves with all of it, which the inn has to buy anew", () => {
+    const { before, after } = goneWith(500)
+    expect(guestIn(before)).toBeDefined()
+    expect(guestIn(after)).toBeUndefined()
+    expect(moneyOf(before) - moneyOf(after)).toBe(worth)
+    // So that there is enough to go on with.
+    expect(after.laundry.towels).toBe(before.laundry.towels + took.towel)
+    expect(after.laundry.sheets).toBe(before.laundry.sheets + took.sheets)
+  })
+
+  it("never costs more than the inn has", () => {
+    expect(moneyOf(goneWith(worth - 1).after)).toBe(0)
+  })
+
+  it("says goodbye like nobody else as they check out", () => {
+    const state = start(took)
+    const { id } = guestIn(state)
+    const talk = { guest: id, line: "checksOut", since: 0 } as const
+    const pays = withGuest(state, id, {
+      ...{ plan: "checkOut", doing: undefined, place: world.desk },
+    })
+    const [ann, ...others] = pays.players
+    const players = [{ ...ann, place: world.desk, talk }, ...others]
+    const lineAfter = (from: GameState) =>
+      tick(world, from, {}, NEVER).players[0].talk?.line
+    expect(lineAfter({ ...pays, players })).toBe("goodbyeWithLoot")
+    const honest = withGuest(pays, id, { thief: undefined })
+    expect(lineAfter({ ...honest, players })).not.toBe("goodbyeWithLoot")
   })
 })

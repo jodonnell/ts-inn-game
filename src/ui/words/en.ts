@@ -291,6 +291,7 @@ export const en: Language = {
     hasBadBack: ["I have a bad BACK!"],
     overDeadBody: ["Over my dead body!"],
     whatIsIt: ["Yes?", "Can I help you?"],
+    goodbyeWithLoot: ["Goodbye!", "I haven't taken a thing."],
     likewise: ["Thank you, I suppose."],
     isInsulted: ["Me?!", "I've never been so insulted!"],
     isCaught: [

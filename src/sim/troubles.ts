@@ -10,7 +10,8 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
+ * on it, and whether the power fails in that, or whether a mouse comes in,
+ * or one of the guests is a thief, see thief.ts, by random numbers of its own, so that nothing
  * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
  * on without power to outage.ts, and what the mouse does to scurrying.ts.
  */
@@ -19,11 +20,17 @@ import type { World } from "./world"
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, mouse, thief } }: Config,
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
+  const withMouse = rain.percent + mouse.percent
+  if (chance.value >= withMouse + thief.percent)
     return { random: chance.random, day }
+  if (chance.value >= withMouse) {
+    const comes = numberIn(thief.comes, chance.random)
+    const thiefAt = day * MINUTES_PER_DAY + comes.value
+    return { random: comes.random, day, thiefAt }
+  }
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value

@@ -250,6 +250,8 @@ export type LineId =
   | "likewise"
   | "isInsulted"
   | "isCaught"
+  /** Said in place of a goodbye by one who still has it. */
+  | "goodbyeWithLoot"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -680,6 +682,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isStopped: true,
   },
   likewise: plain(22),
+  goodbyeWithLoot: plain(8, 24),
   isInsulted: { ...shouted(6, 28), outcome: "accuse" },
   isCaught: { ...plain(10, 30, 23), outcome: "accuse" },
 }

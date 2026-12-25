@@ -41,7 +41,7 @@ import { stepSinging } from "./singing"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
-import { stepThief } from "./thief"
+import { buyAnew, stepThief } from "./thief"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
@@ -185,6 +185,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
   stepTrouble,
+  (_, state, config, { before }) => buyAnew(before.guests, state, config),
 ]
 
 /**

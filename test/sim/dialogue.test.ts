@@ -74,7 +74,7 @@ describe("the dialogue", () => {
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
       // By a guest who is stopped: see confronting.test.ts
-      ...["whatIsIt", "isCaught"],
+      ...["whatIsIt", "isCaught", "goodbyeWithLoot"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),
