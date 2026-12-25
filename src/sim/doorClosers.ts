@@ -22,6 +22,7 @@ type Around = Pick<
   | "valuer"
   | "inspector"
   | "walker"
+  | "bus"
 >
 
 /** Each door as it is seen from either side, by its id. */
@@ -38,10 +39,11 @@ const isSomebodyBy = (
   config: Config,
 ): boolean => {
   const { players, guests, maid, handyman, valuer, inspector } = around
+  const riders = around.bus?.riders ?? []
   const sides = sidesIn(world, door)
   const rooms = sides.map(({ to }) => to.room)
   const walkers = [
-    ...[...guests, maid.here, handyman?.here],
+    ...[...guests, ...riders, maid.here, handyman?.here],
     ...[valuer?.here, inspector],
   ]
   return (
@@ -94,4 +96,12 @@ export const stepDoorClosers = (
       ),
     ),
   }
+}
+
+/** The state without those that are to shut themselves, but that somebody has shut since. */
+export const withoutShut = (state: GameState): GameState => {
+  const { ajar, doors } = state
+  if (!ajar || Object.keys(ajar).every((id) => doors[id])) return state
+  const left = Object.entries(ajar).filter(([id]) => doors[id])
+  return { ...state, ajar: Object.fromEntries(left) }
 }

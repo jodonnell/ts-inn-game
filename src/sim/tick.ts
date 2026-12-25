@@ -24,7 +24,7 @@ import { stepCold, stepFire } from "./cold"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepClaimants } from "./doubleBooked"
-import { stepDoorClosers } from "./doorClosers"
+import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
 import { stepEnvy } from "./envy"
 import { stepGoods, withGoodsPutAway } from "./goods"
@@ -477,9 +477,9 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const chased = stepSnow(world, stepDog(world, state, out, config), config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   let next = stepEnding(world, struck, config)
-  if (!isNight(state)) return next
+  if (!isNight(state)) return withoutShut(next)
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
     next = stepPlay(world, next, onlyAway(inputs), config)
   }
-  return next
+  return withoutShut(next)
 }
