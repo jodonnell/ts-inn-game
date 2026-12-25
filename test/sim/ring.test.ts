@@ -8,6 +8,7 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { amountFor } from "@/src/sim/money"
 import { basinOf } from "@/src/sim/ring"
+import { ringDay } from "@/src/sim/ringDay"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
@@ -79,6 +80,17 @@ const plunged = (start: GameState, ids: readonly string[]) => {
   return playUntil(tick(world, start, all(PRESS)), isUp, () => all(HOLD))
 }
 const guestIn = ({ guests }: GameState) => guests[0]
+
+describe("a game that begins on the day of a ring", () => {
+  it("is one like any other, shortly before somebody loses theirs", () => {
+    const start = ringDay(world, { seed: 1, players: ["ann", "bob"] })
+    expect(stateOf(start, world)).toBe(start)
+    expect(start.players).toHaveLength(2)
+    expect(start.ring).toBeNull()
+    const state = playUntil(start, isDown)
+    expect(state.step - start.step).toBeLessThan(60 * CONFIG.stepsPerSecond)
+  })
+})
 
 describe("a ring that went down the drain", () => {
   it("does so once on its day, with a cry for help", () => {

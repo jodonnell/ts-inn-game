@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import type { Mesh, OrthographicCamera, Scene } from "three"
 import { startGame } from "@/src/newGame"
-import { stepsIn } from "@/src/sim/clock"
+import { stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
@@ -740,6 +740,25 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins shortly before a ring goes down a drain, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=ring")
+    await start()
+    const { troubles, players } = stateNow()!
+    expect(troubles.ringAt).toBeGreaterThan(timeOf(stateNow()!, CONFIG))
+    expect(players).toHaveLength(1)
+  })
+
+  it("begins as ever in what is built for players, whatever is asked", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=ring")
+    await start()
+    await vi.waitFor(() =>
+      expect(document.querySelector("canvas")).not.toBeNull(),
+    )
+    await skipScene()
+    expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
@@ -1024,6 +1043,16 @@ describe("startGame", () => {
       await deliver()
       expect(screen.getByRole("status").textContent).toMatch(/older version/)
       host.close()
+    })
+
+    it("begins shortly before a ring is lost for both, if asked to", async () => {
+      const address = "/?new&e2e=1&seat=1&event=ring"
+      window.history.replaceState(null, "", address)
+      await start()
+      await openOther(2)
+      await vi.waitFor(() => expect(stateNow()).toBeDefined())
+      expect(stateNow()!.troubles.ringAt).toBeDefined()
+      expect(stateNow()!.players).toHaveLength(2)
     })
 
     it("leaves the seat when the game is stopped", async () => {
