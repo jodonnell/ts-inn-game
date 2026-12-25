@@ -11,6 +11,7 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { sendSkunk } from "@/src/sim/skunk"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -120,6 +121,8 @@ const numbers = () => {
     ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
     batSits: [CONFIG.bat.wings.sits, CONFIG.bat.wings.breath],
     yelpSteps: CONFIG.goose.yelpSteps,
+    fumesSteps: CONFIG.skunk.fumesSteps,
+    ...{ reekSteps: CONFIG.skunk.reekSteps, washSteps: CONFIG.skunk.washSteps },
     mouseCostsMore: panic.costsMoreAfter,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
@@ -262,6 +265,8 @@ const SHAPE = [
   "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.cups: number",
   "fixtures.coffee-machine.done: boolean",
+  "fumes.left: number",
+  "fumes.room: string",
   "goose.after.id: string",
   "goose.after.kind: string",
   "goose.does: string",
@@ -365,6 +370,7 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].smelledSkunk: boolean",
   "guests[][12].snack.day: number",
   "guests[][12].snack.dropsAt: number",
   "guests[][12].snack.left: string",
@@ -556,6 +562,8 @@ const SHAPE = [
   "players[].place.x: number",
   "players[].place.y: number",
   "players[].reads: number",
+  "players[].reeks.left: number",
+  "players[].reeks.work: number",
   "players[].said.choice: string",
   "players[].said.room: string",
   "players[].said.since: number",
@@ -571,6 +579,15 @@ const SHAPE = [
   "random: number",
   "reopensOn.room-5: number",
   "singersGo: number",
+  "skunk.does: string",
+  "skunk.place.room: string",
+  "skunk.place.x: number",
+  "skunk.place.y: number",
+  "skunk.since: number",
+  "skunk.sprayed: number",
+  "skunk.way[].room: string",
+  "skunk.way[].x: number",
+  "skunk.way[].y: number",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -1094,9 +1111,20 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ leader: walker.id, out: 1, content: DAY },
     },
   }
+  const skunk = sendSkunk(innWorld, known).skunk!
+  const skunkComes: GameState = {
+    ...known,
+    skunk: { ...skunk, way: [skunk.place], sprayed: known.step },
+    fumes: { room: "lobby", left: 1 },
+    guests: known.guests.map((guest) => ({ ...guest, smelledSkunk: true })),
+    players: known.players.map((player) => ({
+      ...player,
+      reeks: { left: 1, work: 0 },
+    })),
+  }
   const states = [
     ...[mouseComes, singersGo, early, freezing, batComes, ...bats, ledOut],
-    ...[dogComes, barking, walksDog],
+    ...[dogComes, barking, walksDog, skunkComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1177,6 +1205,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "batOutAtOnce",
       "boardIsLoose",
       "bringAMop",
+      "burnMyCoat",
       "buysSnack",
       "callsOut",
       "callsOutAngry",
@@ -1247,6 +1276,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "helpsHimself",
       "hums",
       "humsAgain",
+      "iCanTasteIt",
       "introducesDog",
       "isBetter",
       "isBetterToday",
@@ -1254,6 +1284,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isNoBother",
       "isOnHerBreak",
       "isThatAGoose",
+      "isThatASkunk",
       "isThatDecor",
       "isThatToLieThere",
       "isThatYou",
@@ -1304,6 +1335,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "notMyLuggage",
       "notOneCobweb",
       "notSleepingInThere",
+      "notSoClose",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
@@ -1366,6 +1398,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatDidItCost",
+      "whatIsThatSmell",
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",
@@ -1416,7 +1449,14 @@ it("has a new version whenever older saves may not fit any more", () => {
         { from: 10, to: 40 },
         { from: 6, to: 14 },
       ],
-      ...{ dashSteps: 140, mouseCostsMore: 150, yelpSteps: 24 },
+      ...{
+        dashSteps: 140,
+        mouseCostsMore: 150,
+        reekSteps: 2400,
+        fumesSteps: 3000,
+        washSteps: 80,
+        yelpSteps: 24,
+      },
       longWaitSteps: 2400,
       keptWaitingMinutes: 240,
       singsAgainAfter: { from: 80, to: 160 },

@@ -147,6 +147,11 @@ export const en: Language = {
     thanksForWalk: ["Look at that tail go!", "Thank you!"],
     hearsDog: ["WHOSE DOG IS THAT?!", "Open the door for him!"],
     gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
+    whatIsThatSmell: ["What IS that smell?!"],
+    iCanTasteIt: ["I can TASTE it!"],
+    burnMyCoat: ["I'll have to burn this coat!"],
+    notSoClose: ["No closer.", "I can hear you from there."],
+    isThatASkunk: ["Is that a SKUNK?!", "Nobody move. Nobody RUN."],
     mouseOut: ["Is it gone?", "Finally. Thank you."],
     mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
     checksOut: [
@@ -443,6 +448,10 @@ export const en: Language = {
     ouch: "OWWW! My behind!",
     itFollowsMe: "It follows me! To the front door!",
     shutTheDoor: "It's out! Quick, shut the door!",
+    itIsHungry: "It keeps sniffing at the big bin.",
+    easyNow: "Easy. Easy. Nobody runs.",
+    needABath: "Oh god. I need a bath. Now.",
+    goodSkunk: "Good skunk. Off you go.",
   },
   report: {
     undone: "Left undone",
@@ -560,6 +569,7 @@ export const en: Language = {
     heardDog: "A dog barked and barked, and nobody saw to it.",
     dogWalked: "Somebody took their dog for a walk.",
     gooseBit: "A goose bit them.",
+    smelledSkunk: "Something, or somebody, smelled of skunk.",
     lateWish: "What they asked for came late, or not at all.",
     wasCold: "They froze, as the fire was left to burn down.",
     noCoffee: "They came for a coffee, and the machine was empty.",
@@ -577,6 +587,10 @@ export const en: Language = {
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
   luggageDown:
     "The guest in Room {{room}} asks for their luggage to be brought down",
+  skunkIn: {
+    street: "There is a skunk by the front door",
+    inn: "There is a skunk in the inn",
+  },
   newAtDesk: "A new guest is at the front desk",
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
   stormGotInto:
@@ -739,6 +753,7 @@ export const en: Language = {
     fuses: "Put the power back on",
     web: "Sweep away the cobweb",
     board: "Repair the floorboard",
+    wash: "Wash off the skunk",
   },
   working: {
     mud: "Cleaning up",
@@ -749,6 +764,7 @@ export const en: Language = {
     fuses: "Seeing to the fuses",
     web: "Sweeping",
     board: "Repairing",
+    wash: "Scrubbing",
   },
   weekday: {
     friday: "Friday",

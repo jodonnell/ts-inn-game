@@ -62,6 +62,11 @@ export type Player = Readonly<{
    */
   bitten?: Readonly<{ left: number; moveX: -1 | 0 | 1; moveY: -1 | 0 | 1 }>
   /**
+   * The skunk has sprayed them: for how many steps they still reek, and how many steps of
+   * work it has had to wash that off: see reek.ts. It is missing otherwise.
+   */
+  reeks?: Readonly<{ left: number; work: number }>
+  /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
    */
@@ -212,6 +217,25 @@ export type Dog = Readonly<{
 
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
+
+/** The skunk that sits by the front door: see skunk.ts. */
+export type Skunk = Readonly<{
+  place: Place
+  /**
+   * It comes, and sits down. By an open front door it enters after a while. It follows something to eat, and goes back once there is
+   * none. From who runs near it, or shuts a door, it gets a fright: it warns them, and
+   * then it sprays. At last it leaves.
+   */
+  does: "comes" | "sits" | "enters" | "follows" | "warns" | "sprays" | "leaves"
+  /** The step of the first state in which it does. */
+  since: number
+  /** The corners of its way, the next one first. It is missing while it has none. */
+  way?: readonly Place[]
+  /** The step of the first state in which it last sprayed. It is missing until it has. */
+  sprayed?: number
+}>
+
+export type Fumes = Readonly<{ room: string; left: number }>
 
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
@@ -559,6 +583,13 @@ export type GameState = Readonly<{
   bat: Bat | null
   /** It is missing while no guest has one with them. */
   dog?: Dog
+  /** It is missing while there is none about: see skunk.ts. */
+  skunk?: Skunk
+  /**
+   * The room that it has sprayed in last, and for how many steps that still reeks. It is
+   * missing while none does: see stench.ts.
+   */
+  fumes?: Fumes
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

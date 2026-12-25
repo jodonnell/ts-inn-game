@@ -52,6 +52,7 @@ export type Around = Pick<
   | "random"
   | "troubles"
   | "fire"
+  | "fumes"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */

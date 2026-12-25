@@ -3,7 +3,7 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import type { Place, Rect, World } from "@/src/sim/world"
+import { isInStreet, type Place, type Rect, type World } from "@/src/sim/world"
 import type { CheckedOut } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
 
@@ -118,3 +118,13 @@ export const luggageDownFor = (world: World, { guests }: GameState): string[] =>
       ? [numberOf(world, room)]
       : [],
   )
+
+/** Where the skunk is, but for who sees it there. */
+export const skunkInFor = (
+  world: World,
+  { skunk }: GameState,
+  isSeen: IsSeen,
+): "street" | "inn" | null => {
+  if (!skunk || isSeen(skunk.place)) return null
+  return isInStreet(world, skunk.place) ? "street" : "inn"
+}

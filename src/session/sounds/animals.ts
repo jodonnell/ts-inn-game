@@ -54,7 +54,10 @@ type AnimalEarsOptions = Readonly<{
   config: Config
 }>
 
-/** The mice, a bat, the dog, and the goose with whom it bites. */
+/** After how many steps the skunk stamps again. */
+const STAMPS_EVERY = 6
+
+/** The mice, a bat, the dog, the skunk, and the goose with whom it bites. */
 export const createAnimalEars = ({
   listener: { loudnessAt },
   play,
@@ -145,5 +148,20 @@ export const createAnimalEars = ({
     if (loudness > 0) play("bark", { loudness })
   }
 
-  return { hearMice, hearBat, hearGoose, hearBites, hearDog }
+  /** The skunk, which stamps its feet, and hisses as a goose does as it sprays. */
+  const hearSkunk = (last: GameState, state: GameState) => {
+    const { skunk } = state
+    if (!skunk) return
+    const loudness = loudnessAt(state, skunk.place, HEARS_MICE)
+    if (loudness === 0) return
+    const [then, now] = [last, state].map(({ step }) =>
+      Math.floor(step / STAMPS_EVERY),
+    )
+    if (skunk.does === "warns" && now > then) play("patter", { loudness })
+    if (skunk.does === "sprays" && last.skunk?.does !== "sprays")
+      play("goose", { loudness, syllable: CALL.hisses })
+  }
+
+  const hears = { hearMice, hearBat, hearGoose, hearBites }
+  return { ...hears, hearDog, hearSkunk }
 }

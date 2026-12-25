@@ -21,6 +21,7 @@ import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { COZY, FREEZING } from "@/src/sim/cold"
 import { COLD_ASKS } from "@/src/sim/phone"
 import { SHOUTS } from "@/src/sim/outage"
+import { SMELLS } from "@/src/sim/stench"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
@@ -56,6 +57,7 @@ describe("the dialogue", () => {
       ...["putOutTheLight", "batComes", "sawBat", "batOut", "batOutAtOnce"],
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",
+      ...[...SMELLS, "notSoClose", "isThatASkunk"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

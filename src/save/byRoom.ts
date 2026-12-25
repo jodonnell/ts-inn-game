@@ -499,6 +499,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
+  skunk:
+    state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -751,6 +753,9 @@ export const placedInInn =
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
           inInn(world, at),
         ),
+      }),
+      ...(state.skunk !== undefined && {
+        skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
       }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)

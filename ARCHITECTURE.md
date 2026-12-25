@@ -366,6 +366,19 @@ for that. A bed that he has been on is used, or rumpled if somebody has the room
 from the street. A walk out there makes his owner happier (`dogWalked`), and him sleep for hours. Owners shut no door
 behind them while he is there, and mind neither that theirs is open nor who comes in for him.
 
+### The skunk
+
+On some later days a skunk comes up the street and sits down by the front door (`skunk.ts`). `GameState.skunk` is missing
+while there is none. It follows whoever has rubbish in hand, or some that lies about, by open doors and slower than one
+walks: led to the far end of the street it is gone, and in the evening it goes by itself. There is always something in a
+bin as it comes. A player who runs near it, or shuts a door there, gives it a fright. It warns them first, and sprays
+all players near it if they run on or it has another soon after. Guests shut doors softly. By a front door that stands
+open it comes in after a while.
+Who is sprayed `reeks` (`reek.ts`) until that wears off, or is scrubbed off in any bath, sooner with help. No guest talks to
+them. If it sprays indoors that room has `fumes` (`stench.ts`) for hours, less long with the front door open, and nobody
+sits in the lobby while it does. Who smells either minds it once a stay. All of the smell is drawn as one set of puffs
+(`skunkView.ts` in `src/render/`).
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts

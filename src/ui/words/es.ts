@@ -150,6 +150,11 @@ export const es: Language = {
     thanksForWalk: ["¡Mire cómo mueve la cola!", "¡Gracias!"],
     hearsDog: ["¡¿DE QUIÉN ES ESE PERRO?!", "¡Que alguien le abra!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
+    whatIsThatSmell: ["¿¡A qué HUELE!?"],
+    iCanTasteIt: ["¡Lo noto en la BOCA!"],
+    burnMyCoat: ["¡Tendré que quemar el abrigo!"],
+    notSoClose: ["No se acerque.", "Le oigo bien desde ahí."],
+    isThatASkunk: ["¿¡Es una MOFETA!?", "Quietos. Que nadie CORRA."],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
     mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
     checksOut: [
@@ -440,6 +445,10 @@ export const es: Language = {
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    itIsHungry: "No deja de olfatear el contenedor.",
+    easyNow: "Tranquila. Que nadie corra.",
+    needABath: "Ay, Dios. Necesito un baño. Ya.",
+    goodSkunk: "Buena mofeta. Hala, a casa.",
   },
   report: {
     undone: "Quedó pendiente",
@@ -557,6 +566,7 @@ export const es: Language = {
     heardDog: "Un perro no paraba de ladrar, y nadie hizo nada.",
     dogWalked: "Alguien sacó a pasear a su perro.",
     gooseBit: "Le mordió un ganso.",
+    smelledSkunk: "Algo, o alguien, olía a mofeta.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     wasCold: "Pasó mucho frío, porque nadie echó leña al fuego.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
@@ -574,6 +584,10 @@ export const es: Language = {
   checkingOut:
     "El huésped de la habitación {{room}} espera en recepción para irse",
   luggageDown: "La habitación {{room}} pide que le bajen el equipaje",
+  skunkIn: {
+    street: "Hay una mofeta ante la puerta de la calle",
+    inn: "Hay una mofeta dentro de la posada",
+  },
   newAtDesk: "Hay un huésped nuevo en recepción",
   checkedOut:
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
@@ -739,6 +753,7 @@ export const es: Language = {
     fuses: "Volver a dar la luz",
     web: "Quitar la telaraña",
     board: "Reparar la tabla",
+    wash: "Quitarse el olor a mofeta",
   },
   working: {
     mud: "Limpiando",
@@ -749,6 +764,7 @@ export const es: Language = {
     fuses: "Arreglando los fusibles",
     web: "Quitando la telaraña",
     board: "Reparando la tabla",
+    wash: "Frotando",
   },
   weekday: {
     friday: "Viernes",

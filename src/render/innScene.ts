@@ -55,6 +55,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
+import { createSkunkView } from "./skunkView"
 import { createMice } from "./mice"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
@@ -160,8 +161,16 @@ export const createInnScene = (
   const geese = createGeese(world, config, personMaterial)
   const bat = createBatView(world, config, material)
   const dogs = createDogs(world, config, personMaterial)
+  const skunk = createSkunkView(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, bat.group, dogs.group, flood.group)
+  inn.add(
+    mice.group,
+    geese.group,
+    bat.group,
+    dogs.group,
+    skunk.group,
+    flood.group,
+  )
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -313,6 +322,7 @@ export const createInnScene = (
       geese.show(frame, shown, seconds, reducedMotion)
       bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
+      skunk.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -362,6 +372,7 @@ export const createInnScene = (
           mice,
           geese,
           dogs,
+          skunk,
           goalMarks,
           leaves,
           flood,

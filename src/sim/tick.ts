@@ -50,6 +50,9 @@ import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import { stepSinging } from "./singing"
+import { stepReek } from "./reek"
+import { stepSkunk } from "./skunk"
+import { airOut, stepStench } from "./stench"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
@@ -175,6 +178,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepKaraoke,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   stepSnacks,
+  (world, state, config, { before }) => ({
+    guests: stepStench(world, before.guests, state, config),
+  }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,
   (world, state, config, { before, pressed }) => ({
@@ -196,6 +202,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     boards: stepBoards(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
+  (_, state, config, { worked }) => ({
+    players: stepReek(state, worked, config),
+  }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepCold(world, state, config) }),
@@ -260,11 +269,14 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
+  const pressed = called.doors
   const after = follow(AFTER_WALKING, world, seenOff, config, {
-    ...{ before: state, pressed: called.doors, atRest: about.guests },
+    ...{ before: state, pressed, atRest: about.guests },
     ...{ worked, minutes },
   })
-  return letBatIn(world, stepTwoSingers(after, config), config)
+  const sprayed = stepSkunk(world, state, pressed, after, config)
+  const aired = airOut(world, sprayed, config)
+  return letBatIn(world, stepTwoSingers(aired, config), config)
 }
 
 /**

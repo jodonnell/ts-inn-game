@@ -5,6 +5,7 @@ import { awaitDog, readyForDog } from "./dog"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { sendSkunk } from "./skunk"
 import { awaitTwoToGo } from "./twoSingers"
 import { hasUpgrade } from "./upgrades"
 
@@ -69,5 +70,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 13 * 60 },
     start: awaitDog,
     tryOut: { before: 5, prepare: readyForDog },
+  },
+  {
+    id: "skunk",
+    ...{ weight: 1, fromDay: 2 },
+    // While people come and go by the front door, and hours before it has had enough
+    comes: { from: 8 * 60, to: 15 * 60 },
+    dry: true,
+    // One animal at that door is plenty.
+    notWith: ["dog"],
+    start: sendSkunk,
   },
 ]

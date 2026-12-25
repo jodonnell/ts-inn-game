@@ -1,4 +1,4 @@
-/* The mouse and the goose, and what guests do about a mouse. */
+/* The mouse, the goose and the skunk, and what guests do about a mouse. */
 
 export const CREATURES = {
   /** What a guest does about a mouse in their room: see panic.ts. */
@@ -207,5 +207,61 @@ export const CREATURES = {
     paws: { dry: 3, wet: 6 },
     /** How far apart those are, in tiles */
     pawsEvery: 2,
+  },
+  /**
+   * The skunk by the front door: see skunk.ts. It goes so far in a step, and distances
+   * are in tiles.
+   */
+  skunk: {
+    /** No faster than somebody who waits for it now and then */
+    // 32 px a second
+    followSpeed: 160,
+    // 80 px a second
+    speed: 400,
+    /** After how many steps it looks again for something to eat */
+    looksSteps: 10,
+    /** From how far off it smells that, by the way there */
+    smellsTiles: 3.5,
+    /** How near it goes to it */
+    staysTiles: 1.2,
+    /** How near to the front door it sits */
+    sitsTiles: 1.7,
+    /** How near to the end of the street it has been led off */
+    offTiles: 3,
+    /** At which minute of the day it has had enough */
+    leavesAt: 19 * 60 + 15,
+    /** After how many steps somebody who watches it says what it is after, and how often */
+    // 3 seconds, and half a minute
+    hungrySteps: 60,
+    hungryEvery: 600,
+    /** How near somebody who runs frightens it, or a door that is shut on it, and who
+     * is sprayed */
+    frightTiles: 4,
+    /** For how many steps it warns, and for how many of them it does no more than that */
+    // 6 seconds, and one
+    warnSteps: 120,
+    graceSteps: 20,
+    /** For how many steps it sprays, and after how many it can again */
+    // 1.5 seconds, and half a minute
+    spraySteps: 30,
+    refillSteps: 600,
+    /** For how many steps somebody reeks, and how many it takes to wash that off */
+    // 2 minutes, which is a bit more than 3 hours of the clock, and 4 seconds
+    reekSteps: 2400,
+    washSteps: 80,
+    /** How near to them guests smell it, and after how many steps they ask again for air */
+    reekTiles: 3,
+    asksEvery: 160,
+    /** For how many steps the room reeks that it has sprayed in, and how many of them a
+     * step counts for with a door open to the street */
+    // 4 hours of the clock
+    fumesSteps: 3000,
+    airs: 4,
+    /** After how many steps by an open front door it comes in, and how far */
+    // 10 seconds
+    curiousSteps: 200,
+    entersTiles: 3,
+    /** How near to it guests see what it is */
+    seenTiles: 3,
   },
 }

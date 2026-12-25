@@ -30,6 +30,7 @@ import {
   createGame,
   type GameState,
   type Goose,
+  type Skunk,
   type Guest,
   type Mouse,
   type Player,
@@ -983,6 +984,30 @@ it("hears the dog bark twice in a row, less so through walls", () => {
   })
   expect(near).toEqual(at.map(() => 1))
   for (const loudness of behind) expect(loudness).toBeLessThan(0.5)
+})
+
+describe("the skunk", () => {
+  const place = innWorld.desk
+  const about = (step: number, does?: Skunk["does"]): GameState => ({
+    ...{ ...createGame(innWorld, { seed: 1, players: ["ann"] }), step },
+    players: [{ id: "ann", place }],
+    ...(does && { skunk: { place, does, since: 1 } }),
+  })
+  const heardAs = (does: Skunk["does"]) =>
+    heardBy("ann", [
+      about(0),
+      ...Array.from({ length: 30 }, (_, i) => about(i + 1, does)),
+    ])
+      .flat()
+      .filter((sound) => sound === "patter" || sound === "goose")
+
+  it("stamps its feet as a warning, and hisses once as it sprays", () => {
+    const stamps = heardAs("warns")
+    expect(stamps.length).toBeGreaterThan(1)
+    expect(new Set(stamps)).toEqual(new Set(["patter"]))
+    expect(heardAs("sprays")).toEqual(["goose"])
+    expect(heardAs("sits")).toEqual([])
+  })
 })
 
 describe("the goose", () => {

@@ -1793,3 +1793,21 @@ it("has every player say they are done with it once the children have left", () 
   ])
   expect(saidAt(says + 200)).toEqual([])
 })
+
+describe("the news of a skunk", () => {
+  const street = innWorld.rooms.street.markers["front-door"]
+  const newsWith = (ann: Place, place: Place) =>
+    hudFor({
+      ...gameWith({ ann: { place: ann } }),
+      skunk: { place, does: "sits", since: 0 },
+    })?.skunkIn
+  const upstairs = innWorld.rooms.hallway.markers["room-5-door"]
+
+  it("says where it is to who can't see it, and nothing without one", () => {
+    expect(newsWith(upstairs, street)).toBe("street")
+    expect(newsWith(upstairs, innWorld.desk)).toBe("inn")
+    expect(newsWith(street, street)).toBeNull()
+    const calm = gameWith({ ann: { place: upstairs } })
+    expect(hudFor(calm)?.skunkIn).toBeNull()
+  })
+})
