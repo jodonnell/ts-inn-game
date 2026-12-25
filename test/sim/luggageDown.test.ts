@@ -58,6 +58,8 @@ const morning = (
     arrivals: { ...state.arrivals, day: LAST },
     phone: { ...state.phone, day: LAST },
     maid: { ...state.maid, day: LAST },
+    // Nor does anything go wrong by chance that day.
+    troubles: { ...state.troubles, day: LAST },
   }
 }
 const owner = ({ guests }: GameState) => guests.find(({ id }) => id === OWNER)!
