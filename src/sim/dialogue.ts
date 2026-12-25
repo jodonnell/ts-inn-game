@@ -3,6 +3,7 @@
  * has those for each language.
  */
 
+import type { QuestionId } from "./plumberTalk"
 import type { WareId } from "./shop"
 
 /** Something a guest says. */
@@ -239,6 +240,25 @@ export type LineId =
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
+  /** Said by a plumber whom nobody has called: see plumber.ts. */
+  | "plumberOffers"
+  /** What he answers to each question, if he knows, */
+  | "plumberSaysWho"
+  | "plumberSaysTools"
+  | "plumberSaysFault"
+  /** and if he doesn't. */
+  | "plumberFumblesWho"
+  | "plumberFumblesTools"
+  | "plumberFumblesFault"
+  | "plumberStarts"
+  | "plumberSentOff"
+  /** Said as nobody has let him, to who speaks to him at work, and as he is done. */
+  | "plumberHelpsHimself"
+  | "plumberAtWork"
+  | "plumberDone"
+  | "plumberDoneWell"
+  /** Shouted by a guest whose toilet he has seen to. */
+  | "madeItWorse"
   /** Said as they see something lie on the floor: see minding.ts. */
   /** In front of the vending machine: see snacks.ts. */
   | "buysSnack"
@@ -322,6 +342,10 @@ export type ChoiceId =
   /** To who won't leave: see wontLeave.ts. */
   | "payToGo"
   | "thinkItOver"
+  /** To a plumber: see plumberTalk.ts. */
+  | QuestionId
+  | "letHimWork"
+  | "sendHimOff"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -400,7 +424,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack" | "payOff"
+  outcome?: "turnAway" | "letChoose" | "sendBack" | "payOff" | "letWork"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -429,6 +453,14 @@ export type Line = Readonly<{
 /** The guest room that is called so, by the name of its map. */
 export const MASTER_BEDROOM = "room-1"
 export const ROOM_5 = "room-5"
+
+const ASK_WHO = { id: "askWhoCalled", next: "plumberSaysWho" } as const
+const ASK_TOOLS = { id: "askForTools", next: "plumberSaysTools" } as const
+const ASK_FAULT = { id: "askWhatsWrong", next: "plumberSaysFault" } as const
+const DECIDE = [
+  { id: "letHimWork", next: "plumberStarts" },
+  { id: "sendHimOff", next: "plumberSentOff" },
+] as const
 
 /** A line but for its sentences. */
 type Answered = Omit<Line, "sentences">
@@ -715,6 +747,41 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
   buysSnack: plain(15),
+  plumberOffers: {
+    sentences: [16, 30],
+    choices: [ASK_WHO, ASK_TOOLS, ASK_FAULT, ...DECIDE],
+  },
+  plumberSaysWho: {
+    sentences: [14, 22],
+    choices: [ASK_TOOLS, ASK_FAULT, ...DECIDE],
+  },
+  plumberSaysTools: {
+    sentences: [14, 28],
+    choices: [ASK_WHO, ASK_FAULT, ...DECIDE],
+  },
+  plumberSaysFault: {
+    sentences: [31, 15],
+    choices: [ASK_WHO, ASK_TOOLS, ...DECIDE],
+  },
+  plumberFumblesWho: {
+    sentences: [16, 18],
+    choices: [ASK_TOOLS, ASK_FAULT, ...DECIDE],
+  },
+  plumberFumblesTools: {
+    sentences: [24, 20],
+    choices: [ASK_WHO, ASK_FAULT, ...DECIDE],
+  },
+  plumberFumblesFault: {
+    sentences: [29, 21],
+    choices: [ASK_WHO, ASK_TOOLS, ...DECIDE],
+  },
+  plumberStarts: { ...plain(6, 23), outcome: "letWork" },
+  plumberSentOff: { ...plain(14, 28), outcome: "turnAway" },
+  plumberHelpsHimself: plain(17, 20),
+  plumberAtWork: { sentences: [4, 27], choices: DECIDE },
+  plumberDone: plain(11, 24),
+  plumberDoneWell: plain(22, 28),
+  madeItWorse: shouted(27),
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),

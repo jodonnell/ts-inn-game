@@ -24,7 +24,9 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  areOf,
   perId,
+  isWhole,
   listOf,
   setOf,
   maybe,
@@ -173,6 +175,13 @@ export const eventsIn = (
       seen: setOf(isEvent),
       wontLeave: maybe(isTrue),
       taxiAt: maybe(isMinute),
+      soundUntil: maybe(isWhole),
+      clogged: maybe(
+        areOf(
+          new Set(Object.keys(world.guestRooms)),
+          whole(0, config.toilet.workSteps - 1),
+        ),
+      ),
     }),
     ({ day, due }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at

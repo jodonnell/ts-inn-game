@@ -75,10 +75,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     dry: true, // may be left out; it then comes on days with planned weather too
     notWith: ["mouse"], // may be left out; either of two may say it
     start: startGeyser, // (world, state, config) => state
-    // Only for games begun to try it out, and may be left out, as each of the two may
+    // Only for games begun to try it out, and may be left out, as each of the three may
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30
       prepare: fillRooms, // (world, state, config) => state, as they begin
+      ways: { "big-geyser": withBig }, // more names to ask for it by, each for one way it can go by chance
     },
   }
   ```
@@ -112,6 +113,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   it, which is heard through a shut door, and E looks into each such place once, for all players. Found, they hurry down
   to check out. Else they wake as the taxi leaves, mind it (`missedTaxi`), and go back up for an hour. They vanish only where
   no player sees it. The luggage cart counts as such a place while it is at home, and nobody pushes it before it was looked into.
+- **On some days a plumber comes whom nobody has called** (`plumber.ts`). He is one of the guests, with a
+  `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
+  each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets
+  (`plumb`), and can be sent off there too. A fake leaves each blocked: it is kept in `troubles.clogged` until somebody who has
+  the room can want it seen to, and is the same job as any blocked toilet. A real one mends them, and none is blocked by
+  itself until `soundUntil`. He is one
+  event, and a fake or a real one by chance: `?event=fake-plumber` and `?event=real-plumber` begin a game as each comes in.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

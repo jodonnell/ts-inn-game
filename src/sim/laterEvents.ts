@@ -1,6 +1,7 @@
 import { withSomebodyLeaving } from "./leavingToday"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { bringPlumber, withPlumberReal } from "./plumber"
 import { sendReviewer } from "./reviewer"
 import { hasUpgrade } from "./upgrades"
 import { callTaxi } from "./vanished"
@@ -48,5 +49,21 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: (_, state, config) => callTaxi(state, config),
     // They go only after they could have vanished.
     tryOut: { before: 20, prepare: withSomebodyLeaving(90) },
+  },
+  {
+    // He is a fake or a real one by chance.
+    id: "fake-plumber",
+    ...{ weight: 1, fromDay: 2 },
+    // While most guests are out, and there is a day left to put it right
+    comes: { from: 10 * 60, to: 15 * 60 },
+    start: bringPlumber,
+    // Just after he has come in, for it to be known which one he is
+    tryOut: {
+      before: -1,
+      ways: {
+        "fake-plumber": withPlumberReal(false),
+        "real-plumber": withPlumberReal(true),
+      },
+    },
   },
 ]

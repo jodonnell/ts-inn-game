@@ -112,7 +112,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "innOwns" | "bins" | "webs")
+  | ("towels" | "laundry" | "innOwns" | "bins" | "webs" | "troubles")
 >
 
 /**
@@ -144,10 +144,15 @@ export const stepPhone = (
     random = drawn.random
     return drawn.value
   }
+  /** A real plumber has been there: see plumber.ts. */
+  const isSound = today < (after.troubles.soundUntil ?? 0)
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
   /** What a guest may call about: never what the last one wanted. */
   const mayWant = ({ room, craving }: Guest) => {
-    const isBlocked = isToiletBlocked(guests, room)
+    const { clogged = {} } = after.troubles
+    const isBlocked =
+      isToiletBlocked(guests, room) ||
+      (room !== null && Object.hasOwn(clogged, room))
     // Nobody asks for a towel that players have no way to bring.
     const towels = Object.values(after.towels)
       .filter(({ is }) => is === "clean")
@@ -160,7 +165,7 @@ export const stepPhone = (
         what !== last &&
         (what !== "towel" || towels > wanted(what)) &&
         (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
-        (what !== "toilet" || (hasToilet && !isBlocked)) &&
+        (what !== "toilet" || (hasToilet && !isBlocked && !isSound)) &&
         (what !== "cobweb" ||
           (room !== null && isWebOverBed(world, after, room))) &&
         (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&

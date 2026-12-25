@@ -38,8 +38,32 @@ export type LaterEvent = Readonly<{
     before?: number
     /** Changes the inn as that game begins, such as who stays in it. */
     prepare?: (world: World, state: GameState, config: Config) => GameState
+    /**
+     * What else it can be asked for by, if it goes one way or another by chance: each has it
+     * go in one of them. It changes the game as that begins, so by then the event has too.
+     */
+    ways?: Readonly<Record<string, (state: GameState) => GameState>>
   }>
 }>
+
+/** All that events can be asked for by. */
+export const namesOf = (events: readonly LaterEvent[]): readonly string[] => [
+  ...new Set(
+    events.flatMap(({ id, tryOut }) => [
+      id,
+      ...Object.keys(tryOut?.ways ?? {}),
+    ]),
+  ),
+]
+
+/** The event that is asked for by a name: its id, or one way for it to go. */
+export const eventCalled = (
+  events: readonly LaterEvent[],
+  name: string,
+): LaterEvent | undefined =>
+  events.find(
+    ({ id, tryOut }) => id === name || Object.hasOwn(tryOut?.ways ?? {}, name),
+  )
 
 /** What is drawn for a day, and what the next one goes by. */
 export type Drawn = Pick<Troubles, "random" | "seen" | "due">

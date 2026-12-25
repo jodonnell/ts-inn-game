@@ -5,6 +5,7 @@ import type { Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { comingTomorrow } from "@/src/sim/troubles"
 import type { World } from "@/src/sim/world"
 import { asleepSince } from "./tired"
 import { dusted } from "../dusted"
@@ -39,6 +40,21 @@ export const NOBODY_COMES = {
 export const NO_TROUBLE = {
   troubles: { random: 0, day: 1000, due: [], seen: [] },
 } as const satisfies Partial<GameState>
+
+/**
+ * The state of a night before Sunday with random numbers by which nothing goes wrong on that
+ * day, for tests of all else that is so on it. It can be saved, unlike one with `NO_TROUBLE`.
+ */
+export const withQuietSunday = (state: GameState): GameState => {
+  const saturday = at(state, 1.5 * DAY)
+  const isQuiet = (troubles: GameState["troubles"]) =>
+    comingTomorrow({ ...saturday, troubles }, CONFIG).length === 0
+  const troubles = Array.from({ length: 100 }, (_, random) => ({
+    ...{ ...state.troubles, random },
+  })).find(isQuiet)
+  if (!troubles) throw new Error("Something always goes wrong")
+  return { ...state, troubles }
+}
 
 /** All that goes wrong late on the first day is long over: see pileUp.ts. */
 export const PILE_UP_OVER = {

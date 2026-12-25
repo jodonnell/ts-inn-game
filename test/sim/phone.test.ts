@@ -14,7 +14,15 @@ import { toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
-import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
+import {
+  at,
+  DAY,
+  fridayNight,
+  HOUR,
+  minutesOf,
+  withQuietSunday,
+  until,
+} from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
 import { heardAt } from "@/src/sim/hearing"
@@ -606,7 +614,8 @@ describe.each([
   ({ seed, takes }) => {
     const night = fridayNight(world, { seed, players: ["ann", "bob"] })
     const start: GameState = {
-      ...night,
+      // Nor does anything go wrong by chance on Sunday, which may have guests want things.
+      ...withQuietSunday(night),
       // Those who would leave on Saturday stay a night more.
       guests: night.guests.map(stayingOver),
       players: [

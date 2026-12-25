@@ -30,6 +30,7 @@ import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
+import { stepPlumber } from "./plumber"
 import { stepPower, stepShouts } from "./outage"
 import { stepQuarrel } from "./quarrel"
 import { stepOutings } from "./outings"
@@ -205,6 +206,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepParrot(world, before, state, config),
   stepCat,
+  (world, state, config, { worked }) =>
+    stepPlumber(world, state, worked, config),
   stepMaid,
   stepMorning,
   (_, state, config) => wakeUp(state, config),

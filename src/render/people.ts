@@ -571,6 +571,63 @@ const visitor = () => {
   ])
 }
 
+/** A plumber, real or not: in a cap and blue dungarees, with a moustache to be trusted. */
+const plumber = () => {
+  const [skin, blue, hair] = [0xd99a72, 0x3f6489, 0x4a3226]
+  return join([
+    ...plainClothes(0xd8c49a, blue, 0xf4ead8)(skin),
+    ...withBody([
+      // The bib, and its straps
+      lump([0, 0.55, 0.1], [0.078, 0.085, 0.03], blue, {
+        ...{ sides: 10, rings: 7 },
+      }),
+      ...[-1, 1].map((sign) =>
+        rod(
+          [
+            [sign * 0.055, 0.6, 0.118],
+            [sign * 0.062, 0.69, 0.092],
+            [sign * 0.06, 0.745, 0.03],
+          ],
+          ...([0.013, shade(blue, 0.8), 6] as const),
+        ),
+      ),
+    ]),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.365, 0.33, 0.335], pear: 0.09 },
+        lumps: [
+          [1, -0.4, 0.3, 0.05, 0.07],
+          [-1, -0.5, 0.3, 0.05, 0.07],
+          [0, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.155, pupil: 0.22 },
+        mouth: { wide: 0.14, open: 0.12, hang: 0.03 },
+        teeth: [[0.02, 0.07, 0.06, 0.03]],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, -0.05])
+        return [
+          ...brows(head, softBrow(0.2, 0.02), ...([0.014, hair] as const)),
+          ...[-1, 1].map((sign) =>
+            lump(
+              head.before(sign * 0.05, -0.132, 0.01),
+              ...([[0.07, 0.026, 0.028], hair] as const),
+              { tilt: sign * -0.2, sides: 10, rings: 7 },
+            ),
+          ),
+          // His cap, and its peak
+          lump([x, y - 0.01, z], [0.21, 0.085, 0.2], blue, {
+            ...{ sides: 16, rings: 8 },
+          }),
+          lump([x, y - 0.035, z + 0.2], [0.13, 0.016, 0.1], shade(blue, 0.8), {
+            ...{ sides: 12, rings: 6 },
+          }),
+        ]
+      },
+    }),
+  ])
+}
+
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
@@ -588,6 +645,8 @@ export type PeopleShapes = Readonly<{
   maid: BufferGeometry
   /** Who has reserved a room, in the ending of the first day. */
   visitor: BufferGeometry
+  /** A plumber, real or not. */
+  plumber: BufferGeometry
 }>
 
 /** The one from the storm, once they are in bed. */
@@ -607,6 +666,7 @@ export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
   maid: sally(),
   visitor: visitor(),
+  plumber: plumber(),
   guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
   sleepers: LODGERS.map((each) =>
     join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),

@@ -21,6 +21,8 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "wont-leave": ({ guests }) =>
     guests.some(({ wontLeave }) => wontLeave === "holdsOut"),
   vanished: isSearchedFor,
+  "fake-plumber": ({ guests }) =>
+    guests.some(({ plan, plumber }) => plumber && plan === "wait"),
   reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
 }
 
@@ -71,5 +73,19 @@ describe("a game that begins on a later day", () => {
       state = tick(world, state, {})
     }
     expect(stateOf(state, world)).toBe(state)
+  })
+
+  it.each([
+    ["fake-plumber", false],
+    ["real-plumber", true],
+  ])("begins with a plumber who is a %s, if asked to", (event, isReal) => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const state = laterDay(world, { seed, players, event })
+      expect(stateOf(state, world)).toBe(state)
+      const plumbers = state.guests.flatMap(({ plumber }) => plumber ?? [])
+      expect(plumbers.map((each) => each.isReal)).toEqual([isReal])
+      // For whom he can make it worse
+      expect(state.guests.some(({ room }) => room !== null)).toBe(true)
+    }
   })
 })

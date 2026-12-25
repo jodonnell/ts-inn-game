@@ -7,13 +7,20 @@ import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/sim/input"
 import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
+import { besideToilet } from "@/src/sim/plumbing"
 import { seatsIn } from "@/src/sim/seats"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
-import { roomAt, type Place, type Point, type Rect } from "@/src/sim/world"
+import {
+  middleOf,
+  roomAt,
+  type Place,
+  type Point,
+  type Rect,
+} from "@/src/sim/world"
 import { inRoom } from "../places"
 import { leavingOf } from "@/src/sim/morningAfter"
 import { bookedInn } from "../bookedInn"
@@ -144,6 +151,23 @@ describe("what someone is seen doing", () => {
     expect(deed(state, "player", "ann")).toMatchObject({
       ...{ pose: "scrub", towards: null },
     })
+  })
+
+  it("is plunging a toilet, for a plumber who has come to one", () => {
+    const place = besideToilet(innWorld, "room-1", CONFIG)!
+    const plumberWith = (steps: number): GameState => {
+      const plumber = {
+        isReal: false,
+        knows: "askForTools",
+        jobs: { rooms: ["room-1"], steps },
+      } as const
+      const him: Guest = { ...guest, plan: "plumb", place, plumber }
+      return { ...withPlayers(apart, apart), guests: [him] }
+    }
+    const { pose, towards } = deed(plumberWith(1), "guest", guest.id)
+    expect(pose).toBe("plunge")
+    expect(towards).toEqual(middleOf(toiletOf(innWorld, "room-1")!))
+    expect(deed(plumberWith(0), "guest", guest.id).pose).toBe("stand")
   })
 
   it("is making a bed, from the side they stand at", () => {

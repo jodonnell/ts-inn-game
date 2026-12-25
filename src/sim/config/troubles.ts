@@ -40,4 +40,16 @@ export const TROUBLES = {
     // 6 seconds
     mumblesEvery: 120,
   },
+  /** The plumber whom nobody has called: see plumber.ts. */
+  plumber: {
+    /** He is a real one so many times of a hundred. */
+    realPercent: 25,
+    /** Let to work, or left to himself, he goes to so many toilets, */
+    toilets: 3,
+    /** and works on each for so many steps. */
+    // 9 seconds
+    workSteps: 180,
+    /** For how many days no toilet is blocked by itself after a real one, with his own. */
+    soundFor: 7,
+  },
 }

@@ -7,6 +7,7 @@ import {
 } from "@/src/sim/awaiting"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
+import { ANSWERS } from "@/src/sim/plumberTalk"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -80,6 +81,10 @@ describe("the dialogue", () => {
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
       ...PORTRAIT_REMARKS,
+      // By a plumber
+      ...["plumberOffers", "plumberHelpsHimself", "plumberAtWork"],
+      ...["plumberDone", "plumberDoneWell", "madeItWorse"],
+      ...Object.values(ANSWERS).map(({ fumbled }) => fumbled),
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
