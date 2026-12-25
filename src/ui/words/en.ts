@@ -474,7 +474,7 @@ export const en: Language = {
     earplugs: "Nights half as loud. Some miss alarms.",
     portrait: "Hangs in the lobby. Does nothing at all.",
     parrot: "Repeats complaints to whoever comes in.",
-    cat: "Naps on made beds until you shoo it off.",
+    cat: "No more mice. Naps on made beds.",
     karaoke: "${{takes}} an hour each evening. Wakes guests.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     gum: "She smokes half as long, and complains.",

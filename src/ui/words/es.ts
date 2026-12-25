@@ -473,7 +473,7 @@ export const es: Language = {
     earplugs: "Mitad de ruido. Alguno no oye la alarma.",
     portrait: "Cuelga en el vestíbulo. No hace nada.",
     parrot: "Repite la última queja a quien entra.",
-    cat: "Duerme en camas hechas. Hay que echarlo.",
+    cat: "Sin ratones. Duerme en camas hechas.",
     karaoke: "Da ${{takes}} por hora. Despierta a huéspedes.",
     gum: "Fuma la mitad de tiempo, y se queja.",
   },

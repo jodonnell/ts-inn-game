@@ -14,6 +14,8 @@ import { roomAt, type World } from "./world"
  * press. Otherwise it gets up by itself in the end, or as somebody lies down there. In
  * between it is on its cushion in the lobby.
  *
+ * No mouse comes in any more on later days, either: see troubles.ts.
+ *
  * It has random numbers of its own, so that it changes nothing else that is drawn.
  */
 

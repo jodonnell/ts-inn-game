@@ -3,6 +3,7 @@ import type { Config } from "./config"
 import { bringMouse } from "./pileUp"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Troubles } from "./state"
+import { hasUpgrade } from "./upgrades"
 import { forecastFor } from "./weather"
 import type { World } from "./world"
 
@@ -47,7 +48,10 @@ export const stepTroubles = (
   return { troubles: drawFor(today, troubles.random, config) }
 }
 
-/** The state at the end of a step, in which what is drawn for the day may begin. */
+/**
+ * The state at the end of a step, in which what is drawn for the day may begin. A cat of the
+ * inn keeps the mouse out, see cat.ts.
+ */
 export const stepTrouble = (
   world: World,
   state: GameState,
@@ -59,5 +63,7 @@ export const stepTrouble = (
     mouseAt !== undefined &&
     timeOf(state, config) >= mouseAt &&
     timeOf({ step: step - 1, playFrom }, config) < mouseAt
-  return isNow ? bringMouse(world, state, config) : state
+  return isNow && !hasUpgrade(state, "cat")
+    ? bringMouse(world, state, config)
+    : state
 }

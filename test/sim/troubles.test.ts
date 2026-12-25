@@ -113,6 +113,12 @@ describe("a mouse on a later day", () => {
     },
   )
 
+  it("doesn't come in once the inn has a cat", () => {
+    const states = played({ ...before(), innOwns: ["cat"] }, 4)
+    expect(minutesOf(states.at(-1)!)).toBeGreaterThan(mouseAt)
+    for (const { mice } of states) expect(mice[HOME]).toBe("gone")
+  })
+
   it("comes once, and not on another day", () => {
     const start = before()
     const later = at(start, mouseAt + 1)

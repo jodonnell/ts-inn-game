@@ -1687,8 +1687,8 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   5 hours of the clock, and also at night. It is never seen on its way: closed doors don't stop it. Default: so.
 - (Cat) A room with it on the bed counts as one whose bed isn't made: for guests, for the report, and for Sally, who doesn't
   touch it. A press beside the bed shoos it off, with the bed still made. Default: so.
-- (Cat) Its other side is to be mice. They only come on the first day, before anything can be bought, so for now the cat
-  only costs. Once later days have mice, it should keep them out: `mice` in the state, and `panic.ts`. Default: later.
+- (Cat) With it no mouse comes in on later days any more. The one of the first day is there before it can be bought.
+  Default: so.
 - (Karaoke) It is on from 8 to 11 PM and takes in 15 for each hour, 45 an evening, as long as anybody stays at the inn.
   Nobody is seen singing. What it takes in after players have gone to bed isn't in their report, but in the sum of all
   that was taken in on the next. Default: so.
