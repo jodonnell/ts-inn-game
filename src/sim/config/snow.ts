@@ -22,7 +22,7 @@ export const SNOW = {
     /** how near to where it lands somebody is hit, */
     hitTiles: 0.45,
     /** and how far a player can throw. */
-    throwTiles: 7,
+    throwTiles: 10,
     /** Of so many balls one leaves slush, */
     slushOneIn: 2,
     /** and no more than so many patches of it lie about at once. */

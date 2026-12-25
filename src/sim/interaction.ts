@@ -148,7 +148,7 @@ const isByTheirGuest = (
  * The phone goes ahead of all else while it rings, as that is soon over, and
  * also behind the counter. There a tap is otherwise only for guests, whether or
  * not there is one to talk to, so a press that comes too late never does
- * something else.
+ * something else. Only snowballs fly over it.
  *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
@@ -180,9 +180,10 @@ const tapTarget = (
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
-  if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0
+  const thrown = isEmpty ? throwTapOf(world, state, player, config) : null
+  if (isBehindCounter(world, place)) return guest?.tap ?? hush ?? thrown
   /** Also with sheets or towels in hand, there is one free for the others. */
   const isLaundry = hasOnlyLaundry(state, player.id)
   if (hasCup(state, player.id)) {
@@ -251,7 +252,6 @@ const tapTarget = (
   const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
-  const thrown = isEmpty ? throwTapOf(world, state, player, config) : null
   if (thrown) return thrown
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null

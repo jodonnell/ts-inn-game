@@ -9,10 +9,11 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { bringSnow, isSlush, stepSnow } from "@/src/sim/snowballs"
 import type { GameState, Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
+import { isBehindCounter } from "@/src/sim/standing"
 import { tick } from "@/src/sim/tick"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { distance, isInStreet, roomAt } from "@/src/sim/world"
+import { distance, isInStreet, middleOf, roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
 import { TAP } from "./states"
 import { towelsOf } from "./towelsOf"
@@ -188,6 +189,15 @@ describe("a snowball fight", () => {
     })
     expect(lengths[0]).toBeLessThan(stepsIn(snow.lasts, CONFIG) / 2)
     expect(lengths[1]).toBeLessThan(lengths[0])
+  })
+
+  it("can be thrown back at from behind the counter, with empty hands", () => {
+    const place = middleOf(world.counter!.behind)
+    const behind = withAnnAt(inLobby, place)
+    expect(isBehindCounter(world, place)).toBe(true)
+    expect(tapOf(behind)).toMatchObject({ kind: "throwSnow" })
+    const laden = { ...behind, towels: towelsOf("ann") }
+    expect(tapOf(laden)?.kind).not.toBe("throwSnow")
   })
 
   it("goes home once hushed, one by one, but only with the front door shut", () => {
