@@ -75,6 +75,18 @@ describe("a guest who is locked in", () => {
     nobody({ players: { ann: world.guestRooms[ROOM].interiorEntrance } })
   })
 
+  it("never has Sally in there with them, nor a player whose window is gone", () => {
+    const { interiorEntrance } = world.guestRooms[ROOM]
+    const start = quiet()
+    const maid = { ...start.maid, here: { place: interiorEntrance } }
+    expect(lockIn(world, { ...start, maid }, CONFIG).lockedIn).toBeNull()
+    const there = withAnnAt(start, interiorEntrance)
+    const players = there.players.map((player) => ({
+      ...{ ...player, away: true as const },
+    }))
+    expect(lockIn(world, { ...there, players }, CONFIG).lockedIn).toBeNull()
+  })
+
   it("is out in the end, as the door gives way, and goes back to bed", () => {
     const states = untilSo(...([locked(), isFree, NEVER] as const))
     const free = states.at(-1)!

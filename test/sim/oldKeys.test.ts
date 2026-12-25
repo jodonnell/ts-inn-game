@@ -4,7 +4,7 @@ import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
-import type { Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { allCarriedBy, litterIn, lyingIn } from "@/src/sim/litter"
 import { CLUE_OF, lockIn } from "@/src/sim/lockedIn"
 import { keyOfMark, MARKS, type Mark } from "@/src/sim/oldKeys"
@@ -128,9 +128,17 @@ describe("the old keys", () => {
     expect(guestIn(tried).says?.line).toBe("wrongKey")
     expect(allCarriedBy(tried, "ann")).toEqual([keyOfMark(wrong)])
     expect(tapOf(tried)).toEqual({ kind: "keyIsStuck" })
-    // Nor does the right one go in meanwhile.
-    const right = press(step(atDoorWith(start, start.lockedIn!.mark)))
-    expect(right.lockedIn).toBeNull()
+    // Nor does the right one go in meanwhile, in the hands of somebody else.
+    const id = keyOfMark(start.lockedIn!.mark)
+    const both = withAt(
+      {
+        ...tried,
+        oldKeys: { ...tried.oldKeys, [id]: { kind: "carried", by: "bob" } },
+      },
+      "bob",
+      AT_DOOR,
+    )
+    expect(press(both, "bob").lockedIn).toEqual(tried.lockedIn)
     let later = tried
     for (let i = 0; i < stuckSteps; i += 1) later = step(later)
     expect(tapOf(later)).toEqual({ kind: "tryKey", id: keyOfMark(wrong) })
@@ -176,5 +184,31 @@ describe("the old keys", () => {
       { ...start, lockedIn: { ...start.lockedIn!, jams: start.step + 1 } },
     ])
       expect(stateOf(wrong, world)).toBeNull()
+  })
+
+  it("open it once, for the first of two who try at once", () => {
+    const start = locked()
+    const { mark } = start.lockedIn!
+    const wrong = keyOfMark(wrongFor(start))
+    const one = withAt(atDoorWith(start, mark), "bob", AT_DOOR)
+    const both: GameState = {
+      ...one,
+      oldKeys: { ...one.oldKeys, [wrong]: { kind: "carried", by: "bob" } },
+    }
+    const open = step(both, { ann: PRESS, bob: PRESS })
+    expect(open.lockedIn).toBeNull()
+    expect(open.oldKeys).toEqual({})
+    expect(guestIn(open).says?.line).toBe("outSoon")
+  })
+
+  it("are put down by who drops out, for the other to go on with", () => {
+    const start = locked()
+    const held = atDoorWith(start, start.lockedIn!.mark)
+    const id = keyOfMark(start.lockedIn!.mark)
+    const left = step(held, { ann: { ...NO_INPUT, away: "forGood" } })
+    const bob = withAt(left, "bob", AT_DOOR)
+    const freed = press(step(press(bob, "bob")), "bob")
+    expect(left.oldKeys[id].kind).toBe("floor")
+    expect(freed.lockedIn).toBeNull()
   })
 })

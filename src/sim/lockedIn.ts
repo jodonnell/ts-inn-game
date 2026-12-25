@@ -79,18 +79,19 @@ export const bathroomDoorOf = (
 ): InnDoor | undefined =>
   rooms[room].doors.find(({ to }) => to.room === guestRooms[room].bathroom)
 
-/** Whether a player is in one of these rooms, or can look into it. */
+/**
+ * Whether a player or Sally is in one of these rooms, or can look into it. So nobody is
+ * shut in there too, also none whose window is gone.
+ */
 const isSeen = (
   world: World,
-  { players, doors }: Pick<GameState, "players" | "doors">,
+  { players, maid, doors }: Pick<GameState, "players" | "maid" | "doors">,
   rooms: readonly string[],
 ): boolean =>
-  players.some(
-    ({ away, place }) =>
-      !away &&
-      roomsInView(world, doors, roomAt(world, place)).some((room) =>
-        rooms.includes(room),
-      ),
+  [...players, ...(maid.here ? [maid.here] : [])].some(({ place }) =>
+    roomsInView(world, doors, roomAt(world, place)).some((room) =>
+      rooms.includes(room),
+    ),
   )
 
 /**
@@ -242,11 +243,18 @@ export const stepLockedIn = (
   config: Config,
 ): GameState => {
   const { step, lockedIn } = before
-  const quiet = shared(
-    before.guests,
-    before.guests.map((guest) => withoutSaid(guest, OUT, step, config)),
+  const isOut = before.guests.some(({ says }) =>
+    OUT.some((line) => line === says?.line),
   )
-  const state = quiet === before.guests ? before : { ...before, guests: quiet }
+  const state = isOut
+    ? {
+        ...before,
+        guests: shared(
+          before.guests,
+          before.guests.map((guest) => withoutSaid(guest, OUT, step, config)),
+        ),
+      }
+    : before
   if (!lockedIn) return state
   const { givesWayAfter, costsAfter } = config.lockedIn
   const steps = step - lockedIn.since
