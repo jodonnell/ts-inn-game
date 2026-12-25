@@ -1,5 +1,6 @@
 import { isAsleep, isInBed, isRising, isUpset } from "./beds"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
+import { aheadBy } from "./clocksBack"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { hearsAtNight, missesAlarm } from "./earplugs"
@@ -137,16 +138,18 @@ const isUpForTheDay = (guest: Guest, now: number, config: Config): boolean =>
 
 /**
  * When somebody goes down to check out on a day, drawn from the times that are far
- * enough from when others do: from all of them if there is no such time left.
+ * enough from when others do: from all of them if there is no such time left. Who is
+ * `early` goes by so many minutes sooner.
  */
 const drawCheckOutAt = (
   guests: readonly Guest[],
   today: number,
+  early: number,
   { checkOut }: Config,
   drawnBefore: number,
 ): Readonly<{ at: number; random: number }> => {
   const { from, to, apart } = checkOut
-  const midnight = today * MINUTES_PER_DAY
+  const midnight = today * MINUTES_PER_DAY - early
   const all = Array.from(
     { length: to - from },
     (_, minute) => midnight + from + minute,
@@ -182,12 +185,14 @@ const getUp = (
   const { abed, alarm, ...rest } = guest
   const today = dayOf(now, config)
   const tiredness = tirednessAt(guest, now, config)
+  const early = aheadBy(guest, config)
   const isForWork = hasToGetUp(world, guest, now, config)
   if (isForWork && tiredness >= config.tiredness.sleepsThrough)
     return { guest: stayingIn(guest, today), random: drawnBefore }
   const isDue =
-    (alarm !== undefined && isStayingOn(guest) && now >= alarm) || isForWork
-  const hasSlept = abed && isRested(guest, now, config)
+    (alarm !== undefined && isStayingOn(guest) && now >= alarm - early) ||
+    isForWork
+  const hasSlept = abed && isRested(guest, now + early, config)
   if (!isDue && !hasSlept) return { guest, random: drawnBefore }
   let random = drawnBefore
   const misses = missesAlarm({ innOwns }, config)
@@ -217,7 +222,7 @@ const getUp = (
     const goes = drawTrain(world, up, today, config, left.random)
     return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }
   }
-  const goes = drawCheckOutAt(guests, today, config, left.random)
+  const goes = drawCheckOutAt(guests, today, early, config, left.random)
   return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }
 }
 

@@ -1,3 +1,4 @@
+import { startClocks } from "./clocksBack"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { allLeaveByTrain, startTrain } from "./train"
@@ -28,5 +29,16 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: startTrain,
     // From shortly before bedtime, for the report that warns of it
     tryOut: { before: 8 * 60 + 11, prepare: allLeaveByTrain },
+  },
+  {
+    id: "clocks",
+    ...{ weight: 1, fromDay: 2 },
+    // As the day begins, while all sleep
+    comes: { from: 4 * 60 + 1, to: 4 * 60 + 2 },
+    // Both have to do with when guests come down to check out.
+    notWith: ["train"],
+    start: startClocks,
+    // From when players get up, at 6 AM
+    tryOut: { before: -119 },
   },
 ]

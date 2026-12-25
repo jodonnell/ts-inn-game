@@ -29,5 +29,15 @@ export const TROUBLES = {
       /** How far they run in a step, in place of `guestSpeed`. */
       speed: 700,
     },
+    /** The clocks, which have gone back in the night: see clocksBack.ts. */
+    clocks: {
+      /** They have by so many minutes, by which half of the guests are early for all they do. */
+      minutes: 60,
+      /** By then all have noticed by themselves, in minutes after midnight. */
+      foundOutAt: 10 * 60,
+      /** How many steps there are from one thing they wonder about it to the next. */
+      // 8 seconds
+      claimsEvery: 160,
+    },
   },
 }

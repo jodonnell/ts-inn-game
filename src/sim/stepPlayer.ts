@@ -3,6 +3,7 @@ import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
+import { saysTime, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
 import { canChat, type ChatTap } from "./grumbling"
@@ -81,6 +82,7 @@ export type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | TellTimeTap
   | CalmTap
   | ChatTap
   | CartTap
@@ -187,6 +189,12 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const { step } = state
+  const acts =
+    tap.kind === "hush"
+      ? saysHush(pressed, step)
+      : tap.kind === "tellTime"
+        ? saysTime(pressed, step)
+        : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

@@ -288,6 +288,8 @@ const SHAPE = [
   "guests[][12].heardSinging: boolean",
   "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
+  "guests[][12].hourOff.told: number",
+  "guests[][12].hourOff: string",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
@@ -995,8 +997,15 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     guests: known.guests.map((guest) => ({ ...guest, trainAt: DAY })),
   }
+  const clocksBack: GameState = {
+    ...known,
+    guests: known.guests.map((each, i) => ({
+      ...each,
+      hourOff: i === 0 ? { told: 1 } : "about",
+    })),
+  }
   const states = [
-    ...[mouseComes, byTrain],
+    ...[mouseComes, byTrain, clocksBack],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1085,6 +1094,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
+      "couldHaveSlept",
       "didItBite",
       "doYouMind",
       "doesNobodyTidy",
@@ -1100,6 +1110,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "findsRoomNotMadeUp",
       "fiveMoreMinutes",
       "forgetsHome",
+      "foundOutTheTime",
       "getItOut",
       "getOut",
       "getOutAgain",
@@ -1228,7 +1239,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayFull",
       "turnedAwayToday",
       "upForHours",
+      "upSinceFiveTwice",
       "waitsForKey",
+      "wallClockIsSlow",
       "wantsLuggage",
       "wantsLuggageNow",
       "wantsLuggageStill",
@@ -1236,6 +1249,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasHereFirst",
       "wasNotMyCoffee",
       "wasOnLastPage",
+      "watchIsNeverWrong",
       "waterEverywhere",
       "whatAreYouDoing",
       "whatDidIMiss",
@@ -1243,6 +1257,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",
+      "whereIsEverybody",
       "whoIsBreathingOnMe",
       "whoTurnedOffTheLights",
       "whoseAreThese",

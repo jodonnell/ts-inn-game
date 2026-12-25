@@ -3,6 +3,7 @@ import { stepLuggage } from "./awaiting"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepCat } from "./cat"
+import { stepClocks } from "./clocksBack"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
@@ -175,6 +176,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => ({
     guests: stepPassing(world, before, state, config),
   }),
+  (world, state, config) => ({ guests: stepClocks(world, state, config) }),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
   (_, state, config) => ({ guests: stepWishes(state, config) }),

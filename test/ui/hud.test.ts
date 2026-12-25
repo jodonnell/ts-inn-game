@@ -1619,6 +1619,29 @@ describe("the news of a room that is repaired", () => {
   })
 })
 
+describe("the news that the clocks went back", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const day = 2
+  const after = (seconds: number, id?: string) => {
+    const due = id ? [{ id, at: day * DAY + CONFIG.newDay + 1 }] : []
+    const all = { troubles: { random: 1, day, due, seen: [] } }
+    const up = at(gameWith(places, all), day * DAY + CONFIG.bedtime.wakeAt)
+    const step = up.step + seconds * CONFIG.stepsPerSecond
+    return ["ann", "bob"].map(
+      (id) => hudFor({ ...up, step }, id)?.haveClocksGoneBack,
+    )
+  }
+
+  it("is told to everybody as they get up, for long enough to read", () => {
+    const back = "clocks"
+    expect(after(-1, back)).toEqual([false, false])
+    expect(after(0, back)).toEqual([true, true])
+    expect(after(9, back)).toEqual([true, true])
+    expect(after(60, back)).toEqual([false, false])
+    expect(after(0)).toEqual([false, false])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>

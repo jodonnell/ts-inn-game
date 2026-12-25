@@ -142,6 +142,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (wants === undefined || wants.since <= step) &&
       (guest.awaitsLuggage ?? 0) <= step &&
       (guest.asksDown ?? 0) <= step &&
+      (typeof guest.hourOff !== "object" || guest.hourOff.told <= step) &&
       calledAt <= now &&
       // It has cost them by the step on which it is late.
       (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&

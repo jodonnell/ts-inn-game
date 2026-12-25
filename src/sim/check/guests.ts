@@ -9,6 +9,7 @@ import {
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
+import type { HourOff } from "../guestState"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
@@ -106,8 +107,15 @@ export const isReason = keyOf<Reason>({
     cookies: 0,
     bathrobes: 0,
     expectedMore: 0,
+    hourEarly: 0,
   },
 })
+
+const isHourOff: Is<HourOff> = (data): data is HourOff =>
+  data === "unseen" ||
+  data === "about" ||
+  data === "foundOut" ||
+  recordOf<Extract<HourOff, object>>({ told: isStep })(data)
 
 /** Whether data is what a guest can be doing. */
 const doingBy = (config: Config) => {
@@ -192,6 +200,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
     alarm: maybe(isMinute),
+    hourOff: maybe(isHourOff),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: isDay,
     place: isPlace,

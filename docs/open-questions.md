@@ -1303,6 +1303,22 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Who is being served at 9:15 is served to the end. Who only comes down later just checks out. Default: so.
 - No train is seen or heard. Default: so.
 
+## The clocks go back
+
+- It is one of the events of later days, in any season and on any day of the week. It comes again only once all others were
+  seen. Something else may go wrong on its day, but for the train, which nobody is to catch an hour early. Default: so.
+- No hour is played twice, as the clock of the game follows from its step. The news of the morning says that the clocks went
+  back, and the guests who don't know are an hour early. Default: so.
+- That is half of those who are in their rooms at 4 AM, rounded up. It can be only one, or none in an empty inn, and then
+  there is only the news. Default: so.
+- They get up, come for coffee, go out and check out an hour early, and are back from work or a trip as much earlier. They go
+  to bed as ever. Default: so.
+- A coffee machine that is empty before 7:30 AM costs a star as at any time, on top of that for not being told. Default: so.
+- Who is told gives no extra star, but doesn't mind any more. That goes for a guest who pays too, if told before that.
+  Default: so.
+- Who is told on their way out or to check out goes on with it. Only from the way to a coffee they turn back. Default: so.
+- Sally isn't on time on that day, though the draft has her right for once. Default: later.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

@@ -48,6 +48,7 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | "tellTime"
         | "goToBed"
         | "shoo"
         | TowelTap["kind"]
@@ -328,6 +329,8 @@ export type Language = Readonly<{
   stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
+  /** In the morning after they did. */
+  clocksBack: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string
