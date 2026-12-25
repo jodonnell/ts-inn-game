@@ -18,7 +18,7 @@ and the bank gets nastier.
 ## Rules
 
 - What the inn buys is the inn's, for all players at once. Only shoes and the basket are one player's own.
-- The first day plays as it does now.
+- The first day plays as it does now, but for the coffee: see 3.1a.
 - Every new number goes in `CONFIG`, and all words are in English and Spanish.
 - Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
 
@@ -40,7 +40,7 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 |---|---|---|
 | Repair the first room | 150 | growth |
 | Repair the second room | 250 | growth |
-| A coffee machine that fills itself | 80 | relief |
+| A coffee machine that holds 8 cups, not 4 | 80 | relief |
 | A basket | 120 | relief |
 | Sally works full days | 50 more each day | relief that goes on costing |
 | Running shoes, as now | 200 | relief |
@@ -73,8 +73,10 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 
 ### Things that save you
 
-- [ ] 3.1 **The shop sells things for the inn** besides those for one player, paid once even if two players buy at the same
-      moment. **The coffee machine that fills itself** is the first: there is coffee every morning.
+- [ ] 3.1a **The coffee machine holds 4 cups.** Then somebody has to make more, as in the morning. On every day, the first
+      one too. *The user's change; it was to be a machine that fills itself.*
+- [ ] 3.1b **The shop sells things for the inn** besides those for one player, paid once even if two players buy at the same
+      moment. **A bigger coffee machine** is the first: it holds 8 cups instead of 4. It can be made better again later.
 - [ ] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
       taken back on any evening, and she has something to say about that.
 - [ ] 3.3 **A basket**, to carry three things instead of one.
