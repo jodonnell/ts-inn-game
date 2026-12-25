@@ -17,8 +17,10 @@ import type {
   Ring,
   Troubles,
   Visit,
+  Walker,
 } from "../state"
 import { frontDoorOf } from "../visitor"
+import { isWhereWasherGoes } from "../washer"
 import type { World } from "../world"
 import {
   type Is,
@@ -63,9 +65,7 @@ export const eventsIn = (
       | "phone"
       | "maid"
     )
-  | "troubles"
-  | "ring"
-  | "foam"
+  | ("troubles" | "ring" | "foam" | "walker")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -212,6 +212,26 @@ export const eventsIn = (
       stopped === undefined || (stopped >= since && work === undefined),
   )
 
+  const isWalker = where(
+    recordOf<Walker>({
+      place: isPlace,
+      random: isRandom,
+      began: isStep,
+      does: keyOf<Walker["does"]>({
+        ...{ shakes: 0, walks: 0, bangs: 0, shies: 0 },
+        ...{ held: 0, slips: 0, off: 0 },
+      }),
+      since: isStep,
+      way: maybe(isWay),
+      door: maybe(keyOf(world.guestRooms)),
+      until: maybe(whole(0, MOST_STEPS + config.washer.holds.to)),
+      work: maybe(whole(1, config.washer.plugSteps - 1)),
+      by: maybe(isId),
+    }),
+    // It never gets into any other room.
+    ({ place }) => isWhereWasherGoes(world, place),
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -261,6 +281,7 @@ export const eventsIn = (
       (data): data is Ring | "toLose" => data === "toLose" || isRing(data),
     ),
     foam: orNull(isFoam),
+    walker: maybe(isWalker),
     phone: isPhone,
     maid: isMaid,
   }

@@ -517,6 +517,34 @@ export type Foam = Readonly<{
   spots: Readonly<Record<string, number>>
 }>
 
+/** The washer, while it isn't in its place: see walkingWasher.ts. */
+export type Walker = Readonly<{
+  /** The middle of it. */
+  place: Place
+  /** The state of its own random number generator. */
+  random: number
+  /** The step in which it began to shake. */
+  began: number
+  /**
+   * It shakes in its place, walks along the hallway, and bangs at a door. It shies away
+   * from a player beside it, until it is held, and slips away from that. With its plug
+   * out it is off.
+   */
+  does: "shakes" | "walks" | "bangs" | "shies" | "held" | "slips" | "off"
+  /** The step of the first state in which it does. */
+  since: number
+  /** The corners of its way, the next one first. It is missing while it has none. */
+  way?: readonly Place[]
+  /** The guest room whose door it goes to, bangs at, or was at last. */
+  door?: string
+  /** The step in which it slips away from the one player who holds it. */
+  until?: number
+  /** How many steps of work its plug or its cord has had. It is missing if there were none. */
+  work?: number
+  /** The id of the player who has it by the cord. It is missing if nobody has. */
+  by?: string
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -627,6 +655,8 @@ export type GameState = Readonly<{
   ring: Ring | "toLose" | null
   /** There is none at most times. */
   foam: Foam | null
+  /** The washer while it is about. It is missing while it stands in its place. */
+  walker?: Walker
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

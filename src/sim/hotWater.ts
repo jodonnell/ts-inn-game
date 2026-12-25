@@ -1,5 +1,5 @@
 import { isUpset, offOf } from "./beds"
-import { dayOf, MINUTES_PER_DAY, stepsIn, timeAfter, timeOf } from "./clock"
+import { stepsIn, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import type { LineId } from "./dialogue"
@@ -226,27 +226,6 @@ export const startHotWater = (_: World, state: GameState): GameState => ({
       : { ...player, said: { choice: "hotWaterForTwo", since: state.step } },
   ),
 })
-
-/** Everybody in the inn, who stays for two nights more at least: to try it out with enough of them. */
-export const stayForShowers = (
-  _: World,
-  state: GameState,
-  config: Config,
-): GameState => {
-  const leaves = dayOf(timeOf(state, config), config) + 2
-  return {
-    ...state,
-    guests: state.guests.map((guest) => {
-      const later = Math.max(0, leaves - guest.checksOut)
-      return {
-        ...{ ...guest, checksOut: guest.checksOut + later },
-        ...(guest.alarm !== undefined && {
-          alarm: guest.alarm + later * MINUTES_PER_DAY,
-        }),
-      }
-    }),
-  }
-}
 
 /** The guests once one who asks has been told that they may, or are to wait a while longer. */
 export const tellOfShower = (

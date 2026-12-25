@@ -92,6 +92,8 @@ export const MARK_HEIGHTS: Readonly<
     fire: 1,
     fuses: 1.75,
     ring: 1.2,
+    plug: 1.05,
+    cord: 1.05,
     can: 1.3,
     web: 1.5,
     board: 0.1,

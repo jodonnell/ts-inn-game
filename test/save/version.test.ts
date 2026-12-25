@@ -12,6 +12,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
+import { setWasherOff } from "@/src/sim/walkingWasher"
 import {
   createGame,
   type GameState,
@@ -209,6 +210,7 @@ const SHAPE = [
   "doors.hallway/room-2: boolean",
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
+  "doors.hallway/supply-closet: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
   "earned.day: number",
@@ -357,6 +359,7 @@ const SHAPE = [
   "guests[][12].wants.since: number",
   "guests[][12].wants.what: string",
   "guests[][12].wasHere: boolean",
+  "guests[][12].washerBanged: boolean",
   "guests[][12].wet: boolean",
   "guests[][12].wetSlippers: boolean",
   "guests[][12].worksHere: boolean",
@@ -572,6 +575,20 @@ const SHAPE = [
   "visit.served: number",
   "visit.told: number",
   "visit: null",
+  "walker.began: number",
+  "walker.by: string",
+  "walker.does: string",
+  "walker.door: string",
+  "walker.place.room: string",
+  "walker.place.x: number",
+  "walker.place.y: number",
+  "walker.random: number",
+  "walker.since: number",
+  "walker.until: number",
+  "walker.way[].room: string",
+  "walker.way[].x: number",
+  "walker.way[].y: number",
+  "walker.work: number",
   "webs[].work: number",
   "webs[]: number",
   "wind.again: number",
@@ -1050,9 +1067,25 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     foam: { since: step, ...washer, spots: { [spot]: 1 } },
   }))
+  const walks = until(
+    innWorld,
+    setWasherOff(innWorld, known),
+    ({ walker }) => walker?.does === "bangs",
+    { latest: Infinity },
+  )
+  const walker = walks.at(-1)!.walker!
+  const washers: GameState[] = [
+    { ...known, walker: { ...walker, does: "held", until: step, work: 1 } },
+    { ...known, walker: { ...walker, does: "off", by: "ann" } },
+    {
+      ...known,
+      guests: known.guests.map((guest) => ({ ...guest, washerBanged: true })),
+    },
+  ]
   const states = [
     ...[mouseComes, erupts, ringComes, { ...known, ring: "toLose" as const }],
-    ...[...showers, ...foamy],
+    ...[...showers, ...foamy, ...washers],
+    ...[...walks.filter((_, i) => i % 10 === 0), walks.at(-1)!],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1307,6 +1340,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasHereFirst",
       "wasNotMyCoffee",
       "wasOnLastPage",
+      "washerKnocks",
+      "washerPasses",
+      "washerWakes",
       "waterEverywhere",
       "whatAreYouDoing",
       "whatDidIMiss",

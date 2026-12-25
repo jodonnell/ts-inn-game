@@ -1323,6 +1323,37 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - If players go to bed meanwhile, it goes on without them, and may turn cold. Default: so.
 - Players can't soothe who complains: they go back by themselves after 10 seconds. Default: so.
 
+### Foam out of the washer
+
+- It comes between 9:30 AM and 1 PM, on any day from Sunday on. Default: so.
+- Who put in too much soap is never said. Default: a line for Sally could own up to it, later.
+- Nothing announces it but the guests who walk into it, and the foam that comes out under the closet's door.
+  Default: so, as it does no harm in the closet.
+- Foam in the hallway costs a guest who walks into it one star, once a stay, however short their way through it.
+  Default: so.
+- It goes under the closet's door, but not into guest rooms or the lobby. Default: so, as it is then all in two places.
+- Sally doesn't mop it, and finds things under it that players can't. Default: so, as she would need minutes for it.
+- At its most it is 24 patches. Left alone it is gone some six hours after it began. One player who begins at its
+  most has all of it mopped up in about a minute after stopping the washer. Default: so, to be seen in play.
+
+### The washer that walks
+
+- It sets off between 6:30 and 8:30 AM, as many still sleep then
+  and players are up. Default: so.
+- It never comes on the day of the foam, as both need the washer. Default: so.
+- It does so whether anything is in it or not, and what is in it is there again afterwards. Default: so.
+- It stays in the hallway, and doesn't come into the lobby or a guest's room, also through an open door. Default: so.
+- It walks through people, and people through it, as through each other. It knocks nobody over. Default: so.
+- It bumps into doors only, and breaks nothing and leaves nothing to clean up. Should it spill water? Default: no.
+- One player can hold it for 1.5 to 2.5 seconds, and its plug takes 3.5, so alone it takes a few goes. What was pulled
+  slips back meanwhile. Two can hold it for as long as they like. Default: so, to be seen in play.
+- Its cord reaches from the closet all along the hallway, and the plug that is pulled is at the washer's end. Default: so.
+- With its plug out it follows whoever holds the cord, who has their hands free for anything else. Default: so.
+- It wakes half of those at whose doors it bangs. That costs a star, once a stay. Default: so.
+- If nobody stops it, it does so by itself after four hours. It then stands there, and nothing can be washed until
+  somebody leads it home, or until the next day. Default: so.
+- Sally doesn't mind it, and leaves used linen beside its empty place. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
@@ -1743,16 +1774,3 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
-
-### Foam out of the washer
-
-- It comes between 9:30 AM and 1 PM, on any day from Sunday on. Default: so.
-- Who put in too much soap is never said. Default: a line for Sally could own up to it, later.
-- Nothing announces it but the guests who walk into it, and the foam that comes out under the closet's door.
-  Default: so, as it does no harm in the closet.
-- Foam in the hallway costs a guest who walks into it one star, once a stay, however short their way through it.
-  Default: so.
-- It goes under the closet's door, but not into guest rooms or the lobby. Default: so, as it is then all in two places.
-- Sally doesn't mop it, and finds things under it that players can't. Default: so, as she would need minutes for it.
-- At its most it is 24 patches. Left alone it is gone some six hours after it began. One player who begins at its
-  most has all of it mopped up in about a minute after stopping the washer. Default: so, to be seen in play.

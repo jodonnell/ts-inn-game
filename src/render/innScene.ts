@@ -204,7 +204,7 @@ export const createInnScene = (
     ...[
       ...state.players,
       ...state.guests,
-      ...(state.maid.here ? [state.maid.here] : []),
+      ...[state.maid.here, state.walker].filter((each) => each !== undefined),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,
@@ -319,7 +319,7 @@ export const createInnScene = (
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       ring.show(frame, shown, reducedMotion)
-      showMachines(frame, reducedMotion)
+      showMachines(frame, shown, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)

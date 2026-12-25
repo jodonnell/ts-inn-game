@@ -11,6 +11,7 @@ import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
+import { areaOfWasher, WASHER, washerJobOf } from "./washer"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
@@ -24,7 +25,7 @@ export type Job = Rect &
     type:
       | Fixture["type"]
       | ("mud" | "toilet" | "fire" | "fuses" | "ring" | "web" | "board")
-      | ("foam" | "washer")
+      | ("foam" | "washer" | "plug" | "cord")
     /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
     /** How much it has had. */
@@ -141,6 +142,22 @@ const drainsIn = (
   return [{ x, y, width, height, id: RING_JOB, type: "ring", workSteps, work }]
 }
 
+/** The plug of the washer that walks, or its cord, while there is that to do. */
+const washersIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): Job[] => {
+  const { walker } = state
+  const type = washerJobOf(state)
+  if (!walker || !type || roomAt(world, walker.place) !== room) return []
+  const { place, work = 0 } = walker
+  const { plugSteps, cordSteps } = config.washer
+  const workSteps = type === "plug" ? plugSteps : cordSteps
+  return [{ ...areaOfWasher(place, config), id: WASHER, type, workSteps, work }]
+}
+
 /** The cobwebs that hang in a room. */
 const websIn = (
   { rooms }: World,
@@ -189,7 +206,8 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its drain, its foam, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, its drain, a washer that walked in, its foam, its mud, its cobwebs, and
+ * its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -211,6 +229,7 @@ export const jobsIn = (
   ...fusesIn(world, state, room, config),
   ...drainsIn(world, state, room, config),
   ...foamJobsIn(world, state, room, config),
+  ...washersIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     // Nobody sees any under foam.
@@ -237,10 +256,11 @@ export const workOn = (
     geyser,
     ring,
     foam,
+    walker,
   }: Pick<
     GameState,
     | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
-    | ("geyser" | "ring" | "foam")
+    | ("geyser" | "ring" | "foam" | "walker")
   >,
   id: string,
 ): number => {
@@ -249,6 +269,7 @@ export const workOn = (
   if (id === RING_JOB) return ringIn({ ring })?.work ?? 0
   if (id === SOAPY_WASHER) return foam?.work ?? 0
   if (foam && Object.hasOwn(foam.spots, id)) return foam.spots[id]
+  if (id === WASHER) return walker?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

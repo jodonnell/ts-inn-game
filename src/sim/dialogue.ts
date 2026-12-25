@@ -97,6 +97,13 @@ export type LineId =
   | "toiletGurgles"
   /** and by one with its water at their feet. */
   | "slippersSwim"
+  /**
+   * Shouted as the washer bangs at a door: by one it wakes, by one who is up behind that,
+   * and by one who comes by. See washerNoise.ts.
+   */
+  | "washerWakes"
+  | "washerKnocks"
+  | "washerPasses"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   /** Cried by who lost their ring down a drain, and said once that is over: see ring.ts. */
   | "ringWentDown"
@@ -564,6 +571,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   thereItIs: criedOut(19),
   getsRingBack: plain(25, 32),
   ringIsGone: plain(39, 25),
+  washerWakes: shouted(25, 43),
+  washerKnocks: shouted(10, 10),
+  washerPasses: shouted(25, 16),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

@@ -975,17 +975,20 @@ describe("the words of hints", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
       "fuses",
+      ...(["plug", "cord"] as const),
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire"],
       "Put the power back on",
+      ...["Pull the plug", "Take the washer by its cord"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
+      ...["Pulling the plug", "Taking the cord"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -1161,6 +1164,7 @@ describe.each([
       "Somebody came home singing, and woke them up.",
       "The washer rattled, and woke them up.",
       "Somebody sang karaoke in the lobby, and woke them up.",
+      "The washer banged at their door, and woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1211,6 +1215,7 @@ describe.each([
       "Alguien volvió cantando y le despertó.",
       "El traqueteo de la lavadora le despertó.",
       "Alguien cantó en el karaoke del vestíbulo y le despertó.",
+      "La lavadora aporreó su puerta y le despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1268,8 +1273,7 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
-          "heardWasher",
-          "heardKaraoke",
+          ...["heardWasher", "heardKaraoke", "washerBanged"],
           "ignored",
           "sawLitter",
           "sawCobwebs",

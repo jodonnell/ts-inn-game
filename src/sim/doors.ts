@@ -13,7 +13,7 @@ import {
 /** What tells whether a door can be used. */
 type Doors = Pick<
   GameState,
-  "doors" | "players" | "guests" | "maid" | "closedRooms"
+  "doors" | "players" | "guests" | "maid" | "walker" | "closedRooms"
 >
 
 /** What a press on a door does: open it, or close it. */
@@ -43,16 +43,23 @@ export const isTouching = (
 
 /**
  * Whether anyone's body is in the doorway: then the door can't be closed. Touching it
- * counts, as it does for walls: they couldn't walk away from the closed door.
+ * counts, as it does for walls: they couldn't walk away from the closed door. So does
+ * the washer, where that walks about.
  */
 export const isInDoorway = (
   door: InnDoor,
-  { players, guests, maid }: Pick<GameState, "players" | "guests" | "maid">,
+  {
+    players,
+    guests,
+    maid,
+    walker,
+  }: Pick<GameState, "players" | "guests" | "maid" | "walker">,
   config: Config,
 ) =>
-  [...players, ...guests, ...(maid.here ? [maid.here] : [])].some(({ place }) =>
-    isTouching(door, place, config),
-  )
+  [
+    ...[...players, ...guests],
+    ...[maid.here, walker].filter((each) => each !== undefined),
+  ].some(({ place }) => isTouching(door, place, config))
 
 /** Whether a door is boarded up, as it leads into a closed guest room. */
 export const isBoardedUp = (

@@ -12,7 +12,7 @@ import type { InnDoor, World } from "./world"
  * guest would mind that theirs was left open: see leftOpen.ts.
  */
 
-type Around = Pick<GameState, "step" | "players" | "guests" | "maid">
+type Around = Pick<GameState, "step" | "players" | "guests" | "maid" | "walker">
 
 /** Each door as it is seen from either side, by its id. */
 const sidesIn = ({ rooms }: World, door: string): readonly InnDoor[] =>
@@ -23,7 +23,7 @@ const sidesIn = ({ rooms }: World, door: string): readonly InnDoor[] =>
 /** Whether a player could shut it by hand, or somebody is in it or about to be. */
 const isSomebodyBy = (
   world: World,
-  { players, guests, maid }: Around,
+  { players, guests, maid, walker }: Around,
   door: string,
   config: Config,
 ): boolean => {
@@ -39,7 +39,7 @@ const isSomebodyBy = (
       (side) =>
         players.some(
           ({ away, place }) => !away && isNear(place, side, config.closeReach),
-        ) || isInDoorway(side, { players, guests, maid }, config),
+        ) || isInDoorway(side, { players, guests, maid, walker }, config),
     )
   )
 }

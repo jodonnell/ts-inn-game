@@ -56,6 +56,7 @@ describe("the dialogue", () => {
       "gooseBitMe",
       // While the hot water is short: see hotWater.test.ts
       ...["asksToShower", ...ABOUT_SHOWER],
+      ...["washerWakes", "washerKnocks", "washerPasses"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

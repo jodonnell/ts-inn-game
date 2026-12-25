@@ -428,6 +428,8 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
+  /** The washer that walks has woken them: see washerNoise.ts. It is missing until then, and stays. */
+  washerBanged?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

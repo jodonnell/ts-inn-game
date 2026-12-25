@@ -85,6 +85,14 @@ it("swaps who carries luggage, but for what guests have of their own", () => {
   })
 })
 
+it("swaps who has the washer by its cord", () => {
+  const [game] = played
+  const { place } = game.players[0]
+  const does = "off" as const
+  const walker = { place, random: 1, began: 0, does, since: 0, by: "ann" }
+  expect(swapPlayers({ ...game, walker }).walker?.by).toBe("bob")
+})
+
 it("leaves Sally what she has in hand", () => {
   const [game] = played
   const bags = { "bag-a": { kind: "carried", by: SALLY } } as const

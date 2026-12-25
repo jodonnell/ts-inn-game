@@ -63,6 +63,8 @@ import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
 import { stepWeather } from "./weather"
+import { stepWalker } from "./walkingWasher"
+import { stepWasherNoise } from "./washerNoise"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -171,6 +173,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepSinging(world, before.guests, state, config),
   stepRacket,
   stepKaraoke,
+  // Before their meters turn, as it may wake some
+  stepWasherNoise,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
@@ -266,8 +270,9 @@ const stepPlay = (
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
-  // Not one of those, as it takes something out of the state once it is over
-  return stepGeyser(world, after, worked, config)
+  // None of those, as they take something out of the state once they are over
+  const dried = stepGeyser(world, after, worked, config)
+  return stepWalker(world, dried, worked, config)
 }
 
 /**

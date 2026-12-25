@@ -62,7 +62,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list. The
   others have a part of their own below: see "A geyser", "The ring in the drain",
-  "Hot water for two" and "Foam out of the washer".
+  "Hot water for two", "Foam out of the washer" and "The washer that walks".
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -371,6 +371,18 @@ It lies in patches on spots that follow from the world (`foam.ts`), and `foam` i
 washer runs each new one is as near to it as there is room, so it is to be stopped first. After that they spread for a while
 at any of their ends, slower, and then go by themselves, the furthest first (`foamSpreads.ts`). What lies under foam can't be
 picked up or mopped, nobody runs in it, and a guest who walks into it minds it once a stay (`foamMinded.ts`).
+
+### The washer that walks
+
+On some later days the washer shakes itself out of the supply closet (`walkingWasher.ts`; what others ask about it is in
+`washer.ts`). `walker` in the state is there only while it is out of its place. It throws the closet's door open and hops
+along the hallway, and into no other room, from one guest's door to another, to bang at each. Who sleeps behind that may
+wake, which costs a star once a stay (`washerBanged`; `heardWasher` is for the loud one from the shop); who is up or passes only has something to say (`washerNoise.ts`).
+It shies straight away from a player who comes near. With a wall in the way it is `held`, by one player for a moment before
+it slips off to a side, and by two for as long as they stay. While it is, its plug is a job like any other. With that out it
+is `off`, and follows who has it by the cord (`by`) into the closet, where it goes into its place by itself. Until then
+nothing can be washed (`isRunning` in `laundry.ts`). Left alone it stops after a few hours, and is back by the next day.
+In `src/render/` it is a thing of its own, also while it stands in the closet, and no part of the furniture there.
 
 ### When all goes wrong at once
 

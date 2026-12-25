@@ -1,10 +1,12 @@
 import { startFoam } from "./foam"
 import { startGeyser } from "./geyser"
-import { startHotWater, stayForShowers } from "./hotWater"
+import { startHotWater } from "./hotWater"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { stayOn } from "./stayingOn"
 import { startRing } from "./stepRing"
 import { hasUpgrade } from "./upgrades"
+import { setWasherOff } from "./walkingWasher"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -48,7 +50,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Nobody showers in a flooded bathroom.
     notWith: ["geyser"],
     start: startHotWater,
-    tryOut: { prepare: stayForShowers },
+    tryOut: { prepare: stayOn },
   },
   {
     id: "foam",
@@ -56,5 +58,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // While guests come and go, and for it to be gone by itself before bed
     comes: { from: 9 * 60 + 30, to: 13 * 60 },
     start: startFoam,
+  },
+  {
+    id: "walking-washer",
+    ...{ weight: 1, fromDay: 2 },
+    // Players are up by then, and many guests still sleep.
+    comes: { from: 6 * 60 + 30, to: 8 * 60 + 30 },
+    // Both need the washer.
+    notWith: ["foam"],
+    start: setWasherOff,
+    tryOut: { prepare: stayOn },
   },
 ]
