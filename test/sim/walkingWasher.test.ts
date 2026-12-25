@@ -196,6 +196,16 @@ describe("who gets hold of the washer", () => {
     expect(gone.place.x).not.toBe(wall.x)
   })
 
+  it("gets away from who only stands there, wherever it was driven", () => {
+    for (const right of [-1, 0, 1]) {
+      const stands = off(MIDDLE, 0, -1.4)
+      const start = loose(off(MIDDLE, right, 0), stands)
+      const isGone = ({ walker }: GameState) =>
+        distance(walker!.place, stands) > 6 * TILE
+      expect(play(start, isGone, 300).length).toBeGreaterThan(1)
+    }
+  })
+
   it("goes on holding it as they step round it", () => {
     const wall = byWall()
     const start = loose(wall, off(wall, 0, -1.2))

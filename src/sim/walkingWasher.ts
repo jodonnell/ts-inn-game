@@ -58,7 +58,29 @@ const begin = (
   return { ...walker, does, since, ...more }
 }
 
-/** It sets off for another door than the last, along the middle of the hallway. */
+/** One tile to the right, the left, the front or the back. */
+type Side = Readonly<{ x: -1 | 0 | 1; y: -1 | 0 | 1 }>
+
+/** Where it gets by going so far that way, as long as it fits. */
+const straightOn = (
+  world: World,
+  from: Place,
+  side: Side,
+  far: number,
+  config: Config,
+): Place => {
+  let place = from
+  for (let gone = 0; gone < far;) {
+    const part = Math.min(partsOf(config), far - gone)
+    const next = { x: place.x + side.x * part, y: place.y + side.y * part }
+    if (!fits(world, next, config)) return place
+    place = next
+    gone += part
+  }
+  return place
+}
+
+/** It sets off for another door than the last, along the hallway. */
 const goOn = (
   world: World,
   walker: Walker,
@@ -72,9 +94,15 @@ const goOn = (
   const { value, random } = randomBelow(walker.random, doors.length)
   const door = doors[value]
   const { hallwayEntrance: ahead } = world.guestRooms[door]
+  const { place } = walker
+  const far = Math.abs(ahead.x - place.x)
+  const side: Side = { x: ahead.x < place.x ? -1 : 1, y: 0 }
+  // As it is, or else along the middle, where nothing stands
+  const isFree = straightOn(world, place, side, far, config).x === ahead.x
+  const y = isFree ? place.y : ahead.y
   const way = [
-    { x: walker.place.x, y: ahead.y },
-    { x: ahead.x, y: ahead.y },
+    { x: place.x, y },
+    { x: ahead.x, y },
     beforeDoor(world, door, config),
   ]
   return begin(walker, "walks", step, { random, door, way })
@@ -121,34 +149,12 @@ const nearTo = (
     .filter((each) => distance(each, place) <= within * unitsPerTile)
     .filter((each) => roomAt(world, each) === hallwayOf(world))
 
-/** One tile to the right, the left, the front or the back. */
-type Side = Readonly<{ x: -1 | 0 | 1; y: -1 | 0 | 1 }>
-
 /** Which way it is straight away from somebody. */
 const awayFrom = (from: Place, { x, y }: Place): Side => {
   const [right, down] = [x - from.x, y - from.y]
   return Math.abs(right) >= Math.abs(down)
     ? { x: right < 0 ? -1 : 1, y: 0 }
     : { x: 0, y: down < 0 ? -1 : 1 }
-}
-
-/** Where it gets by going so far that way, as long as it fits. */
-const straightOn = (
-  world: World,
-  from: Place,
-  side: Side,
-  far: number,
-  config: Config,
-): Place => {
-  let place = from
-  for (let gone = 0; gone < far;) {
-    const part = Math.min(partsOf(config), far - gone)
-    const next = { x: place.x + side.x * part, y: place.y + side.y * part }
-    if (!fits(world, next, config)) return place
-    place = next
-    gone += part
-  }
-  return place
 }
 
 const SIDES: readonly Side[] = [
