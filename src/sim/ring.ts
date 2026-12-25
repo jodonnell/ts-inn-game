@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { isInReach } from "./reach"
+import { isNear } from "./reach"
 import type { GameState } from "./state"
 import { roomAt, type Place, type Rect, type World } from "./world"
 
@@ -43,6 +43,13 @@ export const basinWithRing = (
   return basin && bathroom !== undefined ? { basin, bathroom } : null
 }
 
+/** Whether somebody here can work on that basin: from further away than on anything else. */
+export const isAtBasin = (
+  from: Place,
+  basin: Rect,
+  { ring: { reachTiles }, unitsPerTile }: Config,
+): boolean => isNear(from, basin, reachTiles * unitsPerTile)
+
 /** What a tap does by the basin while the ring is up. */
 export type CatchTap = Readonly<{ kind: "catchRing" }>
 
@@ -56,5 +63,5 @@ export const catchTapOf = (
   if (state.ring?.up === undefined) return null
   const at = basinWithRing(world, state)
   if (!at || roomAt(world, from) !== at.bathroom) return null
-  return isInReach(from, at.basin, config) ? { kind: "catchRing" } : null
+  return isAtBasin(from, at.basin, config) ? { kind: "catchRing" } : null
 }

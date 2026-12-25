@@ -13,6 +13,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
+import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Place } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
@@ -22,10 +23,10 @@ const { ring: rules, playerHalfSize: half } = CONFIG
 const DAY_OF_IT = CONFIG.troubles.fromDay
 const RING_AT = DAY_OF_IT * DAY + 12 * HOUR
 const ROOM = "room-3"
-const { x, y, width, height } = basinOf(world, ROOM)!
-/** In front of the basin, and somewhat to its side. */
-const BY_BASIN: Place = { x: x + width / 2, y: y + height + half + 1 }
-const BESIDE: Place = { ...BY_BASIN, x: BY_BASIN.x - half }
+const { x, y, height } = basinOf(world, ROOM)!
+/** Beside the basin, as a rail stands in front of it, and a step back from there. */
+const BY_BASIN: Place = { x: x - half - 1, y: y + height + half + 1 }
+const BESIDE: Place = { ...BY_BASIN, y: BY_BASIN.y + half }
 const FAR_OFF = world.rooms.lobby.markers["front-door"]
 
 /** One guest is in their room, a moment before their ring is to go down the drain. */
@@ -154,6 +155,19 @@ describe("a ring that went down the drain", () => {
     expect(missed.guests[0].ring).toBeUndefined()
     const again = plunged(missed, ["ann"])
     expect(again.step - missed.step).toBeLessThan(rules.workSteps)
+  })
+
+  it("is worked on and caught from where two have room to stand", () => {
+    const both = { ann: BY_BASIN, bob: BESIDE }
+    const start = lost(both)
+    const up = plunged(start, ["ann"])
+    for (const [id, place] of Object.entries(both)) {
+      expect(isStuckIn(world, start.doors, place, CONFIG)).toBe(false)
+      const canIn = (state: GameState) =>
+        interactionsOf(world, state, playerOf(state, id), CONFIG)
+      expect(canIn(start).hold?.type).toBe("ring")
+      expect(canIn(up).tap?.kind).toBe("catchRing")
+    }
   })
 
   it("is caught by one alone who lets go and presses in time", () => {

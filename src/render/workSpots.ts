@@ -41,10 +41,10 @@ export const PLUNGING: readonly Spot[] = [
   { round: 1.5, ahead: PLUNGES_IN / 2 },
 ]
 
-/** The same for a basin, which has its back to the wall: side by side in front of it. */
+/** The same for a basin, on its west side, as a rail stands in front of it. */
 export const AT_BASIN: readonly Spot[] = [
-  { round: -0.45 },
-  { round: 0.45, ahead: PLUNGES_IN / 2 },
+  { round: -1.5 },
+  { round: -0.6, ahead: PLUNGES_IN / 2 },
 ]
 
 /**

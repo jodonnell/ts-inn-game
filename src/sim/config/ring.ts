@@ -5,6 +5,9 @@ export const RING = {
     /** Nobody loses one from this time on, in minutes after midnight. */
     // 6 PM, for it to be over by bedtime
     until: 18 * 60,
+    /** From how many tiles away the basin is plunged, and the ring caught. */
+    // A rail stands in front of it, so there is little room by it for two
+    reachTiles: 2,
     /** How many steps one person plunges until it comes up, */
     // 5 seconds
     workSteps: 100,

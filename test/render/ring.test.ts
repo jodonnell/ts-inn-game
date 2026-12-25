@@ -47,6 +47,8 @@ describe("a ring in a drain", () => {
         const cup = stage.spotOf("ann: plunger")
         expect(Math.hypot(cup.x - middle.x, cup.z - middle.z)).toBeLessThan(0.3)
         expect(cup.y).toBeGreaterThan(0.55)
+        // Clear of the rail in front of it
+        expect(stage.spotOf("ann").x).toBeLessThan(middle.x - 0.35)
       }
     }
   })

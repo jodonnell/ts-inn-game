@@ -19,10 +19,10 @@ import {
   type LitterTap,
 } from "./litter"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
-import { nearest, nearestInReach } from "./reach"
+import { isInReach, nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
-import { catchTapOf, type CatchTap } from "./ring"
+import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -275,7 +275,8 @@ export const canAct = (
  * it, though not from behind the counter. During the opening scene interact only asks
  * to skip that: see scene.ts.
  *
- * A ring that has come up is caught ahead of all else: see ring.ts.
+ * A ring that has come up is caught ahead of all else, and its basin is plunged from further
+ * away than other jobs are done: see ring.ts.
  *
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
@@ -306,10 +307,15 @@ export const interactionsOf = (
   )
   const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>
-    nearestInReach(
+    nearest(
       player.place,
-      jobs.filter((job) => isChore(job) === isOne),
-      config,
+      jobs.filter(
+        (job) =>
+          isChore(job) === isOne &&
+          (job.type === "ring" ? isAtBasin : isInReach)(
+            ...([player.place, job, config] as const),
+          ),
+      ),
     ),
   )
   const needed = flood ?? near
