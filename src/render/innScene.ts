@@ -48,6 +48,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
+import { createTeethView } from "./teeth"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createMachineViews } from "./washing"
@@ -153,6 +154,8 @@ export const createInnScene = (
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
   const looseThings = createLooseThings(stage, crowd.keyOf, props)
+
+  const showTeeth = createTeethView(stage, crowd.keyOf)
 
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)
@@ -289,6 +292,7 @@ export const createInnScene = (
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)
       looseThings.show(current, shown, map)
+      showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showReserved(current)

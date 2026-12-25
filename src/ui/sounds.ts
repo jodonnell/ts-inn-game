@@ -21,6 +21,7 @@ import powerOn from "@/assets/sfx/power-on.wav"
 import powerOut from "@/assets/sfx/power-out.wav"
 import rain from "@/assets/sfx/rain.wav"
 import register from "@/assets/sfx/register.wav"
+import chatter from "@/assets/sfx/chatter.wav"
 import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
@@ -200,6 +201,8 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   spark: { src: sparks, volume: 0.2, fadeMs: 60 },
   // A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near.
   flood: { src: flood, volume: 0.25, fadeMs: 250 },
+  // The teeth of a séance, made by scripts/make-chatter.mjs: louder as one comes near
+  chatter: { src: chatter, volume: 0.3, fadeMs: 150 },
   // Outdoors when it is dry: made by scripts/make-air.mjs, and always there,
   air: { src: air, volume: 0.25, fadeMs: 800 },
   // and by scripts/make-crickets.mjs, at night. They are high, so softer.

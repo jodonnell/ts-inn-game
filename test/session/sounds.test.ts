@@ -1473,3 +1473,35 @@ describe("a toilet that has run over", () => {
     expect(floodFor("ann", [blocked])).toEqual([0])
   })
 })
+
+describe("the teeth of a séance", () => {
+  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const at = innWorld.guestRooms["room-1"].hallwayEntrance
+  const heardFrom = (place: Place) => {
+    const state: GameState = {
+      ...game,
+      players: [{ id: "ann", place }],
+      seance: {
+        ...{ random: 1, since: 0, until: 9999, next: 9999, circle: [] },
+        teeth: { at },
+      },
+    }
+    return loudnessOf("chatter", "ann", [state])[0]
+  }
+
+  it("chatter louder the nearer one is, also through walls", () => {
+    const near = heardFrom(at)
+    const { x, y } = at
+    const further = heardFrom({ x: x + 8 * CONFIG.unitsPerTile, y })
+    const inside = heardFrom(innWorld.guestRooms["room-1"].guestDestination)
+    expect(near).toBe(1)
+    expect(further).toBeLessThan(near)
+    expect(further).toBeGreaterThan(0)
+    expect(inside).toBeGreaterThan(0)
+    expect(inside).toBeLessThan(near)
+  })
+
+  it("aren't heard without one", () => {
+    expect(loudnessOf("chatter", "ann", [game])).toEqual([0])
+  })
+})

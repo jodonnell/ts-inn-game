@@ -75,6 +75,8 @@ export type Loop =
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
   | "flood"
+  /** The teeth that make the noises of a séance. */
+  | "chatter"
   /** The air outdoors when it doesn't rain, */
   | "air"
   /** and the crickets on such a night. */
@@ -99,6 +101,8 @@ const HEARS_DOORS_WITHIN = 4
 const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse. */
 const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
+/** And the teeth of a séance, for players to go by. */
+const HEARS_TEETH: Heard = { loud: 2, silent: 18, throughWalls: 0.45 }
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud"]
 /** What gives off sparks as it is worked on. */
@@ -237,6 +241,13 @@ export const createEars = ({
       : 0
   }
 
+  const teethHeard = (state: GameState) => {
+    const { teeth } = state.seance ?? {}
+    if (!teeth || !placeIn(state)) return 0
+    const holder = state.players.find(({ id }) => id === teeth.by)
+    return loudnessAt(state, holder?.place ?? teeth.at, HEARS_TEETH)
+  }
+
   /** Whether more of such a job in their room is done than was in the state before. */
   const isWorkedOn = (
     types: readonly Job["type"][],
@@ -299,6 +310,7 @@ export const createEars = ({
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))
+    loop("chatter", isSilent ? 0 : teethHeard(state))
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
