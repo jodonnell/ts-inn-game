@@ -55,6 +55,7 @@ import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createHenView } from "./henView"
 import { createMice } from "./mice"
+import { createSwarmView } from "./swarm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -213,6 +214,7 @@ export const createInnScene = (
   const glint = createGlintView(stage)
   const hen = createHenView(stage)
   const leaves = createLeavesView(stage)
+  const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [...mud.shapes, ...hen.spares, ...looseThings.spares])
@@ -309,6 +311,7 @@ export const createInnScene = (
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       hen.show(frame, shown, seconds, reducedMotion)
+      swarm.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -352,7 +355,17 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
+        ...[
+          crowd,
+          children,
+          mice,
+          geese,
+          goalMarks,
+          leaves,
+          swarm,
+          flood,
+          glint,
+        ],
       ]
       for (const each of all) {
         each.dispose()

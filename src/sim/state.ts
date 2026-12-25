@@ -198,6 +198,21 @@ export type Hen = Readonly<{
   eggs: readonly Egg[]
 }>
 
+/** A swarm of bees that is about in the inn: see bees.ts. */
+export type Bees = Readonly<{
+  place: Place
+  /** Their own random number generator, so that their ways change nothing else drawn. */
+  random: number
+  /** For how many steps they stay where they are once they have got there. */
+  rests: number
+  /** The corners of their way, the next one first. It is missing while they have none. */
+  way?: readonly Place[]
+  /** They are after something sweet, or are at it. It is missing while they aren't. */
+  smells?: true
+  /** They are off for good, whichever doors are shut. It is missing until then. */
+  leaves?: true
+}>
+
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
 
@@ -549,6 +564,8 @@ export type GameState = Readonly<{
   gooseReturns: GooseReturns | null
   /** It is missing while there is neither a hen nor an egg of hers on a floor. */
   hen?: Hen
+  /** The bees that are about. It is missing while there are none: see bees.ts. */
+  bees?: Bees
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

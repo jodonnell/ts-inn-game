@@ -1738,3 +1738,14 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - What is left of her eggs on the floor is cleared away overnight. Eggs in a pocket keep. Default: so.
 - What eggs bring in counts as money at once, but isn't in the evening's report, which is about guests. Default: so.
 - SAVE_VERSION 90, no upgrade. Default: so.
+- (Bees) They come on some days, on none for which rain is planned, between 9 AM and 3 PM. Default: so.
+- (Bees) The sweet thing is a cup of coffee, which has far too much sugar in it, rather than something new to carry. A
+  player says so as they come in, and so does who is stung. Default: so.
+- (Bees) They don't fly out by themselves through an open front door before 6:30 PM: a guest who goes out would let them out by
+  chance. Default: so.
+- (Bees) Players are slowed to 55% among them and yelp, but drop nothing and lose nothing. A guest who is stung gives a star less,
+  once. Running from them costs nothing. Default: so.
+- (Bees) Who sleeps, has a hangover and drinks no coffee, waits for something they asked for, or checks out that day stays in
+  their room with them, and can be stung there if they are awake. So does who finds no free seat. Default: so.
+- (Bees) Sally and new guests at the desk take no notice, but for being stung. Sally isn't. Default: so.
+- (Bees) SAVE_VERSION 90, no upgrade. Default: so.

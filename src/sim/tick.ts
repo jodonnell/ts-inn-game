@@ -6,6 +6,8 @@ import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
+import { stepBeeScare, stepStings } from "./beeScare"
+import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
@@ -147,6 +149,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepBeeScare,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -169,6 +172,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepRacket,
   stepKaraoke,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
+  (world, state, config) => ({ guests: stepStings(world, state, config) }),
   stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,
@@ -273,7 +277,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const chased = stepGoose(world, played, config)
+  const chased = stepBees(world, stepGoose(world, played, config), config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   let next = stepEnding(world, struck, config)
   if (!isNight(state)) return next

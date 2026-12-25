@@ -127,4 +127,31 @@ export const CREATURES = {
     // 5 seconds
     hidesSteps: 100,
   },
+  /** The bees that come in on some later days: see bees.ts. */
+  bees: {
+    /** How far they drift in a step: slower than anybody walks */
+    // 70 px a second
+    speed: 350,
+    /** And after something sweet: a little slower than who walks ahead with it */
+    // 104 px a second
+    sweetSpeed: 520,
+    /** From how far off they smell that, in tiles along their way, and how often in steps */
+    smellTiles: 14,
+    smellsEvery: 10,
+    /** How many times of a hundred they drift to a guest room, if one is open. */
+    likesRooms: 75,
+    /** For how many steps they stay where they have got to */
+    // 2 to 6 seconds
+    rests: { from: 40, to: 120 },
+    /** How near they sting a guest, in tiles from the middle of the swarm */
+    stingTiles: 1.25,
+    /** How near they slow a player down, in tiles, and to what percent of their speed. */
+    slowTiles: 1.25,
+    slowPercent: 55,
+    /** Every so many steps who is as near as that yelps. */
+    // 6 seconds
+    stingsEvery: 120,
+    /** At which minute of the day they have had enough */
+    leavesAt: 18 * 60 + 30,
+  },
 }

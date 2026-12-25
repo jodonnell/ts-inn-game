@@ -179,6 +179,16 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
+  "bees.leaves: boolean",
+  "bees.place.room: string",
+  "bees.place.x: number",
+  "bees.place.y: number",
+  "bees.random: number",
+  "bees.rests: number",
+  "bees.smells: boolean",
+  "bees.way[].room: string",
+  "bees.way[].x: number",
+  "bees.way[].y: number",
   "bins.room-1: number",
   "bins.room-3: number",
   "bins.room-5: number",
@@ -327,6 +337,7 @@ const SHAPE = [
   "guests[][12].snack.day: number",
   "guests[][12].snack.dropsAt: number",
   "guests[][12].snack.left: string",
+  "guests[][12].stung: boolean",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -755,7 +766,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const shrieks: GameState = {
     ...screamed,
     guests: screamed.guests.map((guest) =>
-      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+      guest.plan === "wait" ? { ...guest, sawMouse: true, stung: true } : guest,
     ),
   }
   const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
@@ -1049,8 +1060,19 @@ it("has a new version whenever older saves may not fit any more", () => {
       bird: { ...henned.hen!.bird!, goesHome: true },
     },
   }
+  const swarming = [
+    {
+      place: innWorld.desk,
+      random: 1,
+      rests: 1,
+      way: [innWorld.desk],
+      smells: true as const,
+    },
+    { place: innWorld.desk, random: 1, rests: 0, leaves: true as const },
+  ].map((bees): GameState => ({ ...known, bees }))
   const states = [
     ...[mouseComes, gooseWaits, gooseIsBack, henned, homeward],
+    ...swarming,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1122,6 +1144,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "beesInMyRoom",
+      "beesStungMe",
       "bringAMop",
       "buysSnack",
       "callsOut",

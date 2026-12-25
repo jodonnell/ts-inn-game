@@ -1,5 +1,6 @@
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
+import { isAmongBees } from "./bees"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
@@ -132,12 +133,16 @@ export const stepPlayer = (
     }
   }
   const playerSpeed = burdenedSpeed(state, player.id, config)
+  const percent = isAmongBees(world, state, player, config)
+    ? config.bees.slowPercent
+    : 100
   const walked =
     playerSpeed === null
-      ? go(world, state.doors, player, input, config)
-      : go(world, state.doors, player, withoutRunning(input), {
-          ...{ ...config, playerSpeed },
-        })
+      ? go(world, state.doors, player, input, config, percent)
+      : go(
+          ...([world, state.doors, player, withoutRunning(input)] as const),
+          ...([{ ...config, playerSpeed }, percent] as const),
+        )
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)

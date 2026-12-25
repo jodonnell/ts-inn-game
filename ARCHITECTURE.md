@@ -336,6 +336,16 @@ Whoever is nearest as it runs out of the front door calls something after it (`m
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
 
+### The bees
+
+A swarm (`bees` in the state, missing while there is none) gets about on the same grid as the mouse (`bees.ts`), and through
+open doors only, so players steer it with doors. It likes guest rooms. It goes after any cup of coffee that a player carries
+or has put down, if it smells it, so it can be led out of the front door. Out there it is gone for good. It never goes out by
+itself until the evening, when shut doors don't hold it. Players in its middle are slower and yelp.
+Who is up in a room with bees runs down to a seat in the lobby, by the rules of `sitting.ts`, and stays there until they are
+out of it. Who sits in the lobby goes up instead (`beeScare.ts`). Who is close to them is stung once a stay (`stung`).
+`swarm.ts` in `src/render/` draws all the bees as one mesh, which it writes anew for each picture.
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts

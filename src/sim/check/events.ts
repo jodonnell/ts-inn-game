@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Bees,
   Goose,
   GooseReturns,
   GooseState,
@@ -57,6 +58,7 @@ export const eventsIn = (
       | ("goose" | "grudge" | "gooseReturns")
       | "goose"
       | "hen"
+      | "bees"
       | "power"
       | "wind"
       | "visit"
@@ -97,6 +99,14 @@ export const eventsIn = (
     }),
     ({ eggs }) => idsOf(eggs).size === eggs.length,
   )
+  const isBees = recordOf<Bees>({
+    place: isPlace,
+    random: isRandom,
+    rests: whole(0, config.bees.rests.to),
+    way: maybe(isWay),
+    smells: maybe(isTrue),
+    leaves: maybe(isTrue),
+  })
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -255,6 +265,7 @@ export const eventsIn = (
       ),
     ),
     hen: maybe(isHen),
+    bees: maybe(isBees),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),
