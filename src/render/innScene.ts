@@ -20,6 +20,7 @@ import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
+import { createFoamView } from "./foam"
 import { secondsOf, type Frame } from "./frame"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
@@ -193,10 +194,11 @@ export const createInnScene = (
   const showKeys = createKeyViews(stage, hooks, keyRacks.isSeen, crowd)
 
   const mud = createMudView(stage)
+  const foam = createFoamView(stage)
   const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mud.shape, ...looseThings.spares])
+  for (const shape of [mud.shape, ...foam.shapes, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -269,6 +271,7 @@ export const createInnScene = (
       )
       crowd.spares.visible = false
       mud.show(current, shown)
+      foam.show(frame, shown, reducedMotion)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       showBedding(frame, reducedMotion)

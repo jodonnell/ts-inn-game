@@ -17,6 +17,7 @@ import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
+import { foamSpotsOf } from "@/src/sim/foam"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
 import { TITLE, VISITOR } from "@/src/sim/ending"
@@ -816,6 +817,17 @@ describe("mopping", () => {
 
   it("isn't heard of mud that was worked on before they came", () => {
     expect(mopFor("ann", [when(1, 5), when(2, 5)])).toEqual([0, 0])
+  })
+
+  it("is heard of foam too", () => {
+    const { id } = foamSpotsOf(innWorld).find(({ room }) => room === "hallway")!
+    const foamy = [0, 1].map((work) =>
+      gameWith(players, {
+        ...{ step: work + 1, mud: [] },
+        foam: { since: 0, stopped: 0, spots: { [id]: work } },
+      }),
+    )
+    expect(mopFor("ann", foamy)).toEqual([0, 1])
   })
 
   it("isn't heard of a bed that is made", () => {
