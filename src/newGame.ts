@@ -15,8 +15,10 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { createSaves } from "./save/storage"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
+import { startTrouble } from "./trouble"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -58,6 +60,20 @@ const seatOf = (text: string | null): Seat | null =>
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/**
+ * With `?trouble=snowballs`, in the dev build only, the saved game to go on with alone is
+ * one in which that soon happens. It takes the place of the one before.
+ */
+const keepTrouble = () => {
+  if (import.meta.env.MODE === "production") return
+  const state = startTrouble(searchParams().get("trouble"), PLAYERS[1])
+  if (!state) return
+  const saves = createSaves("alone", [PLAYERS[1]])
+  saves.read()
+  saves.giveUp()
+  saves.keep(state)
+}
 
 type ShowGameOptions = Readonly<{
   game: Game
@@ -151,6 +167,7 @@ const showGame = ({
 export const startGame = (reload = () => window.location.reload()) => {
   const poses = searchParams().get("poses")
   if (poses !== null) return showPoses(Number(poses) || 1)
+  keepTrouble()
   const controls = createControls([
     createKeyboard(),
     createMouse(),
