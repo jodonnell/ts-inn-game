@@ -60,5 +60,40 @@ export const TROUBLES = {
       /** For how many minutes they sit there after it is over. */
       sitsOn: 10,
     },
+    /** Kevin Strand, who sells alarm clocks: see alarms.ts. */
+    alarms: {
+      /**
+       * When his eleven clocks go off, in minutes after the midnight before he came, one
+       * after another. So those of the next morning are after that of the night. The last is that
+       * of the clock that he leaves behind.
+       */
+      // While players can be up: until midnight, and from 6 AM
+      hours: [
+        { from: 17 * 60, to: 17 * 60 + 40 },
+        { from: 19 * 60, to: 19 * 60 + 40 },
+        { from: 20 * 60 + 15, to: 20 * 60 + 45 },
+        { from: 21 * 60 + 15, to: 21 * 60 + 45 },
+        { from: 22 * 60 + 10, to: 22 * 60 + 30 },
+        { from: 22 * 60 + 35, to: 22 * 60 + 55 },
+        { from: 30 * 60 + 15, to: 30 * 60 + 30 },
+        { from: 30 * 60 + 45, to: 31 * 60 },
+        { from: 31 * 60 + 5, to: 31 * 60 + 15 },
+        { from: 31 * 60 + 30, to: 31 * 60 + 45 },
+        { from: 36 * 60, to: 37 * 60 },
+      ],
+      /** How many of them stand in his room. */
+      inRoom: 4,
+      /** How wide and deep each is. */
+      size: 1600,
+      /** For how many minutes one rings if nobody silences it, */
+      // 35 seconds
+      ringsFor: 56,
+      /** and after how many it wakes who sleeps within so many tiles. */
+      // 15 seconds, in which players walk the whole hallway
+      wakesAfter: 24,
+      wakesWithin: 12,
+      /** How far they are heard by players: see `heardFar` in hearing.ts. */
+      heard: { allTiles: 4, noneTiles: 45, throughDoor: 0.6 },
+    },
   },
 }

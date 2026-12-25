@@ -169,7 +169,7 @@ describe("a coffee that is brought to a guest", () => {
   it("isn't envied by the night porter, who never rings", () => {
     const [near] = NEXT
     const start = changed(inn([ROOM, near]), near, (guest) => ({
-      ...{ ...guest, named: "edgar", look: CONFIG.named.edgar.look },
+      ...{ ...guest, named: "edgar", look: CONFIG.named.edgar.look! },
     }))
     expect(envious(served(start))).toEqual([])
   })

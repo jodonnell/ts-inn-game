@@ -65,8 +65,11 @@ export const isLikely = (guest: Guest) => {
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
   const { disturbed, woken } = guest
-  const { heardSinging, heardWasher, heardKaraoke } = guest
-  const hasHeard = [heardSinging, heardWasher, heardKaraoke].includes(true)
+  const { heardSinging, heardWasher, heardKaraoke, heardAlarm } = guest
+  const { heardHiccups } = guest
+  const hasHeard = [
+    ...[heardSinging, heardWasher, heardKaraoke, heardAlarm, heardHiccups],
+  ].includes(true)
   if (guest.wantedQuiet && !disturbed && !woken && !hasHeard) return false
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
   if ((hasHeard || guest.fineBed) && room === null) return false

@@ -65,8 +65,9 @@ export type Purpose = Readonly<{
     | Readonly<{ lasts: TimeRange; until?: undefined }>
   )
 
-/** Guests with a story of their own: see porter.ts for Edgar Lumley's. */
-export type NamedId = "edgar"
+/** Guests with a story of their own: see porter.ts for Edgar Lumley's, and
+ * alarms.ts for Kevin Strand's. */
+export type NamedId = "edgar" | "kevin"
 
 /** What is known of one of them, where all is drawn for others. */
 export type Named = Readonly<{
@@ -74,8 +75,8 @@ export type Named = Readonly<{
   trait: TraitId
   purpose: PurposeId
   nights: number
-  /** Their own look, by its number, which nobody else has. */
-  look: number
+  /** Their own look, by its number, which nobody else has. Without one it is any. */
+  look?: number
 }>
 
 const NAMED: Readonly<Record<NamedId, Named>> = {
@@ -84,6 +85,10 @@ const NAMED: Readonly<Record<NamedId, Named>> = {
     // For him to be there for a whole day of calls
     nights: 2,
     look: 9,
+  },
+  kevin: {
+    ...{ personality: "hurried", trait: "earlyBird", purpose: "work" },
+    nights: 1,
   },
 }
 

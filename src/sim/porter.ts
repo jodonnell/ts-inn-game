@@ -1,5 +1,5 @@
 import { isAsleep, isInSeat, isUpset } from "./beds"
-import { stepsIn, timeOf, todayOf } from "./clock"
+import { stepsIn, timeOf } from "./clock"
 import { withoutCup } from "./coffee"
 import type { Config } from "./config"
 import { headOut } from "./days"
@@ -12,7 +12,7 @@ import { withChanged } from "./shared"
 import { isSaidBy, lineSteps, withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
 import type { GameState, Guest, Want } from "./state"
-import { allStayIn } from "./tryOut"
+import { allStayIn, withNamed } from "./tryOut"
 import type { World } from "./world"
 
 /*
@@ -257,16 +257,8 @@ export const settleEdgar = (
   )
   const due = state.troubles.due.find(({ id }) => id === "edgar")?.at
   if (!one || !two || others.length === 0 || due === undefined) return state
-  const { nights, ...nature } = config.named.edgar
-  const { rises, falls } = config.traits[nature.trait]
-  const edgar: Guest = {
-    ...{ ...two, ...nature, named: "edgar" },
-    checksOut: todayOf(state, config) + nights,
-    tired: { ...two.tired, rises: rises.from, falls: falls.from },
-  }
   return {
-    ...state,
-    guests: state.guests.map((guest) => (guest === two ? edgar : guest)),
+    ...withNamed(state, two.id, "edgar", config),
     phone: {
       ...state.phone,
       calls: [

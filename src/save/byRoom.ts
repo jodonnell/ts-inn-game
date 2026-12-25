@@ -512,6 +512,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
+  clocks: state.clocks ?? undefined,
   troubles: {
     ...state.troubles,
     due: orNothing(state.troubles.due),
@@ -746,6 +747,7 @@ export const placedInInn =
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
+      clocks: state.clocks ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
       cans: {

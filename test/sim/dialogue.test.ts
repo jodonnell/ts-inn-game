@@ -6,6 +6,7 @@ import {
   THANKS_FOR_DOWN,
   THANKS_FOR_LUGGAGE,
 } from "@/src/sim/awaiting"
+import { PRAISES_OF_CLOCKS, WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
@@ -74,6 +75,9 @@ describe("the dialogue", () => {
       // Of who comes home from a party, and of whom they wake
       ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
       ...WOKEN_BY_NOISE,
+      // Of Kevin Strand, and of whom his clocks wake
+      ...[...WOKEN_BY_CLOCK, ...PRAISES_OF_CLOCKS],
+      ...["needsRoomForClocks", "settledInWithClocks", "leavesOneClock"],
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,

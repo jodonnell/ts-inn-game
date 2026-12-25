@@ -68,6 +68,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.maid.day <= today &&
     // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.
     state.troubles.day <= today + 1 &&
+    (state.clocks?.day ?? 0) <= today &&
+    (state.clocks?.all ?? []).every(({ rings = 0 }) => rings <= step) &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&

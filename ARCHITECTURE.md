@@ -61,7 +61,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
-  On other days guests envy each other their coffee (`envy.ts`). Edgar, see below, is among those with a name whom an
+  On other days guests envy each other their coffee (`envy.ts`). Edgar and Kevin Strand, see below, are among those with a name whom an
   event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
@@ -78,7 +78,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     start: startGeyser, // (world, state, config) => state
     // Only for games begun to try it out, and may be left out, as each of the two may
     tryOut: {
-      before: 120, // how long before it they begin, in minutes of the clock; else 30
+      before: 120, // how long before it they begin, in minutes of the clock; else 30. Below 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
     },
   }
@@ -100,6 +100,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   where each can wake whoever sleeps. A tap by a player whom they haven't noticed scares them away for good. They notice
   who is in front of their seat, or runs nearby, and keep in mind whom for a moment (`seen`). A tap by one of those makes them
   wary, and then only water can be given. The hiccups end by themselves.
+- **Kevin Strand** is a guest with a name (`named`), whose nature is in `config/guests.ts` and isn't drawn. He sells alarm
+  clocks. Once he has settled in, eleven of them are in the state (`clocks`), each with the time at which it goes off, drawn
+  for hours at which players are up. Where they stand is worked out from the world (`clockSpots` in `alarmClocks.ts`): in
+  his room, along the hallway, and one in the lobby. One that goes off rings until a player presses beside it, or it has run
+  down (`alarms.ts`). After a while it wakes who sleeps near it, and as it runs down, who is up near it minds it too: once
+  a stay. While one rings in his room he minds nobody who comes in, and no noise wakes him. As he leaves only the one in
+  the lobby stays, which rings once more, and is gone by the next day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

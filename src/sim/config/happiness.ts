@@ -44,6 +44,8 @@ export const HAPPINESS = {
     heardHiccups: -1,
     /** A player scared their own away. */
     hiccupsCured: 1,
+    /** An alarm clock near them went on ringing: see alarms.ts. It counts once. */
+    heardAlarm: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */

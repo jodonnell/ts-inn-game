@@ -1,4 +1,5 @@
 import { saysBoo, type ScareTap } from "./hiccups"
+import type { SilenceTap } from "./alarmClocks"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
@@ -83,6 +84,7 @@ export type Did =
   | PhoneTap
   | HushTap
   | ScareTap
+  | SilenceTap
   | CalmTap
   | ChatTap
   | CartTap

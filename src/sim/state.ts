@@ -494,6 +494,26 @@ export type Troubles = Readonly<{
   hiccupsAt?: number
 }>
 
+/**
+ * One of the alarm clocks of Kevin Strand: when it goes off, in minutes since the game's
+ * first midnight. `rings` is the step of the first state in which it did, while it does,
+ * and it is `off` from then on.
+ */
+export type AlarmClock = Readonly<{ at: number; rings?: number; off?: true }>
+
+/** All of them, once he has set them: see alarms.ts. */
+export type Clocks = Readonly<{
+  /** His id, and the room that he has. */
+  by: string
+  room: string
+  /** The day on which he set them, counted as a guest's days are. */
+  day: number
+  /** Each has its place by its number: see `clockSpots` in alarmClocks.ts. */
+  all: readonly AlarmClock[]
+  /** He has gone, and only the last is still there. It is missing until then. */
+  hasLeft?: true
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -598,6 +618,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null unless Kevin Strand is there, or was until lately. */
+  clocks: Clocks | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

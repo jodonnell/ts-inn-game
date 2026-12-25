@@ -1,4 +1,5 @@
 import { hasBetterBed } from "./betterBeds"
+import { isKevin } from "./alarmClocks"
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
@@ -201,7 +202,14 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
-const asSaidBy = ({ cameLater, wet }: Guest, line: LineId): LineId => {
+/** What Kevin Strand says in place of those: see alarms.ts. */
+const KEVIN: Partial<Record<LineId, LineId>> = {
+  ...{ needsRoom: "needsRoomForClocks", settledIn: "settledInWithClocks" },
+  ...{ goodbye: "leavesOneClock" },
+}
+const asSaidBy = (guest: Guest, line: LineId): LineId => {
+  const { cameLater, wet } = guest
+  if (isKevin(guest) && KEVIN[line]) return KEVIN[line]
   if (!cameLater) return line
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
@@ -596,7 +604,8 @@ const replyOf = (
     isFull(world, state.guests, state)
   )
     return "turnedAwayFull"
-  if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
+  if (next === "goodbye" && !isKevin(guest))
+    return GOODBYES[feelingOf(guest, config)]
   return asSaidBy(guest, next)
 }
 

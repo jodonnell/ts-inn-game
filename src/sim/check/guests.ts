@@ -92,6 +92,7 @@ export const isReason = keyOf<Reason>({
     heardKaraoke: 0,
     heardHiccups: 0,
     hiccupsCured: 0,
+    heardAlarm: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
@@ -290,6 +291,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     heardSinging: maybe(isTrue),
     heardWasher: maybe(isTrue),
     heardKaraoke: maybe(isTrue),
+    heardAlarm: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
     heardHiccups: maybe(isTrue),
     hiccupsCured: maybe(isTrue),
@@ -375,11 +377,11 @@ const isLikelyIn = (world: World, config: Config) => {
     const { rises, falls } = config.traits[trait]
     return isIn(rises, tired.rises) && isIn(falls, tired.falls)
   }
-  /** Only who has a story of their own has a look of their own. */
-  const hasRightLook = ({ look, named }: Guest) =>
-    named === undefined
-      ? look < config.arrivals.looks
-      : look === config.named[named].look
+  /** Only who has a story of their own may have a look of their own. */
+  const hasRightLook = ({ look, named }: Guest) => {
+    const own = named && config.named[named].look
+    return own === undefined ? look < config.arrivals.looks : look === own
+  }
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>
     guest.tired.isFalling === isAsleep(guest) &&

@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY, timeOf, todayOf } from "./clock"
-import type { Config } from "./config"
+import type { Config, NamedId } from "./config"
+import { withChanged } from "./shared"
 import type { GameState, Guest } from "./state"
 import type { World } from "./world"
 
@@ -38,5 +39,24 @@ export const allStayIn = (
         },
       }
     }),
+  }
+}
+
+/** The same inn with one of its guests as somebody who has a story of their own. */
+export const withNamed = (
+  state: GameState,
+  id: string,
+  named: NamedId,
+  config: Config,
+): GameState => {
+  const { nights, ...nature } = config.named[named]
+  const { rises, falls } = config.traits[nature.trait]
+  return {
+    ...state,
+    guests: withChanged(state.guests, id, (guest) => ({
+      ...{ ...guest, ...nature, named },
+      checksOut: todayOf(state, config) + nights,
+      tired: { ...guest.tired, rises: rises.from, falls: falls.from },
+    })),
   }
 }

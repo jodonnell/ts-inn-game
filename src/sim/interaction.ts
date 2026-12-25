@@ -1,3 +1,4 @@
+import { silenceTapOf, type SilenceTap } from "./alarmClocks"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { luggageToTakeIn } from "./bringing"
 import {
@@ -106,6 +107,7 @@ export type TapTarget =
   | PhoneTap
   | HushTap
   | ScareTap
+  | SilenceTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -237,7 +239,7 @@ const keptBackTapOf = (
  * The phone goes ahead of all else while it rings, as that is soon over, and
  * also behind the counter. There a tap is otherwise only for guests, whether or
  * not there is one to talk to, so a press that comes too late never does
- * something else.
+ * something else. An alarm clock that rings is as urgent, also with hands full.
  *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
@@ -270,6 +272,8 @@ const tapTarget = (
   const { place } = player
   const phone = phoneTapOf(world, state, place, config)
   if (phone) return phone
+  const clock = silenceTapOf(world, state, place, config)
+  if (clock) return clock
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush =

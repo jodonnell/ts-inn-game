@@ -455,6 +455,8 @@ export type Memories = Readonly<{
   heardHiccups?: true
   /** A player has scared their own hiccups away. It is missing until then, and stays. */
   hiccupsCured?: true
+  /** The same for an alarm clock that nobody silenced: see alarms.ts. */
+  heardAlarm?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

@@ -73,7 +73,7 @@ describe("a guest with the hiccups", () => {
     const start = evening()
     const [first, ...others] = start.guests
     const { look } = CONFIG.named.edgar
-    const edgar = { ...first, named: "edgar" as const, look }
+    const edgar = { ...first, named: "edgar" as const, look: look! }
     const states = until(
       world,
       { ...start, guests: [edgar, ...others] },
