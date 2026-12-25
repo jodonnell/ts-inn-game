@@ -7,6 +7,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isOnPhone, ringHeardAt } from "@/src/sim/phone"
+import { seedRandom } from "@/src/sim/random"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
@@ -668,4 +669,45 @@ it("goes on from a save in mid-ring and in mid-call as without it", () => {
     if (!read.ok) throw new Error("It can't be read")
     expect(after(read.state, 200).at(-1)).toEqual(after(state, 200).at(-1))
   }
+})
+
+describe("better pipes", () => {
+  const { percentFewer } = CONFIG.innShop.betterPipes
+  const innOwns = ["betterPipes"] as const
+  const GAMES = 300
+  /** A guest rings about something that is drawn as they do, or that they tried before. */
+  const calling = (what?: "toilet"): GameState => {
+    const state = aboutToCall()
+    const call = { at: CALLS, by: CALLER, ...(what && { what }) }
+    return { ...state, phone: { ...state.phone, calls: [call] } }
+  }
+  /** What rings in each of many games, if anything, and what is left to come. */
+  const callsIn = (start: GameState) =>
+    Array.from({ length: GAMES }, (_, i) => {
+      const phone = { ...start.phone, random: seedRandom(i) }
+      const { calls, rings } = after({ ...start, phone }, 30).at(-1)!.phone
+      const [call] = calls
+      return { what: rings && call.what, left: calls.length }
+    })
+  const count = (calls: ReturnType<typeof callsIn>, what?: string) =>
+    calls.filter((call) => call.what === what).length
+  const usual = callsIn(calling())
+  const better = callsIn({ ...calling(), innOwns })
+
+  it("block fewer toilets, but not none, and nobody calls about something else instead", () => {
+    expect(percentFewer).toBeGreaterThan(0)
+    expect(percentFewer).toBeLessThan(100)
+    expect(count(usual)).toBe(0)
+    const share = count(better, "toilet") / count(usual, "toilet")
+    expect(Math.abs(share - (1 - percentFewer / 100))).toBeLessThan(0.15)
+    for (const other of ["towel", "coffee"])
+      expect(count(better, other)).toBe(count(usual, other))
+    // It is over then, and not put off.
+    for (const { what, left } of better) expect(left).toBe(what ? 1 : 0)
+  })
+
+  it("don't unblock one that somebody has tried to call about already", () => {
+    const start = { ...calling("toilet"), innOwns }
+    expect(count(callsIn(start), "toilet")).toBe(GAMES)
+  })
 })

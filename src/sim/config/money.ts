@@ -15,6 +15,8 @@ const INN_SHOP = {
   goodHammer: { price: 30, percentLess: 50 },
   /** By how much less likely a door is to wake who sleeps, in percent: see waking.ts */
   oiledHinges: { price: 40, percentLess: 50 },
+  /** How many fewer toilets block of which guests would call, in percent: see phone.ts */
+  betterPipes: { price: 90, percentFewer: 50 },
 } satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
 export type InnItemId = keyof typeof INN_SHOP
 

@@ -1368,3 +1368,5 @@ The plan is `docs/outer-loop-plan.md`.
   Default: so.
 - (Upgrades) Oiled hinges halve the chance that a door which a player uses wakes who sleeps behind it, from 33 to 17 in 100.
   Running in the room wakes them as before, and doors sound the same to players. Default: so.
+- (Upgrades) With better pipes one in two of the calls about a blocked toilet never comes, as nothing is blocked. No other
+  call comes in its place, so the phone rings less too. Default: so.

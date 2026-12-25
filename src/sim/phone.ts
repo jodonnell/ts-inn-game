@@ -15,6 +15,7 @@ import { shared, withChanged } from "./shared"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
 import { isAsked, withoutTalk } from "./talking"
+import { hasUpgrade } from "./upgrades"
 import { middleOf, roomAt, type Place, type World } from "./world"
 import { heardFar } from "./hearing"
 
@@ -108,7 +109,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry")
+  | ("towels" | "laundry" | "innOwns")
 >
 
 /**
@@ -162,6 +163,13 @@ export const stepPhone = (
   }
   const change = (id: string, changed: Partial<Guest>) => {
     guests = withChanged(guests, id, (guest) => ({ ...guest, ...changed }))
+  }
+  /** Whether a toilet that was about to block doesn't, for better pipes. */
+  const isSpared = () => {
+    if (!hasUpgrade(after, "betterPipes")) return false
+    const drawn = randomBelow(random, 100)
+    random = drawn.random
+    return drawn.value < config.innShop.betterPipes.percentFewer
   }
   /** Nobody has heard out who called: they try again, or give up for now. */
   const miss = (by: string) => {
@@ -261,6 +269,10 @@ export const stepPhone = (
       const drawn = randomBelow(random, wanted.length)
       random = drawn.random
       what = wanted[drawn.value]
+      if (what === "toilet" && isSpared()) {
+        calls = calls.filter((each) => each !== call)
+        continue
+      }
     }
     const known = { ...call, by, what }
     calls = calls.map((each) => (each === call ? known : each))
