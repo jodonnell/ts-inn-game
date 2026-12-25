@@ -56,8 +56,8 @@ export const checkedOutFor = (
     }))
 
 /**
- * How long the news stays that the storm has got into a room, or that one is repaired, as
- * it is a lot to take in.
+ * How long the news stays that the storm has got into a room, that one is repaired, or
+ * that the clocks went back, as it is a lot to take in.
  */
 const ROOM_SECONDS = 12
 
@@ -71,21 +71,31 @@ export const stormGotIntoFor = (
     .filter(([, hit]) => step < hit + ROOM_SECONDS * stepsPerSecond)
     .map(([room]) => numberOf(world, room))
 
+/** Whether it is only so long since all got up on a day. */
+const isMorningOf = (day: number, state: GameState, config: Config) => {
+  const now = timeOf(state, config)
+  const told = day * MINUTES_PER_DAY + config.bedtime.wakeAt
+  const steps = stepsIn(now - told, config)
+  return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
+}
+
+/** Whether to tell that the clocks went back in the night: see clocksBack.ts. */
+export const haveClocksGoneBackFor = (
+  state: GameState,
+  config: Config,
+): boolean =>
+  state.troubles.clocksBack === true &&
+  isMorningOf(state.troubles.day, state, config)
+
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (
   world: World,
   state: GameState,
   config: Config,
-): string[] => {
-  const now = timeOf(state, config)
-  return Object.entries(state.reopensOn)
-    .filter(([, day]) => {
-      const told = day * MINUTES_PER_DAY + config.bedtime.wakeAt
-      const steps = stepsIn(now - told, config)
-      return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
-    })
+): string[] =>
+  Object.entries(state.reopensOn)
+    .filter(([, day]) => isMorningOf(day, state, config))
     .map(([room]) => numberOf(world, room))
-}
 
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */
 export const checkingOutFor = (

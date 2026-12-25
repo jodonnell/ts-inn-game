@@ -442,6 +442,7 @@ export const es: Language = {
   stormGotInto:
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
+  clocksBack: "Esta noche se atrasó la hora. No todos se han enterado.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",

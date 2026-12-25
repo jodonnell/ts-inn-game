@@ -440,6 +440,7 @@ export const en: Language = {
   stormGotInto:
     "The storm got into Room {{room}}. It's closed until it's repaired.",
   repaired: "Room {{room}} is repaired. It's filthy.",
+  clocksBack: "The clocks went back an hour last night. Not everybody knows.",
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",
