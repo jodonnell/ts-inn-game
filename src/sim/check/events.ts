@@ -1,7 +1,9 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { foamSpotsOf } from "../foam"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Foam,
   Goose,
   GooseState,
   Arrivals,
@@ -12,10 +14,14 @@ import type {
   Maid,
   Power,
   Phone,
+  Ring,
   Troubles,
   Visit,
+  Walker,
 } from "../state"
 import { frontDoorOf } from "../visitor"
+import { rainOn } from "../weather"
+import { isWhereWasherGoes } from "../washer"
 import type { World } from "../world"
 import {
   type Is,
@@ -24,6 +30,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  areOf,
   perId,
   listOf,
   setOf,
@@ -59,7 +66,7 @@ export const eventsIn = (
       | "phone"
       | "maid"
     )
-  | "troubles"
+  | ("troubles" | "ring" | "foam" | "walker")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -178,11 +185,56 @@ export const eventsIn = (
         idsOf(due).size === due.length &&
         due.every(({ id, at }) => {
           const { comes } = LATER_EVENTS.find((each) => each.id === id)!
+          if ("inRain" in comes) {
+            const rain = rainOn(day, config)
+            return rain !== undefined && at >= rain.from && at < rain.over
+          }
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
         due.every(({ at }) => dayOf(at, config) === day)
       )
     },
+  )
+
+  const isRing = recordOf<Ring>({
+    by: isId,
+    since: isStep,
+    work: whole(0, config.ring.workSteps - 1),
+    up: maybe(isStep),
+  })
+
+  const isFoam = where(
+    recordOf<Foam>({
+      since: isStep,
+      stopped: maybe(isStep),
+      work: maybe(whole(1, config.foam.stopSteps - 1)),
+      spots: areOf(
+        idsOf(foamSpotsOf(world)),
+        whole(0, config.foam.mopSteps - 1),
+      ),
+    }),
+    ({ since, stopped, work }) =>
+      stopped === undefined || (stopped >= since && work === undefined),
+  )
+
+  const isWalker = where(
+    recordOf<Walker>({
+      place: isPlace,
+      random: isRandom,
+      began: isStep,
+      does: keyOf<Walker["does"]>({
+        ...{ shakes: 0, walks: 0, bangs: 0, shies: 0 },
+        ...{ held: 0, slips: 0, off: 0 },
+      }),
+      since: isStep,
+      way: maybe(isWay),
+      door: maybe(keyOf(world.guestRooms)),
+      until: maybe(whole(0, MOST_STEPS + config.washer.holds.to)),
+      work: maybe(whole(1, config.washer.plugSteps - 1)),
+      by: maybe(isId),
+    }),
+    // It never gets into any other room.
+    ({ place }) => isWhereWasherGoes(world, place),
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -230,6 +282,11 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    ring: orNull(
+      (data): data is Ring | "toLose" => data === "toLose" || isRing(data),
+    ),
+    foam: orNull(isFoam),
+    walker: maybe(isWalker),
     phone: isPhone,
     maid: isMaid,
   }

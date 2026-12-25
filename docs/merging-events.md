@@ -12,6 +12,7 @@ Add one entry to `LATER_EVENTS` in `src/sim/laterEvents.ts`:
   is 1 now, as events begin at noon on Saturday (`fromTime` in `config/troubles.ts`). `weight` is 1, unless one is to be rarer.
 - `start` is what the branch does as its event begins.
 - `dry: true` if it can't be on a day with rain or thunder. An event that brings weather of its own needs it too.
+- `comes: { inRain: { from, to } }` is for what only happens on a day with planned rain or thunder, counted from its begin.
 - `notWith` names events that can't be on the same day.
 - `comes: { in: "…", after: { from, to } }` is for what only happens in the course of another event.
 

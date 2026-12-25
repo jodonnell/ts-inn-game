@@ -1,4 +1,6 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
+import { bucketsIn } from "./buckets"
+import { bucketTapOf, type BucketTap } from "./bucketTaps"
 import { luggageToTakeIn } from "./bringing"
 import {
   cartForHeld,
@@ -11,6 +13,7 @@ import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
+import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
@@ -26,6 +29,7 @@ import {
   placesFor,
   putDownTapOf,
   takeOutTapOf,
+  toPickUpIn,
   type LitterTap,
   type EmptyCanTap,
   type PickUpTap,
@@ -33,9 +37,10 @@ import {
 } from "./litter"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
-import { nearest, nearestInReach } from "./reach"
+import { isInReach, nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
+import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -66,7 +71,7 @@ import {
 } from "./towels"
 import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
-import { roomAt, type World } from "./world"
+import { middleOf, roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { isBehindCounter, isInTalkingReach } from "./standing"
 
@@ -112,6 +117,8 @@ export type TapTarget =
   | BasketFullTap
   | NeedsHandsTap
   | ShooTap
+  | CatchTap
+  | BucketTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -204,9 +211,13 @@ const keptBackTapOf = (
   const bags = [
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...canToEmptyIn(world, state, room),
-    ...luggageToTakeIn(world, state, room, player.id, config).map(
-      ({ id, ...at }) => ({ ...at, tap: { kind: "pickUp", id } as const }),
-    ),
+    ...[
+      ...luggageToTakeIn(world, state, room, player.id, config),
+      ...bucketsIn(world, state, room, config),
+    ].map(({ id, ...at }) => ({
+      ...at,
+      tap: { kind: "pickUp", id } as const,
+    })),
     ...cartToTakeIn(world, state, room, config),
   ].map(({ tap, ...at }) => ({
     ...at,
@@ -247,7 +258,7 @@ const keptBackTapOf = (
  * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee or clean sheets. A full bin does
  * too, and a stripped bed, such a rail or the shelves with what isn't clean in hand, though they take nothing, so that
  * nothing is put down beside them by
- * mistake.
+ * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
@@ -293,9 +304,14 @@ const tapTarget = (
     if (swap) return swap
   }
   const lying = [
-    ...litterIn(world, state, room, config),
+    ...toPickUpIn(world, state, room, config),
     ...luggageToTakeIn(world, state, room, player.id, config),
-  ].filter(({ id }) => !isPushing && canPickUp(state, id, player, config))
+  ].filter(
+    (each) =>
+      !isPushing &&
+      canPickUp(state, each.id, player, config) &&
+      !isInFoam(world, state, middleOf(each)),
+  )
   const thing = nearestInReach(place, lying, config)
   if (thing) return { kind: "pickUp", id: thing.id }
   const { bin } = world.rooms[room]
@@ -317,6 +333,8 @@ const tapTarget = (
   ]
   const back = nearestInReach(place, places, config)
   if (back) return back.tap
+  const bucket = bucketTapOf(world, state, player, config)
+  if (bucket) return bucket
   const hook = nearestInReach(
     place,
     hooksFor(world, state, player, config),
@@ -378,8 +396,13 @@ export const canAct = (
  * it, though not from behind the counter. During the opening scene interact only asks
  * to skip that: see scene.ts.
  *
+ * A ring that has come up is caught ahead of all else, and its basin is plunged from further
+ * away than other jobs are done: see ring.ts.
+ *
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
+ *
+ * A washer that foams is stopped ahead of mopping up around it: see foam.ts.
  *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
@@ -391,6 +414,9 @@ export const interactionsOf = (
   config: Config,
 ): Interactions => {
   if (!canAct(state, player)) return { tap: null, hold: null }
+  // It is only up for a moment, so nothing else gets in the way of that press.
+  const caught = catchTapOf(world, state, player.place, config)
+  if (caught) return { tap: caught, hold: null }
   const tap = tapTarget(world, state, player, config)
   // The stove stands beside the rack, where a key is to be had at once.
   const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"
@@ -404,13 +430,24 @@ export const interactionsOf = (
   )
   const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>
-    nearestInReach(
+    nearest(
       player.place,
-      jobs.filter((job) => isChore(job) === isOne),
-      config,
+      jobs.filter(
+        (job) =>
+          isChore(job) === isOne &&
+          (job.type === "ring" ? isAtBasin : isInReach)(
+            ...([player.place, job, config] as const),
+          ),
+      ),
     ),
   )
-  const needed = flood ?? near
+  // Mopping around it is for nothing while it runs.
+  const washer = nearestInReach(
+    player.place,
+    jobs.filter(({ type }) => type === "washer"),
+    config,
+  )
+  const needed = flood ?? washer ?? near
   if (needed) return { tap, hold: needed }
   const isLast =
     tap !== null &&

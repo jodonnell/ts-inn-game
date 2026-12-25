@@ -8,11 +8,12 @@ import type { Job } from "@/src/sim/jobs"
 import type { Machine, Shelf } from "@/src/sim/laundry"
 import {
   forgottenOf,
-  litterIn,
   luggageIn,
   rubbishOf,
+  toPickUpIn,
   type TidiedInto,
 } from "@/src/sim/litter"
+import { basinWithRing, RING_JOB } from "@/src/sim/ring"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
@@ -48,7 +49,7 @@ export type Mark =
 
 /** What lies on the floor of a room, with this id. */
 const lyingIn = (world: World, state: GameState, room: string, id: string) =>
-  [...litterIn(world, state, room), ...luggageIn(world, state, room)].find(
+  [...toPickUpIn(world, state, room), ...luggageIn(world, state, room)].find(
     (thing) => thing.id === id,
   )
 
@@ -83,6 +84,8 @@ export const tapMarkOf = (
     case "calm":
     case "leaveCart":
     case "unload":
+    case "setBucket":
+    case "emptyBucket":
       return null
     case "takeCart":
       return cartMark(state, config)
@@ -162,6 +165,10 @@ export const tapMarkOf = (
     case "goToBed": {
       const bed = freeBedIn(world, state, room)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }
+    }
+    case "catchRing": {
+      const { basin } = basinWithRing(world, state)!
+      return { kind: "ring", id: RING_JOB, area: areaOf(basin) }
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }

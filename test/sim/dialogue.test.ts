@@ -1,3 +1,4 @@
+import { ABOUT_SHOWER } from "@/src/sim/hotWater"
 import { describe, expect, it } from "vitest"
 import {
   ASKS_DOWN,
@@ -10,6 +11,7 @@ import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { IN_FOAM } from "@/src/sim/foamMinded"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
@@ -21,6 +23,7 @@ import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
+import { RING_LINES } from "@/src/sim/stepRing"
 
 /** All that is shouted at somebody who stays, one after another. */
 const shoutsWhileThere = () => {
@@ -47,8 +50,13 @@ describe("the dialogue", () => {
       ...OUTBURSTS,
       ...shoutsWhileThere(),
       ...MOUSE_SCREAMS,
+      ...RING_LINES,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
-      "gooseBitMe",
+      ...IN_FOAM,
+      ...["gooseBitMe", "rainsOnMyBed"],
+      // While the hot water is short: see hotWater.test.ts
+      ...["asksToShower", ...ABOUT_SHOWER],
+      ...["washerWakes", "washerKnocks", "washerPasses"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
@@ -62,6 +70,7 @@ describe("the dialogue", () => {
       "buysSnack",
       ...SHOUTS,
       ...FLOOD_SHOUTS,
+      ...["toiletErupts", "toiletGurgles", "slippersSwim"],
       ...SURPRISES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],

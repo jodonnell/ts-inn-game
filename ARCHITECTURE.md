@@ -60,7 +60,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
-  and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list. The
+  others have a part of their own below: see "A geyser", "The ring in the drain",
+  "Hot water for two", "Foam out of the washer", "The washer that walks" and "The
+  roof that leaks".
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -83,7 +86,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   ```
 
   At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes in the course of another event has
-  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. `start` is called once, at the end of the step in which it
+  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. What only comes on a day with planned rain or thunder, so
+  many minutes after that has begun, has `comes: { inRain: { from: 45, to: 90 } }`. `start` is called once, at the end of the step in which it
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
@@ -329,6 +333,70 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### A geyser
+
+On some later days a toilet erupts (`geyser.ts`), of somebody who can shout about it if there is anybody. `GameState.geyser`
+is there for as long as any does, with the toilets that have gone (an `Eruption`, or "clear" once plunged) and the one that
+goes `next`. What it is like at a moment is in `erupting.ts`, which other rules ask. Its bathroom is flooded as in the
+pile-up (`floodIn`), and it is the job of a blocked toilet, worked on from anywhere in there and never undone by itself.
+Unless it is plunged in time (`spreadSteps`), the nearest other toilet gurgles and then goes too. One that gurgles can be plunged
+before that, for less work. Meanwhile water runs into the hallway: each puddle is one of the state's `mud`, which only its id
+tells apart (`isGeyserPuddle`), so players and Sally mop it like any other. Who has enough of them at their door or feet minds once a
+stay (`wetSlippers`). Nobody minds who comes in to help. It is over once nothing erupts, or by itself (`lastsSteps`), and what
+nobody has mopped then dries.
+
+### The ring in the drain
+
+On some later days the wedding ring of a guest who is in their room goes down the drain of their basin, as soon as
+there is such a guest (`stepRing.ts`, and `ring.ts` for what others ask about it). Until then, and up to 6 PM, `GameState.ring`
+says that one is `toLose`. Then it has whose it is, since when, how far the basin has been plunged, and since when it is `up`. It is up for a moment once the basin
+has had all of its work. A press catches it then, ahead of all else that E could do: that of another player, or of who
+plunged, if they let go and press again in time. Otherwise it slips back, with some of the work still done. Both are
+done from up to two tiles away, as there is little room by a basin. After three hours, or once its guest leaves, it is
+gone for good. The guest keeps what became of it (`ring`), which moves their stars, and who got it back leaves a tip as
+they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
+card with a plunger hangs on their door.
+
+### Hot water for two
+
+On some evenings the hot water runs short for a while (`hotWater.ts`, by when `due` says that it began). One guest of each
+room comes to their door to ask for a shower, and players answer in a talk. Who is told to wait does so anew, and who hears
+nothing goes anyway. With more than `atOnce` in the shower all of them come out to the hallway in towels, a star the less.
+`shower` of a guest has on which day they asked, and since when they do what they are at. A card on their door shows who is
+in the shower.
+
+### Foam out of the washer
+
+On some later days the washer has too much soap in it. Its foam comes over the closet, under its door and along the hallway.
+It lies in patches on spots that follow from the world (`foam.ts`), and `foam` in the state has which there are. While the
+washer runs each new one is as near to it as there is room, so it is to be stopped first. After that they spread for a while
+at any of their ends, slower, and then go by themselves, the furthest first (`foamSpreads.ts`). What lies under foam can't be
+picked up or mopped, nobody runs in it, and a guest who walks into it minds it once a stay (`foamMinded.ts`).
+
+### The washer that walks
+
+On some later days the washer shakes itself out of the supply closet (`walkingWasher.ts`; what others ask about it is in
+`washer.ts`). `walker` in the state is there only while it is out of its place. It throws the closet's door open and hops
+along the hallway, and into no other room, from one guest's door to another, to bang at each. Who sleeps behind that may
+wake, which costs a star once a stay (`washerBanged`; `heardWasher` is for the loud one from the shop); who is up or passes only has something to say (`washerNoise.ts`).
+It shies straight away from a player who comes near. With a wall in the way it is `held`, by one player for a moment before
+it slips off to a side, and by two for as long as they stay. While it is, its plug is a job like any other. With that out it
+is `off`, and follows who has it by the cord (`by`) into the closet, where it goes into its place by itself. Until then
+nothing can be washed (`isRunning` in `laundry.ts`). Left alone it stops after a few hours, and is back by the next day.
+In `src/render/` it is a thing of its own, also while it stands in the closet, and no part of the furniture there.
+
+### The roof that leaks
+
+On some days with planned rain or thunder the roof leaks (`leaks.ts`, and `CONFIG.leaks`) in five of the `leakSpots`, which are worked out from the world, over
+guests' beds and open floor of the hallway and the lobby, one after another until the rain is over. `leaks` in the state has
+for each how many steps it has dripped past any bucket. That makes puddles, which are kept among the `mud` and only told
+from it by their ids (`isRoofPuddle`), so players and Sally mop them up alike. Or it soaks the bed: one that nobody has needs
+clean sheets, and a guest's is to be made again. Who is in their room then minds it once a stay (`wetBed`), and who comes
+near a puddle minds that like litter.
+There are fewer `buckets`, which stand ready in front of the supply closet. They are carried by the rules of `litter.ts`, but are
+no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
+anywhere in the street. All of them are gone the next day.
 
 ### When all goes wrong at once
 

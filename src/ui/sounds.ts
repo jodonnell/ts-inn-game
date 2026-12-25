@@ -9,8 +9,10 @@ import childrenBurst from "@/assets/sfx/children-burst.wav"
 import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import chomp from "@/assets/sfx/chomp.wav"
+import clunk from "@/assets/sfx/clunk.wav"
 import goose from "@/assets/sfx/goose.wav"
 import drain from "@/assets/sfx/drain.wav"
+import drip from "@/assets/sfx/drip.wav"
 import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
@@ -103,6 +105,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
+  // The washer that walks, made by scripts/make-clunk.mjs: it comes often
+  clunk: { src: clunk, volume: 0.45, patience: 100 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -134,6 +138,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
   // The last water of a flood, made by scripts/make-flood.mjs
   drain: { src: drain, volume: 0.6, patience: 250 },
+  // A drop through the roof, made by scripts/make-drip.mjs: often, so softly
+  drip: { src: drip, volume: 0.22, patience: 100 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
   bus: { src: bus, volume: 0.5, patience: 500 },
   // children burst in, made by scripts/make-children.mjs,

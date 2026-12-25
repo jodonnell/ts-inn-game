@@ -8,7 +8,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import type { LaterEvent } from "@/src/sim/pickEvents"
+import { firstDayOf, needsRainOn, type LaterEvent } from "@/src/sim/pickEvents"
 import {
   comingTomorrow,
   stepTrouble,
@@ -28,7 +28,8 @@ const eventOf = (id: string): LaterEvent =>
 /** When one that comes by itself may, in minutes after midnight. */
 const timesOf = (id: string) => {
   const { comes } = eventOf(id)
-  if ("in" in comes) throw new Error(`${id} never comes by itself`)
+  if ("in" in comes || "inRain" in comes)
+    throw new Error(`${id} never comes by itself`)
   return comes
 }
 /** When something begins on the day of a state, if it does. */
@@ -86,11 +87,13 @@ describe("what goes wrong on later days", () => {
     expect(miceOn(drawnOn(2))).not.toEqual(miceOn(drawnOn(1)))
   })
 
-  it("has something on some days and nothing on others", () => {
+  it("has two things on most days, and seldom none", () => {
     const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
-    const quiet = days.filter(({ troubles }) => troubles.due.length === 0)
-    expect(quiet.length).toBeGreaterThan(5)
-    expect(quiet.length).toBeLessThan(days.length / 2)
+    const withSoMany = (many: number) =>
+      days.filter(({ troubles }) => troubles.due.length === many).length
+    expect(withSoMany(2)).toBeGreaterThan(days.length / 2)
+    expect(withSoMany(0)).toBeLessThan(days.length / 10)
+    expect(withSoMany(0) + withSoMany(1) + withSoMany(2)).toBe(days.length)
   })
 
   it("can be told the evening before", () => {
@@ -218,16 +221,20 @@ describe("the list of what may go wrong", () => {
       const { weight, fromDay, comes } = event
       expect(Number.isInteger(weight) && weight > 0).toBe(true)
       expect(fromDay).toBeGreaterThanOrEqual(rules.fromDay)
-      const { from, to } = "in" in comes ? comes.after : comes
+      const { from, to } =
+        "in" in comes ? comes.after : "inRain" in comes ? comes.inRain : comes
       expect(from).toBeLessThan(to)
-      if ("in" in comes) return
+      if ("in" in comes || "inRain" in comes) return
       expect(from).toBeGreaterThan(CONFIG.newDay)
       expect(to).toBeLessThanOrEqual(DAY + CONFIG.newDay)
     },
   )
 
   it.each(ids)("begins with %s on a day for which it is asked", (id) => {
-    const day = rules.fromDay + 1
+    const next = rules.fromDay + 1
+    const day = needsRainOn(LATER_EVENTS, id, next, CONFIG)
+      ? firstDayOf(LATER_EVENTS, id, CONFIG)
+      : next
     const night = at(fridayNight(world), day * DAY + CONFIG.newDay + 1)
     const asked = withAsked(night, id, day, CONFIG)
     expect(asked.troubles.day).toBe(day)

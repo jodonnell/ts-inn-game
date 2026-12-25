@@ -39,6 +39,9 @@ const TICKING = { cloth: 0xe6dcc3, stripe: 0x7388a6 }
 /** How high the mattress is, and how far in from the area its sides are. */
 const MATTRESS = { top: 0.56, side: 0.13, head: 0.14, foot: 0.16 }
 
+/** How high something stands on one, on its quilt. */
+export const ON_BED = MATTRESS.top + 0.08
+
 const frame = ({ x, z, width, depth }: Area, padding: number) => {
   const [west, east] = [x + 0.08, x + width - 0.08]
   const [north, south] = [z + 0.08, z + depth - 0.09]

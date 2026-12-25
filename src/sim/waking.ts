@@ -94,10 +94,10 @@ const calmDown = (
   const { upset, then } = doing
   if (isSomebodyThere) {
     const isDue = !says || now >= says.since + config.shoutEvery
-    // Who was woken by a song has told nobody to get out yet.
+    // Who was woken by a song, or the washer, has told nobody to get out yet.
     const line = then
       ? stillThereAfter(says?.line)
-      : says && isShoutedAtNoise(says.line)
+      : says && (isShoutedAtNoise(says.line) || says.line === "washerWakes")
         ? toldToGetOut(guest)
         : "stillThere"
     if (isDue)
@@ -225,7 +225,7 @@ const getUp = (
 export const stepSleepers = (
   world: World,
   before: GameState,
-  after: Around & Pick<GameState, "guests">,
+  after: Around & Pick<GameState, "guests" | "ring">,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const now = before.step + 1

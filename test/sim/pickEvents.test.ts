@@ -3,6 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import {
   type Drawn,
   firstDayOf,
+  needsRainOn,
   type LaterEvent,
   pickAsked,
   pickEvents,
@@ -265,5 +266,44 @@ describe("asking for an event", () => {
     expect(() => pickAsked(named("a"), "nope", 3, drawn, CONFIG)).toThrow(
       "nope",
     )
+  })
+})
+
+describe("what only comes in planned rain", () => {
+  const leaks = anEvent("leaks", { comes: { inRain: { from: 45, to: 90 } } })
+  const spells = CONFIG.weather
+  const lastDay = Math.max(...spells.map(({ from }) => Math.floor(from / DAY)))
+
+  it("comes on days with some, soon after it has begun, and on no other", () => {
+    const seeds = Array.from({ length: 40 }, (_, seed) => seed + 1)
+    const all = seeds.flatMap((seed) => daysOf([leaks], 20, seed).flat())
+    expect(all.length).toBeGreaterThan(20)
+    for (const { at } of all)
+      expect(spells.some(({ from }) => at >= from + 45 && at < from + 90)).toBe(
+        true,
+      )
+  })
+
+  it("holds up nothing else once all of that was seen", () => {
+    const days = daysOf([leaks, ...named("a", "b")], 60, 1, lastDay + 1)
+    expect(days.flatMap(idsOn).length).toBeGreaterThan(20)
+  })
+
+  it("has the next day with rain as its first one", () => {
+    const { from } = spells.at(-1)!
+    const late = { ...leaks, fromDay: Math.floor(from / DAY) }
+    expect(firstDayOf([late], "leaks", CONFIG)).toBe(late.fromDay)
+    expect(needsRainOn([leaks], "leaks", late.fromDay, CONFIG)).toBe(false)
+    expect(needsRainOn([leaks], "leaks", lastDay + 1, CONFIG)).toBe(true)
+    expect(needsRainOn(named("a"), "a", lastDay + 1, CONFIG)).toBe(false)
+  })
+
+  it("can be asked for on such a day alone", () => {
+    const drawn: Drawn = { random: 1, seen: [], due: [] }
+    const { due } = pickAsked([leaks], "leaks", lastDay, drawn, CONFIG)
+    expect(idsOn(due)).toEqual(["leaks"])
+    expect(() =>
+      pickAsked([leaks], "leaks", lastDay + 1, drawn, CONFIG),
+    ).toThrow("rain")
   })
 })

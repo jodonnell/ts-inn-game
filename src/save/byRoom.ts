@@ -1,10 +1,15 @@
 import { brokenIn } from "@/src/sim/boards"
+import { bucketIdsOf } from "@/src/sim/buckets"
 import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
+import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
+import { roomOfWater } from "@/src/sim/erupting"
+import { foamSpotsOf } from "@/src/sim/foam"
+import { puddleSpots } from "@/src/sim/geyser"
 import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf } from "@/src/sim/luggage"
@@ -268,6 +273,8 @@ const CAN_BE_SO = [
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed"] as const),
+  ...(["coldShower", "inFoam", "washerBanged"] as const),
+  ...(["wetBed", "wetSlippers"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -334,17 +341,28 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
   return others
 }
 
-/** Which of the places that the wind blows mud to this is, or -1. */
+/**
+ * The places that the wind blows mud to, or that a geyser or a leak leaves water in, given
+ * who a patch is by. There are none for what somebody has left.
+ */
+const spotsBy = (world: World, by: string): readonly Place[] => {
+  if (by === WIND) return blownTo(world, CONFIG)
+  const leak = leakSpots(world, CONFIG).find(({ id }) => id === by)
+  if (leak) return puddlesUnder(leak, CONFIG)
+  const room = roomOfWater(by)
+  return room === undefined ? [] : puddleSpots(world, room, CONFIG)
+}
+
+/** Which of those this is, or -1. */
 const spotAt = (world: World, by: string, { x, y }: Place) =>
-  by === WIND
-    ? blownTo(world, CONFIG).findIndex((each) => each.x === x && each.y === y)
-    : -1
+  spotsBy(world, by).findIndex((each) => each.x === x && each.y === y)
 
 /**
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
- * What the wind has blown in has the wind and a number instead, which say where it is.
+ * What the wind has blown in, or a geyser or a leak left, has that and a number instead, which say
+ * where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {
   let last: Readonly<{ step: number; room?: string; by?: string }> = { step: 0 }
@@ -360,7 +378,7 @@ const mudToRows = (world: World, mud: GameState["mud"]) => {
     const isAsBefore = room === last.room && by === last.by
     last = { step, room, by }
     const spot = isUsual ? spotAt(world, by, patch) : -1
-    if (spot >= 0) return [after, WIND, spot]
+    if (spot >= 0) return [after, by, spot]
     return isAsBefore && isUsual
       ? [after, x, y]
       : [after, x, y, room, by, others]
@@ -368,8 +386,8 @@ const mudToRows = (world: World, mud: GameState["mud"]) => {
 }
 
 /** Where that spot is. It throws if this inn has none such. */
-const placeOfSpot = (world: World, which: unknown): RoomPlace => {
-  const place = blownTo(world, CONFIG)[which as number] as Place | undefined
+const placeOfSpot = (world: World, by: string, which: unknown): RoomPlace => {
+  const place = spotsBy(world, by)[which as number] as Place | undefined
   if (!place) throw new Error("No such spot")
   return byRoom(world, place, middleOf({ ...CONFIG.mudPatch, ...place }))
 }
@@ -381,13 +399,13 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
   }
   return asList(saved).map((each) => {
     const [first, second, third, ...rest] = asList(each, 3, 5, 6)
-    const isAtSpot = second === WIND
+    const isAtSpot = typeof second === "string"
     const {
       room: whose,
       x,
       y,
     } = isAtSpot
-      ? placeOfSpot(world, third)
+      ? placeOfSpot(world, second, third)
       : { room: undefined, x: second, y: third }
     const patch = (id: string, room: unknown, others: unknown) =>
       ({
@@ -407,7 +425,7 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
       rest.length > 0
         ? asList(rest, 3)
         : isAtSpot
-          ? [whose, WIND, {}]
+          ? [whose, second, {}]
           : [last.room, last.by, {}]
     if (typeof by !== "string") throw new Error("Nobody left it")
     last = { step: last.step + (first as number), room, by }
@@ -486,6 +504,67 @@ const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
     ...(Object.keys(lent).length > 0 && { lent }),
   }
 }
+
+/**
+ * The foam with a number for each spot, from the washer on to the last that has some: 0 for
+ * none there, or one more than the steps of work it has had.
+ */
+const foamToSave = (world: World, foam: GameState["foam"]) => {
+  if (!foam) return undefined
+  const all = foamSpotsOf(world)
+  const isThere = ({ id }: { id: string }) => Object.hasOwn(foam.spots, id)
+  const spots = all
+    .slice(0, all.findLastIndex(isThere) + 1)
+    .map((spot) => (isThere(spot) ? foam.spots[spot.id] + 1 : 0))
+  return { ...foam, spots }
+}
+
+/** Each leak as its number among all that there can be, and how long it has dripped. */
+const leaksToSave = (world: World, leaks: GameState["leaks"]) => {
+  const ids = leakSpots(world, CONFIG).map(({ id }) => id)
+  const rows = Object.entries(leaks).map(([id, at]) => [ids.indexOf(id), at])
+  return rows.length > 0 ? rows : undefined
+}
+
+/** The same leaks again. One that this inn can't have is forgotten. */
+const leaksInInn = (world: World, saved: unknown) => {
+  const spots = leakSpots(world, CONFIG)
+  return Object.fromEntries(
+    asList(saved ?? []).flatMap((row) => {
+      const [which, at] = asList(row, 2)
+      const spot = spots.at(which as number)
+      return spot ? [[spot.id, at]] : []
+    }),
+  )
+}
+
+/** Each bucket as its number, who has it or where it stands, and how much is in it. */
+const bucketsToSave = (world: World, buckets: GameState["buckets"]) => {
+  const ids = bucketIdsOf(CONFIG)
+  const { bucketSize } = CONFIG.leaks
+  const rows = Object.entries(buckets).map(([id, bucket]) => {
+    const which = ids.indexOf(id)
+    if (bucket.kind === "carried") return [which, bucket.by, bucket.water]
+    const middle = middleOf({ ...bucket, ...bucketSize })
+    const { room, x, y } = byRoom(world, bucket, middle)
+    return [which, room, x, y, bucket.water]
+  })
+  return rows.length > 0 ? rows : undefined
+}
+
+/** The same buckets again, still by their room. */
+const bucketsOfRows = (saved: unknown) =>
+  Object.fromEntries(
+    asList(saved ?? []).map((row) => {
+      const [which, where, ...rest] = asList(row, 3, 5)
+      const [water] = rest.slice(-1)
+      const at =
+        rest.length === 1
+          ? { kind: "carried", by: where }
+          : { room: where, x: rest[0], y: rest[1] }
+      return [bucketIdsOf(CONFIG)[which as number], { ...at, water }]
+    }),
+  )
 
 /** The cart by its room, unless it is where it was at first. */
 const cartToSave = (world: World, state: GameState) => {
@@ -568,6 +647,11 @@ export const placedByRoom = (world: World, state: GameState) => ({
       Object.keys(call).length === 1 ? call.at : call,
     ),
   },
+  // Nor of a ring while none is down a drain.
+  ring: state.ring ?? undefined,
+  // Mostly it stands in its place.
+  walker:
+    state.walker && withPlaces(state.walker, (place) => byRoom(world, place)),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -591,6 +675,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
   troubles: troublesByLetter(state.troubles),
+  foam: foamToSave(world, state.foam),
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -631,6 +716,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
     looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
   ),
   cart: cartToSave(world, state),
+  leaks: leaksToSave(world, state.leaks),
+  buckets: bucketsToSave(world, state.buckets),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -697,6 +784,23 @@ const standingSpotsIn = (
 
 const squaredDistance = (one: Place, other: Place) =>
   (one.x - other.x) ** 2 + (one.y - other.y) ** 2
+
+/** The foam of a save. Any on a spot that this inn doesn't have is forgotten. */
+const foamInInn = (world: World, saved: unknown) => {
+  if (saved === undefined) return null
+  const { spots, ...foam } = asRecord(saved)
+  const all = foamSpotsOf(world)
+  return {
+    ...foam,
+    spots: Object.fromEntries(
+      asList(spots).flatMap((said, i) =>
+        said === 0 || i >= all.length
+          ? []
+          : [[all[i].id, typeof said === "number" ? said - 1 : said]],
+      ),
+    ),
+  }
+}
 
 type Patch = Place & Readonly<{ width: number; height: number }>
 
@@ -809,6 +913,10 @@ export const placedInInn =
           typeof call === "number" ? { at: call } : call,
         ),
       },
+      ring: state.ring ?? null,
+      ...(state.walker !== undefined && {
+        walker: withPlaces(state.walker as Placed, (at) => inInn(world, at)),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
@@ -821,6 +929,7 @@ export const placedInInn =
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
+      foam: foamInInn(world, state.foam),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
@@ -841,6 +950,8 @@ export const placedInInn =
         state.cart === undefined
           ? cartAtHome(world, CONFIG)
           : thingsInInn({ cart: state.cart }).cart,
+      leaks: leaksInInn(world, state.leaks),
+      buckets: thingsInInn(bucketsOfRows(state.buckets)),
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

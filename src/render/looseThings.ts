@@ -12,7 +12,7 @@ import type {
   Luggage,
   Whereabouts,
 } from "@/src/sim/state"
-import { roomAt, type Litter, type Point } from "@/src/sim/world"
+import { isOn, roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import {
   BASKET_FROM_HAND,
@@ -21,8 +21,10 @@ import {
   placeInBasket,
   scaleInBasket,
 } from "./basket"
+import { ON_BED } from "./beds"
 import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
+import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
 import {
   cleanLinen,
@@ -58,6 +60,8 @@ const SUITCASE_FROM_HAND = new Vector3(0, -0.38, 0)
 const HOLDALL_FROM_HAND = new Vector3(0, -0.3, 0)
 /** Each piece of a guest who has several is so far from the one before it. */
 const APART = new Vector3(-0.3, 0, 0.1)
+/** A bucket hangs from its handle. */
+const BUCKET_FROM_HAND = new Vector3(0, -0.47, 0)
 /** A cup is held by its side. */
 const CUP_FROM_HAND = new Vector3(0, -0.04, 0)
 
@@ -197,7 +201,8 @@ export const createLooseThings = (
       mesh.material = materialOf(room)
       mesh.castShadow = room === own
       mesh.rotation.y = 0
-      mesh.position.copy(toSpace(middle, 0, config))
+      const isOnBed = beds.some((bed) => isOn(middle, bed))
+      mesh.position.copy(toSpace(middle, isOnBed ? ON_BED : 0, config))
       return
     }
     const hand =
@@ -218,6 +223,18 @@ export const createLooseThings = (
     if (by === SALLY) return "maid"
     return pieceOf(id)?.owner === by ? "guest" : "player"
   }
+
+  /** A bucket for each of the ways that one looks, by how full it is. */
+  const buckets = new Map<string, Mesh>()
+  const bucketShapes = Array.from({ length: BUCKET_LOOKS }, (_, i) =>
+    bucketShape(
+      i / (BUCKET_LOOKS - 1),
+      areaRound(config.leaks.bucketSize, config),
+    ),
+  )
+  const beds = Object.values(world.rooms).flatMap(({ fixtures }) =>
+    fixtures.filter(({ type }) => type === "bed"),
+  )
 
   /** What there can be several of, all of one shape. */
   type LooseKind = Readonly<{
@@ -308,6 +325,7 @@ export const createLooseThings = (
         meshes.set(id, mesh)
         inn.add(mesh)
       }
+      mesh.geometry = shape
       if (loose[id].kind === "onCart") showOnCart(mesh, onCart.get(id), own)
       else showThing(mesh, id, loose[id], size, maps, own, fromHand)
     }
@@ -324,6 +342,17 @@ export const createLooseThings = (
       kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
     },
     ...luggageThings(state),
+    {
+      ...{ loose: state.buckets, meshes: buckets },
+      kindOf: (id) => {
+        const share = state.buckets[id].water / config.leaks.holds
+        return {
+          shape: bucketShapes[Math.ceil(share * (BUCKET_LOOKS - 1))],
+          size: config.leaks.bucketSize,
+          fromHand: BUCKET_FROM_HAND,
+        }
+      },
+    },
     ...(
       [
         [linens, state.linen],
@@ -371,6 +400,7 @@ export const createLooseThings = (
     /** What there may be none of as play starts. */
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapeOfBasket, shapes.emptyCup],
+      ...bucketShapes,
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
       ...luggage.flatMap(({ suitcase, holdall }) => [
         suitcase[0].shape,

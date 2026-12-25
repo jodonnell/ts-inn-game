@@ -19,6 +19,15 @@ import {
  * mud: what would is not left at all, and not made up for further on.
  */
 
+/** Who water under a leak is by, as what a guest leaves is by them: see leaks.ts. */
+export const LEAK = "leak-"
+export const roofPuddleId = (step: number, leak: string) =>
+  `mud-${step}-${leak}`
+
+/** Whether some of what lies on the floors is water from the roof, and no mud. */
+export const isRoofPuddle = ({ id }: Pick<Mud, "id">): boolean =>
+  /^mud-\d+-leak-/.test(id)
+
 /** A step of walking in one room: where it ended, and how far that was. */
 export type Walked = Readonly<{ end: Place; distance: number }>
 

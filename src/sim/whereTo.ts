@@ -2,6 +2,7 @@ import { isInBed } from "./beds"
 import { isToBeMended } from "./blackout"
 import { goesTo } from "./bringing"
 import { hasCart, onCart } from "./cart"
+import { roomsForBucket } from "./bucketTaps"
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
@@ -15,9 +16,11 @@ import {
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
+import { heldOf } from "./loose"
 import { strippedIn } from "./linen"
 import { isClosed } from "./openRooms"
 import { isRailBare } from "./towels"
+import { closetOf } from "./washer"
 import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
 
@@ -179,6 +182,17 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** Where the washer belongs, for who has it by its cord: see walkingWasher.ts. */
+const toCloset = (world: World, state: GameState, here: string): WhereTo => {
+  const closet = closetOf(world)
+  if (closet === undefined) return NOWHERE
+  const isInView = roomsInView(world, state.doors, here).includes(closet)
+  return {
+    goals: isInView ? pieceIn(world, closet, "washer") : [],
+    door: closet === here ? null : doorTowards(world, here, [closet]),
+  }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -189,6 +203,7 @@ export const whereItGoes = (
   const all = allCarriedBy(state, player.id)
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
+  if (state.walker?.by === player.id) return toCloset(world, state, here)
   const isPushing = hasCart(state, player.id)
   const luggage = isPushing ? onCart(state) : all
   const homes = luggage.flatMap((id) => goesTo(world, state, id) ?? [])
@@ -197,6 +212,16 @@ export const whereItGoes = (
     return { goals: [], door: doorTowards(world, here, homes) }
   if (all.length === 0)
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+  const [bucket] = heldOf(state.buckets, player.id) ?? []
+  // It is seen where it drips, and only the way there isn't.
+  if (bucket !== undefined) {
+    const there = roomsForBucket(world, state, bucket, config)
+    const isHere = there.includes(here)
+    return {
+      goals: [],
+      door: isHere ? null : doorTowards(world, here, there),
+    }
+  }
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Several things may go in one machine, or in one bin.

@@ -6,11 +6,14 @@ import { brokenIn } from "@/src/sim/boards"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { foamSpotsOf } from "@/src/sim/foam"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { leakSpots } from "@/src/sim/leaks"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
+import { setWasherOff } from "@/src/sim/walkingWasher"
 import {
   createGame,
   type GameState,
@@ -147,6 +150,7 @@ const numbers = () => {
       coffee: CONFIG.innShop.bigCoffeeMachine.holds,
       spares: CONFIG.innShop.spareLinen.spares,
     },
+    leaks: CONFIG.leaks,
   }
 }
 
@@ -184,6 +188,11 @@ const SHAPE = [
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: number",
+  "buckets[][0]: number",
+  "buckets[][1]: string",
+  "buckets[][2]: number",
+  "buckets[][3]: number",
+  "buckets[][4]: number",
   "cans.supply-closet: number",
   "cart.ahead.x: number",
   "cart.ahead.y: number",
@@ -206,6 +215,7 @@ const SHAPE = [
   "doors.hallway/room-2: boolean",
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
+  "doors.hallway/supply-closet: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
   "earned.day: number",
@@ -227,6 +237,18 @@ const SHAPE = [
   "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.cups: number",
   "fixtures.coffee-machine.done: boolean",
+  "foam.since: number",
+  "foam.spots[]: number",
+  "foam.stopped: number",
+  "foam.work: number",
+  "geyser.next.at: number",
+  "geyser.next.room: string",
+  "geyser.next.work: number",
+  "geyser.since: number",
+  "geyser.spreadsFrom: number",
+  "geyser.toilets.room-1.since: number",
+  "geyser.toilets.room-1.work: number",
+  "geyser.toilets.room-2: string",
   "goose.after.id: string",
   "goose.after.kind: string",
   "goose.does: string",
@@ -290,12 +312,16 @@ const SHAPE = [
   "guests[][12].nearWebs: number",
   "guests[][12].outing.at: number",
   "guests[][12].outing.lasts: number",
+  "guests[][12].ring: string",
   "guests[][12].says.line: string",
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
   "guests[][12].seesLitter: number",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
+  "guests[][12].shower.inTowel: boolean",
+  "guests[][12].shower.on: number",
+  "guests[][12].shower.since: number",
   "guests[][12].sinceMud: number",
   "guests[][12].snack.day: number",
   "guests[][12].snack.dropsAt: number",
@@ -346,6 +372,8 @@ const SHAPE = [
   "laundry.washer.sheets: number",
   "laundry.washer.towels: number",
   "laundry.washer.until: number",
+  "leaks[][0]: number",
+  "leaks[][1]: number",
   "linen.linen-1.by: string",
   "linen.linen-1.is: string",
   "linen.linen-1.kind: string",
@@ -496,6 +524,11 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "ring.by: string",
+  "ring.since: number",
+  "ring.up: number",
+  "ring.work: number",
+  "ring: string",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -519,6 +552,20 @@ const SHAPE = [
   "visit.served: number",
   "visit.told: number",
   "visit: null",
+  "walker.began: number",
+  "walker.by: string",
+  "walker.does: string",
+  "walker.door: string",
+  "walker.place.room: string",
+  "walker.place.x: number",
+  "walker.place.y: number",
+  "walker.random: number",
+  "walker.since: number",
+  "walker.until: number",
+  "walker.way[].room: string",
+  "walker.way[].x: number",
+  "walker.way[].y: number",
+  "walker.work: number",
   "webs[].work: number",
   "webs[]: number",
   "wind.again: number",
@@ -705,7 +752,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const shrieks: GameState = {
     ...screamed,
     guests: screamed.guests.map((guest) =>
-      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+      guest.plan === "wait"
+        ? { ...guest, sawMouse: true, inFoam: true, wetBed: true }
+        : guest,
     ),
   }
   const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
@@ -964,8 +1013,75 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  const erupts: GameState = {
+    ...known,
+    guests: known.guests.map((each) => ({ ...each, wetSlippers: true })),
+    geyser: {
+      ...{ since: step, spreadsFrom: step },
+      toilets: { "room-1": { since: step, work: 1 }, "room-2": "clear" },
+      next: { room: "room-3", at: step + 1, work: 1 },
+    },
+  }
+  // A ring is to go down a drain, and is up there, and another is back.
+  const ringComes: GameState = {
+    ...known,
+    ring: { by: known.guests[0].id, since: 1, work: 1, up: 2 },
+    guests: known.guests.map((each) => ({ ...each, ring: "back" })),
+  }
+  // The hot water is short, and one asks for a shower, has it, and complains of it.
+  const showers = (
+    ["toAsk", "asks", "toShower", "showers", "toGripe", "gripes"] as const
+  ).map((plan): GameState => {
+    const [guest, ...others] = known.guests
+    const shower = { on: 1, since: step, inTowel: true as const }
+    return {
+      ...known,
+      guests: [{ ...guest, plan, shower, coldShower: true }, ...others],
+    }
+  })
+  const [{ id: spot }] = foamSpotsOf(innWorld)
+  const foamy = [{ work: 1 }, { stopped: step }].map((washer) => ({
+    ...known,
+    foam: { since: step, ...washer, spots: { [spot]: 1 } },
+  }))
+  const walks = until(
+    innWorld,
+    setWasherOff(innWorld, known),
+    ({ walker }) => walker?.does === "bangs",
+    { latest: Infinity },
+  )
+  const walker = walks.at(-1)!.walker!
+  const washers: GameState[] = [
+    { ...known, walker: { ...walker, does: "held", until: step, work: 1 } },
+    { ...known, walker: { ...walker, does: "off", by: "ann" } },
+    {
+      ...known,
+      guests: known.guests.map((guest) => ({ ...guest, washerBanged: true })),
+    },
+  ]
+  const leaky: GameState = {
+    ...known,
+    troubles: {
+      ...known.troubles,
+      due: [{ id: "roof-leaks", at: DAY }],
+      seen: ["roof-leaks"],
+    },
+    leaks: { [leakSpots(innWorld, CONFIG)[0].id]: 0 },
+    buckets: {
+      "bucket-1": { ...lying, water: 1 },
+      "bucket-2": { kind: "carried", by: known.players[0].id, water: 0 },
+    },
+  }
   const states = [
-    mouseComes,
+    ...[
+      mouseComes,
+      erupts,
+      leaky,
+      ringComes,
+      { ...known, ring: "toLose" as const },
+    ],
+    ...[...showers, ...foamy, ...washers],
+    ...[...walks.filter((_, i) => i % 10 === 0), walks.at(-1)!],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1035,6 +1151,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksLuggageDownAgain",
       "asksTheTime",
       "asksToPass",
+      "asksToShower",
       "asksToShutDoor",
       "assigned",
       "assignedToday",
@@ -1043,6 +1160,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",
+      "cannotSeeMyShoes",
       "charmingPlace",
       "checksOut",
       "checksOutAgain",
@@ -1082,6 +1200,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsLuggageDown",
       "getsLuggageLate",
       "getsLuggageSoon",
+      "getsRingBack",
       "getsSheets",
       "getsSheetsLate",
       "getsTheKids",
@@ -1089,6 +1208,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsTowelLate",
       "givesUp",
       "goesAsFastAsSheCan",
+      "goesToShower",
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
@@ -1104,8 +1224,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "helpsHimself",
       "hums",
       "humsAgain",
+      "humsInShower",
       "isBetter",
       "isBetterToday",
+      "isIceCold",
+      "isItMyTurn",
       "isMiserable",
       "isNoBother",
       "isOnHerBreak",
@@ -1140,6 +1263,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "muchToSee",
       "mustNotBeLate",
       "nearlyAsleep",
+      "needsPlunger",
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
@@ -1157,9 +1281,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "onlyWantedOne",
       "overDeadBody",
       "putsFeetUp",
+      "rainsOnMyBed",
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "ringIsGone",
+      "ringWentDown",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
@@ -1175,7 +1302,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftly",
       "singsSoftlyOn",
       "sleptWell",
+      "slippersSwim",
       "smellsGood",
+      "soapInMyEars",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1183,17 +1312,24 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stubbedMyToe",
       "thanksOnPhone",
       "thereAreMore",
+      "thereItIs",
+      "thirtyYears",
       "toBackOfLine",
+      "toiletErupts",
+      "toiletGurgles",
       "toiletRunsOver",
       "toiletWorks",
       "toiletWorksLate",
       "triesToSleep",
+      "trodOnSomething",
       "tryTheFuseBox",
       "turnedAway",
       "turnedAwayFull",
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waitsForShower",
+      "waitsNoLonger",
       "wantsLuggage",
       "wantsLuggageNow",
       "wantsLuggageStill",
@@ -1201,6 +1337,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasHereFirst",
       "wasNotMyCoffee",
       "wasOnLastPage",
+      "washerKnocks",
+      "washerPasses",
+      "washerWakes",
       "waterEverywhere",
       "whatAreYouDoing",
       "whatDidIMiss",
@@ -1210,7 +1349,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatWasThat",
       "whoIsBreathingOnMe",
       "whoTurnedOffTheLights",
+      "whoUsedItAll",
       "whoseAreThese",
+      "whoseBathIsThis",
       "whoseHandIsThis",
       "whyStillHere",
       "willBeDirtyTomorrow",
@@ -1283,6 +1424,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       sallysCoffee: [180, 60],
       boughtHolds: { bins: 5, coffee: 8, spares: 4 },
       looks: 9,
+      leaks: {
+        ...{ over: { beds: 2, hallway: 2, lobby: 1 }, apartTiles: 6 },
+        ...{ every: 15, spillSteps: 200, mostPuddles: 5, buckets: 3 },
+        ...{ holds: 900, bucketSize: { width: 1800, height: 1600 } },
+      },
       mudEvery: 6000,
       mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
@@ -1304,6 +1450,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       unitsPerTile: 3200,
     },
     plans: [
+      "asks",
       "atMachine",
       "bringKey",
       "checkOut",
@@ -1314,12 +1461,17 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goOut",
       "goSit",
       "goUp",
+      "gripes",
       "inspect",
       "leave",
       "out",
       "return",
+      "showers",
       "sit",
       "stay",
+      "toAsk",
+      "toGripe",
+      "toShower",
       "wait",
       "walk",
     ],

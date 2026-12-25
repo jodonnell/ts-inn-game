@@ -1287,6 +1287,87 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
 
+### The geyser
+
+- It comes between 9 AM and 4 PM, on days without planned rain or thunder. Default: so.
+- The next toilet goes 35 seconds after the last, and gurgles for the last 12 of them. Plunging takes one person 7 seconds, and 3
+  while it only gurgles. All is over after two and a half minutes at most. Judge the pace in play. Default: so.
+- As soon as nothing erupts any more it is over, also if another toilet gurgles by then. Default: so.
+- A toilet that was plunged doesn't go again in the same geyser. Default: so.
+- Puddles are mopped like mud, so the hint for screen readers still says mud. Default: left as it is.
+- Guests don't leave their room for it, and it costs a star only once there are five puddles at their door or feet. There is
+  nothing to win by being quick. A star for that, as with the mouse? Default: no.
+- Its sounds are those of thunder and of a flood that drains, the latter played lower. One of its own? Default: later.
+
+## A ring in the drain
+
+- How often should it happen? Default: as often as any other event, from Sunday on, but never on the day of a geyser.
+- Is the ring up for long enough to be caught alone? Default: 1.2 seconds, in which one has to let go of E and press it again. Whoever misses it plunges for 2 seconds more instead of 5.
+- Should the ring have to be carried to its guest? Default: no, whoever catches it has given it back, for there to be no way to lose it again.
+- What is it worth? Default: a star and $25 on top of the bill, paid as they check out. A ring that is gone for good costs a star.
+- Is three hours of the clock, not quite two minutes of play, a fair time? Default: yes. It ends sooner if its guest checks out.
+- Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
+- Nobody may be in their room as it is time, and then it waits until 6 PM for somebody to be. Should it? Default: yes.
+
+### Hot water for two
+
+- It runs short from between 6 and 6:45 PM on for three hours. In the evening, as more guests are in then than in the
+  morning, when some sleep till 10. Default: so.
+- One guest of each room asks, once, at their door in the hallway, so that nobody has to walk into a room.
+  Who sits in the lobby comes up for it. Default: so.
+- Being told to wait costs nothing, however often, and nobody is happier for a warm shower. Only a cold one
+  costs a star, for all who were in it. Default: so.
+- Who hears nothing for 45 minutes of the clock (28 seconds) goes anyway. So with two guests or fewer
+  nothing can go wrong. Default: so.
+- If players go to bed meanwhile, it goes on without them, and may turn cold. Default: so.
+- Players can't soothe who complains: they go back by themselves after 10 seconds. Default: so.
+
+### Foam out of the washer
+
+- It comes between 9:30 AM and 1 PM, on any day from Sunday on. Default: so.
+- Who put in too much soap is never said. Default: a line for Sally could own up to it, later.
+- Nothing announces it but the guests who walk into it, and the foam that comes out under the closet's door.
+  Default: so, as it does no harm in the closet.
+- Foam in the hallway costs a guest who walks into it one star, once a stay, however short their way through it.
+  Default: so.
+- It goes under the closet's door, but not into guest rooms or the lobby. Default: so, as it is then all in two places.
+- Sally doesn't mop it, and finds things under it that players can't. Default: so, as she would need minutes for it.
+- At its most it is 24 patches. Left alone it is gone some six hours after it began. One player who begins at its
+  most has all of it mopped up in about a minute after stopping the washer. Default: so, to be seen in play.
+
+### The washer that walks
+
+- It sets off between 6:30 and 8:30 AM, as many still sleep then
+  and players are up. Default: so.
+- It never comes on the day of the foam, as both need the washer. Default: so.
+- It does so whether anything is in it or not, and what is in it is there again afterwards. Default: so.
+- It stays in the hallway, and doesn't come into the lobby or a guest's room, also through an open door. Default: so.
+- It walks through people, and people through it, as through each other. It knocks nobody over. Default: so.
+- It bumps into doors only, and breaks nothing and leaves nothing to clean up. Should it spill water? Default: no.
+- One player can hold it for 1.5 to 2.5 seconds, and its plug takes 3.5, so alone it takes a few goes. What was pulled
+  slips back meanwhile. Two can hold it for as long as they like. Default: so, to be seen in play.
+- Its cord reaches from the closet all along the hallway, and the plug that is pulled is at the washer's end. Default: so.
+- With its plug out it follows whoever holds the cord, who has their hands free for anything else. Default: so.
+- It wakes half of those at whose doors it bangs. That costs a star, once a stay. Default: so.
+- If nobody stops it, it does so by itself after four hours. It then stands there, and nothing can be washed until
+  somebody leads it home, or until the next day. Default: so.
+- Sally doesn't mind it, and leaves used linen beside its empty place. Default: so.
+
+## The roof that leaks
+
+- It comes on days with planned rain, so far Sunday, and with thunder, so far Tuesday, 45 to 90 minutes after that has begun,
+  until it is over: over two beds, in two places in the hallway and one in the lobby, for three buckets. Default: so. As there
+  are only two such days, few games will see it. More rain to come, or a higher weight for it? Default: neither.
+- On its own branch it never came with a power failure. On Tuesday it can, as the thunder of that day is planned. Default: so.
+- A bucket is full after 45 seconds, and can only be emptied out in the street, for that to be a way to go. In a toilet or a
+  basin too? Default: no, as the bathrooms are guests'.
+- Three buckets stand ready in front of the supply closet as it begins, though nobody has put them there. Fetch them from inside it?
+  Default: no, they are to be seen on the way.
+- Leaks are only over guests' beds and in the hallway and the lobby, not in bathrooms or the manager's room. Default: so.
+- A soaked bed that nobody has is stripped and made with clean sheets like after a guest, and looks like that too. Should it look
+  wet? One of a guest who stays is only to be made again. Default: so, as nothing else has to be learned.
+- Who sleeps under a leak minds it, but sleeps on. Should it wake them? Default: no.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

@@ -11,8 +11,12 @@ import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
+import { stepFoamMinded } from "./foamMinded"
+import { stepFoam } from "./foamSpreads"
+import { stepGeyser } from "./geyser"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
+import { stepShowers } from "./hotWater"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
@@ -24,6 +28,7 @@ import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
+import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
 import { sumUpTakings } from "./money"
 import { stepRooms } from "./makingUp"
@@ -50,6 +55,7 @@ import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
+import { stepRing } from "./stepRing"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
@@ -58,6 +64,8 @@ import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
 import { stepWeather } from "./weather"
+import { stepWalker } from "./walkingWasher"
+import { stepWasherNoise } from "./washerNoise"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -144,6 +152,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepShowers,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -165,6 +174,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepSinging(world, before.guests, state, config),
   stepRacket,
   stepKaraoke,
+  // Before their meters turn, as it may wake some
+  stepWasherNoise,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
@@ -188,6 +199,10 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     boards: stepBoards(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
+  (world, state, config, { worked }) => ({
+    foam: stepFoam(world, state, worked, config),
+  }),
+  (world, state, config) => ({ guests: stepFoamMinded(world, state, config) }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
@@ -202,6 +217,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   stepTrouble,
+  (world, state, config, { worked }) => stepRing(world, state, worked, config),
+  stepLeaks,
 ]
 
 /**
@@ -251,10 +268,13 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const after = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  // None of those, as they take something out of the state once they are over
+  const dried = stepGeyser(world, after, worked, config)
+  return stepWalker(world, dried, worked, config)
 }
 
 /**

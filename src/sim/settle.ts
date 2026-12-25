@@ -6,6 +6,7 @@ import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
+import { tellOfShower } from "./hotWater"
 import { tapKey, withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
@@ -15,6 +16,7 @@ import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
 import type { GameState } from "./state"
+import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
 import {
   answer,
@@ -52,6 +54,8 @@ type Shared = Pick<
   | "linen"
   | "luggage"
   | "cart"
+  | "buckets"
+  | "leaks"
   | "laundry"
   | "doors"
   | "guests"
@@ -69,6 +73,7 @@ type Shared = Pick<
   | "innOwns"
   | "extras"
   | "cat"
+  | "ring"
 >
 
 /**
@@ -87,7 +92,8 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, ring } = state
+  const { buckets, leaks } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -125,6 +131,15 @@ export const settle = (
           return letChoose(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
+        case "mayShower":
+        case "mustWait":
+          return {
+            ...current,
+            guests: tellOfShower(
+              ...([current.guests, did.guest] as const),
+              ...([did.kind === "mayShower", step + 1] as const),
+            ),
+          }
         case "hush":
           return {
             ...current,
@@ -132,6 +147,8 @@ export const settle = (
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
+        case "catchRing":
+          return catchRing(world, current, step + 1, config)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
@@ -167,6 +184,8 @@ export const settle = (
         case "leaveTowel":
         case "takeUsedTowels":
         case "hangTowels":
+        case "setBucket":
+        case "emptyBucket":
         case "pourCoffee":
         case "returnCup":
         case "giveCoffee":
@@ -205,9 +224,10 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart },
+      ...{ luggage, cart, ring },
       ...(earned && { earned }),
       ...(cat && { cat }),
+      ...{ buckets, leaks },
       players: stepped.map(({ player }) => player),
     },
   )

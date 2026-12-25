@@ -33,6 +33,7 @@ import { cupInHand } from "./coffee"
 import type { Frame } from "./frame"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
+import { bucketShape } from "./buckets"
 import { bagShape, bigBagShape } from "./bins"
 import {
   cleanLinen,
@@ -229,6 +230,7 @@ const lyingShapes = (
     bag: () => bagShape(areaRound(config.bagSize, config)),
     bigBag: () => bigBagShape(areaRound(config.bigBagSize, config)),
     cup: () => cupInHand(),
+    bucket: () => bucketShape(0, areaRound(config.leaks.bucketSize, config)),
     emptyCup: () => cupInHand(true),
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },

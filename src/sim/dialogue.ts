@@ -92,7 +92,26 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /** Shouted by one whose toilet erupts, or is about to: see geyser.ts, */
+  | "toiletErupts"
+  | "toiletGurgles"
+  /** and by one with its water at their feet. */
+  | "slippersSwim"
+  /**
+   * Shouted as the washer bangs at a door: by one it wakes, by one who is up behind that,
+   * and by one who comes by. See washerNoise.ts.
+   */
+  | "washerWakes"
+  | "washerKnocks"
+  | "washerPasses"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
+  /** Cried by who lost their ring down a drain, and said once that is over: see ring.ts. */
+  | "ringWentDown"
+  | "needsPlunger"
+  | "thirtyYears"
+  | "thereItIs"
+  | "getsRingBack"
+  | "ringIsGone"
   | "mouse"
   | "mouseIsHuge"
   | "mouseLookedAtMe"
@@ -102,6 +121,12 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Said by one who has walked into foam: see foamMinded.ts. */
+  | "cannotSeeMyShoes"
+  | "trodOnSomething"
+  | "whoseBathIsThis"
+  /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
+  | "rainsOnMyBed"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -234,6 +259,18 @@ export type LineId =
   | "asksLuggageDown"
   | "asksLuggageDownAgain"
   | "getsLuggageDown"
+  /** Asked at their door while the hot water is short: see hotWater.ts. */
+  | "asksToShower"
+  | "goesToShower"
+  | "waitsForShower"
+  /** The same with nobody talking to them, and as they go without having been told, */
+  | "isItMyTurn"
+  | "waitsNoLonger"
+  /** and in the shower, before it turns cold and once it has. */
+  | "humsInShower"
+  | "isIceCold"
+  | "soapInMyEars"
+  | "whoUsedItAll"
   /** Said in front of the empty coffee machine: see coffee.ts. */
   | "whatKindOfInn"
   | "machineIsEmpty"
@@ -289,6 +326,9 @@ export type ChoiceId =
   /** To who has reserved a room: see visit.ts. */
   | "rightAway"
   | "welcomeIn"
+  /** To who asks whether they may shower: see hotWater.ts. */
+  | "mayShower"
+  | "notYet"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -324,10 +364,16 @@ export type HushId = "keepItDown"
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
  * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
- * once the children have left: see morningAfter.ts.
+ * once the children have left: see morningAfter.ts. And one is for as the hot water runs
+ * short: see hotWater.ts.
  */
 export type OwnWordId =
-  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
+  | "andStayOut"
+  | "theDoor"
+  | "andStayShut"
+  | "theLights"
+  | "neverAgain"
+  | "hotWaterForTwo"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -368,7 +414,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack"
+  outcome?: "turnAway" | "letChoose" | "sendBack" | "mayShower" | "mustWait"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -518,6 +564,18 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  toiletErupts: criedOut(31),
+  toiletGurgles: criedOut(28),
+  slippersSwim: shouted(35),
+  ringWentDown: criedOut(35),
+  needsPlunger: criedOut(35),
+  thirtyYears: criedOut(35),
+  thereItIs: criedOut(19),
+  getsRingBack: plain(25, 32),
+  ringIsGone: plain(39, 25),
+  washerWakes: shouted(25, 43),
+  washerKnocks: shouted(10, 10),
+  washerPasses: shouted(25, 16),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
@@ -525,6 +583,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
+  cannotSeeMyShoes: shouted(26),
+  trodOnSomething: shouted(20, 9),
+  whoseBathIsThis: shouted(23),
+  rainsOnMyBed: { ...plain(16, 12), isShouted: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
@@ -670,6 +732,21 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   asksLuggageDown: plain(36),
   asksLuggageDownAgain: plain(37),
   getsLuggageDown: plain(20, 16),
+  asksToShower: {
+    sentences: [28, 17],
+    choices: [
+      { id: "mayShower", next: "goesToShower" },
+      { id: "notYet", next: "waitsForShower" },
+    ],
+  },
+  goesToShower: { ...plain(8, 30), outcome: "mayShower" },
+  waitsForShower: { ...plain(10, 26), outcome: "mustWait" },
+  isItMyTurn: shouted(18),
+  waitsNoLonger: shouted(27),
+  humsInShower: shouted(25),
+  isIceCold: { ...plain(20), isShouted: "alarm", isPanicked: true },
+  soapInMyEars: { ...plain(29), isShouted: "alarm", isPanicked: true },
+  whoUsedItAll: { ...plain(37), isShouted: "alarm", isPanicked: true },
   whatKindOfInn: plain(13, 29),
   machineIsEmpty: plain(6, 16),
   onlyWantedOne: plain(33),

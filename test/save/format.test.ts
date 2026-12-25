@@ -104,13 +104,22 @@ it("says which version of saves it is, and where everybody is by their room", ()
     earned: ___________________,
     parrot: ____________________,
     cat: _____________________,
+    geyser: ______________________,
+    ring: _______________________,
+    foam: ________________________,
+    walker: _________________________,
+    leaks,
+    buckets,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
   void [__________, ___________, ____________, _____________, ______________]
   void [_______________, ________________, _________________]
   void [__________________, ___________________]
-  void [____________________, _____________________]
+  void [____________________, _____________________, ______________________]
+  void [_______________________, ________________________]
+  void _________________________
+  expect([leaks, buckets]).toEqual([{}, {}])
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -389,6 +398,12 @@ it("gives back a full inn that nobody cleans, as it was at any time", () => {
     if (step % 1500 !== 0) continue
     expect(readSave(writeSave(state))).toEqual({ ok: true, state })
   }
+})
+
+it("says nothing of a ring while none is down a drain", () => {
+  const { state: saved } = JSON.parse(writeSave(game)) as { state: object }
+  expect(saved).not.toHaveProperty("ring")
+  expect(readSave(writeSave(game))).toEqual({ ok: true, state: game })
 })
 
 it("has a row for each payment", () => {

@@ -6,7 +6,7 @@ import { startGame } from "@/src/newGame"
 import { stepsIn, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import { firstDayOf } from "@/src/sim/pickEvents"
+import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
 import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
@@ -252,7 +252,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(37)
+      expect(Howl.all).toHaveLength(39)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -768,6 +768,21 @@ describe("startGame", () => {
       warn.mockRestore()
     },
   )
+
+  it("begins on a day with rain, for what only comes in that", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue()
+    const first = firstDayOf(LATER_EVENTS, "roof-leaks", CONFIG)
+    const dry = first + 1
+    expect(needsRainOn(LATER_EVENTS, "roof-leaks", dry, CONFIG)).toBe(true)
+    const address = `/?new&e2e=1&event=roof-leaks&day=${dry}`
+    window.history.replaceState(null, "", address)
+    await start()
+    expect(stateNow()!.troubles).toMatchObject({
+      ...{ day: first, due: [{ id: "roof-leaks" }] },
+    })
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("roof-leaks"))
+    warn.mockRestore()
+  })
 
   it("begins as ever in what is built for players, whatever is asked", async () => {
     vi.stubEnv("MODE", "production")

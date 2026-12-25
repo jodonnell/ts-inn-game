@@ -17,6 +17,7 @@ import type { GameState, Guest } from "./state"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
 import { isInTalk } from "./standing"
+import { ringIn } from "./ring"
 
 /*
  * What comes next in the day of a guest who is up in their room. First of all that is
@@ -46,6 +47,7 @@ export type Around = Pick<
   | "players"
   | "guests"
   | "mice"
+  | "ring"
   | "phone"
   | "random"
 >
@@ -103,7 +105,7 @@ export const hasTimeFor = (
  * and neither wait for something there nor talk to anybody, also on the phone.
  */
 export const isFree = (
-  { players, mice, phone }: Around,
+  { players, mice, phone, ring }: Around,
   guest: Guest,
   now: number,
   config: Config,
@@ -116,6 +118,7 @@ export const isFree = (
     decided === today &&
     !abed &&
     !wants &&
+    ringIn({ ring })?.by !== id &&
     !isCalling &&
     !isKeptByMouse(mice, guest)
   )

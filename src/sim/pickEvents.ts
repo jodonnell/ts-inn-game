@@ -1,9 +1,9 @@
-import { MINUTES_PER_DAY } from "./clock"
+import { dayOf, MINUTES_PER_DAY } from "./clock"
 import type { Config } from "./config"
 import type { TimeRange } from "./config/ranges"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Troubles } from "./state"
-import { forecastFor } from "./weather"
+import { forecastFor, rainOn } from "./weather"
 import type { World } from "./world"
 
 /*
@@ -23,9 +23,13 @@ export type LaterEvent = Readonly<{
   /**
    * From when until when it may begin, in minutes after midnight. What comes at night goes
    * on past 24 * 60, up to the `newDay` after. Or it comes only in the course of another
-   * event, so many minutes after that has begun, and never by itself.
+   * event, so many minutes after that has begun, and never by itself. Or only on a day for
+   * which rain or thunder is planned, so many minutes after that has begun.
    */
-  comes: TimeRange | Readonly<{ in: string; after: TimeRange }>
+  comes:
+    | TimeRange
+    | Readonly<{ in: string; after: TimeRange }>
+    | Readonly<{ inRain: TimeRange }>
   /** Those that are never on the same day. Either of two may say so. */
   notWith?: readonly string[]
   /** It never comes on a day for which rain or thunder is planned: see weather.ts. */
@@ -65,9 +69,12 @@ const suits = (
   { dry, comes }: LaterEvent,
   day: number,
   config: Config,
-): boolean =>
-  (!dry || forecastFor(day, config) === null) &&
-  ("in" in comes || timesOn(comes, day, config) !== null)
+): boolean => {
+  const isDry = forecastFor(day, config) === null
+  if ("inRain" in comes) return !isDry
+  const isInTime = "in" in comes || timesOn(comes, day, config) !== null
+  return isInTime && (isDry || !dry)
+}
 
 /** An event, and what it comes in the course of. */
 const withOuter = (
@@ -79,6 +86,16 @@ const withOuter = (
   return "in" in comes ? [event, ...withOuter(events, comes.in)] : [event]
 }
 
+/** Whether an event can't come on a day, as it only comes in rain and none is planned. */
+export const needsRainOn = (
+  events: readonly LaterEvent[],
+  id: string,
+  day: number,
+  config: Config,
+): boolean =>
+  forecastFor(day, config) === null &&
+  withOuter(events, id).some(({ comes }) => "inRain" in comes)
+
 /** The first day on which an event may come, and also what it comes in the course of. */
 export const firstDayOf = (
   events: readonly LaterEvent[],
@@ -88,7 +105,12 @@ export const firstDayOf = (
   const all = withOuter(events, id)
   let day = Math.max(...all.map(({ fromDay }) => fromDay))
   // The weather is only planned for so many days, and only the first begins late.
-  while (!all.every((event) => suits(event, day, config))) day += 1
+  const last = Math.max(
+    config.troubles.fromDay + 1,
+    ...config.weather.map(({ from }) => dayOf(from, config)),
+  )
+  while (day <= last && !all.every((event) => suits(event, day, config)))
+    day += 1
   return day
 }
 
@@ -105,21 +127,39 @@ const drawOne = (
   return { event, random }
 }
 
+/** What the time of an event is counted from on a day, and when it comes after that. */
+const timesOf = (
+  { id, comes }: LaterEvent,
+  due: Drawn["due"],
+  day: number,
+  config: Config,
+): Readonly<{ from: number; comes: TimeRange }> => {
+  if ("in" in comes) {
+    const outer = due.find((each) => each.id === comes.in)!
+    return { from: outer.at, comes: comes.after }
+  }
+  if (!("inRain" in comes))
+    return {
+      from: day * MINUTES_PER_DAY,
+      // One that was asked for may have none of its times on that day.
+      comes: timesOn(comes, day, config) ?? comes,
+    }
+  const rain = rainOn(day, config)
+  if (!rain)
+    throw new RangeError(`No rain is planned for day ${day}, for ${id}`)
+  return { from: rain.from, comes: comes.inRain }
+}
+
 /** With one more event on a day, at a time that is drawn. */
 const withEvent = (
   { random, seen, due }: Drawn,
-  { id, comes }: LaterEvent,
+  event: LaterEvent,
   day: number,
   config: Config,
 ): Drawn => {
-  const begins =
-    "in" in comes
-      ? due.find((each) => each.id === comes.in)!.at
-      : day * MINUTES_PER_DAY
-  // One that was asked for may have none of its times on that day.
-  const times =
-    "in" in comes ? comes.after : (timesOn(comes, day, config) ?? comes)
-  const drawn = numberIn(times, random)
+  const { id } = event
+  const { from: begins, comes } = timesOf(event, due, day, config)
+  const drawn = numberIn(comes, random)
   return {
     random: drawn.random,
     seen: [...seen.filter((each) => each !== id), id],
@@ -145,9 +185,11 @@ export const pickEvents = (
   const isLeft = ({ id }: LaterEvent) => !seen.includes(id)
   const alone = may.filter(isAlone)
   const left = alone.filter(isLeft)
-  // What is left has to wait for a better day, and all the rest for that.
-  if (left.length === 0 && known.some((each) => isAlone(each) && isLeft(each)))
-    return quiet
+  // What is left has to wait for a better day, and all the rest for that. Nothing waits
+  // for rain, as none may be planned any more.
+  const isAwaited = (each: LaterEvent) =>
+    isAlone(each) && isLeft(each) && !("inRain" in each.comes)
+  if (left.length === 0 && known.some(isAwaited)) return quiet
 
   // Once all were seen they begin anew, but not with the one that came last.
   const last = seen.findLast((id) =>
@@ -183,7 +225,8 @@ export const pickEvents = (
 
 /**
  * A day with this event and no other, but for one that it comes in the course of. It may
- * be a day before its first one, for whoever wants to see it.
+ * be a day before its first one, for whoever wants to see it, but one with rain for what only
+ * comes in that: see `needsRainOn`.
  */
 export const pickAsked = (
   events: readonly LaterEvent[],

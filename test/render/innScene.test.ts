@@ -398,12 +398,17 @@ describe("the inn's scene", () => {
           x: behind.x - mudPatch.width / 2,
           y: behind.y - mudPatch.height / 2,
         }
+        const walker = {
+          ...{ place: behind, random: 1, began: 0 },
+          ...{ does: "bangs" as const, since: 0 },
+        }
         const states = {
           nobody: [game({ ann: far }), false],
           player: [game({ ann: behind }), true],
           other: [game({ ann: far, bob: behind }), true],
           guest: [game({ ann: far }, { guests: [guestAt(behind)] }), true],
           mud: [game({ ann: far }, { mud: [mudAt("m", patch)] }), true],
+          washer: [game({ ann: far }, { walker }), true],
         } as const
         for (const [who, [state, isThrough]] of Object.entries(states)) {
           show(still(state), "ann", true)

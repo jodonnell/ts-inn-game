@@ -228,6 +228,9 @@ export type Cart =
       ahead: Readonly<{ x: number; y: number }>
     }>
 
+/** A bucket, and for how many steps it has been dripped into since it was empty: see leaks.ts. */
+export type Bucket = Loose & Readonly<{ water: number }>
+
 /** The sheets of one bed: see linen.ts and laundry.ts. */
 export type Linen = Loose & Readonly<{ is: "used" | "wet" | "clean" }>
 /** So many towels, carried as one: see towels.ts. */
@@ -476,6 +479,75 @@ export type Troubles = Readonly<{
   seen: readonly string[]
 }>
 
+/** A toilet of a guest room that erupts: since which step, and how many it has been plunged. */
+export type Eruption = Readonly<{ since: number; work: number }>
+
+/** The toilets that erupt on a later day: see geyser.ts. */
+export type Geyser = Readonly<{
+  /** The step in which the first did. */
+  since: number
+  /** The step in which the last did, or was kept from it. */
+  spreadsFrom: number
+  /** Those that have, by their guest rooms. One that is clear doesn't again. */
+  toilets: Readonly<Record<string, Eruption | "clear">>
+  /**
+   * The one that gurgles: the step in which it erupts, and how many steps of work it has
+   * had against that. It is missing while none does.
+   */
+  next?: Readonly<{ room: string; at: number; work: number }>
+}>
+
+/** A guest's ring that is down the drain of their basin: see ring.ts. */
+export type Ring = Readonly<{
+  /** The guest whose it is, and the step of the first state in which it is there. */
+  by: string
+  since: number
+  /** How many steps of work the drain has had. */
+  work: number
+  /** The step of the first state in which it is up, to be caught. It is missing if it isn't. */
+  up?: number
+}>
+
+/** The foam out of the washer: see foam.ts and foamSpreads.ts. */
+export type Foam = Readonly<{
+  /** The step in which the washer began to foam. */
+  since: number
+  /** The step in which it was stopped. It is missing until then. */
+  stopped?: number
+  /** How many steps of work stopping it has had. It is missing at none. */
+  work?: number
+  /** The patches there are, and how many steps of work each has had. */
+  spots: Readonly<Record<string, number>>
+}>
+
+/** The washer, while it isn't in its place: see walkingWasher.ts. */
+export type Walker = Readonly<{
+  /** The middle of it. */
+  place: Place
+  /** The state of its own random number generator. */
+  random: number
+  /** The step in which it began to shake. */
+  began: number
+  /**
+   * It shakes in its place, walks along the hallway, and bangs at a door. It shies away
+   * from a player beside it, until it is held, and slips away from that. With its plug
+   * out it is off.
+   */
+  does: "shakes" | "walks" | "bangs" | "shies" | "held" | "slips" | "off"
+  /** The step of the first state in which it does. */
+  since: number
+  /** The corners of its way, the next one first. It is missing while it has none. */
+  way?: readonly Place[]
+  /** The guest room whose door it goes to, bangs at, or was at last. */
+  door?: string
+  /** The step in which it slips away from the one player who holds it. */
+  until?: number
+  /** How many steps of work its plug or its cord has had. It is missing if there were none. */
+  work?: number
+  /** The id of the player who has it by the cord. It is missing if nobody has. */
+  by?: string
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -564,6 +636,8 @@ export type GameState = Readonly<{
    * see pileUp.ts.
    */
   pileUp?: number
+  /** It is missing while no toilet erupts. */
+  geyser?: Geyser
   /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.
@@ -580,6 +654,20 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null while none is down a drain, and none is to go down one as soon as it can. */
+  ring: Ring | "toLose" | null
+  /** There is none at most times. */
+  foam: Foam | null
+  /** The washer while it is about. It is missing while it stands in its place. */
+  walker?: Walker
+  /**
+   * Where the roof leaks, by the ids of `leakSpots`, and for how many steps each has dripped
+   * past any bucket since that last came to something: see leaks.ts. Below 0 it is still
+   * so many steps until it begins. There are none on most days.
+   */
+  leaks: Readonly<Record<string, number>>
+  /** Every bucket, by its id. There are only any on a day on which the roof leaks. */
+  buckets: Readonly<Record<string, Bucket>>
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

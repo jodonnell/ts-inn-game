@@ -68,7 +68,8 @@ describe("the line-up of every pose", () => {
       })
       const needed = posers.flatMap(({ name }) => {
         if (/^manager .: scrub$/.test(name)) return [`${name}: mop`]
-        if (/^manager .: plunge$/.test(name)) return [`${name}: plunger`]
+        if (/^manager .: plunge(Basin)?$/.test(name))
+          return [`${name}: plunger`]
         if (/^manager .: sweep$/.test(name)) return [`${name}: duster`]
         if (/^manager .: repair$/.test(name)) return [`${name}: hammer`]
         if (/^manager .: feedFire$/.test(name)) return [`${name}: log`]

@@ -40,6 +40,8 @@ export const HAPPINESS = {
     heardWasher: -1,
     /** And for the karaoke machine. */
     heardKaraoke: -1,
+    /** The washer that walks woke them, as it banged at their door. It counts once. */
+    washerBanged: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -56,8 +58,16 @@ export const HAPPINESS = {
     mouseGoneAtOnce: 1,
     /** They saw one about in the inn, other than that in their room. It counts once. */
     sawMouse: -1,
+    /** They walked into foam out of the washer. It counts once. */
+    inFoam: -1,
+    /** The roof has leaked onto their bed. It counts once. */
+    wetBed: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
+    /** The water of a geyser stood at their door, or at their feet. It counts once. */
+    wetSlippers: -1,
+    /** The hot water ran out on them in the shower: see hotWater.ts. */
+    coldShower: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */
@@ -72,6 +82,9 @@ export const HAPPINESS = {
     carriedLuggage: -1,
     /** On top of all else that bothered them, for who pays for a better bed. Once. */
     expectedMore: -1,
+    /** Their ring was got out of the drain, or is gone for good: see ring.ts. */
+    ringBack: 1,
+    ringLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

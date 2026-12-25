@@ -137,7 +137,9 @@ export type Doings = Readonly<{
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
    * seat in the lobby, to sit there, and up again: see sitting.ts. On the way there
-   * they may fetch a coffee from the machine: see coffee.ts. On their last
+   * they may fetch a coffee from the machine: see coffee.ts. While the hot water is
+   * short they go to their door to ask whether they may shower, do so, and may come out
+   * again to complain that it is cold: see hotWater.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
@@ -157,6 +159,12 @@ export type Doings = Readonly<{
     | "goSit"
     | "sit"
     | "goUp"
+    | "toAsk"
+    | "asks"
+    | "toShower"
+    | "showers"
+    | "toGripe"
+    | "gripes"
     | "return"
     | "complain"
     | "bringKey"
@@ -229,6 +237,13 @@ export type Schedule = Readonly<{
    * until they have decided on it, and once they are back in their room after it.
    */
   shift?: Shift
+  /**
+   * The last day on which they have asked whether they may shower: see hotWater.ts. And
+   * since which step they wait for that, shower or complain, as they are doing now. It is
+   * missing until they have. It turned cold on who is `inTowel`, until they are back in
+   * their room.
+   */
+  shower?: Readonly<{ on: number; since: number; inTowel?: true }>
   /**
    * They have gone out while a player was in their room, which is left to be made
    * up only once nobody is there to see it. Or they are to go down to work, and
@@ -366,6 +381,8 @@ export type Memories = Readonly<{
    * They came for a coffee, and there was none. It is missing until then, and stays.
    */
   noCoffee?: true
+  /** The hot water ran out on them in the shower. It is missing until then, and stays. */
+  coldShower?: true
   /**
    * What they asked for took too long, or never came. It is missing until then,
    * and stays, also once they have got it.
@@ -411,6 +428,8 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
+  /** The washer that walks has woken them: see washerNoise.ts. It is missing until then, and stays. */
+  washerBanged?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.
@@ -420,11 +439,20 @@ export type Memories = Readonly<{
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
+  /** They have walked into foam. It is missing until they have, and stays. */
+  inFoam?: true
+  /** The roof has leaked onto their bed while they were in their room: see leaks.ts. */
+  wetBed?: true
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
    */
   gooseBit?: "first" | "later"
+  /**
+   * What became of their ring that went down the drain: see ring.ts. It is missing until
+   * that is over, and stays.
+   */
+  ring?: "back" | "lost"
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.
@@ -433,4 +461,6 @@ export type Memories = Readonly<{
   sawBrokenFloor?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
+  /** The water of a geyser stood at their door, or at their feet: see geyser.ts. */
+  wetSlippers?: true
 }>

@@ -3,7 +3,9 @@ import { spotInBed } from "@/src/sim/beds"
 import { SERVED, startOf } from "../ending"
 import { asSeen } from "@/src/sim/uproar"
 import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
+import { bucketIdsOf, standingAt } from "@/src/sim/buckets"
 import { stepsIn } from "@/src/sim/clock"
+import { leakSpots } from "@/src/sim/leaks"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { spotOf } from "@/src/sim/upgradeSpots"
 import { bedIdOf } from "@/src/sim/betterBeds"
@@ -407,6 +409,36 @@ describe("the hints", () => {
       tap: { kind: "pickUp", thing: "bag" },
       marks: [{ kind: "litter", id: "bag-a" }],
     })
+  })
+
+  it("offer to put a bucket under a leak, and to mop up what is beside it", () => {
+    const spot = leakSpots(innWorld, CONFIG).find(
+      ({ room }) => room === "hallway",
+    )!
+    const place = { x: spot.x, y: spot.y }
+    const [bucket] = bucketIdsOf(CONFIG)
+    const { width, height, x, y } = CONFIG.mudPatch
+    const puddle = {
+      ...{ id: `mud-1-${spot.id}`, work: 0, width, height },
+      ...{ x: place.x + x, y: place.y + y },
+    }
+    const state = gameWith(
+      { ann: { place } },
+      {
+        ...{ leaks: { [spot.id]: 0 }, mud: [puddle] },
+        buckets: { [bucket]: { kind: "carried", by: "ann", water: 0 } },
+      },
+    )
+    expect(hudFor(state)).toMatchObject({
+      ...{ tap: { kind: "setBucket" }, hold: "puddle" },
+    })
+    const standing = standingAt(place, 0, CONFIG)
+    expect(hudFor({ ...state, buckets: { [bucket]: standing } })).toMatchObject(
+      {
+        tap: { kind: "pickUp", thing: "bucket" },
+        marks: [{ kind: "litter", id: bucket }, { kind: "puddle" }],
+      },
+    )
   })
 
   it("offer a towel over the shelves of the closet, and then to who wants it or on their bed", () => {

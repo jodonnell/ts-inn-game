@@ -71,6 +71,7 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ toAsk: 0, asks: 0, toShower: 0, showers: 0, toGripe: 0, gripes: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -87,6 +88,7 @@ export const isReason = keyOf<Reason>({
     heardSinging: 0,
     heardWasher: 0,
     heardKaraoke: 0,
+    washerBanged: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
@@ -95,7 +97,11 @@ export const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
+    inFoam: 0,
+    wetBed: 0,
     gooseBit: 0,
+    wetSlippers: 0,
+    coldShower: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -106,6 +112,8 @@ export const isReason = keyOf<Reason>({
     cookies: 0,
     bathrobes: 0,
     expectedMore: 0,
+    ringBack: 0,
+    ringLost: 0,
   },
 })
 
@@ -220,6 +228,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       ),
     ),
     lateWish: maybe(isTrue),
+    shower: maybe(
+      recordOf<NonNullable<Guest["shower"]>>({
+        on: whole(0, MOST_DAYS),
+        since: isStep,
+        inTowel: maybe(isTrue),
+      }),
+    ),
+    coldShower: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
@@ -270,12 +286,17 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     heardSinging: maybe(isTrue),
     heardWasher: maybe(isTrue),
     heardKaraoke: maybe(isTrue),
+    washerBanged: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
+    wetSlippers: maybe(isTrue),
+    inFoam: maybe(isTrue),
+    wetBed: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
+    ring: maybe(keyOf({ back: 0, lost: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
         steps: isStep,

@@ -350,6 +350,28 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
+it("has a player know how far the hot water goes, and tell who may shower", () => {
+  const said = LOCALES.map((each) =>
+    (["hotWaterForTwo", "mayShower", "notYet"] as const).map((id) =>
+      createWords(each).choice(id, null),
+    ),
+  )
+  expect(said).toEqual([
+    [
+      "Hot water for two showers at a time!",
+      "Go ahead, it's your turn!",
+      "Not yet. Wait a little, please.",
+    ],
+    [
+      "¡Solo hay agua caliente para dos duchas!",
+      "¡Adelante, le toca a usted!",
+      "Todavía no. Espere un poco, por favor.",
+    ],
+  ])
+  for (const text of said.flat())
+    expect(text.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+})
+
 it("has a player know what they think of children", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
@@ -558,6 +580,32 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
       "Ah, las sábanas. Ya me apañaba con las toallas.",
       ...["Cambiar las sábanas por las usadas"],
       ...["Dejar las sábanas y llevarte las usadas"],
+    ],
+  ])
+})
+
+it("tells what to do with a bucket, and with what dripped past it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.tap({ kind: "pickUp", thing: "bucket" }),
+      words.tap({ kind: "putDown", thing: "bucket" }),
+      words.tap({ kind: "setBucket" }),
+      words.tap({ kind: "emptyBucket" }),
+      words.job("puddle"),
+      words.working("puddle"),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      ...["Pick up the bucket", "Put down the bucket"],
+      ...["Put the bucket under the leak", "Pour out the water"],
+      ...["Mop up the water", "Mopping"],
+    ],
+    [
+      ...["Recoger el cubo", "Dejar el cubo"],
+      ...["Poner el cubo bajo la gotera", "Vaciar el cubo"],
+      ...["Fregar el agua", "Fregando"],
     ],
   ])
 })
@@ -953,17 +1001,20 @@ describe("the words of hints", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
       "fuses",
+      ...(["plug", "cord"] as const),
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire"],
       "Put the power back on",
+      ...["Pull the plug", "Take the washer by its cord"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
+      ...["Pulling the plug", "Taking the cord"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -1139,6 +1190,7 @@ describe.each([
       "Somebody came home singing, and woke them up.",
       "The washer rattled, and woke them up.",
       "Somebody sang karaoke in the lobby, and woke them up.",
+      "The washer banged at their door, and woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1147,7 +1199,11 @@ describe.each([
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
+      "They waded through foam.",
+      "The roof leaked onto their bed.",
       "A goose bit them.",
+      "There was water up to their door.",
+      "The hot water ran out on them in the shower.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1186,6 +1242,7 @@ describe.each([
       "Alguien volvió cantando y le despertó.",
       "El traqueteo de la lavadora le despertó.",
       "Alguien cantó en el karaoke del vestíbulo y le despertó.",
+      "La lavadora aporreó su puerta y le despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1194,7 +1251,11 @@ describe.each([
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
+      "Tuvo que andar entre espuma.",
+      "Le cayó una gotera en la cama.",
       "Le mordió un ganso.",
+      "El agua le llegaba hasta la puerta.",
+      "Se quedó sin agua caliente en plena ducha.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1240,15 +1301,17 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
-          "heardWasher",
-          "heardKaraoke",
+          ...["heardWasher", "heardKaraoke", "washerBanged"],
           "ignored",
           "sawLitter",
           "sawCobwebs",
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        ...["mouse", "mouseGoneAtOnce", "sawMouse", "inFoam", "wetBed"],
+        "gooseBit",
+        "wetSlippers",
+        "coldShower",
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

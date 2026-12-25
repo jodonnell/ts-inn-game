@@ -37,7 +37,9 @@ import type { PoseName } from "./poses"
 import { distance } from "./smoothing"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
+import { bowlOf } from "./ring"
 import {
+  AT_BASIN,
   FEEDING,
   jobOf,
   PLUNGING,
@@ -130,7 +132,7 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  if (job.type === "coffee" || job.type === "fuses") {
+  if (["coffee", "fuses", "washer"].includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }
   if (job.type === "toilet") {
@@ -139,6 +141,14 @@ const doneByPlayer = (
       ...([world, state, player, job, config] as const),
     )
     return { pose: "plunge", towards: middle, job: middle, ...at }
+  }
+  if (job.type === "ring") {
+    const bowl = bowlOf(job, config)
+    const at = stepsUpTo(
+      standsRound(bowl, PLUNGES_FROM, AT_BASIN, config),
+      ...([world, state, player, job, config] as const),
+    )
+    return { pose: "plungeBasin", towards: bowl, job: bowl, ...at }
   }
   if (job.type === "fire") {
     const door = doorOf(job, config)
@@ -383,6 +393,11 @@ const doneByGuest = (
   }
   if (doing === "panics" || doing === "trembles" || isFleeing(doing)) {
     const pose = doing === "trembles" ? "shiver" : "panic"
+    return { ...STANDING, pose, towards: nearestTo(place, players) }
+  }
+  if (plan === "toGripe" || plan === "gripes") {
+    const isLoud = says && !isSaidBy(says, state.step, config)
+    const pose = isLoud ? "scold" : "shiver"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }

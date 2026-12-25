@@ -1,8 +1,10 @@
 import { isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
+import { plungingIn } from "./erupting"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
+import { roomWithRing } from "./ring"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
 import { roomAt, type Place, type World } from "./world"
@@ -63,20 +65,22 @@ export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
 
 /**
  * Whether a guest expects somebody to come in: they have called for something, or wait
- * for their luggage, or who shares their room does. They don't mind who comes without it either.
+ * for their luggage, or who shares their room does, or a ring is down its drain. They
+ * don't mind who comes without it either.
  */
 export const isExpecting = (
-  { guests }: Pick<GameState, "guests">,
+  { guests, ring }: Pick<GameState, "guests" | "ring">,
   { room }: Guest,
 ): boolean =>
   room !== null &&
-  guests.some(
-    (guest) =>
-      guest.room === room &&
-      (guest.wants !== undefined ||
-        guest.awaitsLuggage !== undefined ||
-        guest.asksDown !== undefined),
-  )
+  (roomWithRing({ guests, ring }) === room ||
+    guests.some(
+      (guest) =>
+        guest.room === room &&
+        (guest.wants !== undefined ||
+          guest.awaitsLuggage !== undefined ||
+          guest.asksDown !== undefined),
+    ))
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
 const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
@@ -102,22 +106,23 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice"
+  "step" | "playFrom" | "players" | "guests" | "mice" | "geyser" | "ring"
 >
 
 /**
  * Whether a room has a mouse in it, or its guest is out of there for that, or somebody
- * chased it out a little while ago.
+ * chased it out a little while ago. Or its toilet erupts, or gurgles: see geyser.ts.
  */
 const isHelped = (
   world: World,
-  { step, guests, mice }: Around,
+  { step, guests, mice, geyser }: Around,
   room: string,
   config: Config,
 ) => {
   const lasts = stepsIn(config.panic.thankfulMinutes, config)
   const mouse = mice[room]
   return (
+    plungingIn({ geyser }, room, config) !== undefined ||
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
     guests.some(
       ({ room: theirs, doing, helpedAt }) =>

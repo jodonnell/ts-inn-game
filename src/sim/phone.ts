@@ -9,6 +9,7 @@ import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isToiletBlocked, toiletOf } from "./jobs"
+import { plungingIn } from "./erupting"
 import { isBothered } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
@@ -112,7 +113,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "innOwns" | "bins" | "webs")
+  | ("towels" | "laundry" | "innOwns" | "bins" | "webs" | "geyser")
 >
 
 /**
@@ -147,7 +148,9 @@ export const stepPhone = (
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
   /** What a guest may call about: never what the last one wanted. */
   const mayWant = ({ room, craving }: Guest) => {
-    const isBlocked = isToiletBlocked(guests, room)
+    const isBlocked =
+      isToiletBlocked(guests, room) ||
+      (room !== null && plungingIn(after, room, config) !== undefined)
     // Nobody asks for a towel that players have no way to bring.
     const towels = Object.values(after.towels)
       .filter(({ is }) => is === "clean")

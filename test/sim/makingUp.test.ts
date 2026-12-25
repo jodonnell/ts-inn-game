@@ -927,6 +927,8 @@ describe.each([1, 2, 3])(
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
       ...{ ...game, mud: [], mice: { "room-3": "gone" } },
+      // No roof leaks on their beds.
+      ...NO_TROUBLE,
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({
@@ -988,8 +990,11 @@ describe.each([1, 2, 3])(
     })
 
     it("makes states that others take", () => {
-      for (const state of states.filter((_, i) => i % 500 === 0))
+      for (const each of states.filter((_, i) => i % 500 === 0)) {
+        // That nothing goes wrong is as if it had been drawn long ahead.
+        const state = { ...each, troubles: game.troubles }
         expect(stateOf(state, world)).toBe(state)
+      }
     })
   },
 )

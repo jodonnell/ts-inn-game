@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { createWasherEars } from "./sounds/washer"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -46,6 +47,8 @@ export type Sound =
   | "goose"
   | "chomp"
   | "yelp"
+  /** A thump of the washer that walks. */
+  | "clunk"
   | "birds"
   | "voice"
   | "hum"
@@ -57,6 +60,7 @@ export type Sound =
   | "powerOn"
   | "bus"
   | "drain"
+  | "drip"
   | "childrenBurst"
   | "children"
   | "snore"
@@ -100,7 +104,7 @@ const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse. */
 const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
 /** What is mopped up. */
-const MOPPED: readonly Job["type"][] = ["mud"]
+const MOPPED: readonly Job["type"][] = ["mud", "puddle", "foam"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses"]
 
@@ -147,7 +151,8 @@ export const createEars = ({
   const { hearMice, hearGoose, hearBites } = createAnimalEars({
     ...{ listener, play, config },
   })
-  const { floodHeard, hearDrain } = createWaterEars({
+  const hearWasher = createWasherEars(listener, play)
+  const { floodHeard, hearDrain, hearGeyser, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
@@ -342,7 +347,10 @@ export const createEars = ({
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     hearGoose(last, state)
+    hearWasher(last, state)
     hearDrain(last, state)
+    hearGeyser(last, state)
+    hearDrips(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
