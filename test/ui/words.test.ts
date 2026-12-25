@@ -28,6 +28,7 @@ const ALL_LAUNDRY = [
   ...(["usedLinen", "wetLinen", "cleanLinen"] as const),
   ...(["usedTowels", "wetTowels"] as const),
 ]
+const LUGGAGE = ["suitcase", "holdall"] as const
 /** All that E does with the linen of beds, from the bed to the shelves. */
 const ALL_LINEN_TAPS = [
   ...(["stripBed", "needsLinen"] as const),
@@ -961,7 +962,7 @@ it("has every word in both languages, none of them the same", () => {
         (kind) => words.tap({ kind }),
       ),
       ...ALL_LINEN_TAPS.map((kind) => words.tap({ kind })),
-      ...ALL_LAUNDRY.flatMap((thing) => [
+      ...[...ALL_LAUNDRY, ...LUGGAGE].flatMap((thing) => [
         words.tap({ kind: "putDown", thing }),
         words.tap({ kind: "pickUp", thing }),
       ]),

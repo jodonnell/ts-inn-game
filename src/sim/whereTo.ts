@@ -1,5 +1,6 @@
 import { isInBed } from "./beds"
 import { isToBeMended } from "./blackout"
+import { goesTo } from "./bringing"
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
@@ -185,6 +186,10 @@ export const whereItGoes = (
   const all = allCarriedBy(state, player.id)
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
+  const [home] = all.flatMap((id) => goesTo(state, id) ?? [])
+  // Anywhere in there will do.
+  if (home !== undefined)
+    return { goals: [], door: doorTowards(world, here, [home]) }
   if (all.length === 0)
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
   const rooms = roomsToGoTo(world, state)

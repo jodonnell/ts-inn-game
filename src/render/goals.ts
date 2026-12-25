@@ -13,6 +13,7 @@ import {
 } from "three"
 import type { Config } from "@/src/sim/config"
 import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
+import type { LuggageKind } from "@/src/sim/luggage"
 import type { GameState } from "@/src/sim/state"
 import { toDoFor } from "@/src/sim/toDo"
 import { whereItGoes, type Goal } from "@/src/sim/whereTo"
@@ -215,10 +216,10 @@ const SHAPES: Readonly<
   door: doorSolid,
 }
 
-/** Everything that can lie on a floor, with its middle at the origin. */
+/** Everything that is to be tidied up from a floor, with its middle at the origin. */
 const lyingShapes = (
   config: Config,
-): Readonly<Record<Carried, () => BufferGeometry>> => {
+): Readonly<Record<Exclude<Carried, LuggageKind>, () => BufferGeometry>> => {
   const spot = { x: 0, z: 0, width: 0, depth: 0 }
   const ofGuests = Object.fromEntries(
     LITTER_KINDS.map((kind) => [kind, () => litterShape(kind, spot)]),

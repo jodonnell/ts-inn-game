@@ -492,6 +492,8 @@ export const en: Language = {
     cleanLinen: "Pick up the clean sheets",
     usedTowels: "Pick up the used towels",
     wetTowels: "Pick up the wet towels",
+    suitcase: "Pick up the suitcase",
+    holdall: "Pick up the travel bag",
   },
   putDown: {
     towels: "Put down the towels",
@@ -516,6 +518,8 @@ export const en: Language = {
     cleanLinen: "Put down the clean sheets",
     usedTowels: "Put down the used towels",
     wetTowels: "Put down the wet towels",
+    suitcase: "Put down the suitcase",
+    holdall: "Put down the travel bag",
     linenAndTowels: "Put down the sheets and towels",
   },
   putBack: { pillow: "Put the pillow back" },

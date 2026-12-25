@@ -6,6 +6,7 @@ import { grumble } from "./grumbling"
 import { handle } from "./handling"
 import { tapKey, withoutKeyOf } from "./keys"
 import { withoutLitterOf } from "./litter"
+import { hasSuitcase } from "./luggage"
 import { plead } from "./mice"
 import { payEvening } from "./money"
 import { takeCall } from "./phone"
@@ -47,6 +48,7 @@ type Shared = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "luggage"
   | "laundry"
   | "doors"
   | "guests"
@@ -79,7 +81,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras } = state
+  const { extras, luggage } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -99,11 +101,14 @@ export const settle = (
           )
         case "answerPhone":
           return takeCall(current, player.id, step + 1)
-        case "answered":
+        case "answered": {
+          // With both hands full they have the key hung on its hook.
+          const taker = hasSuitcase(current, player.id) ? null : player.id
           return payBill(
             answer(current, did.guest, "given"),
-            ...([did.guest, player.id, step + 1, config, kept] as const),
+            ...([did.guest, taker, step + 1, config, kept] as const),
           )
+        }
         case "told":
           return answer(current, did.guest, "told")
         case "unanswered":
@@ -179,7 +184,7 @@ export const settle = (
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
-      ...{ closedRooms, reopensOn, innOwns, extras },
+      ...{ closedRooms, reopensOn, innOwns, extras, luggage },
       players: stepped.map(({ player }) => player),
     },
   )

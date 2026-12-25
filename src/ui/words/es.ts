@@ -493,6 +493,8 @@ export const es: Language = {
     cleanLinen: "Recoger las sábanas limpias",
     usedTowels: "Recoger las toallas usadas",
     wetTowels: "Recoger las toallas mojadas",
+    suitcase: "Recoger la maleta",
+    holdall: "Recoger la bolsa de viaje",
   },
   putDown: {
     towels: "Dejar las toallas",
@@ -517,6 +519,8 @@ export const es: Language = {
     cleanLinen: "Dejar las sábanas limpias",
     usedTowels: "Dejar las toallas usadas",
     wetTowels: "Dejar las toallas mojadas",
+    suitcase: "Dejar la maleta",
+    holdall: "Dejar la bolsa de viaje",
     linenAndTowels: "Dejar las sábanas y las toallas",
   },
   putBack: { pillow: "Devolver la almohada a la cama" },

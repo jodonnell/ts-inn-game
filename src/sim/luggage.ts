@@ -40,6 +40,15 @@ export const luggageKindOf = (id: string): LuggageKind =>
 export const luggageSizeOf = (id: string, { luggage }: Config) =>
   luggage.sizes[luggageKindOf(id)]
 
+/** Whether somebody has a big one in hand, which leaves no hand free, not even for a key. */
+export const hasSuitcase = (
+  { luggage }: Pick<GameState, "luggage">,
+  playerId: string,
+): boolean =>
+  Object.entries(luggage).some(
+    ([id, at]) => isHeldBy(at, playerId) && luggageKindOf(id) === "suitcase",
+  )
+
 /** Whether a guest has any of their luggage in hand. */
 export const hasLuggageInHand = (
   { luggage }: Pick<GameState, "luggage">,

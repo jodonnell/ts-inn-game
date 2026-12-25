@@ -1,4 +1,5 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
+import { luggageToTakeIn } from "./bringing"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
@@ -6,6 +7,7 @@ import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
+import { hasSuitcase } from "./luggage"
 import { calmTapOf, type CalmTap } from "./mice"
 import {
   allCarriedBy,
@@ -91,7 +93,9 @@ const hooksFor = (
     const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
     const staysThere =
       tap?.kind === "takeKey" &&
-      (isKept || !canBeGiven(world, state, room, config))
+      (isKept ||
+        hasSuitcase(state, id) ||
+        !canBeGiven(world, state, room, config))
     return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
 
@@ -188,9 +192,10 @@ const tapTarget = (
     if (bring) return bring
   }
   if (isLaundry) {
-    const lying = litterIn(world, state, room, config).filter(({ id }) =>
-      canPickUp(state, id, player.id),
-    )
+    const lying = [
+      ...litterIn(world, state, room, config),
+      ...luggageToTakeIn(world, state, room, player.id, config),
+    ].filter(({ id }) => canPickUp(state, id, player.id))
     const thing = nearestInReach(place, lying, config)
     if (thing) return { kind: "pickUp", id: thing.id }
     const { bin } = world.rooms[room]

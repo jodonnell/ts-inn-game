@@ -16,5 +16,8 @@ export const LUGGAGE = {
       suitcase: { width: 2600, height: 1400 },
       holdall: { width: 2000, height: 1200 },
     },
+    /** How far a player walks in a step with a big one, in place of `playerSpeed`. */
+    // 80 px a second, two thirds as fast
+    suitcaseSpeed: 400,
   },
 }

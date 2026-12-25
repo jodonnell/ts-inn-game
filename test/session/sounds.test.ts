@@ -389,6 +389,14 @@ describe("picking something up", () => {
     expect(heardBy("bob", states).flat()).toEqual([])
   })
 
+  it("is heard for luggage as well", () => {
+    const id = "suitcase-1-guest-1"
+    const luggage = { [id]: { kind: "floor", ...IN_ROOM_1 } } as const
+    const states = [{ ...when(1), luggage }, when(2)]
+    expect(heardBy("ann", states)).toEqual([[], ["rustle"]])
+    expect(heardBy("bob", states).flat()).toEqual([])
+  })
+
   it("is heard once for all that goes in skipped states", () => {
     const states = [when(1), when(60, "tray-1", "bottle-1")]
     expect(heardBy("ann", states)).toEqual([[], ["rustle"]])

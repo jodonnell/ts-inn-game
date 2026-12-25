@@ -8,6 +8,7 @@ import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import type { KeyTap } from "./keys"
+import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
@@ -35,6 +36,12 @@ const withWorkIn = (player: Player, workIn: number | undefined): Player => {
   const { workIn: before, ...idle } = player
   if (before === workIn) return player
   return workIn === undefined ? idle : { ...idle, workIn }
+}
+
+/** What somebody presses, but for running. */
+const withoutRunning = ({ runs: _, ...input }: PlayerInput): PlayerInput => {
+  void _
+  return input
 }
 
 /** What a player does in a step. Only `player` is theirs alone to change. */
@@ -99,7 +106,11 @@ export const stepPlayer = (
       did: outcome ? [outcome] : [],
     }
   }
-  const walked = go(world, state.doors, player, input, config)
+  const walked = hasSuitcase(state, player.id)
+    ? go(world, state.doors, player, withoutRunning(input), {
+        ...{ ...config, playerSpeed: config.luggage.suitcaseSpeed },
+      })
+    : go(world, state.doors, player, input, config)
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)
