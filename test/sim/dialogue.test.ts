@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CLUES } from "@/src/sim/clues"
+import { CHOIR_LINES } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
@@ -58,7 +59,7 @@ describe("the dialogue", () => {
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
-      ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
+      ...[...SONG.loudly, ...SONG.softly, ...CHOIR_LINES, "saysSorry"],
       ...WOKEN_BY_SONG,
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
