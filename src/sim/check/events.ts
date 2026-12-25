@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { inRowBy } from "../envy"
 import type {
   Goose,
   GooseState,
@@ -23,6 +24,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  areOf,
   perId,
   listOf,
   setOf,
@@ -60,7 +62,7 @@ export const eventsIn = (
     )
   | "troubles"
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
   const isMouse = recordOf<Mouse>({
     place: isPlace,
@@ -125,11 +127,12 @@ export const eventsIn = (
       by: maybe(isId),
       what: maybe(isWant),
       missed: maybe(whole(1, config.phone.tries - 1)),
+      envies: maybe(isGuestRoom),
     }),
-    ({ by, what, missed }) =>
+    ({ by, what, missed, envies }) =>
       by === undefined
-        ? what === undefined && missed === undefined
-        : what !== undefined,
+        ? [what, missed, envies].every((each) => each === undefined)
+        : what === "coffee" || (what !== undefined && envies === undefined),
   )
   const isPhone = where(
     recordOf<Phone>({
@@ -160,6 +163,19 @@ export const eventsIn = (
     )
   }
 
+  /** Each in a row goes back to one with which it began, and none is too long. */
+  const isEnvy = where(
+    recordOf<NonNullable<Troubles["envy"]>>({
+      at: isMinute,
+      rooms: areOf(new Set(Object.keys(world.guestRooms)), orNull(isGuestRoom)),
+    }),
+    ({ rooms }) =>
+      Object.entries(rooms).every(
+        ([room, envied]) =>
+          (envied === null || Object.hasOwn(rooms, envied)) &&
+          inRowBy(rooms, room) <= config.troubles.envy.inRow,
+      ),
+  )
   /** All that is drawn for a day is on it. */
   const isTroubles = where(
     recordOf<Troubles>({
@@ -168,12 +184,13 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      envy: maybe(isEnvy),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
+    ({ day, rain, cutAt, mouseAt, envy }) =>
       (rain === undefined || mouseAt === undefined) &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, envy?.at].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )

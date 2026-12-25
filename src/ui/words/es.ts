@@ -219,6 +219,12 @@ export const es: Language = {
       "Hola, llamo de la habitación {{room}}.",
       "¿Me podría subir un café?",
     ],
+    enviesCoffee: [
+      "Hola, llamo de la habitación {{room}}.",
+      "A la {{envied}} le han subido un café.",
+      "Yo no digo nada.",
+      "Solo llamo.",
+    ],
     getsCoffee: ["¡Ah, mi café!", "Me salva usted la vida."],
     getsCoffeeLate: ["Ah, el café.", "Ya está casi frío."],
     saysToiletBlocked: [

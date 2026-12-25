@@ -435,6 +435,7 @@ const SHAPE = [
   "payments[][6]: number",
   "phone.calls[].at: number",
   "phone.calls[].by: string",
+  "phone.calls[].envies: string",
   "phone.calls[].missed: number",
   "phone.calls[].what: string",
   "phone.day: number",
@@ -487,6 +488,9 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.envy.at: number",
+  "troubles.envy.rooms.room-1: null",
+  "troubles.envy.rooms.room-2: string",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -889,8 +893,19 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const envious: GameState = {
+    ...known,
+    phone: {
+      ...known.phone,
+      calls: [{ at: DAY, by: "g", what: "coffee", envies: "room-1" }],
+    },
+    troubles: {
+      ...known.troubles,
+      envy: { at: DAY, rooms: { "room-1": null, "room-2": "room-1" } },
+    },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, envious],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +938,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -974,6 +989,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doorWasOpen",
       "dressedToDance",
       "dutyCalls",
+      "enviesCoffee",
       "findsRoomMadeUp",
       "findsRoomNotMadeUp",
       "fiveMoreMinutes",

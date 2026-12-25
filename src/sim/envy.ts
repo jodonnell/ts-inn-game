@@ -1,0 +1,113 @@
+import { timeOf } from "./clock"
+import type { Config } from "./config"
+import { canBeOnPhone } from "./phone"
+import { numberIn } from "./random"
+import { distanceSquared } from "./reach"
+import type { Call, GameState, Guest, Troubles } from "./state"
+import { isStayingOn } from "./stays"
+import type { World } from "./world"
+
+/*
+ * A day on which word gets around: a guest is brought a coffee, and whoever is up next
+ * door has smelled it and rings for one too, see phone.ts. So does who is next door to
+ * them once they have theirs, and so on, a few times in a row at most. No room does so
+ * twice on a day. The state keeps for each room that had a part in it whose coffee it
+ * envied, and with the day it is over.
+ */
+
+type Envied = NonNullable<Troubles["envy"]>["rooms"]
+
+/** Whether a coffee in one room is smelled in another: their doors are near each other. */
+export const isNextDoor = (
+  { guestRooms }: World,
+  room: string,
+  other: string,
+  { troubles: { envy }, unitsPerTile }: Config,
+): boolean =>
+  room !== other &&
+  distanceSquared(
+    guestRooms[room].hallwayEntrance,
+    guestRooms[other].hallwayEntrance,
+  ) <=
+    (envy.smellTiles * unitsPerTile) ** 2
+
+/** The room whose coffee somebody in this one envies, or has envied today, if any. */
+export const envyOf = (
+  { troubles }: Pick<GameState, "troubles">,
+  room: string | null,
+): string | undefined =>
+  room === null ? undefined : (troubles.envy?.rooms[room] ?? undefined)
+
+/**
+ * How many in a row have rung by the one in this room, who is counted: none if they
+ * have asked by themselves. It is Infinity if that goes round in a circle.
+ */
+export const inRowBy = (rooms: Envied, room: string): number => {
+  const most = Object.keys(rooms).length
+  let count = 0
+  for (let at = rooms[room]; at; at = rooms[at]) {
+    count += 1
+    if (count > most) return Infinity
+  }
+  return count
+}
+
+/** Whether somebody up in their room would like a coffee as soon as they smell one. */
+const wouldEnvy = (guest: Guest): boolean =>
+  canBeOnPhone(guest) && !guest.wants && guest.craving !== undefined
+
+type Around = Pick<
+  GameState,
+  "step" | "playFrom" | "guests" | "phone" | "troubles"
+>
+
+/** The rooms whose guests have been brought the coffee that they wanted in this step. */
+const servedIn = (
+  before: GameState["guests"],
+  { guests }: Pick<GameState, "guests">,
+): string[] =>
+  before.flatMap(({ id, wants, room }) => {
+    if (wants?.what !== "coffee" || room === null) return []
+    const now = guests.find((guest) => guest.id === id)
+    return now && !now.wants && isStayingOn(now) ? [room] : []
+  })
+
+/** The calls to come and who envies whom after a step, given the guests before it. */
+export const stepEnvy = (
+  world: World,
+  before: GameState["guests"],
+  state: Around,
+  config: Config,
+): Pick<GameState, "phone" | "troubles"> => {
+  const { guests, phone, troubles } = state
+  const { envy } = troubles
+  const now = timeOf(state, config)
+  if (!envy || now < envy.at) return state
+  const { inRow, rings } = config.troubles.envy
+  let { rooms } = envy
+  let { random, calls } = phone
+  for (const room of servedIn(before, state)) {
+    if (inRowBy(rooms, room) >= inRow) continue
+    const callers = guests.filter(
+      (guest) =>
+        guest.room !== null &&
+        !Object.hasOwn(rooms, guest.room) &&
+        isNextDoor(world, room, guest.room, config) &&
+        wouldEnvy(guest) &&
+        !calls.some(({ by }) => by === guest.id),
+    )
+    for (const { id: by, room: theirs } of callers) {
+      const drawn = numberIn(rings, random)
+      random = drawn.random
+      const at = Math.floor(now) + drawn.value
+      const call: Call = { at, by, what: "coffee", envies: room }
+      calls = [...calls, call].toSorted((one, other) => one.at - other.at)
+      rooms = { [room]: null, ...rooms, [theirs!]: room }
+    }
+  }
+  if (rooms === envy.rooms) return state
+  return {
+    phone: { ...phone, random, calls },
+    troubles: { ...troubles, envy: { ...envy, rooms } },
+  }
+}

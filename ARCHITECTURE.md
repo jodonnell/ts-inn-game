@@ -295,6 +295,11 @@ moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`)
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
 
+On some later days they envy each other their coffee (`envy.ts`): once somebody has been brought one, whoever is up next door
+and drinks any rings for one too, and so does who is next door to them, three times in a row at most and once a day for each
+room. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
+if they are about to leave, or have only just called.
+
 ### Sally
 
 Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on

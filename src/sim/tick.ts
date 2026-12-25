@@ -7,6 +7,7 @@ import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepEnvy } from "./envy"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -159,6 +160,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => ({
     guests: stepPassing(world, before, state, config),
   }),
+  (world, state, config, { before }) =>
+    stepEnvy(world, before.guests, state, config),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
   (_, state, config) => ({ guests: stepWishes(state, config) }),

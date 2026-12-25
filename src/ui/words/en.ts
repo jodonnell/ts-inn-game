@@ -222,6 +222,12 @@ export const en: Language = {
       "Hello, I'm in Room {{room}}.",
       "Could you bring me up a coffee?",
     ],
+    enviesCoffee: [
+      "Hello, I'm in Room {{room}}.",
+      "Room {{envied}} got a coffee.",
+      "I'm not saying anything.",
+      "I'm just calling.",
+    ],
     getsCoffee: ["Ah, my coffee!", "You're a lifesaver."],
     getsCoffeeLate: ["Oh, the coffee.", "It's nearly cold by now."],
     saysToiletBlocked: [

@@ -36,5 +36,16 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The coffee that guests envy each other: see envy.ts. */
+    envy: {
+      /** It is smelled as far as this from door to door, in tiles, */
+      // As far as the second door on the same side of the hallway
+      smellTiles: 18,
+      /** and so many minutes later who smells it rings, */
+      // 3 to 28 seconds: time to put down what one had for the last one
+      rings: { from: 5, to: 45 },
+      /** until so many have in a row. */
+      inRow: 3,
+    },
   },
 }

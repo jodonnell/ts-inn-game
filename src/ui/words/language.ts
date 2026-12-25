@@ -69,6 +69,8 @@ export type AboutGuest = Readonly<{
   wrong: Wrong | null
   /** The number of theirs, or nothing without one. */
   room: string
+  /** The number of the one whose coffee they envy, if they do. */
+  envied?: string
 }>
 
 /** A room that a guest is offered. */

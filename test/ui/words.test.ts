@@ -40,7 +40,7 @@ const ALL_LINEN_TAPS = [
 /** What E does with clean sheets for a guest who has called for them. */
 const FOR_GUESTS = ["giveSheets", "leaveSheets"] as const
 
-const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
+const ABOUT = { bill: 50, wrong: "bed", room: "3", envied: "2" } as const
 const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
@@ -553,6 +553,19 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
       ...["Cambiar las sábanas por las usadas"],
       ...["Dejar las sábanas y llevarte las usadas"],
     ],
+  ])
+})
+
+it("has a guest call because another room got a coffee", () => {
+  const about = { ...ABOUT, room: "4", envied: "2" }
+  const said = LOCALES.map((each) =>
+    createWords(each).line("enviesCoffee", about),
+  )
+  expect(said).toEqual([
+    "Hello, I'm in Room 4. Room 2 got a coffee. I'm not saying anything. " +
+      "I'm just calling.",
+    "Hola, llamo de la habitación 4. A la 2 le han subido un café. " +
+      "Yo no digo nada. Solo llamo.",
   ])
 })
 

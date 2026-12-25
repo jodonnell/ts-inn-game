@@ -1,0 +1,222 @@
+import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { envyOf, isNextDoor } from "@/src/sim/envy"
+import { NO_INPUT } from "@/src/sim/input"
+import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState, Guest } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { DIALOGUE } from "@/src/sim/dialogue"
+import { middleOf } from "@/src/sim/world"
+import { guestIn, morning, NEVER, untilSo } from "./downstairs"
+import { askedAt } from "./heard"
+import { HOUR, minutesOf } from "./saturday"
+import { PRESS, playerOf } from "./states"
+import { asleepSince } from "./tired"
+
+const { envy: rules } = CONFIG.troubles
+const ROOMS = Object.keys(world.guestRooms)
+const NOON = 12 * HOUR
+/** Next door to two others. */
+const ROOM = "room-3"
+/** Those that somebody has from the start. */
+const TAKEN = ROOMS.filter((room) =>
+  morning({ rooms: ROOMS }).guests.some((guest) => guest.room === room),
+)
+const nextDoorTo = (room: string) =>
+  TAKEN.filter((other) => isNextDoor(world, room, other, CONFIG))
+const NEXT = nextDoorTo(ROOM)
+const PHONE = middleOf(world.phone!)
+const AT_PHONE = {
+  x: PHONE.x,
+  y: world.counter!.front.y + CONFIG.playerHalfSize + 1,
+}
+/** Somebody who drinks coffee, but wants none for now. */
+const drinks: Partial<Guest> = {
+  craving: { level: 0, at: NOON, rises: CONFIG.coffee.rises.from },
+}
+const changed = (
+  state: GameState,
+  room: string,
+  change: (guest: Guest) => Guest,
+): GameState => ({
+  ...state,
+  guests: state.guests.map((each) =>
+    each.room === room ? change(each) : each,
+  ),
+})
+/** Everybody is up in their room at noon, on a day on which they envy each other. */
+const inn = (rooms: readonly string[] = ROOMS): GameState => ({
+  ...morning({
+    ...{ rooms, minutes: NOON, change: drinks },
+    players: { ann: AT_PHONE },
+  }),
+  troubles: { random: 1, day: 0, envy: { at: NOON - 1, rooms: {} } },
+})
+const step = (state: GameState, inputs = {}) =>
+  tick(world, state, inputs, NEVER)
+const wanting = (state: GameState, room: string) =>
+  changed(state, room, (guest) => ({
+    ...guest,
+    ...{ wants: { what: "coffee", since: state.step }, calledAt: NOON },
+  }))
+/** The step in which somebody in this room is brought a coffee. */
+const served = (state: GameState, room = ROOM): GameState => {
+  const bed = world.guestRooms[room]
+  const ann = playerOf(state)
+  const at = guestIn(wanting(state, room), room)
+  const there = {
+    ...wanting(state, room),
+    players: [{ ...ann, place: at.place }],
+    cups: { "cup-1": { kind: "carried", by: "ann" } as const },
+  }
+  const next = step(there, { ann: PRESS })
+  expect(guestIn(next, room).wants).toBeUndefined()
+  expect(bed).toBeDefined()
+  return { ...next, players: [ann] }
+}
+const envious = ({ phone, guests }: GameState) =>
+  phone.calls
+    .filter(({ envies }) => envies !== undefined)
+    .map(({ by }) => guests.find(({ id }) => id === by)!.room!)
+const isRinging = ({ phone }: GameState) => phone.rings !== undefined
+const pressed = (state: GameState) => step(state, { ann: PRESS })
+
+describe("a coffee that is brought to a guest", () => {
+  it("has every guest next door who is up ring for one, within the hour", () => {
+    expect(NEXT.length).toBeGreaterThan(1)
+    const now = served(inn())
+    expect(envious(now).toSorted()).toEqual(NEXT.toSorted())
+    for (const { at, what, envies } of now.phone.calls) {
+      expect({ what, envies }).toEqual({ what: "coffee", envies: ROOM })
+      expect(at - NOON).toBeGreaterThanOrEqual(rules.rings.from)
+      expect(at - NOON).toBeLessThan(rules.rings.to)
+    }
+    expect(stateOf(now, world)).toBe(now)
+    const rings = untilSo(now, isRinging, NEVER).at(-1)!
+    expect(minutesOf(rings) - NOON).toBeLessThan(HOUR + 1)
+  })
+
+  it("goes unnoticed by who sleeps, wants none ever, or lives further away", () => {
+    const [near, other] = NEXT
+    const asleep = changed(inn(), near, (guest) => ({
+      ...guest,
+      ...asleepSince(NOON - HOUR),
+    }))
+    const none = changed(asleep, other, ({ craving: _, ...guest }) => {
+      void _
+      return guest
+    })
+    const now = served(none)
+    expect(envious(now)).toEqual(
+      NEXT.filter((room) => room !== near && room !== other),
+    )
+  })
+
+  it("goes unnoticed on any other day, and before it is time", () => {
+    const { envy, ...troubles } = inn().troubles
+    expect(envious(served({ ...inn(), troubles }))).toEqual([])
+    const early = { ...troubles, envy: { ...envy!, at: NOON + HOUR } }
+    expect(envious(served({ ...inn(), troubles: early }))).toEqual([])
+  })
+
+  it("is what they say on the phone, though the last call was for one too", () => {
+    const start = served(inn([ROOM, NEXT[0]]))
+    const again = {
+      ...start,
+      phone: { ...start.phone, last: "coffee" as const },
+    }
+    const taken = pressed(untilSo(again, isRinging, NEVER).at(-1)!)
+    const { line, since } = playerOf(taken).talk!
+    expect(line).toBe("enviesCoffee")
+    expect(envyOf(taken, NEXT[0])).toBe(ROOM)
+    let now = taken
+    while (now.step < askedAt(line, since)) now = step(now)
+    expect(guestIn(now, NEXT[0]).wants?.what).toBe("coffee")
+    const [{ id: choice, next }] = DIALOGUE[line].choices
+    const answered = step(now, { ann: { ...NO_INPUT, choice } })
+    expect(playerOf(answered).talk?.line).toBe(next)
+  })
+
+  it("goes from room to room no more than three times in a row, and to none twice", () => {
+    let state = inn()
+    // Not next door to all others, for it to go further
+    const first = TAKEN.find(
+      (room) => nextDoorTo(room).length < TAKEN.length - 1,
+    )!
+    let row = [first]
+    const had = new Set<string>(row)
+    for (let i = 0; row.length > 0; i += 1) {
+      expect(i).toBeLessThanOrEqual(rules.inRow)
+      const next: string[] = []
+      for (const room of row) {
+        state = served(state, room)
+        const rang = envious(state)
+        for (const each of rang) expect(had.has(each)).toBe(false)
+        rang.forEach((each) => had.add(each))
+        next.push(...rang)
+        // As if each had been answered
+        state = { ...state, phone: { ...state.phone, calls: [] } }
+      }
+      row = next
+    }
+    expect(had.size).toBeGreaterThan(1 + nextDoorTo(first).length)
+    expect(rules.inRow).toBe(3)
+  })
+
+  it("stops after so many in a row", () => {
+    const start = inn()
+    // It has been round all others already.
+    const others = ROOMS.filter((room) => room !== ROOM && room !== NEXT[0])
+    const chain = [ROOM, ...others].slice(0, rules.inRow + 1)
+    expect(chain).toHaveLength(rules.inRow + 1)
+    const rooms = Object.fromEntries(
+      chain.map((room, i) => [room, chain[i + 1] ?? null]),
+    )
+    const envy = { at: NOON - 1, rooms }
+    const now = served({ ...start, troubles: { ...start.troubles, envy } })
+    expect(envious(now)).toEqual([])
+  })
+})
+
+describe("the state of who envies whom", () => {
+  it("is kept by a save", () => {
+    const now = served(inn())
+    expect(now.troubles.envy?.rooms).toMatchObject({ [ROOM]: null })
+    expect(readSave(writeSave(now), { world })).toMatchObject({
+      ok: true,
+      state: { troubles: now.troubles, phone: now.phone },
+    })
+  })
+
+  it("is refused if it is of another day, goes round in a circle or too far", () => {
+    const start = inn()
+    const [near] = NEXT
+    const of = (envy: unknown) => ({
+      ...start,
+      troubles: { ...start.troubles, envy },
+    })
+    const fine = of({ at: NOON, rooms: { [ROOM]: null, [near]: ROOM } })
+    expect(stateOf(fine, world)).toBe(fine)
+    const long = Object.fromEntries(
+      ROOMS.map((room, i) => [room, ROOMS[i + 1] ?? null]),
+    )
+    for (const wrong of [
+      { at: NOON + 24 * HOUR, rooms: {} },
+      { at: NOON, rooms: { [near]: ROOM } },
+      { at: NOON, rooms: { lobby: null } },
+      { at: NOON, rooms: { [near]: ROOM, [ROOM]: near } },
+      { at: NOON, rooms: long },
+    ])
+      expect(stateOf(of(wrong), world)).toBeNull()
+  })
+
+  it("has only calls for a coffee envy anybody", () => {
+    const now = served(inn())
+    const [call, ...calls] = now.phone.calls
+    const wrong = { ...call, what: "towel" }
+    const phone = { ...now.phone, calls: [wrong, ...calls] }
+    expect(stateOf({ ...now, phone }, world)).toBeNull()
+  })
+})
