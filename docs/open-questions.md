@@ -1416,4 +1416,11 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   touch it. A press beside the bed shoos it off, with the bed still made. Default: so.
 - (Cat) Its other side is to be mice. They only come on the first day, before anything can be bought, so for now the cat
   only costs. Once later days have mice, it should keep them out: `mice` in the state, and `panic.ts`. Default: later.
+- (Karaoke) It is on from 8 to 11 PM and takes in 15 for each hour, 45 an evening, as long as anybody stays at the inn.
+  Nobody is seen singing. What it takes in after players have gone to bed isn't in their report, but in the sum of all
+  that was taken in on the next. Default: so.
+- (Karaoke) Who sleeps in Rooms 1 and 2 wakes every half an hour until it is over, or half as often with earplugs. It costs
+  a star, once a stay. Most guests are still up then, but for early birds. Default: so.
+- (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
+- (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

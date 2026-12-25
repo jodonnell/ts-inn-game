@@ -38,6 +38,8 @@ export const HAPPINESS = {
     heardSinging: -1,
     /** The same for the loud washer that the inn has bought. */
     heardWasher: -1,
+    /** And for the karaoke machine. */
+    heardKaraoke: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */

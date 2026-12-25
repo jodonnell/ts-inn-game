@@ -14,6 +14,8 @@ const SPOTS = {
   cat: { room: "lobby", x: 8.3, y: 4, width: 0.62, height: 0.4 },
   /** On the desk, between the bell and the post */
   tipJar: { room: "lobby", x: 5.5, y: 7.55, width: 0.2, height: 0.2 },
+  /** On the left wall, between the desk and the door to the hallway */
+  karaoke: { room: "lobby", x: 1, y: 8.05, width: 0.35, height: 0.9 },
   /** On the desk too, between the post and the lamp */
   parrot: { room: "lobby", x: 6.65, y: 7.4, width: 0.3, height: 0.3 },
   /** On the left wall behind the desk, where everybody sees it */

@@ -21,6 +21,7 @@ import {
   polished,
   rod,
   spindle,
+  turnedSouth,
 } from "./shapes"
 import { toSpace } from "./space"
 import type { Stage } from "./stage"
@@ -322,6 +323,83 @@ const earplugs = (): BufferGeometry[] => [
   ),
 ]
 
+/** A cabinet with a screen between two speakers, so wide, and a microphone on top of it. */
+const karaoke = (width: number, depth: number): BufferGeometry[] => {
+  const [purple, dark, pink] = [0x54306f, 0x211a2b, 0xf07ab0]
+  const top = 0.95
+  const middle = width / 2
+  return [
+    glazed(block({ x: 0, z: 0, width, depth: depth - 0.04 }, 0, top, purple)),
+    glazed(
+      block(
+        { x: 0.2, z: depth - 0.05, width: width - 0.4, depth: 0.03 },
+        ...([0.5, 0.34, 0x5fc4d8, 0.01] as const),
+      ),
+    ),
+    // The words that one sings along to
+    ...[0.75, 0.67, 0.59].map((up, i) =>
+      cover(
+        block(
+          {
+            x: 0.26,
+            z: depth - 0.022,
+            width: width - 0.52 - 0.06 * i,
+            depth: 0.006,
+          },
+          ...([up, 0.03, 0xfff6dc, 0] as const),
+        ),
+        "plain",
+        0,
+      ),
+    ),
+    ...[0.1, width - 0.1].flatMap((x) =>
+      [0.24, 0.62].map((up) =>
+        cover(
+          turnedSouth(
+            [x, up, depth - 0.045],
+            [
+              [0.075, 0],
+              [0.07, 0.02],
+              [0.02, 0.008],
+              [0, 0.02],
+            ],
+            dark,
+            14,
+          ),
+          "plain",
+          0.4,
+        ),
+      ),
+    ),
+    ...[0x3f86ad, pink, 0xf0be57, pink, 0x3f86ad].map((color, i) =>
+      glazed(
+        ball(
+          { x: middle + (i - 2) * 0.15, z: depth - 0.05 },
+          top - 0.045,
+          0.024,
+          color,
+        ),
+      ),
+    ),
+    polished(
+      rod(
+        [
+          [middle, top, 0.14],
+          [middle, top + 0.1, 0.14],
+          [middle + 0.03, top + 0.16, 0.17],
+        ],
+        0.012,
+        BRASS,
+      ),
+    ),
+    glazed(ball({ x: middle + 0.035, z: 0.175 }, top + 0.185, 0.036, dark)),
+  ]
+}
+
+/** Of something made to face the south, along a wall that faces the east. */
+const turnedEast = (shapes: BufferGeometry[], width: number) =>
+  shapes.map((shape) => shape.rotateY(Math.PI / 2).translate(0, 0, width))
+
 /** What one sees of something the inn has, and where: the corner of it on the map. */
 type Seen = Readonly<{
   id: GameState["innOwns"][number]
@@ -351,6 +429,10 @@ const LOOKS: Readonly<
     ...{ name: "tip jar", height: TOPS.desk },
     shapes: (width, depth) =>
       tipJar().map((shape) => shape.translate(width / 2, 0, depth / 2)),
+  },
+  karaoke: {
+    ...{ name: "karaoke machine", height: 0 },
+    shapes: (depth, width) => turnedEast(karaoke(width, depth), width),
   },
   parrot: {
     ...{ name: "parrot", height: TOPS.desk },

@@ -3,12 +3,14 @@ import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { hearsAtNight } from "./earplugs"
 import { isSomebodyIn } from "./intruding"
+import { isKaraokeOn } from "./karaoke"
 import { isRunning } from "./laundry"
 import { randomBelow } from "./random"
 import { distanceSquared } from "./reach"
 import { shared } from "./shared"
 import { wokenBy } from "./singing"
 import type { GameState } from "./state"
+import { spotOf } from "./upgradeSpots"
 import { middleOf, type Place, type World } from "./world"
 
 /*
@@ -40,11 +42,23 @@ const loudIn = (
 ): readonly Loud[] => {
   const { innShop } = config
   const washer = placeOf(world, "washer")
-  return state.innOwns.includes("fasterWasher") &&
-    washer &&
-    isRunning(state, "washer", config)
-    ? [{ at: washer, heard: "heardWasher", how: innShop.fasterWasher.loud }]
-    : []
+  const isWashing =
+    state.innOwns.includes("fasterWasher") && isRunning(state, "washer", config)
+  const karaoke = spotOf(world, "karaoke", config)
+  const { fasterWasher } = innShop
+  return [
+    ...(washer && isWashing
+      ? [{ at: washer, heard: "heardWasher" as const, how: fasterWasher.loud }]
+      : []),
+    ...(karaoke && isKaraokeOn(state, config)
+      ? [
+          {
+            ...{ at: middleOf(karaoke.area), heard: "heardKaraoke" as const },
+            how: innShop.karaoke.loud,
+          },
+        ]
+      : []),
+  ]
 }
 
 /**

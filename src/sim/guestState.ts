@@ -385,6 +385,8 @@ export type Memories = Readonly<{
   heardSinging?: true
   /** The same for the loud washer: see racket.ts. */
   heardWasher?: true
+  /** And for the karaoke machine. */
+  heardKaraoke?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

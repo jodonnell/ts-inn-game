@@ -20,6 +20,7 @@ import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
+import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
 import { stepMaid } from "./maid"
 import { stepRooms } from "./makingUp"
@@ -151,6 +152,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
   stepRacket,
+  stepKaraoke,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),

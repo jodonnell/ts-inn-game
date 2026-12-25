@@ -13,6 +13,7 @@ export type InnItemId =
   | "portrait"
   | "parrot"
   | "cat"
+  | "karaoke"
 
 /** Or a better bed for one of its rooms, by the room's name: see betterBeds.ts. */
 export type BedId = `bed:${string}`
@@ -75,6 +76,15 @@ const INN_SHOP = {
     price: 90,
     naps: { from: 150, to: 300 },
     prowls: { from: 100, to: 200 },
+  },
+  /**
+   * Between which times it is on each evening, in minutes after midnight, and what it takes in
+   * for each hour of that: see karaoke.ts. And whom it wakes, as for the washer.
+   */
+  // From 8 to 11 PM. Rooms 1 and 2 are near it, and nobody there sleeps through it.
+  karaoke: {
+    ...{ price: 150, from: 20 * 60, until: 23 * 60, takes: 15 },
+    loud: { withinTiles: 28, every: 30, percent: 100 },
   },
 } satisfies Record<
   InnItemId,

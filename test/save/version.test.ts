@@ -259,6 +259,7 @@ const SHAPE = [
   "guests[][12].fineBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
+  "guests[][12].heardKaraoke: boolean",
   "guests[][12].heardSinging: boolean",
   "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
@@ -893,6 +894,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     guests: known.guests.map((each) => ({
       ...each,
       heardWasher: true as const,
+      heardKaraoke: true as const,
       fineBed: true as const,
       snack: { day: 0, dropsAt: step },
     })),
