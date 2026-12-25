@@ -305,6 +305,7 @@ const SHAPE = [
   "guests[][12].wants.what: string",
   "guests[][12].wasHere: boolean",
   "guests[][12].wet: boolean",
+  "guests[][12].wetBed: boolean",
   "guests[][12].worksHere: boolean",
   "guests[][12].wrong: string",
   "guests[][13]: number",
@@ -692,7 +693,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const shrieks: GameState = {
     ...screamed,
     guests: screamed.guests.map((guest) =>
-      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+      guest.plan === "wait"
+        ? { ...guest, sawMouse: true, wetBed: true }
+        : guest,
     ),
   }
   const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
@@ -1078,6 +1081,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "onlyWantedOne",
       "overDeadBody",
       "putsFeetUp",
+      "rainsOnMyBed",
       "reassigned",
       "reassignedToday",
       "regretsComing",

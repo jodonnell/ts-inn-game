@@ -7,23 +7,26 @@ import { isTheirs } from "./morningAfter"
 import { litterIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
+import { isPuddle } from "./mud"
 import { isNear } from "./reach"
 import { shared } from "./shared"
-import type { GameState, Guest } from "./state"
-import { isInStreet, roomAt, type World } from "./world"
+import type { GameState, Guest, Mud } from "./state"
+import { isInStreet, middleOf, roomAt, type World } from "./world"
 import { isSaidBy, withoutSaid } from "./speech"
 import { isTalkedTo, isInTalk } from "./standing"
 
 /*
  * A guest who sees something lying on the floor, whatever it is, is less happy for
  * it, once a stay, and says so. It has to lie near them for a little while first,
- * so that players can put something down for a moment.
+ * so that players can put something down for a moment. So does a puddle under a leak in
+ * the roof: see leaks.ts.
  */
 
-/** What they say of it. */
+/** What they say or shout of what they mind here, or of a leak over their bed. */
 export const MINDS = [
   ...(["isThatToLieThere", "somebodyCouldTrip", "doesNobodyTidy"] as const),
 ] as const satisfies readonly LineId[]
+const OVER_SOON: readonly LineId[] = [...MINDS, "rainsOnMyBed"]
 
 type Around = Pick<
   GameState,
@@ -37,6 +40,7 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "mud"
 >
 
 /** Whether a guest has a room, but hasn't settled in there yet. */
@@ -69,6 +73,16 @@ const isMinded = (
   const isOwn = world.rooms[room].litter.some(({ id }) => id === lying.id)
   return !isOwn && !isStillToSettle(guest)
 }
+
+/** Whether a guest minds water from the roof: none of it lies in a guest room. */
+const isByPuddle = (
+  world: World,
+  { place }: Guest,
+  puddle: Mud,
+  { minds, unitsPerTile }: Config,
+) =>
+  isNear(place, puddle, minds.tiles * unitsPerTile) &&
+  roomAt(world, middleOf(puddle)) === roomAt(world, place)
 
 /** Whether a guest is up in the inn, and sober, with nobody talking to them. */
 export const isLooking = (
@@ -108,17 +122,19 @@ export const stepMinding = (
   config: Config,
 ): GameState["guests"] => {
   const { step, guests } = after
+  const puddles = after.mud.filter(isPuddle)
   return shared(
     guests,
     guests.map((each): Guest => {
-      const guest = withoutSaid(each, MINDS, step, config)
+      const guest = withoutSaid(each, OVER_SOON, step, config)
       if (guest.sawLitter) return guest
       const { seesLitter = 0, ...others } = guest
       const isSeen =
         isLooking(world, after, guest) &&
-        litterIn(world, after, roomAt(world, guest.place), config).some(
+        (litterIn(world, after, roomAt(world, guest.place), config).some(
           (lying) => isMinded(world, after, guest, lying, config),
-        )
+        ) ||
+          puddles.some((puddle) => isByPuddle(world, guest, puddle, config)))
       if (!isSeen) return seesLitter > 0 ? others : guest
       if (seesLitter + 1 < config.minds.steps)
         return { ...guest, seesLitter: seesLitter + 1 }

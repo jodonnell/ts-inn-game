@@ -1,13 +1,15 @@
-import { bedOf, isInBed, withBedUnmade } from "./beds"
+import { bedOf, isAsleep, isInBed, withBedUnmade } from "./beds"
 import { bucketIdsOf, bucketUnder, standingAt } from "./buckets"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
+import { isInSuite } from "./intruding"
+import { isBusy } from "./minding"
 import { PUDDLE, withPatch } from "./mud"
 import { isClosed } from "./openRooms"
 import { deal } from "./random"
 import { isNear, isWithin } from "./reach"
 import { shared } from "./shared"
-import type { GameState, Mud } from "./state"
+import type { GameState, Guest, Mud } from "./state"
 import { isStuck } from "./walking"
 import {
   distance,
@@ -198,6 +200,25 @@ const withPuddle = (
   return patch ? withPatch(mud, patch) : mud
 }
 
+/** A guest whose bed the roof has leaked on, who minds it if they are there to see it. */
+const dampened = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  config: Config,
+): Guest => {
+  const { room, plan, place, wetBed } = guest
+  const isThere = room !== null && isInSuite(world, room, place)
+  if (wetBed || plan !== "stay" || !isThere) return guest
+  const isQuiet = isAsleep(guest) || isBusy(state, guest, config)
+  return {
+    ...{ ...guest, wetBed: true },
+    ...(!isQuiet && {
+      says: { line: "rainsOnMyBed", since: state.step } as const,
+    }),
+  }
+}
+
 /**
  * The state once enough has dripped on the bed of a room. One that nobody has needs clean
  * sheets. A guest's is to be made again, once nobody lies in it.
@@ -207,13 +228,20 @@ const withBedSoaked = (
   state: GameState,
   room: string,
   bed: string,
+  config: Config,
 ): GameState => {
   const { guests, fixtures } = state
   const own = guests.filter((guest) => guest.room === room)
   if (own.length > 0)
-    return own.some(isInBed)
-      ? state
-      : { ...state, fixtures: withBedUnmade(world, fixtures, room) }
+    return {
+      ...state,
+      guests: guests.map((guest) =>
+        guest.room === room ? dampened(world, state, guest, config) : guest,
+      ),
+      fixtures: own.some(isInBed)
+        ? fixtures
+        : withBedUnmade(world, fixtures, room),
+    }
   // It is no wetter than that, and one without sheets has none to soak.
   if (fixtures[bed].linen !== undefined) return state
   const soaked = { done: false, work: 0, linen: "used" } as const
@@ -228,7 +256,7 @@ const spill = (
 ): GameState =>
   spot.bed === undefined
     ? { ...state, mud: withPuddle(world, state, spot, config) }
-    : withBedSoaked(world, state, spot.room, spot.bed)
+    : withBedSoaked(world, state, spot.room, spot.bed, config)
 
 /** The state after a step of one leak. */
 const drip = (

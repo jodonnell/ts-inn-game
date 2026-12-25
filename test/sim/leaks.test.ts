@@ -9,7 +9,8 @@ import { bucketsIn } from "@/src/sim/buckets"
 import { leakSpots } from "@/src/sim/leaks"
 import { isPuddle } from "@/src/sim/mud"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
+import { happinessOf } from "@/src/sim/stays"
 import { isStuck } from "@/src/sim/walking"
 import { findRoom, isInStreet, isOn, middleOf, roomAt } from "@/src/sim/world"
 import {
@@ -23,6 +24,7 @@ import {
   RAIN,
 } from "./leakyDay"
 import { at, DAY, fridayNight } from "./saturday"
+import { asleepSince } from "./tired"
 
 const { leaks: rules } = CONFIG
 const HALLWAY = roomAt(world, world.guestRooms["room-1"].hallwayEntrance)
@@ -158,6 +160,59 @@ describe("a leak over a bed", () => {
     })
     expect(puddlesIn(wet)).toEqual([])
     expect(stateOf(wet, world)).toBe(wet)
+  })
+
+  const [HOME] = Object.keys(world.guestRooms).filter((room) =>
+    fridayNight(world).guests.some((guest) => guest.room === room),
+  )
+  /** The guest of a room, up and in it. */
+  const lodger = (change: Partial<Guest> = {}): Guest => ({
+    ...fridayNight(world).guests.find(({ room }) => room === HOME)!,
+    ...{ checksOut: 9, alarm: 9 * DAY, abed: undefined },
+    ...{
+      doing: "working",
+      place: world.guestRooms[HOME].atDesk!,
+      plan: "stay",
+    },
+    ...change,
+  })
+  const soaked = (guest: Guest) => {
+    const { abed, ...given } = guest
+    const start: GameState = {
+      ...dripping([overBed(HOME).id]),
+      guests: [abed ? guest : given],
+    }
+    return after(start, rules.spillSteps)
+  }
+
+  it("has a guest who is there shout and mind it, once a stay", () => {
+    const state = soaked(lodger())
+    const [guest] = state.guests
+    expect(guest.wetBed).toBe(true)
+    expect(guest.says?.line).toBe("rainsOnMyBed")
+    expect(state.fixtures[bedOf(world, HOME)!.id]).toEqual({
+      ...{ done: false, work: 0 },
+    })
+    expect(stateOf(state, world)).toBe(state)
+    const { wetBed: _, ...dry } = guest
+    void _
+    expect(happinessOf(guest) - happinessOf(dry)).toBe(CONFIG.stars.wetBed)
+    const later = after(state, rules.spillSteps)
+    expect(later.guests[0].says?.line).not.toBe("rainsOnMyBed")
+    expect(later.guests[0].wetBed).toBe(true)
+  })
+
+  it("drips on who sleeps there, whose bed is left as it is, without a word", () => {
+    const state = soaked(lodger(asleepSince(NOON + 60)))
+    expect(state.guests[0].wetBed).toBe(true)
+    expect(state.guests[0].says).toBeUndefined()
+    expect(state.fixtures[bedOf(world, HOME)!.id].done).toBe(true)
+  })
+
+  it("goes unseen by who is out, but their bed is to be made", () => {
+    const state = soaked(lodger({ plan: "wait", place: world.desk }))
+    expect(state.guests[0].wetBed).toBeUndefined()
+    expect(state.fixtures[bedOf(world, HOME)!.id].done).toBe(false)
   })
 
   it("leaves it dry with a bucket on it", () => {
