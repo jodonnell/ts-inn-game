@@ -8,6 +8,7 @@ import snore from "@/assets/sfx/snore.wav"
 import childrenBurst from "@/assets/sfx/children-burst.wav"
 import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
+import bark from "@/assets/sfx/bark.wav"
 import chomp from "@/assets/sfx/chomp.wav"
 import goose from "@/assets/sfx/goose.wav"
 import drain from "@/assets/sfx/drain.wav"
@@ -103,6 +104,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
+  // A big dog, made by scripts/make-bark.mjs
+  bark: { src: bark, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so

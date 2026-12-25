@@ -46,6 +46,7 @@ import { createSwings } from "./swinging"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
+import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
 import { createSurfaces } from "./surfaces"
@@ -147,8 +148,9 @@ export const createInnScene = (
 
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
+  const dogs = createDogs(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  inn.add(mice.group, geese.group, dogs.group, flood.group)
 
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
@@ -284,6 +286,7 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      dogs.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -323,7 +326,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
+        ...[crowd, children, mice, geese, dogs, goalMarks, leaves, flood],
       ]
       for (const each of all) {
         each.dispose()

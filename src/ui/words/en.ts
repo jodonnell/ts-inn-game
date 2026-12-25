@@ -609,6 +609,7 @@ export const en: Language = {
   talking: "Talking",
   chomp: "CHOMP!",
   bang: "BANG!",
+  woof: "WOOF!",
   away: "Away",
   asleep: "In bed",
   bedtime: "It's getting late. You can go to bed in your room.",

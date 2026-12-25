@@ -52,6 +52,18 @@ import {
 
 const DOG = { id: "dog" }
 
+/** How many steps ago he has barked, if that is still seen and heard, or null. */
+export const sinceBark = (
+  { barks }: Pick<Dog, "barks">,
+  step: number,
+  { dog: { barks: when } }: Config,
+): number | null => {
+  if (!barks) return null
+  const into = (step - barks.since) % when.every
+  const last = when.at.findLast((at) => at <= into)
+  return last !== undefined && into - last < when.lasts ? into - last : null
+}
+
 /** What a tap by the dog does: it has him come along, */
 export type DogTap = Readonly<{ kind: "callDog" }> | LetGoTap
 /** or lets him go again. */

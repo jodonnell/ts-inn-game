@@ -1,4 +1,5 @@
 import type { Config } from "@/src/sim/config"
+import { sinceBark } from "@/src/sim/dog"
 import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
 import type { GameState } from "@/src/sim/state"
@@ -11,6 +12,8 @@ const HEARS_MICE: Heard = { loud: 2, silent: 9 }
 export const PATTER_EVERY = 6
 /** The goose is loud. */
 const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
+/** And so is the dog: it is to be heard that he wants something, wherever he is. */
+const HEARS_DOG: Heard = { loud: 4, silent: 34, throughWalls: 0.45 }
 /** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
 export const HONK_EVERY = 0.72
 /** How many steps are between two bangs at a door. */
@@ -47,7 +50,7 @@ type AnimalEarsOptions = Readonly<{
   config: Config
 }>
 
-/** The mice, and the goose with whom it bites. */
+/** The mice, the dog, and the goose with whom it bites. */
 export const createAnimalEars = ({
   listener: { loudnessAt },
   play,
@@ -111,5 +114,15 @@ export const createAnimalEars = ({
     }
   }
 
-  return { hearMice, hearGoose, hearBites }
+  const hearDog = (last: GameState, state: GameState) => {
+    const { dog } = state
+    if (!dog || state.step <= last.step) return
+    const since = sinceBark(dog, state.step, config)
+    // Of a few states at once, the last still hears it.
+    if (since === null || since >= state.step - last.step) return
+    const loudness = loudnessAt(state, dog.place, HEARS_DOG)
+    if (loudness > 0) play("bark", { loudness })
+  }
+
+  return { hearMice, hearGoose, hearBites, hearDog }
 }

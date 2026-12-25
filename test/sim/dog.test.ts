@@ -5,7 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
-import { bringDog } from "@/src/sim/dog"
+import { bringDog, sinceBark } from "@/src/sim/dog"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -413,4 +413,15 @@ it("is said by his owner what he can't stand, as they come in", () => {
   until(start, ({ guests }) => guests[0]?.says?.line === "introducesDog", {
     minutes: 30,
   })
+})
+
+it("barks twice, and takes a breath, over and over", () => {
+  const { dog } = withDog()
+  const barks = { door: HOME_DOOR, since: 100 }
+  const { every, at: times } = rules.barks
+  const heard = Array.from({ length: 2 * every }, (_, i) => i).filter(
+    (i) => sinceBark({ ...dog!, barks }, 100 + i, CONFIG) === 0,
+  )
+  expect(heard).toEqual([...times, ...times.map((time) => time + every)])
+  expect(sinceBark(dog!, 100 + times[0], CONFIG)).toBeNull()
 })

@@ -3,7 +3,7 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import type { Rect, World } from "@/src/sim/world"
+import type { Place, Rect, World } from "@/src/sim/world"
 import type { CheckedOut } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
 
@@ -37,6 +37,18 @@ export const bangedIn = (
   const opened = openedAt(state)
   const isNow = opened !== null && state.step - opened < BANG_STEPS
   return (isNow && isSeen(world.desk) && frontDoorOf(world)) || null
+}
+
+/** Where the dog is as he barks. The word stays for both of two barks in a row. */
+export const woofIn = (
+  { dog, step }: GameState,
+  isSeen: IsSeen,
+  { dog: { barks } }: Config,
+): Place | null => {
+  if (!dog?.barks || !isSeen(dog.place)) return null
+  const into = (step - dog.barks.since) % barks.every
+  const isNow = into >= barks.at[0] && into < barks.at.at(-1)! + barks.lasts
+  return isNow ? dog.place : null
 }
 
 /** How long the news stays that a guest has checked out. */

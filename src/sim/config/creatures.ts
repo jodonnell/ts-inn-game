@@ -138,6 +138,9 @@ export const CREATURES = {
     hurriesTiles: 2.5,
     /** After how many steps he looks again for his way */
     looksSteps: 10,
+    /** When he barks, in steps, over and over, and for how many his mouth is open */
+    // Twice in a row every 2 seconds
+    barks: { at: [8, 17], every: 40, lasts: 7 },
     /** For how many steps he barks at a door until he has got it open himself */
     // 12 seconds
     opensAfter: 240,
