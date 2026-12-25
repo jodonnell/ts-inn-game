@@ -1038,10 +1038,11 @@ export const innPlanWith = (
       behind: box(1, 5, 7, 2),
       front: box(1, 8, 13, 1),
     },
-    // In the corner by the front wall, past the settee, where there is nothing to use
+    // Past the settee, where there is nothing to use, and clear of the front wall, which
+    // would hide it
     luggage: {
       room: "lobby",
-      ...{ area: box(10, 12, 4, 2), beside: { x: 12, y: 11.5 } },
+      ...{ area: box(10, 11, 4, 2), beside: { x: 12, y: 10.5 } },
     },
     // Between the lamp and the guest book, near the doors that players come from
     phone: { ...box(2.5, 7.32, 0.4, 0.36), room: "lobby" },
