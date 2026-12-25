@@ -421,6 +421,13 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     }),
   },
+  bus: state.bus && {
+    ...state.bus,
+    riders: state.bus.riders.map((rider) => ({
+      ...rider,
+      place: byRoom(world, rider.place),
+    })),
+  },
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -640,12 +647,18 @@ export const placedInInn =
         : withPlace(each)
     })
     const { here, ...maid } = asRecord(state.maid)
+    const busInInn = (saved: unknown) => {
+      const bus = asRecord(saved)
+      const riders = asList(bus.riders) as readonly Placed[]
+      return { ...bus, riders: riders.map(withPlace) }
+    }
     return {
       ...state,
       maid: {
         ...maid,
         ...(here !== undefined && { here: withPlace(here as Placed) }),
       },
+      bus: state.bus === null ? null : busInInn(state.bus),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },

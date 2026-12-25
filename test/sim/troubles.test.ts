@@ -234,6 +234,23 @@ describe("the power on a later day", () => {
   })
 })
 
+describe("a bus on a later day", () => {
+  it("stops on some days with no other trouble, about as often as it says", () => {
+    const { bus: rules } = CONFIG.troubles
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.busAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const comes = troubles.busAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+  })
+})
+
 describe("a mouse on a later day", () => {
   const { mouse: rules } = CONFIG.troubles
   const day = 2

@@ -1,6 +1,8 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Bus,
+  Rider,
   Goose,
   GooseState,
   Arrivals,
@@ -24,6 +26,7 @@ import {
   MOST_DAYS,
   recordOf,
   perId,
+  areOf,
   listOf,
   setOf,
   maybe,
@@ -58,7 +61,7 @@ export const eventsIn = (
       | "phone"
       | "maid"
     )
-  | "troubles"
+  | ("troubles" | "bus")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,14 +171,48 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      busAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, busAt }) =>
+      [rain, mouseAt, busAt].filter((each) => each !== undefined).length <= 1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, busAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
+  )
+
+  const isRider = where(
+    recordOf<Rider>({
+      id: isId,
+      look: whole(1, config.arrivals.looks - 1),
+      place: isPlace,
+      through: maybe(isThrough),
+      does: keyOf<Rider["does"]>({
+        ...{ waits: 0, goes: 0, inside: 0, strays: 0, leaves: 0 },
+      }),
+      since: isStep,
+      room: maybe(keyOf(world.guestRooms)),
+      says: maybe(isSaid),
+    }),
+    // Who goes to a room, or is in it, knows which.
+    ({ does, room }) =>
+      (room === undefined) === (does === "waits" || does === "leaves"),
+  )
+  const isBus = where(
+    recordOf<Bus>({
+      random: isRandom,
+      came: isMinute,
+      riders: where(
+        listOf(isRider),
+        (riders) => idsOf(riders).size === riders.length,
+      ),
+      blocked: areOf(
+        new Set(Object.keys(world.guestRooms)),
+        whole(0, config.toilet.workSteps - 1),
+      ),
+    }),
+    () => world.wayOut !== undefined,
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -223,6 +260,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    bus: orNull(isBus),
     phone: isPhone,
     maid: isMaid,
   }

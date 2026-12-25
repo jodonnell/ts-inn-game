@@ -1,6 +1,7 @@
 import { stepArrivals } from "./arrivals"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
+import { stepBus } from "./bus"
 import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
@@ -178,6 +179,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   stepMaid,
+  // Before the next one can stop, so that nobody walks in the step in which it does
+  (world, state, config, { worked }) => stepBus(world, state, worked, config),
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
