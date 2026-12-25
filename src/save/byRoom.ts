@@ -191,7 +191,8 @@ const withPlaces = <From, To>(
 /**
  * A guest as what each has, where they are, all else there is to say, and then their
  * meters: how tired they are, how much they want to get out, and how much a coffee if
- * they drink any.
+ * they drink any. Those say how long after the first they were as they say, as that is
+ * mostly not at all.
  */
 const guestToRow = (world: World, guest: Guest) => {
   const { place, tired, restless, craving, bitten, ...given } = guest
@@ -207,10 +208,10 @@ const guestToRow = (world: World, guest: Guest) => {
   )
   return [
     ...GUEST_ROW.map((field) => guest[field]),
-    ...[room, x, y, Object.fromEntries(others)],
+    ...[room, x, y, withSoAsNumber(Object.fromEntries(others))],
     ...[tired.level, tired.at, tired.rises, tired.falls],
     ...[restless, craving].flatMap((each) =>
-      each ? [each.level, each.at, each.rises] : [],
+      each ? [each.level, each.at - tired.at, each.rises] : [],
     ),
   ]
 }
@@ -222,19 +223,62 @@ const GUEST_LENGTHS = [OF_GUEST + 11, OF_GUEST + 14]
 /** What a row says of a guest elsewhere than among all else. */
 const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
 
+/**
+ * All that can be so of a guest, or not, of what isn't said in a row. A save says it in one
+ * number, which has a bit for each in this order. To change that takes a new version of
+ * saves. Any other is said by its name, so a new one needn't be here.
+ */
+const CAN_BE_SO = [
+  ...(["asked", "moved", "wet", "wasHere", "cameLater"] as const),
+  ...(["worksHere", "abed", "walked", "hungover", "fineBed"] as const),
+  ...(["sawMouse", "sawCobwebs", "sawBrokenFloor", "sawLitter"] as const),
+  ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
+  ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
+  ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
+  ...(["leavesMess", "tellsOfDoor", "passed"] as const),
+] satisfies readonly (keyof Guest)[]
+
+/** The same of a guest, with that as a number, if anything is so. */
+const withSoAsNumber = (guest: Readonly<Record<string, unknown>>) => {
+  const isIn = (field: string) =>
+    guest[field] === true && CAN_BE_SO.some((each) => each === field)
+  const is = CAN_BE_SO.reduce(
+    (sum, field, i) => (isIn(field) ? sum + 2 ** i : sum),
+    0,
+  )
+  const others = Object.entries(guest).filter(([field]) => !isIn(field))
+  return { ...Object.fromEntries(others), ...(is > 0 && { is }) }
+}
+
+/** What is so by such a number. It throws for one that says anything else, or nothing. */
+const soByNumber = (is: unknown) => {
+  if (is === undefined) return {}
+  const number = Number(is)
+  const isOne = Number.isInteger(is) && number > 0
+  if (!isOne || number >= 2 ** CAN_BE_SO.length) throw new Error("Not so")
+  return Object.fromEntries(
+    CAN_BE_SO.flatMap((field, i) =>
+      Math.floor(number / 2 ** i) % 2 === 1 ? [[field, true]] : [],
+    ),
+  )
+}
+
 /** The same guest again, still by their room. It throws for a row of another length. */
 const guestOfRow = (saved: unknown) => {
   const row = asList(saved, ...GUEST_LENGTHS)
   const [room, x, y, others, ...meters] = row.slice(OF_GUEST)
   const [level, at, rises, falls] = meters
   const from = (first: number) => ({
-    ...{ level: meters[first], at: meters[first + 1] },
+    // What is no number is refused by the check of the state.
+    ...{ level: meters[first], at: Number(at) + Number(meters[first + 1]) },
     rises: meters[first + 2],
   })
+  const { is, ...said } = othersIn(others, [...NOT_OTHERS, ...CAN_BE_SO])
   const guest = {
     ...{
       ...USUAL_GUEST,
-      ...othersIn(others, NOT_OTHERS),
+      ...said,
+      ...soByNumber(is),
       ...named(GUEST_ROW, row),
     },
     place: { room, x, y } as RoomPlace,
@@ -485,6 +529,13 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
+  phone: {
+    ...state.phone,
+    // Of most calls there is only to say when they come.
+    calls: state.phone.calls.map((call) =>
+      Object.keys(call).length === 1 ? call.at : call,
+    ),
+  },
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -719,6 +770,12 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
+      phone: {
+        ...asRecord(state.phone),
+        calls: asList(asRecord(state.phone).calls).map((call) =>
+          typeof call === "number" ? { at: call } : call,
+        ),
+      },
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
