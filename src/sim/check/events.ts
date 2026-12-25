@@ -169,10 +169,15 @@ export const eventsIn = (
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
       goose: maybe(
-        recordOf<NonNullable<Troubles["goose"]>>({
-          from: isMinute,
-          openSince: maybe(isStep),
-        }),
+        where(
+          recordOf<NonNullable<Troubles["goose"]>>({
+            from: isMinute,
+            openSince: maybe(isStep),
+            inSince: maybe(isStep),
+          }),
+          ({ openSince, inSince }) =>
+            openSince === undefined || inSince === undefined,
+        ),
       ),
     }),
     ({ day, rain, cutAt, mouseAt, goose }) =>

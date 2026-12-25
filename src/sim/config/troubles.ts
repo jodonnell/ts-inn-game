@@ -52,6 +52,9 @@ export const TROUBLES = {
       /** and after so many a player says what to do about it. */
       // 16 seconds, which leaves 22 to get there
       warnsAfter: 25,
+      /** It leaves by itself so many minutes after it has come in, or in the evening. */
+      // 2 minutes
+      stays: 3 * 60,
     },
   },
 }

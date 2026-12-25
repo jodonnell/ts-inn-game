@@ -212,7 +212,28 @@ describe("a day on which it is out there", () => {
     const after = played(before, 4)
     expect(isLooseGoose(after.goose)).toBe(true)
     // It is over with that for the day.
-    expect(after.troubles).toEqual({ random: 0, day: SUNDAY })
+    const { goose } = after.troubles
+    expect(goose).toEqual({ from: NOON, inSince: expect.any(Number) as number })
+    expect(goose!.inSince).toBeGreaterThan(before.step)
+    expect(stateOf(after, world)).toBe(after)
+    const over = { ...after, goose: "gone" } as const
+    expect(played(over, HOUR_OPEN + 5).goose).toBe("gone")
+  })
+
+  it("has had enough some hours after it has come in, if nobody manages", () => {
+    const start = waiting(true)
+    const inSince = start.step - stepsIn(rules.stays, CONFIG)
+    const about = (since: number): GameState => ({
+      ...start,
+      goose: { place: INSIDE, does: "stalks", since },
+      troubles: { ...start.troubles, goose: { from: 0, inSince: since } },
+    })
+    expect(played(about(inSince + 20), 2).goose).toMatchObject({
+      does: expect.not.stringMatching("struts") as unknown,
+    })
+    const struts = played(about(inSince), 2)
+    expect(struts.goose).toMatchObject({ does: "struts" })
+    expect(until(struts, ({ goose }) => goose === "gone").goose).toBe("gone")
   })
 
   it("has it stay away for as long as somebody shuts that in time", () => {
@@ -282,6 +303,8 @@ describe("a day on which it is out there", () => {
     for (const goose of [
       { from: NOON + DAY },
       { from: NOON, openSince: state.step + 1 },
+      { from: NOON, inSince: state.step + 1 },
+      { from: NOON, openSince: 1, inSince: 1 },
     ]) {
       const troubles = { ...state.troubles, goose }
       expect(stateOf({ ...state, troubles }, world)).toBeNull()

@@ -25,6 +25,7 @@ export const isGooseWaiting = (
   const now = timeOf(state, config)
   return (
     goose !== undefined &&
+    goose.inSince === undefined &&
     !isLooseGoose(state.goose) &&
     now >= goose.from &&
     now % MINUTES_PER_DAY < config.goose.leavesAt
@@ -109,5 +110,9 @@ export const stepGooseReturns = (
       players: nearestSays(state.players, inside, "wasThatAHonk", step),
     }
   if (since < stepsIn(comesAfter, config)) return waits
-  return comeBack(world, { ...waits, troubles: others }, config)
+  return comeBack(
+    world,
+    { ...waits, troubles: { ...others, goose: { from, inSince: step } } },
+    config,
+  )
 }

@@ -1,6 +1,6 @@
 import { isNight } from "./bedtime"
 import { biteGuest, bitePlayer, isFairGame, stepBitten } from "./bitten"
-import { MINUTES_PER_DAY, playStepAt, timeOf } from "./clock"
+import { MINUTES_PER_DAY, playStepAt, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { endingStartOf } from "./ending"
 import { isBoardedUp } from "./doors"
@@ -52,6 +52,13 @@ export const isGooseAbout = ({ goose }: Pick<GameState, "goose">): boolean =>
 /** Whether it is so late that it would only leave again. */
 const isLate = (state: GameState, config: Config) =>
   timeOf(state, config) % MINUTES_PER_DAY >= config.goose.leavesAt
+
+/** Whether it has been in the inn for as long as it stays on a later day. */
+const isBored = ({ step, troubles }: GameState, config: Config) => {
+  const { inSince } = troubles.goose ?? {}
+  const { stays } = config.troubles.goose
+  return inSince !== undefined && step - inSince >= stepsIn(stays, config)
+}
 
 /**
  * The state with the goose at the front door, which it throws open. Nothing changes
@@ -479,7 +486,7 @@ export const stepGoose = (
       players: nearestSays(state.players, goose.place, "andStayOut", step),
     }
   const isLeaving = goose.does === "leaves" || goose.does === "struts"
-  if (!isLeaving && isLate(state, config))
+  if (!isLeaving && (isLate(state, config) || isBored(state, config)))
     return { ...state, goose: begin(goose, "struts", step) }
   const isCaught = isShut(around.floor, doors, goose.place)
   const did = isCaught

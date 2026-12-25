@@ -65,6 +65,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.maid.day <= today &&
     state.troubles.day <= today &&
     (state.troubles.goose?.openSince ?? 0) <= step &&
+    (state.troubles.goose?.inSince ?? 0) <= step &&
     state.paidUp <= today &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps

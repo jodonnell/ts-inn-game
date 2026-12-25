@@ -462,10 +462,10 @@ export type Troubles = Readonly<{
   mouseAt?: number
   /**
    * From when on the goose is out there, on a day with none of the others, and the step
-   * since which the front door has stood open then, if it does. It is missing if the goose
-   * isn't, and once it has come in.
+   * since which the front door has stood open then, if it does. Once it has come in, there
+   * is the step in which it did instead. It is missing if it isn't out there that day.
    */
-  goose?: Readonly<{ from: number; openSince?: number }>
+  goose?: Readonly<{ from: number; openSince?: number; inSince?: number }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

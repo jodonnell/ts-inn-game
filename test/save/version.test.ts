@@ -491,6 +491,7 @@ const SHAPE = [
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.goose.from: number",
+  "troubles.goose.inSince: number",
   "troubles.goose.openSince: number",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
@@ -898,8 +899,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, goose: { from: DAY, openSince: 1 } },
   }
+  const gooseIsBack: GameState = {
+    ...known,
+    troubles: { ...known.troubles, goose: { from: DAY, inSince: 1 } },
+  }
   const states = [
-    ...[rainy, mouseComes, gooseWaits],
+    ...[rainy, mouseComes, gooseWaits, gooseIsBack],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -932,7 +937,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 91,
+    version: 92,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
