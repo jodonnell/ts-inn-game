@@ -12,6 +12,8 @@ import type { Rect, World } from "./world"
 const SPOTS = {
   /** On the desk, between the bell and the post */
   tipJar: { room: "lobby", x: 5.5, y: 7.55, width: 0.2, height: 0.2 },
+  /** On the left wall behind the desk, where everybody sees it */
+  portrait: { room: "lobby", x: 1, y: 5.35, width: 0.06, height: 1 },
   /** At the lobby's end of the hallway, between Room 1's door and the last lamp */
   vendingMachine: { room: "hallway", x: 45.7, y: 6, width: 1, height: 0.32 },
 } as const satisfies Partial<

@@ -13,7 +13,7 @@ import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
-import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 
 /** All that is shouted at somebody who stays, one after another. */
@@ -61,6 +61,7 @@ describe("the dialogue", () => {
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
+      ...PORTRAIT_REMARKS,
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),

@@ -125,6 +125,10 @@ export type LineId =
   | "saysHello"
   | "asksToPass"
   | "isNoBother"
+  /** Of the portrait of the manager. */
+  | "isThatYou"
+  | "eyesFollowMe"
+  | "whatDidItCost"
   | "hums"
   | "humsAgain"
   /** The same, with a clue to what they are like: see clues.ts. */
@@ -509,6 +513,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   saysHello: plain(15),
   asksToPass: plain(12),
   isNoBother: plain(22),
+  isThatYou: plain(27),
+  eyesFollowMe: plain(23),
+  whatDidItCost: plain(25),
   hums: { ...plain(14, 25), isHummed: true },
   humsAgain: { ...plain(14, 25), isHummed: true },
   lovesMornings: plain(25),

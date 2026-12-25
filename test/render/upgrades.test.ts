@@ -19,6 +19,7 @@ type Thing = GameState["innOwns"][number]
 /** What each is called in the picture, and where somebody is who sees it. */
 const SEEN: readonly (readonly [Thing, string, Place])[] = [
   ["tipJar", "tip jar", lobby],
+  ["portrait", "portrait of the manager", lobby],
   ["vendingMachine", "vending machine", hall],
   ...Object.keys(world.guestRooms).map(
     (room) =>

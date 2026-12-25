@@ -1403,4 +1403,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Gum) She has it all day, agreed on and taken back like her coffee, for 10 more a day. She complains as she first comes
   in with it and without it, and in between to who speaks to her. Default: so.
 - (Gum) If she isn't due yet as she smokes on the first morning, she still does until she is. Default: so.
+- (Portrait) It hangs on the left wall behind the desk. Guests who pass a player in the lobby have three more things to
+  say, as likely as any other. They cost and win nothing. Default: so.
+- (Portrait) It shows the manager in the bellhop's uniform, whichever player buys it. Default: so.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

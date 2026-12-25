@@ -6,6 +6,7 @@ import type { GameState } from "@/src/sim/state"
 import { spotOf, STANDING, type Standing } from "@/src/sim/upgradeSpots"
 import type { Point, World } from "@/src/sim/world"
 import { TOPS } from "./furniture"
+import { OF_MANAGER, picture } from "./paintings"
 import {
   ball,
   block,
@@ -217,6 +218,14 @@ const LOOKS: Readonly<
     ...{ name: "tip jar", height: TOPS.desk },
     shapes: (width, depth) =>
       tipJar().map((shape) => shape.translate(width / 2, 0, depth / 2)),
+  },
+  portrait: {
+    ...{ name: "portrait of the manager", height: 0.06 },
+    // It is made facing the south, and turned to the east.
+    shapes: (_, width) =>
+      picture(width, OF_MANAGER, 0, 1).map((shape) =>
+        shape.rotateY(Math.PI / 2).translate(0, 0, width / 2),
+      ),
   },
   vendingMachine: {
     ...{ name: "vending machine", height: 0, shapes: vendingMachine },

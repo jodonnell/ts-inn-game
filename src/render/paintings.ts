@@ -288,6 +288,42 @@ const CAT: Painting = [
   { color: 0xc4484a, corners: round(0, 0.02, 0.06, 0.045) },
 ]
 
+/** The manager as players know them, but with a chin held higher. */
+const MANAGER: Painting = [
+  { color: 0x5b2a2e, corners: all },
+  { color: 0x86444a, corners: round(0, 0.1, 0.85, 0.85) },
+  {
+    color: 0xb7302f,
+    corners: [
+      [-0.62, -1],
+      [0.62, -1],
+      [0.46, -0.52],
+      [0, -0.36],
+      [-0.46, -0.52],
+    ],
+  },
+  ...[-0.62, -0.8].map((y) => ({
+    color: 0xeab94e,
+    corners: round(0, y, 0.05, 0.045),
+  })),
+  { color: 0x6fa6d6, corners: round(0, 0.12, 0.56, 0.52) },
+  ...[-0.2, 0.2].flatMap((x) => [
+    { color: 0xfdf8ee, corners: round(x, 0.14, 0.19, 0.2) },
+    { color: 0x1c1a22, corners: round(x + 0.02, 0.16, 0.055, 0.065) },
+  ]),
+  { color: 0x6b2430, corners: round(0, -0.18, 0.13, 0.03) },
+  {
+    color: 0xb7302f,
+    corners: [
+      [-0.27, 0.58],
+      [0.27, 0.58],
+      [0.23, 0.82],
+      [-0.23, 0.82],
+    ],
+  },
+  { color: 0xeab94e, corners: round(0, 0.86, 0.06, 0.055) },
+]
+
 const MAP: Painting = [
   { color: 0xf0dcae, corners: all },
   {
@@ -350,18 +386,27 @@ export const FRAMES = {
   },
 } satisfies Record<string, Frame>
 
+/** That of the manager, which is as large as the wall lets it be. */
+export const OF_MANAGER: Frame = {
+  ...{ tall: 1.12, color: GILT, isGilt: true, mount: 0.02 },
+  paintings: [MANAGER],
+}
+
 /** The middle of pictures, a little above people's eyes. */
 export const EYES = 1.28
+/** How far a picture goes up and down from there, at most. */
+const HALF_HEIGHT = 0.33
 
 export const picture = (
   width: number,
   frame: Frame,
   number: number,
+  most = HALF_HEIGHT,
 ): BufferGeometry[] => {
   const { tall, color, isGilt, mount, paintings } = frame
   const painting = paintings[number % paintings.length]
   const half = width / 2
-  const up = Math.min(half * tall, 0.33)
+  const up = Math.min(half * tall, most)
   const wide = 0.045
   const finish = isGilt
     ? (shape: BufferGeometry) => cover(shape, "plain", 2.2)
