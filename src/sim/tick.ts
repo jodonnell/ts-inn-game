@@ -19,6 +19,7 @@ import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepLeftOpen } from "./leftOpen"
+import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
@@ -182,6 +183,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
   stepTrouble,
+  stepLeaks,
 ]
 
 /**

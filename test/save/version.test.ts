@@ -8,6 +8,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { leakSpots } from "@/src/sim/leaks"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import {
@@ -140,6 +141,7 @@ const numbers = () => {
       ...{ apart: arrivals.apart, later: arrivals.later },
     },
     looks: arrivals.looks,
+    leaks: CONFIG.leaks,
   }
 }
 
@@ -169,6 +171,13 @@ const SHAPE = [
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: string",
+  "buckets.bucket-1.room: string",
+  "buckets.bucket-1.water: number",
+  "buckets.bucket-1.x: number",
+  "buckets.bucket-1.y: number",
+  "buckets.bucket-2.by: string",
+  "buckets.bucket-2.kind: string",
+  "buckets.bucket-2.water: number",
   "cans.supply-closet: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
@@ -332,6 +341,7 @@ const SHAPE = [
   "laundry.washer.sheets: number",
   "laundry.washer.towels: number",
   "laundry.washer.until: number",
+  "leaks.leak-room-1-bed: number",
   "linen.linen-1.by: string",
   "linen.linen-1.is: string",
   "linen.linen-1.kind: string",
@@ -487,6 +497,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.leaksAt: number",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -889,8 +900,18 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const { cutAt: _, ...rain } = rainy.troubles
+  void _
+  const leaky: GameState = {
+    ...{ ...known, troubles: { ...rain, leaksAt: DAY } },
+    leaks: { [leakSpots(innWorld, CONFIG)[0].id]: 0 },
+    buckets: {
+      "bucket-1": { ...lying, water: 1 },
+      "bucket-2": { kind: "carried", by: known.players[0].id, water: 0 },
+    },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, leaky, mouseComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +944,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1170,6 +1191,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       },
       sallysCoffee: [180, 60],
       looks: 9,
+      leaks: {
+        ...{ over: { beds: 2, hallway: 2, lobby: 1 }, apartTiles: 6 },
+        ...{ every: 15, spillSteps: 200, mostPuddles: 5, buckets: 3 },
+        ...{ holds: 900, bucketSize: { width: 1800, height: 1600 } },
+      },
       mudEvery: 6000,
       mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },

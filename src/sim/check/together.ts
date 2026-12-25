@@ -1,6 +1,7 @@
 import { newGuestId } from "../arrivals"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
+import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
@@ -229,7 +230,7 @@ const isIdOf = (id: string, firsts: readonly string[], step: number) =>
 
 /** What comes and goes has an id that such a thing can have. */
 const areThingsOfInn: Rule = (world, state, config) => {
-  const { step, bags, towels, cups, linen } = state
+  const { step, bags, towels, cups, linen, buckets } = state
   /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
   const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
     ...(bin ? [bagIdOf(room, 0)] : []),
@@ -241,7 +242,9 @@ const areThingsOfInn: Rule = (world, state, config) => {
   ]
   const linenIds = linenIdsOf(world, config)
   const towelIds = towelIdsOf(config)
+  const bucketIds = bucketIdsOf(config)
   return (
+    Object.keys(buckets).every((id) => bucketIds.includes(id)) &&
     Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
@@ -281,10 +284,10 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Who is there carries one thing at a time, or sheets and towels. */
 const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
+  const { litter, bags, towels, cups, linen, buckets } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
     Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  const carriers = [litter, bags, cups].flatMap(carriersOf)
+  const carriers = [litter, bags, cups, buckets].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)
@@ -390,13 +393,18 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   coffee === undefined ||
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
+/** The roof leaks, and there are buckets, only on a day on which it does. */
+const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
+  troubles.leaksAt !== undefined ||
+  Object.keys(leaks).length + Object.keys(buckets).length === 0
+
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight, areLeaksRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

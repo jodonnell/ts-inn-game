@@ -489,6 +489,14 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ).map(([id, at]) => [id, { ...at, is: state.linen[id].is }]),
     ),
   ),
+  leaks: orNothing(state.leaks),
+  buckets: orNothing(
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.buckets, () => CONFIG.leaks.bucketSize),
+      ).map(([id, at]) => [id, { ...at, water: state.buckets[id].water }]),
+    ),
+  ),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -692,6 +700,8 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       linen: thingsInInn(state.linen),
+      leaks: state.leaks ?? {},
+      buckets: thingsInInn(state.buckets),
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

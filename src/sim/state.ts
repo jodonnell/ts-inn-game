@@ -212,6 +212,9 @@ export type Loose = Exclude<
   Readonly<{ kind: "putAway" | "used" | "inWash" }>
 >
 
+/** A bucket, and for how many steps it has been dripped into since it was empty: see leaks.ts. */
+export type Bucket = Loose & Readonly<{ water: number }>
+
 /** The sheets of one bed: see linen.ts and laundry.ts. */
 export type Linen = Loose & Readonly<{ is: "used" | "wet" | "clean" }>
 /** So many towels, carried as one: see towels.ts. */
@@ -560,6 +563,14 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /**
+   * Where the roof leaks, by the ids of `leakSpots`, and for how many steps each has dripped
+   * past any bucket since that last came to something: see leaks.ts. Below 0 it is still
+   * so many steps until it begins. There are none on most days.
+   */
+  leaks: Readonly<Record<string, number>>
+  /** Every bucket, by its id. There are only any on a day on which the roof leaks. */
+  buckets: Readonly<Record<string, Bucket>>
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
