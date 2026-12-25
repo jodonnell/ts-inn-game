@@ -1989,5 +1989,5 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   rows, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
   cobwebs. Default: so.
 - With 18 events codes got up to 2293 characters long. So a code has one character for some 240 pieces of a save now, words
-  and starts of places as well as names of fields (`src/save/pieces.ts`). The longest of six such games of ten days is
-  1827 characters now, looked at every 30 seconds. Default: so.
+  and starts of places as well as names of fields (`src/save/pieces.ts`). The longest of 21 such games of ten days is
+  1971 characters now, looked at every 30 seconds. Default: so.
