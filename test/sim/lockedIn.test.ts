@@ -8,12 +8,13 @@ import { CLUE_OF, lockIn } from "@/src/sim/lockedIn"
 import { keyOfMark } from "@/src/sim/oldKeys"
 import { isSaidBy } from "@/src/sim/speech"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
+import { stepTroubles } from "@/src/sim/troubles"
 import { placeOf, roomAt, type Place } from "@/src/sim/world"
 import { guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
-import { DAY, HOUR, minutesOf } from "./saturday"
+import { at, DAY, HOUR, minutesOf } from "./saturday"
 import { PRESS } from "./states"
 
 const { lockedIn: rules } = CONFIG
@@ -26,12 +27,17 @@ const AT_DOOR = placeOf(
 )
 
 /** A later morning, on which nothing else goes wrong. */
-const quiet = (options: Parameters<typeof morning>[0] = {}): GameState => ({
-  ...morning({ minutes: 2 * DAY + 10 * HOUR, ...options }),
-  // As if both had been drawn for the day already
-  arrivals: { day: 2, came: 0, due: [] },
-  troubles: { random: 1, day: 2 },
-})
+const quiet = (options: Parameters<typeof morning>[0] = {}): GameState => {
+  const day = 2
+  const state = morning({ minutes: day * DAY + 10 * HOUR, ...options })
+  return {
+    ...state,
+    // As if all of them had been drawn for the day already
+    phone: { ...state.phone, day },
+    arrivals: { day, came: 0, due: [] },
+    troubles: { random: 1, day },
+  }
+}
 const locked = (options: Parameters<typeof morning>[0] = {}) =>
   lockIn(world, quiet(options), CONFIG)
 
@@ -189,5 +195,78 @@ describe("what somebody who is locked in makes of it", () => {
     const { interiorEntrance } = world.guestRooms[ROOM]
     const met = tick(world, withAnnAt(settled, interiorEntrance), {}, NEVER)
     expect(guestIn(met).disturbed).toBeUndefined()
+  })
+})
+
+describe("the days on which somebody is locked in", () => {
+  const { lockedIn: chance } = CONFIG.troubles
+  const day = 2
+  const stuckAt = day * DAY + 10 * HOUR
+  /** The state with it to happen now, on a day it has been drawn for. */
+  const due = (state: GameState): GameState => ({
+    ...state,
+    // Who isn't just about to get up
+    guests: state.guests.map((guest) => ({
+      ...{ ...guest, busyUntil: stuckAt + HOUR },
+    })),
+    troubles: { ...state.troubles, stuckAt },
+  })
+  /** What is drawn for later days of a few games. */
+  const drawn = [1, 2, 3, 4].flatMap((seed) => {
+    let state = createGame(world, { seed, players: ["ann"] })
+    return Array.from({ length: 60 }, (_, i) => {
+      const { fromDay } = CONFIG.troubles
+      const morning = at(state, (fromDay + i) * DAY + CONFIG.newDay + 1)
+      state = { ...morning, ...stepTroubles(world, morning, CONFIG) }
+      return state.troubles
+    })
+  })
+
+  it("are some of the later ones, on which nothing else goes wrong", () => {
+    const some = drawn.filter((each) => each.stuckAt !== undefined)
+    const share = (100 * some.length) / drawn.length
+    expect(share).toBeGreaterThan(chance.percent * 0.6)
+    expect(share).toBeLessThan(chance.percent * 1.4)
+    for (const each of some) {
+      expect(each.rain ?? each.mouseAt).toBeUndefined()
+      const comes = each.stuckAt! - each.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(chance.comes.from)
+      expect(comes).toBeLessThan(chance.comes.to)
+    }
+  })
+
+  it("have it happen once", () => {
+    const start = due(quiet())
+    expect(stateOf(start, world)).toBe(start)
+    const locks = tick(world, start, {}, NEVER)
+    expect(locks.lockedIn).not.toBeNull()
+    expect(locks.troubles.stuckAt).toBeUndefined()
+  })
+
+  it("wait for somebody it can happen to, but not into the night", () => {
+    const { interiorEntrance } = world.guestRooms[ROOM]
+    const [away] = world.playerStarts
+    const seen = tick(
+      ...([world, withAnnAt(due(quiet()), interiorEntrance)] as const),
+      ...([{}, NEVER] as const),
+    )
+    expect(seen.lockedIn).toBeNull()
+    expect(
+      tick(world, withAnnAt(seen, away), {}, NEVER).lockedIn,
+    ).not.toBeNull()
+    const late = at(due(quiet()), day * DAY + chance.atLatest)
+    expect(tick(world, late, {}, NEVER).lockedIn).toBeNull()
+  })
+
+  it("must be right in a save", () => {
+    const start = due(quiet())
+    for (const wrong of [
+      { stuckAt: stuckAt + DAY },
+      { mouseAt: stuckAt },
+      { rain: { from: stuckAt, until: stuckAt + 60 } },
+    ]) {
+      const troubles = { ...start.troubles, ...wrong }
+      expect(stateOf({ ...start, troubles }, world)).toBeNull()
+    }
   })
 })

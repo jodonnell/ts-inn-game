@@ -461,6 +461,11 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * From when on a guest gets locked in, on a day without either: see lockedIn.ts. It is
+   * missing if none does, and once one has been.
+   */
+  stuckAt?: number
 }>
 
 /** The guest who is locked in their bathroom: see lockedIn.ts. */

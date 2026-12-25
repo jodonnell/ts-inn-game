@@ -514,6 +514,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.stuckAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -915,6 +916,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const locked = lockIn(innWorld, quietMorning(), CONFIG)
   const stuck: GameState = {
     ...locked,
+    troubles: { ...locked.troubles, stuckAt: DAY },
     lockedIn: { ...locked.lockedIn!, jams: locked.step },
     oldKeys: { ...locked.oldKeys, moonKey: { kind: "carried", by: "ann" } },
   }

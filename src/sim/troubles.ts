@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { goesOn } from "./laundry"
+import { lockIn } from "./lockedIn"
 import { bringMouse } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
 import { numberIn, randomBelow } from "./random"
@@ -10,20 +11,25 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
+ * on it, and whether the power fails in that, or whether a mouse comes in or a guest gets locked in, by random numbers of its own, so that nothing
  * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
- * on without power to outage.ts, and what the mouse does to scurrying.ts.
+ * on without power to outage.ts, what the mouse does to scurrying.ts, and who is locked in to lockedIn.ts.
  */
 
 /** What goes wrong on a day, given the random numbers for it. */
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, mouse, lockedIn } }: Config,
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
-    return { random: chance.random, day }
+  const calmFrom = rain.percent + mouse.percent + lockedIn.percent
+  if (chance.value >= calmFrom) return { random: chance.random, day }
+  if (chance.value >= rain.percent + mouse.percent) {
+    const comes = numberIn(lockedIn.comes, chance.random)
+    const stuckAt = day * MINUTES_PER_DAY + comes.value
+    return { random: comes.random, day, stuckAt }
+  }
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value
@@ -55,6 +61,23 @@ export const stepTroubles = (
   return { troubles: drawFor(today, troubles.random, config) }
 }
 
+/** The state with a guest locked in, once it can happen to one, or if it is too late for it. */
+const lockSomebodyIn = (
+  world: World,
+  state: GameState,
+  now: number,
+  config: Config,
+): GameState => {
+  const { day } = state.troubles
+  const { atLatest } = config.troubles.lockedIn
+  if (now >= day * MINUTES_PER_DAY + atLatest) return state
+  const next = lockIn(world, state, config)
+  if (next === state) return state
+  const { stuckAt: _, ...troubles } = next.troubles
+  void _
+  return { ...next, troubles }
+}
+
 /**
  * The state at the end of a step, in which what is drawn for the day may begin. If nobody
  * has seen to the power, it is back as the rain is over.
@@ -65,7 +88,7 @@ export const stepTrouble = (
   config: Config,
 ): GameState => {
   const { step, playFrom, troubles } = state
-  const { rain, cutAt, mouseAt } = troubles
+  const { rain, cutAt, mouseAt, stuckAt } = troubles
   const now = timeOf(state, config)
   const isNow = (at: number | undefined) =>
     at !== undefined &&
@@ -73,6 +96,8 @@ export const stepTrouble = (
     timeOf({ step: step - 1, playFrom }, config) < at
   if (isNow(cutAt)) return cutPower(state)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
+  if (stuckAt !== undefined && now >= stuckAt)
+    return lockSomebodyIn(world, state, now, config)
   if (!isNow(rain?.until) || !isPowerOut(state)) return state
   return { ...state, power: { back: step }, laundry: goesOn(state, config) }
 }

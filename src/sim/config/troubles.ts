@@ -36,6 +36,16 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The guest who is locked in: see `lockedIn` below. */
+    lockedIn: {
+      /** One is on so many days of a hundred, on which nothing else goes wrong, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight, */
+      comes: { from: 9 * 60, to: 15 * 60 },
+      /** or later, as soon as it can happen to anybody, but before this. */
+      // So that they are out by 9 PM
+      atLatest: 17 * 60,
+    },
   },
   /** A guest who is locked in their bathroom: see lockedIn.ts. */
   lockedIn: {
