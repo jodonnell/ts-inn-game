@@ -245,6 +245,28 @@ export type LineId =
   | "heldDoorForYou"
   | "hasBadBack"
   | "overDeadBody"
+  /** Said by who has booked the same room as another: see doubleBooked.ts. */
+  | "bookedRoom"
+  /** What they show for it, */
+  | "proofNapkin"
+  | "proofLetter"
+  | "proofPostcard"
+  | "proofOtherInn"
+  | "proofLastYear"
+  | "proofWetInk"
+  /** what they say as they get it, and if they don't: who is wrong, and who is right. */
+  | "getsClaim"
+  | "concedes"
+  | "sitsDown"
+  /** By who sits in at the desk for it, to a player, */
+  | "sitsIn"
+  /** shouted at everybody there, */
+  | "chantsRoom"
+  | "chantsWhen"
+  | "chantsFloor"
+  | "chantsKnees"
+  /** and as they give that up in the evening. */
+  | "endsSitIn"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -268,6 +290,10 @@ export type ChoiceId =
   | "bringCoffee"
   | "bringSheets"
   | "onMyWay"
+  /** To who has booked the same room as another. */
+  | "showProof"
+  | "roomIsYours"
+  | "notYourRoom"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -322,6 +348,8 @@ export type Condition =
   | "masterIsFree"
   | "mustStay"
   | "mayLeave"
+  /** Nobody has the key of the room that they say they booked. */
+  | "claimedIsFree"
 
 export type Line = Readonly<{
   /**
@@ -383,6 +411,24 @@ const NEEDS_ROOM: Answered = {
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
     { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
+  ],
+}
+
+/** Which proof they show, and how they take it, is up to `replyOf` in talking.ts. */
+const SHOW_PROOF = { id: "showProof", next: "proofNapkin" } as const
+const BOOKED_ROOM: Answered = { choices: [SHOW_PROOF] }
+const SHOWS_PROOF: Answered = {
+  choices: [
+    { id: "roomIsYours", next: "getsClaim", when: "claimedIsFree" },
+    { id: "notYourRoom", next: "concedes" },
+  ],
+}
+const SITS_IN: Answered = {
+  choices: [
+    SHOW_PROOF,
+    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
+    { id: "offerRoom", next: "willWait", when: "hasRoom" },
+    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
   ],
 }
 
@@ -661,4 +707,20 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   heldDoorForYou: shouted(25),
   hasBadBack: shouted(26),
   overDeadBody: shouted(26),
+  bookedRoom: { ...BOOKED_ROOM, sentences: [33, 14] },
+  proofNapkin: { ...SHOWS_PROOF, sentences: [29, 31, 30] },
+  proofLetter: { ...SHOWS_PROOF, sentences: [29, 31, 24] },
+  proofPostcard: { ...SHOWS_PROOF, sentences: [23, 31, 37] },
+  proofOtherInn: { ...SHOWS_PROOF, sentences: [28, 36, 31] },
+  proofLastYear: { ...SHOWS_PROOF, sentences: [22, 35, 34] },
+  proofWetInk: { ...SHOWS_PROOF, sentences: [28, 31, 36] },
+  getsClaim: plain(31, 27),
+  concedes: plain(3, 28),
+  sitsDown: plain(34, 29),
+  sitsIn: { ...SITS_IN, sentences: [20, 36] },
+  chantsRoom: shouted(28),
+  chantsWhen: shouted(31),
+  chantsFloor: shouted(39),
+  chantsKnees: shouted(31),
+  endsSitIn: plain(21, 31),
 }

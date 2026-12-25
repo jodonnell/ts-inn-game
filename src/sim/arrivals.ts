@@ -135,7 +135,7 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
  * Somebody who comes in now, with all drawn that they are like: another personality
  * and another reason than others who came in during play and are still there.
  */
-const newcomer = (
+export const newcomer = (
   place: Place,
   around: Around,
   config: Config,

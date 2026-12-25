@@ -1,8 +1,12 @@
 import { stepsIn } from "./clock"
+import { isClaimant } from "./claims"
 import type { Config } from "./config"
+import type { LineId } from "./dialogue"
 import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import type { Around } from "./guests"
 import { patienceOf } from "./personalities"
+import { withoutBooking } from "./setOff"
+import { isOverIt, isSitIn, stepUndecided } from "./sitIn"
 import type { GameState, Guest } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./standing"
 
@@ -30,12 +34,15 @@ export const stepWait = (
 
 /** A guest who has had enough, and leaves without a room. */
 const giveUp = (
-  { answer: _, kept: __, ...guest }: Guest,
+  guest: Guest,
   step: number,
+  line: LineId = "givesUp",
 ): Guest => {
-  void [_, __]
-  const says = { line: "givesUp", since: step + 1 } as const
-  return { ...guest, plan: "leave", room: null, wrong: null, says }
+  const says = { line, since: step + 1 }
+  return {
+    ...{ ...withoutBooking(guest), plan: "leave" },
+    ...{ room: null, wrong: null, says },
+  }
 }
 
 /**
@@ -43,17 +50,24 @@ const giveUp = (
  * to them. Once they have had enough, they leave: soon if they want a room and
  * have no answer, and much later if they were promised one, were told that
  * somebody will be right with them, or complain. The first guest has
- * nowhere else to go, and stays however long it takes.
+ * nowhere else to go, and stays however long it takes. Those who have booked the same room
+ * sit in at last, and until the evening: see sitIn.ts.
  */
 export const losePatience = (
   guest: Guest,
-  { players, step }: Around,
+  around: Around,
   config: Config,
 ): Guest => {
+  const { players, step, guests } = around
   const { id, plan, answer } = guest
   if (plan !== "wait" && plan !== "complain") return guest
   if (guest.bitten) return guest
+  // Also with somebody who only stands there and never answers them
+  if (isOverIt(guest, around, config)) return giveUp(guest, step, "endsSitIn")
   if (isTalkedTo(players, id)) return guest
+  if (guest.claims?.sitsIn) return guest
+  if (isClaimant(guest) && answer !== "given")
+    return stepUndecided(guest, config)
   if (plan === "complain" || answer === "given" || answer === "told") {
     // As for `waited`, not before somebody has talked to them.
     if (guest.waited === null || id === FIRST_GUEST) return guest
@@ -63,7 +77,8 @@ export const losePatience = (
       : giveUp(guest, step)
   }
   const patience = patienceOf(guest, config)
-  const unanswered = Math.min(guest.unanswered + 1, patience)
+  const wears = isSitIn(guests) ? config.troubles.doubleBooked.wears : 1
+  const unanswered = Math.min(guest.unanswered + wears, patience)
   const waiting =
     unanswered === guest.unanswered ? guest : { ...guest, unanswered }
   return unanswered < patience || isFirstWaiting(guest)

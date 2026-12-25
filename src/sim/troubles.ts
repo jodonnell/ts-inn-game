@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
+import { bringClaimants } from "./doubleBooked"
 import { goesOn } from "./laundry"
 import { bringMouse } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
@@ -10,7 +11,8 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
+ * on it, and whether the power fails in that, or whether a mouse comes in or two who have
+ * booked the same room, by random numbers of its own, so that nothing
  * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
  * on without power to outage.ts, and what the mouse does to scurrying.ts.
  */
@@ -19,11 +21,16 @@ import type { World } from "./world"
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, mouse, doubleBooked } }: Config,
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
-    return { random: chance.random, day }
+  const dry = chance.value - rain.percent - mouse.percent
+  if (dry >= doubleBooked.percent) return { random: chance.random, day }
+  if (dry >= 0) {
+    const comes = numberIn(doubleBooked.comes, chance.random)
+    const bookedAt = day * MINUTES_PER_DAY + comes.value
+    return { random: comes.random, day, bookedAt }
+  }
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value
@@ -73,6 +80,8 @@ export const stepTrouble = (
     timeOf({ step: step - 1, playFrom }, config) < at
   if (isNow(cutAt)) return cutPower(state)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
+  if (troubles.bookedAt !== undefined)
+    return bringClaimants(world, state, config)
   if (!isNow(rain?.until) || !isPowerOut(state)) return state
   return { ...state, power: { back: step }, laundry: goesOn(state, config) }
 }

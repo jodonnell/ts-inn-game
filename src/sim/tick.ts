@@ -45,6 +45,7 @@ import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
+import { stepSitIn } from "./sitIn"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
@@ -176,6 +177,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
+  (_, state, config) => ({ guests: stepSitIn(state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   stepMaid,
   stepMorning,

@@ -10,6 +10,21 @@ import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
  * all side by side: see `Guest` in state.ts.
  */
 
+/** What somebody has to show for a room that they say they booked: see claims.ts. */
+export type ProofId =
+  "napkin" | "letter" | "postcard" | "otherInn" | "lastYear" | "wetInk"
+
+/** The room that somebody says they booked, by its name, and what they have to show for it. */
+export type Claims = Readonly<{
+  room: string
+  proof: ProofId
+  /**
+   * They sit in at the desk until they get a room: see sitIn.ts. It is missing if they
+   * don't.
+   */
+  sitsIn?: true
+}>
+
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
   /**
@@ -107,6 +122,11 @@ export type Booking = Readonly<{
    * `wasHere`, and for the walk-in of the opening.
    */
   cameLater?: true
+  /**
+   * The room that they and somebody else have both booked: see doubleBooked.ts. It is
+   * missing for all others, and once they have a room or leave.
+   */
+  claims?: Claims
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
@@ -358,6 +378,8 @@ export type Memories = Readonly<{
   madeUp?: true
   /** The same for finding their bed not made. */
   notMadeUp?: true
+  /** They have sat in at the desk for a room that they booked. It is missing until then. */
+  satIn?: true
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**

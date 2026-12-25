@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { PROOF_LINES } from "@/src/sim/claims"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
@@ -14,6 +15,7 @@ import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import { CHANTS } from "@/src/sim/sitIn"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
 /** All that is shouted at somebody who stays, one after another. */
@@ -73,6 +75,9 @@ describe("the dialogue", () => {
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
+      // By two who have booked the same room: see doubleBooked.test.ts
+      ...["bookedRoom", "sitsDown", "sitsIn", "endsSitIn"],
+      ...[...Object.values(PROOF_LINES), ...CHANTS],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

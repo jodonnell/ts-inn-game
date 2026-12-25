@@ -1,4 +1,5 @@
 import { payBill } from "./checkingOut"
+import { ruleAgainst, ruleFor } from "./claims"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
@@ -108,6 +109,16 @@ export const settle = (
           return answer(current, did.guest, "told")
         case "unanswered":
           return ignore(answer(current, did.guest, "none"), did.guest, config)
+        case "ruleFor":
+          return {
+            ...current,
+            guests: ruleFor(current.guests, did.guest, step + 1),
+          }
+        case "ruleAgainst":
+          return {
+            ...current,
+            guests: ruleAgainst(current.guests, did.guest, step + 1),
+          }
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":

@@ -6,9 +6,11 @@ import {
   isRising as getsUp,
   wayToDesk,
 } from "../beds"
+import { PROOFS } from "../claims"
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
+import type { Claims } from "../guestState"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
@@ -97,6 +99,7 @@ export const isReason = keyOf<Reason>({
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
+    satIn: 0,
   },
 })
 
@@ -218,6 +221,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
+    claims: maybe(
+      recordOf<Claims>({
+        room: isGuestRoom,
+        proof: keyOf(PROOFS),
+        sitsIn: maybe(isTrue),
+      }),
+    ),
+    satIn: maybe(isTrue),
     room: orNull(isGuestRoom),
     asked: isBoolean,
     moved: isBoolean,

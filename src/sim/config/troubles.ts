@@ -36,5 +36,25 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The two who have booked the same room: see doubleBooked.ts. */
+    doubleBooked: {
+      /** They come on so many days of a hundred, on none of which anything else goes wrong, */
+      percent: 12,
+      /** at one of these times, in minutes after midnight, */
+      // Most who check out have by then, and most who are new come later.
+      comes: { from: 10 * 60, to: 13 * 60 },
+      /** or as soon after it as a room is free, but not from this time on. */
+      latest: 16 * 60,
+      /** So long they wait for somebody to decide, in minutes, before both sit in. */
+      // 75 seconds. To hear both out takes about 30.
+      decideMinutes: 120,
+      /** For how many steps one who sits in is quiet between two shouts. */
+      // 3 seconds
+      breathSteps: 60,
+      /** How many times as fast others who wait there lose patience meanwhile. */
+      wears: 2,
+      /** Until when one sits in at the desk who wasn't given it. */
+      sitsUntil: 19 * 60,
+    },
   },
 }
