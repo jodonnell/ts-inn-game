@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The health inspector: see inspector.ts. */
+    inspector: {
+      /** They come on so many days of a hundred, with no other trouble, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // Players have had the morning to clean, and it is over well before the evening
+      comes: { from: 10 * 60, to: 14 * 60 },
+    },
   },
 }

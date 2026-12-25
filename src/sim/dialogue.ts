@@ -174,6 +174,17 @@ export type LineId =
   | "losesCoffee"
   | "noCoffeeNoHurry"
   | "wontMakeAny"
+  /** Said by the health inspector as they come, and as they write something down: see inspector.ts. */
+  | "inspectorComes"
+  | "notesMouse"
+  | "notesBin"
+  | "notesMud"
+  | "notesLitter"
+  | "notesWeb"
+  | "notesBoard"
+  /** And at the end, whether the inn has passed. */
+  | "inspectorPasses"
+  | "inspectorFines"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -559,6 +570,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   losesCoffee: shouted(28, 32, 32),
   noCoffeeNoHurry: shouted(29),
   wontMakeAny: shouted(20, 32),
+  inspectorComes: shouted(23, 40),
+  notesMouse: plain(27),
+  notesBin: plain(30),
+  notesMud: plain(22),
+  notesLitter: plain(21),
+  notesWeb: plain(21),
+  notesBoard: plain(23),
+  inspectorPasses: shouted(24, 38, 20),
+  inspectorFines: shouted(35, 25),
   asksForTowel: {
     sentences: [31, 28],
     choices: [

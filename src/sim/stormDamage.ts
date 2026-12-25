@@ -20,11 +20,18 @@ import { isOn, type Place, type World } from "./world"
  */
 
 /** Where everybody is who could be shut in. */
-const placesOf = ({ players, guests, maid, goose }: GameState): Place[] =>
+const placesOf = ({
+  players,
+  guests,
+  maid,
+  inspector,
+  goose,
+}: GameState): Place[] =>
   [
     ...players,
     ...guests,
     ...(maid.here ? [maid.here] : []),
+    ...(inspector ? [inspector] : []),
     ...(isLooseGoose(goose) ? [goose] : []),
   ].map(({ place }) => place)
 

@@ -211,6 +211,22 @@ export const en: Language = {
     ],
     noCoffeeNoHurry: ["No coffee, no hurry, hon."],
     wontMakeAny: ["Nobody's made any.", "And no, I won't either."],
+    inspectorComes: ["Health inspection!", "Don't mind me. Mind the mud."],
+    notesMouse: ["A mouse. Is it registered?"],
+    notesBin: ["A full bin. Still warm."],
+    notesMud: ["Mud. Indoors. I see."],
+    notesLitter: ["Does that live there?"],
+    notesWeb: ["Cobwebs. Occupied."],
+    notesBoard: ["That board moved."],
+    inspectorPasses: [
+      "I found next to nothing.",
+      "I don't know what to do with my hands.",
+      "Here. A certificate.",
+    ],
+    inspectorFines: [
+      "I've seen enough. Some of it twice.",
+      "That will be {{bill}}, please.",
+    ],
     asksForTowel: [
       "Hello, I'm in Room {{room}}.",
       "Could I get an extra towel?",

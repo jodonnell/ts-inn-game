@@ -16,7 +16,10 @@ import { roomAt, type InnDoor, type World } from "./world"
  * don't count, nor does that of a bathroom.
  */
 
-type Around = Pick<GameState, "step" | "players" | "guests" | "maid" | "doors">
+type Around = Pick<
+  GameState,
+  "step" | "players" | "guests" | "maid" | "inspector" | "doors"
+>
 
 /** Whether a player who was in a guest room has just gone out of it. */
 const hasSomebodyLeft = (
@@ -40,7 +43,7 @@ const hasSomebodyLeft = (
  */
 const isSomebodyAt = (
   { rooms }: World,
-  { players, guests, maid }: Around,
+  { players, guests, maid, inspector }: Around,
   door: InnDoor,
   config: Config,
 ) => {
@@ -48,7 +51,7 @@ const isSomebodyAt = (
   return (
     players.some(
       ({ away, place }) => !away && isNear(place, outside, config.closeReach),
-    ) || isInDoorway(outside, { players, guests, maid }, config)
+    ) || isInDoorway(outside, { players, guests, maid, inspector }, config)
   )
 }
 

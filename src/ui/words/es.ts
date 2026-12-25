@@ -208,6 +208,25 @@ export const es: Language = {
     ],
     noCoffeeNoHurry: ["Sin café no hay prisa, cielo."],
     wontMakeAny: ["Nadie ha hecho café.", "Y no, yo tampoco pienso hacerlo."],
+    inspectorComes: [
+      "¡Inspección de sanidad!",
+      "Por mí no se molesten. Por el barro, sí.",
+    ],
+    notesMouse: ["Un ratón. ¿Está registrado?"],
+    notesBin: ["Una papelera llena. Aún tibia."],
+    notesMud: ["Barro. Dentro. Ya veo."],
+    notesLitter: ["¿Eso vive ahí?"],
+    notesWeb: ["Telarañas. Habitadas."],
+    notesBoard: ["Esa tabla se ha movido."],
+    inspectorPasses: [
+      "No he encontrado casi nada.",
+      "No sé qué hacer con las manos.",
+      "Tenga. Un certificado.",
+    ],
+    inspectorFines: [
+      "He visto bastante. Algo, dos veces.",
+      "Serán {{bill}}, por favor.",
+    ],
     asksForTowel: [
       "Hola, llamo de la habitación {{room}}.",
       "¿Podría traerme otra toalla?",

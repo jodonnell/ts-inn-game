@@ -12,6 +12,9 @@ import type {
   Power,
   Phone,
   Troubles,
+  Finding,
+  Inspection,
+  Inspector,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
@@ -23,6 +26,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  areOf,
   perId,
   listOf,
   setOf,
@@ -59,6 +63,8 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "inspector"
+  | "inspections"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,15 +174,38 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      inspectorAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, inspectorAt }) =>
+      // One of them at most
+      [rain, mouseAt, inspectorAt].filter((each) => each !== undefined)
+        .length <= 1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, inspectorAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
+
+  const { fines, looksSteps, writesSteps, mostFine } = config.inspector
+  const isInspector = recordOf<Inspector>({
+    place: isPlace,
+    through: maybe(isThrough),
+    seen: setOf(keyOf(world.rooms)),
+    looks: maybe(whole(1, looksSteps - 1)),
+    noted: setOf(isId),
+    writes: maybe(whole(1, writesSteps)),
+    says: maybe(isSaid),
+  })
+  const isInspection = recordOf<Inspection>({
+    day: whole(0, MOST_DAYS),
+    at: isStep,
+    found: areOf<number>(
+      new Set(Object.keys(fines) as Finding[]),
+      whole(1, MOST_IN_LIST),
+    ),
+    fine: whole(0, mostFine),
+  })
 
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
@@ -225,5 +254,7 @@ export const eventsIn = (
     troubles: isTroubles,
     phone: isPhone,
     maid: isMaid,
+    inspector: orNull(isInspector),
+    inspections: listOf(isInspection),
   }
 }

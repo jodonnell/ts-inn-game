@@ -65,6 +65,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.maid.day <= today &&
     state.troubles.day <= today &&
     state.paidUp <= today &&
+    state.inspections.every(({ day, at }) => day <= today && at <= step) &&
+    (state.inspector?.says?.since ?? 0) <= step + config.replySteps &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
   )
@@ -331,8 +333,13 @@ const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
 
 /** Nobody has or is to get a closed room, cleans it or is shut in, and its door is shut. */
 const areClosedRoomsRight: Rule = (world, state, config) => {
-  const { players, guests, maid } = state
-  const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const { players, guests, maid, inspector } = state
+  const everybody = [
+    ...players,
+    ...guests,
+    ...(maid.here ? [maid.here] : []),
+    ...(inspector ? [inspector] : []),
+  ]
   return state.closedRooms.every(
     (room) =>
       !everybody.some(({ place }) => isInSuite(world, room, place)) &&

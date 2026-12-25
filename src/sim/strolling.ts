@@ -131,7 +131,10 @@ export const lengthOfWay = (
  */
 export const walkToGoal = (
   world: World,
-  around: Pick<Around, "doors" | "players" | "guests" | "maid" | "closedRooms">,
+  around: Pick<
+    Around,
+    "doors" | "players" | "guests" | "maid" | "inspector" | "closedRooms"
+  >,
   { place: from, through }: Pick<Guest, "place" | "through">,
   goal: Place,
   config: Config,

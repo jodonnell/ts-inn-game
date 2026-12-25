@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { ExtraId, InnItemId, ItemId } from "./config"
+import type { Config, ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -460,6 +460,39 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When the health inspector comes, on a day without either. It is missing if they don't. */
+  inspectorAt?: number
+}>
+
+/** What the health inspector writes down: something of these. */
+export type Finding = keyof Config["inspector"]["fines"]
+
+/** The health inspector, while they are there: see inspector.ts. */
+export type Inspector = Readonly<{
+  place: Place
+  /** The door they are going through, as for a guest. */
+  through?: Guest["through"]
+  /** The rooms they have looked at, in that order. */
+  seen: readonly string[]
+  /** For how many steps they have looked around where they have stopped. It is missing while they walk. */
+  looks?: number
+  /** What they have written down, each once: see `notedId` in inspector.ts. */
+  noted: readonly string[]
+  /** For how many steps they still write. It is missing while they don't. */
+  writes?: number
+  /** What they last said, since the step it begins. */
+  says?: Guest["says"]
+}>
+
+/** What came of an inspection. */
+export type Inspection = Readonly<{
+  /** The day it was on, and the step of the first state with it. */
+  day: number
+  at: number
+  /** How many of each thing were found, for those that were. */
+  found: Readonly<Partial<Record<Finding, number>>>
+  /** What it costs. The inn has passed if that is 0. */
+  fine: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -556,6 +589,10 @@ export type GameState = Readonly<{
   /** In every room, oldest first. */
   mud: readonly Mud[]
   guests: readonly Guest[]
+  /** The health inspector, while they are about. */
+  inspector: Inspector | null
+  /** Oldest first. */
+  inspections: readonly Inspection[]
   arrivals: Arrivals
   troubles: Troubles
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */

@@ -421,6 +421,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     }),
   },
+  ...(state.inspector && {
+    inspector: withPlaces(state.inspector, (place) => byRoom(world, place)),
+  }),
+  inspections: state.inspections.length > 0 ? state.inspections : undefined,
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -646,6 +650,8 @@ export const placedInInn =
         ...maid,
         ...(here !== undefined && { here: withPlace(here as Placed) }),
       },
+      inspector: state.inspector ? withPlace(state.inspector as Placed) : null,
+      inspections: state.inspections ?? [],
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
