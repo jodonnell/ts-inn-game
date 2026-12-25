@@ -138,6 +138,8 @@ export const CREATURES = {
     /** From how far off they smell that, in tiles along their way, and how often in steps */
     smellTiles: 14,
     smellsEvery: 10,
+    /** How many times of a hundred they drift to a guest room, if one is open. */
+    likesRooms: 75,
     /** For how many steps they stay where they have got to */
     // 2 to 6 seconds
     rests: { from: 40, to: 120 },

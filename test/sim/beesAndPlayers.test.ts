@@ -9,9 +9,13 @@ import { tick } from "@/src/sim/tick"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { distance, type Place } from "@/src/sim/world"
+import { DOOR, goTo } from "./bots"
 import { morning } from "./downstairs"
 
 const TILE = CONFIG.unitsPerTile
+const HALL_DOOR = world.rooms.lobby.doors.find(
+  ({ to }) => to.room === "hallway",
+)!.id
 const INSIDE = insideFrontDoor(world)!
 const cup = { "cup-1": { kind: "carried" as const, by: "ann" } }
 const start = (place: Place = world.desk): GameState => ({
@@ -63,5 +67,25 @@ describe("a player among bees", () => {
     const place = world.rooms[to.room].markers[to.marker]
     const out = tick(world, withBees(start(), place), {})
     expect(out.players[0].said?.choice).toBe("andStayOut")
+  })
+
+  it("can lead them out alone, from the hallway, with a coffee in hand", () => {
+    const hall = world.guestRooms["room-1"].hallwayEntrance
+    const { doors, ...inside } = withBees(start(hall), hall)
+    const onWay = { [DOOR.id]: true, [HALL_DOOR]: true }
+    let state: GameState = { ...inside, doors: { ...doors, ...onWay } }
+    const outside = world.rooms[DOOR.to.room].markers[DOOR.to.marker]
+    const most = 2 * 60 * CONFIG.stepsPerSecond
+    let steps = 0
+    // Waits for them where they no longer follow closely, as a player would
+    while (state.bees && !state.bees.leaves) {
+      const [{ place }] = state.players
+      const isAhead = distance(place, state.bees.place) > 5 * TILE
+      const input = isAhead ? NO_INPUT : goTo(state, outside)
+      state = tick(world, state, { ann: input })
+      steps += 1
+      expect(steps).toBeLessThan(most)
+    }
+    expect(state.cups).toEqual(cup)
   })
 })

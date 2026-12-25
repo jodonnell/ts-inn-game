@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
+import { releaseBees } from "@/src/sim/bees"
 import { CONFIG } from "@/src/sim/config"
+import { randomBelow } from "@/src/sim/random"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import { guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
-import { HOUR } from "./saturday"
+import { HOUR, minutesOf } from "./saturday"
 import { asleepSince } from "./tired"
 
 const LOBBY = roomAt(world, world.desk)
+const HALL_DOOR = world.rooms.lobby.doors.find(
+  ({ to }) => to.room === "hallway",
+)!.id
 const HOME = world.guestRooms[ROOM].guestDestination
 const TILE = CONFIG.unitsPerTile
 /** Bees that stay where they are for as long as a test takes. */
@@ -102,3 +107,39 @@ describe("a guest in the lobby with bees", () => {
     )
   })
 })
+
+it.each([1, 2, 3])(
+  "a whole day of bees, with doors left open anyhow, ends well for all: %i",
+  (seed) => {
+    const rooms = Object.keys(world.guestRooms)
+    let state = releaseBees(world, {
+      ...morning({ rooms, seed, players: { ann: world.desk } }),
+      troubles: { random: seed, day: 0 },
+    })
+    const ids = Object.keys(state.doors)
+    let random = seed
+    let fled = 0
+    while (minutesOf(state) < CONFIG.bees.leavesAt + 2 * HOUR) {
+      if (state.step % 150 === 0) {
+        const door = randomBelow(random, ids.length)
+        const open = randomBelow(door.random, 3)
+        random = open.random
+        const doors = { ...state.doors, [ids[door.value]]: open.value > 0 }
+        // But the way to the rooms is open
+        state = { ...state, doors: { ...doors, [HALL_DOOR]: true } }
+      }
+      const says = state.guests.map((guest) => guest.says?.line)
+      state = tick(world, state, {}, NEVER)
+      fled += state.guests.filter(
+        (guest, i) =>
+          guest.says?.line === "beesInMyRoom" && says[i] !== "beesInMyRoom",
+      ).length
+      if (state.step % 7 === 0) expect(stateOf(state, world)).toBe(state)
+    }
+    expect(state.bees).toBeUndefined()
+    expect(fled).toBeGreaterThan(0)
+    expect(fled).toBeLessThan(40)
+    for (const { plan } of state.guests)
+      expect(["goSit", "sit", "getCoffee"]).not.toContain(plan)
+  },
+)

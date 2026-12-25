@@ -81,9 +81,19 @@ describe("a swarm of bees", () => {
     expect(roomsOf(played(start, 240))).toEqual(new Set([LOBBY, "hallway"]))
   })
 
-  it("leaves for good once it has drifted out of the front door", () => {
-    const last = played(open(swarming(), FRONT), 5 * HOUR).at(-1)!
-    expect(last.bees).toBeUndefined()
+  it("likes guest rooms better than others", () => {
+    const inside = Object.keys(swarming().doors).filter((id) => id !== FRONT)
+    const start = open(swarming({}, DAY_OF_BEES + 9 * HOUR), ...inside)
+    const rooms = placesOf(played(start, 9 * HOUR))
+      .slice(stepsIn(HOUR, CONFIG))
+      .map((place) => roomAt(world, place))
+    const inGuestRooms = rooms.filter((room) => room in world.guestRooms)
+    expect(inGuestRooms.length).toBeGreaterThan(rooms.length / 2)
+  })
+
+  it("doesn't go out by itself, as it likes it inside", () => {
+    const states = played(open(swarming(), FRONT), 5 * HOUR)
+    expect(roomsOf(states)).toEqual(new Set([LOBBY]))
   })
 
   it("leaves by itself in the evening, also with all doors shut", () => {

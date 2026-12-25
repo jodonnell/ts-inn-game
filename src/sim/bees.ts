@@ -22,9 +22,9 @@ import { distance, isInStreet, roomAt, type Place, type World } from "./world"
  * A swarm of bees that comes in by the front door on some later days: see troubles.ts. It
  * drifts about the inn, through open doors only, so players steer it by which they shut.
  * It goes after a cup of coffee, which has far too much sugar in it, wherever that lies or
- * whoever carries it: so it can be led out.
- * Once it is out in the street it is gone for good, and in the evening it finds its own
- * way out, through whatever keyhole there is.
+ * whoever carries it: so it can be led out. By itself it stays inside, but once it is out
+ * in the street it is gone for good. In the evening it finds its own way out, through
+ * whatever keyhole there is.
  */
 
 /** The state with bees just inside the front door. Nothing changes if there are some. */
@@ -113,11 +113,16 @@ const drift = (
   const { cells, cellAt } = floor
   const start = cellAt(bees.place)
   const ends = reachedFrom(floor, doors, start, [], 0, Infinity, 0).filter(
-    ({ cell, from }) => from && !cells[cell].door,
+    ({ cell, from }) =>
+      from && !cells[cell].door && !isInStreet(world, cells[cell].at),
   )
-  const rooms = [...new Set(ends.map(({ cell }) => cells[cell].room))]
-  if (rooms.length === 0) return bees
-  const room = randomBelow(bees.random, rooms.length)
+  const all = [...new Set(ends.map(({ cell }) => cells[cell].room))]
+  if (all.length === 0) return bees
+  const chance = randomBelow(bees.random, 100)
+  const liked = all.filter((room) => Object.hasOwn(world.guestRooms, room))
+  const isDrawn = liked.length > 0 && chance.value < config.bees.likesRooms
+  const rooms = isDrawn ? liked : all
+  const room = randomBelow(chance.random, rooms.length)
   const inIt = ends.filter(({ cell }) => cells[cell].room === rooms[room.value])
   const end = randomBelow(room.random, inIt.length)
   const rests = numberIn(config.bees.rests, end.random)
