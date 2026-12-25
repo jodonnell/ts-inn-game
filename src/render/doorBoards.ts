@@ -1,0 +1,80 @@
+import { doorOf } from "@/src/sim/doors"
+import type { GameState } from "@/src/sim/state"
+import { roomAt } from "@/src/sim/world"
+import { BOARDS, nailedBoard } from "./barePatches"
+import { join } from "./shapes"
+import type { Stage } from "./stage"
+import { DOOR, doorPlaces } from "./walls"
+
+/*
+ * The boards that are nailed across the door of a closed guest room, from one side of its
+ * frame to the other. All are made at the start, and shown while their room is closed.
+ */
+
+/** Newer than the boards on the walls, and light, to be seen on a dark door at night too. */
+const FRESH = 0xc9a270
+
+/**
+ * How high the middle of each is, and how far it is turned: one low, one high, and one
+ * aslant over both. They are clear of the knob, and of the number over it.
+ */
+const ACROSS = [
+  { up: 0.36, tilt: -0.1, color: FRESH },
+  { up: 0.95, tilt: 0.12, color: FRESH },
+  { up: 0.62, tilt: -0.42, color: BOARDS[0] },
+] as const
+
+/** How much wider than its opening a door is with its frame, a little short of the edge. */
+const WIDTH = DOOR.width + 2 * DOOR.frame - 0.06
+
+/** All of them, before a door with its middle here, of which this is the front. */
+const boardsShape = (middle: number, front: number) =>
+  join(
+    ACROSS.flatMap(({ up, tilt, color }, i) =>
+      nailedBoard(WIDTH, 0.024 * i, color, 0.19).map((shape) =>
+        shape.rotateZ(tilt).translate(middle, up, front),
+      ),
+    ),
+  )
+
+/** How far a door in a wall at the back stands out from it, with its frame. */
+const BACK_DOOR = 0.145
+/** How far one in a low wall does, from the middle of its leaf to the front of that. */
+const LOW_DOOR = 0.07
+
+/** Has the doors of guest rooms boarded up, as they are seen from outside. */
+export const createDoorBoardViews = ({
+  world,
+  config,
+  roomOf,
+  materialOf,
+  meshOf,
+}: Stage) => {
+  const boards = Object.keys(world.guestRooms).flatMap((room) => {
+    const id = doorOf(world, room)?.id
+    const map = roomAt(world, world.guestRooms[room].hallwayEntrance)
+    const door = doorPlaces(world.rooms[map], config).find(
+      (each) => each.id === id,
+    )
+    if (id === undefined || !door) return []
+    const { middle, wall } = door
+    const { standingDoors, sideOf } = roomOf(map)
+    // On the frame of a low one, as one sees through both together
+    const low = standingDoors.find((each) => each.id === id)
+    const front = low ? low.pivot.position.z + LOW_DOOR : wall + BACK_DOOR
+    const mesh = meshOf(
+      ...([
+        boardsShape(middle, front),
+        `planks ${id}`,
+        materialOf(map),
+      ] as const),
+    )
+    mesh.visible = false
+    ;(low?.frame ?? sideOf(id)).add(mesh)
+    return [{ room, mesh }]
+  })
+  return ({ closedRooms }: Pick<GameState, "closedRooms">) => {
+    for (const { room, mesh } of boards)
+      mesh.visible = closedRooms.includes(room)
+  }
+}

@@ -60,11 +60,14 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 
 ### Rooms to win back
 
-- [ ] 2.1 **A room can be closed.** Nobody is offered it, comes for it, or cleans it, and it isn't in the report. Its door has
+- [x] 2.1 **A room can be closed.** Nobody is offered it, comes for it, or cleans it, and it isn't in the report. Its door has
       boards across it and doesn't open. Today some 20 rules go through all guest rooms, so this first gives them one place
       to ask which are open. *The riskiest item.*
 - [ ] 2.2 **The storm closes Rooms 4 and 5**, across from each other at the far end of the hallway. It happens on Saturday,
       as the last guest of each checks out. Whoever sleeps there on Friday night stays only that one night. Three rooms are left.
+      A room only closes once nobody is in it, its bathroom or its doorway, with its door shut and its key on the hook. No
+      state with a player shut in is taken. What belongs to other rooms or to nobody (bags, towels, sheets, cups) goes back
+      where it belongs, or an open room could never be clean again. A note tells players what happened.
 - [ ] 2.3 **Repair them in the shop**, one after the other. A room is open the next morning, but filthy, so it has to be made
       up before it earns anything.
 

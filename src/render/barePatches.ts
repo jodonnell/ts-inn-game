@@ -104,7 +104,8 @@ const LATH = 0x9c7a55
 const BEHIND = 0x33241c
 /** The edge of the plaster, or of the paper, as it is seen round a patch. */
 const PLASTER = 0xb9ab92
-const PLANK = 0x9a7650
+/** Of one rough board, and of the next. */
+export const BOARDS = [0x9a7650, 0x86623f] as const
 const NAIL = 0x2b2523
 
 /** An outline that is nowhere even, with its middle at 0, this much larger. */
@@ -184,29 +185,38 @@ const flap = (half: number, up: number, look: number, color: number) => {
   )
 }
 
+/** A rough board from one side of 0 to the other, this far out, with a nail at each end. */
+export const nailedBoard = (
+  width: number,
+  out: number,
+  color: number,
+  tall = 0.15,
+) => [
+  cover(
+    block(
+      { x: -width / 2, z: out, width, depth: 0.022 },
+      ...([-tall / 2, tall, color, 0.004] as const),
+    ),
+    ...(["wood", 0.1] as const),
+  ),
+  ...[-1, 1].map((side) =>
+    block(
+      {
+        ...{ x: side * (width / 2 - 0.06) - 0.013, z: out + 0.023 },
+        ...{ width: 0.026, depth: 0.004 },
+      },
+      ...([-0.013, 0.026, NAIL, 0] as const),
+    ),
+  ),
+]
+
 const boarded = (half: number, up: number, look: number) =>
   [-0.5, 0.48].flatMap((share, i) => {
     const tilt = (i ? -1 : 1) * (0.03 + 0.07 * look)
-    const width = 2 * half * 0.96
-    const plank = cover(
-      block(
-        { x: -width / 2, z: 0.013 + 0.012 * i, width, depth: 0.022 },
-        ...([-0.075, 0.15, i ? 0x86623f : PLANK, 0.004] as const),
-      ),
-      ...(["wood", 0.1] as const),
+    const board = nailedBoard(
+      ...([2 * half * 0.96, 0.013 + 0.012 * i, BOARDS[i]] as const),
     )
-    const nails = [-1, 1].map((side) =>
-      block(
-        {
-          ...{ x: side * (width / 2 - 0.06) - 0.013, z: 0.036 + 0.012 * i },
-          ...{ width: 0.026, depth: 0.004 },
-        },
-        ...([-0.013, 0.026, NAIL, 0] as const),
-      ),
-    )
-    return [plank, ...nails].map((shape) =>
-      shape.rotateZ(tilt).translate(0, share * up, 0),
-    )
+    return board.map((shape) => shape.rotateZ(tilt).translate(0, share * up, 0))
   })
 
 /** The bare patches on these faces of the walls, with paper of this colour. */

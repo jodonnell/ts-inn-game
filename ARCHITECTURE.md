@@ -77,6 +77,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   else is used (`closeReach`), but only where E has nothing else to do in ordinary reach than put down what is in hand,
   and never from behind the counter. Walls block everyone but where a door is open, and nobody is moved from room to room: they walk. Guests open a closed
   door, go through and shut it behind them, but leave one that they find open as it is.
+- **A guest room can be closed**, with its bathroom (`closedRooms` in the state). `openRooms.ts` tells which are open, and
+  is what to ask where a rule goes through the guest rooms for one to give, clean, count or go to. Nobody opens the door of
+  a closed one (`isBoardedUp` in `doors.ts`), and its key stays on its hook. A state in which a guest has one, or it is
+  reserved, is refused. Its boards are made at the start, and only shown or hidden (`doorBoards.ts` in `src/render/`).
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest

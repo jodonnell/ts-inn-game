@@ -1264,3 +1264,9 @@ The plan is `docs/outer-loop-plan.md`.
 - (1.3) In Spanish the bank says "usted" in the first two letters, and "tú" in the third. Default: so.
 - (1.3) The letter is a paper of its own, beside the bill or under it in a tall window. Default: so.
 - (1.3) SAVE_VERSION 78, no upgrade. Default: so.
+- (2.1) The key of a closed room hangs on its hook and can't be taken. Who has it in hand can still hang it up. Default: so.
+- (2.1) What is in a closed room as it closes stays as it is behind the boards. What is of other rooms
+  doesn't: see 2.2. Default: so.
+- (2.1) The mouse still comes to a guest's room if the room whose making up brings it is closed. Default: so.
+- (2.1) The boards on a closed door are lighter than the old ones on the walls, to be seen at night. Default: so.
+- (2.1) SAVE_VERSION 79, no upgrade. Default: so.
