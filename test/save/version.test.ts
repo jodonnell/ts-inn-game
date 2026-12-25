@@ -336,6 +336,7 @@ const SHAPE = [
   "guests[][12].tipsy.again: number",
   "guests[][12].tipsy.hushed: number",
   "guests[][12].tipsy.voice: string",
+  "guests[][12].toddler: string",
   "guests[][12].unanswered: number",
   "guests[][12].waited: null",
   "guests[][12].waited: number",
@@ -538,6 +539,22 @@ const SHAPE = [
   "stormHit.room-4: number",
   "stormHit.room-5: number",
   "takenBefore: number",
+  "toddler.brought: boolean",
+  "toddler.by: string",
+  "toddler.does: string",
+  "toddler.far: number",
+  "toddler.home: string",
+  "toddler.place.room: string",
+  "toddler.place.x: number",
+  "toddler.place.y: number",
+  "toddler.prints: number",
+  "toddler.random: number",
+  "toddler.rests: number",
+  "toddler.since: number",
+  "toddler.way[].room: string",
+  "toddler.way[].x: number",
+  "toddler.way[].y: number",
+  "toddlerWaits: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -1004,8 +1021,22 @@ it("has a new version whenever older saves may not fit any more", () => {
     beforeWalk(innWorld.playerStarts[0]),
     ({ guests }) => guests.some(({ foundInBed }) => foundInBed),
   )
+  const toddlerComes: GameState = { ...known, toddlerWaits: DAY }
+  const { place: ranTo } = known.players[0]
+  const ranOff = {
+    ...{ place: ranTo, home: Object.keys(innWorld.guestRooms)[0], random: 1 },
+    ...{ since: 1, rests: 0, prints: 1, far: 0, way: [ranTo] },
+  }
+  const toddlers = [
+    { ...ranOff, does: "held", by: known.players[0].id } as const,
+    { ...ranOff, does: "goesHome", brought: true } as const,
+  ].map((toddler): GameState => ({
+    ...{ ...known, toddler },
+    guests: known.guests.map((guest) => ({ ...guest, toddler: "back" })),
+  }))
   const states = [
     ...[mouseComes, ...walks.filter((_, i) => i % 10 === 0), walks.at(-1)!],
+    ...[toddlerComes, ...toddlers],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1226,6 +1257,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
+      "toddlerIsBack",
+      "toddlerRanOff",
+      "toddlerWoreOut",
       "toiletRunsOver",
       "toiletWorks",
       "toiletWorksLate",

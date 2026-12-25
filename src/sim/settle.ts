@@ -28,6 +28,7 @@ import {
 } from "./talking"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { catchToddler } from "./toddler"
 import type { World } from "./world"
 
 /*
@@ -69,6 +70,7 @@ type Shared = Pick<
   | "innOwns"
   | "extras"
   | "cat"
+  | "toddler"
 >
 
 /**
@@ -87,7 +89,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, toddler } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -132,6 +134,11 @@ export const settle = (
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
+        case "catch":
+          return {
+            ...current,
+            toddler: catchToddler(current.toddler, player.id),
+          }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
@@ -208,6 +215,7 @@ export const settle = (
       ...{ luggage, cart },
       ...(earned && { earned }),
       ...(cat && { cat }),
+      ...(toddler && { toddler }),
       players: stepped.map(({ player }) => player),
     },
   )

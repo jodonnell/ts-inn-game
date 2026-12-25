@@ -49,6 +49,7 @@ import { stepSinging } from "./singing"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
+import { stepToddler } from "./toddler"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
@@ -272,7 +273,8 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const chased = stepGoose(world, played, config)
+  const tucked = stepToddler(world, played, config)
+  const chased = stepGoose(world, tucked, config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   let next = stepEnding(world, struck, config)
   if (!isNight(state)) return next

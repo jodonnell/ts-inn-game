@@ -1727,3 +1727,13 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+- (42) A toddler runs off on some later days, whatever the weather, between 6 and 7:30 PM, or up to an hour later if no
+  guest is up in their room before. Default: so.
+- (42) Whose toddler it is isn't said: one of the guests who are up in their room looks after them for the evening, and
+  nobody sees them at any other time. Default: so.
+- (42) They are caught with E from a tile and a half away, whatever one has in hand, and then walk along by themselves. One
+  who runs with them doesn't lose them. Default: so.
+- (42) Brought back they are worth a star, and it costs one if they come home by themselves after two hours of the clock,
+  75 seconds. If somebody has them by the hand, they have twice as long. Default: so.
+- (42) They leave 8 muddy prints at most, in the lobby and the hallway. They wake nobody, and have no laugh of their own to
+  be heard yet: only their guest's shouts are. Default: so.

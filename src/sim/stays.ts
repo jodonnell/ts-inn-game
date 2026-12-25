@@ -28,6 +28,8 @@ export type Reason =
   | "mouseGoneAtOnce"
   | "sawMouse"
   | "gooseBit"
+  | "toddlerBack"
+  | "toddlerLate"
   | "lateWish"
   | "noCoffee"
   | "madeUp"
@@ -77,6 +79,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
+    [guest.toddler === "back" && "toddlerBack", stars.toddlerBack],
+    [guest.toddler === "late" && "toddlerLate", stars.toddlerLate],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],

@@ -109,7 +109,7 @@ export const ARM: Limb = {
   x: BODY.shoulder.x,
   bends: BODY.shoulder.y - BODY.arm.upper,
 }
-const LEG: Limb = {
+export const LEG: Limb = {
   joints: {
     left: ["leftThigh", "leftShin"],
     right: ["rightThigh", "rightShin"],

@@ -162,6 +162,30 @@ export type Goose = Readonly<{
   door?: string
 }>
 
+/** A toddler on the run from bedtime: see toddler.ts. */
+export type Toddler = Readonly<{
+  place: Place
+  /** The guest room that they ran from. */
+  home: string
+  /** They run and giggle by turns, go by the hand of who caught them, or go to bed. */
+  does: "runs" | "giggles" | "held" | "goesHome"
+  /** Their own random number generator, so that their ways change nothing else drawn. */
+  random: number
+  /** The step in which they ran off. */
+  since: number
+  /** For how many steps they still giggle. */
+  rests: number
+  /** How many muddy prints they have yet to leave, and how far they ran since the last. */
+  prints: number
+  far: number
+  /** The corners of their way, the next one first. It is missing while they have none. */
+  way?: readonly Place[]
+  /** The player who has them by the hand. It is missing unless one does. */
+  by?: string
+  /** Somebody has brought them to their door. It is missing if they go home by themselves. */
+  brought?: true
+}>
+
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
@@ -521,6 +545,13 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is missing while there is none: see toddler.ts. */
+  toddler?: Toddler
+  /**
+   * Until when one is to run off as soon as a guest is up in their room, in minutes since
+   * the game's first midnight. It is missing but on such an evening on which nobody was.
+   */
+  toddlerWaits?: number
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

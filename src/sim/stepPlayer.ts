@@ -19,6 +19,7 @@ import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
+import type { CatchTap } from "./toddler"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
@@ -82,6 +83,7 @@ export type Did =
   | PhoneTap
   | HushTap
   | CalmTap
+  | CatchTap
   | ChatTap
   | CartTap
   | ShooTap

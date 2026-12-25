@@ -83,6 +83,7 @@ export const tapMarkOf = (
     case "calm":
     case "leaveCart":
     case "unload":
+    case "catch":
       return null
     case "takeCart":
       return cartMark(state, config)

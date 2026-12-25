@@ -44,6 +44,7 @@ import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLights } from "./lights"
 import { createChildrenView } from "./children"
+import { createToddler } from "./toddler"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
@@ -147,6 +148,8 @@ export const createInnScene = (
   inn.add(crowd.group, crowd.spares)
   const children = createChildrenView(world, personMaterial, config)
   inn.add(children.group)
+  const toddler = createToddler(world, config, personMaterial)
+  inn.add(toddler.group)
 
   const showBeds = createBedViews(stage, crowd, conditionIn)
   const showFixtures = createFixtureViews(
@@ -299,6 +302,7 @@ export const createInnScene = (
       crowd.show(withAll, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
       children.show(current, alpha, shown, reducedMotion)
+      toddler.show(frame, shown, seconds, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
@@ -349,7 +353,8 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
+        ...[crowd, children, toddler, mice, geese, goalMarks, leaves, flood],
+        glint,
       ]
       for (const each of all) {
         each.dispose()

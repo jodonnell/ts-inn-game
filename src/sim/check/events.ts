@@ -12,11 +12,12 @@ import type {
   Maid,
   Power,
   Phone,
+  Toddler,
   Troubles,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
-import type { World } from "../world"
+import { isInStreet, type World } from "../world"
 import {
   type Is,
   type Fields,
@@ -60,6 +61,8 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "toddler"
+  | "toddlerWaits"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -143,6 +146,33 @@ export const eventsIn = (
     ({ calls }) => world.phone !== undefined || calls.length === 0,
   )
 
+  const { prints, printEvery, rests } = config.toddler
+  /** They never get out on the street, and somebody has their hand only if they are held. */
+  const isToddler = where(
+    recordOf<Toddler>({
+      place: isPlace,
+      home: keyOf(world.guestRooms),
+      does: keyOf<Toddler["does"]>({
+        runs: 0,
+        giggles: 0,
+        held: 0,
+        goesHome: 0,
+      }),
+      random: isRandom,
+      since: isStep,
+      rests: whole(0, rests.to),
+      prints: whole(0, prints),
+      far: whole(0, printEvery * config.unitsPerTile),
+      way: maybe(isWay),
+      by: maybe(isId),
+      brought: maybe(isTrue),
+    }),
+    ({ place, does, by, brought }) =>
+      !isInStreet(world, place) &&
+      (does === "held") === (by !== undefined) &&
+      (brought === undefined || does === "goesHome"),
+  )
+
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
   const isArrivals = ({ day, came, due }: Arrivals) => {
     const { onFirst, later, ...first } = config.arrivals
@@ -218,6 +248,8 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    toddler: maybe(isToddler),
+    toddlerWaits: maybe(isMinute),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

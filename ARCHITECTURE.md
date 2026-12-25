@@ -329,6 +329,17 @@ of the room the guest runs home, away from it for as long as they dare, shuts th
 with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
+
+### The toddler
+
+On some later evenings a toddler whom a guest looks after bursts out of that guest's room (`toddler.ts`), once one is up
+in theirs. `toddler` in the state is missing while there is none. They run about on the mouse's floor (`scurrying.ts`), by
+open doors and never through the front door, leave a few muddy prints, and run from players who come near: faster than
+those walk, but not than they run. E beside them (`catch`) has them go by the hand of that player, until they are near the
+door of their room, where they go in by themselves. They get loose from who leaves or is too far away. If nobody brings them
+they trot home once they are worn out, or as everybody is asleep. Their guest shouts after them, and is happier for one
+brought back (`toddlerBack`), or minds it (`toddlerLate`).
+If no guest is up in their room as they are to, `toddlerWaits` in the state says until when one still may.
 Until then no noise wakes them and nobody disturbs them.
 
 ### The sleepwalker
