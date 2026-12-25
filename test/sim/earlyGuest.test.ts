@@ -4,6 +4,8 @@ import { isBellRung } from "@/src/session/bell"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
+import { REMARKED } from "@/src/sim/earlyGuest"
+import { bagIdOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
@@ -17,6 +19,7 @@ import {
   TAKEN,
   theEarly,
 } from "./earlyMorning"
+import { withCoffee } from "./coffeeTime"
 import { DAY, minutesOf } from "./saturday"
 import { PRESS } from "./states"
 
@@ -160,5 +163,108 @@ describe("a guest who comes far too early", () => {
       { cameLater: undefined },
     ])
       expect(stateOf(withGuest(wrong), world)).toBeNull()
+  })
+})
+
+describe("what they think of the lobby", () => {
+  const START = playedUntil(beforeEarly(), isSeated).at(-1)!
+  const { webs = [], boards = [] } = world.rooms[LOBBY]
+  const brewed = (state: GameState) => withCoffee(state)
+  const without = <T>(
+    all: Readonly<Record<string, T>>,
+    ids: readonly string[],
+  ) =>
+    Object.fromEntries(Object.entries(all).filter(([id]) => !ids.includes(id)))
+  const seen = theEarly(START).place
+  const idsOf = (all: readonly { id: string }[]) => all.map(({ id }) => id)
+  /** Each thing that can be wrong, on its own, and what it costs. */
+  const WRONG = {
+    litter: [
+      (state: GameState): GameState => ({
+        ...state,
+        cups: {},
+        bags: { [bagIdOf(TAKEN, 5)]: { kind: "floor", ...seen } },
+      }),
+      "sawLitter",
+    ],
+    webs: [
+      (state: GameState): GameState => ({
+        ...state,
+        webs: without(state.webs, idsOf(webs)),
+      }),
+      "sawCobwebs",
+    ],
+    boards: [
+      (state: GameState): GameState => ({
+        ...state,
+        boards: without(state.boards, idsOf(boards)),
+      }),
+      "sawBrokenFloor",
+    ],
+    coffee: [(state: GameState) => withCoffee(state, false), "noCoffee"],
+  } as const
+  const KINDS = Object.keys(WRONG) as (keyof typeof WRONG)[]
+  const isUp = (state: GameState) => theEarly(state).plan === "wait"
+  const linesIn = (states: readonly GameState[]) => [
+    ...new Set(states.flatMap((state) => earlyIn(state)?.says?.line ?? [])),
+  ]
+  const costsIn = (state: GameState) =>
+    reasonsOf(theEarly(state), CONFIG).filter((reason) => reason !== "longWait")
+
+  it.each(KINDS)("say what is wrong first, and mind it later: %s", (kind) => {
+    const [spoil, reason] = WRONG[kind]
+    const states = playedUntil(spoil(brewed(START)), isUp)
+    areAllSound(states)
+    const told = states.findIndex(
+      (state) => earlyIn(state)?.says?.line === REMARKED[kind],
+    )
+    const minded = states.findIndex((state) => costsIn(state).includes(reason))
+    expect(told).toBeGreaterThan(0)
+    const [from, to] = [told, minded].map((i) => minutesOf(states[i]))
+    expect(to - from).toBeGreaterThanOrEqual(rules.grace - 1)
+    expect(costsIn(states.at(-1)!)).toEqual([reason])
+    // Nobody has to hear of it again.
+    expect(linesIn(states.slice(minded + 200))).not.toContain(REMARKED[kind])
+  })
+
+  it.each(KINDS)(
+    "don't mind what is put right once they said so: %s",
+    (kind) => {
+      const [spoil] = WRONG[kind]
+      const states = playedUntil(
+        spoil(brewed(START)),
+        (state) => earlyIn(state)?.says?.line === REMARKED[kind],
+      )
+      const { webs, boards, bags } = START
+      const mended = brewed({ ...states.at(-1)!, webs, boards, bags })
+      const after = playedUntil(mended, isUp)
+      expect(costsIn(after.at(-1)!)).toEqual(["likedLobby"])
+    },
+  )
+
+  it("like a lobby with nothing wrong, and say so once", () => {
+    const states = playedUntil(brewed(START), isUp)
+    areAllSound(states)
+    expect(costsIn(states.at(-1)!)).toEqual(["likedLobby"])
+    expect(CONFIG.stars.likedLobby).toBeGreaterThan(0)
+    expect(linesIn(states)).toContain("notOneCobweb")
+  })
+
+  it("mind all of it in the time that they sit there", () => {
+    const spoiled = KINDS.reduce(
+      (state, kind) => WRONG[kind][0](state),
+      brewed(START),
+    )
+    const last = playedUntil(spoiled, isUp).at(-1)!
+    expect(costsIn(last)).toEqual(KINDS.map((kind) => WRONG[kind][1]))
+  })
+
+  it("fetch a coffee if there is some, and sit down again with it", () => {
+    const states = playedUntil(brewed(START), isUp)
+    const plans = states.map((state) => theEarly(state).plan)
+    const poured = plans.indexOf("atMachine")
+    expect(poured).toBeGreaterThan(0)
+    expect(plans.indexOf("sit", poured)).toBeGreaterThan(poured)
+    expect(theEarly(states[plans.indexOf("sit", poured)]).cup).toBeDefined()
   })
 })

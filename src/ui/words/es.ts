@@ -78,6 +78,12 @@ export const es: Language = {
     ],
     dontMindMe: ["No se preocupe por mí.", "Yo solo miro."],
     waitsSeated: ["Aquí estoy muy bien.", "Con una llave, mejor aún."],
+    isThatDecor: ["Hay algo en el suelo.", "¿Es decorativo?"],
+    smellsNoCoffee: ["No huelo ningún café.", "Y yo lo olería."],
+    countsCobwebs: ["He contado sus telarañas.", "Dos veces."],
+    boardIsLoose: ["Esa tabla está rota.", "Y tiene una amiga."],
+    writesItDown: ["Yo no digo nada.", "Lo estoy apuntando."],
+    notOneCobweb: ["Ni una telaraña.", "He mirado."],
     turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
     assignedToday: [
       "Gracias por la llave.",
@@ -425,6 +431,7 @@ export const es: Language = {
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",
     notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
+    likedLobby: "Esperó horas en el vestíbulo, y todo estaba bien.",
   },
   stars: "{{stars}} de 5 estrellas",
   checkingOut:

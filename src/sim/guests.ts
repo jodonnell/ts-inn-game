@@ -173,6 +173,8 @@ const rise = (
     if (guest.plan === "sit") {
       const { doing: _, ...waited } = up
       void _
+      // Or fetches a coffee, and comes back to their seat.
+      if (guest.early) return { ...waited, seat, place, plan: "getCoffee" }
       return { ...waited, place, plan: guest.room === null ? "comeIn" : "walk" }
     }
     return { ...up, doing: doing.then, place }

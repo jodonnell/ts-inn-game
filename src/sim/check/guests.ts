@@ -98,6 +98,7 @@ export const isReason = keyOf<Reason>({
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
+    likedLobby: 0,
   },
 })
 
@@ -215,7 +216,20 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     leavesMess: maybe(isTrue),
-    early: maybe(recordOf<Early>({ until: isMinute })),
+    early: maybe(
+      recordOf<Early>({
+        until: isMinute,
+        told: maybe(
+          recordOf<NonNullable<Early["told"]>>({
+            litter: maybe(isMinute),
+            coffee: maybe(isMinute),
+            webs: maybe(isMinute),
+            boards: maybe(isMinute),
+          }),
+        ),
+      }),
+    ),
+    likedLobby: maybe(isTrue),
     calledAt: maybe(isMinute),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),

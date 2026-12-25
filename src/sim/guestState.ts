@@ -244,7 +244,12 @@ export type Schedule = Readonly<{
 export type Early = Readonly<{
   /** Until when they do, in minutes since the game's first midnight. */
   until: number
+  /** When they spoke of each thing that is wrong there, counted the same. */
+  told?: Readonly<Partial<Record<LobbyFault, number>>>
 }>
+
+/** What can be wrong with a lobby. */
+export type LobbyFault = "litter" | "coffee" | "webs" | "boards"
 
 /** How long they wait at the desk, and what came of it. */
 export type AtDesk = Readonly<{
@@ -408,4 +413,6 @@ export type Memories = Readonly<{
   sawBrokenFloor?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
+  /** They have found nothing wrong with the lobby. It is missing until then, and stays. */
+  likedLobby?: true
 }>

@@ -86,8 +86,11 @@ export const isLikely = (guest: Guest) => {
 const isWaitingInLobby = (guest: Guest) => {
   const { plan, doing, seat, wrong, early, cameLater } = guest
   if (!cameLater || wrong !== null || seat === undefined) return false
-  if (plan !== "sit") return plan === "goSit" && !!early && doing === undefined
-  return early ? doing === "sitting" : getsUp(doing) && doing.from === "seat"
+  if (plan === "goUp" || (plan !== "sit" && !early)) return false
+  if (plan !== "sit") return doing === undefined
+  // They get up to fetch a coffee too.
+  if (early && doing === "sitting") return true
+  return getsUp(doing) && doing.from === "seat"
 }
 
 /**
@@ -128,7 +131,9 @@ const isCoffeeLikely = (guest: Guest) => {
   const fetches = isFetchingCoffee(guest)
   if (guest.wants?.what === "coffee" && craving === undefined) return false
   if (cup === undefined && !noCoffee && !fetches) return true
-  if (craving === undefined || room === null) return false
+  if (craving === undefined) return false
+  // Who came in far too early has one before they have a room.
+  if (room === null && !guest.cameLater) return false
   return (
     cup === undefined ||
     plan === "atMachine" ||

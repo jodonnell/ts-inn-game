@@ -249,6 +249,10 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].early.told.boards: number",
+  "guests[][12].early.told.coffee: number",
+  "guests[][12].early.told.litter: number",
+  "guests[][12].early.told.webs: number",
   "guests[][12].early.until: number",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
@@ -259,6 +263,7 @@ const SHAPE = [
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
+  "guests[][12].likedLobby: boolean",
   "guests[][12].looked: number",
   "guests[][12].madeUp: boolean",
   "guests[][12].mouseSteps: number",
@@ -892,7 +897,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
-  const early = playedUntil(beforeEarly(), isSeated).at(-1)!
+  const seated = playedUntil(beforeEarly(), isSeated).at(-1)!
+  const told = { litter: DAY, coffee: DAY, webs: DAY, boards: DAY }
+  const early = {
+    ...seated,
+    guests: seated.guests.map((guest) =>
+      guest.early
+        ? {
+            ...guest,
+            early: { ...guest.early, told },
+            likedLobby: true as const,
+          }
+        : guest,
+    ),
+  }
   const states = [
     ...[rainy, mouseComes, early],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
@@ -955,6 +973,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "boardIsLoose",
       "bringAMop",
       "callsOut",
       "callsOutAngry",
@@ -968,6 +987,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
+      "countsCobwebs",
       "didItBite",
       "doYouMind",
       "doesNobodyTidy",
@@ -1019,6 +1039,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isNoBother",
       "isOnHerBreak",
       "isThatAGoose",
+      "isThatDecor",
       "isThatToLieThere",
       "isTheDarkExtra",
       "isTooBright",
@@ -1058,6 +1079,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noIWas",
       "noRush",
       "nobodyBeforeCoffee",
+      "notOneCobweb",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
@@ -1082,6 +1104,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "smellsNoCoffee",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1125,6 +1148,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wontMind",
       "worksFullDays",
       "worksShortDays",
+      "writesItDown",
       "yawns",
       "youShouldSeeWhatTheyLeave",
     ],

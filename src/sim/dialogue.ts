@@ -51,6 +51,13 @@ export type LineId =
   /** By them as they go and sit down, and to who talks to them there. */
   | "dontMindMe"
   | "waitsSeated"
+  /** By them there of what is wrong, as they mind it, and if nothing is. */
+  | "isThatDecor"
+  | "smellsNoCoffee"
+  | "countsCobwebs"
+  | "boardIsLoose"
+  | "writesItDown"
+  | "notOneCobweb"
   /** The same for "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -462,6 +469,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoomEarly: { ...NEEDS_ROOM, sentences: [20, 21, 23] },
   dontMindMe: plain(22, 13),
   waitsSeated: plain(25, 25),
+  isThatDecor: plain(31, 18),
+  smellsNoCoffee: plain(21, 15),
+  countsCobwebs: plain(25, 10),
+  boardIsLoose: plain(26, 16),
+  writesItDown: plain(24, 20),
+  notOneCobweb: plain(16, 10),
   turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
   assignedToday: plain(22, 26, 24),
   reassignedToday: plain(31, 28, 16),
