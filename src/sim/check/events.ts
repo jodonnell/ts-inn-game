@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { KEEPSAKES } from "../keepsakes"
 import type {
   Goose,
   GooseState,
@@ -11,6 +12,7 @@ import type {
   Maid,
   Power,
   Phone,
+  Priscilla,
   Troubles,
   Visit,
 } from "../state"
@@ -59,6 +61,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "priscilla"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,15 +171,23 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      keepsakesAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, keepsakesAt }) =>
+      [rain, mouseAt, keepsakesAt].filter((each) => each !== undefined)
+        .length <= 1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, keepsakesAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
+
+  const isPriscilla = recordOf<Priscilla>({
+    guest: isId,
+    since: isMinute,
+    lays: maybe(whole(0, KEEPSAKES.length - 1)),
+  })
 
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
@@ -223,6 +234,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    priscilla: maybe(isPriscilla),
     phone: isPhone,
     maid: isMaid,
   }

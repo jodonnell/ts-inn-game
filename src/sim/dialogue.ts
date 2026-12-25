@@ -100,6 +100,9 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Said as she lays out her belongings, with the first and the last: see priscilla.ts. */
+  | "givesAllAway"
+  | "helpYourselves"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -497,6 +500,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseOnMyFoot: screamed(21),
   getItOut: screamed(23),
   mouseComes: screamed(24),
+  givesAllAway: plain(35),
+  helpYourselves: plain(25, 18),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),

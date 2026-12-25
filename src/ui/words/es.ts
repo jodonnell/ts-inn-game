@@ -122,6 +122,8 @@ export const es: Language = {
     mouseOnMyFoot: ["¡ME HA PISADO EL PIE!"],
     getItOut: ["¡SÁQUELO! ¡SÁQUELO!"],
     mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
+    givesAllAway: ["Adonde voy no me harán falta."],
+    helpYourselves: ["¡Llévense lo que quieran!", "Me estoy muriendo."],
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],

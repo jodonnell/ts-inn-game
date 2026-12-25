@@ -191,9 +191,11 @@ const withPlaces = <From, To>(
  * they drink any.
  */
 const guestToRow = (world: World, guest: Guest) => {
-  const { place, tired, restless, craving, bitten, ...given } = guest
+  const { place, tired, restless, craving, bitten, ...said } = guest
+  const { pottersTo, ...given } = said
   const rest = {
     ...given,
+    ...(pottersTo && { pottersTo: byRoom(world, pottersTo) }),
     ...(bitten && {
       bitten: withPlaces(bitten, (each) => byRoom(world, each)),
     }),
@@ -628,9 +630,12 @@ export const placedInInn =
       place: standingSpot(each.place.room, inInn(world, each.place)),
     })
     const guests = asList(state.guests).map((saved) => {
-      const { bitten, ...guest } = guestOfRow(saved)
+      const { bitten, pottersTo, ...guest } = guestOfRow(saved)
       const each = {
         ...guest,
+        ...(pottersTo && {
+          pottersTo: inInn(world, pottersTo as unknown as RoomPlace),
+        }),
         ...(bitten && {
           bitten: withPlaces(bitten as Readonly<{ back?: RoomPlace }>, (at) =>
             inInn(world, at),

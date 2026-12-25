@@ -141,6 +141,8 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     case "atMachine":
     case "goSit":
       return seat !== undefined && doing === undefined
+    case "potter":
+      return seat === undefined && doing === undefined
     case "sit":
       return seat !== undefined && doing === "sitting"
     case "goUp":

@@ -119,6 +119,8 @@ export const en: Language = {
     mouseOnMyFoot: ["IT RAN OVER MY FOOT!"],
     getItOut: ["GET IT OUT! GET IT OUT!"],
     mouseComes: ["AAAAH! IT'S AFTER ME!"],
+    givesAllAway: ["I won't need these where I'm going."],
+    helpYourselves: ["Take what you like!", "I'm dying, you know."],
     sawMouse: ["EEEEEK! A MOUSE!"],
     gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
     mouseOut: ["Is it gone?", "Finally. Thank you."],

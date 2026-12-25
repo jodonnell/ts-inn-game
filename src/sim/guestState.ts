@@ -138,7 +138,8 @@ export type Doings = Readonly<{
    * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room. Who comes in from the street to ask for one walks to the desk first: see
+   * a room. Or they potter about the hallway for a moment, to a place of their own: see
+   * priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts.
    */
   plan:
@@ -154,12 +155,18 @@ export type Doings = Readonly<{
     | "atMachine"
     | "goSit"
     | "sit"
+    | "potter"
     | "goUp"
     | "return"
     | "complain"
     | "bringKey"
     | "checkOut"
     | "leave"
+  /**
+   * Where they are to walk in the hallway, from when they are about to: see priscilla.ts.
+   * It is missing otherwise.
+   */
+  pottersTo?: Place
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as

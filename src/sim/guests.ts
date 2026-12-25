@@ -67,6 +67,7 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "getCoffee" ||
     plan === "goSit" ||
     plan === "goUp" ||
+    plan === "potter" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -128,9 +129,10 @@ const inspect = (
 const goalOf = (
   world: World,
   state: Around,
-  { plan, room, seat }: Guest,
+  { plan, room, seat, pottersTo }: Guest,
   config: Config,
 ): Place | null => {
+  if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null

@@ -460,6 +460,21 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * When a guest gives her belongings away, on a day with neither. It is missing if none
+   * does, and once she has begun: see priscilla.ts.
+   */
+  keepsakesAt?: number
+}>
+
+/** The guest who gives her belongings away in an evening: see priscilla.ts. */
+export type Priscilla = Readonly<{
+  /** The id of whoever she is. */
+  guest: string
+  /** When she began, in minutes since the game's first midnight. */
+  since: number
+  /** How many she has laid out so far. It is missing once she is done with that. */
+  lays?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -563,6 +578,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is missing but for an evening and the morning after it, now and then. */
+  priscilla?: Priscilla
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

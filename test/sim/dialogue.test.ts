@@ -14,6 +14,7 @@ import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import { OF_KEEPSAKES } from "@/src/sim/priscilla"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
 /** All that is shouted at somebody who stays, one after another. */
@@ -50,6 +51,7 @@ describe("the dialogue", () => {
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
+      ...OF_KEEPSAKES,
       ...SHOUTS,
       ...FLOOD_SHOUTS,
       ...SURPRISES,
