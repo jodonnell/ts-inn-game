@@ -54,6 +54,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
+import { createSmokeView } from "./smoke"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -157,7 +158,8 @@ export const createInnScene = (
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  const smoke = createSmokeView(world, config)
+  inn.add(mice.group, geese.group, flood.group, smoke.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -300,6 +302,7 @@ export const createInnScene = (
       showDrips(frame, reducedMotion)
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
+      smoke.show(frame, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
       glint.show(frame, shown, reducedMotion)
@@ -349,7 +352,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
+        ...[crowd, children, mice, geese, goalMarks, leaves, flood, smoke],
       ]
       for (const each of all) {
         each.dispose()

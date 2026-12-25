@@ -28,6 +28,7 @@ export type Reason =
   | "mouseGoneAtOnce"
   | "sawMouse"
   | "gooseBit"
+  | "smokedOut"
   | "lateWish"
   | "noCoffee"
   | "hourEarly"
@@ -52,7 +53,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardWasher, heardKaraoke, noCoffee } = guest
   const { doorLeftOpen, luggageCame } = guest
-  const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
+  const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit, smokedOut } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -77,6 +78,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
+    [smokedOut !== undefined && "smokedOut", stars.smokedOut],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [mindsHour(guest) && "hourEarly", stars.hourEarly],
@@ -163,13 +165,20 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
   )
 }
 
+/** Whether smoke has a guest out in the street, or on the way there or back. */
+export const isOutForSmoke = ({ plan }: Pick<Guest, "plan">): boolean =>
+  plan === "getOut" || plan === "outside" || plan === "goIn"
+
 /** Whether that is for a day's work there, and not only to sit. */
 export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
   guest.shift !== undefined && isDownstairs(guest)
 
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
-  guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
+  guest.plan === "stay" ||
+  isOnOuting(guest) ||
+  isDownstairs(guest) ||
+  isOutForSmoke(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */
 export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>

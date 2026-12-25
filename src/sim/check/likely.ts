@@ -7,6 +7,7 @@ import {
   isDownstairs,
   isFetchingCoffee,
   isOnOuting,
+  isOutForSmoke,
   isStayingOn,
 } from "../stays"
 
@@ -57,6 +58,7 @@ export const isLikely = (guest: Guest) => {
     if (awaitsLuggage !== undefined) return false
   }
   if (luggageDown && asksDown === undefined) return false
+  if (guest.smokedOut && room === null) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
@@ -88,9 +90,10 @@ export const isLikely = (guest: Guest) => {
     if (!isSeatLikely(guest)) return false
   } else if (doing !== undefined && plan !== "stay") return false
   if (isInSeat(guest) && !isDownstairs(guest)) return false
-  // Nobody sleeps on their way, nor once they are up to check out.
-  if (guest.abed && (plan !== "stay" || guest.checkOutAt !== undefined))
-    return false
+  // Nobody sleeps on their way, but for who goes back to bed after the smoke, nor once they are up to check out.
+  if (guest.abed && plan !== "stay" && !isOutForSmoke(guest)) return false
+  if (guest.abed && guest.checkOutAt !== undefined) return false
+  if (isOutForSmoke(guest) && !guest.smokedOut) return false
   if (wasHere && !isStayingOn(guest) && !isGoing) return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
@@ -121,7 +124,7 @@ const isWorkLikely = (guest: Guest) => {
     worksHere === true &&
     outing === undefined &&
     shift.from < shift.until &&
-    (plan === "stay" || isDownstairs(guest))
+    (plan === "stay" || isDownstairs(guest) || isOutForSmoke(guest))
   )
 }
 

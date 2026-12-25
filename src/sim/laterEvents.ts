@@ -1,6 +1,7 @@
 import { startClocks } from "./clocksBack"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { beginSmoke } from "./smoke"
 import { allLeaveByTrain, startTrain } from "./train"
 import { hasUpgrade } from "./upgrades"
 
@@ -40,5 +41,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: startClocks,
     // From when players get up, at 6 AM
     tryOut: { before: -119 },
+  },
+  {
+    id: "smoke",
+    ...{ weight: 1, fromDay: 2 },
+    // While many are still in bed, for them to stand in the street in their pajamas
+    comes: { from: 7 * 60, to: 8 * 60 + 30 },
+    // Nobody could be in line for that from out there.
+    notWith: ["train"],
+    start: beginSmoke,
   },
 ]

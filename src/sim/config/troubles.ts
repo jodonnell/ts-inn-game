@@ -40,4 +40,29 @@ export const TROUBLES = {
       claimsEvery: 160,
     },
   },
+  /** The smoke in the lobby while the chimney is blocked: see smoke.ts. */
+  smoke: {
+    /** For how many minutes it is, if nobody clears it. */
+    // A minute and a half. The fire burns for longer than that.
+    lasts: 150,
+    /** How many steps one person takes to put the fire out, and then to clear the flue. */
+    ...{ douses: 50, clears: 140 },
+    /** How thick it gets at most. */
+    most: 1200,
+    /** By how much it does in a step while the fire burns, but for what settles. */
+    rises: 2,
+    /** By how much it gets less: by itself, */
+    settles: 1,
+    /** besides that by an open front door, */
+    airs: 3,
+    /** and up a chimney that is clear again, in place of what settles. */
+    draws: 3,
+    /** How thick it is as guests go out to the street for it, and come back in. */
+    // They do after 45 seconds, if nobody does anything.
+    ...{ drivesOut: 900, letsIn: 300 },
+    /** In how many steps one of them shouts something out there. */
+    shoutEvery: 120,
+    /** After how many seconds a player says where it comes from. */
+    said: 3,
+  },
 }

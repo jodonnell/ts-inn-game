@@ -99,6 +99,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   As they get up they draw when to set off, by how far they have to the desk, for all to be in line by 8:50, and run. At
   9:15 all who are there and aren't being served leave the key and the money, as after a long wait. Who comes down later
   has missed it and has time.
+- **Smoke** (`smoke.ts`), another one, gets thicker while the fire burns, and goes out by the front door while that is
+  open. At the stove the fire is put out first, and then the flue is cleared, both by the job `flue`. If nobody does, the
+  soot falls down by itself after `smoke.lasts`. `GameState.smoke` is null while there is none. Once it is thick enough all
+  guests who stay go out to the street (`smokedOut.ts`), by the plans `getOut`, `outside` and `goIn`, until most of it has
+  gone. Who is at the desk keeps their place. What they had on is in `smokedOut`, for them to be drawn in their pajamas.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

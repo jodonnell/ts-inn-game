@@ -373,6 +373,12 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
+it("has a player know where smoke comes from", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("theChimney", null)),
+  ).toEqual(["Smoke! …The chimney!", "¡Humo! …¡La chimenea!"])
+})
+
 it("has a player know what they think of children", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
@@ -975,18 +981,19 @@ describe("the words of hints", () => {
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
-      "fuses",
+      ...(["fuses", "douse", "flue"] as const),
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire"],
-      "Put the power back on",
+      ...["Put the power back on", "Put out the fire", "Clear the chimney"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
+      ...["Putting out the fire", "Clearing the chimney"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -1054,9 +1061,12 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const).flatMap(
-        (job) => [words.job(job), words.working(job)],
-      ),
+      ...(
+        [
+          ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
+          ...(["douse", "flue"] as const),
+        ] as const
+      ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
@@ -1171,6 +1181,7 @@ describe.each([
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
       "A goose bit them.",
+      "Smoke drove them out to the street.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "They were an hour early, and nobody told them.",
@@ -1224,6 +1235,7 @@ describe.each([
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
       "Le mordió un ganso.",
+      "El humo les echó a la calle.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Iba una hora adelantado y nadie se lo dijo.",
@@ -1284,6 +1296,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        "smokedOut",
         ...["lateWish", "noCoffee", "hourEarly"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

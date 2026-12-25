@@ -6,19 +6,28 @@ import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { freshPot } from "./pot"
 import { shared } from "./shared"
+import { FLUE, flueJob, isFlueBlocked } from "./smoke"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
- * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
- * box, a cobweb, or a floorboard.
+ * Something to work on: a fixture of the world, mud, a toilet, the fire, which is also to
+ * be put out, or its flue, the fuse box, a cobweb, or a floorboard.
  */
 export type Job = Rect &
   Readonly<{
     id: string
     type:
-      Fixture["type"] | "mud" | "toilet" | "fire" | "fuses" | "web" | "board"
+      | Fixture["type"]
+      | "mud"
+      | "toilet"
+      | "fire"
+      | "douse"
+      | "flue"
+      | "fuses"
+      | "web"
+      | "board"
     /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
     /** How much it has had. */
@@ -71,7 +80,7 @@ const toiletsIn = (
     ]
   })
 
-/** The fire of a room, if it has burned down. */
+/** The fire of a room, if it has burned down, or its chimney is blocked. */
 const firesIn = (
   { rooms }: World,
   state: GameState,
@@ -79,8 +88,15 @@ const firesIn = (
   config: Config,
 ): Job[] => {
   const stove = stoveIn(rooms[room])
-  if (!stove || !isFireLow(state, config)) return []
+  if (!stove) return []
   const { x, y, width, height } = stove
+  if (isFlueBlocked(state)) {
+    const work = workOn(state, FLUE)
+    return [
+      { ...{ x, y, width, height, id: FLUE, work }, ...flueJob(state, config) },
+    ]
+  }
+  if (!isFireLow(state, config)) return []
   const { workSteps } = config.fire
   return [
     {
@@ -190,16 +206,25 @@ export const workOn = (
     guests,
     fire,
     power,
+    smoke,
     mud,
     webs,
     boards,
   }: Pick<
     GameState,
-    "fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards"
+    | "fixtures"
+    | "guests"
+    | "fire"
+    | "power"
+    | "smoke"
+    | "mud"
+    | "webs"
+    | "boards"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
+  if (id === FLUE) return smoke?.work ?? 0
   if (id === FUSES) return workOnFuses({ power })
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined

@@ -72,6 +72,7 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ getOut: 0, outside: 0, goIn: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -97,6 +98,7 @@ export const isReason = keyOf<Reason>({
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     gooseBit: 0,
+    smokedOut: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -286,6 +288,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
+    smokedOut: maybe(keyOf({ inPajamas: 0, dressed: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
         steps: isStep,

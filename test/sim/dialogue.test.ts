@@ -18,6 +18,7 @@ import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
+import { IN_STREET, LEAVING } from "@/src/sim/smokedOut"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
@@ -64,6 +65,7 @@ describe("the dialogue", () => {
       ...SHOUTS,
       ...FLOOD_SHOUTS,
       ...SURPRISES,
+      ...[...LEAVING, ...IN_STREET],
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // Of who has a train to catch: see train.test.ts

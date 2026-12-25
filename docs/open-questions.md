@@ -1739,3 +1739,18 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+## The smoke
+
+- (Smoke) It is one of the events of later days, and begins between 7 and 8:30 AM. It never comes on the day of the train,
+  which nobody could catch from out in the street. Default: so.
+- (Smoke) There is a good fire as it begins, even if nobody had fed it: a cold stove wouldn't smoke. Default: so.
+- (Smoke) The fire is put out before the flue is cleared, so the lobby has a low fire afterwards until somebody feeds it.
+  Nobody minds a low fire. Default: so.
+- (Smoke) An open front door gets rid of more than the fire makes, so opening it is enough for as long as it stays open.
+  Guests who open it shut it behind them. Default: so.
+- (Smoke) If nobody does anything guests go out after 45 seconds, and it is over after a minute and a half, but for what
+  is still in the air. Default: so.
+- (Smoke) Being driven out costs a guest one star, once a stay. Default: so.
+- (Smoke) Who waits, complains or checks out at the desk stays there in the smoke, and Sally works on. Default: so.
+- (Smoke) It makes no sound of its own. Default: none.

@@ -140,7 +140,8 @@ export type Doings = Readonly<{
    * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room. Who comes in from the street to ask for one walks to the desk first: see
+   * a room. The smoke in the lobby has them get out to the street, stand outside, and go
+   * back in to their room: see smokedOut.ts. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts.
    */
   plan:
@@ -157,6 +158,9 @@ export type Doings = Readonly<{
     | "goSit"
     | "sit"
     | "goUp"
+    | "getOut"
+    | "outside"
+    | "goIn"
     | "return"
     | "complain"
     | "bringKey"
@@ -445,6 +449,11 @@ export type Memories = Readonly<{
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
    */
   gooseBit?: "first" | "later"
+  /**
+   * Smoke has driven them out of the inn, and what they had on as it last did. It is
+   * missing until it has.
+   */
+  smokedOut?: "inPajamas" | "dressed"
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.
