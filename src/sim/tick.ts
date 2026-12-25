@@ -42,6 +42,7 @@ import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
+import { stepReservation } from "./reservation"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -148,6 +149,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,
+  stepReservation,
 ]
 
 /** And what happens after they have walked, with the step counted. These are in order too. */

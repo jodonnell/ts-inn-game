@@ -41,6 +41,9 @@ describe("the dialogue", () => {
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",
+      // Of a room that is reserved: see reservationKept.test.ts
+      ...["bidsForRoom", "bidsAgain"],
+      ...["asksForReserved", "asksForReservedAgain"],
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],

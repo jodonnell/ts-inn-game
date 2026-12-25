@@ -1288,6 +1288,17 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
 
+## The reservation
+
+- It may come from Sunday on. The room is one that is free by that evening, and is drawn shortly before 6 AM. Default: so.
+- Who offers more comes at 2 PM and pays double for one night. Who has reserved it comes at 5 PM for three nights at the
+  usual price, which a player learns from the answer that turns the offer down. Default: so.
+- To sell it pays best if there is another room for whoever has reserved it: they take it, and give two stars less. Is
+  that too good? Default: as it is, to be seen in play.
+- They are offered any free room, a ready one first, and the master bedroom too, at its own price. Default: so.
+- Who offers more takes no other room at the desk, but does if a player hands them the key of one. Default: so.
+- Whoever goes without a room costs nothing but what they would have paid. Default: so, as with all others.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

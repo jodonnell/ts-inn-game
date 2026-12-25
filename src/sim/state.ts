@@ -474,6 +474,12 @@ export type Troubles = Readonly<{
   due: readonly Readonly<{ id: string; at: number }>[]
   /** The ids of all that came since each could last come again, the last one last. */
   seen: readonly string[]
+  /**
+   * The room that somebody has reserved for that day: see reservation.ts. It is `sold`
+   * once a player has let somebody else have it who pays more. It is missing if there is
+   * none, and once whoever has reserved it has got a room, or gone.
+   */
+  reservation?: Readonly<{ room: string; sold?: true }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

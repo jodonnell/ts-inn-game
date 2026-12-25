@@ -61,7 +61,7 @@ export const eventsIn = (
     )
   | "troubles"
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
   const isMouse = recordOf<Mouse>({
     place: isPlace,
@@ -171,6 +171,11 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       due: listOf(recordOf({ id: isEvent, at: isMinute })),
       seen: setOf(isEvent),
+      reservation: maybe(
+        recordOf<NonNullable<Troubles["reservation"]>>({
+          ...{ room: isGuestRoom, sold: maybe(isTrue) },
+        }),
+      ),
     }),
     ({ day, due }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at

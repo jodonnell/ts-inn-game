@@ -107,6 +107,12 @@ export type Booking = Readonly<{
    * `wasHere`, and for the walk-in of the opening.
    */
   cameLater?: true
+  /**
+   * The room that they have reserved, whichever they get, and for others the one that
+   * they offer more for: see reservation.ts. Both are missing for everybody else.
+   */
+  reserves?: string
+  bids?: string
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** It had a better bed as they were given it: see betterBeds.ts. It is missing if not. */

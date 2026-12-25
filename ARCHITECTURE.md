@@ -59,8 +59,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from Sunday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
-  and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  begins (`due`), and what has been `seen`. The mouse that comes in by the front door, as late on the first day, never does
+  on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -76,7 +76,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     start: startGeyser, // (world, state, config) => state
     // Only for games begun to try it out, and may be left out, as each of the two may
     tryOut: {
-      before: 120, // how long before it they begin, in minutes of the clock; else 30
+      before: 120, // how long before it they begin, in minutes of the clock; else 30. Less than 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
     },
   }
@@ -329,6 +329,18 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The reservation
+
+On some later days a room is reserved from the morning on: `troubles.reservation` in the state names it. A card on its door
+and a sign at its key say so, and nobody else is offered it, gets its key or comes for it (`isKept` in `reserved.ts`).
+`reservation.ts` has who comes: at 2 PM a guest who `bids`, and pays double for one night there, and at 5 PM the one who
+`reserves` it, for three. Both are guests like all others but for that field and what they say at the desk. A player who
+sells the room makes it `sold`, until the bidder goes without it. Then whoever has reserved it takes another, which they
+mind (`notReserved`), or goes. It is over once they have a room, or are gone.
+
+The room is drawn shortly before players get up (`reserveRoom`), and one fewer comes in on that day. `?event=reservation`
+begins an hour before the first of the two comes, in an inn without guests.
 
 ### When all goes wrong at once
 

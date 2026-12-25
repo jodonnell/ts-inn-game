@@ -35,6 +35,18 @@ export type LineId =
   | "asksForPromised"
   /** Asked by one who was answered while their room is made ready. */
   | "asksIfReady"
+  /** Asked by who offers more for a room that is reserved: see reservation.ts. */
+  | "bidsForRoom"
+  /** The same in short, */
+  | "bidsAgain"
+  /** and as it isn't for sale. */
+  | "wantedItMore"
+  /** Asked by who has reserved a room on a later day, */
+  | "asksForReserved"
+  | "asksForReservedAgain"
+  /** and said as it is sold, with another to be had or none. */
+  | "takesOther"
+  | "hasToldEverybody"
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
@@ -289,6 +301,12 @@ export type ChoiceId =
   /** To who has reserved a room: see visit.ts. */
   | "rightAway"
   | "welcomeIn"
+  /** To who offers more for a room that is reserved, */
+  | "sellRoom"
+  | "keepReserved"
+  /** and to who has reserved it, once it is sold: see reservation.ts. */
+  | "offerInstead"
+  | "admitSold"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -348,6 +366,12 @@ export type Condition =
   | "masterIsFree"
   | "mustStay"
   | "mayLeave"
+  /** Of a room that is reserved, for who offers more for it, */
+  | "isForSale"
+  /** and for who has reserved it. */
+  | "isKept"
+  | "isSold"
+  | "hasInstead"
 
 export type Line = Readonly<{
   /**
@@ -420,6 +444,21 @@ const COMPLAINT: Answered = {
   ],
 }
 
+const BIDS: Answered = {
+  choices: [
+    { id: "sellRoom", next: "willWait", when: "isForSale" },
+    { id: "keepReserved", next: "wantedItMore" },
+  ],
+}
+
+const ASKS_FOR_RESERVED: Answered = {
+  choices: [
+    { id: "rightAway", next: "willWait", when: "isKept" },
+    { id: "offerInstead", next: "takesOther", when: "hasInstead" },
+    { id: "admitSold", next: "hasToldEverybody", when: "isSold" },
+  ],
+}
+
 const CHECKS_OUT: Answered = {
   choices: [{ id: "thankThem", next: "goodbye" }],
   answersItself: true,
@@ -475,6 +514,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   waitsForKey: plain(26),
   asksForPromised: { ...NEEDS_ROOM, sentences: [35] },
   asksIfReady: { ...COMPLAINT, sentences: [29] },
+  bidsForRoom: { ...BIDS, sentences: [23, 19, 28] },
+  bidsAgain: { ...BIDS, sentences: [15] },
+  wantedItMore: { ...plain(9, 20), outcome: "turnAway" },
+  asksForReserved: { ...ASKS_FOR_RESERVED, sentences: [17, 33, 27] },
+  asksForReservedAgain: { ...ASKS_FOR_RESERVED, sentences: [24] },
+  takesOther: plain(29, 17),
+  hasToldEverybody: { ...plain(30, 15), outcome: "turnAway" },
   willWaitUntilReady: plain(10, 14, 35),
   willLookAgain: { ...plain(10, 35), outcome: "sendBack" },
   isBetter: plain(19, 27, 23),
