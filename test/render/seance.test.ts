@@ -89,3 +89,26 @@ describe("the lights while the fuses are loose", () => {
     expect(calm[0]).toBeLessThan(0.8)
   })
 })
+
+describe("who sits in the circle", () => {
+  const [seat] = innWorld.seats
+  const guest = {
+    ...game.guests.find(({ wasHere }) => wasHere)!,
+    ...({ plan: "sit", doing: "sitting" } as const),
+    ...{ seat: seat.id, place: seat.down },
+  }
+  /** Whether they have their phone out at any time in a minute. */
+  const readsIn = (change: Partial<GameState>) => {
+    const beside = { ...game, players: [{ id: "ann", place: seat.beside }] }
+    return Array.from({ length: 60 * 4 }, (_, i) =>
+      show({ ...beside, guests: [guest], ...change, step: 100 + i * 5 }),
+    ).some((shown) => shown.includes(`${guest.id}: phone`))
+  }
+
+  it("leaves their phone alone", () => {
+    expect(readsIn({})).toBe(true)
+    show(game)
+    const circle = [{ guest: guest.id, seat: seat.id }]
+    expect(readsIn({ seance: { ...withTeeth().seance!, circle } })).toBe(false)
+  })
+})
