@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isEvent, startOfEvent } from "@/src/session/startEvent"
+import { isEvent, startOfEvent } from "@/src/sim/startEvent"
 import { isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { minutesAt, minutesIntoDay, playStepAt, stepsIn } from "@/src/sim/clock"

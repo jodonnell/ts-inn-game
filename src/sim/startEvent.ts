@@ -1,7 +1,7 @@
-import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { MINUTES_PER_DAY, stepsIn } from "./clock"
+import { CONFIG } from "./config"
+import { innWorld } from "./rooms"
+import { createGame, type GameState, type Guest } from "./state"
 
 /*
  * The state in which an event of the later days is about to begin, to try it out without
@@ -41,7 +41,7 @@ const asleepOnMonday = (options: Options): GameState => {
   }
 }
 
-/** Two of them are on their way home from a party: see duet.ts in src/sim. */
+/** Two of them are on their way home from a party: see duet.ts. */
 const twoSingers = (options: Options): GameState => {
   const state = asleepOnMonday(options)
   const { apart } = CONFIG.troubles.twoSingers
