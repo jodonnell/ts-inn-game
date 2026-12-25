@@ -298,7 +298,7 @@ const bodyOfBigBin = ({ x, z, width, depth }: Area): Area => ({
 })
 
 export const bigBin = (area: Area) => {
-  const { x, z, width, depth } = area
+  const { x, z, width } = area
   const steel = { body: 0x2f5a46, lid: 0x24473a, dark: 0x1c1f1d }
   const body = bodyOfBigBin(area)
   const bottom = 2 * WHEEL - 0.02
