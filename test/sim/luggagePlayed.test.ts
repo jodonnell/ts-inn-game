@@ -1,0 +1,141 @@
+import { expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
+import { roomsToGiveIn } from "@/src/sim/openRooms"
+import { randomBelow, seedRandom } from "@/src/sim/random"
+import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState, Guest } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { isStuckIn } from "@/src/sim/walking"
+import { findRoom, middleOf, type Place } from "@/src/sim/world"
+import { fridayNight, minutesOf, DAY } from "./saturday"
+import { TAP } from "./states"
+
+/*
+ * Two players who pick up and put down luggage anywhere, over two days on which guests
+ * come and go, two rooms close, and one player's window is gone at times.
+ */
+
+const PLAYERS = ["ann", "bob"]
+
+/** Who waits at the desk gets a room at once, if there is one, or is turned away. */
+const served = (state: GameState): GameState => {
+  const waiting = state.guests.find(({ plan }) => plan === "wait")
+  if (!waiting) return state
+  const [room] = roomsToGiveIn(world, state).filter(
+    (each) => !state.guests.some((guest) => guest.room === each),
+  )
+  const change: Partial<Guest> = room
+    ? { plan: "walk", room, waited: 0 }
+    : { plan: "leave", waited: 0 }
+  return {
+    ...state,
+    guests: state.guests.map((guest) =>
+      guest === waiting ? { ...guest, ...change } : guest,
+    ),
+    ...(room && {
+      keys: { ...state.keys, [room]: { kind: "guest", id: waiting.id } },
+    }),
+  }
+}
+
+const SEED = 1
+it("luggage is never lost, stranded or doubled", () => {
+  let random = seedRandom(SEED)
+  const draw = (max: number) => {
+    const next = randomBelow(random, max)
+    random = next.random
+    return next.value
+  }
+  const floors = Object.values(world.rooms).flatMap(({ floors }) => floors)
+  /** Anywhere to stand, in rooms that are open. */
+  const somewhere = (state: GameState): Place => {
+    const floor = floors[draw(floors.length)]
+    const place = {
+      x: floor.x + draw(floor.width),
+      y: floor.y + draw(floor.height),
+    }
+    const room = findRoom(world, place)!
+    const isShut = state.closedRooms.some(
+      (each) => each === room || world.guestRooms[each].bathroom === room,
+    )
+    return isShut || isStuckIn(world, state.doors, place, CONFIG)
+      ? somewhere(state)
+      : place
+  }
+  const night = fridayNight(world, { seed: SEED, players: PLAYERS })
+  let state: GameState = {
+    ...{ ...night, arrivals: { day: 0, came: 0, due: [] }, stormHit: {} },
+  }
+  const from = minutesOf(state)
+  /** All pieces that each guest came with. */
+  const brought = new Map<string, readonly string[]>()
+  const seen = { delivered: 0, late: 0, left: 0, held: 0, closed: 0 }
+  for (let i = 0; minutesOf(state) < from + 2.5 * DAY; i += 1) {
+    const inputs: Record<string, Inputs[string]> = {}
+    if (i % 50 === 0) {
+      // Somebody is by a piece or anywhere, and taps.
+      const id = PLAYERS[draw(2)]
+      const lying = Object.entries(state.luggage).flatMap(([piece, at]) =>
+        at.kind === "floor"
+          ? [middleOf({ ...at, ...luggageSizeOf(piece, CONFIG) })]
+          : [],
+      )
+      const isHolding = Object.values(state.luggage).some(
+        (at) => at.kind === "carried" && at.by === id,
+      )
+      const place =
+        !isHolding && lying.length > 0
+          ? lying[draw(lying.length)]
+          : somewhere(state)
+      if (!isStuckIn(world, state.doors, place, CONFIG))
+        state = {
+          ...state,
+          players: state.players.map((player) =>
+            player.id === id ? { ...player, place } : player,
+          ),
+        }
+      inputs[id] = draw(30) === 0 ? { ...NO_INPUT, away: "forGood" } : TAP
+    }
+    const before = state
+    state = tick(world, served(state), inputs)
+
+    const ids = Object.keys(state.luggage)
+    for (const guest of state.guests) {
+      const own = ids.filter((id) => pieceOf(id)!.owner === guest.id)
+      const all = brought.get(guest.id) ?? own
+      brought.set(guest.id, all)
+      expect(own).toEqual(all)
+    }
+    for (const id of ids) {
+      expect(
+        state.guests.some((guest) => guest.id === pieceOf(id)!.owner),
+      ).toBe(true)
+      const at = state.luggage[id]
+      if (at.kind === "carried" && PLAYERS.includes(at.by)) seen.held += 1
+    }
+    seen.left += before.guests.filter(
+      ({ id }) =>
+        brought.get(id)?.length &&
+        !state.guests.some((guest) => guest.id === id),
+    ).length
+    if (i % 40 === 0) {
+      expect(stateOf(state, world)).toBe(state)
+      seen.closed = Math.max(seen.closed, state.closedRooms.length)
+      for (const { luggageCame } of state.guests) {
+        if (luggageCame === "soon" || luggageCame === "inTime")
+          seen.delivered += 1
+        if (luggageCame === "late") seen.late += 1
+      }
+    }
+    if (i % 2000 === 0) {
+      const read = readSave(writeSave(state))
+      expect(read.ok && read.state.luggage).toEqual(state.luggage)
+    }
+  }
+  for (const [what, count] of Object.entries(seen))
+    expect(count, what).toBeGreaterThan(0)
+}, 120_000)

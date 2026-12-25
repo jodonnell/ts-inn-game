@@ -10,7 +10,7 @@ import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
-import { bagIdOf, bigBagIdOf } from "../litter"
+import { bagIdOf, bigBagIdOf, luggageIn } from "../litter"
 import { pieceOf } from "../luggage"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
@@ -364,13 +364,25 @@ const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
   })
 }
 
-/** Nobody has or is to get a closed room, cleans it or is shut in, and its door is shut. */
+/** A guest room, and its bathroom if it has one. */
+const suiteOf = ({ guestRooms }: World, room: string): string[] => [
+  room,
+  ...[guestRooms[room].bathroom].flatMap((each) => each ?? []),
+]
+
+/**
+ * Nobody has or is to get a closed room, cleans it or is shut in, nor is any luggage, and
+ * its door is shut.
+ */
 const areClosedRoomsRight: Rule = (world, state, config) => {
   const { players, guests, maid } = state
   const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
   return state.closedRooms.every(
     (room) =>
       !everybody.some(({ place }) => isInSuite(world, room, place)) &&
+      suiteOf(world, room).every(
+        (each) => luggageIn(world, state, each, config).length === 0,
+      ) &&
       !isTaken(state.guests, room) &&
       !isReserved(world, state, room, config) &&
       state.maid.here?.room !== room &&
