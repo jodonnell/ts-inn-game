@@ -9,7 +9,7 @@ import { cutSince, isPowerOut } from "@/src/sim/power"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
-import { weatherIn } from "@/src/sim/weather"
+import { snowIn, weatherIn } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
@@ -146,9 +146,10 @@ export const createInnLight = (
     lights.follow(daylight, within)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : secondsOf(frame, config)
-    shine.follow(daylight, seconds, within)
+    const snow = snowIn(current, config)(played)
+    shine.follow(daylight, seconds, within, snow)
     shine.burn(seconds, isFireLow(current, config))
-    surroundings.follow(daylight, seconds)
+    surroundings.follow(daylight, seconds, snow)
     shine.lightScreens(phone)
     screens.forEach((screen) => {
       screen.visible = phone > 0

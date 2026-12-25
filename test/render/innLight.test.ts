@@ -360,6 +360,22 @@ describe("the light", () => {
     expect(wet.sun).toBeLessThan(dry.sun)
   })
 
+  it("has snow fall on a freezing evening, and only then", () => {
+    const { fromDay } = CONFIG.troubles
+    const now = (fromDay * 24 + 17) * 60
+    const step = stepsIn(now - CONFIG.startMinute, CONFIG)
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const snowWith = (cold: GameState["troubles"]["cold"]) => {
+      const troubles = { random: 0, day: fromDay, ...(cold && { cold }) }
+      show(still(game({ ann: hall }, { step, troubles })), "ann")
+      const street = scene.getObjectByName("rain on the street") as Mesh
+      const { uSnow } = (street.material as ShaderMaterial).uniforms
+      return uSnow.value as number
+    }
+    expect(snowWith(undefined)).toBe(0)
+    expect(snowWith({ from: now - 120, until: now + 120 })).toBe(1)
+  })
+
   it("has the lightning of the opening scene, and then the storm's own", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     const [, sun] = lightsIn(scene).filter(({ castShadow }) => castShadow)

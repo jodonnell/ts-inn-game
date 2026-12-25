@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
-import { stepsIn } from "@/src/sim/clock"
+import { playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { COZY, FREEZING, isCold } from "@/src/sim/cold"
 import { isFireLow, stoveIn } from "@/src/sim/fire"
@@ -11,6 +11,8 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
+import { snowIn } from "@/src/sim/weather"
+import { outdoorsAt } from "@/src/session/outdoors"
 import type { Seat } from "@/src/sim/seats"
 import { distance, middleOf, type Place } from "@/src/sim/world"
 import { morning } from "./downstairs"
@@ -120,6 +122,24 @@ describe("a freezing evening", () => {
     const lasted = minutesOf(fed[again]) - minutesOf(fed[burns])
     expect(Math.abs(lasted - rules.fireLasts)).toBeLessThanOrEqual(1)
     expect(stateOf(fed[again], world)).toBe(fed[again])
+  })
+})
+
+describe("the snow of a freezing evening", () => {
+  it("comes and goes with it, and hushes the crickets", () => {
+    const state = freezing(0, 0)
+    const snowAfter = (minutes: number) =>
+      snowIn(state, CONFIG)(playStepAt(at(state, FROM + minutes)))
+    expect(snowAfter(0)).toBe(0)
+    expect(snowAfter(rules.lasts / 2)).toBe(1)
+    expect(snowAfter(rules.lasts)).toBe(0)
+
+    const late = playStepAt(at(state, FROM + rules.lasts / 2 + 3 * HOUR))
+    const until = COLD.until + 6 * HOUR
+    const snowy = { troubles: { ...state.troubles, cold: { ...COLD, until } } }
+    const dry = { troubles: { random: 1, day: fromDay } }
+    expect(outdoorsAt(dry, late).crickets).toBeGreaterThan(0)
+    expect(outdoorsAt(snowy, late).crickets).toBe(0)
   })
 })
 

@@ -2,7 +2,7 @@ import { clockAt } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import type { GameState } from "@/src/sim/state"
-import { weatherIn } from "@/src/sim/weather"
+import { snowIn, weatherIn } from "@/src/sim/weather"
 
 /*
  * What is heard outdoors when it doesn't rain: air at any time, birds by day and
@@ -63,7 +63,8 @@ export const outdoorsAt = (
   const { night } = clockAt(step, config)
   return {
     air: dry * breezeAt(step, config),
-    crickets: dry * night,
+    // They have better things to do in the snow.
+    crickets: dry * night * (1 - snowIn(state, config)(step)),
     birds: dry * (1 - night),
   }
 }

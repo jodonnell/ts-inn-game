@@ -1,3 +1,4 @@
+import { FLAKES } from "./snow"
 import {
   AdditiveBlending,
   Color,
@@ -31,8 +32,11 @@ export type Surroundings = Readonly<{
   object: Object3D
   /** Goes around these rooms from now on, the first in the middle. */
   moveTo: (rooms: readonly RoomMap[]) => void
-  /** `seconds` is how long it has rained, for the rain to fall by. */
-  follow: (daylight: Daylight, seconds: number) => void
+  /**
+   * `seconds` is how long it has rained or snowed, for that to fall by, and `snow` how hard
+   * it snows, from 0 to 1.
+   */
+  follow: (daylight: Daylight, seconds: number, snow?: number) => void
   /** Frees its materials. Its shapes are freed with all others of the scene. */
   dispose: () => void
 }>
@@ -83,6 +87,7 @@ export const createSurroundings = (
     uGround: { value: new Color() },
     uSpill: { value: new Color() },
     uRain: { value: 0 },
+    uSnow: { value: 0 },
     uSeconds: { value: 0 },
   }
   const material = new ShaderMaterial({
@@ -102,9 +107,11 @@ export const createSurroundings = (
       uniform vec3 uGround;
       uniform vec3 uSpill;
       uniform float uRain;
+      uniform float uSnow;
       uniform float uSeconds;
       varying vec2 vAt;
       ${STREAKS}
+      ${FLAKES}
       void main() {
         float away = 1000.0;
         for (int i = 0; i < ${most}; i++) {
@@ -122,6 +129,11 @@ export const createSurroundings = (
           vec2 at = vec2(vAt.x - vAt.y, -0.5 * (vAt.x + vAt.y)) * 0.7071;
           float rain = streaks(at, 9.0, 1.3) + 0.6 * streaks(at + 5.3, 15.0, 1.0);
           light += (light + uGround) * rain * 0.26 * uRain;
+        }
+        if (uSnow > 0.0) {
+          vec2 at = vec2(vAt.x - vAt.y, -0.5 * (vAt.x + vAt.y)) * 0.7071;
+          float snow = flakes(at, 2.2, 0.45) + 0.6 * flakes(at + 5.3, 3.4, 0.5);
+          light += (light + uGround + 0.02) * snow * 0.7 * uSnow;
         }
         gl_FragColor = vec4(light * shadow, 1.0);
         #include <tonemapping_fragment>
@@ -159,15 +171,19 @@ export const createSurroundings = (
       uniform vec3 uGround;
       uniform vec3 uSpill;
       uniform float uRain;
+      uniform float uSnow;
       uniform float uSeconds;
       uniform float uOutside;
       varying vec2 vAt;
       ${STREAKS}
+      ${FLAKES}
       void main() {
         if (uOutside == 0.0) discard;
         vec2 at = vec2(vAt.x - vAt.y, -0.5 * (vAt.x + vAt.y)) * 0.7071;
         float rain = streaks(at, 9.0, 1.3) + 0.6 * streaks(at + 5.3, 15.0, 1.0);
         vec3 light = (uGround + uSpill * 2.0 + 0.015) * rain * 0.3 * uRain;
+        float snow = flakes(at, 2.2, 0.45) + 0.6 * flakes(at + 5.3, 3.4, 0.5);
+        light += (uGround + uSpill * 2.0 + 0.03) * snow * uSnow;
         gl_FragColor = vec4(light, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -212,8 +228,9 @@ export const createSurroundings = (
         outside.value = floors.some(({ kind }) => isOutside(kind)) ? 1 : 0
       }
     },
-    follow({ outside, lamps, key, sky, rain }, seconds) {
+    follow({ outside, lamps, key, sky, rain }, seconds, snow = 0) {
       uniforms.uRain.value = rain
+      uniforms.uSnow.value = snow
       uniforms.uSeconds.value = seconds
       uniforms.uGround.value.copy(outside)
       uniforms.uSpill.value

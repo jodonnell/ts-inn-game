@@ -11,17 +11,20 @@ import { stormStrengthAt } from "./storm"
 
 type Weather = Pick<GameState, "troubles">
 
-/** The rain of a later day at some time, in minutes since the game's first midnight. */
-const rainAt = (
-  { rain }: GameState["troubles"],
+/**
+ * How much of what falls on a later day does at some time, in minutes since the game's
+ * first midnight, from 0 to 1.
+ */
+const shareAt = (
+  falls: Readonly<{ from: number; until: number }> | undefined,
   now: number,
   { troubles }: Config,
 ): number => {
-  if (!rain) return 0
-  const { fades, strength } = troubles.rain
-  const since = Math.min(now - rain.from, rain.until - now) / fades
+  if (!falls) return 0
+  const { fades } = troubles.rain
+  const since = Math.min(now - falls.from, falls.until - now) / fades
   const share = Math.min(1, Math.max(0, since))
-  return strength * share * share * (3 - 2 * share)
+  return share * share * (3 - 2 * share)
 }
 
 /**
@@ -33,5 +36,12 @@ export const weatherIn =
   (playStep: number): number =>
     Math.max(
       stormStrengthAt(playStep, config),
-      rainAt(troubles, minutesAt(playStep, config), config),
+      config.troubles.rain.strength *
+        shareAt(troubles.rain, minutesAt(playStep, config), config),
     )
+
+/** How hard it snows at any step of play, from 0 to 1: on a freezing evening, see cold.ts. */
+export const snowIn =
+  ({ troubles }: Weather, config: Config) =>
+  (playStep: number): number =>
+    shareAt(troubles.cold, minutesAt(playStep, config), config)
