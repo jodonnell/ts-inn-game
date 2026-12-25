@@ -222,6 +222,10 @@ for (const [width, height] of [
     await expect(report(page)).toContainText("La habitación principal")
     await expect(report(page)).toContainText("papelera de la habitación 3")
     await expectToFit(page, width, height)
+    // Drawn as part of the paper where it scrolls
+    await expect(report(page).locator(".paper")).not.toHaveCSS(
+      ...(["scrollbar-color", "auto"] as const),
+    )
   })
 
   test(`the largest bill fits in a window of ${width} by ${height}`, async ({

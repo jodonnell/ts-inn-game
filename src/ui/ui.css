@@ -49,6 +49,8 @@
   box-sizing: border-box;
   padding: 1.25rem;
   overflow-y: auto;
+  scrollbar-color: #b98a4a #0000;
+  scrollbar-width: thin;
   background: radial-gradient(
     ellipse 60% 55% at 50% 46%,
     #4a3023,
@@ -1547,6 +1549,8 @@
   /* A bit more than its lines, as each is rounded, for it not to scroll for a pixel */
   height: calc(var(--u) * (var(--paper-high) - 66));
   overflow: hidden auto;
+  scrollbar-color: #b98a4a rgb(185 138 74 / 18%);
+  scrollbar-width: thin;
 }
 
 .paper > * {
