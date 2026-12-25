@@ -299,6 +299,22 @@ describe("a mouse on a later day", () => {
     },
   )
 
+  it("comes beside one that has come for the rubbish, whosever room it is", () => {
+    const [OTHER] = Object.keys(world.guestRooms).filter(
+      (room) => room !== HOME,
+    )
+    const place = world.guestRooms[HOME].guestDestination
+    const nested = { place, random: 3, sits: 1, nested: true } as const
+    for (const room of [HOME, OTHER]) {
+      const mice = { [HOME]: "gone" as const, [room]: nested }
+      const end = played(before(mice), 4).at(-1)!
+      const loose = Object.values(end.mice).filter(isLoose)
+      expect(loose).toHaveLength(2)
+      expect(loose.filter((mouse) => mouse.nested)).toHaveLength(1)
+      expect(stateOf(end, world)).toBe(end)
+    }
+  })
+
   it("comes once, and not on another day", () => {
     const start = before()
     const later = at(start, mouseAt + 1)
