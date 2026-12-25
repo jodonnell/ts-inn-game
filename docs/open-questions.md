@@ -1277,9 +1277,22 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- On 15 days of a hundred, on none of which there is any of that, a toilet erupts between 9 AM and 4 PM. Default: so.
+- So nothing goes wrong on 30 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+### The geyser
+
+- The next toilet goes 35 seconds after the last, and gurgles for the last 12 of them. Plunging takes one person 7 seconds, and 3
+  while it only gurgles. All is over after two and a half minutes at most. Judge the pace in play. Default: so.
+- As soon as nothing erupts any more it is over, also if another toilet gurgles by then. Default: so.
+- A toilet that was plunged doesn't go again in the same geyser. Default: so.
+- Puddles are mopped like mud, so the hint for screen readers still says mud. Default: left as it is.
+- Guests don't leave their room for it, and it costs a star only once there are five puddles at their door or feet. There is
+  nothing to win by being quick. A star for that, as with the mouse? Default: no.
+- Its sounds are those of thunder and of a flood that drains, the latter played lower. One of its own? Default: later.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
