@@ -8,9 +8,11 @@ import { Shop } from "./Shop"
 import type { Words } from "./words"
 
 type EveningProps = Readonly<{
-  hud: Pick<Hud, "report" | "mortgage" | "shop">
+  hud: Pick<Hud, "report" | "mortgage" | "shop" | "others">
   words: Words
   controls: Controls
+  /** The other player's name, or nothing. */
+  friend: string
 }>
 
 /**
@@ -18,9 +20,10 @@ type EveningProps = Readonly<{
  * goes from each to the next, and back to what had it before them in the end.
  */
 export const Evening = ({
-  hud: { report, mortgage, shop },
+  hud: { report, mortgage, shop, others },
   words,
   controls,
+  friend,
 }: EveningProps) => {
   const screen = useRef<HTMLDivElement>(null)
   useFocusBack()
@@ -30,6 +33,11 @@ export const Evening = ({
       {report && <Report {...{ report, words, controls }} />}
       {mortgage && <Mortgage {...{ mortgage, words, controls }} />}
       {shop && <Shop {...{ shop, words, controls }} />}
+      {others && (
+        <p className="other" role="status" data-is={others}>
+          {words.others(others, friend)}
+        </p>
+      )}
     </div>
   )
 }

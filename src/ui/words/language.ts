@@ -513,6 +513,11 @@ export type Language = Readonly<{
   bedtime: string
   bedWaiting: string
   bedWaitingFor: string
+  /** The other player, in the middle of a sentence, if they gave no name. */
+  otherPlayer: string
+  bedWaitingToRead: string
+  /** What the other player is at, to who has the report open or what comes after it. */
+  others: Readonly<Record<"up" | "reading" | "ready", string>>
   /** That somebody is up who walks in their sleep. */
   bedDisturbed: string
   getUp: string

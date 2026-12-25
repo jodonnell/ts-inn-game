@@ -4,7 +4,9 @@ import { act, render } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT } from "@/src/sim/input"
 import type { GameState, Guest, Player } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { GameHud } from "@/src/ui/GameHud"
 import { hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
@@ -113,6 +115,16 @@ describe("the night", () => {
     expect(await said("es", "Bob")).toEqual([
       ...["22:00", "Esperando a que Bob se acueste", "E Levantarse"],
     ])
+  })
+
+  it("says that the other is in bed too, and still reads", async () => {
+    const reading = evening({ ann: inBed, bob: { ...inBed, reads: 0 } })
+    const said = async (locale: Locale, friend?: string) =>
+      (await mount(reading, locale, friend)).querySelector(".in-bed")!
+        .textContent
+    expect(await said("en", "Bob")).toContain("Waiting for Bob to finish")
+    expect(await said("en")).toContain("Waiting for the other player to finish")
+    expect(await said("es", "Bob")).toContain("Esperando a que Bob termine")
   })
 
   it("says that somebody is about in their sleep, and how to get up", async () => {
@@ -246,5 +258,50 @@ describe("the report at the end of the day", () => {
     expect(container.querySelector(".report button")!.textContent).toBe(
       "Continuar",
     )
+  })
+})
+
+describe("what comes at the end of the day, with a friend", () => {
+  const reading = { ...inBed, reads: 0 }
+  const told = async (
+    others: Readonly<Record<string, Someone>>,
+    locale: Locale = "en",
+    friend?: string,
+  ) => {
+    const state = evening({ ann: reading, ...others })
+    const container = await mount(state, locale, friend)
+    return container.querySelector(".report .other")?.textContent ?? null
+  }
+
+  it("says whether they still read, or are ready for the next day", async () => {
+    expect(await told({ bob: reading }, "en", "Bob")).toBe(
+      "Bob is still reading",
+    )
+    expect(await told({ bob: inBed }, "en", "Bob")).toBe(
+      "Bob is ready for the next day",
+    )
+    expect(await told({ bob: { place: BY_DESK } }, "en", "Bob")).toBe(
+      "Bob is still up",
+    )
+    expect(await told({ bob: inBed })).toBe(
+      "The other player is ready for the next day",
+    )
+    expect(await told({ bob: inBed }, "es", "Bob")).toBe(
+      "Bob está listo para el día siguiente",
+    )
+  })
+
+  it("says nothing of it to who plays alone, or whose friend is gone", async () => {
+    expect(await told({})).toBeNull()
+    expect(await told({ bob: { ...inBed, away: true } })).toBeNull()
+  })
+
+  it("is closed by each for themselves", () => {
+    let state = evening({ ann: reading, bob: reading })
+    const goOn = { ...NO_INPUT, choice: "goOn" } as const
+    state = tick(inn, state, { ann: goOn })
+    const [ann, bob] = state.players
+    expect([ann.page, bob.page]).toEqual(["mortgage", undefined])
+    expect(bob.reads).toBe(0)
   })
 })

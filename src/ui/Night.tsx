@@ -32,7 +32,9 @@ export const Night = ({
             <p role="status">
               {inBed === "disturbed"
                 ? words.bedDisturbed()
-                : words.bedWaiting(friend)}
+                : inBed === "waitingToRead"
+                  ? words.bedWaitingToRead(friend)
+                  : words.bedWaiting(friend)}
             </p>
             <p>
               <kbd>E</kbd> {words.getUp()}

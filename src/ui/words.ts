@@ -19,6 +19,7 @@ import type { Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
+import type { OthersHud } from "./hud/evening"
 import type { WeddingNews } from "./hud/news"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -310,6 +311,16 @@ export const createWords = (locale: Locale) => {
     /** Said to who is in bed, while the other player is still up. */
     bedWaiting: (name: string) =>
       i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),
+    /** And while they are too, but still have a page open. */
+    bedWaitingToRead: (name: string) =>
+      i18n.t("bedWaitingToRead", { name: name || i18n.t("otherPlayer") }),
+    /** What the other player is at, to who has a page open. */
+    others: (at: OthersHud, name: string) => {
+      const text = i18n.t(`others.${at}`, {
+        name: name || i18n.t("otherPlayer"),
+      })
+      return text.charAt(0).toUpperCase() + text.slice(1)
+    },
     bedDisturbed: () => i18n.t("bedDisturbed"),
     getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),

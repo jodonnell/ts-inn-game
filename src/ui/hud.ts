@@ -69,6 +69,8 @@ import {
   mortgageFor,
   shopFor,
   inBedFor,
+  othersFor,
+  type OthersHud,
   isLateNow,
   type ReportHud,
   type MortgageHud,
@@ -189,6 +191,8 @@ export type Hud = Readonly<{
   asleep: readonly Person[]
   /** Whether they are in bed themselves: then they see none of the rest but the clock. */
   inBed: InBedHud | null
+  /** What the other player is at, for who is in bed. */
+  others: OthersHud | null
   /** They are told that it is late enough to go to bed. */
   isLate: boolean
   /** The ending of the first day, from when players only look on until it is over. */
@@ -313,6 +317,7 @@ export const hudOf = (
     away: othersHere(({ away }) => Boolean(away && !scene)),
     asleep: othersHere(({ away, inBed }) => inBed !== undefined && !away),
     inBed: inBedFor(current, player),
+    others: isInBed ? othersFor(current, playerId) : null,
     isLate: !isInBed && isLateNow(current, config),
     ending: endingFor(current, config),
   }

@@ -1742,6 +1742,13 @@ export const en: Language = {
   bedtime: "It's getting late. You can go to bed in your room.",
   bedWaiting: "Waiting for the other player to go to bed",
   bedWaitingFor: "Waiting for {{name}} to go to bed",
+  otherPlayer: "the other player",
+  bedWaitingToRead: "Waiting for {{name}} to finish",
+  others: {
+    up: "{{name}} is still up",
+    reading: "{{name}} is still reading",
+    ready: "{{name}} is ready for the next day",
+  },
   bedDisturbed: "Somebody is walking about in the hallway",
   getUp: "Get up",
   needsWebGL:

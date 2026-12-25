@@ -203,7 +203,7 @@ export const GameHud = ({
     <>
       {over}
       {isReading && !isOpen && (
-        <Evening hud={hud} words={words} controls={controls} />
+        <Evening hud={hud} words={words} controls={controls} friend={friend} />
       )}
       {menu && isOpen && (
         <GameMenu

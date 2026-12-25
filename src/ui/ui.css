@@ -1386,6 +1386,36 @@
   place-items: center;
 }
 
+/* What a friend is at, clear of the sign's own words */
+.report .other {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  max-width: calc(100vw - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.4em 0.8em;
+  border-radius: 999px;
+  margin: 0;
+  background: rgb(8 10 20 / 88%);
+  color: var(--paper);
+}
+
+.report .other::before {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: #e0a03c;
+  content: "";
+}
+
+.report .other[data-is="ready"]::before {
+  background: #6fbf5a;
+}
+
 /* Browsers don't paint what has no opacity at all: see ReportWarmUp */
 .warm-up {
   position: fixed;

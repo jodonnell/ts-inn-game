@@ -197,21 +197,41 @@ export const shopFor = (
 }
 
 /**
+ * What the other players are at, for who has one of these pages open: one is still up, or
+ * reads too, or else all are ready for the next day.
+ */
+export type OthersHud = "up" | "reading" | "ready"
+
+/** It is null for who plays alone, and while nobody else is there. */
+export const othersFor = (
+  { players }: Pick<GameState, "players">,
+  playerId: string,
+): OthersHud | null => {
+  const others = players.filter(({ id, away }) => id !== playerId && !away)
+  if (others.length === 0) return null
+  if (others.some(({ inBed }) => inBed === undefined)) return "up"
+  return others.some(({ reads }) => reads !== undefined) ? "reading" : "ready"
+}
+
+/**
  * - reading: they have the report on the day open, or what comes after it
  * - waiting: they are in bed, and somebody else isn't
+ * - waitingToRead: somebody else is too, but still has a page open
  * - disturbed: a guest is about in their sleep, and the night waits for that
  * - night: everybody is, and it goes by
  */
-export type InBedHud = "reading" | "waiting" | "disturbed" | "night"
+export type InBedHud =
+  "reading" | "waiting" | "waitingToRead" | "disturbed" | "night"
 
 export const inBedFor = (
   state: GameState,
-  { inBed, reads }: Player,
+  { id, inBed, reads }: Player,
 ): InBedHud | null => {
   if (inBed === undefined) return null
   if (reads !== undefined) return "reading"
   if (strayOf(state)) return "disturbed"
-  return isNight(state) ? "night" : "waiting"
+  if (isNight(state)) return "night"
+  return othersFor(state, id) === "reading" ? "waitingToRead" : "waiting"
 }
 
 /** For how many minutes of the clock they are told that they can go to bed: 9 seconds. */
