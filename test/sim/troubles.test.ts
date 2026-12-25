@@ -66,6 +66,16 @@ describe("what goes wrong on later days", () => {
     }
   })
 
+  it("begins at noon on Saturday, the second day", () => {
+    const saturdays = Array.from(
+      { length: 100 },
+      (_, seed) => drawnOn(seed, [1])[0],
+    )
+    const times = miceOn(saturdays)
+    expect(times.length).toBeGreaterThan(20)
+    expect(Math.min(...times)).toBeGreaterThanOrEqual(DAY + 12 * HOUR)
+  })
+
   it("is drawn once a day, and the same in the same game", () => {
     const [first, ...others] = drawnOn(1)
     expect(first.troubles.day).toBe(DAYS[0])
@@ -230,6 +240,8 @@ describe("the list of what may go wrong", () => {
 
   it("can't be asked for anything on the first days", () => {
     const night = fridayNight(world)
-    expect(() => withAsked(night, "mouse", 1, CONFIG)).toThrow("day")
+    expect(() => withAsked(night, "mouse", rules.fromDay - 1, CONFIG)).toThrow(
+      "day",
+    )
   })
 })

@@ -55,9 +55,25 @@ const canGoTogether = (one: LaterEvent, other: LaterEvent): boolean =>
   !one.notWith?.includes(other.id) &&
   !other.notWith?.includes(one.id)
 
-/** Whether the weather that is planned for a day lets it come then. */
-const suits = ({ dry }: LaterEvent, day: number, config: Config): boolean =>
-  !dry || forecastFor(day, config) === null
+/** When it may begin on a day, if at all: the first of them has none before its hour. */
+const timesOn = (
+  times: TimeRange,
+  day: number,
+  { troubles }: Config,
+): TimeRange | null => {
+  if (day > troubles.fromDay) return times
+  const from = Math.max(times.from, troubles.fromTime)
+  return from < times.to ? { ...times, from } : null
+}
+
+/** Whether a day has a time for it, and the weather that is planned lets it come then. */
+const suits = (
+  { dry, comes }: LaterEvent,
+  day: number,
+  config: Config,
+): boolean =>
+  (!dry || forecastFor(day, config) === null) &&
+  ("in" in comes || timesOn(comes, day, config) !== null)
 
 /** An event, and what it comes in the course of. */
 const withOuter = (
@@ -77,7 +93,7 @@ export const firstDayOf = (
 ): number => {
   const all = withOuter(events, id)
   let day = Math.max(...all.map(({ fromDay }) => fromDay))
-  // The weather is only planned for so many days.
+  // The weather is only planned for so many days, and only the first begins late.
   while (!all.every((event) => suits(event, day, config))) day += 1
   return day
 }
@@ -100,12 +116,16 @@ const withEvent = (
   { random, seen, due }: Drawn,
   { id, comes }: LaterEvent,
   day: number,
+  config: Config,
 ): Drawn => {
   const begins =
     "in" in comes
       ? due.find((each) => each.id === comes.in)!.at
       : day * MINUTES_PER_DAY
-  const drawn = numberIn("in" in comes ? comes.after : comes, random)
+  // One that was asked for may have none of its times on that day.
+  const times =
+    "in" in comes ? comes.after : (timesOn(comes, day, config) ?? comes)
+  const drawn = numberIn(times, random)
   return {
     random: drawn.random,
     seen: [...seen.filter((each) => each !== id), id],
@@ -131,7 +151,7 @@ export const pickEvents = (
   const isLeft = ({ id }: LaterEvent) => !seen.includes(id)
   const alone = may.filter(isAlone)
   const left = alone.filter(isLeft)
-  // What is left has to wait for better weather, and all the rest for that.
+  // What is left has to wait for a better day, and all the rest for that.
   if (left.length === 0 && known.some((each) => isAlone(each) && isLeft(each)))
     return quiet
 
@@ -149,6 +169,7 @@ export const pickEvents = (
     { random: first.random, seen: isAnew ? [last!] : seen, due: [] },
     event,
     day,
+    config,
   )
 
   const also = randomBelow(one.random, 100)
@@ -162,7 +183,7 @@ export const pickEvents = (
   )
   const second = drawOne(fitting, also.random)
   return second.event
-    ? withEvent({ ...one, random: second.random }, second.event, day)
+    ? withEvent({ ...one, random: second.random }, second.event, day, config)
     : single
 }
 
@@ -175,6 +196,7 @@ export const pickAsked = (
   id: string,
   day: number,
   drawn: Drawn,
+  config: Config,
 ): Drawn => {
   const event = events.find((each) => each.id === id)
   if (!event) {
@@ -184,7 +206,7 @@ export const pickAsked = (
   const { comes } = event
   const before =
     "in" in comes
-      ? pickAsked(events, comes.in, day, drawn)
+      ? pickAsked(events, comes.in, day, drawn, config)
       : { ...drawn, due: [] }
-  return withEvent(before, event, day)
+  return withEvent(before, event, day, config)
 }

@@ -6,8 +6,10 @@
 export const TROUBLES = {
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
-    // Sunday. On Saturday the children leave, two rooms close and everybody checks out.
-    fromDay: 2,
+    fromDay: 1,
+    /** And on that day none before this time, in minutes after midnight. */
+    // On Saturday morning the children leave, two rooms close and everybody checks out.
+    fromTime: 12 * 60,
     /**
      * On so many days of a hundred something goes wrong, from the first of them on. With
      * each day after it that `rises`, up to the `most` it can be.

@@ -1268,8 +1268,8 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 This was built with random rain and power cuts, too. They were left out in the merge into `night-merge`, as the weather of
 later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92f257b2 have the rest.
 
-- It comes from Sunday on. Saturday has the children who leave, two rooms that close, and everybody checking out. Default:
-  so.
+- It comes from noon on Saturday on. In the morning the children leave, two rooms close, and everybody checks out. What
+  only comes earlier in a day, such as at dawn, waits for Sunday. The user decided it.
 - On some days a mouse comes in by the front door between 9 AM and 6 PM, shut or not, as late on the first day.
   It is about until it is chased out, or until the day ends. Default: so.
 - None comes on a day with planned rain or thunder. Other events may, unless their entry says `dry`. Default: so.
@@ -1283,7 +1283,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - What only comes in the course of something else holds up nobody's turn. Default: so.
 - An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
-- An event may be tried out on any day from Sunday on, also before the first day that it says. Default: so.
+- An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.

@@ -8,7 +8,8 @@ ARCHITECTURE.md, under "How a day picks", "To add an event" and "To try an event
 Add one entry to `LATER_EVENTS` in `src/sim/laterEvents.ts`:
 
 - `id` is the name of the branch without `day-`, such as `goose-returns`.
-- `comes` and `fromDay` are the branch's own times and first day. `weight` is 1, unless one is to be rarer.
+- `comes` and `fromDay` are the branch's own times and first day, but a `fromDay` of 2 that only meant the first later day
+  is 1 now, as events begin at noon on Saturday (`fromTime` in `config/troubles.ts`). `weight` is 1, unless one is to be rarer.
 - `start` is what the branch does as its event begins.
 - `dry: true` if it can't be on a day with rain or thunder. An event that brings weather of its own needs it too.
 - `notWith` names events that can't be on the same day.

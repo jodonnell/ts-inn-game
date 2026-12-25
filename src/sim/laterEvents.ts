@@ -11,7 +11,7 @@ import { hasUpgrade } from "./upgrades"
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
     id: "mouse",
-    ...{ weight: 1, fromDay: 2 },
+    ...{ weight: 1, fromDay: 1 },
     // While guests are up, to see it
     comes: { from: 9 * 60, to: 18 * 60 },
     dry: true,

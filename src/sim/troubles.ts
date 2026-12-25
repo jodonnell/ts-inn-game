@@ -61,7 +61,7 @@ export const withAsked = (
   const { fromDay } = config.troubles
   if (day < fromDay)
     throw new RangeError(`No event comes on day ${day}, before ${fromDay}`)
-  const drawn = pickAsked(LATER_EVENTS, id, day, state.troubles)
+  const drawn = pickAsked(LATER_EVENTS, id, day, state.troubles, config)
   return { ...state, troubles: { ...drawn, day } }
 }
 
