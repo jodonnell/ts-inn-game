@@ -102,6 +102,13 @@ export type LineId =
   | "sawMouse"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
+  /**
+   * Said of a dog: by who has brought him, as he is taken for a walk, and shouted by who
+   * has to hear him bark. See dog.ts.
+   */
+  | "introducesDog"
+  | "thanksForWalk"
+  | "hearsDog"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -295,6 +302,9 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** And as they call a dog: see dog.ts. */
+export type DogWordId = "comeHereDog"
+
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
  * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
@@ -310,7 +320,8 @@ export type OwnWordId =
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId | DogWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -499,6 +510,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
+  introducesDog: plain(18, 32),
+  thanksForWalk: plain(25, 9),
+  hearsDog: shouted(25, 21),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

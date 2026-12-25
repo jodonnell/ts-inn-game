@@ -389,6 +389,10 @@ export type Memories = Readonly<{
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
    */
   gooseBit?: "first" | "later"
+  /** Somebody else's dog has barked at a door for long. It is missing until then, and stays. */
+  heardDog?: true
+  /** A player has taken their dog for a walk. It is missing until then, and stays. */
+  dogWalked?: true
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.

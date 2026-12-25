@@ -36,5 +36,12 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The dog that a guest brings: see dog.ts. */
+    dog: {
+      /** One does on so many days of a hundred, on none of which there is another trouble: */
+      percent: 14,
+      /** the next who comes in from one of these times on, in minutes after midnight. */
+      comes: { from: 9 * 60, to: 13 * 60 },
+    },
   },
 }

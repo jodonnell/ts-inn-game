@@ -144,6 +144,26 @@ export const CREATURES = {
     /** For how many minutes of the clock he rests between two looks round */
     // 50 to 95 seconds
     rests: { from: 80, to: 150 },
+    /** And naps on a bed that isn't his */
+    // 12 to 25 seconds
+    naps: { from: 20, to: 40 },
+    /** For how many steps he is to be outside for it to be a walk, */
+    // 8 seconds
+    walkSteps: 160,
+    /** how long he rests after one, in minutes, */
+    // 3 minutes 45, nearly half of a day
+    contentFor: 360,
+    /** and after how many he has had enough of being led about without. */
+    // 56 seconds
+    ledFor: 90,
+    /**
+     * For how many steps he barks before anybody minds, how many tiles away they do,
+     * through two shut doors at most, and how many of a hundred who sleep wake from it
+     */
+    // 6 seconds
+    mindsAfter: 120,
+    heardTiles: 20,
+    wakes: 60,
     /** How many patches of mud his paws leave as he has come in, and from the rain */
     paws: { dry: 3, wet: 6 },
     /** How far apart those are, in tiles */

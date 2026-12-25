@@ -171,11 +171,23 @@ export type Dog = Readonly<{
   random: number
   /**
    * He keeps by his owner, goes to their room and rests there, or leaves the inn once
-   * they have. Between two rests he has a look round.
+   * they have. Between two rests he has a look round, for a bed to nap on. Or a player
+   * leads him.
    */
-  does: "heels" | "homes" | "rests" | "roams" | "leaves"
-  /** Until when he rests, in minutes since the game's first midnight. */
+  does: "heels" | "homes" | "rests" | "roams" | "naps" | "led" | "leaves"
+  /**
+   * Until when he rests, naps or lets himself be led, in minutes since the game's first
+   * midnight.
+   */
   until?: number
+  /** The guest room with the bed that he goes to, or is on. */
+  room?: string
+  /** Who leads him. */
+  leader?: string
+  /** For how many steps he has been outside with them. It is missing before that. */
+  out?: number
+  /** Until when he has had enough of a walk, once he has been for one. */
+  content?: number
   /** The corners of his way, the next one first. It is missing while he has none. */
   way?: readonly Place[]
   /** The shut door that he barks at, and since which step. It is missing if he doesn't. */

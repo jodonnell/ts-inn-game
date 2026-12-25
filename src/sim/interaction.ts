@@ -1,6 +1,7 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
+import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
@@ -69,6 +70,7 @@ export type TapTarget =
   | GreetTap
   | CalmTap
   | ChatTap
+  | DogTap
   | BedtimeTap
 
 /**
@@ -163,7 +165,8 @@ const isByTheirGuest = (
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
- * nearest of them. What is in hand is put down when there is nothing else to tap.
+ * nearest of them, or the dog. Who leads him lets him go with empty hands and nothing else
+ * to tap. What is in hand is put down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -243,9 +246,20 @@ const tapTarget = (
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
-  const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
+  const dog = player.talk ? [] : dogIn(world, state, player.id, room, config)
+  const near = [
+    ...doors,
+    ...stock,
+    ...can,
+    ...machine,
+    ...beds,
+    ...sally,
+    ...dog,
+  ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
+  const letGo = isEmpty && !player.talk ? letGoTapOf(state, player.id) : null
+  if (letGo) return letGo
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.

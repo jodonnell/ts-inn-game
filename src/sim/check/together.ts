@@ -142,6 +142,12 @@ const areGuestsInTime: Rule = (_, state, config) => {
   })
 }
 
+/** The dog is led by somebody who is there, and barks since a step that has come. */
+const isDogRight: Rule = (_, { step, players, dog }) =>
+  dog === undefined ||
+  ((dog.leader === undefined || idsOf(players).has(dog.leader)) &&
+    (dog.barks === undefined || dog.barks.since <= step))
+
 /** Only an open door is left so. */
 const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
   guests.every(
@@ -396,7 +402,7 @@ const RULES: readonly Rule[] = [
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight, isDogRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

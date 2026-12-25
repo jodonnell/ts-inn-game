@@ -1,11 +1,16 @@
+import { bedOf, isAsleep, wayToBed, withBedUnmade } from "./beds"
 import { isNight } from "./bedtime"
 import { playStepAt, timeOf } from "./clock"
 import type { Config } from "./config"
-import { doorOf } from "./doors"
+import { doorOf, isTouching, shutDoorsBetween } from "./doors"
+import type { LineId } from "./dialogue"
 import { allOpen, upToDoor, waysFrom } from "./goose"
 import { isInSuite } from "./intruding"
+import { withBedSoiled } from "./linen"
+import { isBusy } from "./minding"
 import { patchAt, withPatch } from "./mud"
-import { numberIn } from "./random"
+import { numberIn, randomBelow } from "./random"
+import { distanceSquared } from "./reach"
 import {
   floorOf,
   goAlong,
@@ -14,23 +19,96 @@ import {
   type Floor,
   type Reached,
 } from "./scurrying"
-import type { Dog, GameState, Guest } from "./state"
+import { shared } from "./shared"
+import { withoutSaid } from "./speech"
+import type { Dog, GameState, Guest, Player } from "./state"
 import { isStayingOn } from "./stays"
 import { weatherIn } from "./weather"
-import { distance, isInStreet, type Place, type World } from "./world"
+import {
+  distance,
+  isInStreet,
+  roomAt,
+  type Place,
+  type Rect,
+  type World,
+} from "./world"
 
 /*
  * Some guests bring their dog, who is enormous, and friendly to everybody. He keeps by his
  * owner until they have settled in, and then rests in their room for as long as its door
  * is open. He can't stand a shut one. He goes up to any that is in his way, and barks at it
  * until somebody opens it, or he has got it open himself. So he is never shut in or out for
- * good. His owner knows him, and leaves doors open behind them. With them he leaves the
+ * good. Whoever hears him bark for long minds it.
+ *
+ * Now and then he has a look round, and climbs on a bed with nobody in the room, which is
+ * to be made or washed after that. A player can stand in his way in a doorway, or call him
+ * and lead him about. A walk in the street is all he wants: he sleeps for hours after it.
+ *
+ * His owner knows him, and leaves doors open behind them. With them he leaves the
  * inn, or after them by himself.
  *
  * He goes about on the floor of the mouse and the goose: see scurrying.ts.
  */
 
 const DOG = { id: "dog" }
+
+/** What a tap by the dog does: it has him come along, */
+export type DogTap = Readonly<{ kind: "callDog" }> | LetGoTap
+/** or lets him go again. */
+type LetGoTap = Readonly<{ kind: "letDogGo" }>
+
+/** The dog, if he is in this room and would come along with a player who isn't leading him. */
+export const dogIn = (
+  world: World,
+  { dog, guests }: Pick<GameState, "dog" | "guests">,
+  playerId: string,
+  room: string,
+  { unitsPerTile }: Config,
+): (Rect & Readonly<{ tap: DogTap }>)[] => {
+  if (!dog || dog.leader === playerId || roomAt(world, dog.place) !== room)
+    return []
+  const owner = guests.find(({ id }) => id === dog.owner)
+  if (!owner || isOffWithHim(owner)) return []
+  const { x, y } = dog.place
+  const [width, height] = [unitsPerTile, unitsPerTile]
+  const area = { x: x - width / 2, y: y - height / 2, width, height }
+  return [{ ...area, tap: { kind: "callDog" } }]
+}
+
+export const letGoTapOf = (
+  { dog }: Pick<GameState, "dog">,
+  playerId: string,
+): LetGoTap | null => (dog?.leader === playerId ? { kind: "letDogGo" } : null)
+
+/** A player who calls him, from the step after this one on. */
+export const saysCome = (player: Player, step: number): Player => ({
+  ...player,
+  said: { choice: "comeHereDog", since: step + 1 },
+})
+
+/** The state once a player has called him. The last of two who do has him. */
+export const callDog = <T extends Pick<GameState, "dog">>(
+  when: Pick<GameState, "step" | "playFrom">,
+  state: T,
+  leader: string,
+  config: Config,
+): T => {
+  if (!state.dog) return state
+  const until = Math.ceil(timeOf(when, config)) + config.dog.ledFor
+  return { ...state, dog: begin(state.dog, "led", { leader, until }) }
+}
+
+export const letDogGo = <T extends Pick<GameState, "dog">>(
+  state: T,
+  leader: string,
+): T =>
+  state.dog?.leader === leader
+    ? { ...state, dog: begin(state.dog, "homes") }
+    : state
+
+/** Whether a guest is on their way out of the inn for good, with their dog. */
+const isOffWithHim = ({ plan }: Guest) =>
+  plan === "bringKey" || plan === "checkOut" || plan === "leave"
 
 type Around = Readonly<{
   world: World
@@ -71,14 +149,18 @@ const stepArrival = (
   return owner ? bringDog(state, owner.id) : state
 }
 
+/** Whether a player is there and up. */
+const isPresent = ({ away, inBed }: Player) => !away && inBed === undefined
+
 /** The dog as he begins to do something else, with nothing left of what he did. */
 const begin = (
-  { place, owner, random, paws, sinceMud }: Dog,
+  { place, owner, random, paws, sinceMud, content }: Dog,
   does: Dog["does"],
   more: Partial<Dog> = {},
 ): Dog => ({
   ...{ place, owner, random, does, sinceMud },
   ...(paws !== undefined && { paws }),
+  ...(content !== undefined && { content }),
   ...more,
 })
 
@@ -87,8 +169,10 @@ type Did = Readonly<{
   dog: Dog
   /** The door that he has got open. */
   opens?: string
-  /** He is where he was going, or no way leads there. */
-  is?: "there" | "lost"
+  /** The guest room on whose bed he has got. */
+  climbs?: string
+  /** He is where he was going, or no way leads there, or somebody stands in it. */
+  is?: "there" | "lost" | "barred"
 }>
 
 const withoutWay = ({ way: _, ...dog }: Dog): Dog => {
@@ -100,14 +184,42 @@ const quiet = ({ barks: _, ...dog }: Dog): Dog => {
   return dog
 }
 
-/** He goes on along his way, and stops where a door has been shut on it. */
-const walkOn = (
-  { floor, state: { doors } }: Around,
-  dog: Dog,
-  speed: number,
-): Did => {
+/** Whether a player stands in a doorway, who isn't the one that leads him. */
+const isBarred = (
+  { world, state: { players }, config }: Around,
+  { leader }: Dog,
+  id: string,
+): boolean => {
+  const door = Object.values(world.rooms)
+    .flatMap(({ doors }) => doors)
+    .find((each) => each.id === id)!
+  return players.some(
+    (player) =>
+      player.id !== leader &&
+      isPresent(player) &&
+      isTouching(door, player.place, config),
+  )
+}
+
+/**
+ * He goes on along his way, and stops where a door has been shut on it, or somebody stands
+ * in a doorway: he is far too friendly to push past them.
+ */
+const walkOn = (around: Around, dog: Dog, speed: number): Did => {
+  const {
+    floor,
+    state: { doors },
+  } = around
   const { place, way } = goAlong(dog.place, dog.way ?? [], speed)
   if (isShut(floor, doors, place)) return { dog: withoutWay(dog) }
+  const doorAt = (at: Place) => floor.cells[floor.cellAt(at)].door
+  const door = doorAt(place)
+  if (
+    door !== undefined &&
+    door !== doorAt(dog.place) &&
+    isBarred(around, dog, door)
+  )
+    return { dog: withoutWay(dog), is: "barred" }
   const { way: _, ...on } = dog
   void _
   return { dog: { ...on, place, ...(way.length > 0 && { way }) } }
@@ -148,12 +260,12 @@ const goTo = (
 }
 
 /** He keeps by somebody, and hurries after them if they are far. He never stops in a doorway. */
-const keepBy = (around: Around, dog: Dog, place: Place): Dog | Did => {
+const keepBy = (around: Around, dog: Dog, place: Place): Did => {
   const { floor, config } = around
   const { besideTiles, hurriesTiles, besideSpeed, speed } = config.dog
   const far = distance(dog.place, place) / config.unitsPerTile
   const isInDoorway = floor.cells[floor.cellAt(dog.place)].door !== undefined
-  if (far <= besideTiles && !isInDoorway) return quiet(withoutWay(dog))
+  if (far <= besideTiles && !isInDoorway) return { dog: quiet(withoutWay(dog)) }
   return goTo(around, dog, place, far > hurriesTiles ? speed : besideSpeed)
 }
 
@@ -164,7 +276,70 @@ const homeOf = (world: World, { room }: Guest): Place | null =>
 const rest = ({ state, config }: Around, dog: Dog): Dog => {
   const { value, random } = numberIn(config.dog.rests, dog.random)
   const now = Math.floor(timeOf(state, config))
-  return begin(dog, "rests", { random, until: now + value })
+  const { content, ...rested } = dog
+  const until = Math.max(now + value, content ?? 0)
+  return begin(rested, "rests", { random, until })
+}
+
+/** Whether nobody whose room it is is in there, for him to have the bed. */
+const isBedFree = (world: World, { guests }: GameState, room: string) =>
+  !guests.some(
+    (guest) => guest.room === room && isInSuite(world, room, guest.place),
+  )
+
+/** He gets up to have a look round, in a room that is drawn of those with a free bed. */
+const setOut = ({ world, state }: Around, dog: Dog): Dog | null => {
+  const rooms = Object.keys(world.guestRooms).filter(
+    (room) =>
+      !state.closedRooms.includes(room) &&
+      state.guests.every(
+        (each) => each.id !== dog.owner || each.room !== room,
+      ) &&
+      isBedFree(world, state, room) &&
+      bedOf(world, room),
+  )
+  if (rooms.length === 0) return null
+  const { value, random } = randomBelow(dog.random, rooms.length)
+  return begin(dog, "roams", { random, room: rooms[value] })
+}
+
+/** A step on his way to a bed, or up on it. */
+const goToBed = (around: Around, dog: Dog, room: string): Did => {
+  const { world, state, config } = around
+  const { doors, closedRooms } = state
+  const way = wayToBed(world, doors, room, dog.place, config)
+  if (!way || closedRooms.includes(room) || !isBedFree(world, state, room))
+    return { dog: begin(dog, "homes") }
+  const did = goTo(around, dog, way.beside)
+  if (!did.is) return did
+  if (did.is !== "there") return { dog: begin(did.dog, "homes") }
+  const naps = numberIn(config.dog.naps, dog.random)
+  const until = Math.floor(timeOf(state, config)) + naps.value
+  const up = { ...did.dog, place: way.down, random: naps.random }
+  return { dog: begin(up, "naps", { room, until }), climbs: room }
+}
+
+/** A step beside who leads him, for as long as they do. A walk outside is all he wants. */
+const beLed = (around: Around, dog: Dog): Did => {
+  const { world, state, config } = around
+  const { walkSteps, contentFor } = config.dog
+  const now = timeOf(state, config)
+  const leader = state.players.find(({ id }) => id === dog.leader)
+  const isOutside = isInStreet(world, dog.place)
+  const hasWalked = (dog.out ?? 0) >= walkSteps
+  const isOver = !isOutside && (hasWalked || now >= (dog.until ?? 0))
+  if (!leader || !isPresent(leader) || isOver)
+    return { dog: begin(dog, "homes") }
+  const out = isOutside ? Math.min(walkSteps, (dog.out ?? 0) + 1) : dog.out
+  return keepBy(
+    around,
+    {
+      ...dog,
+      ...(out !== undefined && { out }),
+      ...(out === walkSteps && { content: Math.floor(now) + contentFor }),
+    },
+    leader.place,
+  )
 }
 
 /** What he does in a step for as long as his owner stays, or null once he has gone. */
@@ -180,29 +355,44 @@ const act = (
       dog.does === "leaves" ? dog : begin(dog, "leaves"),
       world.wayOut ?? dog.place,
     )
-    return did.is ? null : did
+    return did.is && did.is !== "barred" ? null : did
   }
   const home = homeOf(world, owner)
+  if (dog.does === "led" && !isOffWithHim(owner)) return beLed(around, dog)
   if (!home || !isStayingOn(owner)) {
     const heels = dog.does === "heels" ? dog : begin(dog, "heels")
-    const did = keepBy(around, heels, owner.place)
-    return "dog" in did ? did : { dog: did }
+    return keepBy(around, heels, owner.place)
   }
   const room = owner.room!
   const isOpen = state.doors[doorOf(world, room)?.id ?? ""]
   switch (dog.does) {
     case "heels":
+    case "led":
     case "leaves":
       return { dog: begin(dog, "homes") }
     case "homes": {
       const did = goTo(around, dog, home)
-      return did.is ? { dog: rest(around, did.dog) } : did
+      return did.is && did.is !== "barred"
+        ? { dog: rest(around, did.dog) }
+        : did
     }
     case "rests": {
       const isOver = timeOf(state, config) >= (dog.until ?? 0)
-      return isOpen && !isOver ? { dog } : { dog: begin(dog, "roams") }
+      if (!isOpen) return { dog: begin(dog, "roams") }
+      return {
+        dog: isOver ? (setOut(around, dog) ?? rest(around, dog)) : dog,
+      }
+    }
+    case "naps": {
+      const bed = bedOf(world, dog.room!)
+      // Somebody has made it under him, or whose bed it is is back.
+      const isMade = !bed || state.fixtures[bed.id].done
+      const isOver = timeOf(state, config) >= (dog.until ?? 0)
+      const isUp = isMade || isOver || !isBedFree(world, state, dog.room!)
+      return { dog: isUp ? begin(dog, "homes") : dog }
     }
     case "roams": {
+      if (dog.room !== undefined) return goToBed(around, dog, dog.room)
       // Out of the room, or at least to its door
       if (isOpen) return { dog: begin(dog, "homes") }
       const did = goTo(around, dog, world.guestRooms[room].hallwayEntrance)
@@ -227,6 +417,75 @@ const freed = ({ world, floor, state }: Around, dog: Dog): Dog => {
     .map(({ at }) => ({ at, far: distance(at, dog.place) }))
     .toSorted((one, other) => one.far - other.far)
   return { ...withoutWay(dog), place: nearest.at }
+}
+
+/** Whether a guest hears him bark: they are near, behind two shut doors at most. */
+const isInEarshot = (
+  { world, state: { doors }, config }: Around,
+  dog: Dog,
+  { place }: Guest,
+) => {
+  if (isInStreet(world, place)) return false
+  const tiles = config.dog.heardTiles * config.unitsPerTile
+  const [here, there] = [dog.place, place].map((at) => roomAt(world, at))
+  const shut = shutDoorsBetween(world, doors, here, there)
+  return (
+    shut !== null &&
+    shut <= 2 &&
+    distanceSquared(dog.place, place) <= tiles ** 2
+  )
+}
+
+/** What guests say of him. */
+export const DOG_LINES = [
+  ...(["introducesDog", "thanksForWalk", "hearsDog"] as const),
+] as const satisfies readonly LineId[]
+
+/**
+ * The guests after what he has done: who hears him bark for long minds it, once a stay,
+ * and may wake from it. His owner is used to that, and has something to say of him as they
+ * come in with him, and once he has been for a walk.
+ */
+const reactions = (
+  around: Around,
+  from: Place,
+  was: Dog,
+  dog: Dog,
+): Pick<GameState, "guests"> & Readonly<{ dog: Dog }> => {
+  const { world, state, config } = around
+  const { step, guests } = state
+  const { barks } = dog
+  let { random } = dog
+  const isLong = barks && step - barks.since === config.dog.mindsAfter
+  const hasWalked = dog.content !== undefined && was.content === undefined
+  const isIn = isInStreet(world, from) && !isInStreet(world, dog.place)
+  const says = (guest: Guest, line: LineId): Pick<Guest, "says"> | false =>
+    !isAsleep(guest) &&
+    !isBusy(state, guest, config) && { says: { line, since: step } }
+  const next = guests.map((each): Guest => {
+    const guest = withoutSaid(each, DOG_LINES, step, config)
+    if (guest.id === dog.owner) {
+      if (hasWalked && !guest.dogWalked)
+        return { ...guest, dogWalked: true, ...says(guest, "thanksForWalk") }
+      return isIn && dog.does === "heels" && guest.plan === "comeIn"
+        ? { ...guest, ...says(guest, "introducesDog") }
+        : guest
+    }
+    if (!isLong || !isInEarshot(around, dog, guest)) return guest
+    if (isAsleep(guest)) {
+      const drawn = randomBelow(random, 100)
+      random = drawn.random
+      if (drawn.value >= config.dog.wakes) return guest
+      return {
+        ...{ ...guest, doing: { upset: 0 }, heardDog: true },
+        ...(guest.hungover && { wantedQuiet: true }),
+        says: { line: "hearsDog", since: step },
+      }
+    }
+    if (guest.heardDog) return guest
+    return { ...guest, heardDog: true, ...says(guest, "hearsDog") }
+  })
+  return { guests: shared(guests, next), dog: { ...dog, random } }
 }
 
 /** What his paws leave on the floor, on his way from a place: none in a doorway or outside. */
@@ -281,10 +540,22 @@ export const stepDog = (
     return owner ? { ...state, dog: sleep(around, was, owner) } : others
   const did = act(around, freed(around, was), owner)
   if (!did) return others
-  const { doors } = state
+  const { doors, fixtures, guests } = state
+  const { climbs } = did
+  const reacted = reactions(around, was.place, was, did.dog)
+  const left = leaveMud(around, was.place, reacted.dog)
   return {
-    ...state,
-    ...leaveMud(around, was.place, did.dog),
+    ...{ ...state, ...left, guests: reacted.guests },
+    ...(climbs !== undefined && {
+      fixtures: guests.some(({ room }) => room === climbs)
+        ? withBedUnmade(world, fixtures, climbs)
+        : withBedSoiled(world, fixtures, climbs),
+      // Always beside it, however clean his paws were
+      mud: withPatch(
+        left.mud,
+        patchAt(was.place, { id: "dog-in-bed" }, state.step, config),
+      ),
+    }),
     ...(did.opens !== undefined && {
       doors: { ...doors, [did.opens]: true },
     }),

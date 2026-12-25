@@ -1,17 +1,24 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
+import { bedOf } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
 import { bringDog } from "@/src/sim/dog"
-import type { Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { isInStreet, roomAt } from "@/src/sim/world"
+import { createGame } from "@/src/sim/state"
+import { stepTroubles } from "@/src/sim/troubles"
+import { insideFrontDoor } from "@/src/sim/ways"
+import { reasonsOf } from "@/src/sim/stays"
+import { isInStreet, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { emptyInn } from "./sallysDay"
-import { DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { PRESS } from "./states"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
 const DAY_OF = CONFIG.troubles.fromDay
@@ -19,6 +26,13 @@ const { dog: rules } = CONFIG
 const HOME = "room-1"
 const doorTo = (room: string) => doorOf(world, room)!.id
 const HOME_DOOR = doorTo(HOME)
+const OTHER = "room-2"
+const OTHER_DOOR = doorTo(OTHER)
+const OTHER_BED = bedOf(world, OTHER)!.id
+/** All rooms but his own and that one, for him to go nowhere else. */
+const REST = Object.keys(world.guestRooms).filter(
+  (room) => room !== HOME && room !== OTHER,
+)
 
 /** Somebody who sits in their room all day, and wants nothing. */
 const settled = (room: string, id = `guest of ${room}`): Guest => {
@@ -187,5 +201,216 @@ describe("a dog that comes with a guest", () => {
     expect(read).toMatchObject({ ok: true, state: { dog: last.dog } })
     const wrong = { ...last.dog!, leader: "nobody" }
     expect(stateOf({ ...last, dog: wrong }, world)).toBeNull()
+  })
+})
+
+/** The players are at these places. */
+const withPlayers = (state: GameState, ...places: Place[]): GameState => ({
+  ...state,
+  players: places.map((place, i) => ({ id: ["ann", "bob"][i], place })),
+})
+const besideDog = (state: GameState) => withPlayers(state, state.dog!.place)
+const tapOf = (state: GameState, id = "ann") => {
+  const player = state.players.find((each) => each.id === id)!
+  return interactionsOf(world, state, player, CONFIG).tap?.kind
+}
+const OUTSIDE = world.rooms.street.markers["front-door"]
+const FRONT_DOOR = world.rooms.street.doors[0].id
+/** Everybody is where they stand, in the street with the dog, who is led by the first. */
+const called = (state = withDog()) =>
+  tick(world, besideDog(state), { ann: PRESS })
+
+describe("a player and the dog", () => {
+  it("can call him, and he follows them until they let him go", () => {
+    const near = besideDog(withDog())
+    expect(tapOf(near)).toBe("callDog")
+    const led = tick(world, near, { ann: PRESS })
+    expect(led.dog).toMatchObject({ does: "led", leader: "ann" })
+    expect(led.players[0].said?.choice).toBe("comeHereDog")
+    const { hallwayEntrance } = world.guestRooms[HOME]
+    const hallway = roomAt(world, hallwayEntrance)
+    const follows = until(
+      withPlayers(led, hallwayEntrance),
+      (state) => roomOfDog(state) === hallway,
+    )
+    const by = played(follows.at(-1)!, 5).at(-1)!
+    expect(by.dog!.does).toBe("led")
+    const free = {
+      ...by,
+      players: [{ ...by.players[0], place: by.dog!.place }],
+    }
+    expect(["letDogGo", "door"]).toContain(tapOf(free))
+  })
+
+  it("lets him go with nothing else to use there", () => {
+    const led = called()
+    // Away from all else that can be used
+    const spot = world.rooms.street.markers["front-door"]
+    const away = { x: spot.x + 5 * CONFIG.unitsPerTile, y: spot.y }
+    const out = {
+      ...withPlayers(led, away),
+      dog: { ...led.dog!, place: away },
+    }
+    expect(tapOf(out)).toBe("letDogGo")
+    expect(tick(world, out, { ann: PRESS }).dog!.does).toBe("homes")
+  })
+
+  it("makes him and his owner happy by a walk, after which he rests for long", () => {
+    const led = called()
+    const start: GameState = {
+      ...withPlayers(led, OUTSIDE),
+      doors: { ...led.doors, [FRONT_DOOR]: true, "hallway/lobby": true },
+    }
+    const walked = until(start, ({ guests }) => guests[0].dogWalked === true)
+    expect(isInStreet(world, walked.at(-1)!.dog!.place)).toBe(true)
+    expect(reasonsOf(walked.at(-1)!.guests[0], CONFIG)).toContain("dogWalked")
+    // He goes home by himself as they are back in.
+    const inside = withPlayers(walked.at(-1)!, insideFrontDoor(world)!)
+    const rests = until(inside, ({ dog }) => dog?.does === "rests").at(-1)!
+    expect(roomOfDog(rests)).toBe(HOME)
+    expect(rests.dog!.until! - minutesOf(rests)).toBeGreaterThan(rules.rests.to)
+    for (const state of walked) expect(stateOf(state, world)).toBe(state)
+  })
+
+  it("leaves him to himself as they drop out or go to bed", () => {
+    const led = called()
+    const gone = tick(world, led, { ann: { ...NO_INPUT, away: "briefly" } })
+    expect(gone.dog!.does).toBe("homes")
+  })
+
+  it("hands him over to another who calls him", () => {
+    const led = called()
+    const both = withPlayers(led, led.dog!.place, led.dog!.place)
+    expect(tapOf(both, "bob")).toBe("callDog")
+    const { dog } = tick(world, both, { bob: PRESS })
+    expect(dog!.leader).toBe("bob")
+  })
+})
+
+/** He is to have a look round, with only one room for him to go to. */
+const bored = (open: readonly string[], guests: readonly Guest[] = [OWNER]) => {
+  const state = withDog({ ...inn(guests, open), closedRooms: REST })
+  return { ...state, dog: { ...state.dog!, until: minutesOf(state) } }
+}
+
+describe("a dog who has rested", () => {
+  it("climbs on a bed in a room whose door is open, which is to be washed then", () => {
+    const states = until(
+      bored([HOME_DOOR, OTHER_DOOR]),
+      ({ dog }) => dog?.does === "naps",
+    )
+    const up = states.at(-1)!
+    expect(up.fixtures[OTHER_BED]).toMatchObject({ done: false, linen: "used" })
+    expect(roomOfDog(up)).toBe(OTHER)
+    expect(up.mud.length).toBeGreaterThan(0)
+    const home = until(up, ({ dog }) => dog?.does === "rests").at(-1)!
+    expect(roomOfDog(home)).toBe(HOME)
+    for (const state of [up, home]) expect(stateOf(state, world)).toBe(state)
+  })
+
+  it("barks at a shut door first, and gets it open", () => {
+    const start = bored([HOME_DOOR])
+    const states = until(start, ({ dog }) => dog?.does === "naps")
+    expect(states.some(({ dog }) => dog?.barks?.door === OTHER_DOOR)).toBe(true)
+    expect(states.at(-1)!.doors[OTHER_DOOR]).toBe(true)
+  })
+
+  it("only rumples the bed of somebody who is out, and gets off it for them", () => {
+    const guest = settled(OTHER)
+    const { doing: _, busyUntil: __, ...rest } = guest
+    void [_, __]
+    const out: Guest = {
+      ...{ ...rest, plan: "out", place: world.wayOut! },
+      busyUntil: (DAY_OF + 1) * DAY,
+    }
+    const start = bored([HOME_DOOR, OTHER_DOOR], [OWNER, out])
+    const up = until(start, ({ dog }) => dog?.does === "naps").at(-1)!
+    expect(up.fixtures[OTHER_BED]).toEqual({ done: false, work: 0 })
+    const back = { ...up, guests: [OWNER, guest] }
+    expect(tick(world, back, {}).dog!.does).toBe("homes")
+  })
+
+  it("goes to no bed with somebody in the room", () => {
+    const start = bored([HOME_DOOR, OTHER_DOOR], [OWNER, settled(OTHER)])
+    const states = played(start, 60)
+    expect(states.every(({ dog }) => dog!.does !== "naps")).toBe(true)
+  })
+
+  it("gives up where a player stands in the doorway", () => {
+    const { doorway } = doorOf(world, HOME)!
+    const start = withPlayers(
+      bored([HOME_DOOR, OTHER_DOOR]),
+      middleOf(doorway!),
+    )
+    for (const state of played(start, 30)) expect(roomOfDog(state)).toBe(HOME)
+  })
+})
+
+describe("the barking", () => {
+  const start = () => withDog(inn([OWNER, settled(OTHER)], []))
+  it("bothers who hears it for long, once, but not his owner", () => {
+    const heard = ({ guests }: GameState) =>
+      guests.some(({ heardDog }) => heardDog)
+    const states = until(start(), heard)
+    const barks = states.filter(({ dog }) => dog?.barks)
+    // There is time to do something about it.
+    expect(barks.length).toBeGreaterThan(3 * CONFIG.stepsPerSecond)
+    const [owner, other] = states.at(-1)!.guests
+    expect(owner.heardDog).toBeUndefined()
+    expect(reasonsOf(other, CONFIG)).toContain("heardDog")
+    expect(other.says?.line).toBe("hearsDog")
+    expect(stateOf(states.at(-1)!, world)).toBe(states.at(-1))
+  })
+
+  it("bothers nobody if the door is opened soon", () => {
+    const barks = until(start(), ({ dog }) => dog?.barks !== undefined).at(-1)!
+    const doors = { ...barks.doors, [HOME_DOOR]: true }
+    const after = played({ ...barks, doors }, 30).at(-1)!
+    expect(after.guests.some(({ heardDog }) => heardDog)).toBe(false)
+  })
+})
+
+it("is no fault of players that the door of his owner stands open", () => {
+  const { hallwayEntrance } = world.guestRooms[HOME]
+  const start = withPlayers(withDog(inn([OWNER], [])), hallwayEntrance)
+  const opened = tick(world, start, { ann: PRESS })
+  expect(opened.doors[HOME_DOOR]).toBe(true)
+  const left = played(withPlayers(opened, world.desk), 30).at(-1)!
+  expect(left.guests[0].doorLeftOpen).toBeUndefined()
+})
+
+describe("the days on which one is to come", () => {
+  const days = [1, 2, 3, 4].flatMap((seed) => {
+    let state = createGame(world, { seed, players: ["ann"] })
+    return Array.from({ length: 60 }, (_, day) => {
+      const morning = at(state, day * DAY + CONFIG.newDay + 1)
+      state = { ...morning, ...stepTroubles(world, morning, CONFIG) }
+      return { ...state.troubles, today: day }
+    })
+  })
+  it("are some of the later ones, with no other trouble, by day", () => {
+    const all = days.filter(({ dogAt }) => dogAt !== undefined)
+    const { percent, comes } = CONFIG.troubles.dog
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(percent * 0.5)
+    expect(share).toBeLessThan(percent * 1.5)
+    for (const { today, dogAt, rain, mouseAt } of all) {
+      expect(today).toBeGreaterThanOrEqual(DAY_OF)
+      expect([rain, mouseAt]).toEqual([undefined, undefined])
+      expect(dogAt! - today * DAY).toBeGreaterThanOrEqual(comes.from)
+      expect(dogAt! - today * DAY).toBeLessThan(comes.to)
+    }
+  })
+})
+
+it("is said by his owner what he can't stand, as they come in", () => {
+  const now = minutesOf(inn())
+  const start: GameState = {
+    ...inn([], []),
+    troubles: { random: 1, day: DAY_OF, dogAt: now },
+    arrivals: { day: DAY_OF, came: 0, due: [now + 1] },
+  }
+  until(start, ({ guests }) => guests[0]?.says?.line === "introducesDog", {
+    minutes: 30,
   })
 })
