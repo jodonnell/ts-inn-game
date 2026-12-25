@@ -11,9 +11,16 @@ import { linenIdsOf } from "@/src/sim/linen"
 import { laterDay } from "@/src/sim/laterDay"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { walkToGoal } from "@/src/sim/strolling"
 import { tick } from "@/src/sim/tick"
 import { closetOf, hallwayOf, spotOfWasher } from "@/src/sim/washer"
-import { distance, middleOf, roomAt, type Place } from "@/src/sim/world"
+import {
+  distance,
+  middleOf,
+  placeOf,
+  roomAt,
+  type Place,
+} from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, NOBODY_COMES } from "./saturday"
 import { HOLD, PRESS } from "./states"
 
@@ -347,6 +354,24 @@ describe("the washer with its plug out", () => {
       walker: { ...led.walker, place: middleOf(door.doorway!) },
     }
     expect(doorTapOf(world, door, inDoorway, CONFIG)).toBeNull()
+  })
+
+  it("keeps nobody waiting who would shut the door that it stands in", () => {
+    const start = pulledOut(middleOf(door.doorway!), inLobby)
+    const { to } = door
+    const place = placeOf(world.rooms, to)
+    const through = { from: CLOSET, to: to.room, shut: true } as const
+    const goesOn = (state: GameState) =>
+      walkToGoal(world, open(state), { place, through }, inLobby, CONFIG)
+    const { through: left, doors } = goesOn(start)
+    expect(left).toBeUndefined()
+    expect(doors[door.id]).toBe(true)
+    // For somebody they wait, who soon goes on.
+    const [player] = start.players
+    const { walker: _, ...others } = start
+    void _
+    const players = [{ ...player, place: middleOf(door.doorway!) }]
+    expect(goesOn({ ...others, players }).through).toEqual(through)
   })
 
   it("is let go of by who leaves it behind, is away, or goes elsewhere", () => {
