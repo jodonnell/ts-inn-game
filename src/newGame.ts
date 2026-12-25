@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { rehearsalOf } from "./sim/rehearsal"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -39,6 +40,13 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** A game to try out what the address names, never in the game as it is built. */
+const rehearsal = () => {
+  const trouble = searchParams().get("trouble")
+  if (import.meta.env.MODE === "production" || trouble === null) return
+  return rehearsalOf(innWorld, trouble, [PLAYERS[1]])
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -254,7 +262,11 @@ export const startGame = (reload = () => window.location.reload()) => {
 
   const seat = seatOf(searchParams().get("seat"))
   const leaveSeat = seat && playTogether(seat)
-  if (!seat) menu.open()
+  if (!seat) {
+    menu.open()
+    const from = rehearsal()
+    if (from) menu.rehearse(from)
+  }
 
   /**
    * A page the browser kept, and shows again, has lost its link for good. Its
