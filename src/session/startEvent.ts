@@ -59,9 +59,9 @@ const twoSingers = (options: Options): GameState => {
     ...state,
     guests: state.guests.map((guest) =>
       guest === first
-        ? comesHome(first, second, NOW + 5)
+        ? comesHome(first, second, NOW + 10)
         : guest === second
-          ? comesHome(second, first, NOW + 5 + apart)
+          ? comesHome(second, first, NOW + 10 + apart)
           : guest,
     ),
   }
