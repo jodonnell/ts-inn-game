@@ -28,6 +28,7 @@ export type Reason =
   | "sawMouse"
   | "gooseBit"
   | "lateWish"
+  | "wasCold"
   | "noCoffee"
   | "madeUp"
   | "bathrobes"
@@ -77,6 +78,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [lateWish === true && "lateWish", stars.lateWish],
+    [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],

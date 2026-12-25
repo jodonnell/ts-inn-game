@@ -1,6 +1,7 @@
 import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
+import { snowIn } from "@/src/sim/cold"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { isCutToBlack } from "@/src/sim/ending"
@@ -289,8 +290,10 @@ export const createEars = ({
     const isDark = blackoutOf(state, config) === "black"
     const isSilent = isBlack || isDark
     const weather = isSilent ? 0 : weatherIn(state)
-    const outdoors = outdoorsAt(playStepAt(state), config)
-    loop("rain", weather * stormStrengthAt(playStepAt(state), config))
+    const played = playStepAt(state)
+    const snow = snowIn(state, config)(played)
+    const outdoors = outdoorsAt(played, config, snow)
+    loop("rain", weather * stormStrengthAt(played, config))
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))

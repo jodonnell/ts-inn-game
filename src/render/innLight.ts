@@ -8,6 +8,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
+import { snowIn } from "@/src/sim/cold"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
@@ -146,12 +147,13 @@ export const createInnLight = (
     lights.follow(daylight, within)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : secondsOf(frame, config)
-    shine.follow(daylight, seconds, within)
+    const snow = snowIn(current, config)(played)
+    shine.follow(daylight, seconds, within, snow)
     const wet = wetnessAt(played, config)
     // With reduced motion, no drop would come down.
     shine.wet(wet, isCalm ? 0 : wet)
     shine.burn(seconds, isFireLow(current, config))
-    surroundings.follow(daylight, seconds)
+    surroundings.follow(daylight, seconds, snow)
     shine.lightScreens(phone)
     screens.forEach((screen) => {
       screen.visible = phone > 0

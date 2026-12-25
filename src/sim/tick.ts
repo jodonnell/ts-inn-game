@@ -8,6 +8,7 @@ import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
+import { stepCold, stepFire } from "./cold"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
@@ -18,7 +19,7 @@ import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
 import { stepMorning } from "./stepMorning"
-import { stepFire, stepJobs, type Work } from "./jobs"
+import { stepJobs, type Work } from "./jobs"
 import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
@@ -193,6 +194,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
+  (world, state, config) => ({ guests: stepCold(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),

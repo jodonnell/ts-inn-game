@@ -273,17 +273,3 @@ export const stepJobs = (
     ),
   }
 }
-
-/** The fire after a step that began at `state`, by what was worked on. */
-export const stepFire = (
-  state: Pick<GameState, "step" | "playFrom" | "fire">,
-  worked: readonly Work[],
-  now: number,
-  config: Config,
-): GameState["fire"] => {
-  const { fire } = state
-  if (!isFireLow(state, config)) return fire
-  const work = workAfter(worked, FIRE, fire.work)
-  if (work >= config.fire.workSteps) return { fed: Math.floor(now), work: 0 }
-  return work === fire.work ? fire : { ...fire, work }
-}

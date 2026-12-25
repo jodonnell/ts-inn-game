@@ -1,4 +1,5 @@
 import { EARLY_GUEST } from "./arrivals"
+import { chilled, COLD } from "./cold"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
@@ -39,5 +40,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     dry: true,
     start: bringEarly,
     tryOut: { prepare: lastDayOfAll },
+  },
+  {
+    id: COLD,
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 15 * 60, to: 16 * 60 },
+    // It snows all the while.
+    dry: true,
+    // By a good fire nobody is in their room to go out from.
+    notWith: ["two-singers"],
+    start: chilled,
   },
 ]

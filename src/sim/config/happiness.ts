@@ -60,6 +60,8 @@ export const HAPPINESS = {
     gooseBit: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
+    /** They froze while the fire was low: see cold.ts. It counts once. */
+    wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */

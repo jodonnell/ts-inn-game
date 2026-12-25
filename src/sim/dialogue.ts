@@ -80,6 +80,15 @@ export type LineId =
   | "getOutNow"
   | "whyStillHere"
   | "leaveMeAlone"
+  /** Shouted on a freezing evening while the fire is low: see cold.ts. */
+  | "whoLetTheFireOut"
+  | "mustacheIsFrozen"
+  | "putWoodOnTheFire"
+  | "myTeaIsSolid"
+  /** Said by who sits in the lobby then with a good one. */
+  | "canFeelMyToes"
+  | "dontLetItGoOut"
+  | "notMovingTillSpring"
   /** Shouted by guests while the power is out: see outage.ts. */
   | "whoTurnedOffTheLights"
   | "cannotSeeMyHand"
@@ -200,6 +209,10 @@ export type LineId =
   | "wontMakeAny"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
+  /** In place of that on a freezing evening with a low fire: see cold.ts. */
+  | "wearsFourTowels"
+  | "wearsTheCurtains"
+  | "seesTheirBreath"
   | "saysToiletBlocked"
   | "asksForCoffee"
   | "saysBinIsFull"
@@ -627,6 +640,37 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   losesCoffee: shouted(28, 32, 32),
   noCoffeeNoHurry: shouted(29),
   wontMakeAny: shouted(20, 32),
+  wearsFourTowels: {
+    sentences: [23, 33, 30],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  wearsTheCurtains: {
+    sentences: [38, 28],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  seesTheirBreath: {
+    sentences: [35, 34],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  whoLetTheFireOut: shouted(35),
+  mustacheIsFrozen: shouted(29),
+  putWoodOnTheFire: shouted(27),
+  myTeaIsSolid: shouted(26),
+  canFeelMyToes: plain(36, 10),
+  dontLetItGoOut: plain(15, 36),
+  notMovingTillSpring: plain(36),
   asksForTowel: {
     sentences: [31, 28],
     choices: [

@@ -26,6 +26,33 @@ export const TROUBLES = {
       // 6 seconds
       apart: 10,
     },
+    /** The evening on which it freezes: see cold.ts. */
+    cold: {
+      /** It does for so many minutes. */
+      // 3 minutes of play, until about when players may go to bed
+      lasts: 5 * 60,
+      /** For how many of those the snow comes up, and goes down again. */
+      // 28 seconds
+      snowFades: 45,
+      /** The fire is low at the latest so many minutes after it begins, */
+      firstLow: 20,
+      /** and from then on burns for only so many once somebody has put wood on it. */
+      // 47 seconds
+      fireLasts: 75,
+      /** Who sits in the lobby goes up again so long after it is low, */
+      leaveAfter: 15,
+      /** and each guest who is up in the inn minds it after so long, once a stay. */
+      // 55 seconds
+      mindsAfter: 90,
+      /** While it is low, somebody rings for a towel every so many minutes, */
+      // 19 seconds
+      callEvery: 30,
+      /** and the same one again after so many, */
+      apart: 45,
+      /** and every so many one of them shouts about it. While it is good, one says so. */
+      shoutEvery: 25,
+      praiseEvery: 40,
+    },
   },
   /** How somebody who came far too early waits for a room. */
   earlyGuest: {

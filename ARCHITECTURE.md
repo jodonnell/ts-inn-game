@@ -94,6 +94,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
+- **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
+  down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
+  end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.
 - **Who comes far too early** (`earlyGuest.ts`), at 7:30 AM, is a new guest like others, and one of those that the day has
   room for. If no room will be free by the evening they stay away. They ring at the desk, and sit down in the lobby if
   nobody has a key for them (`early`, with `sit` and no room). A player can give them one there. Meanwhile they look
