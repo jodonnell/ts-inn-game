@@ -1,6 +1,9 @@
-import { beginEnvy, stayInForEnvy } from "./envy"
+import { beginEnvy } from "./envy"
+import { expectNamed } from "./arrivals"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { settleEdgar } from "./porter"
+import { allStayIn } from "./tryOut"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -28,6 +31,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Without power there is no coffee.
     dry: true,
     start: beginEnvy,
-    tryOut: { prepare: stayInForEnvy },
+    tryOut: { prepare: allStayIn },
+  },
+  {
+    id: "edgar",
+    ...{ weight: 1, fromDay: 2 },
+    // Before anybody comes in: the first who does is him.
+    comes: { from: 9 * 60, to: 10 * 60 },
+    dry: true,
+    start: (_, state) => expectNamed(state, "edgar"),
+    tryOut: { prepare: settleEdgar },
   },
 ]

@@ -345,6 +345,13 @@ const doneByGuest = (
     const pose = isStart && since < STARTLED_SECONDS ? "jolt" : scolds
     return { ...STANDING, pose, towards }
   }
+  if (plan === "onPhone" && world.phone) {
+    // He tells whoever is there what he has promised.
+    if (says?.room !== undefined && !isSaidBy(says, state.step, config))
+      return { ...STANDING, pose: "talk", towards: nearestTo(place, players) }
+    const pose = guest.onCall ? "onPhone" : "stand"
+    return { ...STANDING, pose, towards: middleOf(world.phone) }
+  }
   if (plan === "atMachine") {
     const machine = world.rooms[roomAt(world, place)].fixtures.find(
       (fixture) => fixture.id === world.coffee?.machine,

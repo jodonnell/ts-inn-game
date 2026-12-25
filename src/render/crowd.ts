@@ -1,6 +1,12 @@
 import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
-import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
+import type {
+  GameState,
+  Guest,
+  KeyHolder,
+  Player,
+  Person,
+} from "@/src/sim/state"
 import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -107,7 +113,7 @@ export type Crowd = Readonly<{
    */
   keyOf: (who: Who) => Vector3 | null
   /** Where a player who is on the phone has its handset, and which way they face. */
-  handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
+  handsetOf: (who: Person) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player is drawn who can be seen, and which way they face. */
   pusherOf: (
     id: string,
@@ -535,8 +541,8 @@ export const createCrowd = (
         .clone()
         .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
     },
-    handsetOf(id) {
-      const member = members.get(nameOf({ kind: "player", id }))
+    handsetOf(who) {
+      const member = members.get(nameOf(who))
       if (!member?.figure.mesh.visible) return null
       const { figure, moving } = member
       figure.mesh.updateWorldMatrix(true, true)

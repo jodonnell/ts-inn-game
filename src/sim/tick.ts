@@ -27,6 +27,7 @@ import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
 import { stepMaid } from "./maid"
 import { sumUpTakings } from "./money"
+import { stepPorter } from "./porter"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
@@ -180,6 +181,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepEnvy(world, before.guests, state, config),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
+  stepPorter,
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   (_, state, config, { before }) => ({

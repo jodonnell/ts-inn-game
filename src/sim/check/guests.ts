@@ -52,7 +52,7 @@ import {
   isIn,
 } from "./is"
 import { isOutForMouse, isLikely } from "./likely"
-import { placesIn, isShift, isSaid, isWant } from "./places"
+import { placesIn, isShift, SAID, isWant } from "./places"
 
 const isOutburst = keyOf<Outburst>({
   ...{ whatAreYouDoing: 0, comeBackLater: 0, dontYouKnock: 0, doYouMind: 0 },
@@ -71,6 +71,7 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ toPhone: 0, onPhone: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -161,13 +162,18 @@ const doingBy = (config: Config) => {
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
+  const isSaidOf = recordOf<NonNullable<Guest["says"]>>({
+    ...SAID,
+    room: maybe(isGuestRoom),
+  })
   return recordOf<Guest>({
     id: isId,
-    look: whole(0, config.arrivals.looks - 1),
+    look: isWhole,
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
+    named: maybe(keyOf(config.named)),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,
@@ -220,6 +226,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         ({ what, work }) => work === undefined || what === "toilet",
       ),
     ),
+    promised: maybe(isWant),
+    onCall: maybe(recordOf({ by: isId, what: isWant, since: isStep })),
+    tells: maybe(recordOf({ by: isId, also: maybe(isWant) })),
     lateWish: maybe(isTrue),
     leftOut: maybe(isTrue),
     madeUp: maybe(isTrue),
@@ -255,7 +264,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       }),
     ),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
-    says: maybe(isSaid),
+    says: maybe(isSaidOf),
     passed: maybe(isTrue),
     snack: maybe(
       where(
@@ -354,12 +363,18 @@ const isLikelyIn = (world: World, config: Config) => {
     const { rises, falls } = config.traits[trait]
     return isIn(rises, tired.rises) && isIn(falls, tired.falls)
   }
+  /** Only who has a story of their own has a look of their own. */
+  const hasRightLook = ({ look, named }: Guest) =>
+    named === undefined
+      ? look < config.arrivals.looks
+      : look === config.named[named].look
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>
     guest.tired.isFalling === isAsleep(guest) &&
     (guest.abed || !isAsleep(guest))
   return (guest: Guest) =>
     isLikely(guest) &&
+    hasRightLook(guest) &&
     restsAsleep(guest) &&
     hasOwnRates(guest) &&
     isFrightenedRight(guest) &&

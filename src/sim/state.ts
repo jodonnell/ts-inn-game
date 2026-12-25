@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, ExtraId, InnItemId, ItemId, NamedId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -459,7 +459,7 @@ export type Maid = Readonly<{
      */
     coffee?: Readonly<{ had: boolean; until: number }>
     /** What she last said to a player, since the step it begins: see grumbling.ts. */
-    says?: Guest["says"]
+    says?: Omit<NonNullable<Guest["says"]>, "room">
   }>
 }>
 
@@ -482,6 +482,11 @@ export type Troubles = Readonly<{
    * missing otherwise. See envy.ts.
    */
   envy?: Readonly<Record<string, string | null>>
+  /**
+   * Guests with a story of their own who are the next to come in on that day, in this order.
+   * It is missing if there is none, and once they have.
+   */
+  named?: readonly NamedId[]
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -606,7 +611,10 @@ export type GameState = Readonly<{
    * The parrot in the lobby: the last complaint that it has heard, until it has repeated that,
    * and what it says since when. It is missing until it has heard any: see parrot.ts.
    */
-  parrot?: Readonly<{ heard?: LineId; says?: NonNullable<Guest["says"]> }>
+  parrot?: Readonly<{
+    heard?: LineId
+    says?: Omit<NonNullable<Guest["says"]>, "room">
+  }>
   /**
    * The cat: the bed that it sleeps on, by its id, if it does, and until when by the clock,
    * or until when it does something else. It is missing until the inn has one: see cat.ts.

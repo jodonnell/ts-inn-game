@@ -1727,3 +1727,15 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   A call that never got to ring until 9 PM costs nothing. Default: so.
 - (day 1) What is wrong is told only by the call, with the room it is about, and by the card with a coffee on the door. No
   smell is drawn. Default: so.
+
+### Edgar, who answers the phone
+
+- (Edgar) On his day the first who comes in is Edgar Lumley, for two nights. On a day on which nobody comes in, or if he is
+  turned away, there is nothing of it. Default: so.
+- (Edgar) He sets off after 5 seconds of ringing, and is slower than a player who walks. From Room 2 he takes about 16
+  seconds to the phone, which rings for 28. From the furthest rooms he may be too late. Default: so.
+- (Edgar) He promises one thing besides, a coffee, a towel or clean sheets, but never what there is none of left. The guest
+  waits for it only once they have what they asked for, and then has as long for it as for any wish. Default: so.
+- (Edgar) If players bring too late what he promised, it costs the guest's stars as if they had asked for it. Default: so.
+- (Edgar) He never rings himself, and can't be talked out of it. Nor does a player on the phone hear him. Default: so.
+- (Edgar) He never envies anybody a coffee either, but takes the calls of those who do. Default: so.

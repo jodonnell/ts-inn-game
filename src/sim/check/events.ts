@@ -185,6 +185,9 @@ export const eventsIn = (
       due: listOf(recordOf({ id: isEvent, at: isMinute })),
       seen: setOf(isEvent),
       envy: maybe(isEnvy),
+      named: maybe(
+        where(setOf(keyOf(config.named)), ({ length }) => length > 0),
+      ),
     }),
     ({ day, due }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at

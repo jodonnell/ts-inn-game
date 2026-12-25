@@ -12,6 +12,8 @@ import { TROUBLES } from "./config/troubles"
 import { WISHES } from "./config/wishes"
 
 export type {
+  Named,
+  NamedId,
   Personality,
   PersonalityId,
   Purpose,

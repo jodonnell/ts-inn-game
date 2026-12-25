@@ -1,5 +1,5 @@
 import { isAsleep } from "./beds"
-import { minutesIntoDay, timeOf, todayOf } from "./clock"
+import { minutesIntoDay, timeOf } from "./clock"
 import type { Config } from "./config"
 import { canCall } from "./phone"
 import { numberIn, randomBelow } from "./random"
@@ -57,10 +57,12 @@ export const inRowBy = (rooms: Envied, room: string): number => {
 /**
  * Whether somebody would like a coffee as soon as they hear of one: whoever is in the inn
  * and awake, but has none and asked for none, whether they drink any or not. If they are
- * down in the lobby or want something else first, they ring once they can.
+ * down in the lobby or want something else first, they ring once they can. Edgar never rings:
+ * see porter.ts.
  */
 const wouldEnvy = (guest: Guest): boolean =>
   (guest.plan === "stay" ? !isAsleep(guest) : isDownstairs(guest)) &&
+  guest.named !== "edgar" &&
   !isFetchingCoffee(guest) &&
   guest.cup === undefined &&
   guest.wants?.what !== "coffee"
@@ -78,7 +80,8 @@ const servedIn = (
   before.flatMap(({ id, wants, room }) => {
     if (wants?.what !== "coffee" || room === null) return []
     const now = guests.find((guest) => guest.id === id)
-    return now && !now.wants && isStayingOn(now) ? [room] : []
+    // They may have been promised something else besides.
+    return now && now.wants?.what !== "coffee" && isStayingOn(now) ? [room] : []
   })
 
 type Changed = Pick<GameState, "phone" | "troubles">
@@ -118,36 +121,6 @@ export const beginEnvy = (_: World, state: GameState): GameState => ({
   ...state,
   troubles: { ...state.troubles, envy: {} },
 })
-
-/**
- * The same inn with all of its guests staying in that day, for some of them to be next door
- * to each other as it comes: only to try it out.
- */
-export const stayInForEnvy = (
-  _: World,
-  state: GameState,
-  config: Config,
-): GameState => {
-  const today = todayOf(state, config)
-  return {
-    ...state,
-    // Nobody else comes or calls that day.
-    arrivals: { day: today, came: 0, due: [] },
-    phone: { ...state.phone, day: today, calls: [] },
-    guests: state.guests.map((each): Guest => {
-      const { worksHere: _, hungover: __, ...guest } = each
-      void [_, __]
-      return {
-        ...{ ...guest, purpose: "rest", decided: today },
-        checksOut: Math.max(guest.checksOut, today + 1),
-        craving: guest.craving ?? {
-          ...{ level: 0, at: Math.floor(timeOf(state, config)) },
-          rises: config.coffee.rises.from,
-        },
-      }
-    }),
-  }
-}
 
 /** The calls to come and who envies whom after a step, given the guests before it. */
 export const stepEnvy = (

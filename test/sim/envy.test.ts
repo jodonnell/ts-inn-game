@@ -5,7 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { envyOf, isNextDoor } from "@/src/sim/envy"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState, Guest } from "@/src/sim/state"
+import type { GameState, Guest, Want } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -64,7 +64,12 @@ const wanting = (state: GameState, room: string) =>
     ...{ wants: { what: "coffee", since: state.step }, calledAt: NOON },
   }))
 /** The step in which somebody in this room is brought a coffee. */
-const served = (state: GameState, room = ROOM): GameState => {
+const served = (
+  state: GameState,
+  room = ROOM,
+  /** What they want then, if anything. */
+  next?: Want,
+): GameState => {
   const bed = world.guestRooms[room]
   const ann = playerOf(state)
   const at = guestIn(wanting(state, room), room)
@@ -73,10 +78,10 @@ const served = (state: GameState, room = ROOM): GameState => {
     players: [{ ...ann, place: at.place }],
     cups: { "cup-1": { kind: "carried", by: "ann" } as const },
   }
-  const next = step(there, { ann: PRESS })
-  expect(guestIn(next, room).wants).toBeUndefined()
+  const now = step(there, { ann: PRESS })
+  expect(guestIn(now, room).wants?.what).toBe(next)
   expect(bed).toBeDefined()
-  return { ...next, players: [ann] }
+  return { ...now, players: [ann] }
 }
 const envious = ({ phone, guests }: GameState) =>
   phone.calls
@@ -159,6 +164,22 @@ describe("a coffee that is brought to a guest", () => {
     expect(envious(now)).toEqual([near])
     const rings = untilSo(now, isRinging, NEVER).at(-1)!
     expect(guestIn(rings, near).plan).toBe("stay")
+  })
+
+  it("isn't envied by the night porter, who never rings", () => {
+    const [near] = NEXT
+    const start = changed(inn([ROOM, near]), near, (guest) => ({
+      ...{ ...guest, named: "edgar", look: CONFIG.named.edgar.look },
+    }))
+    expect(envious(served(start))).toEqual([])
+  })
+
+  it("is envied also if its guest was promised something else besides", () => {
+    const promised = changed(inn(), ROOM, (guest) => ({
+      ...{ ...guest, promised: "towel" },
+    }))
+    const bed = served(promised, ROOM, "towel")
+    expect(envious(bed).toSorted()).toEqual(NEXT.toSorted())
   })
 
   it("goes unnoticed on any other day, and before it is time", () => {

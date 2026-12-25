@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
-  On other days guests envy each other their coffee (`envy.ts`).
+  On other days guests envy each other their coffee (`envy.ts`). Edgar, see below, is among those with a name whom an
+  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -381,6 +382,16 @@ next door is awake too. Once somebody has been brought one, whoever is awake
 next door rings for one too, whether they drink any or not, and so does who is next door to them, three times in a row at
 most and once a day for each room. Who is down in the lobby, or wants something else, rings once they can. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
 if they are about to leave, or have only just called. It costs them happiness once if nobody ever takes the call (`leftOut`).
+
+### Who else answers the phone
+
+Edgar Lumley was a night porter for forty years (`porter.ts`). He is a guest with a name (`named`, and `CONFIG.named` for
+what others have drawn), a look of his own and two nights. Once the phone has rung for a moment he comes down to it (`toPhone`),
+and takes the call if it still rings as he gets there (`onPhone`, `onCall`). A player who is there first has it, and he goes back up.
+As he hangs up, who called has what they asked for as `wants`, and something else that players can bring as `promised`:
+`withWishGranted` makes that their next wish. The card on their door has one after the other. He keeps in `tells` what he promised
+until a player is near enough to hear it, at the desk for a while and then anywhere. If who called can't talk on, the call
+comes again as any other does.
 
 ### Sally
 
