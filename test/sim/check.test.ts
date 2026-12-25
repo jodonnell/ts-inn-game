@@ -1216,6 +1216,7 @@ describe("towels from the closet, in a state from outside", () => {
         ),
       },
     ],
+    ["cookies of who was there before the game", withThem({ cookies: true })],
     [
       "a room to be left to make up of who is in it",
       withThem({ leavesMess: true }),

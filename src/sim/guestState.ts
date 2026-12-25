@@ -342,6 +342,8 @@ export type Bothers = Readonly<{
 
 /** What has moved their happiness for good: see stays.ts. */
 export type Memories = Readonly<{
+  /** There were cookies at the desk as they came. It is missing if there were none. */
+  cookies?: true
   /**
    * They came for a coffee, and there was none. It is missing until then, and stays.
    */

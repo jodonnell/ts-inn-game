@@ -308,6 +308,7 @@ export const es: Language = {
     oiledHinges: "Bisagras engrasadas",
     betterPipes: "Mejores tuberías",
     lobbySofa: "Un sofá en el vestíbulo",
+    deskCookies: "Galletas en recepción",
     fullDays: "Sally, jornada completa",
     coffeeBreaks: "Café para Sally",
     goodMorning: "¡Buenos días!",
@@ -375,6 +376,7 @@ export const es: Language = {
     betterPipes: "Un {{percentFewer}} % menos de váteres atascados.",
     lobbySofa:
       "Los huéspedes esperan un {{percentLonger}} % más sin enfadarse.",
+    deskCookies: "Los huéspedes nuevos perdonan una molestia.",
     fullDays: "Desde mañana, de 7 a 19 h.",
     coffeeBreaks: "Con una taza va un {{percentFaster}} % más rápido.",
   },
@@ -406,6 +408,7 @@ export const es: Language = {
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",
     notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
+    cookies: "Pero había galletas en recepción.",
   },
   stars: "{{stars}} de 5 estrellas",
   checkingOut:

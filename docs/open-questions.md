@@ -1374,3 +1374,9 @@ The plan is `docs/outer-loop-plan.md`.
   impatient, angry or gone, until a wait costs them a star, and until who was told to wait gives up. It holds for new
   guests, for who complains and for who checks out. What a player who walks off costs stays as it is. Default: so.
 - (Upgrades) The sofa isn't drawn, and nobody sits on it. Should it be, with seats of its own? Default: no, not yet.
+- (Upgrades) Cookies at the desk make up for one star of what bothers a guest, and are never worth one by themselves. Every
+  stay starts at 4 of 5 stars, so one more for everybody would be 5 stars for any stay without trouble, 20% more money
+  each night, and making up a room could win nothing any more. Default: so.
+- (Upgrades) Only who comes in from the street once there are cookies gets one, and they never run out. The report has them
+  as a reason only if they made up for something. Default: so.
+- (Upgrades) SAVE_VERSION 86 for the cookies, no upgrade. Default: so.

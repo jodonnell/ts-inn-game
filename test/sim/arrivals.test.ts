@@ -114,6 +114,15 @@ describe("somebody new", () => {
     }
   })
 
+  it("gets a cookie at the desk if the inn has some, and is like without in all else", () => {
+    expect(guests.some(({ cookies }) => cookies)).toBe(false)
+    const start = { ...before(1), innOwns: ["deskCookies"] as const }
+    const came = until(world, start, ({ guests }) => guests.length > 0)
+    const [guest] = came.at(-1)!.guests
+    expect(guest).toEqual({ ...guests[1], cookies: true })
+    expect(stateOf(came.at(-1)!, world)).toBe(came.at(-1))
+  })
+
   it("is one that the game can have", () => {
     for (const states of comings) {
       const state = states.at(-1)!

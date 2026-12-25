@@ -19,6 +19,11 @@ const INN_SHOP = {
   betterPipes: { price: 90, percentFewer: 50 },
   /** How much longer guests at the desk take to get cross, in percent: see patience.ts */
   lobbySofa: { price: 80, percentLonger: 50 },
+  /**
+   * How many stars at most, of those that something has cost them, a cookie makes up for
+   * to who comes in once there are some: see stays.ts
+   */
+  deskCookies: { price: 40, stars: 1 },
 } satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
 export type InnItemId = keyof typeof INN_SHOP
 
