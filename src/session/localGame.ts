@@ -49,6 +49,8 @@ type LocalGameOptions = LoopTime &
     scene?: boolean
     /** A saved game to go on with, instead of a new one. */
     from?: GameState
+    /** Changes the state that it begins with. It is missing if nothing does. */
+    stage?: (state: GameState) => GameState
     /** It goes on while the page is hidden, as somebody else plays in it too. */
     keepsGoing?: boolean
     /** Where each player's input comes from, by player id. */
@@ -60,11 +62,14 @@ export const createLocalGame = ({
   seed,
   scene,
   from,
+  stage = (state) => state,
   players,
   ...time
 }: LocalGameOptions): Game => {
-  let current =
-    from ?? createGame(innWorld, { seed, scene, players: Object.keys(players) })
+  let current = stage(
+    from ??
+      createGame(innWorld, { seed, scene, players: Object.keys(players) }),
+  )
   /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
   const gone = Object.fromEntries(
     current.players

@@ -464,5 +464,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+- With `?trouble=wrongHook`, a development build has a key on a wrong hook at once in any game that is begun or gone on with
+  alone, whatever the day: see `bring.ts` in `src/sim/`.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

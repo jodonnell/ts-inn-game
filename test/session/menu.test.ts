@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { codeInLink, createToken } from "@/src/net/rooms"
 import { createMemory } from "@/src/session/memory"
+import { createMenu, type MenuView } from "@/src/session/menu"
 import { joinRoom } from "@/src/session/room"
 import {
   net,
@@ -56,6 +57,22 @@ describe("the menu", () => {
     const { players, playFrom } = view.game.getFrame().current
     expect(players).toHaveLength(1)
     expect(playFrom).toBeNull()
+  })
+
+  it("starts a game alone as it is told to change it, to look at something", () => {
+    const views: MenuView[] = []
+    const menu = createMenu({
+      ...{ ...shared, memory: createMemory(), reload },
+      stage: (state) => ({ ...state, wrongHook: { key: "a", hook: "b" } }),
+      onChange: (view) => views.push(view),
+    })
+    stops.push(menu.dispose)
+    menu.open()
+    menu.playAlone()
+    const view = views.at(-1)!
+    if (view.kind !== "playing") throw new Error("No game")
+    const { wrongHook } = view.game.getFrame().current
+    expect(wrongHook).toEqual({ key: "a", hook: "b" })
   })
 
   it("opens a room under the player's name", async () => {
