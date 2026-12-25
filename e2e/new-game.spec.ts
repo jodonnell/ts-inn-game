@@ -513,6 +513,10 @@ test("carries a bag out of the front door, and throws it in the big bin in the s
     x: bin!.x - CONFIG.reach / 2,
     y: Math.min(bin!.y + 0.9 * bin!.height, byWall),
   }
+  // Down first, and then along the wall: who comes from above and goes a little
+  // too far, as in a late frame, has the bin in their way.
+  const beside = { x: byBin.x - 1.25 * CONFIG.unitsPerTile, y: byBin.y }
+  await walkTo(page, beside, null)
   await walkUpTo(page, byBin, "Take out the bag")
   await page.keyboard.press("e")
   const bags = async () => Object.values((await getState(page)).bags)
