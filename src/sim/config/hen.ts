@@ -26,6 +26,11 @@ export const HEN = {
     mostEggs: 6,
     /** How large an egg is for who reaches for it. */
     eggTiles: 0.3,
+    /** How near one is that somebody steps on. */
+    slipTiles: 0.35,
+    /** For how many steps they sit there then. */
+    // 1.2 seconds
+    downSteps: 24,
     /** What each whole one is worth at the front desk. */
     // All that she lays on a long day are worth about a guest's night in a poor room.
     worth: 3,

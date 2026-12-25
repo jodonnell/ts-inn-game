@@ -60,7 +60,13 @@ export type Player = Readonly<{
    * The goose has just bitten them: for how many steps they can do nothing yet, and
    * which way they are pushed: see bitten.ts. It is missing otherwise.
    */
-  bitten?: Readonly<{ left: number; moveX: -1 | 0 | 1; moveY: -1 | 0 | 1 }>
+  bitten?: Readonly<{
+    left: number
+    moveX: -1 | 0 | 1
+    moveY: -1 | 0 | 1
+    /** Or it was no goose, and they have slipped on an egg: see slipping.ts. */
+    by?: "egg"
+  }>
   /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.

@@ -46,7 +46,7 @@ const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
-  neverAgain: 0,
+  ...{ neverAgain: 0, anEgg: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
@@ -81,9 +81,10 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     bitten: maybe(
       recordOf({
-        left: whole(1, config.goose.yelpSteps),
+        left: whole(1, Math.max(config.goose.yelpSteps, config.hen.downSteps)),
         moveX: isMove,
         moveY: isMove,
+        by: maybe(keyOf({ egg: 0 })),
       }),
     ),
     reads: maybe(whole(0, longestCeremony(config))),

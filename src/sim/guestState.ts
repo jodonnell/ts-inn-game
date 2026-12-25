@@ -389,6 +389,8 @@ export type Memories = Readonly<{
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
    */
   gooseBit?: "first" | "later"
+  /** The step in which they last slipped on an egg. It is missing until they have, and stays. */
+  slipped?: number
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.

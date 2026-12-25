@@ -38,6 +38,7 @@ import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
+import { stepSlipping } from "./slipping"
 import { stepSinging } from "./singing"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
@@ -237,7 +238,7 @@ const stepPlay = (
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
-  return stepHen(world, after, config)
+  return stepHen(world, stepSlipping(world, state, after, config), config)
 }
 
 /**

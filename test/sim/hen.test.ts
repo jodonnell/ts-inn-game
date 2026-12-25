@@ -5,6 +5,10 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { deskOf, eggArea } from "@/src/sim/eggs"
 import { sendHen } from "@/src/sim/hen"
+import { isYolk } from "@/src/sim/slipping"
+import { NO_INPUT } from "@/src/sim/input"
+import { stayOf } from "@/src/sim/stays"
+import { awakeSince } from "./tired"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Hen } from "@/src/sim/state"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -277,5 +281,96 @@ describe("her eggs", () => {
     }))
     expect(frozenTick(world, { ...start, players }).hen).toBeUndefined()
     expect(eggArea(eggsIn(start)[0], CONFIG).width).toBeGreaterThan(0)
+  })
+})
+
+describe("who steps on an egg", () => {
+  const { hallwayEntrance: SPOT } = world.guestRooms["room-1"]
+  const { slipTiles, downSteps } = rules
+  /** Somebody who comes home along the hallway, a bit before the egg. */
+  const comesBy = (state: GameState): GameState => {
+    const night = fridayNight(world)
+    const {
+      doing: _,
+      busyUntil: __,
+      ...guest
+    } = night.guests.find(({ room }) => room === "room-1")!
+    void [_, __]
+    const place = { x: SPOT.x + 4 * TILE, y: SPOT.y }
+    return {
+      ...state,
+      keys: { ...state.keys, "room-1": { kind: "guest", id: guest.id } },
+      guests: [
+        {
+          ...guest,
+          ...awakeSince(minutesOf(state)),
+          ...{ plan: "comeBack", place, checksOut: 9 },
+        },
+      ],
+    }
+  }
+  const eggAt = (place: Place, player: Place): GameState => ({
+    ...quietAt(12, player),
+    hen: { laid: 1, eggs: [{ id: "egg-0", place }] },
+  })
+  const RUN = { ...NO_INPUT, moveX: 1, runs: true } as const
+
+  it("breaks it and slips, if it is a guest, who minds it once", () => {
+    const start = comesBy(eggAt({ x: SPOT.x + 2 * TILE, y: SPOT.y }, FAR))
+    const before = stayOf(start.guests[0])!
+    const states = until(start, ({ hen }) => !hen, 200)
+    const slips = states.at(-1)!
+    const [guest] = slips.guests
+    expect(guest).toMatchObject({
+      slipped: slips.step,
+      says: { line: "slippedOnEgg", since: slips.step },
+    })
+    expect(stayOf(guest)!.reasons).toContain("slipped")
+    expect(stayOf(guest)!.stars - before.stars).toBe(CONFIG.stars.slipped)
+    expect(slips.mud).toHaveLength(1)
+    expect(isYolk(slips.mud[0])).toBe(true)
+    expect(stateOf(slips, world)).toBe(slips)
+    const read = readSave(writeSave(slips))
+    expect(read).toMatchObject({ ok: true, state: { mud: slips.mud } })
+    // They sit there for a moment, and then go on.
+    const after = played(slips, downSteps + 5)
+    expect(after[downSteps - 2].guests[0].place).toEqual(guest.place)
+    expect(after.at(-1)!.guests[0].place).not.toEqual(guest.place)
+  })
+
+  it("does so if it is a player who runs, and loses what they carry", () => {
+    const from = { x: SPOT.x - 2 * TILE, y: SPOT.y }
+    const quiet = eggAt(SPOT, from)
+    const [ann] = quiet.players
+    const start: GameState = {
+      ...quiet,
+      players: [{ ...ann, eggs: 2 }],
+      cups: { "cup-1": { kind: "carried", by: "ann" } },
+    }
+    const run = (state: GameState) => frozenTick(world, state, { ann: RUN })
+    const slips = until(start, ({ hen }) => !hen, 60, run).at(-1)!
+    const [player] = slips.players
+    expect(player.bitten).toMatchObject({ by: "egg", moveX: 0, moveY: 0 })
+    expect(player.said?.choice).toBe("anEgg")
+    expect(player.eggs).toBeUndefined()
+    expect(slips.cups["cup-1"].kind).toBe("floor")
+    expect(slips.mud).toHaveLength(1)
+    expect(stateOf(slips, world)).toBe(slips)
+    const down = until(slips, ({ players }) => !players[0].bitten, 60, run)
+    expect(down.at(-1)!.players[0].place).toEqual(player.place)
+    // Nor do they think that a goose is after them.
+    expect(down.at(-1)!.players[0].said?.choice).toBe("anEgg")
+    expect(run(down.at(-1)!).players[0].place).not.toEqual(player.place)
+  })
+
+  it("does nothing to it if it is a player who walks", () => {
+    const start = eggAt(SPOT, { x: SPOT.x - TILE, y: SPOT.y })
+    const walk = (state: GameState) =>
+      frozenTick(world, state, { ann: { ...NO_INPUT, moveX: 1 } })
+    let count = 0
+    const states = until(start, () => count++ > 40, 60, walk)
+    const { place } = states.at(-1)!.players[0]
+    expect(place.x).toBeGreaterThan(SPOT.x + slipTiles * TILE)
+    expect(states.at(-1)!.hen).toEqual(start.hen)
   })
 })

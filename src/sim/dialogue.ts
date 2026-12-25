@@ -102,6 +102,8 @@ export type LineId =
   | "sawMouse"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
+  /** By one who has slipped on an egg: see slipping.ts. */
+  | "slippedOnEgg"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -301,7 +303,13 @@ export type HushId = "keepItDown"
  * once the children have left: see morningAfter.ts.
  */
 export type OwnWordId =
-  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
+  | "andStayOut"
+  | "theDoor"
+  | "andStayShut"
+  | "theLights"
+  | "neverAgain"
+  // As they slip on one: see slipping.ts
+  | "anEgg"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -499,6 +507,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
+  slippedOnEgg: shouted(15, 35),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

@@ -124,6 +124,7 @@ export const es: Language = {
     mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
+    slippedOnEgg: ["¡UY! ¿UN HUEVO?", "¿Quién cría gallinas en un pasillo?"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
     mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
     checksOut: [
@@ -343,6 +344,7 @@ export const es: Language = {
     andStayShut: "¡Y no te abras más!",
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
+    anEgg: "¡UY! ¡Eso era un huevo!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
   },
   report: {
@@ -414,6 +416,7 @@ export const es: Language = {
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     sawMouse: "Vio un ratón suelto por la posada.",
     gooseBit: "Le mordió un ganso.",
+    slipped: "Resbaló con un huevo.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",

@@ -281,6 +281,7 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].slipped: number",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -463,6 +464,7 @@ const SHAPE = [
   "playFrom: null",
   "playFrom: number",
   "players[].away: boolean",
+  "players[].bitten.by: string",
   "players[].bitten.left: number",
   "players[].bitten.moveX: number",
   "players[].bitten.moveY: number",
@@ -911,7 +913,16 @@ it("has a new version whenever older saves may not fit any more", () => {
   const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   const henned: GameState = {
     ...{ ...known, troubles: { ...known.troubles, henAt: DAY } },
-    players: known.players.map((player) => ({ ...player, eggs: 1 })),
+    players: known.players.map((player) => ({
+      ...{ ...player, eggs: 1 },
+      bitten: {
+        left: 1,
+        moveX: 0 as const,
+        moveY: 0 as const,
+        by: "egg" as const,
+      },
+    })),
+    guests: known.guests.map((guest) => ({ ...guest, slipped: step })),
     eggMoney: 3,
     hen: {
       bird: {
@@ -1117,6 +1128,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftly",
       "singsSoftlyOn",
       "sleptWell",
+      "slippedOnEgg",
       "smellsGood",
       "somebodyCouldTrip",
       "stillThere",
