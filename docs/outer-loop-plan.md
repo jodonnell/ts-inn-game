@@ -43,6 +43,7 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 | A coffee machine that holds 8 cups, not 4 | 80 | relief |
 | A basket | 120 | relief |
 | Sally works full days | 50 more each day | relief that goes on costing |
+| Sally may drink coffee | 20 more each day | relief that goes on costing |
 | Running shoes, as now | 200 | relief |
 
 ## Items, test first
@@ -79,6 +80,10 @@ Saturday evening: enough for one room, or for some relief, but not for both.
       moment. **A bigger coffee machine** is the first: it holds 8 cups instead of 4. It can be made better again later.
 - [ ] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
       taken back on any evening, and she has something to say about that.
+- [ ] 3.2b **Sally may drink coffee**, for 20 more each day, agreed and taken back like her full days, and with or without
+      them. A cup makes her walk and work half as fast again for some three hours of the inn. She takes one from the
+      machine as she comes in, and another when it wears off, so it empties sooner. With none left she is as slow as ever,
+      and says so. She never makes any herself. *The user's idea.*
 - [ ] 3.3 **A basket**, to carry three things instead of one.
 
 ### See whether it works
