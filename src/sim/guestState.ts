@@ -280,6 +280,16 @@ export type Calls = Readonly<{
    * game's first midnight. They don't call again for a while. It is missing until then.
    */
   calledAt?: number
+  /**
+   * The step since which they wait for their luggage in their room: see awaiting.ts. It
+   * is missing before they have settled in, once all of it is there, and if they have none.
+   */
+  awaitsLuggage?: number
+  /**
+   * The step since which they ask for their luggage to be brought down to the lobby, on
+   * their last day. It is missing until then, and if there is none up there. It stays.
+   */
+  asksDown?: number
 }>
 
 /** What they say with nobody talking to them. */
@@ -358,6 +368,16 @@ export type Memories = Readonly<{
   madeUp?: true
   /** The same for finding their bed not made. */
   notMadeUp?: true
+  /**
+   * How all of their luggage came. It is `late` as soon as it is, also if it isn't there
+   * yet, or never comes. It is missing until then, and stays.
+   */
+  luggageCame?: "soon" | "inTime" | "late"
+  /**
+   * Whether all of it was brought down for them, or they carried some of it themselves. It
+   * is missing until either is so, and stays.
+   */
+  luggageDown?: "brought" | "carried"
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**

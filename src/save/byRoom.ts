@@ -1,10 +1,12 @@
 import { brokenIn } from "@/src/sim/boards"
+import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
+import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import type {
@@ -12,6 +14,7 @@ import type {
   GameState,
   Guest,
   Loose,
+  Luggage,
   Mud,
   Payment,
   Whereabouts,
@@ -66,7 +69,7 @@ const withThingsPlaced = (
 /** Bags, towels or cups, each of a size, by the room it lies in. */
 const looseByRoom = (
   world: World,
-  loose: Readonly<Record<string, Loose>>,
+  loose: Readonly<Record<string, Loose | Luggage>>,
   sizeOf: (id: string) => Readonly<{ width: number; height: number }>,
 ) =>
   withThingsPlaced(loose, (id, lying) =>
@@ -408,6 +411,21 @@ const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
   }
 }
 
+/** The cart by its room, unless it is where it was at first. */
+const cartToSave = (world: World, state: GameState) => {
+  const { cart } = state
+  if (cart?.kind !== "floor") return cart ?? undefined
+  const home = cartAtHome(world, CONFIG)
+  const isAtHome =
+    home?.kind === "floor" && home.x === cart.x && home.y === cart.y
+  return isAtHome
+    ? undefined
+    : {
+        ...{ ...cart },
+        ...byRoom(world, cart, middleOf(cartOnFloor(state, CONFIG)!)),
+      }
+}
+
 /** The bins or the big cans of this inn, each with nothing in it. */
 const emptyIn = (
   { rooms }: World,
@@ -525,6 +543,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ).map(([id, at]) => [id, { ...at, is: state.linen[id].is }]),
     ),
   ),
+  luggage: orNothing(
+    looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
+  ),
+  cart: cartToSave(world, state),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -723,6 +745,11 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       linen: thingsInInn(state.linen),
+      luggage: thingsInInn(state.luggage),
+      cart:
+        state.cart === undefined
+          ? cartAtHome(world, CONFIG)
+          : thingsInInn({ cart: state.cart }).cart,
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

@@ -23,6 +23,8 @@ import { secondsOf, type Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
 import { layDown, upright } from "./lying"
 import { createLife, rhythmOf } from "./life"
+import { withCart } from "./holding"
+import { hasCart } from "@/src/sim/cart"
 import { createMoving, face, startingAt, type Moving } from "./moving"
 import { createRest, isPhoneSeen, onFeet, type OffFeet } from "./offFeet"
 import { TURN_SECONDS } from "./feelings"
@@ -106,6 +108,10 @@ export type Crowd = Readonly<{
   keyOf: (who: Who) => Vector3 | null
   /** Where a player who is on the phone has its handset, and which way they face. */
   handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
+  /** Where a player is drawn who can be seen, and which way they face. */
+  pusherOf: (
+    id: string,
+  ) => Readonly<{ x: number; z: number; heading: number }> | null
   /** Where everybody is drawn who can be seen on their feet, and whether they walk. */
   feet: () => readonly Readonly<{ x: number; z: number; isWalking: boolean }>[]
   /**
@@ -302,7 +308,12 @@ export const createCrowd = (
     // Guests put a key away once they have been handed it, until they are at the
     // desk to give it back.
     const isGivingBack = "plan" in person && person.plan === "checkOut"
-    member.isKeyOut = who.kind !== "guest" || reaching !== null || isGivingBack
+    member.isKeyOut =
+      who.kind !== "guest" ||
+      reaching !== null ||
+      isGivingBack ||
+      // In the same hand, and they have no key then.
+      holds !== null
     if (!isWalking) {
       const { unitsPerTile } = config
       if (towards) face(way, towards, deed.from ?? place)
@@ -396,7 +407,10 @@ export const createCrowd = (
       who.kind === "maid" && !isPerky && (isOnFoot || pose === "stand")
     const bendsIn = isCalm ? 0 : BEND
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
-    const held = withHabits(member, lying?.stance ?? stance, {
+    const isPushing =
+      who.kind === "player" && !lying && !reach && hasCart(current, who.id)
+    const usual = lying?.stance ?? stance
+    const held = withHabits(member, isPushing ? withCart(usual) : usual, {
       ...{ sway, seconds },
       isSinging: guest !== null && isSinging(guest) && !isCalm,
     })
@@ -528,6 +542,12 @@ export const createCrowd = (
         at: figure.handAt("right", new Vector3()),
         heading: moving.heading,
       }
+    },
+    pusherOf(id) {
+      const member = members.get(nameOf({ kind: "player", id }))
+      if (!member?.figure.mesh.visible) return null
+      const { x, z } = member.figure.mesh.position
+      return { x, z, heading: member.moving.heading }
     },
     feet: () =>
       [...members.values()]

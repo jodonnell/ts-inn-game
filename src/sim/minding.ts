@@ -4,7 +4,8 @@ import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
-import { litterIn, type Lying } from "./litter"
+import { goesTo } from "./bringing"
+import { litterIn, luggageIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
 import { isNear } from "./reach"
@@ -24,6 +25,8 @@ import { isTalkedTo, isInTalk } from "./standing"
 export const MINDS = [
   ...(["isThatToLieThere", "somebodyCouldTrip", "doesNobodyTidy"] as const),
 ] as const satisfies readonly LineId[]
+/** The same of luggage that isn't theirs. */
+const MINDS_LUGGAGE = "notMyLuggage" satisfies LineId
 
 type Around = Pick<
   GameState,
@@ -37,6 +40,7 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "luggage"
 >
 
 /** Whether a guest has a room, but hasn't settled in there yet. */
@@ -68,6 +72,23 @@ const isMinded = (
   if (room === null || !isInSuite(world, room, place)) return true
   const isOwn = world.rooms[room].litter.some(({ id }) => id === lying.id)
   return !isOwn && !isStillToSettle(guest)
+}
+
+/** Whether luggage of others is near a guest in the room where they have settled in. */
+const isLuggageMinded = (
+  world: World,
+  around: Around,
+  guest: Guest,
+  { minds, unitsPerTile }: Config,
+) => {
+  const { room, place } = guest
+  if (room === null || isStillToSettle(guest)) return false
+  if (!isInSuite(world, room, place)) return false
+  return luggageIn(world, around, roomAt(world, place)).some(
+    (piece) =>
+      goesTo(world, around, piece.id) !== room &&
+      isNear(place, piece, minds.tiles * unitsPerTile),
+  )
 }
 
 /** Whether a guest is up in the inn, and sober, with nobody talking to them. */
@@ -111,19 +132,24 @@ export const stepMinding = (
   return shared(
     guests,
     guests.map((each): Guest => {
-      const guest = withoutSaid(each, MINDS, step, config)
+      const guest = withoutSaid(
+        ...([each, [...MINDS, MINDS_LUGGAGE], step, config] as const),
+      )
       if (guest.sawLitter) return guest
       const { seesLitter = 0, ...others } = guest
+      const looks = isLooking(world, after, guest)
+      const seesLuggage = looks && isLuggageMinded(world, after, guest, config)
       const isSeen =
-        isLooking(world, after, guest) &&
-        litterIn(world, after, roomAt(world, guest.place), config).some(
-          (lying) => isMinded(world, after, guest, lying, config),
-        )
+        seesLuggage ||
+        (looks &&
+          litterIn(world, after, roomAt(world, guest.place), config).some(
+            (lying) => isMinded(world, after, guest, lying, config),
+          ))
       if (!isSeen) return seesLitter > 0 ? others : guest
       if (seesLitter + 1 < config.minds.steps)
         return { ...guest, seesLitter: seesLitter + 1 }
       // As good as by chance, as nobody sees it at a set step
-      const line = MINDS[step % MINDS.length]
+      const line = seesLuggage ? MINDS_LUGGAGE : MINDS[step % MINDS.length]
       return {
         ...{ ...others, sawLitter: true },
         ...(!isBusy(after, guest, config) && { says: { line, since: step } }),

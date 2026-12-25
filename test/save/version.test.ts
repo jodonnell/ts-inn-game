@@ -120,6 +120,8 @@ const numbers = () => {
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
     canHolds: CONFIG.canHolds,
+    luggage: [CONFIG.luggage.pieces, CONFIG.luggage.sizes],
+    cart: [CONFIG.luggage.cart.size, CONFIG.luggage.cart.holds],
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     toiletFloodSteps: toilet.floodSteps,
@@ -175,6 +177,13 @@ const SHAPE = [
   "boards[].work: number",
   "boards[]: number",
   "cans.supply-closet: number",
+  "cart.ahead.x: number",
+  "cart.ahead.y: number",
+  "cart.by: string",
+  "cart.kind: string",
+  "cart.room: string",
+  "cart.x: number",
+  "cart.y: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -226,6 +235,8 @@ const SHAPE = [
   "guests[][12].abed: boolean",
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
+  "guests[][12].asksDown: number",
+  "guests[][12].awaitsLuggage: number",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
   "guests[][12].bitten.back.y: number",
@@ -263,6 +274,8 @@ const SHAPE = [
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
   "guests[][12].looked: number",
+  "guests[][12].luggageCame: string",
+  "guests[][12].luggageDown: string",
   "guests[][12].madeUp: boolean",
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
@@ -394,6 +407,12 @@ const SHAPE = [
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
+  "luggage.holdall-2-guest-1.by: string",
+  "luggage.holdall-2-guest-1.kind: string",
+  "luggage.holdall-3-guest-1.kind: string",
+  "luggage.suitcase-1-guest-1.room: string",
+  "luggage.suitcase-1-guest-1.x: number",
+  "luggage.suitcase-1-guest-1.y: number",
   "maid.day: number",
   "maid.here.busy.id: string",
   "maid.here.busy.steps: number",
@@ -867,6 +886,29 @@ it("has a new version whenever older saves may not fit any more", () => {
   const boardedUp = { ...known, closedRooms: ["room-5"], stormHit }
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
+  // Luggage of somebody lies in the lobby, or is in hand.
+  const { area } = innWorld.luggage!
+  const withLuggage: GameState = {
+    ...known,
+    // And they wait for it, though it is late already.
+    guests: known.guests.map((each) => ({
+      ...{ ...each, awaitsLuggage: 1, luggageCame: "late" as const },
+    })),
+    luggage: {
+      "suitcase-1-guest-1": { kind: "floor", x: area.x, y: area.y },
+      "holdall-2-guest-1": { kind: "carried", by: "ann" },
+      "holdall-3-guest-1": { kind: "onCart" },
+    },
+    cart: { kind: "carried", by: "bob", ahead: { x: 1, y: 0 } },
+  }
+  const cartLeft: GameState = {
+    ...known,
+    // And somebody has had theirs brought down.
+    guests: known.guests.map((each) => ({
+      ...{ ...each, asksDown: 1, luggageDown: "brought" as const },
+    })),
+    cart: { kind: "floor", x: area.x, y: area.y },
+  }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
@@ -879,7 +921,15 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
+    ...[
+      boardedUp,
+      paidFor,
+      equipped,
+      longDays,
+      coffeeDay,
+      withLuggage,
+      cartLeft,
+    ],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -910,7 +960,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 87,
+    version: 88,
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {
@@ -933,6 +983,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksForPromised",
       "asksForTowel",
       "asksIfReady",
+      "asksLuggageDown",
+      "asksLuggageDownAgain",
       "asksTheTime",
       "asksToPass",
       "asksToShutDoor",
@@ -971,6 +1023,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getOutNow",
       "getsCoffee",
       "getsCoffeeLate",
+      "getsLuggage",
+      "getsLuggageDown",
+      "getsLuggageLate",
+      "getsLuggageSoon",
       "getsTheKids",
       "getsTowel",
       "getsTowelLate",
@@ -1033,6 +1089,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noIWas",
       "noRush",
       "nobodyBeforeCoffee",
+      "notMyLuggage",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
@@ -1073,6 +1130,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "wantsLuggage",
+      "wantsLuggageNow",
+      "wantsLuggageStill",
       "wantsMaster",
       "wasHereFirst",
       "wasNotMyCoffee",
@@ -1135,6 +1195,14 @@ it("has a new version whenever older saves may not fit any more", () => {
         towelsOut: 8,
         cupsOut: 3,
         canHolds: 8,
+        luggage: [
+          { from: 1, to: 4 },
+          {
+            suitcase: { width: 2600, height: 1400 },
+            holdall: { width: 2000, height: 1200 },
+          },
+        ],
+        cart: [{ width: 2400, height: 1800 }, 4],
       },
       newGuests: {
         ...{ onFirst: 3, comes: { from: 810, to: 818 }, apart: 2 },
@@ -1191,7 +1259,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
-      lobby: "51200 x 48000 at 163200, 28800, 5fe88580af26",
+      lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",
       "room-3-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",

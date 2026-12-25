@@ -13,6 +13,7 @@ import {
   type PurposeId,
   type TimeRange,
 } from "./config"
+import { arrivingLuggage } from "./luggage"
 import { ratesIn, traitsFor } from "./meters"
 import { comingIn } from "./mud"
 import { roomsToGiveIn, type Givable } from "./openRooms"
@@ -75,7 +76,7 @@ export const arrivalsFor = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "guests" | "arrivals" | "random"
+  "step" | "playFrom" | "guests" | "arrivals" | "random" | "luggage"
 > &
   Givable
 
@@ -196,24 +197,30 @@ export const stepArrivals = (
   world: World,
   state: Around,
   config: Config,
-): Pick<GameState, "guests" | "arrivals" | "random"> => {
-  const { step, playFrom, guests } = state
+): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
+  const { step, playFrom, guests, luggage } = state
   const now = timeAfter({ step, playFrom }, config)
   const planned = planDay(world, state, now, config)
   const { arrivals } = planned
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
-    return { guests, ...planned }
+    return { guests, luggage, ...planned }
   const { guest, random } = newcomer(
     world.wayOut,
     { ...state, ...planned },
     config,
   )
   const came = arrivals.came + 1
+  const hasLuggage =
+    world.luggage !== undefined && dayOf(now, config) >= config.luggage.fromDay
+  const brought = hasLuggage
+    ? arrivingLuggage(guest.id, state.random, config)
+    : {}
   return stepArrivals(
     world,
     {
       ...{ ...state, random, guests: [...guests, guest] },
+      luggage: { ...luggage, ...brought },
       arrivals: { ...arrivals, came, due },
     },
     config,

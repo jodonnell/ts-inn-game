@@ -1,15 +1,17 @@
+import { putInLobby } from "./bringing"
+import { cartAtHome, cartOnFloor } from "./cart"
 import type { Config } from "./config"
 import { doorOf, isInDoorway, isTouching } from "./doors"
 import { isTaken } from "./freeRooms"
 import { isLooseGoose } from "./goose"
 import { isInSuite } from "./intruding"
-import { isRubbish, litterIn, thingOf } from "./litter"
+import { isRubbish, litterIn, luggageIn, thingOf } from "./litter"
 import { isLoose } from "./mice"
 import { isMorningAfter } from "./morningAfter"
 import { isClosing } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState } from "./state"
-import { isOn, type Place, type World } from "./world"
+import { isOn, middleOf, type Place, type World } from "./world"
 
 /*
  * The storm gets into some rooms, each on a day that the world has for it: see
@@ -144,7 +146,7 @@ const except = <T>(
 /**
  * What can be carried, once nothing that is needed elsewhere lies in a room. Bags and cups
  * are thrown away. Sheets and towels are back on their shelves, also those that its guest
- * was brought, so that there are still as many in all.
+ * was brought, so that there are still as many in all. Luggage waits in the lobby again.
  */
 const withThingsOut = (
   world: World,
@@ -160,11 +162,15 @@ const withThingsOut = (
       litterIn(world, state, each, config).map(({ id }) => id),
     ),
   )
+  const luggage = suite
+    .flatMap((each) => luggageIn(world, state, each, config))
+    .reduce((all, { id }) => putInLobby(world, all, id, config), state.luggage)
   const { [room]: lent = 0, ...others } = laundry.lent
   const sheetsIn = Object.keys(linen).filter((id) => inside.has(id))
   const towelsIn = Object.keys(towels).filter((id) => inside.has(id))
   return {
     ...state,
+    luggage,
     litter: litterSorted(world, state, room, inside),
     ...{ bags: except(bags, inside), cups: except(cups, inside) },
     ...{ linen: except(linen, inside), towels: except(towels, inside) },
@@ -180,6 +186,19 @@ const withThingsOut = (
   }
 }
 
+/** The cart, back where it was at first if it stands in a room or in its doorway. */
+const cartOutOf = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): GameState["cart"] => {
+  const cart = cartOnFloor(state, config)
+  return cart && isBehind(world, room, middleOf(cart))
+    ? cartAtHome(world, config)
+    : state.cart
+}
+
 const close = (
   world: World,
   state: GameState,
@@ -191,6 +210,7 @@ const close = (
     ...withThingsOut(world, state, room, config),
     players: playersOutOf(world, state, room, config),
     mice: miceOutOf(world, state, room),
+    cart: cartOutOf(world, state, room, config),
     keys: { ...state.keys, [room]: "rack" },
     ...(door !== undefined && { doors: { ...state.doors, [door]: false } }),
     closedRooms: [...state.closedRooms, room],

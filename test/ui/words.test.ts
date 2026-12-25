@@ -28,6 +28,7 @@ const ALL_LAUNDRY = [
   ...(["usedLinen", "wetLinen", "cleanLinen"] as const),
   ...(["usedTowels", "wetTowels"] as const),
 ]
+const LUGGAGE = ["suitcase", "holdall"] as const
 /** All that E does with the linen of beds, from the bed to the shelves. */
 const ALL_LINEN_TAPS = [
   ...(["stripBed", "needsLinen"] as const),
@@ -961,10 +962,13 @@ it("has every word in both languages, none of them the same", () => {
         (kind) => words.tap({ kind }),
       ),
       ...ALL_LINEN_TAPS.map((kind) => words.tap({ kind })),
-      ...ALL_LAUNDRY.flatMap((thing) => [
+      ...[...ALL_LAUNDRY, ...LUGGAGE].flatMap((thing) => [
         words.tap({ kind: "putDown", thing }),
         words.tap({ kind: "pickUp", thing }),
       ]),
+      ...(["takeCart", "leaveCart", "loadCart", "unload"] as const).map(
+        (kind) => words.tap({ kind }),
+      ),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
     ]
@@ -1034,6 +1038,9 @@ describe.each([
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
+      "Their luggage was in their room in no time.",
+      "Their luggage came very late, or not at all.",
+      "They had to carry their luggage down themselves.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1073,6 +1080,9 @@ describe.each([
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
+      "Su equipaje llegó a su habitación enseguida.",
+      "Su equipaje llegó muy tarde, o nunca.",
+      "Tuvo que bajar su equipaje sin ayuda.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1117,6 +1127,7 @@ describe.each([
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
+        ...["luggageSoon", "luggageLate", "carriedLuggage"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

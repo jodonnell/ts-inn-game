@@ -10,6 +10,7 @@ import {
 import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { wrongIn } from "./faults"
+import { hasLuggageInHand } from "./luggage"
 import { isInScene } from "./mice"
 import { trackMud } from "./mud"
 import { restingAt } from "./meters"
@@ -37,6 +38,7 @@ export type Around = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "luggage"
   | "doors"
   | "keys"
   | "guests"
@@ -123,13 +125,21 @@ const inspect = (
     : { ...guest, plan: "return", wrong, looked: 0 }
 }
 
+/** Whether a guest comes in with luggage, which they put down before anything else. */
+const isToPutDown = (world: World, around: Around, { id, plan }: Guest) =>
+  plan === "comeIn" &&
+  world.luggage !== undefined &&
+  hasLuggageInHand(around, id)
+
 /** Where a guest walks to, or null if there is no such place. */
 const goalOf = (
   world: World,
   state: Around,
-  { plan, room, seat }: Guest,
+  guest: Guest,
   config: Config,
 ): Place | null => {
+  const { plan, room, seat } = guest
+  if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
@@ -230,9 +240,11 @@ const stepGuest = (
   const walked = walkToGoal(world, state, guest, goal, config)
   const { place, through, doors } = walked
   if (plan === "leave" && place === goal) return { ...state, guests: gone() }
-  const arrived = Object.hasOwn(ARRIVED, plan)
-    ? ARRIVED[plan as keyof typeof ARRIVED]
-    : plan
+  const isThereYet = !isToPutDown(world, state, guest)
+  const arrived =
+    isThereYet && Object.hasOwn(ARRIVED, plan)
+      ? ARRIVED[plan as keyof typeof ARRIVED]
+      : plan
   const { through: _, ...rest } = guest
   void _
   const moved: Guest = {

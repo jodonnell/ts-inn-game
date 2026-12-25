@@ -13,7 +13,7 @@ import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
-import type { GameState, Guest, Linen } from "@/src/sim/state"
+import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
@@ -42,6 +42,11 @@ import {
 import { inFrontOf, inRoom } from "../places"
 import { aTowel, towelsOf } from "../sim/towelsOf"
 import { lineSteps } from "@/src/sim/speech"
+import { afternoon, lyingAt, withPlayerAt } from "../sim/withLuggage"
+
+/** Ann in the lobby, where nothing else is, and somebody's luggage there or in hand. */
+const lounging = (luggage: GameState["luggage"]) =>
+  withPlayerAt(afternoon(luggage), IN_LOBBY)
 
 /** As in the game, but with a guest at the desk who isn't the first. */
 const gameWith: typeof gameOf = (players, change = {}) => {
@@ -522,6 +527,38 @@ describe("the hints", () => {
     expect(at(1, { [bigBagIdOf(room, 0)]: carried })).toMatchObject({
       ...{ tap: { kind: "putDown", thing: "bigBag" }, marks: [] },
     })
+  })
+
+  it("offer luggage to carry, where it stands", () => {
+    const id = "suitcase-1-guest-1"
+    const { luggage } = lounging({ [id]: lyingAt(id, IN_LOBBY) })
+    const state = lounging(luggage)
+    const [, { kind: _, ...corner }] = Object.entries(luggage)[0] as [
+      string,
+      Extract<Loose, { kind: "floor" }>,
+    ]
+    void _
+    const area = { ...corner, ...CONFIG.luggage.sizes.suitcase }
+    expect(hudFor(state)).toMatchObject({
+      tap: { kind: "pickUp", thing: "suitcase" },
+      marks: [{ kind: "litter", id, area: expect.objectContaining(area) }],
+    })
+    const carried = { [id]: { kind: "carried", by: "ann" } } as const
+    expect(hudFor(lounging(carried))).toMatchObject({
+      tap: { kind: "putDown", thing: "suitcase" },
+    })
+  })
+
+  it("tell of who asks for their luggage to be brought down, until it is", () => {
+    const told = (change: Partial<Guest>) => {
+      const state = lounging({})
+      const guests = state.guests.map((each) => ({ ...each, ...change }))
+      return hudFor({ ...state, guests })?.luggageDown
+    }
+    expect(told({})).toEqual([])
+    expect(told({ asksDown: 1 })).toEqual(["3"])
+    expect(told({ asksDown: 1, luggageDown: "brought" })).toEqual([])
+    expect(told({ asksDown: 1, plan: "bringKey" })).toEqual([])
   })
 
   it("offer a key only to the player who carries it", () => {

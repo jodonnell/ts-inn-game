@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { cartAtHome } from "@/src/sim/cart"
 import { CONFIG } from "@/src/sim/config"
 import { openingOf } from "@/src/sim/opening"
 import { seedRandom } from "@/src/sim/random"
@@ -52,6 +53,8 @@ describe("createGame", () => {
       towels: {},
       cups: {},
       linen: {},
+      luggage: {},
+      cart: cartAtHome(innWorld, CONFIG),
       laundry: firstLaundry(CONFIG),
       fire: { fed: CONFIG.startMinute, work: 0 },
       power: null,

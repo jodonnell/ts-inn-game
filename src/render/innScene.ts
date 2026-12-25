@@ -12,6 +12,7 @@ import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
+import { createCartView } from "./cartView"
 import { createClockViews } from "./clocks"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
@@ -152,12 +153,15 @@ export const createInnScene = (
 
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
-  const looseThings = createLooseThings(stage, crowd.keyOf, props)
 
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)
 
   const hooks = hooksIn(stage, roomNames)
+  const cart = createCartView(stage, crowd.pusherOf)
+  const looseThings = createLooseThings(stage, crowd.keyOf, props, {
+    ...{ hooks, piecesOn: cart.piecesOn },
+  })
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
@@ -288,6 +292,8 @@ export const createInnScene = (
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)
+      // Before what is on it
+      cart.show(current, shown, map)
       looseThings.show(current, shown, map)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)

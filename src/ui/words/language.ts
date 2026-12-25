@@ -7,6 +7,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
+import type { CartTap } from "@/src/sim/cart"
 import type { CupTap } from "@/src/sim/cups"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap } from "@/src/sim/linen"
@@ -40,6 +41,7 @@ export type TapHint =
         | "goToBed"
         | TowelTap["kind"]
         | CupTap["kind"]
+        | CartTap["kind"]
         | StripTap["kind"]
         | LaundryTap["kind"]
         | NeedsTap["kind"]
@@ -285,6 +287,8 @@ export type Language = Readonly<{
   /** For screen readers: on screen they are drawn. */
   stars: string
   checkingOut: string
+  /** For who asks for that on their last day, by the number of their room. */
+  luggageDown: string
   newAtDesk: string
   checkedOut: string
   stormGotInto: string

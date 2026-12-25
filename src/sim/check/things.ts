@@ -2,6 +2,7 @@ import { brokenIn } from "../boards"
 import { CONFIG, type Config } from "../config"
 import { linenIdsOf } from "../linen"
 import { bagSizeOf } from "../litter"
+import { luggageSizeOf } from "../luggage"
 import type {
   FixtureState,
   Laundry,
@@ -15,6 +16,8 @@ import type {
   WebState,
   BoardState,
   Whereabouts,
+  Cart,
+  Luggage,
 } from "../state"
 import { middleOf, type Litter, type World } from "../world"
 import {
@@ -67,6 +70,8 @@ export const thingsIn = (
   | "towels"
   | "cups"
   | "linen"
+  | "luggage"
+  | "cart"
   | "laundry"
   | "webs"
   | "boards"
@@ -143,6 +148,29 @@ export const thingsIn = (
     lent: isLent,
     ...{ washer: orNull(isLoad), dryer: orNull(isLoad) },
   })
+  /** The same, or on the cart. */
+  const isLuggage: Is<GameState["luggage"]> = (
+    data,
+  ): data is GameState["luggage"] =>
+    isRecord(data) &&
+    Object.keys(data).length <= MOST_IN_LIST &&
+    Object.entries(data).every(
+      ([id, at]) =>
+        isOnCart(at) || isLoose(() => luggageSizeOf(id, config))({ [id]: at }),
+    )
+  const isOnCart = recordOf<Extract<Luggage, { kind: "onCart" }>>({
+    kind: keyOf({ onCart: 0 }),
+  })
+  const isWay = whole(-1, 1)
+  const isPushed = recordOf<Extract<Cart, { kind: "carried" }>>({
+    kind: keyOf({ carried: 0 }),
+    by: isId,
+    ahead: recordOf<Extract<Cart, { kind: "carried" }>["ahead"]>({
+      ...{ x: isWay, y: isWay },
+    }),
+  })
+  const isCart: Is<Cart> = (data): data is Cart =>
+    isLyingOf(config.luggage.cart.size)(data) || isPushed(data)
   /** The same for what says more than where it is. */
   const isLooseWith =
     <T>(
@@ -224,6 +252,8 @@ export const thingsIn = (
     }),
     cups: isLoose(() => config.coffee.cupSize),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
+    luggage: isLuggage,
+    cart: orNull(isCart),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),

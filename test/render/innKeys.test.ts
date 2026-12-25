@@ -173,7 +173,8 @@ describe("keys", () => {
         ]
       })
       // Only they move: what is around them can be looked through once.
-      for (const name of ["ann", key]) find(scene, name).visible = false
+      // The cart can be pushed away, and isn't part of the room.
+      for (const name of ["ann", key, "cart"]) find(scene, name).visible = false
       // A hair beside counts too, so that where the room is can't decide it
       const standing = standingPartsOf(scene).filter(({ visible }) => visible)
       const sightPast = (parts: readonly Object3D[]) => {

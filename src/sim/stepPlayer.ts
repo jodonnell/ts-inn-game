@@ -1,4 +1,5 @@
 import { comeBack, goAway } from "./away"
+import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { Config } from "./config"
@@ -8,6 +9,7 @@ import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import type { KeyTap } from "./keys"
+import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
@@ -37,6 +39,22 @@ const withWorkIn = (player: Player, workIn: number | undefined): Player => {
   return workIn === undefined ? idle : { ...idle, workIn }
 }
 
+/** How far a player walks in a step with something heavy, or null without. */
+const burdenedSpeed = (
+  state: GameState,
+  playerId: string,
+  { luggage }: Config,
+): number | null => {
+  if (hasCart(state, playerId)) return luggage.cart.speed
+  return hasSuitcase(state, playerId) ? luggage.suitcaseSpeed : null
+}
+
+/** What somebody presses, but for running. */
+const withoutRunning = ({ runs: _, ...input }: PlayerInput): PlayerInput => {
+  void _
+  return input
+}
+
 /** What a player does in a step. Only `player` is theirs alone to change. */
 export type Stepped = Readonly<{
   player: Player
@@ -55,6 +73,7 @@ export type Did =
   | HushTap
   | CalmTap
   | ChatTap
+  | CartTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -99,7 +118,13 @@ export const stepPlayer = (
       did: outcome ? [outcome] : [],
     }
   }
-  const walked = go(world, state.doors, player, input, config)
+  const playerSpeed = burdenedSpeed(state, player.id, config)
+  const walked =
+    playerSpeed === null
+      ? go(world, state.doors, player, input, config)
+      : go(world, state.doors, player, withoutRunning(input), {
+          ...{ ...config, playerSpeed },
+        })
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)
@@ -138,7 +163,10 @@ export const stepPlayer = (
   const did = cut ? [...said, cut] : said
   if (isBedtime) {
     const player = goToBed(state, withoutTalk(pressed), config)
-    return { player, worked: null, did }
+    const leaves = hasCart(state, player.id)
+      ? [{ kind: "leaveCart" as const }]
+      : []
+    return { player, worked: null, did: [...did, ...leaves] }
   }
   // A key comes too late for a talk that this step has ended.
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {

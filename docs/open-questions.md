@@ -1379,3 +1379,38 @@ The plan is `docs/outer-loop-plan.md`.
 - A test plays ten days of each kind, which takes about two minutes on a slow computer. Shorter? Default: no, as only a
   long game shows what adds up.
 - SAVE_VERSION 86 and 87, no upgrade. Default: so.
+
+## Luggage
+
+Built in the night of 2026-12-25, on the branch `claude/night-luggage`. The numbers are in `src/sim/config/luggage.ts`,
+and those of the stars in `src/sim/config/happiness.ts`. None of them has been played.
+
+- Who comes from Saturday on has one to three pieces, four in ten of them big. Who was there before has none. Default: so.
+- They put them down past the settee before they go to the desk, which takes them a few seconds more. Default: so.
+- Nobody can pick up luggage before its guest has a room, as nobody knows where it goes. Default: so.
+- A suitcase takes both hands: it can't be picked up with a key in hand, nor a key taken with it, and nothing says why.
+  Doors open as ever. It makes one walk two thirds as fast, and nobody can run with it. Default: so.
+- What is put down in its room, or the bathroom of it, stays there and can't be picked up again. Default: so.
+- Time counts from when a guest has settled in. All of it within 2 hours of the clock (75 seconds) wins a star. Then
+  they ask for it every hour, and after 5 hours (3 minutes) or never it costs one. How patient they are doesn't matter.
+  Default: so.
+- They only ask for it aloud where they are, and there is a card with a suitcase on their door. A note as well?
+  Default: no.
+- Who waits for luggage isn't disturbed by who comes in, but the door can still wake them, as with a towel. Default: so.
+- Luggage of somebody else in a guest's room bothers them as litter does, and costs the same star once. In the lobby or
+  the hallway nobody minds any. Default: so.
+- Who is turned away, gives up or leaves has all of theirs in hand at once, also out of a player's hands. Default: so.
+- What of others is in a room as the storm closes it is in the lobby again, and so is the cart. Default: so.
+- The cart holds 4 pieces, is a fifth slower than walking, and can be pushed with a key in hand. Default: so.
+- People walk through the cart, as they do through each other. Default: so, or it could shut somebody in.
+- As it is no furniture any more, one can also walk through it on the first day, when it can't be moved yet. Default: so.
+- Who stands right behind the cart can have a part of the key in their hand hidden by its hoop. Default: so, as it can be
+  pushed away.
+- E with the cart takes off what goes to this room first, then puts on what is in reach, then uses doors, and leaves the
+  cart only where there is nothing else to do. Default: so.
+- On their last day guests ask for their luggage 90 minutes of the clock (56 seconds) before they go, with a note for all
+  players, and wait for up to an hour more, but not past 10:45 AM. Bringing it down wins no star, and not doing so costs
+  one. Default: so.
+- Two guests can now go down to check out at the same time, if both have waited. Default: so.
+- How to play says nothing of luggage or the cart. Default: later.
+- SAVE_VERSION 88, no upgrade. Default: so.

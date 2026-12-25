@@ -1,4 +1,5 @@
 import { newGuestId } from "../arrivals"
+import { cartOnFloor, onCart } from "../cart"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
@@ -10,7 +11,8 @@ import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
-import { bagIdOf, bigBagIdOf } from "../litter"
+import { bagIdOf, bigBagIdOf, luggageIn } from "../litter"
+import { pieceOf } from "../luggage"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
@@ -25,7 +27,7 @@ import { towelIdsOf } from "../towels"
 import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
-import type { World } from "../world"
+import { middleOf, type World } from "../world"
 import { idsOf } from "./is"
 import { isOutForMouse } from "./likely"
 
@@ -132,6 +134,8 @@ const areGuestsInTime: Rule = (_, state, config) => {
       step < hushed + again &&
       (says === undefined || says.since <= step) &&
       (wants === undefined || wants.since <= step) &&
+      (guest.awaitsLuggage ?? 0) <= step &&
+      (guest.asksDown ?? 0) <= step &&
       calledAt <= now &&
       // It has cost them by the step on which it is late.
       (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&
@@ -248,6 +252,41 @@ const areThingsOfInn: Rule = (world, state, config) => {
   )
 }
 
+/**
+ * Luggage is that of a guest who is there and came with some, as many pieces as one can
+ * have and each of them once. Only on their way in or out do they have it in hand.
+ */
+const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
+  const pieces = Object.entries(luggage).map(([id, at]) => {
+    const piece = pieceOf(id)
+    return { at, piece, guest: guests.find((each) => each.id === piece?.owner) }
+  })
+  return (
+    (pieces.length === 0 || world.luggage !== undefined) &&
+    areAllDifferent(
+      pieces.map(({ piece }) => `${piece?.number} ${piece?.owner}`),
+    ) &&
+    pieces.every(
+      ({ at, piece, guest }) =>
+        piece !== null &&
+        guest !== undefined &&
+        guest.cameOn >= config.luggage.fromDay &&
+        piece.number < config.luggage.pieces.to &&
+        (at.kind !== "carried" ||
+          at.by !== guest.id ||
+          guest.plan === "comeIn" ||
+          guest.plan === "bringKey" ||
+          guest.plan === "checkOut" ||
+          guest.plan === "leave"),
+    )
+  )
+}
+
+/** There is a cart in an inn that has one, with no more on it than it holds. */
+const isCartRight: Rule = (world, state, config) =>
+  (state.cart !== null) === (world.cart !== undefined) &&
+  onCart(state).length <= (state.cart ? config.luggage.cart.holds : 0)
+
 /** There are enough sheets and towels for all that are without. */
 const isLaundryRight: Rule = (world, state, config) => {
   const { towels, linen, laundry } = state
@@ -280,10 +319,19 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Who is there carries one thing at a time, or sheets and towels. */
 const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
+  const { litter, bags, towels, cups, linen, luggage } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
     Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  const carriers = [litter, bags, cups].flatMap(carriersOf)
+  // What guests have of their own can be several pieces: see `isLuggageRight`.
+  const own = Object.fromEntries(
+    Object.entries(luggage).filter(
+      ([id, at]) => at.kind !== "carried" || at.by !== pieceOf(id)?.owner,
+    ),
+  )
+  const pushed: Readonly<Record<string, Whereabouts>> = state.cart
+    ? { cart: state.cart }
+    : {}
+  const carriers = [litter, bags, cups, own, pushed].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)
@@ -328,13 +376,27 @@ const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
   })
 }
 
-/** Nobody has or is to get a closed room, cleans it or is shut in, and its door is shut. */
+/** A guest room, and its bathroom if it has one. */
+const suiteOf = ({ guestRooms }: World, room: string): string[] => [
+  room,
+  ...[guestRooms[room].bathroom].flatMap((each) => each ?? []),
+]
+
+/**
+ * Nobody has or is to get a closed room, cleans it or is shut in, nor is luggage or its cart, and
+ * its door is shut.
+ */
 const areClosedRoomsRight: Rule = (world, state, config) => {
   const { players, guests, maid } = state
   const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const cart = cartOnFloor(state, config)
   return state.closedRooms.every(
     (room) =>
+      !(cart && isInSuite(world, room, middleOf(cart))) &&
       !everybody.some(({ place }) => isInSuite(world, room, place)) &&
+      suiteOf(world, room).every(
+        (each) => luggageIn(world, state, each, config).length === 0,
+      ) &&
       !isTaken(state.guests, room) &&
       !isReserved(world, state, room, config) &&
       state.maid.here?.room !== room &&
@@ -393,7 +455,13 @@ const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
-  ...[areThingsOfInn, isLaundryRight, areHandsRight],
+  ...[
+    areThingsOfInn,
+    isLuggageRight,
+    isCartRight,
+    isLaundryRight,
+    areHandsRight,
+  ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight],
 ]

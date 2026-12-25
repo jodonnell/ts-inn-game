@@ -98,3 +98,11 @@ export const checkingOutFor = (
       ? [numberOf(world, room)]
       : [],
   )
+
+/** The rooms of those who still wait for their luggage to be brought down. */
+export const luggageDownFor = (world: World, { guests }: GameState): string[] =>
+  guests.flatMap(({ plan, room, asksDown, luggageDown }) =>
+    plan === "stay" && room !== null && asksDown !== undefined && !luggageDown
+      ? [numberOf(world, room)]
+      : [],
+  )

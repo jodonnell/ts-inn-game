@@ -124,6 +124,17 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   what they hold. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
   on the shelves (`laundry`), two of each to begin with besides those in the rooms. All others are in a room, in a
   machine, in hand or on a floor, so there are always enough for every bed and rail.
+- **Luggage.** From Saturday on who comes in brings one to three pieces (`luggage.ts`), whose ids say whose they are and
+  how big. So a piece is there once, and for as long as its guest is. They put them down in a corner of the lobby
+  (`luggage` in the world) before they go to the desk, and have them in hand again as they leave, wherever those were.
+  `goesTo` in `bringing.ts` tells which room a piece is to be brought to: none before its guest has a room, then that,
+  and on their last day the lobby. Only what is elsewhere can be picked up. A suitcase takes both hands, also the one for
+  a key, and slows who carries it. Luggage isn't among what `litterIn` lists, so nobody tidies it up, and a room is as
+  clean with it. What guests think of it is in `awaiting.ts`: they wait from when they have settled in
+  (`awaitsLuggage`), ask on their last day for it to be brought down (`asksDown`), and go a little later for that.
+- **The luggage cart** (`cart.ts`) is no furniture, as it moves. The state has where it stands, or who pushes it and which
+  way they last went. It blocks nobody, so it can't shut anybody in, and it goes through every door that who pushes it
+  does. Luggage on it is `onCart`. It can't be moved until the children of the first morning have gone, as one sleeps on it.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words/`.
 
 ## Guests: `src/sim/`
