@@ -1,5 +1,5 @@
 import { dayOf, timeAfter } from "./clock"
-import type { Config } from "./config"
+import type { Config, TimeRange } from "./config"
 import { withLinenUsed } from "./linen"
 import { litterIn } from "./litter"
 import { numberIn, randomBelow } from "./random"
@@ -27,6 +27,7 @@ type Rooms = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "trays"
   | "linen"
   | "mud"
 >
@@ -60,9 +61,10 @@ const withMud = <T extends Rooms>(
   world: World,
   state: T,
   room: string,
+  patches: TimeRange,
   config: Config,
 ): T => {
-  const count = numberIn(config.repair.mud, state.random)
+  const count = numberIn(patches, state.random)
   // By a step and whose it is, as a save has short words for that
   const ids = Array.from(
     { length: count.value },
@@ -80,16 +82,18 @@ const withMud = <T extends Rooms>(
   )
 }
 
-const withFilth = <T extends Rooms>(
+/** The same with so much filth: used linen, and so many things and patches of mud. */
+export const withFilth = <T extends Rooms>(
   world: World,
   state: T,
   room: string,
+  { strewn: things, mud }: Readonly<{ strewn: TimeRange; mud: TimeRange }>,
   config: Config,
 ): T => {
   const used = withLinenUsed(world, state, room)
-  const { value, random } = numberIn(config.repair.strewn, state.random)
+  const { value, random } = numberIn(things, state.random)
   const strewn = strewSome(world, { ...used, random }, room, value, config)
-  return withMud(world, strewn, room, config)
+  return withMud(world, strewn, room, mud, config)
 }
 
 /** The state once those rooms are open that are to be after the step. */
@@ -102,8 +106,11 @@ export const stepReopening = <T extends Rooms>(
   const today = dayOf(timeAfter(state, config), config)
   const opening = closedRooms.filter((room) => reopensOn[room] <= today)
   if (opening.length === 0) return state
-  return opening.reduce<T>((now, room) => withFilth(world, now, room, config), {
-    ...state,
-    closedRooms: closedRooms.filter((room) => !opening.includes(room)),
-  })
+  return opening.reduce<T>(
+    (now, room) => withFilth(world, now, room, config.repair, config),
+    {
+      ...state,
+      closedRooms: closedRooms.filter((room) => !opening.includes(room)),
+    },
+  )
 }

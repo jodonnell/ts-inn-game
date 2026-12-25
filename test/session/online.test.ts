@@ -11,7 +11,8 @@ import { toldTo } from "@/src/sim/talking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import { askedOf } from "@/src/sim/report"
-import { roomsInView } from "@/src/sim/doors"
+import { isBoardedUp, roomsInView } from "@/src/sim/doors"
+import { isClosed } from "@/src/sim/openRooms"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Player } from "@/src/sim/state"
 import { litterIn } from "@/src/sim/litter"
@@ -471,8 +472,10 @@ const wanderer = (
       return { ...NO_INPUT, choice }
     }
     heard = null
-    // Another door than the one they came by, if there is one
-    const { doors } = innWorld.rooms[roomOf(me.place)]
+    // Another door than the one they came by, if there is one, and no boarded one
+    const doors = innWorld.rooms[roomOf(me.place)].doors.filter(
+      ({ id }) => !isBoardedUp(innWorld, state, id, CONFIG),
+    )
     const others = doors.filter(({ id }) => id !== came)
     const ways = others.length > 0 ? others : doors
     const least = Math.min(...ways.map(({ to }) => visitsOf(to.room)))
@@ -525,7 +528,10 @@ it.each(DELAYS)(
     // Long enough to have been all over the inn, out in the street too, with
     // a stop to answer the guest when they ask on the way.
     await pass(180_000)
-    expect(rooms.size).toBe(Object.keys(innWorld.rooms).length)
+    const open = Object.keys(innWorld.rooms).filter(
+      (room) => !isClosed(innWorld, two.last(), room),
+    )
+    expect([...rooms].toSorted()).toEqual(open.toSorted())
   },
 )
 

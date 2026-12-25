@@ -1,4 +1,5 @@
 import { hasBetterBed, priceOfNight } from "@/src/sim/betterBeds"
+import { CALLER, priceFor } from "@/src/sim/booked"
 import type { Config } from "@/src/sim/config"
 import {
   DIALOGUE,
@@ -24,6 +25,7 @@ import {
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
 import {
+  LYLE_THERE,
   PARROT_THERE,
   SALLY_THERE,
   VISITOR_THERE,
@@ -58,6 +60,21 @@ const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
   wrong: guest.wrong,
   room: guest.room === null ? "" : numberOf(world, guest.room),
 })
+
+/** What the words of who phones from outside say of them: what they would pay, and where. */
+const aboutCaller = (
+  world: World,
+  state: GameState,
+  config: Config,
+): AboutGuest | undefined => {
+  const { who, room } = state.bookings.call ?? {}
+  return who && room !== undefined
+    ? {
+        ...{ bill: priceFor(state, who, room, config), wrong: null },
+        room: numberOf(world, room),
+      }
+    : undefined
+}
 
 /** The phone at the front desk, if a line comes out of it. */
 const phoneOf = ({ phone }: World, line: LineId) =>
@@ -120,7 +137,11 @@ export const toldFor = (
     return at ? { ...told, about: ABOUT_NOBODY, other: null, at } : null
   }
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
-  if (!told || !guest) return null
+  const about =
+    viewer.talk?.guest === CALLER
+      ? aboutCaller(world, state, config)
+      : guest && aboutOf(world, guest, config)
+  if (!told || !about) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
   const prices = told.choices.flatMap((id) => {
     const price = dearer(state, id, config)
@@ -129,7 +150,7 @@ export const toldFor = (
   return {
     ...told,
     ...phoneOf(world, told.line),
-    about: aboutOf(world, guest, config),
+    about,
     other: offered(world, state, rooms.find(Boolean), config),
     ...(prices.length > 0 && { prices: Object.fromEntries(prices) }),
   }
@@ -156,7 +177,12 @@ export const saidBy = (
   const isVisitor = talk?.guest === VISITOR
   const at = isVisitor ? visitorAt(world, state, config)?.place : undefined
   const guest = state.guests.find((each) => each.id === talk?.guest)
-  const about = at ? ABOUT_NOBODY : guest && aboutOf(world, guest, config)
+  const isCaller = talk?.guest === CALLER
+  const about = at
+    ? ABOUT_NOBODY
+    : isCaller
+      ? aboutCaller(world, state, config)
+      : guest && aboutOf(world, guest, config)
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =
@@ -251,19 +277,26 @@ export const criedIn = (
   })
 }
 
-/** What Sally grumbles to a player, for whoever is in a room in view. */
+/**
+ * What Sally grumbles to a player, or she and Lyle say to each other, for whoever is in a
+ * room in view.
+ */
 export const grumbledBy = (
-  { maid, step }: GameState,
+  { maid, handyman, step }: GameState,
   isSeen: IsSeen,
   config: Config,
-): SaidHud[] => {
-  const { place, says } = maid.here ?? {}
-  if (!place || !says || step < says.since || isSaidBy(says, step, config))
-    return []
-  // She speaks of no room or bill of her own.
-  const about = ABOUT_NOBODY
-  return isSeen(place) ? [{ by: SALLY_THERE, ...says, about }] : []
-}
+): SaidHud[] =>
+  [
+    { by: SALLY_THERE, here: maid.here },
+    { by: LYLE_THERE, here: handyman?.here },
+  ].flatMap(({ by, here }) => {
+    const { place, says } = here ?? {}
+    if (!place || !says || step < says.since || isSaidBy(says, step, config))
+      return []
+    // They speak of no room or bill of their own.
+    const about = ABOUT_NOBODY
+    return isSeen(place) ? [{ by, ...says, about }] : []
+  })
 
 /** What the parrot repeats, for whoever is in a room in view. */
 export const repeatedBy = (

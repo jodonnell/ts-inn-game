@@ -1,5 +1,6 @@
 import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
+import { isKitchenOpen, type WhenBought } from "./kitchen"
 import type { GameState } from "./state"
 import type { World } from "./world"
 
@@ -9,6 +10,8 @@ import type { World } from "./world"
  * anybody could have or get into ask here. Those about all that the inn has, such as its
  * linen or its keys, go by the world alone.
  *
+ * The kitchen is closed the same way, until it is bought: see kitchen.ts.
+ *
  * On the day on which the storm gets into a room it is given to nobody new, and nobody
  * begins to clean it, though it may stay open for a while: see stormDamage.ts.
  */
@@ -16,17 +19,23 @@ import type { World } from "./world"
 type Closed = Pick<GameState, "closedRooms">
 
 /** What tells which rooms can be given to somebody. */
-export type Givable = Closed & Pick<GameState, "step" | "playFrom" | "stormHit">
+export type Givable = Closed & WhenBought & Pick<GameState, "stormHit">
 
-/** Whether any room of the inn is a closed guest room, or the bathroom of one. */
+/**
+ * Whether any room of the inn is a closed guest room, or the bathroom of one, or the
+ * kitchen while that is shut.
+ */
 export const isClosed = (
-  { guestRooms }: Pick<World, "guestRooms">,
-  { closedRooms }: Closed,
+  { guestRooms, kitchen }: Pick<World, "guestRooms" | "kitchen">,
+  state: Closed & WhenBought,
   room: string,
+  config: Config = CONFIG,
 ): boolean =>
-  closedRooms.some(
-    (closed) => closed === room || guestRooms[closed]?.bathroom === room,
-  )
+  room === kitchen
+    ? !isKitchenOpen(state, config)
+    : state.closedRooms.some(
+        (closed) => closed === room || guestRooms[closed]?.bathroom === room,
+      )
 
 /** Whether a room is still open, but the storm gets into it as soon as nobody is there. */
 export const isClosing = (
@@ -46,7 +55,7 @@ export const isClosing = (
 
 /** Whether a room can be given to somebody, and is worth cleaning for that. */
 export const canBeGiven = (
-  world: Pick<World, "guestRooms">,
+  world: Pick<World, "guestRooms" | "kitchen">,
   state: Givable,
   room: string,
   config: Config = CONFIG,
@@ -55,7 +64,7 @@ export const canBeGiven = (
 
 /** All of those, in the order of the world. */
 export const roomsToGiveIn = (
-  world: Pick<World, "guestRooms">,
+  world: Pick<World, "guestRooms" | "kitchen">,
   state: Givable,
   config: Config = CONFIG,
 ): readonly string[] =>

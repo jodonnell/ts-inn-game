@@ -9,7 +9,8 @@ import { isRubbish, litterIn, luggageIn, thingOf } from "./litter"
 import { isLoose } from "./mice"
 import { isMorningAfter } from "./morningAfter"
 import { isClosing } from "./openRooms"
-import { isReserved } from "./reserved"
+import { withoutRoom } from "./booked"
+import { isReservedByWorld } from "./reserved"
 import type { GameState } from "./state"
 import { isOn, middleOf, type Place, type World } from "./world"
 
@@ -22,11 +23,18 @@ import { isOn, middleOf, type Place, type World } from "./world"
  */
 
 /** Where everybody is who could be shut in. */
-const placesOf = ({ players, guests, maid, goose }: GameState): Place[] =>
+const placesOf = ({
+  players,
+  guests,
+  maid,
+  handyman,
+  goose,
+}: GameState): Place[] =>
   [
     ...players,
     ...guests,
     ...(maid.here ? [maid.here] : []),
+    ...(handyman?.here ? [handyman.here] : []),
     ...(isLooseGoose(goose) ? [goose] : []),
   ].map(({ place }) => place)
 
@@ -46,19 +54,19 @@ const isAnybodyThere = (
   room: string,
   config: Config,
 ): boolean => {
-  const { guests, maid, goose } = state
+  const { guests, maid, handyman, goose } = state
   const here = {
     ...state,
     players: state.players.filter(({ away }) => !away),
   }
   const door = doorOf(world, room)
-  const walkers = [...guests, ...(maid.here ? [maid.here] : [])]
+  const walkers = [...guests, maid.here, handyman?.here]
   return (
     placesOf(here).some((place) => isBehind(world, room, place)) ||
     (door !== undefined &&
       (isInDoorway(door, here, config) ||
         (isLooseGoose(goose) && goose.door === door.id))) ||
-    walkers.some(({ through }) => through?.to === room) ||
+    walkers.some((each) => each?.through?.to === room) ||
     maid.here?.room === room
   )
 }
@@ -71,7 +79,7 @@ const canClose = (
   config: Config,
 ): boolean =>
   !isTaken(state.guests, room) &&
-  !isReserved(world, state, room, config) &&
+  !isReservedByWorld(world, state, room, config) &&
   !isMorningAfter(world, state, config) &&
   state.players.every(({ inBed, away }) => away || inBed === undefined) &&
   !isAnybodyThere(world, state, room, config)
@@ -145,8 +153,9 @@ const except = <T>(
 
 /**
  * What can be carried, once nothing that is needed elsewhere lies in a room. Bags and cups
- * are thrown away. Sheets and towels are back on their shelves, also those that its guest
- * was brought, so that there are still as many in all. Luggage waits in the lobby again.
+ * are thrown away, and trays are back on their shelf. Sheets and towels are back on their
+ * shelves, also those that its guest was brought, so that there are still as many in all.
+ * Luggage waits in the lobby again.
  */
 const withThingsOut = (
   world: World,
@@ -154,7 +163,7 @@ const withThingsOut = (
   room: string,
   config: Config,
 ): GameState => {
-  const { bags, cups, linen, towels, laundry } = state
+  const { bags, cups, trays, linen, towels, laundry } = state
   const { bathroom } = world.guestRooms[room]
   const suite = [room, ...(bathroom === undefined ? [] : [bathroom])]
   const inside = new Set(
@@ -173,6 +182,7 @@ const withThingsOut = (
     luggage,
     litter: litterSorted(world, state, room, inside),
     ...{ bags: except(bags, inside), cups: except(cups, inside) },
+    trays: except(trays, inside),
     ...{ linen: except(linen, inside), towels: except(towels, inside) },
     laundry: {
       ...laundry,
@@ -214,6 +224,7 @@ const close = (
     keys: { ...state.keys, [room]: "rack" },
     ...(door !== undefined && { doors: { ...state.doors, [door]: false } }),
     closedRooms: [...state.closedRooms, room],
+    bookings: withoutRoom(state.bookings, room),
     stormHit: { ...state.stormHit, [room]: state.step },
   }
 }

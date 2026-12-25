@@ -5,6 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { bedIdOf, nextBed } from "@/src/sim/betterBeds"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { changeExtra, extrasIn, NO_EXTRAS } from "@/src/sim/extras"
+import { changeHire } from "@/src/sim/hiring"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
@@ -318,7 +319,10 @@ describe("the shelves of the shop", () => {
       (extras, id) => changeExtra({ extras }, id, firstDay),
       NO_EXTRAS,
     )
-    expect(lit({ ...first, extras })).toEqual([])
+    // Lyle is still to be hired there, after all that is for Sally.
+    expect(lit({ ...first, extras })).toEqual(["extra"])
+    const handyman = changeHire(first, firstDay)
+    expect(lit({ ...first, extras, handyman })).toEqual([])
     expect(lit(onDay(shopping(0), firstDay + 1))).toEqual([])
   })
 
@@ -366,7 +370,8 @@ describe.each(innItemsIn(CONFIG))("%s, as all that the inn can buy", (id) => {
 
   it("is there again in a game that was saved", () => {
     const night = at(fridayNight(innWorld, { players: ["ann"] }), DAY + 10)
-    const state: GameState = { ...night, innOwns: [id] }
+    const kitchen = id === "kitchen" ? { opensOn: 1 } : null
+    const state: GameState = { ...night, innOwns: [id], kitchen }
     const read = readSave(writeSave(state))
     expect(read.ok && read.state.innOwns).toEqual([id])
   })

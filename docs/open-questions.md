@@ -1285,7 +1285,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
-- SAVE_VERSION 94, no upgrade. Default: so.
+- SAVE_VERSION 95, no upgrade. Default: so.
 
 ## The game from day to day
 
@@ -1403,13 +1403,13 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
-- (3.4) The shop has four shelves: "For you", "For the inn", "Sally" and "Repairs". They are beside the sign, or over it in
+- (3.4) The shop has four shelves: "For you", "For the inn", "Staff" and "Repairs". They are beside the sign, or over it in
   a tall window, and three things of one are seen at a time: the rest is on its next pages. Default: so.
 - (3.4) Left and right turn the pages, through all shelves and round again. "Goodnight" stays marked meanwhile. Who has a
   thing marked goes on to the first of the next page that they can buy. Default: so.
 - (3.4) Which page is open is only in the window of each player, and always the first one as the shop opens. Default: so.
-- (3.4) A shelf has a coin on it while there is enough money for something there. Sally's has one only on Saturday evening,
-  the first with her, until both of her extras are agreed on, as they cost nothing at once. Default: so.
+- (3.4) A shelf has a coin on it while there is enough money for something there. That of the staff has one only on Saturday evening,
+  the first with her, until all of her extras are agreed on and Lyle is hired, as that costs nothing at once. Default: so.
 - (3.4) What is bought goes to the end of its shelf, so something else can come to its place. There is also less
   money for all. So nobody in the shop can press anything for 0.7 seconds then either, as with what is for the inn, and
   "Goodnight" is marked after that for all. Default: so.
@@ -1707,3 +1707,160 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+- (5.1) Built as a prototype on a branch of its own, before the game was played as it is. Default: not merged yet.
+- (5.1) Somebody phones on six days in ten, between 5 and 7 PM, or until 8 PM if the line is busy or somebody waits at
+  the desk. It is `src/sim/config/bookings.ts`. Default: so.
+- (5.1) They get a room that nobody has by then. If there is none, they get one whose guest checks out by the next day, or in a
+  full inn, which is a good one, nobody would ever phone. Default: so.
+- (5.1) Which room it is is settled as the phone rings, and the player hears it in their own answer. Default: so.
+- (5.1) A room that is empty as somebody says yes stays empty that night too, though a guest who comes late could have
+  had it. Default: so, as the user asked for it to be kept from then on.
+- (5.1) Nobody phones while a room is still kept for who phoned the day before. Default: so.
+- (5.1) A call has no second try, and who hears nothing after their question for an hour of the inn hangs up. Default: so.
+- (5.1) There is one who has nothing wrong with them, for it to be worth listening: they go to bed at ten, stay for one night and
+  pay 20% more. Default: so.
+- (5.1) They come between noon and 5 PM. Check-out is over by 11 AM, so there is an hour at least to make up the room.
+  Default: so.
+- (5.1) A sign "Reserved" hangs at the key, as at that of the master bedroom on Friday, and the key can't be taken before
+  they are there. There is no note besides. Default: so.
+- (5.1) At the desk they can also be handed the key of any other room, which frees the one that was kept. Default: so.
+- (5.1) If their room is still taken as they come, they are offered others as anybody is, and lose patience as fast.
+  Turned away they complain, but it costs nothing. Should it? Default: no.
+- (5.1) A kept room is free again as soon as they have another, have had enough of waiting, or were turned away, and at
+  4 AM after their day at the latest. Default: so.
+- (5.1) If the room closes meanwhile they come all the same, and ask as anybody does. In the inn as it is that can't
+  happen, as the storm closes its rooms before they could be kept. Default: so.
+- (5.1) The price is told as "I'd pay 60", for a stay that wins 4 stars. It goes up and down by their stars as for all.
+  Default: so.
+- (5.1) SAVE_VERSION 86, no upgrade. Default: so.
+- (5.2) One guest stands for all three: she asks for the room, has its bed, and is all that one sees of them. She says that
+  the others are still in the taxi. What is missing for three: more than one guest per call who come in together, talk as
+  one at the desk and get one key; one bill for one room, as each guest pays for their own; and beds for three, as a room
+  has one, and others of a room would have to share its desk and wait for each other. Three to look at but one
+  in the rules may be enough. Default: later.
+- (5.2) They go out between 8 and 10 PM and are back between 1 and 3 AM, as all who are here to party. Default: so.
+- (5.2) They wake who sleeps behind a door that they pass with 85% and not 35%, and also those in the next rooms as
+  they come to their own door, however few they passed. Asked to keep it down they wake nobody, but players are mostly in bed by
+  then. Default: so.
+- (5.2) The song has the same words and the one voice of any other. Default: later.
+- (5.2) The room is a ruin from the moment they go down to check out: six to eight things on the floor, three to five patches of mud,
+  used sheets and towels. A player who stands in the room then sees it appear, as with used sheets now. Default: so.
+- (5.2) Not counted yet: a room for 50 earns 100 more by them, and each neighbor who wakes pays 10 less, or 18 in the master bedroom.
+  So yes may be right nearly always, unless the room can't be made up in time for the next guest. That is 5.4. Default:
+  the numbers of the plan.
+- (5.2) SAVE_VERSION is still 86, as nobody has played with it. Default: so.
+- (5.3) The man who minds everything pays double for one night. Each thing that bothers him costs two stars and not one, and what
+  pleases him no more than others. He waits as short a time at the desk as the most hurried guests do. Default: so.
+- (5.3) He doesn't notice more than others do, as cobwebs and broken floorboards are nearly everywhere: with both around him for
+  four hours he gives one star, and pays half of the usual price. Default: so.
+- (5.3) The other one, my own choice, is a man with a thermos: he pays half as much again for three nights, and takes all that is
+  in the coffee machine each time he goes there, some twice on each of two days. Who finds it empty after him minds, as ever, unless
+  somebody makes more. Of all that was looked at, he costs others the most by rules that exist: mud, for one, bothers no guest.
+  Default: so.
+- (5.3) As anybody, he doesn't come down while he waits for something he has asked for on the phone. So who never brings him
+  his towel keeps the coffee. Default: so.
+- (5.3) He says "in all" what three nights cost, and the others what their one does. Default: so.
+- (5.3) All four who phone are as likely as each other. It is the list `who` in `src/sim/config/bookings.ts`, where one can be
+  listed twice. The same one can phone again on the next day. Default: so.
+- (5.3) If the bank wasn't paid all of it on the evening before, somebody phones on nine days in ten. Default: so.
+- (5.3) They look and sound like any other guest, drawn anew each time, and "he" is only said here. Default: later.
+
+### The handyman (a prototype on a branch of its own)
+
+- (7.1) He is called Lyle, and hired from Saturday evening on for 60 a day, twice what Sally costs. As with her full days it
+  holds from the next day on until somebody lets him go, and costs nothing at once. Or should he be hired for one day at a time,
+  and be gone after it? Default: until he is let go.
+- (7.1) In the shop he is on the shelf that was called "Sally" and is now called "Staff", after what she can have: on its
+  second page. Its picture is still Sally. Default: so.
+- (7.1) He comes between 8 and 8:30 AM and goes between 4:30 and 5:30 PM. He walks as fast as a player, and works twice as
+  fast. Default: so.
+- (7.1) He goes for the nearest work in the room he is in, and then in the nearest other. He leaves alone what a player has
+  begun. Default: so.
+- (7.1) In a guest's room he does no more once they are back in it. Guests don't mind that he was there. Default: so.
+- (7.1) With only such rooms left he waits out front, and with nothing left he goes home early, and is paid all the same.
+  Default: so.
+- (7.1) Nobody can speak to him. Default: so.
+- (7.1) He makes no sound at work. Default: so, as Sally makes none.
+- (7.1) SAVE_VERSION 94 together with bookings and the kitchen, no upgrade. Default: so.
+- (7.1) Out of 100 mornings he is late on 30, and then comes between 10:30 AM and 12:30 PM, and doesn't come on 20. The first
+  day he is hired for is no exception. Default: so.
+- (7.1) A note in the corner says so at 7 AM for 12 seconds, an hour before he is due, with one of three excuses by turns.
+  Who misses it isn't told again. The shop warns of him too: "If he turns up." Default: so.
+- (7.1) Measured with three rooms open, nobody else sweeping, and hardly any guests in their rooms. On his first day he does
+  all there is, 40 cobwebs and 52 boards, by about 3 PM. On the next there is nothing at all, as boards never break again and
+  cobwebs take one or two days to come back. From then on it is about 37 cobwebs on every other day, done by noon, and none or
+  one or two on those between. So after one day he isn't worth 60 a day. What should give him more to do? Three ways: boards
+  that break again, a few a day where guests walk; or more kinds of work, such as toilets, fuses and the fire; or a price for
+  one visit in place of one by the day. Default: nothing yet, as asked.
+- (7.1) On a day with nothing to do he comes to the end of the street, and goes home at once. It looks as if he never came.
+  Default: left as it is, until that is decided.
+- (7.2) Only Lyle gives way: as Sally begins to work in a room he leaves it, whatever he is at. They can walk through each
+  other's rooms, and both may stand out front with nothing to do. Default: so.
+- (7.2) They have words on 7 out of 10 times that they come within 4 tiles of each other, and not again for half a minute. That
+  is a few times on a day of both, often with no player near enough to hear it. There are five exchanges. It costs each a few
+  seconds of work. Default: so.
+- (7.2) Sally says what she thinks of him being hired as she comes in on his first day, also if he doesn't turn up. That is
+  after what she has to say of her own hours. Default: so.
+- (7.2) As he is let go she gloats until noon on the next day, every 12 seconds or so to whoever is in the room with her,
+  and to who speaks to her. It is only talk, and costs nothing. On a short day she comes in at about 10, so that is short.
+  Should she also work less that morning? Default: no.
+- (7.2) She says "hon" to players also as she speaks of him, and never to him. In Spanish it is "cielo". Default: so.
+
+## The kitchen
+
+Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on a branch of its own.
+
+- (6.1) The kitchen is in front of the lobby, below it in the picture, and not behind it: that way no other room has to
+  move. Its door is in the lobby's front wall, across from the front door. Default: so.
+- (6.1) It is sold as a thing for the inn, once for all, for 400, and opens as the next day begins, at 4 AM. Paid for after
+  that, on a page that is still open, it opens at once. Default: so.
+- (6.1) In the shop it is on the shelf "For the inn", after all that is cheaper, with a picture of a pan. Default: so.
+- (6.1) SAVE_VERSION 94 together with bookings and the handyman, no upgrade. Default: so.
+- (6.1) Lyle works in it only once it is open. Default: so.
+- (6.2) Who has phoned for their room pays more or less for the nights only, and as much as anybody for breakfast.
+  Default: so.
+- (6.2) Earplugs have nobody miss their breakfast. Default: so.
+- (6.1) It is on offer from the first evening on, before anybody can pay for it. Default: so, to be saved up for.
+- (6.2) Guests order as they go to sleep from 7 PM on, and not on the phone. Four in five do, each as likely toast, eggs or
+  both. Who comes home from a party doesn't. The first orders come on the evening after the morning on which the kitchen
+  opens. Default: so.
+- (6.2) They want it at a quarter of an hour between 7 and 9:30 AM, or before 8 if they have to go to work. They are up 45
+  minutes before that, however tired. Default: so.
+- (6.2) Who has ordered stays in their room until it comes, or until an hour after it was due. So they check out or go to
+  work later than they would have, and minds nobody who comes in meanwhile. Default: so.
+- (6.2) The note with all orders is at the right edge of the screen for everybody from 6 AM on, and in the evening only in
+  the kitchen. Default: so.
+- (6.2) What is drawn for an order goes by the step in which they fall asleep, so that nothing else in the game is drawn
+  differently, and nothing more has to be kept. Default: so.
+- (6.3) Toast takes 10 seconds and burns after 10 more, eggs 17 and 12. There is one toaster and one pan, each for one
+  breakfast at a time. It is `breakfast.cooks` in `src/sim/config/wishes.ts`. Default: so.
+- (6.3) E with empty hands begins either, and throws it away once it has burnt. With a tray in hand E puts it on that, good
+  or burnt. What is done stays where it is until then, and burns. Default: so.
+- (6.3) A lamp on each says how far it is: amber, green and red. In the kitchen the note says so as well, but nothing is
+  heard. A sound once something is done? Default: later.
+- (6.3) There are three trays, each with one plate, which are one thing. Default: so.
+- (6.3) Bread and eggs cost nothing and never run out. Default: so.
+- (6.4) A tray takes both hands: nobody takes one with a key in hand, or a key, a call or any work with one. The note says
+  so in the kitchen. Doors they still open. Default: so.
+- (6.4) What is on a tray is hot for 28 seconds from the first thing that is put on it. The way to the furthest room is some
+  16 at a walk. It steams until then, and the note says when it is cold. Default: so.
+- (6.4) Guests are handed it once they are awake, in bed or at their desk, and not while they sleep. All that they ordered has
+  to be on the tray, and more does no harm. Nobody eats at a table: it is gone at once. Default: so.
+- (6.4) Toast costs 15 and eggs 20, on top of the nights. The stars change what they pay for all of it. Default: so. With
+  four in five of three to five guests that is some 60 to 90 a day, so the kitchen has earned its 400 after five days or
+  so: more than the two to four that the plan wants. To be counted in 6.6.
+- (6.4) Hot and in time wins a star. Burnt, late, cold or never costs one: the worst of a breakfast counts, each once a stay,
+  so good and bad ones cancel each other out. They pay for what they got, however it was. Default: so.
+- (6.4) Early is as good as in time, as long as they are up. Default: so.
+- (6.5) A guest eats for 19 seconds, and then the tray stands in the hallway beside their door, not in their room: nobody has
+  to go in there for it, and minds being walked in on. While they eat it is nowhere to be seen. Default: so.
+- (6.5) A used tray in the hallway bothers no guest, as an empty cup doesn't. One with food on it that lies about does, and
+  so does any in a guest's room. Default: so.
+- (6.5) Used trays go in the sink with E, one at a time, and there E is held to wash them up, 2.5 seconds for each. So does a
+  tray with something on it that nobody wants any more. Default: so.
+- (6.5) Sally leaves trays to the players, and washes nothing up. Default: so.
+- (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so.
+- (6.4) A guest at the desk in their room can be handed breakfast from right in front of their chair. For a coffee or a towel
+  one has to stand beside it, as in front they are out of reach by a hair. The same for those? Default: left as it was.
+- (6.6) One test player who does one thing after another manages three breakfasts an hour or more apart, all good, but not
+  four that are 45 minutes apart. To be counted in 6.6.

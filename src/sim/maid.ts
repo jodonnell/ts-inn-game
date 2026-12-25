@@ -12,7 +12,9 @@ import {
   type Task,
 } from "./housework"
 import { extrasIn, hasExtraOn } from "./extras"
-import { OF_EXTRAS, tellOf } from "./grumbling"
+import { daysOfTell, LYLE } from "./hiring"
+import { QUARREL_LINES } from "./feud"
+import { gloat, OF_EXTRAS, tellOf } from "./grumbling"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
 import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
@@ -57,8 +59,8 @@ const planDay = (state: GameState, now: number, config: Config): Maid => {
   const { comes, goes } = hasExtraOn(state, "fullDays", day)
     ? config.maid.extras.fullDays
     : config.maid
-  const tells = extrasIn(config).filter(
-    (id) => state.extras[id]?.includes(day) || maid.tells?.includes(id),
+  const tells = [...extrasIn(config), LYLE].filter(
+    (id) => daysOfTell(state, id).includes(day) || maid.tells?.includes(id),
   )
   const { shift: _, ...before } = maid
   void _
@@ -261,10 +263,11 @@ const stepHere = (
 
 const SEES_IT = "whatDidIMiss" satisfies LineId
 
-/** What she stops for as she says it: at the lobby, or to be heard out. */
+/** What she stops for as she says it: at the lobby, to be heard out, or in a quarrel. */
 const STOPS_FOR: readonly LineId[] = [
   SEES_IT,
   ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
+  ...QUARREL_LINES,
 ]
 
 /** Whether she stands there to say one of those still, but never in a doorway. */
@@ -347,5 +350,9 @@ export const stepMaid = (
   if (isStopping(state, here, config)) return state
   const times = { spot, wayOut, until }
   const next = stepHere(world, state, here, now, times, config)
-  return lookingAround(world, here, next, config)
+  const said = lookingAround(world, here, next, config)
+  const { tells, here: her } = said.maid
+  return her && !tells && !her.through && isHeard(world, said, her.place)
+    ? withHer(said, gloat(said, her, config))
+    : said
 }

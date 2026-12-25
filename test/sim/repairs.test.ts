@@ -4,6 +4,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
+import { LYLE } from "@/src/sim/hiring"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { litterIn } from "@/src/sim/litter"
@@ -54,6 +55,7 @@ const shopping = (
     ...evening,
     closedRooms: CLOSING,
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
+    kitchen: { opensOn: DAY_CLOSED },
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),
@@ -87,19 +89,19 @@ const rested = (start: GameState, id = "ann") => {
   return state
 }
 
-/** What can be agreed on with her, on any evening. */
-const SALLYS = extrasIn(CONFIG)
 /** What a player can buy for themselves with so much money, in the order it is shown. */
 const ownFor = (money: number) =>
   itemsIn(CONFIG)
     .filter((id) => CONFIG.shop[id].price <= money)
     .toSorted((one, other) => CONFIG.shop[one].price - CONFIG.shop[other].price)
+/** What Sally is paid more for, and Lyle, who both cost nothing at once. */
+const STAFF = [...extrasIn(CONFIG), LYLE]
 
 describe("the repair of a room in the shop", () => {
   it("is on offer for one room at a time, the second at a higher price", () => {
     const start = shopping(cheap + dear)
     expect(choicesOf(start)).toEqual([
-      ...["goodNight", ...ownFor(cheap + dear), ...SALLYS, repair(first)],
+      ...["goodNight", ...ownFor(cheap + dear), ...STAFF, repair(first)],
     ])
     const one = step(start, { ann: repair(first) })
     expect(moneyOf(one)).toBe(dear)
@@ -108,7 +110,7 @@ describe("the repair of a room in the shop", () => {
     expect(choicesOf(next)).not.toContain(repair(first))
     const both = rested(step(next, { ann: repair(second) }))
     expect(moneyOf(both)).toBe(0)
-    expect(choicesOf(both)).toEqual(["goodNight", ...SALLYS])
+    expect(choicesOf(both)).toEqual(["goodNight", ...STAFF])
   })
 
   it("costs as much whichever room is first", () => {
@@ -119,12 +121,12 @@ describe("the repair of a room in the shop", () => {
 
   it("isn't on offer while no room is closed, nor without the money", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
-    expect(choicesOf(open)).toEqual(["goodNight", ...ownFor(1000), ...SALLYS])
+    expect(choicesOf(open)).toEqual(["goodNight", ...ownFor(1000), ...STAFF])
     const poor = shopping(cheap - 1)
     expect(choicesOf(poor)).toEqual([
       "goodNight",
       ...ownFor(cheap - 1),
-      ...SALLYS,
+      ...STAFF,
     ])
     expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
   })

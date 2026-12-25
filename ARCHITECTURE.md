@@ -162,7 +162,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
   next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
   before it is drawn who comes on it, or at once if it is paid for after that. It is filthy: the only way mud gets into
-  a guest room. Sally mops it there only while no guest is in.
+  a guest room, but for a hen party. Sally mops it there only while no guest is in.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides, or several on a big key ring. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest
@@ -362,6 +362,18 @@ By day, but for the first, one who is up in their room may ring the phone at the
 what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
 does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
 change nothing else that is drawn.
+On some evenings from Saturday on somebody phones from outside (`bookings.ts`), on the same line, by an id that is no guest's
+(`CALLER` in `booked.ts`). They ask for a room for the next day and say what they pay: who may ask, and all that sets
+them apart, is in `config/bookings.ts`. A yes keeps a room for them (`bookings.kept`): one that nobody has, or else one
+whose guest leaves by then. `isReserved` tells of it wherever it matters, so nobody else is offered it, and its key
+stays on its hook, with a sign, until they are there. One less is drawn of those who come that day, and `stepBooked` in `arrivals.ts` has
+them come. They are guests like all others then, but for `booked`, which says who they are. The room is kept until they have one, or have left, or
+until their day is over. What each does besides goes by the rules that there are, with numbers of their own: the hen party
+is here to party, so they go out on the evening they come (`goesOutAtOnce` in `waking.ts`), and sing on their way back. They are louder
+than one alone, and say good night in front of their door, which wakes who sleeps next door too. As they go down to check out, their
+room is left as filthy as one that the storm has been in (`withFilth` in `reopening.ts`). One guest stands for all three.
+One minds each thing twice as much as others (`minds` in `stays.ts`), and one fills a thermos with all that is in the coffee machine
+(`coffee.ts`), which leaves none for others. Somebody phones more often while the bank is owed anything.
 What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
 them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
 of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the
@@ -402,6 +414,38 @@ the lobby. While she is at the machine nobody can speak to her, or she would be 
 The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what the next day's will be.
 Who can't pay all of it finds a letter from the bank there, ruder on each evening in a row (`eveningsShort`). For that the
 state keeps the last day on which all was paid (`paidUp`), which stays as it is however many players close the bill.
+
+### Lyle
+
+Lyle, the handyman, is hired and let go in the shop by the day (`hiring.ts`), as Sally's extras are, and what he costs is on
+each evening's bill besides her. There is nothing of him in the state (`handyman`) before that. On a day he is hired for he
+comes in the morning, and sweeps cobwebs and mends floorboards (`handyman.ts`), twice as fast as a player and nothing else: all
+in one room, and then in the nearest other. He goes into no closed room, nor into that of a guest who is in it. If only such
+work is left he waits out front, and with none he goes home. He has random numbers of his own.
+He can't be relied on: as players get up it is drawn whether he is late that day, or doesn't come (`turnsUp`). He is paid all
+the same. A note tells everybody before he is due, with an excuse that goes by the day.
+Sally can't stand him. He doesn't work where she does, nor in the guest room that she makes up: he goes on elsewhere, and she
+takes no notice. As they come near each other they often have words (`feud.ts`), a line each, for which both stand still. As he
+is hired she has something to say about it, as of her extras (`tells`), and on the morning on which he is let go she speaks of
+nothing else until noon (`gloat` in `grumbling.ts`).
+In the shop he is on the shelf of the staff, after what Sally can have (`kind: "hire"` in `waresFor`).
+
+### The kitchen
+
+It is boarded up like a closed room until the inn owns it. `kitchen` in the state is null until then, and has the day it
+opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever goes by them does too.
+- **Orders** (`breakfast.ts`): who falls asleep in the evening may want `breakfast` by a time, drawn from the step they fall
+  asleep in. They are up before that, and stay in their room until they have it or give up on it.
+- **Cooking** (`cooking.ts`): the state has only the step in which toast or eggs were begun, and how far they are follows
+  from the clock.
+- **Trays** are loose things (`trays`), with what is on them and since when, which tells whether it is hot. Only those off
+  their shelf are in the state. All others are on it: there are always as many as `CONFIG.breakfast.trays` in all, so none
+  can be lost or doubled.
+- **Serving** (`serving.ts`): a breakfast is as good as the worst of it. The guest keeps what it was like for their stars,
+  and what it costs for their bill (`ate`).
+- **Washing up** (`washingUp.ts`): a tray is among the `eaten` until the guest has finished, then lies used by their door, then
+  is in the `sink`, and once that is worked on, back on the shelf.
+The note with the orders is worked out in `src/ui/hud/kitchen.ts`.
 
 ### Happiness
 

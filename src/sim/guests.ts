@@ -38,18 +38,21 @@ export type Around = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "trays"
   | "linen"
   | "luggage"
   | "doors"
   | "keys"
   | "guests"
   | "maid"
+  | "handyman"
   | "mud"
   | "wind"
   | "goose"
   | "power"
   | "closedRooms"
   | "innOwns"
+  | "kitchen"
 >
 
 /**

@@ -54,8 +54,10 @@ export const createFigurePool = (make: MakeProps) => {
   const maidLook = guestLook + 1
   /** And that of who has reserved a room. */
   const visitorLook = maidLook + 1
+  /** And that of the handyman. */
+  const handymanLook = visitorLook + 1
   const figures: Figure[] = []
-  const unused: Equipped[][] = [...shapes.managers, null, null, null].map(
+  const unused: Equipped[][] = [...shapes.managers, null, null, null, null].map(
     () => [],
   )
   const spares = new Group()
@@ -99,11 +101,13 @@ export const createFigurePool = (make: MakeProps) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
     if (look === visitorLook) return makeFigure(shapes.visitor)
     if (look === maidLook) return makeMaid()
+    if (look === handymanLook) return withTools(makeFigure(shapes.handyman))
     return withTools(makeFigure(shapes.managers[look]))
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
   putAway(maidLook, makeFor(maidLook))
   putAway(visitorLook, makeFor(visitorLook))
+  putAway(handymanLook, makeFor(handymanLook))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -125,6 +129,7 @@ export const createFigurePool = (make: MakeProps) => {
       if (id === VISITOR) return visitorLook
       if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
+      if (kind === "handyman") return handymanLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
       return shapes.managers
@@ -160,6 +165,7 @@ export const createFigurePool = (make: MakeProps) => {
         ...shapes.managers,
         shapes.maid,
         shapes.visitor,
+        shapes.handyman,
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

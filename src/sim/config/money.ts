@@ -93,6 +93,8 @@ const INN_SHOP = {
     ...{ price: 150, from: 20 * 60, until: 23 * 60, takes: 15 },
     loud: { withinTiles: 28, every: 30, percent: 100 },
   },
+  /** From the next day on guests order breakfast: see kitchen.ts */
+  kitchen: { price: 400 },
 } satisfies Record<string, Readonly<{ price: number; [more: string]: unknown }>>
 export type InnItemId = keyof typeof INN_SHOP
 

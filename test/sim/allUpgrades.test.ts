@@ -24,6 +24,7 @@ const start = (seed: number): GameState => {
       ...innItemsIn(CONFIG),
       ...Object.keys(world.guestRooms).map(bedIdOf),
     ],
+    kitchen: { opensOn: 0 },
     arrivals: { day: 0, came: 0, due: [] },
     players: night.players.map((each) => ({
       ...{ ...each, owns: itemsIn(CONFIG) },
