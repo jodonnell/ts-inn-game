@@ -36,5 +36,12 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The clocks, which have gone back in the night: see clocksBack.ts. */
+    clocks: {
+      /** They have on so many days of a hundred, on none of which there is any of the above, */
+      percent: 10,
+      /** by so many minutes, by which half of the guests are early for all they do. */
+      minutes: 60,
+    },
   },
 }

@@ -197,6 +197,9 @@ export type Doings = Readonly<{
   }>
 }>
 
+/** What becomes of a guest who is an hour early: see clocksBack.ts. */
+export type HourOff = "unseen" | "about"
+
 /** What they are still to do on a day, or have done. */
 export type Schedule = Readonly<{
   /**
@@ -204,6 +207,12 @@ export type Schedule = Readonly<{
    * is missing if nothing gets them up, and once it has.
    */
   alarm?: number
+  /**
+   * They don't know that the clocks went back, and so are an hour early: "unseen" as long
+   * as they have kept to their room, and "about" once they are out of it. Missing on
+   * other days, and for who knows.
+   */
+  hourOff?: HourOff
   /**
    * When they go down to check out, in minutes since the game's first midnight.
    * It is missing until they wake on their last day.

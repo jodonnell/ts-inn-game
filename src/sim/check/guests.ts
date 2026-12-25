@@ -9,6 +9,7 @@ import {
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
+import type { HourOff } from "../guestState"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
@@ -183,6 +184,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
     alarm: maybe(isMinute),
+    hourOff: maybe(keyOf<HourOff>({ unseen: 0, about: 0 })),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: isDay,
     place: isPlace,

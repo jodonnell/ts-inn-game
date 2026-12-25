@@ -252,6 +252,7 @@ const SHAPE = [
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
   "guests[][12].helpedAt: number",
+  "guests[][12].hourOff: string",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
@@ -485,6 +486,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.clocksBack: boolean",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -889,8 +891,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const clocksBack: GameState = {
+    ...known,
+    troubles: { ...known.troubles, clocksBack: true },
+    guests: known.guests.map((each) => ({ ...each, hourOff: "unseen" })),
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, clocksBack],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +930,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
