@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { CALLER } from "@/src/sim/booked"
+import { stepBookings } from "@/src/sim/bookings"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
@@ -48,6 +49,22 @@ describe("somebody who phones for a room for tomorrow", () => {
     expect(run(evening({ guests: full }), rings)).toBeUndefined()
     const closed = { ...evening(), closedRooms: ROOMS }
     expect(run(closed, rings)).toBeUndefined()
+  })
+
+  it("waits while a guest has the phone to their ear, as Edgar does", () => {
+    const [mine, his] = ROOMS
+    const caller = lodger(mine, 1, 2)
+    const states = run(evening({ guests: [caller, lodger(his, 1, 2)] }), rings)!
+    const free = states.at(-2)!
+    const isRungIn = (state: GameState) =>
+      stepBookings(world, { ...state, step: state.step + 1 }, everyDay()).phone
+        .rings !== undefined
+    expect(isRungIn(free)).toBe(true)
+    const onCall = { by: caller.id, what: "towel", since: free.step } as const
+    const guests = free.guests.map((guest) =>
+      guest.id === caller.id ? guest : { ...guest, onCall },
+    )
+    expect(isRungIn({ ...free, guests })).toBe(false)
   })
 
   it("asks once somebody answers, and hears yes or no", () => {
