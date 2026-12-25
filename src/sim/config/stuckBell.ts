@@ -10,5 +10,10 @@ export const BELL_STICKS = {
     /** After how many steps it comes loose by itself. */
     // 3 hours, nearly two minutes of play
     lasts: 2250,
+    /** How it rings meanwhile: see ringing.ts. */
+    // Every 3 seconds, which is as much as anybody wants to hear of it
+    rings: { every: 60, dings: 1, apart: 0 },
+    /** How loud it does after the first time, as a share of that. */
+    softly: 0.35,
   },
 }
