@@ -23,7 +23,7 @@ import { visitorAt } from "./visitor"
 import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
 import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
-import { isClosed } from "./openRooms"
+import { canBeGiven } from "./openRooms"
 import {
   isTaken,
   otherRoomFor,
@@ -74,13 +74,14 @@ const isSo = (
   if (condition === "masterIsFree") {
     return (
       !isTaken(state.guests, MASTER_BEDROOM, guestId) &&
-      !isClosed(world, state, MASTER_BEDROOM) &&
+      canBeGiven(world, state, MASTER_BEDROOM) &&
       !isReserved(world, state, MASTER_BEDROOM)
     )
   }
   if (condition === "room5IsFree")
     return (
-      !isTaken(state.guests, ROOM_5, guestId) && !isClosed(world, state, ROOM_5)
+      !isTaken(state.guests, ROOM_5, guestId) &&
+      canBeGiven(world, state, ROOM_5)
     )
   if (condition === "hasRoom") return roomToOffer(world, state) !== null
   const guest = state.guests.find(({ id }) => id === guestId)
@@ -248,7 +249,7 @@ export const keyToGive = (
   { keys, guests, closedRooms }: Handover,
   playerId: string,
   guestId: string,
-  kept?: string,
+  kept: readonly string[] = [],
 ): string | null => {
   const plan = guests.find(({ id }) => id === guestId)?.plan
   const room = keyCarriedBy(keys, playerId)
@@ -256,7 +257,9 @@ export const keyToGive = (
     return null
   }
   const isToBeHad =
-    room !== kept && !closedRooms.includes(room) && !isTaken(guests, room)
+    !kept.includes(room) &&
+    !closedRooms.includes(room) &&
+    !isTaken(guests, room)
   return isToBeHad ? room : null
 }
 
@@ -268,7 +271,7 @@ const handKey = <T extends Handover>(
   state: T,
   playerId: string,
   guest: Guest,
-  kept: string | undefined,
+  kept: readonly string[],
 ): T => {
   const { keys, guests } = state
   const room = keyToGive(state, playerId, guest.id, kept)
@@ -302,7 +305,7 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   guestId: string,
   since: number,
   config: Config,
-  kept?: string,
+  kept: readonly string[] = [],
 ): T => {
   const guest = state.guests.find(({ id }) => id === guestId)
   const others = state.players.filter(({ id }) => id !== playerId)
@@ -346,7 +349,7 @@ export const speakUp = <
   state: T,
   since: number,
   config: Config,
-  kept?: string,
+  kept: readonly string[] = [],
 ): T =>
   state.guests.reduce((current, guest) => {
     if (!hasSomethingToSay(guest) || isTalkedTo(current.players, guest.id)) {

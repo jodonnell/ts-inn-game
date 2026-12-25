@@ -11,6 +11,8 @@ type NewsProps = Readonly<{
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
   checkedOut: readonly CheckedOut[]
+  /** The rooms that the storm has just got into. */
+  stormGotInto: readonly string[]
   /** It is late enough to go to bed. */
   isLate: boolean
   words: Words
@@ -19,8 +21,9 @@ type NewsProps = Readonly<{
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, that somebody new is at the desk, and that they can go to bed. It is
- * there without any news too, or the first wouldn't be read out.
+ * done so, that the storm has got into a room, that somebody new is at the desk, and
+ * that they can go to bed. It is there without any news too, or the first wouldn't be
+ * read out.
  */
 export const News = ({
   news,
@@ -28,6 +31,7 @@ export const News = ({
   checkingOut,
   isNewAtDesk,
   checkedOut,
+  stormGotInto,
   isLate,
   words,
 }: NewsProps) => (
@@ -45,6 +49,11 @@ export const News = ({
     {checkedOut.map((each) => (
       <div key={each.room} className="note">
         <p>{words.checkedOut(each)}</p>
+      </div>
+    ))}
+    {stormGotInto.map((room) => (
+      <div key={`storm: ${room}`} className="note">
+        <p>{words.stormGotInto(room)}</p>
       </div>
     ))}
     {isLate && (

@@ -1270,3 +1270,18 @@ The plan is `docs/outer-loop-plan.md`.
 - (2.1) The mouse still comes to a guest's room if the room whose making up brings it is closed. Default: so.
 - (2.1) The boards on a closed door are lighter than the old ones on the walls, to be seen at night. Default: so.
 - (2.1) SAVE_VERSION 79, no upgrade. Default: so.
+- (2.2) Whoever is late and only settles into Room 4 or 5 on Saturday itself has a night there, and it closes on Sunday.
+  Default: so.
+- (2.2) The key of a room that closes goes to its hook by itself, also out of a player's hand. As the last guest pays, it
+  goes there and not into the hand of who serves them. Default: so.
+- (2.2) A room also waits to close until every player who is there is up, and until the children of the first morning have
+  left, so that nobody misses the note. Default: so.
+- (2.2) It doesn't wait for a player who is away, as a friend may never come back. If they stand in it, its bathroom or its
+  doorway, they are out in the hallway before its door as it closes, still with what they had in hand. Default: so.
+- (2.2) Bags and cups that lie in a room as it closes are thrown away, and used sheets and towels are clean on their
+  shelves at once. Default: so.
+- (2.2) What belongs to the closed room and is in somebody's hands goes back into it, but for rubbish, which any bin
+  takes. Default: so.
+- (2.2) A mouse in there slips out into the hallway as it closes. Default: so.
+- (2.2) The note is there for 12 seconds, one for each room, for everybody and with no sound. Default: so.
+- (2.2) SAVE_VERSION 80, no upgrade. Default: so.

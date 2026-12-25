@@ -94,21 +94,27 @@ const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
 
 /**
  * The guest after a step of inspecting their room. Their nights in it count from
- * the day they settle in.
+ * the day they settle in, and are over once the storm gets into it, but for the first.
  */
 const inspect = (
-  guest: Guest,
+  { guestRooms }: World,
+  guest: Guest & Readonly<{ room: string }>,
   wrong: Guest["wrong"],
   today: number,
   config: Config,
 ): Guest => {
   if (wrong === null) {
-    const late = Math.max(0, today - guest.cameOn)
-    const { alarm } = guest
+    const { alarm, checksOut: planned } = guest
+    const cameOn = Math.max(guest.cameOn, today)
+    const { closesOn = Infinity } = guestRooms[guest.room]
+    const checksOut = Math.min(
+      planned + cameOn - guest.cameOn,
+      Math.max(closesOn, cameOn + 1),
+    )
+    const later = (checksOut - planned) * MINUTES_PER_DAY
     return {
-      ...{ ...guest, plan: "stay", looked: 0 },
-      ...{ cameOn: guest.cameOn + late, checksOut: guest.checksOut + late },
-      ...(alarm !== undefined && { alarm: alarm + late * MINUTES_PER_DAY }),
+      ...{ ...guest, plan: "stay", looked: 0, cameOn, checksOut },
+      ...(alarm !== undefined && { alarm: alarm + later }),
     }
   }
   const looked = guest.looked + 1
@@ -206,7 +212,8 @@ const stepGuest = (
   const now = timeAfter(state, config)
   if (plan === "inspect" && room !== null) {
     const wrong = wrongIn(world, state, room)
-    return changeTo(inspect(guest, wrong, dayOf(now, config), config))
+    const today = dayOf(now, config)
+    return changeTo(inspect(world, { ...guest, room }, wrong, today, config))
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))

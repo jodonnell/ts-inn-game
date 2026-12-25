@@ -5,6 +5,7 @@ import {
   MOST_DAYS,
   MOST_MONEY,
   recordOf,
+  areOf,
   listOf,
   setOf,
   maybe,
@@ -73,6 +74,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     }),
     paidUp: whole(-1, MOST_DAYS),
     closedRooms: setOf(isGuestRoom),
+    stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

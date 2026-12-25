@@ -527,6 +527,11 @@ export type GameState = Readonly<{
   arrivals: Arrivals
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
+  /**
+   * The step of the first state in which the storm had got into each guest room, by the
+   * room's name. It gets into each once, and there are none at first: see stormDamage.ts.
+   */
+  stormHit: Readonly<Record<string, number>>
   phone: Phone
   maid: Maid
   /** Oldest first. */

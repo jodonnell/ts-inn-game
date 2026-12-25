@@ -477,6 +477,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       ...(room.sleepers && { sleepers: room.sleepers }),
       ...(room.mouse && { mouse: room.mouse }),
       ...(room.reservedOn !== undefined && { reservedOn: room.reservedOn }),
+      ...(room.closesOn !== undefined && { closesOn: room.closesOn }),
     })),
   }
 }

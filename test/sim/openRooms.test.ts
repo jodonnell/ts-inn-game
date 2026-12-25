@@ -1,17 +1,18 @@
 import { expect, it } from "vitest"
-import { isClosed, openRoomsIn } from "@/src/sim/openRooms"
+import { isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 
 const rooms = Object.keys(world.guestRooms)
+/** On the first day, on which the storm gets in nowhere. */
+const open = (closedRooms: readonly string[]) => ({
+  ...{ step: 0, playFrom: 0, stormHit: {}, closedRooms },
+})
 
-it("lists the guest rooms that are open, in their order", () => {
-  expect(openRoomsIn(world, { closedRooms: [] })).toEqual(rooms)
+it("lists the guest rooms that are open and can be given, in their order", () => {
+  expect(roomsToGiveIn(world, open([]))).toEqual(rooms)
   const [first, second, ...others] = rooms
-  expect(openRoomsIn(world, { closedRooms: [second] })).toEqual([
-    first,
-    ...others,
-  ])
-  expect(openRoomsIn(world, { closedRooms: rooms })).toEqual([])
+  expect(roomsToGiveIn(world, open([second]))).toEqual([first, ...others])
+  expect(roomsToGiveIn(world, open(rooms))).toEqual([])
 })
 
 it.each(rooms)(

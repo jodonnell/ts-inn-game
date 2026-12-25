@@ -280,6 +280,7 @@ export type Language = Readonly<{
   checkingOut: string
   newAtDesk: string
   checkedOut: string
+  stormGotInto: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string

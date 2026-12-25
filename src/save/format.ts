@@ -11,7 +11,7 @@ import { placedByRoom, placedInInn } from "./byRoom"
  * saves needn't open yet. It is apart from VERSION in src/net/hello.ts, which
  * rises with any change of the rules: saves go on through most of those.
  */
-export const SAVE_VERSION = 79
+export const SAVE_VERSION = 80
 
 /**
  * In characters. A game takes a few thousand. So no game gets to it, but a text to choke on does.

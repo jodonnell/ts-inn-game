@@ -14,7 +14,7 @@ import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
 import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
-import { keptRoomOf } from "@/src/sim/freeRooms"
+import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
@@ -158,7 +158,7 @@ export const hintFor = (
     case "talk": {
       const isTheirs =
         tap.guest === VISITOR && hasTheirKey(state.keys, player.id)
-      const kept = keptRoomOf(world, state)
+      const kept = keptRoomsOf(world, state)
       const room = isTheirs
         ? MASTER_BEDROOM
         : keyToGive(state, player.id, tap.guest, kept)

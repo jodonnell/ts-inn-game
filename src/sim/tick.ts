@@ -41,12 +41,13 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepWishes } from "./wishes"
+import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
 import { hushed } from "./speech"
-import { keptRoomOf } from "./freeRooms"
+import { keptRoomsOf } from "./freeRooms"
 import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
 
@@ -170,6 +171,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepMaid,
   stepMorning,
   (_, state, config) => wakeUp(state, config),
+  stepStormDamage,
 ]
 
 /**
@@ -200,7 +202,7 @@ const stepPlay = (
   const minutes = timeAfter(state, config)
   const settled = settle(world, state, stepped, config)
   const promised = keepPromises(world, settled, state)
-  const kept = keptRoomOf(world, state)
+  const kept = keptRoomsOf(world, state)
   const asked = speakUp(world, promised, now, config, kept)
   const called = { ...state, ...callOut(world, asked, now, config) }
   const jobs = stepJobs(world, called, worked, config)

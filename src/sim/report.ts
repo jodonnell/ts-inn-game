@@ -6,19 +6,19 @@ import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
 import { answersWithInteract } from "./interaction"
 import { sumOf } from "./money"
-import { openRoomsIn } from "./openRooms"
+import { roomsToGiveIn } from "./openRooms"
 import { buyableFor, itemsIn } from "./shop"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
-/** The open guest rooms with this left undone in them, on this day. */
+/** The guest rooms that can be given, with this left undone in them, on this day. */
 const roomsLeftWith = (
   world: World,
   state: GameState,
   what: "room" | "bin",
   day: number,
 ) =>
-  openRoomsIn(world, state).filter(
+  roomsToGiveIn(world, state).filter(
     (room) => leftUndoneIn(world, state, room, day) === what,
   )
 

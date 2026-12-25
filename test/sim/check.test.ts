@@ -17,6 +17,7 @@ import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { at, DAY, HOUR } from "./saturday"
 import { fitting } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
+import { middleOf, type Place } from "@/src/sim/world"
 import { game, ann, bob, guest, MUD, payment, state, copy } from "./checkedGame"
 
 const sleeper = game.guests.find(({ doing }) => doing === "sleeping")!
@@ -385,6 +386,33 @@ describe("stateOf", () => {
       expect(closing([taken], { maid })).toBeNull()
     })
 
+    it("has nobody shut in it or in its bathroom", () => {
+      const { bathroom, guestDestination, hallwayEntrance } =
+        innWorld.guestRooms[taken]
+      const inBath = middleOf(innWorld.rooms[bathroom!].floors[0])
+      const at = (place: Place) => [
+        ...game.players.map(({ id }) => ({
+          players: game.players.map((each) =>
+            each.id === id ? { ...each, place } : each,
+          ),
+        })),
+        { guests: [{ ...guest, place, plan: "leave" }] },
+        {
+          maid: {
+            ...{ ...game.maid, shift: { from: 0, until: HOUR } },
+            here: { place },
+          },
+        },
+      ]
+      for (const place of [guestDestination, inBath])
+        for (const somebody of at(place)) {
+          expect(closing([other], somebody)).not.toBeNull()
+          expect(closing([taken], somebody)).toBeNull()
+        }
+      for (const somebody of at(hallwayEntrance))
+        expect(closing([taken], somebody)).not.toBeNull()
+    })
+
     it("closes none that is kept for somebody", () => {
       const reads = (closedRooms: readonly string[]) =>
         stateOf({ ...booked, closedRooms }, bookedInn)
@@ -394,6 +422,17 @@ describe("stateOf", () => {
         null,
       )
     })
+  })
+
+  it("has a step that has come for each room that the storm got into", () => {
+    const [room, other] = Object.keys(innWorld.guestRooms)
+    const hit = (stormHit: unknown) => read(copy({ ...state, stormHit }))
+    const { step } = state
+    for (const right of [{}, { [room]: step }, { [room]: 0, [other]: step }])
+      expect(hit(right)).not.toBeNull()
+    const wrong = [{ [room]: step + 1 }, { [room]: -1 }, { [room]: null }]
+    for (const each of [...wrong, { lobby: 0 }, [], null, undefined])
+      expect(hit(each)).toBeNull()
   })
 
   it("takes what a player owns if the shop has it, once each", () => {
@@ -413,9 +452,13 @@ describe("stateOf", () => {
     expect(read({ ...state, [field]: undefined })).toBeNull()
     expect(read({ ...state, [field]: "x" })).toBeNull()
     // No bag has been taken out of a bin yet, and no towel out of the
-    // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired.
-    if (!["bags", "towels", "cups", "linen", "webs", "boards"].includes(field))
-      expect(read({ ...state, [field]: {} })).toBeNull()
+    // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired,
+    // nor has the storm got in anywhere.
+    const isNoneYet = [
+      ...["bags", "towels", "cups", "linen", "webs", "boards"],
+      "stormHit",
+    ].includes(field)
+    if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })
 
   /*

@@ -1,0 +1,214 @@
+import type { Config } from "./config"
+import { doorOf, isInDoorway, isTouching } from "./doors"
+import { isTaken } from "./freeRooms"
+import { isLooseGoose } from "./goose"
+import { isInSuite } from "./intruding"
+import { isRubbish, litterIn, thingOf } from "./litter"
+import { isLoose } from "./mice"
+import { isMorningAfter } from "./morningAfter"
+import { isClosing } from "./openRooms"
+import { isReserved } from "./reserved"
+import type { GameState } from "./state"
+import { isOn, type Place, type World } from "./world"
+
+/*
+ * The storm gets into some rooms, each on a day that the world has for it: see
+ * `closesOn`. Such a room closes with nobody in it, as soon as that is so on that day:
+ * once its last guest has checked out, or in the morning if nobody slept there. It is
+ * boarded up from then on: see openRooms.ts. What belongs elsewhere isn't lost in it.
+ */
+
+/** Where everybody is who could be shut in. */
+const placesOf = ({ players, guests, maid, goose }: GameState): Place[] =>
+  [
+    ...players,
+    ...guests,
+    ...(maid.here ? [maid.here] : []),
+    ...(isLooseGoose(goose) ? [goose] : []),
+  ].map(({ place }) => place)
+
+/** Whether a place is in a room, its bathroom or its doorway. */
+const isBehind = (world: World, room: string, place: Place): boolean => {
+  const doorway = doorOf(world, room)?.doorway
+  return (
+    isInSuite(world, room, place) ||
+    (doorway !== undefined && isOn(place, doorway))
+  )
+}
+
+/** Whether somebody is there, or about to be. Nobody waits for who is away: see away.ts. */
+const isAnybodyThere = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): boolean => {
+  const { guests, maid, goose } = state
+  const here = {
+    ...state,
+    players: state.players.filter(({ away }) => !away),
+  }
+  const door = doorOf(world, room)
+  const walkers = [...guests, ...(maid.here ? [maid.here] : [])]
+  return (
+    placesOf(here).some((place) => isBehind(world, room, place)) ||
+    (door !== undefined &&
+      (isInDoorway(door, here, config) ||
+        (isLooseGoose(goose) && goose.door === door.id))) ||
+    walkers.some(({ through }) => through?.to === room) ||
+    maid.here?.room === room
+  )
+}
+
+/** Whether a room can close now: nobody is shut in, and everybody is up to hear of it. */
+const canClose = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): boolean =>
+  !isTaken(state.guests, room) &&
+  !isReserved(world, state, room, config) &&
+  !isMorningAfter(world, state, config) &&
+  state.players.every(({ inBed, away }) => away || inBed === undefined) &&
+  !isAnybodyThere(world, state, room, config)
+
+/**
+ * The players, with those who are away and in a room or in the way of its door out in the
+ * hallway. They keep what they have in hand, for when they are back.
+ */
+const playersOutOf = (
+  world: World,
+  { players }: GameState,
+  room: string,
+  config: Config,
+): GameState["players"] => {
+  const { hallwayEntrance } = world.guestRooms[room]
+  const door = doorOf(world, room)
+  return players.map((player) => {
+    const { place, away } = player
+    const isInWay =
+      isBehind(world, room, place) ||
+      (door !== undefined && isTouching(door, place, config))
+    return away && isInWay ? { ...player, place: hallwayEntrance } : player
+  })
+}
+
+/** The mice, with any that is in a room, or in its doorway, out under its door. */
+const miceOutOf = (
+  world: World,
+  { mice }: GameState,
+  room: string,
+): GameState["mice"] => {
+  const { hallwayEntrance: place } = world.guestRooms[room]
+  return Object.fromEntries(
+    Object.entries(mice).map(([home, mouse]) => {
+      if (!isLoose(mouse) || !isBehind(world, room, mouse.place))
+        return [home, mouse]
+      return [home, { place, random: mouse.random, sits: 1 }]
+    }),
+  )
+}
+
+/**
+ * The things of the inn, with none left where nobody gets at it any more. What belongs to
+ * other rooms goes back to its place there, and so does what belongs to this one and is
+ * anywhere else, but for rubbish in somebody's hands, which any bin takes.
+ */
+const litterSorted = (
+  world: World,
+  { litter }: GameState,
+  room: string,
+  /** The ids of all that lies in the room or its bathroom. */
+  inside: ReadonlySet<string>,
+): GameState["litter"] =>
+  Object.fromEntries(
+    Object.entries(litter).map(([id, at]) => {
+      const { thing, room: own } = thingOf(world, id)
+      const isAstray =
+        at.kind === "floor"
+          ? inside.has(id) !== (own === room)
+          : at.kind === "carried" && own === room && !isRubbish(thing.kind)
+      return [id, isAstray ? { kind: "putAway" } : at]
+    }),
+  )
+
+/** All but those with these ids. */
+const except = <T>(
+  all: Readonly<Record<string, T>>,
+  ids: ReadonlySet<string>,
+): Readonly<Record<string, T>> =>
+  Object.fromEntries(Object.entries(all).filter(([id]) => !ids.has(id)))
+
+/**
+ * What can be carried, once nothing that is needed elsewhere lies in a room. Bags and cups
+ * are thrown away. Sheets and towels are back on their shelves, also those that its guest
+ * was brought, so that there are still as many in all.
+ */
+const withThingsOut = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): GameState => {
+  const { bags, cups, linen, towels, laundry } = state
+  const { bathroom } = world.guestRooms[room]
+  const suite = [room, ...(bathroom === undefined ? [] : [bathroom])]
+  const inside = new Set(
+    suite.flatMap((each) =>
+      litterIn(world, state, each, config).map(({ id }) => id),
+    ),
+  )
+  const { [room]: lent = 0, ...others } = laundry.lent
+  const sheetsIn = Object.keys(linen).filter((id) => inside.has(id))
+  const towelsIn = Object.keys(towels).filter((id) => inside.has(id))
+  return {
+    ...state,
+    litter: litterSorted(world, state, room, inside),
+    ...{ bags: except(bags, inside), cups: except(cups, inside) },
+    ...{ linen: except(linen, inside), towels: except(towels, inside) },
+    laundry: {
+      ...laundry,
+      sheets: laundry.sheets + sheetsIn.length,
+      towels: towelsIn.reduce(
+        (sum, id) => sum + towels[id].count,
+        laundry.towels + lent,
+      ),
+      lent: others,
+    },
+  }
+}
+
+const close = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): GameState => {
+  const door = doorOf(world, room)?.id
+  return {
+    ...withThingsOut(world, state, room, config),
+    players: playersOutOf(world, state, room, config),
+    mice: miceOutOf(world, state, room),
+    keys: { ...state.keys, [room]: "rack" },
+    ...(door !== undefined && { doors: { ...state.doors, [door]: false } }),
+    closedRooms: [...state.closedRooms, room],
+    stormHit: { ...state.stormHit, [room]: state.step },
+  }
+}
+
+/** The state at the end of a step, with the rooms closed that the storm got into in it. */
+export const stepStormDamage = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState =>
+  Object.keys(world.guestRooms)
+    .filter((room) => isClosing(world, state, room, config))
+    .reduce(
+      (now, room) =>
+        canClose(world, now, room, config)
+          ? close(world, now, room, config)
+          : now,
+      state,
+    )

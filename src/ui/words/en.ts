@@ -368,6 +368,8 @@ export const en: Language = {
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
   newAtDesk: "A new guest is at the front desk",
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
+  stormGotInto:
+    "The storm got into Room {{room}}. It's closed until it's repaired.",
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",

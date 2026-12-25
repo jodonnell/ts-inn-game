@@ -91,10 +91,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
     goose: _________,
     pileUp: __________,
     closedRooms: ___________,
+    stormHit: ____________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
-  void [__________, ___________]
+  void [__________, ___________, ____________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -451,6 +452,15 @@ it("keeps which rooms are closed, and says nothing of it while none is", () => {
   expect(saved.state).toHaveProperty("closedRooms", [first, third])
 })
 
+it("keeps when the storm got into a room, and says nothing of it until it has", () => {
+  const [room] = Object.keys(innWorld.guestRooms)
+  const state = { ...game, stormHit: { [room]: game.step } }
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  expect(savedGame().state).not.toHaveProperty("stormHit")
+  const saved = JSON.parse(writeSave(state)) as { state: object }
+  expect(saved.state).toHaveProperty("stormHit", state.stormHit)
+})
+
 it("says how full the big can is, and nothing of it while it is empty", () => {
   const savedOf = (state: GameState) =>
     (JSON.parse(writeSave(state)) as { state: object }).state
@@ -662,8 +672,10 @@ it.each([
   77,
   // The last in which every room was open
   78,
+  // The last in which the storm got into no room
+  79,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(79)
+  expect(SAVE_VERSION).toBe(80)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

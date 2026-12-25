@@ -20,7 +20,7 @@ import {
 } from "./litter"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
-import { isClosed } from "./openRooms"
+import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
@@ -46,7 +46,7 @@ import {
 import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
-import { keptRoomOf } from "./freeRooms"
+import { keptRoomsOf } from "./freeRooms"
 import { isBehindCounter, isInTalkingReach } from "./standing"
 
 /** What a tap would act on. */
@@ -90,7 +90,8 @@ const hooksFor = (
     const tap = isHere ? keyTapAt(state.keys, room, id) : null
     const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
     const staysThere =
-      tap?.kind === "takeKey" && (isKept || isClosed(world, state, room))
+      tap?.kind === "takeKey" &&
+      (isKept || !canBeGiven(world, state, room, config))
     return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
 
@@ -109,7 +110,7 @@ const guestsFor = (
   const players = state.players.filter((player) => player.id !== id)
   const taps = talkTapsFrom(world, { ...state, players }, place, config)
   if (!talk) return [...taps, ...visitor]
-  const kept = keptRoomOf(world, state)
+  const kept = keptRoomsOf(world, state)
   const guests = taps.filter(
     ({ tap: { guest } }) =>
       guest === talk.guest &&

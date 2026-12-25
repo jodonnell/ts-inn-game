@@ -7,6 +7,7 @@ import { doorOf } from "../doors"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
+import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
 import { isKeptByMouse } from "../mice"
@@ -48,7 +49,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, playFrom, power, pileUp, visit } = state
+  const { step, playFrom, power, pileUp, visit, stormHit } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
@@ -57,6 +58,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     (power === null || sinceOf(power) <= step) &&
     (pileUp === undefined || pileUp <= step) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
+    Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
     state.paidUp <= today &&
@@ -324,15 +326,19 @@ const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
   })
 }
 
-/** Nobody has or is to get a closed room, or cleans it, and its door is shut. */
-const areClosedRoomsRight: Rule = (world, state, config) =>
-  state.closedRooms.every(
+/** Nobody has or is to get a closed room, cleans it or is shut in, and its door is shut. */
+const areClosedRoomsRight: Rule = (world, state, config) => {
+  const { players, guests, maid } = state
+  const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  return state.closedRooms.every(
     (room) =>
+      !everybody.some(({ place }) => isInSuite(world, room, place)) &&
       !isTaken(state.guests, room) &&
       !isReserved(world, state, room, config) &&
       state.maid.here?.room !== room &&
       !state.doors[doorOf(world, room)?.id ?? ""],
   )
+}
 
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],

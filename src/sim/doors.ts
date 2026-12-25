@@ -25,27 +25,34 @@ export type DoorTap = Readonly<{
   isFar?: true
 }>
 
+/** Whether the body of somebody at a place is in a doorway, or touches it. */
+export const isTouching = (
+  { doorway }: InnDoor,
+  { x, y }: Place,
+  { playerHalfSize }: Config,
+): boolean => {
+  const half = playerHalfSize + 1
+  return (
+    doorway !== undefined &&
+    isOverlapping(
+      { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
+      doorway,
+    )
+  )
+}
+
 /**
  * Whether anyone's body is in the doorway: then the door can't be closed. Touching it
  * counts, as it does for walls: they couldn't walk away from the closed door.
  */
 export const isInDoorway = (
-  { doorway }: InnDoor,
+  door: InnDoor,
   { players, guests, maid }: Pick<GameState, "players" | "guests" | "maid">,
-  { playerHalfSize }: Config,
-) => {
-  const half = playerHalfSize + 1
-  return (
-    doorway !== undefined &&
-    [...players, ...guests, ...(maid.here ? [maid.here] : [])].some(
-      ({ place: { x, y } }) =>
-        isOverlapping(
-          { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
-          doorway,
-        ),
-    )
+  config: Config,
+) =>
+  [...players, ...guests, ...(maid.here ? [maid.here] : [])].some(({ place }) =>
+    isTouching(door, place, config),
   )
-}
 
 /** Whether a door is boarded up, as it leads into a closed guest room. */
 export const isBoardedUp = (

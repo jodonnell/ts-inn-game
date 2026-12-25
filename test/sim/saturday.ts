@@ -2,6 +2,7 @@ import { wayToBed } from "@/src/sim/beds"
 import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
@@ -36,6 +37,15 @@ export const NOBODY_COMES = {
 /** All that goes wrong late on the first day is long over: see pileUp.ts. */
 export const PILE_UP_OVER = {
   pileUp: -DAY * CONFIG.stepsPerSecond,
+} as const satisfies Partial<GameState>
+
+/** The storm has been in all rooms that it gets into, and each has been repaired since. */
+export const ALL_REPAIRED = {
+  stormHit: Object.fromEntries(
+    Object.entries(innWorld.guestRooms).flatMap(([room, { closesOn }]) =>
+      closesOn === undefined ? [] : [[room, 0]],
+    ),
+  ),
 } as const satisfies Partial<GameState>
 
 type Options = Readonly<{ seed?: number; players?: readonly string[] }>

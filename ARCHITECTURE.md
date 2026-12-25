@@ -80,7 +80,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **A guest room can be closed**, with its bathroom (`closedRooms` in the state). `openRooms.ts` tells which are open, and
   is what to ask where a rule goes through the guest rooms for one to give, clean, count or go to. Nobody opens the door of
   a closed one (`isBoardedUp` in `doors.ts`), and its key stays on its hook. A state in which a guest has one, or it is
-  reserved, is refused. Its boards are made at the start, and only shown or hidden (`doorBoards.ts` in `src/render/`).
+  reserved, or in which anybody is shut in one, is refused. Its boards are made at the start, and only shown or hidden
+  (`doorBoards.ts` in `src/render/`).
+- **The storm closes some guest rooms** (`stormDamage.ts`), each from the day that the world has for it (`closesOn` in
+  `rooms.ts`). Who settles in there before stays only until that day, and from then on nobody is given it, and Sally
+  doesn't begin on it. It closes as soon as its guest has checked out and nobody is in it, its bathroom or its doorway, or
+  in the morning if nobody slept there. What of other rooms lies in it goes back to its place, sheets and towels to their
+  shelves, and bags and cups are thrown away. `stormHit` in the state has when that was: it happens once to a room, and
+  the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest

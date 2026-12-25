@@ -32,7 +32,13 @@ import {
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
-import { chompedIn, bangedIn, checkedOutFor, checkingOutFor } from "./hud/news"
+import {
+  chompedIn,
+  bangedIn,
+  checkedOutFor,
+  checkingOutFor,
+  stormGotIntoFor,
+} from "./hud/news"
 import {
   reportFor,
   mortgageFor,
@@ -79,6 +85,8 @@ export type Hud = Readonly<{
   isNewAtDesk: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
+  /** The rooms that the storm has just got into, for everybody too. */
+  stormGotInto: readonly string[]
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What the day cost, which comes after it. */
@@ -163,6 +171,7 @@ export const hudOf = (
         isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
     ),
     checkedOut: checkedOutFor(world, current, config),
+    stormGotInto: stormGotIntoFor(world, current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(current, player, config),

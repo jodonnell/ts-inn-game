@@ -1,7 +1,7 @@
 import { payBill } from "./checkingOut"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
-import { keptRoomOf } from "./freeRooms"
+import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
 import { tapKey, withoutKeyOf } from "./keys"
@@ -74,7 +74,7 @@ export const settle = (
   const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
   const { doors, guests, maid, phone, payments, spent, paidUp, fixtures } =
     state
-  const kept = keptRoomOf(world, state)
+  const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),

@@ -1,6 +1,6 @@
 import { MASTER_BEDROOM, ROOM_5 } from "./dialogue"
 import { wrongIn } from "./faults"
-import { isClosed, openRoomsIn } from "./openRooms"
+import { canBeGiven, isClosing, roomsToGiveIn, type Givable } from "./openRooms"
 import { isReserved, type When } from "./reserved"
 import type { GameState, Guest } from "./state"
 import type { World } from "./world"
@@ -23,8 +23,8 @@ export const isTaken = (
       guest.room === room && guest.plan !== "leave" && guest.id !== exceptBy,
   )
 
-/** What tells which rooms are kept, and which are closed. */
-export type WhenOpen = When & Pick<GameState, "closedRooms">
+/** What tells which rooms are kept, and which are closed or about to be. */
+export type WhenOpen = When & Givable
 
 /** What tells which rooms are free, and which of them are ready. */
 type Rooms = WhenOpen &
@@ -35,7 +35,7 @@ type Rooms = WhenOpen &
 
 /** A room that a guest could have instead of theirs, at once, if there is one. */
 export const otherRoomFor = (world: World, state: Rooms): string | null =>
-  openRoomsIn(world, state).find(
+  roomsToGiveIn(world, state).find(
     (room) =>
       !isTaken(state.guests, room) &&
       !isReserved(world, state, room) &&
@@ -47,9 +47,9 @@ export const otherRoomFor = (world: World, state: Rooms): string | null =>
  * master bedroom, which has an answer of its own. One that is ready comes first.
  */
 export const roomToOffer = (world: World, state: Rooms): string | null => {
-  if (!isTaken(state.guests, ROOM_5) && !isClosed(world, state, ROOM_5))
+  if (!isTaken(state.guests, ROOM_5) && canBeGiven(world, state, ROOM_5))
     return null
-  const free = openRoomsIn(world, state).filter(
+  const free = roomsToGiveIn(world, state).filter(
     (room) => room !== MASTER_BEDROOM && !isTaken(state.guests, room),
   )
   const ready = free.find((room) => wrongIn(world, state, room) === null)
@@ -62,10 +62,15 @@ export const isFull = (
   guests: readonly Guest[],
   when: WhenOpen,
 ) =>
-  openRoomsIn(world, when).every(
+  roomsToGiveIn(world, when).every(
     (room) => isTaken(guests, room) || isReserved(world, when, room),
   )
 
-/** The room that is kept for somebody else now, if any. */
-export const keptRoomOf = (world: World, when: When): string | undefined =>
-  Object.keys(world.guestRooms).find((room) => isReserved(world, when, room))
+/**
+ * The rooms that nobody can be given now, though they are open: one that is kept for
+ * somebody else, and those that the storm is about to get into.
+ */
+export const keptRoomsOf = (world: World, when: WhenOpen): readonly string[] =>
+  Object.keys(world.guestRooms).filter(
+    (room) => isReserved(world, when, room) || isClosing(world, when, room),
+  )

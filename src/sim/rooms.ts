@@ -969,7 +969,10 @@ type GuestRoomPlan = InnPlan["guestRooms"][string]
 /** The guest room of this number, with its key on the rack behind the desk. */
 const guestRoom = (
   number: number,
-  own: Pick<GuestRoomPlan, "sleepers" | "reservedOn" | "mouse"> = {},
+  own: Pick<
+    GuestRoomPlan,
+    "sleepers" | "reservedOn" | "closesOn" | "mouse"
+  > = {},
 ): GuestRoomPlan => ({
   hallwayEntrance: { room: "hallway", marker: `room-${number}-door` },
   interiorEntrance: "entrance",
@@ -985,6 +988,10 @@ const guestRoom = (
 })
 
 type GuestRoomName = keyof typeof PLOTS
+
+/** The day on which the storm gets into the two rooms at the far end of the hallway. */
+// Saturday
+const STORM_GETS_IN = 1
 
 /** The inn with each guest room as large as this says. All else stays where it is. */
 export const innPlanWith = (
@@ -1050,8 +1057,9 @@ export const innPlanWith = (
       }),
       "room-4": guestRoom(4, {
         sleepers: [{ personality: "ordinary", cameOn: -2, checksOut: 0 }],
+        closesOn: STORM_GETS_IN,
       }),
-      "room-5": guestRoom(5),
+      "room-5": guestRoom(5, { closesOn: STORM_GETS_IN }),
     },
   }
 }

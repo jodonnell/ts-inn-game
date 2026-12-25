@@ -367,6 +367,8 @@ export const es: Language = {
   newAtDesk: "Hay un huésped nuevo en recepción",
   checkedOut:
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
+  stormGotInto:
+    "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",

@@ -54,6 +54,19 @@ export const checkedOutFor = (
       ...{ room: numberOf(world, room), amount, stars },
     }))
 
+/** How long the news stays that the storm has got into a room, as it is a lot to take in. */
+const STORM_SECONDS = 12
+
+/** The rooms that the storm has just got into. */
+export const stormGotIntoFor = (
+  world: World,
+  { stormHit, step }: GameState,
+  { stepsPerSecond }: Config,
+): string[] =>
+  Object.entries(stormHit)
+    .filter(([, hit]) => step < hit + STORM_SECONDS * stepsPerSecond)
+    .map(([room]) => numberOf(world, room))
+
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */
 export const checkingOutFor = (
   world: World,

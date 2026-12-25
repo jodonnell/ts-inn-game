@@ -462,6 +462,8 @@ const SHAPE = [
   "spent.shop: number",
   "spent.wages: number",
   "step: number",
+  "stormHit.room-4: number",
+  "stormHit.room-5: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -841,7 +843,8 @@ it("has a new version whenever older saves may not fit any more", () => {
     (visit) => ({ ...known, visit }),
   )
   const flooded = { ...known, pileUp: step }
-  const boardedUp = { ...known, closedRooms: ["room-5"] }
+  const stormHit = { "room-5": step }
+  const boardedUp = { ...known, closedRooms: ["room-5"], stormHit }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     boardedUp,
@@ -875,7 +878,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 79,
+    version: 80,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

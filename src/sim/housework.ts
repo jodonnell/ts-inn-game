@@ -28,7 +28,7 @@ import {
   type PlaceTap,
 } from "./litter"
 import { isToMakeUp } from "./makingUp"
-import { isClosed } from "./openRooms"
+import { canBeGiven } from "./openRooms"
 import { distanceSquared, isInReach } from "./reach"
 import type { GameState, Linen } from "./state"
 import {
@@ -446,10 +446,11 @@ export const taskOf = (
       ? laundryInHand(world, state, own, config)
       : taskFor(world, state, held, own, config)
   if (own !== undefined) return nextIn(world, state, own, config)
-  // Nobody mops behind boards.
-  const mud = state.mud.find(
-    (patch) => !isClosed(world, state, roomAt(world, middleOf(patch))),
-  )
+  // Nobody mops behind boards, or where some are about to be.
+  const mud = state.mud.find((patch) => {
+    const suite = suiteOf(world, roomAt(world, middleOf(patch)))
+    return suite === undefined || canBeGiven(world, state, suite, config)
+  })
   if (!mud) return laundryTask(world, state, undefined, config)
   return {
     ...{ kind: "mop", id: mud.id, at: mud },

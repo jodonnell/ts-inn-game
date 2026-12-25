@@ -1430,6 +1430,26 @@ describe("the news of who has checked out", () => {
   })
 })
 
+describe("the news of a room that the storm has got into", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const at = (step: number) =>
+    ["ann", "bob"].map(
+      (id) =>
+        hudFor(
+          gameWith(places, { stormHit: { "room-4": 100, "room-5": 0 }, step }),
+          id,
+        )?.stormGotInto,
+    )
+
+  it("tells everybody which it is, for long enough to read, and then no more", () => {
+    const both = (rooms: readonly string[]) => [rooms, rooms]
+    expect(at(100)).toEqual(both(["4", "5"]))
+    const later = 100 + 9 * CONFIG.stepsPerSecond
+    expect(at(later)).toEqual(both(["4"]))
+    expect(at(100 + 60 * CONFIG.stepsPerSecond)).toEqual(both([]))
+  })
+})
+
 describe("the news of who waits to check out", () => {
   const goer: Guest = {
     ...{ ...guest, id: "pat", plan: "checkOut", room: "room-1", waited: 0 },

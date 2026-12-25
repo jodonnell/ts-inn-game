@@ -328,6 +328,8 @@ export type GuestRoomPlan = Readonly<{
   mouse?: MousePlan
   /** The day on which it is kept for somebody, from 0: see reserved.ts. */
   reservedOn?: number
+  /** The day on which the storm gets into it, from 0: see stormDamage.ts. */
+  closesOn?: number
 }>
 
 export type InnPlan = Readonly<{
@@ -401,6 +403,7 @@ export type GuestRoom = Readonly<{
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
   reservedOn?: number
+  closesOn?: number
 }>
 
 export type World = Readonly<{
