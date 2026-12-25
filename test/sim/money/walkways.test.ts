@@ -24,7 +24,17 @@ describe("the ways of a person through the inn", () => {
 
   it("lead to all that there is to use", () => {
     const { reached } = ways.from(start, () => false)
-    const things = Object.entries(inn.rooms).flatMap(([room, each]) =>
+    const { phone, fuseBox, guestRooms, rooms } = inn
+    const toTap = ["linens", "towels", "washer", "dryer", "bed", "wardrobe"]
+    const others = [
+      phone!,
+      fuseBox!,
+      ...Object.values(guestRooms).map(({ keySlot }) => keySlot),
+      ...Object.values(rooms).flatMap(({ furniture }) =>
+        furniture.filter(({ kind }) => toTap.includes(kind)),
+      ),
+    ].map((thing) => ({ room: roomAt(inn, middleOf(thing)), thing }))
+    const parts = Object.entries(rooms).flatMap(([room, each]) =>
       [
         ...[each.fixtures, each.litter, each.doors].flat(),
         ...[each.webs ?? [], each.boards ?? []].flat(),
@@ -33,6 +43,7 @@ describe("the ways of a person through the inn", () => {
         ),
       ].map((thing) => ({ room, thing })),
     )
+    const things = [...parts, ...others]
     const out = things.filter(
       ({ room, thing }) =>
         !reached.some(

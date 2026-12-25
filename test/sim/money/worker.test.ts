@@ -4,7 +4,7 @@ import type { PlayerInput } from "@/src/sim/input"
 import { doorOf } from "@/src/sim/doors"
 import { bedOf } from "@/src/sim/beds"
 import { innWorld as inn } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { frozenTick } from "../frozen"
 import { HOUR } from "../saturday"
@@ -53,10 +53,30 @@ const bed: Aim = {
     fixtures[BED.id].done ? null : { room: ROOM, at: BED },
   hold: ({ id }) => id === BED.id,
 }
+const linens = inn.rooms["supply-closet"].furniture.find(
+  ({ kind }) => kind === "linens",
+)!
+const shelf: Aim = {
+  name: "a shelf",
+  find: () => ({ room: "supply-closet", at: linens }),
+  tap: ({ kind }) => kind === "takeLinen",
+}
 const unmade = () => {
   const state = noon()
   const fixtures = { ...state.fixtures, [BED.id]: { done: false, work: 0 } }
   return { ...state, fixtures }
+}
+
+/** The same, and its guest is out for the day. */
+const lived = (): GameState => {
+  const [sleeper] = createGame(inn, {
+    seed: 1,
+    players: ["ann"],
+  }).guests.filter(({ wasHere }) => wasHere)
+  const { doing: _, abed: __, ...guest } = sleeper
+  void [_, __]
+  const gone = { ...guest, room: ROOM, plan: "out", checksOut: 9 } as const
+  return { ...unmade(), guests: [{ ...gone, place: inn.wayOut! }] }
 }
 
 describe("a worker", () => {
@@ -80,10 +100,10 @@ describe("a worker", () => {
     expect(Math.max(...far)).toBeLessThanOrEqual(CONFIG.running.speed + 1)
   })
 
-  it("shuts the door of a guest room as they come out of it", () => {
-    const { states, end } = play(unmade(), function* (worker) {
+  it("shuts the door of a guest as they come out of it", () => {
+    const { states, end } = play(lived(), function* (worker) {
       yield* worker.use(bed)
-      yield* worker.use(key)
+      yield* worker.use(shelf)
     })
     expect(states.some(({ doors }) => doors[ROOM_DOOR])).toBe(true)
     expect(end.doors[ROOM_DOOR]).toBe(false)
@@ -108,6 +128,17 @@ describe("a worker", () => {
     })
     expect(result).toBe("called")
     expect(end.fixtures[BED.id].done).toBe(false)
+  })
+
+  it("knows of a guest's door that it has opened, and shuts it later", () => {
+    const { end } = play(lived(), function* (worker) {
+      const isOpen = ({ doors }: GameState) => doors[ROOM_DOOR]
+      expect(yield* worker.use(bed, isOpen)).toBe("called")
+      expect(worker.leftOpen()).toEqual([ROOM_DOOR])
+      yield* worker.shutLeftOpen()
+      expect(worker.leftOpen()).toEqual([])
+    })
+    expect(end.doors[ROOM_DOOR]).toBe(false)
   })
 
   it("gives up on what nobody gets to, such as behind boards", () => {

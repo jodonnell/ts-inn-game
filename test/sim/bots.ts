@@ -230,7 +230,7 @@ const wetJobs = (state: GameState) =>
     .filter(({ type }) => type === "toilet")
 
 /** Round the mouse to its far side from the way out, and then at it. */
-const drives = (state: GameState, mouse: Place): PlayerInput => {
+export const drives = (state: GameState, mouse: Place): PlayerInput => {
   const [{ place }] = state.players
   const { doors } = state
   if (!doors[DOOR.id]) return goInto(state, INSIDE)

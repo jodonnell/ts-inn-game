@@ -1,10 +1,10 @@
 import { CONFIG } from "@/src/sim/config"
-import { isBoardedUp } from "@/src/sim/doors"
+import { doorOf, isBoardedUp } from "@/src/sim/doors"
 import { suiteOf } from "@/src/sim/housework"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
-import { isNear } from "@/src/sim/reach"
+import { isNear, isWithin } from "@/src/sim/reach"
 import { speedInShoes } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { roomAt, type Rect, type World } from "@/src/sim/world"
@@ -50,6 +50,10 @@ const TIRED = { most: CONFIG.running.steps - 10, rested: 40 }
 export class Worker {
   private readonly ways: Walkways
   private isResting = false
+  /** The doors of guests that they have opened, and still know of. */
+  private readonly opened = new Set<string>()
+  /** How often they couldn't shut each, as somebody stood in it. */
+  private readonly tried = new Map<string, number>()
   /** The spots from which E didn't do what it should, though it seemed to: for this aim. */
   private missed = new Set<Spot>()
 
@@ -224,7 +228,70 @@ export class Worker {
     const used = yield* this.use(
       ...([this.doorAim(id, true, here), isCalled, inHaste] as const),
     )
+    if (used === "done" && this.guestBehind(id) !== undefined)
+      this.opened.add(id)
     return used !== "stuck"
+  }
+
+  /** The room behind a door that a guest has, if it is the door of one. */
+  private guestBehind(id: string): string | undefined {
+    const { hallwayEntrance } = Object.values(this.world.guestRooms)[0]
+    const hallway = roomAt(this.world, hallwayEntrance)
+    const room = this.world.rooms[hallway].doors.find((each) => each.id === id)
+      ?.to.room
+    return this.state.guests.some((guest) => guest.room === room)
+      ? room
+      : undefined
+  }
+
+  /** The doors of guests that they have left open behind them, and know of. */
+  leftOpen(): readonly string[] {
+    const suite = suiteOf(this.world, this.room)
+    return [...this.opened].filter((id) => {
+      const room = this.guestBehind(id)
+      return room !== undefined && room !== suite && this.state.doors[id]
+    })
+  }
+
+  /** Goes back to the first of them, and shuts it. */
+  *shutLeftOpen(isCalled?: (state: GameState) => boolean): Doing {
+    const [id] = this.leftOpen()
+    const room = Object.keys(this.world.guestRooms).find(
+      (each) => doorOf(this.world, each)?.id === id,
+    )
+    if (id === undefined || room === undefined) return
+    const { hallwayEntrance } = this.world.guestRooms[room]
+    const hallway = roomAt(this.world, hallwayEntrance)
+    const used = yield* this.use(this.doorAim(id, false, hallway), isCalled)
+    if (used === "called") return
+    const tries = (this.tried.get(id) ?? 0) + 1
+    this.tried.set(id, used === "stuck" ? tries : 0)
+    if (used !== "stuck" || tries % 3 === 0) this.opened.delete(id)
+    else yield* this.pause(CONFIG.stepsPerSecond)
+  }
+
+  /** Walks a bit of the way to an area of a room, to wait there. */
+  *goInto(
+    room: string,
+    area: Rect,
+    isCalled: (state: GameState) => boolean,
+  ): Doing {
+    const isThere = (place: Player["place"]) =>
+      roomAt(this.world, place) === room && isWithin(place, area)
+    if (isThere(this.self.place)) return
+    const { places, spotAt, from, doors } = this.ways
+    const { end, wayTo } = from(
+      spotAt(this.self.place),
+      (door) => isBoardedUp(this.world, this.state, door),
+      (spot) => isThere(places[spot]),
+    )
+    if (end === undefined) return
+    const way = wayTo(end)
+    const shut = way.find(
+      (spot) => doors[spot] !== undefined && !this.state.doors[doors[spot]],
+    )
+    if (shut === undefined) return yield* this.follow(way, isCalled, false)
+    yield* this.open(doors[shut]!, isCalled, false)
   }
 
   /** Whether they get to a room without going through this door. */
@@ -272,16 +339,20 @@ export class Worker {
         if (steps >= 6 * LOOKS_EVERY) return
       }
       const { place } = this.self
-      const input = this.stepTo(way, at, inHaste)
+      const corner = this.cornerOf(way, at)
+      const input = this.stepTo(places[way[corner]], way.length - at, inHaste)
       if (input.moveX === 0 && input.moveY === 0) {
-        at += 1
+        at = corner + 1
         steps -= 1
         continue
       }
       const suite = suiteOf(this.world, this.room)
       yield input
       const left = suite !== suiteOf(this.world, this.room) ? suite : undefined
-      if (left !== undefined && this.chance() * 100 < this.level.shutsDoors) {
+      const isLived =
+        left !== undefined &&
+        this.state.guests.some(({ room }) => room === left)
+      if (isLived && this.chance() * 100 < this.level.shutsDoors) {
         const door = this.world.rooms[this.room].doors.find(
           ({ to }) => to.room === left,
         )
@@ -290,24 +361,38 @@ export class Worker {
       }
       const now = this.self.place
       still = now.x === place.x && now.y === place.y ? still + 1 : 0
-      if (still > 3 && this.self.puffs === undefined) return
-      while (at < way.length - 1 && this.isBy(places[way[at]])) at += 1
+      if (still > 3 && this.self.puffs === undefined) {
+        // Caught at a corner: a step or two to one side or the other, as anybody would
+        const sides = [-1, 0, 1] as const
+        const pick = () => sides[Math.floor(this.chance() * 3)]
+        const aside = { ...NO_INPUT, moveX: pick(), moveY: pick() }
+        for (let i = 0; i < 3; i += 1) yield aside
+        return
+      }
     }
   }
 
-  private isBy({ x, y }: Rect | { x: number; y: number }): boolean {
-    const { place } = this.self
-    const near = CONFIG.playerSpeed / 2
-    return Math.abs(place.x - x) <= near && Math.abs(place.y - y) <= near
+  /** Where the straight part of a way ends that one of its spots is on. */
+  private cornerOf(way: readonly Spot[], at: number): number {
+    const { places } = this.ways
+    const size = CONFIG.unitsPerTile / 4
+    const turn = (i: number) =>
+      [places[way[i]], places[way[i + 1]]]
+        .map(({ x, y }) => [Math.round(x / size), Math.round(y / size)])
+        .reduce(([fromX, fromY], [x, y]) => [x - fromX, y - fromY])
+        .join()
+    let end = at
+    while (end + 1 < way.length && (end === at || turn(end) === turn(at)))
+      end += 1
+    return end
   }
 
-  /** The input for a step towards the end of the straight part of a way that they are on. */
+  /** The input for a step towards a corner of a way, of which so many spots are left. */
   private stepTo(
-    way: readonly Spot[],
-    at: number,
+    to: Player["place"],
+    left: number,
     inHaste: boolean,
   ): PlayerInput {
-    const { places } = this.ways
     const { place, tired = 0 } = this.self
     if (tired >= TIRED.most) this.isResting = true
     if (tired <= TIRED.rested) this.isResting = false
@@ -316,19 +401,22 @@ export class Worker {
     const isQuiet =
       suite !== undefined &&
       this.state.guests.some((guest) => guest.room === suite)
+    const [x, y] = [to.x - place.x, to.y - place.y]
+    const isFar = Math.max(Math.abs(x), Math.abs(y)) > 2 * CONFIG.running.speed
     const runs =
       (when === "often" || (when === "inHaste" && inHaste)) &&
       !this.isResting &&
       !isQuiet &&
-      way.length - at > WORTH_RUNNING
-    const pace = runs ? CONFIG.running.speed : CONFIG.playerSpeed
-    const near = Math.ceil(speedInShoes(this.self, pace, CONFIG) / 2)
-    const to = places[way[at]]
-    const side = (from: number, end: number) =>
-      (Math.abs(end - from) <= Math.min(near, 400)
-        ? 0
-        : Math.sign(end - from)) as -1 | 0 | 1
-    const [moveX, moveY] = [side(place.x, to.x), side(place.y, to.y)]
-    return { ...NO_INPUT, moveX, moveY, ...(runs && { runs: true }) }
+      isFar &&
+      left > WORTH_RUNNING
+    const near = Math.ceil(
+      speedInShoes(this.self, CONFIG.playerSpeed, CONFIG) / 2,
+    )
+    const side = (by: number) =>
+      (Math.abs(by) <= near ? 0 : Math.sign(by)) as -1 | 0 | 1
+    return {
+      ...{ ...NO_INPUT, moveX: side(x), moveY: side(y) },
+      ...(runs && { runs: true }),
+    }
   }
 }

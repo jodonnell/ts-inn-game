@@ -36,6 +36,16 @@ export type Walkways = Readonly<{
   ) => Ways
 }>
 
+/**
+ * One who pushes against something stands a unit away from it, and not right at it: so a
+ * spot at its edge is off the grid by so much, one way or another.
+ */
+const NUDGES = [0, 1, -1].flatMap((x) => [0, 1, -1].map((y) => ({ x, y })))
+/**
+ * How much further a way seems for each spot at the edge of something: nobody walks in a
+ * line so exact, and would get caught at the corner. So it leads there only to end there.
+ */
+const AT_EDGE = 40
 const STRAIGHT = 10
 const ACROSS = 14
 const PER_TILE = 4
@@ -59,13 +69,25 @@ const lay = (world: World, config: Config): Walkways => {
         y * size <= area.y + area.height;
         y++
       ) {
-        const at = { x: x * size, y: y * size }
-        if (numbers.has(keyOf(x, y)) || isStuckIn(world, allOpen, at, config))
-          continue
+        if (numbers.has(keyOf(x, y))) continue
+        const at = NUDGES.map((by) => ({
+          x: x * size + by.x,
+          y: y * size + by.y,
+        })).find((place) => !isStuckIn(world, allOpen, place, config))
+        if (!at) continue
         numbers.set(keyOf(x, y), places.length)
         places.push(at)
         grid.push([x, y])
       }
+  const off = config.playerSpeed / 2
+  const isAtEdge = places.map(({ x, y }) =>
+    [
+      { x: x + off, y },
+      { x: x - off, y },
+      { x, y: y + off },
+      { x, y: y - off },
+    ].some((place) => isStuckIn(world, allOpen, place, config)),
+  )
   const beside = grid.map(([x, y]) =>
     [-1, 0, 1].flatMap((right) =>
       [-1, 0, 1].flatMap((down) => {
@@ -74,7 +96,8 @@ const lay = (world: World, config: Config): Walkways => {
         const isWay =
           numbers.has(keyOf(x + right, y)) && numbers.has(keyOf(x, y + down))
         if (to === undefined || !isWay) return []
-        return [{ to, far: right !== 0 && down !== 0 ? ACROSS : STRAIGHT }]
+        const far = right !== 0 && down !== 0 ? ACROSS : STRAIGHT
+        return [{ to, far: far + (isAtEdge[to] ? AT_EDGE : 0) }]
       }),
     ),
   )
