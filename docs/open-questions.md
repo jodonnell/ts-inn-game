@@ -1412,6 +1412,8 @@ The plan is `docs/outer-loop-plan.md`.
   in the coffee machine each time he goes there, some twice on each of two days. Who finds it empty after him minds, as ever, unless
   somebody makes more. Of all that was looked at, he costs others the most by rules that exist: mud, for one, bothers no guest.
   Default: so.
+- (5.3) As anybody, he doesn't come down while he waits for something he has asked for on the phone. So who never brings him
+  his towel keeps the coffee. Default: so.
 - (5.3) He says "in all" what three nights cost, and the others what their one does. Default: so.
 - (5.3) All four who phone are as likely as each other. It is the list `who` in `src/sim/config/bookings.ts`, where one can be
   listed twice. The same one can phone again on the next day. Default: so.

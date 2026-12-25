@@ -7,10 +7,10 @@ import { innWorld } from "@/src/sim/rooms"
 import type { Guest } from "@/src/sim/state"
 import { happinessOf, starsOf } from "@/src/sim/stays"
 import { quietInn as world } from "../quietInn"
-import { bookedIn, evening, movedIn, ROOMS } from "./bookingCalls"
+import { bookedIn, evening, movedIn, ROOMS, when } from "./bookingCalls"
 import { cupsIn, isMade, wanting, withCups } from "./coffeeTime"
 import { NEVER, untilSo } from "./downstairs"
-import { at, DAY } from "./saturday"
+import { at, DAY, minutesOf } from "./saturday"
 
 const { stars, bookings: rules, roomPrices } = CONFIG
 const [ROOM] = ROOMS
@@ -85,6 +85,20 @@ describe("the man with the thermos", () => {
     // Long enough to come down for it on some mornings
     expect(checksOut - cameOn).toBeGreaterThan(1)
     expect(stateOf(settled, world)).toBe(settled)
+  })
+
+  it("comes down for it on the morning after, once somebody has made some", () => {
+    const settled = movedIn("thermos", ROOM)
+    const { machine } = world.coffee!
+    const made = when(
+      settled,
+      (state) => minutesOf(state) >= 3 * DAY + CONFIG.coffee.from,
+      { within: DAY },
+    )
+    const full = { done: true, work: 0, cups: CONFIG.coffee.holds }
+    const start = { ...made, fixtures: { ...made.fixtures, [machine]: full } }
+    const after = when(start, ({ fixtures }) => !fixtures[machine].done)
+    expect(bookedIn(after)!.cup).toBeDefined()
   })
 })
 
