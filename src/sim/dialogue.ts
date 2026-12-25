@@ -502,7 +502,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
-  toddlerRanOff: criedOut(29, 29),
+  toddlerRanOff: criedOut(29, 25),
   toddlerIsBack: shouted(33),
   toddlerWoreOut: shouted(40),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
