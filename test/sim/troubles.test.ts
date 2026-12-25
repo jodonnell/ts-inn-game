@@ -301,3 +301,50 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("bees on a later day", () => {
+  const { bees: rules } = CONFIG.troubles
+  const day = 2
+  const beesAt = day * DAY + 12 * HOUR
+  const before = (): GameState => {
+    const night = at(fridayNight(world), beesAt - 1)
+    const troubles = { random: 1, day, beesAt }
+    return { ...night, guests: [], keys: allOnRack(night), troubles }
+  }
+
+  it("come on some days without rain or a mouse, about as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.beesAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const comes = troubles.beesAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+      expect(comes).toBeLessThan(CONFIG.bees.leavesAt)
+    }
+  })
+
+  it("come in once, at that time", () => {
+    const states = played(before(), 4)
+    const came = states.findIndex(({ bees }) => bees)
+    expect(minutesOf(states[came])).toBeGreaterThanOrEqual(beesAt)
+    expect(minutesOf(states[came - 1])).toBeLessThan(beesAt)
+    expect(stateOf(states[came], world)).toBe(states[came])
+    const later = played(at(before(), beesAt + 1), 3)
+    expect(later.some(({ bees }) => bees)).toBe(false)
+  })
+
+  it("must be to come on the day they are drawn for, and with nothing else", () => {
+    const state = before()
+    expect(stateOf(state, world)).toBe(state)
+    const rain = { from: beesAt - 60, until: beesAt + 60 }
+    const wrongs = [{ beesAt: beesAt + DAY }, { rain }, { mouseAt: beesAt }]
+    for (const wrong of wrongs) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})

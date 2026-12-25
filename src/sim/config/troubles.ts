@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The bees that come in by the front door. */
+    bees: {
+      /** They do on so many days of a hundred, without rain or a mouse, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // While guests are up in their rooms, and hours before the bees leave by themselves
+      comes: { from: 9 * 60, to: 15 * 60 },
+    },
   },
 }

@@ -495,6 +495,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.beesAt: number",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -899,6 +900,10 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const beesCome: GameState = {
+    ...known,
+    troubles: { ...known.troubles, beesAt: DAY },
+  }
   const swarming = [
     {
       place: innWorld.desk,
@@ -910,7 +915,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     { place: innWorld.desk, random: 1, rests: 0, leaves: true as const },
   ].map((bees): GameState => ({ ...known, bees }))
   const states = [
-    ...[rainy, mouseComes, ...swarming],
+    ...[rainy, mouseComes, beesCome, ...swarming],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
