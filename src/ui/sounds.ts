@@ -33,6 +33,7 @@ import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import title from "@/assets/sfx/title.wav"
 import titleRise from "@/assets/sfx/title-rise.wav"
+import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import yelp from "@/assets/sfx/yelp.wav"
@@ -136,6 +137,9 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   drain: { src: drain, volume: 0.6, patience: 250 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
   bus: { src: bus, volume: 0.5, patience: 500 },
+  // The garbage truck out in the street, made by scripts/make-truck.mjs. It is to be
+  // heard all over the inn.
+  truck: { src: truck, volume: 0.85, patience: 500 },
   // children burst in, made by scripts/make-children.mjs,
   childrenBurst: { src: childrenBurst, volume: 0.7, patience: 250 },
   children: { src: children, volume: 0.6, patience: 500 },

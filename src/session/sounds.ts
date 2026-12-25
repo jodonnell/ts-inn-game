@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { isTruckHeard } from "./sounds/truck"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -56,6 +57,7 @@ export type Sound =
   | "lastLamp"
   | "powerOn"
   | "bus"
+  | "truck"
   | "drain"
   | "childrenBurst"
   | "children"
@@ -342,6 +344,7 @@ export const createEars = ({
       play("sigh")
     hearGoose(last, state)
     hearDrain(last, state)
+    if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
