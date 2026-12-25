@@ -112,6 +112,8 @@ type MenuOptions = Readonly<{
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
+  /** What a new game of these players starts from, if not from the beginning. */
+  begin?: (players: readonly string[]) => GameState | undefined
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
@@ -137,6 +139,7 @@ const setAddress = (code: string) => {
 export const createMenu = ({
   controls,
   seed,
+  begin,
   memory,
   openTransport,
   reload,
@@ -276,7 +279,10 @@ export const createMenu = ({
 
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
-    const game = createLocalGame({ seed: seed(), scene: true, from, players })
+    const first = from ?? begin?.([PLAYERS[1]])
+    const game = createLocalGame({
+      ...{ seed: seed(), scene: true, from: first, players },
+    })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
     isSaved = from !== undefined && alone.keep(from)
@@ -296,8 +302,10 @@ export const createMenu = ({
     code = ""
     // As for a game alone. The friend comes later, and can't know of it.
     isSaved = from !== undefined && together.keep(from.state, from.game)
+    const first = begin?.(Object.values(PLAYERS))
     room = hostRoom({
-      ...{ name: memory.name(), seed, from, controls, openTransport },
+      ...{ name: memory.name(), seed, controls, openTransport },
+      from: from ?? (first && { state: first }),
       onChange: showRoom("host"),
     })
   }

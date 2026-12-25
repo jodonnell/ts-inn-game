@@ -310,6 +310,13 @@ describe("startGame", () => {
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull()
   })
 
+  it("starts on the day of an event that a development build is asked for", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=valuer")
+    await start()
+    expect(stateNow()!.playFrom).not.toBeNull()
+    expect(stateNow()!.troubles.valuerAt).toBeDefined()
+  })
+
   describe("the music", () => {
     it("is loaded on the first screen already", async () => {
       await open()

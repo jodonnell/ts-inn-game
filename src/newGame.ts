@@ -16,6 +16,7 @@ import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
+import { startOn } from "./sim/startOn"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
@@ -39,6 +40,14 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** In a development build, `?event=valuer` has new games start on the day of that event. */
+const beginOnEvent = (players: readonly string[]) => {
+  const event = searchParams().get("event")
+  return import.meta.env.MODE !== "production" && event !== null
+    ? startOn(innWorld, event, { seed: newSeed(), players })
+    : undefined
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -207,7 +216,13 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory, reload },
+    ...{
+      controls: gate.game,
+      seed: newSeed,
+      begin: beginOnEvent,
+      memory,
+      reload,
+    },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
