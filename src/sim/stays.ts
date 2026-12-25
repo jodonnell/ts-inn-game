@@ -24,6 +24,8 @@ export type Reason =
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
+  | "lostWay"
+  | "strangerIn"
   | "gooseBit"
   | "lateWish"
   | "noCoffee"
@@ -42,6 +44,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, noCoffee, doorLeftOpen } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
+  const { lostWay, strangerIn } = guest
   const { longWaitSteps, stars } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -63,6 +66,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],
+    [lostWay === true && "lostWay", stars.lostWay],
+    [strangerIn === true && "strangerIn", stars.strangerIn],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],

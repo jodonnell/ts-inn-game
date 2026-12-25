@@ -1,4 +1,5 @@
 import { stepArrivals } from "./arrivals"
+import { stepAstray } from "./astray"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepCheckOuts } from "./checkingOut"
@@ -149,6 +150,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) => ({
     guests: startleGuests(world, before.players, state, config),
+  }),
+  (world, state, config, { before }) => ({
+    guests: stepAstray(world, before.guests, state, config),
   }),
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),

@@ -185,6 +185,13 @@ export type Doings = Readonly<{
    */
   through?: Readonly<{ from: string; to: string; shut: boolean }>
   /**
+   * The guest room that they have taken for theirs on their way there, as the number of
+   * their own is off its door, and for how many steps they have looked round in it: see
+   * astray.ts. It stays until they are in their own, as they are only mistaken once on the
+   * way. It is missing otherwise.
+   */
+  astray?: Readonly<{ room: string; looked: number }>
+  /**
    * They hop, and then run from it: for how many steps they have since then. Who was
    * waiting at the desk is to be back there, and has the way they run now, away from
    * it or back: see bitten.ts. It is missing otherwise.
@@ -382,6 +389,10 @@ export type Memories = Readonly<{
   ignored?: true
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
+  /** They have been in another room for theirs. It is missing until they have, and stays. */
+  lostWay?: true
+  /** The same for somebody else in theirs. */
+  strangerIn?: true
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
   /**

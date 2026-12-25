@@ -123,6 +123,8 @@ export const es: Language = {
     getItOut: ["¡SÁQUELO! ¡SÁQUELO!"],
     mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],
+    isNotMyRoom: ["Ay.", "Esta no es mi habitación, ¿verdad?"],
+    isMyRoom: ["¡Esta es MI habitación!", "¡FUERA!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
     mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
@@ -413,6 +415,9 @@ export const es: Language = {
     mouse: "Había un ratón en su habitación.",
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     sawMouse: "Vio un ratón suelto por la posada.",
+    lostWay: "Su puerta no tenía número y se metió en otra habitación.",
+    strangerIn:
+      "Otro huésped se metió en su habitación creyendo que era la suya.",
     gooseBit: "Le mordió un ganso.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",

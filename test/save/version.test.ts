@@ -225,6 +225,8 @@ const SHAPE = [
   "guests[][12].abed: boolean",
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
+  "guests[][12].astray.looked: number",
+  "guests[][12].astray.room: string",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
   "guests[][12].bitten.back.y: number",
@@ -262,6 +264,7 @@ const SHAPE = [
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
   "guests[][12].looked: number",
+  "guests[][12].lostWay: boolean",
   "guests[][12].madeUp: boolean",
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
@@ -284,6 +287,7 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].strangerIn: boolean",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -912,8 +916,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...fallen,
     numbers: { ...off, "number-room-3": { kind: "carried", by: player } },
   }
+  // Somebody lost in the room of another
+  const lost: GameState = {
+    ...known,
+    guests: known.guests.map((guest) => ({
+      ...guest,
+      ...{ strangerIn: true, lostWay: true },
+      astray: { room: "room-1", looked: 1 },
+    })),
+  }
   const states = [
-    ...[rainy, mouseComes, numbered],
+    ...[rainy, mouseComes, numbered, lost],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -1034,7 +1047,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isBetter",
       "isBetterToday",
       "isMiserable",
+      "isMyRoom",
       "isNoBother",
+      "isNotMyRoom",
       "isOnHerBreak",
       "isThatAGoose",
       "isThatToLieThere",

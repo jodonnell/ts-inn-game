@@ -73,7 +73,7 @@ export const isExpecting = (
   guests.some((guest) => guest.room === room && guest.wants !== undefined)
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
-const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
+export const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
   if (doing === undefined) return "toBed"
   if (isUpset(doing)) return doing.then ?? null
   if (isUpForMouse(doing) || doing === "sleeping") return null
