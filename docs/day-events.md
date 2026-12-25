@@ -7,7 +7,8 @@ Each cloud session builds ONE event of this list, the one its prompt names. Othe
 - **Branch:** `git fetch origin`; create the branch your prompt names from `origin/claude/night-later-days` (not main), then
   `npm ci`. Push only to that branch, after every green commit, and once at the start to see that pushing works. No other
   branch, no force push, no pull request, no deploy.
-- **Time:** a hard stop at the UTC time in your prompt: look at `date -u` now and then. Have the core loop playable and
+- **Time:** a hard stop at the UTC time in your prompt: look at `date -u` now and then. If you start after 14:15 UTC,
+  that time no longer holds: yours is 45 minutes after your start. Have the core loop playable and
   pushed by halfway. Polish last. What isn't pushed is lost.
 - **AGENTS.md holds:** strict TDD (a failing test first, run it, then minimal code), atomic commits, only the npm scripts for
   checks. Read ARCHITECTURE.md, the voice section of docs/writers-room.md, and how this branch picks trouble for later
