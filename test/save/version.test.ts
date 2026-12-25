@@ -233,6 +233,7 @@ const SHAPE = [
   "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
   "guests[][12].checkOutAt: number",
+  "guests[][12].coldShower: boolean",
   "guests[][12].cup: number",
   "guests[][12].decided: number",
   "guests[][12].disturbed: boolean",
@@ -279,6 +280,8 @@ const SHAPE = [
   "guests[][12].seesLitter: number",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
+  "guests[][12].shower.on: number",
+  "guests[][12].shower.since: number",
   "guests[][12].sinceMud: number",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
@@ -491,6 +494,8 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.water.from: number",
+  "troubles.water.until: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -889,8 +894,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // The hot water is short, and one asks for a shower, has it, and complains of it.
+  const showers = (
+    ["toAsk", "asks", "toShower", "showers", "toGripe", "gripes"] as const
+  ).map((plan): GameState => {
+    const [guest, ...others] = known.guests
+    const shower = { on: 1, since: step }
+    return {
+      ...known,
+      troubles: { ...known.troubles, water: { from: DAY, until: DAY + 60 } },
+      guests: [{ ...guest, plan, shower, coldShower: true }, ...others],
+    }
+  })
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, ...showers],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +940,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -948,6 +965,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksIfReady",
       "asksTheTime",
       "asksToPass",
+      "asksToShower",
       "asksToShutDoor",
       "assigned",
       "assignedToday",
@@ -995,6 +1013,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsTowelLate",
       "givesUp",
       "goesAsFastAsSheCan",
+      "goesToShower",
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
@@ -1008,8 +1027,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "helpsHimself",
       "hums",
       "humsAgain",
+      "humsInShower",
       "isBetter",
       "isBetterToday",
+      "isIceCold",
+      "isItMyTurn",
       "isMiserable",
       "isNoBother",
       "isOnHerBreak",
@@ -1076,6 +1098,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "soapInMyEars",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1094,6 +1117,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waitsForShower",
+      "waitsNoLonger",
       "wantsMaster",
       "wasHereFirst",
       "wasNotMyCoffee",
@@ -1106,6 +1131,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatWasThat",
       "whoIsBreathingOnMe",
       "whoTurnedOffTheLights",
+      "whoUsedItAll",
       "whoseAreThese",
       "whoseHandIsThis",
       "whyStillHere",
@@ -1191,6 +1217,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       unitsPerTile: 3200,
     },
     plans: [
+      "asks",
       "atMachine",
       "bringKey",
       "checkOut",
@@ -1201,12 +1228,17 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goOut",
       "goSit",
       "goUp",
+      "gripes",
       "inspect",
       "leave",
       "out",
       "return",
+      "showers",
       "sit",
       "stay",
+      "toAsk",
+      "toGripe",
+      "toShower",
       "wait",
       "walk",
     ],

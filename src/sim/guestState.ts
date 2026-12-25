@@ -135,7 +135,9 @@ export type Doings = Readonly<{
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
    * seat in the lobby, to sit there, and up again: see sitting.ts. On the way there
-   * they may fetch a coffee from the machine: see coffee.ts. On their last
+   * they may fetch a coffee from the machine: see coffee.ts. While the hot water is
+   * short they go to their door to ask whether they may shower, do so, and may come out
+   * again to complain that it is cold: see hotWater.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
@@ -155,6 +157,12 @@ export type Doings = Readonly<{
     | "goSit"
     | "sit"
     | "goUp"
+    | "toAsk"
+    | "asks"
+    | "toShower"
+    | "showers"
+    | "toGripe"
+    | "gripes"
     | "return"
     | "complain"
     | "bringKey"
@@ -227,6 +235,12 @@ export type Schedule = Readonly<{
    * until they have decided on it, and once they are back in their room after it.
    */
   shift?: Shift
+  /**
+   * The last day on which they have asked whether they may shower: see hotWater.ts. And
+   * since which step they wait for that, shower or complain, as they are doing now. It is
+   * missing until they have.
+   */
+  shower?: Readonly<{ on: number; since: number }>
   /**
    * They have gone out while a player was in their room, which is left to be made
    * up only once nobody is there to see it. Or they are to go down to work, and
@@ -346,6 +360,8 @@ export type Memories = Readonly<{
    * They came for a coffee, and there was none. It is missing until then, and stays.
    */
   noCoffee?: true
+  /** The hot water ran out on them in the shower. It is missing until then, and stays. */
+  coldShower?: true
   /**
    * What they asked for took too long, or never came. It is missing until then,
    * and stays, also once they have got it.

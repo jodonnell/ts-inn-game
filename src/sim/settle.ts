@@ -4,6 +4,7 @@ import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
+import { tellOfShower } from "./hotWater"
 import { tapKey, withoutKeyOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { plead } from "./mice"
@@ -114,6 +115,15 @@ export const settle = (
           return letChoose(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
+        case "mayShower":
+        case "mustWait":
+          return {
+            ...current,
+            guests: tellOfShower(
+              ...([current.guests, did.guest] as const),
+              ...([did.kind === "mayShower", step + 1] as const),
+            ),
+          }
         case "hush":
           return {
             ...current,

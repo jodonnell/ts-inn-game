@@ -36,5 +36,31 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The evening on which the hot water runs short: see hotWater.ts. */
+    hotWater: {
+      /** It does on so many days of a hundred, on none of which either of those comes, */
+      percent: 12,
+      /** from one of these times on, in minutes after midnight, */
+      // Once most are back for the evening, and before players can go to bed
+      begins: { from: 17 * 60 + 30, to: 18 * 60 + 30 },
+      /** and for so many minutes. */
+      // Nearly 2 minutes
+      lasts: 180,
+      /** So many can shower at once without it turning cold, */
+      atOnce: 2,
+      /** each for so many minutes. */
+      // 19 seconds
+      showers: 30,
+      /** Who asks goes without an answer after so many, or after being told to wait, */
+      // 28 seconds
+      patience: 45,
+      /** and asks out loud after so many each time. */
+      asksEvery: 10,
+      /** Nobody comes out to ask any more so many minutes before it is over. */
+      lastCall: 60,
+      /** Whom it has turned cold on stand there complaining for so many. */
+      // 10 seconds
+      gripes: 16,
+    },
   },
 }

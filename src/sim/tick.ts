@@ -9,6 +9,7 @@ import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
+import { stepShowers, stepWaterNews } from "./hotWater"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
@@ -134,6 +135,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepShowers,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -177,6 +179,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
+  (_, state, config) => ({ players: stepWaterNews(state, config) }),
   stepMaid,
   stepMorning,
   (_, state, config) => wakeUp(state, config),

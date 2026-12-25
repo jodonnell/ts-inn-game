@@ -208,6 +208,18 @@ export type LineId =
   | "isThatToLieThere"
   | "somebodyCouldTrip"
   | "doesNobodyTidy"
+  /** Asked at their door while the hot water is short: see hotWater.ts. */
+  | "asksToShower"
+  | "goesToShower"
+  | "waitsForShower"
+  /** The same with nobody talking to them, and as they go without having been told, */
+  | "isItMyTurn"
+  | "waitsNoLonger"
+  /** and in the shower, before it turns cold and once it has. */
+  | "humsInShower"
+  | "isIceCold"
+  | "soapInMyEars"
+  | "whoUsedItAll"
   /** Said in front of the empty coffee machine: see coffee.ts. */
   | "whatKindOfInn"
   | "machineIsEmpty"
@@ -263,6 +275,9 @@ export type ChoiceId =
   /** To who has reserved a room: see visit.ts. */
   | "rightAway"
   | "welcomeIn"
+  /** To who asks whether they may shower: see hotWater.ts. */
+  | "mayShower"
+  | "notYet"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -298,10 +313,16 @@ export type HushId = "keepItDown"
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
  * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
- * once the children have left: see morningAfter.ts.
+ * once the children have left: see morningAfter.ts. And one is for as the hot water runs
+ * short: see hotWater.ts.
  */
 export type OwnWordId =
-  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
+  | "andStayOut"
+  | "theDoor"
+  | "andStayShut"
+  | "theLights"
+  | "neverAgain"
+  | "hotWaterForTwo"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -342,7 +363,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack"
+  outcome?: "turnAway" | "letChoose" | "sendBack" | "mayShower" | "mustWait"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -625,6 +646,21 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),
+  asksToShower: {
+    sentences: [28, 17],
+    choices: [
+      { id: "mayShower", next: "goesToShower" },
+      { id: "notYet", next: "waitsForShower" },
+    ],
+  },
+  goesToShower: { ...plain(8, 30), outcome: "mayShower" },
+  waitsForShower: { ...plain(10, 26), outcome: "mustWait" },
+  isItMyTurn: shouted(18),
+  waitsNoLonger: shouted(27),
+  humsInShower: shouted(25),
+  isIceCold: { ...plain(20), isShouted: "alarm", isPanicked: true },
+  soapInMyEars: { ...plain(29), isShouted: "alarm", isPanicked: true },
+  whoUsedItAll: { ...plain(37), isShouted: "alarm", isPanicked: true },
   whatKindOfInn: plain(13, 29),
   machineIsEmpty: plain(6, 16),
   onlyWantedOne: plain(33),
