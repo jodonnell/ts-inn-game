@@ -11,6 +11,7 @@ import {
   type Plan,
   type PlayerKind,
 } from "./games"
+import { printSaturday } from "./saturday"
 
 /*
  * What can be asked of the count, with the seeds of the games as "1-8":
@@ -18,6 +19,7 @@ import {
  *   evenings [plans] [seeds]   the money of each evening for each plan of what to buy
  *   worth [things] [seeds]     what each thing saves or earns a day, had for nothing from
  *                              the first evening it can be on
+ *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
  * and bought in that order.
@@ -235,6 +237,7 @@ export const count = async (args: readonly string[]) => {
     const [path, value] = each.split("=")
     setNumber(path, Number(value))
   }
+  if (what === "saturday") return printSaturday(Number(which ?? 3))
   const players = (Object.keys(PLAYERS) as PlayerKind[]).filter(
     (each) => flag("player").length === 0 || flag("player").includes(each),
   )

@@ -4,6 +4,7 @@
  *
  *   npm run in-turn -- node scripts/count/run.mjs evenings nothing,rooms 1-6
  *   npm run in-turn -- node scripts/count/run.mjs worth basket,doormat 1-6 --with=repair
+ *   npm run in-turn -- node scripts/count/run.mjs saturday 3
  *
  * A game takes about 9 seconds, and twice that with --until=9, so ask for 40 at most in one go, not to hold up others.
  */
