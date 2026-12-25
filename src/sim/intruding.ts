@@ -1,6 +1,7 @@
 import { isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
+import { plungingIn } from "./erupting"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
 import { shared } from "./shared"
@@ -96,22 +97,23 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice"
+  "step" | "playFrom" | "players" | "guests" | "mice" | "geyser"
 >
 
 /**
  * Whether a room has a mouse in it, or its guest is out of there for that, or somebody
- * chased it out a little while ago.
+ * chased it out a little while ago. Or its toilet erupts, or gurgles: see geyser.ts.
  */
 const isHelped = (
   world: World,
-  { step, guests, mice }: Around,
+  { step, guests, mice, geyser }: Around,
   room: string,
   config: Config,
 ) => {
   const lasts = stepsIn(config.panic.thankfulMinutes, config)
   const mouse = mice[room]
   return (
+    plungingIn({ geyser }, room, config) !== undefined ||
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
     guests.some(
       ({ room: theirs, doing, helpedAt }) =>

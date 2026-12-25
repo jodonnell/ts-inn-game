@@ -6,6 +6,7 @@ import { floodIn } from "@/src/sim/flood"
 import { isErupting, isPuddle } from "@/src/sim/erupting"
 import { startGeyser } from "@/src/sim/geyser"
 import type { PlayerInput } from "@/src/sim/input"
+import { disturbGuests, startleGuests } from "@/src/sim/intruding"
 import { interactionsOf } from "@/src/sim/interaction"
 import { toiletIdOf, toiletOf } from "@/src/sim/jobs"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -265,5 +266,67 @@ describe("a geyser", () => {
     }
     const odd = { ...states[1].geyser!, toilets: { nowhere: "clear" as const } }
     expect(stateOf({ ...states[1], geyser: odd }, world)).toBeNull()
+  })
+
+  it("has its guest mind nobody who comes in to help, and thank them for a call", () => {
+    const { hallwayEntrance, interiorEntrance } = world.guestRooms[firstRoom]
+    const door = `hallway/${firstRoom}`
+    const comeIn = (state: GameState) => {
+      const [player] = state.players
+      const outside = { ...player, place: hallwayEntrance }
+      const next = tick(
+        world,
+        {
+          ...{ ...state, players: [{ ...player, place: interiorEntrance }] },
+          doors: { ...state.doors, [door]: true },
+        },
+        {},
+      )
+      return disturbGuests(
+        ...([world, [outside], startledIn(next, outside), CONFIG] as const),
+      ).find(({ room }) => room === firstRoom)!
+    }
+    const startledIn = (
+      state: GameState,
+      outside: GameState["players"][number],
+    ) => ({
+      ...state,
+      guests: startleGuests(world, [outside], state, CONFIG),
+    })
+    expect(comeIn(quiet()).disturbed).toBe(true)
+    expect(comeIn(begun()).disturbed).toBeUndefined()
+    expect(comeIn(begun()).says?.line).toBe("toiletErupts")
+
+    const start = begun(byToilet(firstRoom))
+    const called = {
+      ...start,
+      guests: start.guests.map((guest) =>
+        guest.room === firstRoom
+          ? {
+              ...guest,
+              wants: { what: "toilet", since: start.step } as const,
+            }
+          : guest,
+      ),
+    }
+    const states = holdUntil(called, ({ geyser }) => !geyser)
+    const wishes = states.map(
+      ({ guests }) => guests.find(({ room }) => room === firstRoom)!.wants,
+    )
+    expect(wishes.at(-2)).toBeDefined()
+    expect(wishes.at(-1)).toBeUndefined()
+  })
+
+  it("leaves one who sets off at once from the desk time to plunge it", () => {
+    const { plungeSteps, spreadSteps } = rules
+    for (const room of ROOMS) {
+      const { hallwayEntrance } = world.guestRooms[room]
+      // Round the corner of the lobby, and through two doors and the room
+      const far =
+        1.3 *
+        (distance(world.desk, hallwayEntrance) +
+          distance(hallwayEntrance, byToilet(room)))
+      expect(far / CONFIG.playerSpeed + plungeSteps).toBeLessThan(spreadSteps)
+    }
   })
 })
