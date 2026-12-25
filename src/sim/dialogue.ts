@@ -245,6 +245,11 @@ export type LineId =
   | "heldDoorForYou"
   | "hasBadBack"
   | "overDeadBody"
+  /** Asked by whom a player stops about what is missing, and what they say to it: see confronting.ts. */
+  | "whatIsIt"
+  | "likewise"
+  | "isInsulted"
+  | "isCaught"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -263,6 +268,9 @@ export type ChoiceId =
   /** To who has reserved a room: see visit.ts. */
   | "rightAway"
   | "welcomeIn"
+  /** To a guest who may have taken something: see confronting.ts. */
+  | "wishThemWell"
+  | "askIfOurs"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
@@ -342,7 +350,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack"
+  outcome?: "turnAway" | "letChoose" | "sendBack" | "accuse"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -361,6 +369,8 @@ export type Line = Readonly<{
   sung?: Readonly<{ phrase: number; isSoft?: true }>
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
+  /** A player has stopped them for it, so that nobody owes them any answer. */
+  isStopped?: true
   /**
    * There is only one thing to say to it, so the player says that by themselves
    * once they have heard it, with nothing to pick.
@@ -661,4 +671,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   heldDoorForYou: shouted(25),
   hasBadBack: shouted(26),
   overDeadBody: shouted(26),
+  whatIsIt: {
+    sentences: [4, 15],
+    choices: [
+      { id: "wishThemWell", next: "likewise" },
+      { id: "askIfOurs", next: "isInsulted" },
+    ],
+    isStopped: true,
+  },
+  likewise: plain(22),
+  isInsulted: { ...shouted(6, 28), outcome: "accuse" },
+  isCaught: { ...plain(10, 30, 23), outcome: "accuse" },
 }

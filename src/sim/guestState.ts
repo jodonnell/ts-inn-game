@@ -414,6 +414,8 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /** A player has asked whether they are a thief, and they aren't. It is missing otherwise. */
+  accused?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
 }>

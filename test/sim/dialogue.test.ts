@@ -73,6 +73,8 @@ describe("the dialogue", () => {
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
+      // By a guest who is stopped: see confronting.test.ts
+      ...["whatIsIt", "isCaught"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

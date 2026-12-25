@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import type { Guest, Loot } from "./state"
+import type { Guest, Laundry, Loot } from "./state"
 import { middleOf, type Furniture, type Place, type World } from "./world"
 
 /*
@@ -61,4 +61,14 @@ export const lootInHand = (
   const isLeaving =
     plan === "bringKey" || plan === "checkOut" || plan === "leave"
   return isLeaving ? LOOTS.find((loot) => lootOf(guest)[loot] > 0) : undefined
+}
+
+/** The laundry with all that somebody has back on its shelves. */
+export const returned = (laundry: Laundry, guest: Thieving): Laundry => {
+  const { towel, sheets } = lootOf(guest)
+  return {
+    ...laundry,
+    towels: laundry.towels + towel,
+    sheets: laundry.sheets + sheets,
+  }
 }

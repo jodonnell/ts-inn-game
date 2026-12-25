@@ -1,5 +1,6 @@
 import { payBill } from "./checkingOut"
 import type { Config } from "./config"
+import { accuse } from "./confronting"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
@@ -114,6 +115,8 @@ export const settle = (
           return letChoose(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
+        case "accuse":
+          return accuse(current, did.guest)
         case "hush":
           return {
             ...current,

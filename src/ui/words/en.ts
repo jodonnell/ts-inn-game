@@ -290,6 +290,14 @@ export const en: Language = {
     heldDoorForYou: ["I held the DOOR for you!"],
     hasBadBack: ["I have a bad BACK!"],
     overDeadBody: ["Over my dead body!"],
+    whatIsIt: ["Yes?", "Can I help you?"],
+    likewise: ["Thank you, I suppose."],
+    isInsulted: ["Me?!", "I've never been so insulted!"],
+    isCaught: [
+      "Oh! These?",
+      "I was only going to wash them.",
+      "Here. Have it all back.",
+    ],
   },
   complaint: {
     bed: [
@@ -318,6 +326,8 @@ export const en: Language = {
     roomIsReady: "Your room is ready now.",
     offerOther: "Room {{room}} is ready now.",
     thankThem: "Thank you for staying with us.",
+    wishThemWell: "Never mind! Carry on.",
+    askIfOurs: "Have you been taking our things?",
     rightAway: "Of course! One moment.",
     welcomeIn: "Welcome! What a night, eh?",
     bringTowel: "Of course, I'll bring you one.",
@@ -420,6 +430,7 @@ export const en: Language = {
     mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
     sawMouse: "They saw a mouse running about the inn.",
     gooseBit: "A goose bit them.",
+    accused: "You took them for a thief.",
     lateWish: "What they asked for came late, or not at all.",
     noCoffee: "They came for a coffee, and the machine was empty.",
     madeUp: "Their room was made up while they were out.",

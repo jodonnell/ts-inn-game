@@ -284,6 +284,14 @@ export const es: Language = {
     heldDoorForYou: ["¡Si le aguanté la PUERTA!"],
     hasBadBack: ["¡A mí me duele la ESPALDA!"],
     overDeadBody: ["¡Por encima de mi cadáver!"],
+    whatIsIt: ["¿Sí?", "¿Quería algo?"],
+    likewise: ["Pues gracias, supongo."],
+    isInsulted: ["¡¿Yo?!", "¡Nunca me han insultado así!"],
+    isCaught: [
+      "¡Ah! ¿Esto?",
+      "Solo iba a lavarlo.",
+      "Tome, se lo devuelvo todo.",
+    ],
   },
   complaint: {
     bed: [
@@ -312,6 +320,8 @@ export const es: Language = {
     roomIsReady: "Su habitación ya está lista.",
     offerOther: "La habitación {{room}} ya está lista.",
     thankThem: "Gracias por alojarse con nosotros.",
+    wishThemWell: "¡Nada, nada! Siga, siga.",
+    askIfOurs: "¿Se está llevando cosas nuestras?",
     rightAway: "¡Claro! Un momento.",
     welcomeIn: "¡Bienvenido! Qué noche, ¿eh?",
     bringTowel: "Claro, ahora mismo le llevo una.",
@@ -414,6 +424,7 @@ export const es: Language = {
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     sawMouse: "Vio un ratón suelto por la posada.",
     gooseBit: "Le mordió un ganso.",
+    accused: "Se le acusó de robar.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",

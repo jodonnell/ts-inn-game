@@ -9,10 +9,12 @@ import {
   type LineId,
   type SaidId,
 } from "./dialogue"
+import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
+import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
 import { isReserved } from "./reserved"
@@ -133,9 +135,10 @@ export const toldTo = (
  * told that their room is to be cleaned.
  */
 export const canPutOff = ({ line, choices }: Told) => {
-  const { isByPhone, answersItself } = DIALOGUE[line]
+  const { isByPhone, isStopped, answersItself } = DIALOGUE[line]
   return (
     !isByPhone &&
+    !isStopped &&
     !answersItself &&
     choices.length > 0 &&
     !choices.includes("cleanFirst")
@@ -201,6 +204,7 @@ const asSaidBy = ({ cameLater }: Guest, line: LineId): LineId =>
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
+  if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
@@ -581,6 +585,7 @@ const replyOf = (
     isFull(world, state.guests, state)
   )
     return "turnedAwayFull"
+  if (next === "isInsulted" && hasLoot(guest)) return "isCaught"
   if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
   return asSaidBy(guest, next)
 }
@@ -619,7 +624,8 @@ const isOffCord = (
  *
  * On the phone it goes by how far they are from that. The guest isn't at the desk,
  * so nothing comes of it for them there, and they can't be told to wait: what they
- * have asked for is seen to in phone.ts.
+ * have asked for is seen to in phone.ts. Nor does anything for one who was only stopped on
+ * their way, and has no answer coming: see confronting.ts.
  *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
@@ -632,14 +638,14 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { isByPhone, answersItself } = DIALOGUE[talk.line]
+  const { isByPhone, isStopped, answersItself } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
     outcome: outcomeOf(talk),
   }
   const guest = state.guests.find(({ id }) => id === talk.guest)
-  if (guest?.plan === "leave" && choices.length > 0) return ended
+  if (guest?.plan === "leave" && choices.length > 0 && !isStopped) return ended
   if (isByPhone && isOffCord(world, player.place, config)) return ended
   const told = { line: talk.line, choices: choices.map(({ id }) => id) }
   if (choice === "rightWithYou" && canPutOff(told)) {
@@ -654,7 +660,7 @@ export const stepTalk = (
     heardAt(world, state.doors, player.place, their, config) === 0
   if (isGone) {
     // An answer was given: what comes of it does, as at a press.
-    if (choices.length === 0) return ended
+    if (choices.length === 0 || isStopped) return ended
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
@@ -677,7 +683,7 @@ export const stepTalk = (
     const answered = { kind: "answered", guest: talk.guest } as const
     return {
       player: { ...player, talk: next, said },
-      outcome: isByPhone ? null : answered,
+      outcome: isByPhone || isStopped ? null : answered,
     }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {
