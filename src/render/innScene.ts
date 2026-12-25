@@ -125,7 +125,7 @@ export const createInnScene = (
     lights,
     shine,
   })
-  const { stage, rooms, inTheAir } = built
+  const { stage, rooms, inTheAir, stirring } = built
   const { meshOf, roomOf } = stage
 
   const props = createProps(stage, shine)
@@ -278,6 +278,7 @@ export const createInnScene = (
       mud.show(current, shown)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
+      stirring.follow(frame, reducedMotion)
       showBell(frame, reducedMotion)
       showCoins?.(frame, reducedMotion)
       showBedding(frame, reducedMotion)

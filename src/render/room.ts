@@ -314,7 +314,7 @@ type Patchwork = ReturnType<typeof createPatchwork>
  * of the door: `side` with what is on it, `wall` with the wall as this room
  * has it, and `through` with the whole wall as this room cuts it, with a way
  * through. See `showDoors`. The glass of a door that shows the weather is of
- * `pane`, as that of windows is.
+ * `pane`, as that of windows is, and what hangs on its walls of `hung`.
  */
 export const buildRoom = (
   room: RoomMap,
@@ -323,6 +323,7 @@ export const buildRoom = (
   shared: readonly SharedWall[] = [],
   pane: Material = material,
   condition: RoomCondition = GOOD,
+  hung: Material = material,
 ): BuiltRoom => {
   const drawings = doorPlaces(room, config).map((door) => ({
     door,
@@ -342,7 +343,8 @@ export const buildRoom = (
   const group = new Group()
   const addMesh = (to: Group, name: string, shape: BufferGeometry) => {
     const casts = !SHADOWLESS.includes(name)
-    const mesh = readyMesh(shape, material, name, { casts, receives: true })
+    const own = name === "hangings" ? hung : material
+    const mesh = readyMesh(shape, own, name, { casts, receives: true })
     to.add(mesh)
     return mesh
   }

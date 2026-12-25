@@ -7,7 +7,7 @@ import {
   type ShaderMaterial,
 } from "three"
 import type { Config } from "@/src/sim/config"
-import type { World } from "@/src/sim/world"
+import { roomAt, type World } from "@/src/sim/world"
 import type { conditionOf } from "./condition"
 import { shadeWindowLight, type createLights } from "./lights"
 import { screenShapes } from "./ornaments"
@@ -15,6 +15,7 @@ import { readyMesh, SHADED } from "./readyMesh"
 import { buildRoom, type BuiltRoom } from "./room"
 import { fireShapes, type createShine } from "./shine"
 import type { Stage } from "./stage"
+import { createStirring } from "./stirring"
 import type { createSurfaces } from "./surfaces"
 import { sharedWalls } from "./walls"
 import { buildWallThings } from "./windowsAndLamps"
@@ -64,6 +65,15 @@ export const createInnRooms = (
     return mesh
   }
 
+  const stirring = createStirring(config)
+  /** What hangs on the walls of a room, which is lit as the rest of it. */
+  const hungIn = (map: string) => {
+    const hung = surfaces.roomMaterial()
+    lights.light(hung, world.rooms[map])
+    stirring.stir(hung, map === roomAt(world, world.desk))
+    return hung
+  }
+
   const rooms = new Map<string, BuiltRoom>()
   /** The light in the air of each room, which is gone while it is dark. */
   const airOf = new Map<string, Object3D[]>()
@@ -76,7 +86,7 @@ export const createInnRooms = (
     const shared = sharedWalls(world, map, config)
     const built = buildRoom(
       ...([room, materialOf(map), config, shared, pane] as const),
-      conditionIn(map),
+      ...([conditionIn(map), hungIn(map)] as const),
     )
     rooms.set(map, built)
     const { group, furniture, walls } = built
@@ -110,5 +120,5 @@ export const createInnRooms = (
     ...{ world, config, inn, material, meshOf, materialOf },
     roomOf: (map) => rooms.get(map)!,
   }
-  return { stage, rooms, airOf, inTheAir, screens }
+  return { stage, rooms, airOf, inTheAir, screens, stirring }
 }
