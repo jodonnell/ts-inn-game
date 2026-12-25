@@ -1,4 +1,5 @@
 import type { Config } from "./config"
+import { plungingIn } from "./erupting"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { toiletIdOf, workAfter, type Work } from "./jobs"
 import { shared } from "./shared"
@@ -16,7 +17,7 @@ import type { World } from "./world"
 /** The guests after a step, given what each person worked on. */
 export const stepToilets = (
   world: World,
-  state: Pick<GameState, "step" | "playFrom" | "guests">,
+  state: Pick<GameState, "step" | "playFrom" | "guests" | "geyser">,
   worked: readonly Work[],
   config: Config,
 ): GameState["guests"] => {
@@ -26,6 +27,8 @@ export const stepToilets = (
     guests.map((guest): Guest => {
       const { wants, room } = guest
       if (wants?.what !== "toilet" || room === null) return guest
+      // It is all one then: see geyser.ts.
+      if (plungingIn(state, room, config)) return guest
       const { work: before = 0, ...wish } = wants
       const after = workAfter(worked, toiletIdOf(room), before)
       const work = isFlooded(state, guest, config)

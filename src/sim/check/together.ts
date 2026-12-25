@@ -21,7 +21,7 @@ import { amountFor, moneyOf, tipFor } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
-import type { GameState, Load, Power, Whereabouts } from "../state"
+import type { GameState, Geyser, Load, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
@@ -45,6 +45,12 @@ const areAllDifferent = (ids: readonly string[]) =>
 /** The step since whose state it is out, or back. */
 const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
+/** The steps since which toilets erupt. */
+const eruptionsOf = ({ toilets }: Geyser) =>
+  Object.values(toilets).flatMap((each) =>
+    each === "clear" ? [] : [each.since],
+  )
+
 const isWindInTime: Rule = (_, { wind, step }, config) => {
   if (!wind) return true
   const { blows, again = blows, over = step } = wind
@@ -54,13 +60,17 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, playFrom, power, pileUp, visit, stormHit } = state
+  const { step, playFrom, power, pileUp, visit, stormHit, geyser } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
     (playFrom === null || playFrom <= step) &&
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
+    (geyser === undefined ||
+      [geyser.since, geyser.spreadsFrom, ...eruptionsOf(geyser)].every(
+        (since) => since <= step,
+      )) &&
     (pileUp === undefined || pileUp <= step) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&

@@ -92,6 +92,11 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /** Shouted by one whose toilet erupts, or is about to: see geyser.ts, */
+  | "toiletErupts"
+  | "toiletGurgles"
+  /** and by one with its water at their feet. */
+  | "slippersSwim"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -518,6 +523,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  toiletErupts: criedOut(31),
+  toiletGurgles: criedOut(28),
+  slippersSwim: shouted(35),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

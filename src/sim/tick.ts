@@ -11,6 +11,7 @@ import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
+import { stepGeyser } from "./geyser"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -251,10 +252,12 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const after = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  // Not one of those, as it takes something out of the state once it is over
+  return stepGeyser(world, after, worked, config)
 }
 
 /**

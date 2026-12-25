@@ -433,4 +433,6 @@ export type Memories = Readonly<{
   sawBrokenFloor?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
+  /** The water of a geyser stood at their door, or at their feet: see geyser.ts. */
+  wetSlippers?: true
 }>

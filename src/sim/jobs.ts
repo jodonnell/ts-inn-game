@@ -2,6 +2,7 @@ import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken, stepsToMend } from "./disrepair"
+import { plungingIn } from "./erupting"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { freshPot } from "./pot"
@@ -48,14 +49,28 @@ export const isToiletBlocked = (
 ): boolean =>
   guests.some((each) => each.room === room && each.wants?.what === "toilet")
 
-/** The toilet in a bathroom, if a guest has called about it. */
+/** The toilet in a bathroom, if it erupts or a guest has called about it. */
 const toiletsIn = (
   world: World,
   state: GameState,
   bathroom: string,
   config: Config,
-): Job[] =>
-  state.guests.flatMap((guest): Job[] => {
+): Job[] => {
+  const erupting = Object.keys(world.guestRooms).flatMap((room): Job[] => {
+    if (world.guestRooms[room].bathroom !== bathroom) return []
+    const toilet = toiletOf(world, room)
+    const plunging = plungingIn(state, room, config)
+    if (!toilet || !plunging) return []
+    const { x, y, width, height } = toilet
+    return [
+      {
+        ...{ x, y, width, height, id: toiletIdOf(room), type: "toilet" },
+        ...plunging,
+      },
+    ]
+  })
+  if (erupting.length > 0) return erupting
+  return state.guests.flatMap((guest): Job[] => {
     const { room, wants } = guest
     if (wants?.what !== "toilet" || room === null) return []
     const toilet = toiletOf(world, room)
@@ -70,6 +85,7 @@ const toiletsIn = (
       },
     ]
   })
+}
 
 /** The fire of a room, if it has burned down. */
 const firesIn = (
@@ -193,9 +209,11 @@ export const workOn = (
     mud,
     webs,
     boards,
+    geyser,
   }: Pick<
     GameState,
-    "fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards"
+    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
+    | "geyser"
   >,
   id: string,
 ): number => {
@@ -208,6 +226,12 @@ export const workOn = (
   if (board) return board === "mended" ? 0 : board.work
   const patch = mud.find((each) => each.id === id)
   if (patch) return patch.work
+  const eruption = Object.entries(geyser?.toilets ?? {}).find(
+    ([room]) => toiletIdOf(room) === id,
+  )?.[1]
+  if (eruption && eruption !== "clear") return eruption.work
+  const next = geyser?.next
+  if (next && toiletIdOf(next.room) === id) return next.work
   const blocked = guests.find(
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,

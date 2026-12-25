@@ -62,6 +62,7 @@ describe("the dialogue", () => {
       "buysSnack",
       ...SHOUTS,
       ...FLOOD_SHOUTS,
+      ...["toiletErupts", "toiletGurgles", "slippersSwim"],
       ...SURPRISES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],

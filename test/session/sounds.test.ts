@@ -33,7 +33,7 @@ import {
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { tick } from "@/src/sim/tick"
-import type { Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
   BEHIND_DESK,
@@ -1481,5 +1481,54 @@ describe("a toilet that has run over", () => {
       wants: wants as Guest["wants"],
     })
     expect(floodFor("ann", [blocked])).toEqual([0])
+  })
+})
+
+describe("a geyser", () => {
+  const ROOM = "room-3"
+  const { bathroom, hallwayEntrance } = innWorld.guestRooms[ROOM]
+  const players = {
+    ann: { place: middleOf(innWorld.rooms[bathroom!].floors[0]) },
+    cid: { place: hallwayEntrance },
+    dan: { place: innWorld.desk },
+  }
+  const START = 1000
+  const when = (step: number, geyser?: GameState["geyser"]) =>
+    gameWith(players, {
+      ...{ playFrom: 0, step: START + step, guests: [] },
+      ...(geyser && { geyser }),
+    })
+  const erupts = (work = 0) => ({
+    ...{ since: START, spreadsFrom: START },
+    toilets: { [ROOM]: { since: START, work } },
+  })
+  const gurgles = {
+    ...{ since: START, spreadsFrom: START },
+    toilets: { "room-1": { since: START, work: 0 } },
+    next: { room: ROOM, at: START + 200, work: 0 },
+  }
+
+  it("is heard to break out all over the inn, once", () => {
+    const states = [when(0), when(1, erupts()), when(2, erupts())]
+    for (const id of ["ann", "cid", "dan"])
+      expect(heardBy(id, states)).toEqual([[], ["rumble"], []])
+  })
+
+  it("runs like any flood, and goes down with a gurgle", () => {
+    const most = CONFIG.geyser.plungeSteps
+    const states = [when(1, erupts()), when(2, erupts(most - 1)), when(3)]
+    const [full, last, dry] = loudnessOf("flood", "ann", states)
+    expect(full).toBeGreaterThan(last)
+    expect(last).toBeGreaterThan(0)
+    expect(dry).toBe(0)
+    expect(heardBy("ann", states).flat()).toEqual(["drain"])
+  })
+
+  it("is announced by a toilet that gurgles, again and again", () => {
+    const states = Array.from({ length: 100 }, (_, i) => when(i, gurgles))
+    const near = heardBy("cid", states).flat()
+    expect(near.length).toBeGreaterThan(1)
+    expect(near.length).toBeLessThan(6)
+    expect(new Set(near)).toEqual(new Set(["drain"]))
   })
 })

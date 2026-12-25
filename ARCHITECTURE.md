@@ -60,7 +60,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What goes wrong on later days** by chance is drawn as each of them begins, from Sunday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
-  and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list. The
+  others have a part of their own below: see "A geyser".
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -329,6 +330,18 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### A geyser
+
+On some later days a toilet erupts (`geyser.ts`), of somebody who can shout about it if there is anybody. `GameState.geyser`
+is there for as long as any does, with the toilets that have gone (an `Eruption`, or "clear" once plunged) and the one that
+goes `next`. What it is like at a moment is in `erupting.ts`, which other rules ask. Its bathroom is flooded as in the
+pile-up (`floodIn`), and it is the job of a blocked toilet, worked on from anywhere in there and never undone by itself.
+Unless it is plunged in time (`spreadSteps`), the nearest other toilet gurgles and then goes too. One that gurgles can be plunged
+before that, for less work. Meanwhile water runs into the hallway: each puddle is one of the state's `mud`, which only its id
+tells apart (`isPuddle`), so players and Sally mop it like any other. Who has enough of them at their door or feet minds once a
+stay (`wetSlippers`). Nobody minds who comes in to help. It is over once nothing erupts, or by itself (`lastsSteps`), and what
+nobody has mopped then dries.
 
 ### When all goes wrong at once
 
