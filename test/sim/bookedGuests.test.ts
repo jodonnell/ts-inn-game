@@ -153,6 +153,15 @@ describe("a room that is kept for somebody", () => {
 })
 
 describe("who has booked a room", () => {
+  it("comes with luggage, as anybody does who comes for a room", () => {
+    const came = when(nextDay(), planIs("comeIn"))
+    const { id } = theirs(came)!
+    const theirLuggage = Object.values(came.luggage).filter(
+      (at) => at.kind === "carried" && at.by === id,
+    )
+    expect(theirLuggage.length).toBeGreaterThan(0)
+  })
+
   it("comes on the next day, by the front door, and says so at the desk", () => {
     const came = when(nextDay(), planIs("comeIn"))
     expect(minutesOf(came)).toBeCloseTo(COMES, 0)

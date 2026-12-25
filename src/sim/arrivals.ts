@@ -216,6 +216,21 @@ const newcomer = (
   return { guest: all.guests[0], random: all.random }
 }
 
+/** The luggage there is once somebody new has come, with what they have in hand. */
+const withTheirs = (
+  world: World,
+  { luggage, random }: Pick<Around, "luggage" | "random">,
+  { id }: Guest,
+  now: number,
+  config: Config,
+): GameState["luggage"] => {
+  const isBrought =
+    world.luggage !== undefined && dayOf(now, config) >= config.luggage.fromDay
+  return isBrought
+    ? { ...luggage, ...arrivingLuggage(id, random, config) }
+    : luggage
+}
+
 /** The guests after a step, with who comes in it at the end of the street. */
 export const stepArrivals = (
   world: World,
@@ -235,16 +250,11 @@ export const stepArrivals = (
     config,
   )
   const came = arrivals.came + 1
-  const hasLuggage =
-    world.luggage !== undefined && dayOf(now, config) >= config.luggage.fromDay
-  const brought = hasLuggage
-    ? arrivingLuggage(guest.id, state.random, config)
-    : {}
   return stepArrivals(
     world,
     {
       ...{ ...state, random, guests: [...guests, guest] },
-      luggage: { ...luggage, ...brought },
+      luggage: withTheirs(world, state, guest, now, config),
       arrivals: { ...arrivals, came, due },
     },
     config,
@@ -256,15 +266,20 @@ export const stepBooked = (
   world: World,
   state: Around,
   config: Config,
-): Pick<GameState, "guests" | "arrivals" | "random" | "bookings"> => {
-  const { guests, arrivals, random, bookings } = state
+): Pick<
+  GameState,
+  "guests" | "arrivals" | "random" | "luggage" | "bookings"
+> => {
+  const { guests, arrivals, random, luggage, bookings } = state
   const { kept } = bookings
-  const isDue = kept && timeAfter(state, config) >= kept.at
+  const now = timeAfter(state, config)
+  const isDue = kept && now >= kept.at
   if (!isDue || kept.guest !== undefined || !world.wayOut)
-    return { guests, arrivals, random, bookings }
+    return { guests, arrivals, random, luggage, bookings }
   const came = newcomer(world.wayOut, state, config, kept.who)
   return {
     guests: [...guests, came.guest],
+    luggage: withTheirs(world, state, came.guest, now, config),
     arrivals: { ...arrivals, came: arrivals.came + 1 },
     random: came.random,
     bookings: { ...bookings, kept: { ...kept, guest: came.guest.id } },
