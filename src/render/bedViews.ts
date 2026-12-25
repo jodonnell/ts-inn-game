@@ -1,7 +1,7 @@
-import type { BufferGeometry } from "three"
+import { Group, type BufferGeometry } from "three"
 import { spotInBed } from "@/src/sim/beds"
 import type { GameState } from "@/src/sim/state"
-import type { Fixture } from "@/src/sim/world"
+import { roomAt, type Fixture } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { makeGuestQuilt, quiltOver } from "./bedding"
 import {
@@ -18,8 +18,11 @@ import { asleepAt, sittingUpAt } from "./guestBed"
 import type { Stage } from "./stage"
 
 /*
- * The beds of guests: made or not, stripped, and with people in them.
+ * The beds of guests: made or not, stripped, broken, and with people in them.
  */
+
+/** How far a broken one is down at its foot and at one side, as angles. */
+const BROKEN = { foot: 0.17, side: -0.09 }
 
 /** How someone is in bed, for the quilt over them, or null for nobody. */
 const IN_QUILT = ["asleep", "sittingUp", null] as const
@@ -104,7 +107,14 @@ export const createBedViews = (
     const made = meshOf(makeBed(area, look), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, look), `${id}: unmade`, own)
     const bare = meshOf(stripBed(area, look), `${id}: stripped`, own)
-    roomOf(map).group.add(made, unmade, bare)
+    // All of it, to give way together: it turns about where its head stands on the floor.
+    const [stand, whole] = [new Group(), new Group()]
+    const head = { x: area.x + area.width / 2, z: area.z }
+    stand.position.set(head.x, 0, head.z)
+    whole.position.set(-head.x, 0, -head.z)
+    stand.add(whole)
+    roomOf(map).group.add(stand)
+    whole.add(made, unmade, bare)
     const slept = sleptInFor(fixture, look)
     const sleptIn = {
       bed: meshOf(slept.bed, `${id}: with sleepers`, own),
@@ -115,14 +125,21 @@ export const createBedViews = (
     }
     for (const mesh of Object.values(sleptIn)) {
       mesh.position.set(area.x, 0, area.z)
-      roomOf(map).group.add(mesh)
+      whole.add(mesh)
     }
     const middle = fixture.x + fixture.width / 2
     let isSleptIn = false
-    shown.push(({ fixtures: states, guests }) => {
+    shown.push(({ fixtures: states, guests, brokenBed }) => {
+      const isBroken = brokenBed?.room === map
+      stand.rotation.set(
+        isBroken ? BROKEN.foot : 0,
+        0,
+        isBroken ? BROKEN.side : 0,
+      )
       const both: (InQuilt | null)[] = [null, null]
       for (const { id: guest, room, place } of guests) {
-        const how = room === map ? underQuilt(guest) : null
+        const isHere = room === map && roomAt(world, place) === map
+        const how = isHere ? underQuilt(guest) : null
         if (how) both[place.x < middle ? 0 : 1] = how
       }
       isSleptIn = both.some((how) => how !== null)
@@ -139,7 +156,7 @@ export const createBedViews = (
       made: meshOf(madePillow(area), `${id}: pillow, made`, own),
       unmade: meshOf(unmadePillow(area), `${id}: pillow, unmade`, own),
     }
-    roomOf(map).group.add(pillows.made, pillows.unmade)
+    whole.add(pillows.made, pillows.unmade)
     shown.push(({ fixtures: states, litter }) => {
       const isBack = litter[pillow].kind === "putAway"
       const { done, linen } = states[id]
