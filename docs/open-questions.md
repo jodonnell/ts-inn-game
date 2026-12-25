@@ -1280,6 +1280,16 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - So nothing goes wrong on 45 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+- On 20 days of a hundred, on which nothing goes wrong, the first new guest is a secret reviewer, for one night. So now
+  25 days of a hundred have neither. Default: so.
+- They carry a red notebook, say one of two lines in passing, and "I'll write that down" as something bothers them. The
+  first two are clues like those to other secrets, so somebody unhappy gives none. Nobody announces that reviewers exist:
+  the first review does. Default: so.
+- They mind just what others do. For one to five stars they pay 0, 25, 100, 250 and 500% of the price, where others pay 25
+  to 120%. They say so as they check out, before the report does. Default: so.
+- Their review is in the report of the evening of the day they leave, as there is no report in the morning. Default: so.
+- A reviewer who leaves without ever having had a room writes nothing. Should they? Default: no.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

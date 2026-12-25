@@ -62,6 +62,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
   front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+- **A secret reviewer** (`reviewer.ts`) is one of the new guests on some of the days without any of that: the first to
+  come in after `reviewerAt`. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
+  under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
+  report to show it.
+- **To try an event** of a later day, open a development build with `?event=reviewer` or `?event=mouse`, and `&day=3` for a
+  day of its own: every new game then begins shortly before it (`laterDay.ts`, also for tests).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
