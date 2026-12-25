@@ -154,6 +154,14 @@ describe("the mortgage over the game", () => {
     expect(dialog().textContent).toContain(`Tomorrow's mortgage: $${tomorrow}`)
   })
 
+  it("tells what the health inspector has fined the inn", async () => {
+    const day = CONFIG.troubles.fromDay
+    const state = game(5000, { day })
+    const inspected = { day, at: 1, found: { mud: 4 }, fine: 40 }
+    await mount({ ...state, inspections: [inspected] })
+    expect(dialog().textContent).toContain("Health inspector-$40")
+  })
+
   it("has who has nothing, or nothing to pay, just go on", async () => {
     const { show } = await mount(game(0))
     expect(dialog().querySelector("button")!.textContent).toBe("Continue")

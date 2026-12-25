@@ -18,6 +18,7 @@ import {
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
 import {
+  INSPECTOR_THERE,
   SALLY_THERE,
   VISITOR_THERE,
   areaOf,
@@ -225,6 +226,19 @@ export const grumbledBy = (
   // She speaks of no room or bill of her own.
   const about = ABOUT_NOBODY
   return isSeen(place) ? [{ by: SALLY_THERE, ...says, about }] : []
+}
+
+/** What the health inspector says, for the same. A fine is their bill. */
+export const inspectorSays = (
+  { inspector, inspections, step }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] => {
+  const { place, says } = inspector ?? {}
+  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+    return []
+  const about = { ...ABOUT_NOBODY, bill: inspections.at(-1)?.fine ?? 0 }
+  return isSeen(place) ? [{ by: INSPECTOR_THERE, ...says, about }] : []
 }
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */

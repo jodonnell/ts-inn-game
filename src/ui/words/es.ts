@@ -395,6 +395,7 @@ export const es: Language = {
     have: "Tienes",
     today: "Hipoteca",
     wages: "Personal: Sally",
+    fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
   },
@@ -461,6 +462,34 @@ export const es: Language = {
   newAtDesk: "Hay un huésped nuevo en recepción",
   checkedOut:
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
+  inspecting: {
+    title: "Inspección de sanidad.",
+    next: "Ahora: {{place}}.",
+    nextRoom: "Ahora: habitación {{room}}.",
+    leaving: "Ya termina.",
+    lobby: "el vestíbulo",
+    closet: "el cuarto de limpieza",
+    nothing: "Aún nada en la lista.",
+  },
+  finding: {
+    mouse: "un ratón",
+    bin: "una papelera llena",
+    mud: "barro",
+    litter: "algo en el suelo",
+    web: "telarañas",
+    board: "tablas sueltas",
+  },
+  findings: {
+    mouse: "{{count}} ratones",
+    bin: "{{count}} papeleras llenas",
+    mud: "{{count}} manchas de barro",
+    litter: "{{count}} cosas en el suelo",
+    web: "telarañas en {{count}} cuartos",
+    board: "tablas sueltas en {{count}} cuartos",
+  },
+  inspectionPassed:
+    "La posada pasó la inspección. Hay un certificado en el vestíbulo.",
+  inspectionFailed: "Lo que encontraron: {{found}}. La multa es de {{fine}}.",
   stormGotInto:
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",

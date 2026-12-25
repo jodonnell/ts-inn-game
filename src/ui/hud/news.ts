@@ -3,8 +3,9 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import type { Rect, World } from "@/src/sim/world"
-import type { CheckedOut } from "../words"
+import { roomAt, type Rect, type World } from "@/src/sim/world"
+import { foundBy, nextRoomOf } from "@/src/sim/inspector"
+import type { CheckedOut, Inspected, Inspecting } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
 
 /** For how many steps the word for a bite is there. */
@@ -70,6 +71,43 @@ export const stormGotIntoFor = (
   Object.entries(stormHit)
     .filter(([, hit]) => step < hit + ROOM_SECONDS * stepsPerSecond)
     .map(([room]) => numberOf(world, room))
+
+/** What the health inspector has on their list, and where they look next, for everybody. */
+export const inspectingFor = (
+  world: World,
+  state: GameState,
+  config: Config,
+): Inspecting | null => {
+  const { inspector, inspections } = state
+  if (!inspector || inspections.some(({ at }) => isNews(state, at, config)))
+    return null
+  const room = nextRoomOf(world, state, config)
+  const next =
+    room === undefined
+      ? null
+      : Object.hasOwn(world.guestRooms, room)
+        ? { room: numberOf(world, room) }
+        : ({
+            place: room === roomAt(world, world.desk) ? "lobby" : "closet",
+          } as const)
+  return { next, found: foundBy(inspector) }
+}
+
+const isNews = (
+  { step }: GameState,
+  since: number,
+  { stepsPerSecond }: Config,
+) => step < since + ROOM_SECONDS * stepsPerSecond
+
+/** What came of the last inspection, for as long as that is news. */
+export const inspectedFor = (
+  state: GameState,
+  config: Config,
+): Inspected | null => {
+  const last = state.inspections.at(-1)
+  if (!last || !isNews(state, last.at, config)) return null
+  return { found: last.found, fine: last.fine }
+}
 
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (
