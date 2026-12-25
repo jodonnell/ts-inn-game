@@ -420,6 +420,11 @@ export const stepToddler = (
   before: GameState,
   config: Config,
 ): GameState => {
+  // Nearly always there is nothing to do.
+  const isQuiet = before.guests.every(
+    ({ says }) => !says || !LINES.some((line) => line === says.line),
+  )
+  if (!before.toddler && isQuiet) return before
   const guests = withShouts(world, before, config)
   const state = guests === before.guests ? before : { ...before, guests }
   const { toddler, step } = state
