@@ -1,6 +1,7 @@
 import { withSomebodyLeaving } from "./leavingToday"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { sendReviewer } from "./reviewer"
 import { hasUpgrade } from "./upgrades"
 import { startWontLeave } from "./wontLeave"
 
@@ -28,5 +29,12 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 7 * 60, to: 8 * 60 },
     start: (_, state) => startWontLeave(state),
     tryOut: { before: 10, prepare: withSomebodyLeaving(5) },
+  },
+  {
+    id: "reviewer",
+    ...{ weight: 1, fromDay: 2 },
+    // Before anybody new comes in, the first of whom it is
+    comes: { from: 8 * 60, to: 10 * 60 },
+    start: (_, state) => sendReviewer(state),
   },
 ]

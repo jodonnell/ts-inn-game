@@ -227,6 +227,7 @@ export const eventsIn = (
         day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
+        reviewer: maybe(isTrue),
       }),
       isArrivals,
     ),

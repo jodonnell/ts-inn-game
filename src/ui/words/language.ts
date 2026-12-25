@@ -313,6 +313,9 @@ export type Language = Readonly<{
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
   stars: string
+  /** Who turned out to be a secret reviewer, and what they wrote, by their stars. */
+  review: string
+  reviews: Readonly<Record<1 | 2 | 3 | 4 | 5, string>>
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string

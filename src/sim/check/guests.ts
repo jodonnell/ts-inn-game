@@ -169,6 +169,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
+    reviews: maybe(isTrue),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,

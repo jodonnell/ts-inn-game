@@ -19,6 +19,7 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   mouse: ({ mice }) => Object.values(mice).some(isLoose),
   "wont-leave": ({ guests }) =>
     guests.some(({ wontLeave }) => wontLeave === "holdsOut"),
+  reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
 }
 
 describe("a game that begins on a later day", () => {

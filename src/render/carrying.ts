@@ -41,7 +41,7 @@ export const withNothing = (): Carrying => ({
 /** Shows what a guest has with them, or Sally's cup, and has them take it up or put it away. */
 export const showCarried = (
   was: Carrying,
-  { laptop, cup }: Equipped,
+  { laptop, notebook, cup }: Equipped,
   /** Nobody else has any of it. */
   guest: Guest | null,
   {
@@ -67,7 +67,11 @@ export const showCarried = (
     laptop.open.visible = hasLaptop && isSeated
     laptop.shut.visible = hasLaptop && !isSeated
   }
-  const isCarrying = hasLaptop && !isSeated
+  // They put it down for whatever they do in their room or in a seat.
+  const hasNotebook =
+    guest?.reviews === true && guest.doing === undefined && !hasLaptop
+  if (notebook) notebook.visible = hasNotebook
+  const isCarrying = (hasLaptop && !isSeated) || hasNotebook
   was.carries = nearing(
     was.carries,
     isCarrying ? 1 : 0,

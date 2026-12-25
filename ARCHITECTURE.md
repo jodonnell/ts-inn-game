@@ -102,6 +102,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   coffee, or a towel if they drink none, as if they had called for it (`wants`), but it is never late. They go once they
   have it, once they were paid to, which is off their bill, once neither sheets nor towels are left, or in the
   evening. Then they check out as ever. Meanwhile the room is theirs, and who comes for it may find the inn full.
+- **A secret reviewer** (`reviewer.ts`) is one of the new guests on some days: the first to come in once that event
+  has begun. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
+  under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
+  report to show it.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

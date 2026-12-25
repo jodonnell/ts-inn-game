@@ -187,6 +187,9 @@ export const en: Language = {
     nobodyBeforeCoffee: ["I'm nobody before my coffee."],
     hadToGetOut: ["I had to get out of that room."],
     stretchesLegs: ["Time to stretch my legs."],
+    mindsNotebook: ["Never mind the notebook."],
+    asksSpelling: ["How do you spell “charming”?"],
+    notesIt: ["Interesting.", "I'll write that down."],
     sings: ["♪ Oh, the moon's in my shoe ♪", "♪ and my hat's on the stair ♪"],
     singsOn: ["♪ and I danced with a lamp ♪", "♪ but it didn't much care ♪"],
     singsMore: [
@@ -541,6 +544,14 @@ export const en: Language = {
     carriedOut: "Their sheets and towels were carried off from under them.",
   },
   stars: "{{stars}} out of 5 stars",
+  review: "They were a secret reviewer! They wrote:",
+  reviews: {
+    1: "“I have slept better in a ditch.”",
+    2: "“It has walls. I'll say that for it.”",
+    3: "“I have been to worse. Once.”",
+    4: "“Go. Just don't tell everybody.”",
+    5: "“I forgot to take notes.”",
+  },
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
   luggageDown:
     "The guest in Room {{room}} asks for their luggage to be brought down",

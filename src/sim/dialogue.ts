@@ -166,6 +166,10 @@ export type LineId =
   | "nobodyBeforeCoffee"
   | "hadToGetOut"
   | "stretchesLegs"
+  | "mindsNotebook"
+  | "asksSpelling"
+  /** Said by a secret reviewer whom something has bothered: see reviewer.ts. */
+  | "notesIt"
   /** Sung by one who comes home drunk, line after line: see singing.ts. */
   | "sings"
   | "singsOn"
@@ -598,6 +602,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   nobodyBeforeCoffee: plain(28),
   hadToGetOut: plain(34),
   stretchesLegs: plain(26),
+  mindsNotebook: plain(27),
+  asksSpelling: plain(29),
+  notesIt: plain(12, 21),
   sings: { ...plain(29, 29), sung: { phrase: 0 } },
   singsOn: { ...plain(28, 27), sung: { phrase: 1 } },
   singsMore: { ...plain(30, 32), sung: { phrase: 2 } },

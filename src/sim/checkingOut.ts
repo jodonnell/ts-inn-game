@@ -34,7 +34,12 @@ const fullPriceOf = (
 
 /** What they would pay for them now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
-  amountFor(fullPriceOf(guest, config), starsOf(guest, config), config)
+  amountFor(
+    fullPriceOf(guest, config),
+    starsOf(guest, config),
+    config,
+    guest.reviews,
+  )
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
@@ -77,6 +82,7 @@ export const payBill = <
         ...{ guest: guestId, room, amount, stars, paidAt: now },
         fullPrice: fullPriceOf(guest, config),
         reasons: reasonsOf(guest, config),
+        ...(guest.reviews && { review: true }),
       },
     ],
   }

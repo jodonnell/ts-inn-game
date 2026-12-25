@@ -383,11 +383,11 @@ const areTakingsRight: Rule = (_, state, config) => {
     moneyOf(state) >= 0 &&
     payers.size === payments.length &&
     payments.every(
-      ({ paidAt, amount, fullPrice, stars }) =>
+      ({ paidAt, amount, fullPrice, stars, review }) =>
         paidAt <= step &&
         // They may have paid before there was a jar for a tip.
         [0, tipFor(state, stars, config)].includes(
-          amount - amountFor(fullPrice, stars, config),
+          amount - amountFor(fullPrice, stars, config, review),
         ),
     ) &&
     guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
