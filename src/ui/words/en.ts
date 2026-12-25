@@ -224,6 +224,45 @@ export const en: Language = {
       "Could I get an extra towel?",
     ],
     thanksOnPhone: ["Thank you!", "Bye."],
+    plannerAsks: [
+      "Hello, I'll be passing through tomorrow.",
+      "I'm in bed by ten, and I'd pay {{bill}}.",
+      "Could you keep a room for me?",
+    ],
+    hensAsk: [
+      "Hi! GIRLS, SHH! My sister's getting married!",
+      "Three of us, one room, one night: {{bill}}.",
+      "We'll be in late. Have you got one tomorrow?",
+    ],
+    fussyAsks: [
+      "The last inn had a cobweb. I reported it.",
+      "I pay double, {{bill}}, for a spotless room.",
+      "Would you have such a thing tomorrow?",
+    ],
+    thermosAsks: [
+      "Evening. A room for three nights, please.",
+      "I'd pay {{bill}} in all. I bring my own thermos.",
+      "The coffee is free, isn't it?",
+    ],
+    comesTomorrow: ["Wonderful.", "See you tomorrow, then."],
+    asksElsewhere: ["A pity.", "I'll ask somewhere else."],
+    hasBooked: ["I phoned yesterday.", "You were keeping a room for me."],
+    hensArrive: [
+      "We phoned! One room, for the three of us.",
+      "The others are still singing in the taxi.",
+    ],
+    fussyArrives: [
+      "We spoke on the phone. I took notes.",
+      "I'd like my room now. And a clean key.",
+    ],
+    thermosArrives: [
+      "I phoned yesterday. Is that the machine?",
+      "How much does it hold? And my room, please?",
+    ],
+    turnedAwayBooked: [
+      "But I phoned!",
+      "And here I thought you wrote it down.",
+    ],
     getsTowel: ["Oh, the towel!", "Thank you so much."],
     getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
     asksForCoffee: [
@@ -344,6 +383,9 @@ export const en: Language = {
     bringCoffee: "Of course, one coffee coming up.",
     seeToIt: "Oh dear. I'll see to it.",
     onMyWay: "I'm on my way!",
+    keepRoom: "I'll keep Room {{room}} for you.",
+    giveBooked: "Welcome! It's Room {{room}}.",
+    noRoomTomorrow: "I'm sorry, we're full tomorrow.",
     rightWithYou: "I'll be right with you.",
     goOn: "Continue",
     payMortgage: "Pay {{amount}}",

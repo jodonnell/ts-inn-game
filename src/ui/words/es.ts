@@ -224,6 +224,45 @@ export const es: Language = {
       "¿Podría traerme otra toalla?",
     ],
     thanksOnPhone: ["¡Muchas gracias!", "Hasta luego."],
+    plannerAsks: [
+      "Hola, mañana estaré de paso.",
+      "A las diez ya duermo, y pagaría {{bill}}.",
+      "¿Podría guardarme una habitación?",
+    ],
+    hensAsk: [
+      "¡Hola! ¡CHICAS, SHHH! ¡Se casa mi hermana!",
+      "Tres, una habitación, una noche: {{bill}}.",
+      "Volveremos tarde. ¿Tiene una para mañana?",
+    ],
+    fussyAsks: [
+      "La última posada tenía una telaraña. Una.",
+      "Pago el doble, {{bill}}, si está impecable.",
+      "¿Tendría usted algo así para mañana?",
+    ],
+    thermosAsks: [
+      "Buenas. Quería una habitación, tres noches.",
+      "Pagaría {{bill}} en total. Llevo mi termo.",
+      "El café es gratis, ¿verdad?",
+    ],
+    comesTomorrow: ["Estupendo.", "Pues hasta mañana."],
+    asksElsewhere: ["Qué lástima.", "Preguntaré en otro sitio."],
+    hasBooked: ["Llamé ayer.", "Me guardaba usted una habitación."],
+    hensArrive: [
+      "¡Llamamos ayer! Una habitación para tres.",
+      "Las otras siguen cantando en el taxi.",
+    ],
+    fussyArrives: [
+      "Hablamos por teléfono. Tomé notas.",
+      "Quiero mi habitación. Y una llave limpia.",
+    ],
+    thermosArrives: [
+      "Llamé ayer. ¿Es esa la cafetera?",
+      "¿Cuánto le cabe? ¿Y mi habitación?",
+    ],
+    turnedAwayBooked: [
+      "¡Pero si llamé!",
+      "Y yo creyendo que lo había apuntado.",
+    ],
     getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
     getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
     asksForCoffee: [
@@ -341,6 +380,9 @@ export const es: Language = {
     bringCoffee: "Claro, ahora le subo uno.",
     seeToIt: "Vaya. Ahora lo arreglo.",
     onMyWay: "¡Voy enseguida!",
+    keepRoom: "Le guardo la habitación {{room}}.",
+    giveBooked: "¡Adelante! Es la habitación {{room}}.",
+    noRoomTomorrow: "Lo siento, mañana estamos completos.",
     rightWithYou: "Enseguida estoy con usted.",
     goOn: "Continuar",
     payMortgage: "Pagar {{amount}}",

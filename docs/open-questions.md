@@ -1697,3 +1697,60 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+- (5.1) Built as a prototype on a branch of its own, before the game was played as it is. Default: not merged yet.
+- (5.1) Somebody phones on six days in ten, between 5 and 7 PM, or until 8 PM if the line is busy or somebody waits at
+  the desk. It is `src/sim/config/bookings.ts`. Default: so.
+- (5.1) They get a room that nobody has by then. If there is none, they get one whose guest checks out by the next day, or in a
+  full inn, which is a good one, nobody would ever phone. Default: so.
+- (5.1) Which room it is is settled as the phone rings, and the player hears it in their own answer. Default: so.
+- (5.1) A room that is empty as somebody says yes stays empty that night too, though a guest who comes late could have
+  had it. Default: so, as the user asked for it to be kept from then on.
+- (5.1) Nobody phones while a room is still kept for who phoned the day before. Default: so.
+- (5.1) A call has no second try, and who hears nothing after their question for an hour of the inn hangs up. Default: so.
+- (5.1) There is one who has nothing wrong with them, for it to be worth listening: they go to bed at ten, stay for one night and
+  pay 20% more. Default: so.
+- (5.1) They come between noon and 5 PM. Check-out is over by 11 AM, so there is an hour at least to make up the room.
+  Default: so.
+- (5.1) A sign "Reserved" hangs at the key, as at that of the master bedroom on Friday, and the key can't be taken before
+  they are there. There is no note besides. Default: so.
+- (5.1) At the desk they can also be handed the key of any other room, which frees the one that was kept. Default: so.
+- (5.1) If their room is still taken as they come, they are offered others as anybody is, and lose patience as fast.
+  Turned away they complain, but it costs nothing. Should it? Default: no.
+- (5.1) A kept room is free again as soon as they have another, have had enough of waiting, or were turned away, and at
+  4 AM after their day at the latest. Default: so.
+- (5.1) If the room closes meanwhile they come all the same, and ask as anybody does. In the inn as it is that can't
+  happen, as the storm closes its rooms before they could be kept. Default: so.
+- (5.1) The price is told as "I'd pay 60", for a stay that wins 4 stars. It goes up and down by their stars as for all.
+  Default: so.
+- (5.1) SAVE_VERSION 86, no upgrade. Default: so.
+- (5.2) One guest stands for all three: she asks for the room, has its bed, and is all that one sees of them. She says that
+  the others are still in the taxi. What is missing for three: more than one guest per call who come in together, talk as
+  one at the desk and get one key; one bill for one room, as each guest pays for their own; and beds for three, as a room
+  has one, and others of a room would have to share its desk and wait for each other. Three to look at but one
+  in the rules may be enough. Default: later.
+- (5.2) They go out between 8 and 10 PM and are back between 1 and 3 AM, as all who are here to party. Default: so.
+- (5.2) They wake who sleeps behind a door that they pass with 85% and not 35%, and also those in the next rooms as
+  they come to their own door, however few they passed. Asked to keep it down they wake nobody, but players are mostly in bed by
+  then. Default: so.
+- (5.2) The song has the same words and the one voice of any other. Default: later.
+- (5.2) The room is a ruin from the moment they go down to check out: six to eight things on the floor, three to five patches of mud,
+  used sheets and towels. A player who stands in the room then sees it appear, as with used sheets now. Default: so.
+- (5.2) Not counted yet: a room for 50 earns 100 more by them, and each neighbor who wakes pays 10 less, or 18 in the master bedroom.
+  So yes may be right nearly always, unless the room can't be made up in time for the next guest. That is 5.4. Default:
+  the numbers of the plan.
+- (5.2) SAVE_VERSION is still 86, as nobody has played with it. Default: so.
+- (5.3) The man who minds everything pays double for one night. Each thing that bothers him costs two stars and not one, and what
+  pleases him no more than others. He waits as short a time at the desk as the most hurried guests do. Default: so.
+- (5.3) He doesn't notice more than others do, as cobwebs and broken floorboards are nearly everywhere: with both around him for
+  four hours he gives one star, and pays half of the usual price. Default: so.
+- (5.3) The other one, my own choice, is a man with a thermos: he pays half as much again for three nights, and takes all that is
+  in the coffee machine each time he goes there, some twice on each of two days. Who finds it empty after him minds, as ever, unless
+  somebody makes more. Of all that was looked at, he costs others the most by rules that exist: mud, for one, bothers no guest.
+  Default: so.
+- (5.3) As anybody, he doesn't come down while he waits for something he has asked for on the phone. So who never brings him
+  his towel keeps the coffee. Default: so.
+- (5.3) He says "in all" what three nights cost, and the others what their one does. Default: so.
+- (5.3) All four who phone are as likely as each other. It is the list `who` in `src/sim/config/bookings.ts`, where one can be
+  listed twice. The same one can phone again on the next day. Default: so.
+- (5.3) If the bank wasn't paid all of it on the evening before, somebody phones on nine days in ten. Default: so.
+- (5.3) They look and sound like any other guest, drawn anew each time, and "he" is only said here. Default: later.

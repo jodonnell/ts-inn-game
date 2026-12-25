@@ -842,7 +842,8 @@ it.each([
   91,
   // The last in which nothing went wrong by chance
   92,
-  // The last with a name for each thing that is so of a guest
+  // The last in which nobody phoned for a room for tomorrow, and with a name for each
+  // thing that is so of a guest
   93,
 ])("refuses a save of version %i", (version) => {
   expect(SAVE_VERSION).toBe(94)

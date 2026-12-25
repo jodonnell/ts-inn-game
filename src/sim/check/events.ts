@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Bookings,
   Goose,
   GooseState,
   Arrivals,
@@ -58,9 +59,9 @@ export const eventsIn = (
       | "phone"
       | "maid"
     )
-  | "troubles"
+  | ("troubles" | "bookings")
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
   const isMouse = recordOf<Mouse>({
     place: isPlace,
@@ -170,6 +171,22 @@ export const eventsIn = (
     ({ day, mouseAt }) =>
       mouseAt === undefined || dayOf(mouseAt, config) === day,
   )
+  const isCaller = keyOf(config.bookings.callers)
+  const isBookings = recordOf<Bookings>({
+    random: isRandom,
+    day: whole(-1, MOST_DAYS),
+    call: maybe(
+      recordOf<NonNullable<Bookings["call"]>>({
+        ...{ at: isMinute, who: isCaller, room: maybe(isGuestRoom) },
+      }),
+    ),
+    kept: maybe(
+      recordOf<NonNullable<Bookings["kept"]>>({
+        ...{ at: isMinute, who: isCaller, room: maybe(isGuestRoom) },
+        guest: maybe(isId),
+      }),
+    ),
+  })
 
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
@@ -217,6 +234,7 @@ export const eventsIn = (
     ),
     troubles: isTroubles,
     phone: isPhone,
+    bookings: isBookings,
     maid: isMaid,
   }
 }

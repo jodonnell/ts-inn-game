@@ -1,5 +1,6 @@
-import { stepArrivals } from "./arrivals"
+import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
+import { stepBookings } from "./bookings"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepCat } from "./cat"
@@ -148,6 +149,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,
+  stepBooked,
 ]
 
 /** And what happens after they have walked, with the step counted. These are in order too. */
@@ -177,6 +179,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
+  stepBookings,
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   (_, state, config, { before }) => ({

@@ -6,6 +6,7 @@ import {
   THANKS_FOR_LUGGAGE,
 } from "@/src/sim/awaiting"
 import { CLUES } from "@/src/sim/clues"
+import { ASKS_TO_BOOK, COMES_FOR_ROOM } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
@@ -55,6 +56,9 @@ describe("the dialogue", () => {
       ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
+      // By who phones from outside: see bookings.test.ts
+      ...Object.values(ASKS_TO_BOOK),
+      ...[...Object.values(COMES_FOR_ROOM), "turnedAwayBooked"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...[...MINDS, "notMyLuggage"],
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],

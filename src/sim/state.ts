@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, CallerId, ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -427,6 +427,27 @@ export type Phone = Readonly<{
   rings?: Readonly<{ by: string; since: number }>
 }>
 
+/** Who phones from outside for a room for the next day: see bookings.ts. */
+export type Bookings = Readonly<{
+  /** The state of its own random number generator, as for the phone. */
+  random: number
+  /** The last day for which it was drawn whether somebody phones, or -1 before the first. */
+  day: number
+  /**
+   * Who phones on that day, and when, in minutes since the game's first midnight. `room`
+   * is the one that they would get, from when it rings until they have hung up. It is
+   * missing if nobody does, and once they have.
+   */
+  call?: Readonly<{ at: number; who: CallerId; room?: string }>
+  /**
+   * The room that is kept for somebody who was told yes, and when they come. `guest` is
+   * their id from when they have. It is missing if there is none, and again once they
+   * have a room or are gone, whichever it is. They come all the same if the room has
+   * closed meanwhile: only `room` is missing then.
+   */
+  kept?: Readonly<{ who: CallerId; room?: string; at: number; guest?: string }>
+}>
+
 /** Sally, who cleans the inn: see maid.ts. */
 export type Maid = Readonly<{
   /** The state of her own random number generator. */
@@ -617,6 +638,7 @@ export type GameState = Readonly<{
   extras: Readonly<Record<Exclude<ExtraId, "gum">, readonly number[]>> &
     Readonly<{ gum?: readonly number[] }>
   phone: Phone
+  bookings: Bookings
   maid: Maid
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]

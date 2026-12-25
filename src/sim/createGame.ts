@@ -115,7 +115,8 @@ export const createGame = (
     extras: NO_EXTRAS,
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
-    // And another for her
+    // And others for these
+    bookings: { random: seedRandom(~seed - 2), day: -1 },
     maid: { random: seedRandom(~seed - 1), day: -1 },
     // And another for what goes wrong
     troubles: { random: seedRandom(~seed - 2), day: -1 },

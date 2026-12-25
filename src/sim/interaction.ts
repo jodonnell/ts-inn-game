@@ -35,7 +35,8 @@ import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
-import { isReserved } from "./reserved"
+import { isBooked, isBookedGuestHere } from "./booked"
+import { isReservedByWorld } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -133,7 +134,9 @@ const hooksFor = (
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     const isHere = keySlot.room === roomAt(world, player.place)
     const tap = isHere ? keyTapAt(state.keys, room, player) : null
-    const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
+    const isKept =
+      (isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
+      (isBooked(state, room) && !isBookedGuestHere(state))
     const staysThere =
       tap?.kind === "takeKey" &&
       (isKept ||

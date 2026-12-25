@@ -1,4 +1,4 @@
-import type { PersonalityId, PurposeId, TraitId } from "./config"
+import type { CallerId, PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
@@ -107,6 +107,11 @@ export type Booking = Readonly<{
    * `wasHere`, and for the walk-in of the opening.
    */
   cameLater?: true
+  /**
+   * They had phoned the day before, and somebody said yes: who of those it is who do, see
+   * bookings.ts. It is missing for all others.
+   */
+  booked?: CallerId
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** It had a better bed as they were given it: see betterBeds.ts. It is missing if not. */

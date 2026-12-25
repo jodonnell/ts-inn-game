@@ -12,6 +12,7 @@ import {
 } from "./intruding"
 import { isRested, restingAt, tirednessAt } from "./meters"
 import { hasToGetUp, isOffToBed, stayingIn, withDayPlanned } from "./outings"
+import { isHereToParty } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
@@ -135,6 +136,15 @@ const isUpForTheDay = (guest: Guest, now: number, config: Config): boolean =>
   !isOffToBed(guest, dayOf(now, config), config)
 
 /**
+ * Whether somebody has come for the evening, and is to decide on it as soon as they have
+ * moved in: who has booked a room to party from. Others who come in by day stay in.
+ */
+const goesOutAtOnce = (guest: Guest): boolean =>
+  guest.booked !== undefined &&
+  guest.decided === undefined &&
+  isHereToParty(guest)
+
+/**
  * When somebody goes down to check out on a day, drawn from the times that are far
  * enough from when others do: from all of them if there is no such time left.
  */
@@ -237,7 +247,8 @@ export const stepSleepers = (
   let known = after.guests
   const guests = after.guests.map((each, index) => {
     const isNewDay =
-      dayOf(minutes, config) > dayOf(minutesBefore, config) &&
+      (dayOf(minutes, config) > dayOf(minutesBefore, config) ||
+        goesOutAtOnce(each)) &&
       isUpForTheDay(each, minutes, config)
     const up = isNewDay
       ? withOuting(world, each, minutes, config, random)

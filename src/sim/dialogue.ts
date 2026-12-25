@@ -192,6 +192,19 @@ export type LineId =
   | "saysCobweb"
   | "asksForSheets"
   | "thanksOnPhone"
+  /** The same by who phones from outside for a room, and to a yes or no: see bookings.ts. */
+  | "plannerAsks"
+  | "hensAsk"
+  | "fussyAsks"
+  | "thermosAsks"
+  | "comesTomorrow"
+  | "asksElsewhere"
+  /** Said at the desk by one of them the next day, and if there is no room after all. */
+  | "hasBooked"
+  | "hensArrive"
+  | "fussyArrives"
+  | "thermosArrives"
+  | "turnedAwayBooked"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -294,6 +307,11 @@ export type ChoiceId =
   | "bringCoffee"
   | "bringSheets"
   | "onMyWay"
+  /** To who phones for a room for the next day: see bookings.ts. */
+  | "keepRoom"
+  | "noRoomTomorrow"
+  /** The same as they come for it. */
+  | "giveBooked"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -348,6 +366,8 @@ export type Condition =
   | "masterIsFree"
   | "mustStay"
   | "mayLeave"
+  | "canKeep"
+  | "hasBooked"
 
 export type Line = Readonly<{
   /**
@@ -404,12 +424,21 @@ type Answered = Omit<Line, "sentences">
 const NEEDS_ROOM: Answered = {
   choices: [
     { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
+    { id: "giveBooked", next: "willWait", when: "hasBooked" },
     { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
     { id: "offerRoom", next: "willWait", when: "hasRoom" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
     { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
   ],
+}
+
+const ASKS_FOR_TOMORROW: Answered = {
+  choices: [
+    { id: "keepRoom", next: "comesTomorrow", when: "canKeep" },
+    { id: "noRoomTomorrow", next: "asksElsewhere" },
+  ],
+  isByPhone: true,
 }
 
 const COMPLAINT: Answered = {
@@ -642,6 +671,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isByPhone: true,
   },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
+  plannerAsks: { ...ASKS_FOR_TOMORROW, sentences: [40, 35, 29] },
+  hensAsk: { ...ASKS_FOR_TOMORROW, sentences: [44, 38, 44] },
+  fussyAsks: { ...ASKS_FOR_TOMORROW, sentences: [41, 39, 37] },
+  thermosAsks: { ...ASKS_FOR_TOMORROW, sentences: [41, 43, 29] },
+  comesTomorrow: { ...plain(10, 23), isByPhone: true },
+  asksElsewhere: { ...plain(12, 25), isByPhone: true },
+  hasBooked: { ...NEEDS_ROOM, sentences: [19, 31] },
+  hensArrive: { ...NEEDS_ROOM, sentences: [41, 41] },
+  fussyArrives: { ...NEEDS_ROOM, sentences: [34, 41] },
+  thermosArrives: { ...NEEDS_ROOM, sentences: [40, 43] },
+  turnedAwayBooked: { ...plain(15, 36), outcome: "turnAway" },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

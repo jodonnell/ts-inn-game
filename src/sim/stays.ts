@@ -84,8 +84,12 @@ const causesOf = (guest: Guest, config: Config) => {
     [luggageCame === "late" && "luggageLate", stars.luggageLate],
     [guest.luggageDown === "carried" && "carriedLuggage", stars.carriedLuggage],
   ]
+  // Some mind everything more, but nothing pleases them more.
+  const { minds = 1 } = guest.booked
+    ? config.bookings.callers[guest.booked]
+    : {}
   const counted = causes.flatMap(([reason, change]) =>
-    reason ? [{ reason, change }] : [],
+    reason ? [{ reason, change: change < 0 ? change * minds : change }] : [],
   )
   // Who pays for a better bed minds more, whatever it is that bothers them.
   const mindsMore = guest.fineBed && counted.some(({ change }) => change < 0)

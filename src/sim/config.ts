@@ -1,3 +1,4 @@
+import { BOOKINGS } from "./config/bookings"
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
@@ -19,6 +20,7 @@ export type {
   Trait,
   TraitId,
 } from "./config/guests"
+export type { Caller, CallerId } from "./config/bookings"
 export type { ExtraId } from "./config/chores"
 export type { BedId, InnItemId, ItemId } from "./config/money"
 export type { HeardFar, TimeRange } from "./config/ranges"
@@ -42,6 +44,7 @@ const NUMBERS = {
   ...CREATURES,
   ...STORY,
   ...TROUBLES,
+  ...BOOKINGS,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

@@ -1,9 +1,11 @@
 import { newGuestId } from "../arrivals"
+import { CALLER } from "../booked"
+import { isAfterIt, isOnLine } from "../bookings"
 import { cartOnFloor, onCart } from "../cart"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
-import { MASTER_BEDROOM } from "../dialogue"
+import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
 import { hasExtraOn } from "../extras"
 import { stepsToUnblock } from "../flood"
@@ -21,7 +23,7 @@ import { amountFor, moneyOf, tipFor } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
-import type { GameState, Load, Power, Whereabouts } from "../state"
+import type { GameState, Guest, Load, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
@@ -182,11 +184,36 @@ const isPhoneRight: Rule = (world, state, config) => {
     callers.every((id) => guestIds.has(id)) &&
     areAllDifferent(callers) &&
     (rings === undefined ||
-      (callers.includes(rings.by) &&
+      ((callers.includes(rings.by) || rings.by === CALLER) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
     onPhone.length <= (world.phone ? 1 : 0) &&
     guests.every((guest) => !onPhone.includes(guest.id) || canBeOnPhone(guest))
+  )
+}
+
+/**
+ * Who phones from outside does so on the day for which it was drawn, for a room that they
+ * could get, and says nothing but that. A room is kept from one day to the next.
+ */
+const areBookingsRight: Rule = (_, state, config) => {
+  const { bookings, players, guests, closedRooms } = state
+  const { call, kept, day } = bookings
+  const today = dayOf(timeOf(state, config), config)
+  const isTheirs = (guest: Guest) =>
+    guest.id === kept?.guest && guest.booked === kept.who && isAfterIt(guest)
+  const lines = players.flatMap(({ talk }) =>
+    talk?.guest === CALLER ? [talk.line] : [],
+  )
+  return (
+    isOnLine(state) === (call?.room !== undefined) &&
+    lines.every((line) => DIALOGUE[line].isByPhone) &&
+    (!call || dayOf(call.at, config) === day) &&
+    (!kept ||
+      ((kept.room === undefined || !closedRooms.includes(kept.room)) &&
+        [today, today + 1].includes(dayOf(kept.at, config)) &&
+        (kept.guest === undefined || guests.some(isTheirs)))) &&
+    guests.every(({ booked, cameLater }) => !booked || cameLater)
   )
 }
 
@@ -198,7 +225,11 @@ const isTalkRight: Rule = (_, state, config) => {
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
   return (
     talkedTo.every(
-      (id) => guestIds.has(id) || (id === VISITOR && isWaiting(state, config)),
+      (id) =>
+        guestIds.has(id) ||
+        (id === VISITOR && isWaiting(state, config)) ||
+        // That they are is held against who phones: see `areBookingsRight`.
+        id === CALLER,
     ) &&
     areAllDifferent(talkedTo) &&
     players.every(
@@ -486,7 +517,8 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
-  ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
+  ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
+  ...[isTalkRight, areInBedRight],
   ...[
     areThingsOfInn,
     isLuggageRight,

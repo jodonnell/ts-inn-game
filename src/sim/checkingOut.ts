@@ -10,6 +10,7 @@ import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
 import { isStayingOn, reasonsOf, starsOf } from "./stays"
 import type { World } from "./world"
+import { withFilth } from "./reopening"
 import { isTalkedTo } from "./standing"
 
 /*
@@ -21,13 +22,15 @@ import { isTalkedTo } from "./standing"
 
 /** What all the nights of a guest cost, in the room they have, if any. */
 const fullPriceOf = (
-  { room, cameOn, checksOut, fineBed }: Guest,
-  { roomPrices, betterBed }: Config,
-): number =>
-  room === null
-    ? 0
-    : (checksOut - cameOn) *
-      (roomPrices[room] + (fineBed ? betterBed.perNight : 0))
+  { room, cameOn, checksOut, fineBed, booked }: Guest,
+  { roomPrices, betterBed, bookings: { callers } }: Config,
+): number => {
+  if (room === null) return 0
+  const perNight = roomPrices[room] + (fineBed ? betterBed.perNight : 0)
+  // Who has phoned pays as they said.
+  const percent = booked === undefined ? 100 : callers[booked].pays
+  return Math.round(((checksOut - cameOn) * perNight * percent) / 100)
+}
 
 /** What they would pay for them now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
@@ -137,11 +140,25 @@ type Around = Pick<
   | "fixtures"
   | "litter"
   | "laundry"
-  | "innOwns"
+  | "random"
+  | "closedRooms"
+  | "reopensOn"
+  | "bags"
+  | "towels"
+  | "cups"
+  | "linen"
+  | "mud"
 >
 type Left = Pick<
   GameState,
-  "guests" | "keys" | "payments" | "fixtures" | "litter" | "laundry"
+  | "guests"
+  | "keys"
+  | "payments"
+  | "fixtures"
+  | "litter"
+  | "laundry"
+  | "random"
+  | "mud"
 >
 
 const stepGuest = (
@@ -179,7 +196,13 @@ const stepGuest = (
       (each) => each !== guest && each.room === room && isStayingOn(each),
     )
   const after = withGuest(going)
-  return isEmpty && room !== null ? withLinenUsed(world, after, room) : after
+  if (!isEmpty || room === null) return after
+  // Some of those who have phoned leave a ruin.
+  const { booked } = guest
+  const leaves = booked && config.bookings.callers[booked].leaves
+  return leaves
+    ? withFilth(world, after, room, leaves, config)
+    : withLinenUsed(world, after, room)
 }
 
 /**
@@ -195,9 +218,9 @@ export const stepCheckOuts = (
     (current, guest) => stepGuest(world, current, guest, config),
     state,
   )
-  const { keys, payments, fixtures, litter, laundry } = left
+  const { keys, payments, fixtures, litter, laundry, random, mud } = left
   return {
     guests: shared(state.guests, guests),
-    ...{ keys, payments, fixtures, litter, laundry },
+    ...{ keys, payments, fixtures, litter, laundry, random, mud },
   }
 }

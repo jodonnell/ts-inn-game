@@ -7,7 +7,7 @@ import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import { isToMakeUp } from "./makingUp"
 import { isMorningAfter } from "./morningAfter"
 import { isClosed } from "./openRooms"
-import { isReserved } from "./reserved"
+import { isReservedByWorld } from "./reserved"
 import type { GameState, Player } from "./state"
 import { isRailBare, usedOnRailIn } from "./towels"
 import { roomAt, type World } from "./world"
@@ -89,7 +89,7 @@ export const toDoFor = (
     !canAct(state, player) ||
     // The children sleep there, and all is to do again once they have gone.
     (isMorningAfter(world, state, config) &&
-      isReserved(world, state, own, config)) ||
+      isReservedByWorld(world, state, own, config)) ||
     !isToMakeUp(world, state, own)
   )
     return NOTHING
