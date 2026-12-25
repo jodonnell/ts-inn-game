@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { createWasherEars } from "./sounds/washer"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -46,6 +47,8 @@ export type Sound =
   | "goose"
   | "chomp"
   | "yelp"
+  /** A thump of the washer that walks. */
+  | "clunk"
   | "birds"
   | "voice"
   | "hum"
@@ -147,6 +150,7 @@ export const createEars = ({
   const { hearMice, hearGoose, hearBites } = createAnimalEars({
     ...{ listener, play, config },
   })
+  const hearWasher = createWasherEars(listener, play)
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -341,6 +345,7 @@ export const createEars = ({
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     hearGoose(last, state)
+    hearWasher(last, state)
     hearDrain(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
