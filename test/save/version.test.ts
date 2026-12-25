@@ -493,6 +493,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.truckAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -890,7 +891,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const mouseComes: GameState = {
     ...known,
-    troubles: { ...known.troubles, mouseAt: DAY },
+    troubles: { ...known.troubles, mouseAt: DAY, truckAt: DAY },
   }
   const states = [
     ...[rainy, mouseComes],

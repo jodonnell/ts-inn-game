@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
+import { emptyBigBins, truckOn } from "./garbage"
 import { goesOn } from "./laundry"
 import { bringMouse } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
@@ -12,7 +13,8 @@ import type { World } from "./world"
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
  * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
  * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
- * on without power to outage.ts, and what the mouse does to scurrying.ts.
+ * on without power to outage.ts, and what the mouse does to scurrying.ts. The garbage truck
+ * isn't drawn: it comes on set days, whatever else does, see garbage.ts.
  */
 
 /** What goes wrong on a day, given the random numbers for it. */
@@ -52,7 +54,13 @@ export const stepTroubles = (
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
   if (today < config.troubles.fromDay || today <= troubles.day)
     return { troubles }
-  return { troubles: drawFor(today, troubles.random, config) }
+  const truckAt = truckOn(today, config)
+  return {
+    troubles: {
+      ...drawFor(today, troubles.random, config),
+      ...(truckAt !== undefined && { truckAt }),
+    },
+  }
 }
 
 /**
@@ -61,16 +69,17 @@ export const stepTroubles = (
  */
 export const stepTrouble = (
   world: World,
-  state: GameState,
+  after: GameState,
   config: Config,
 ): GameState => {
-  const { step, playFrom, troubles } = state
-  const { rain, cutAt, mouseAt } = troubles
-  const now = timeOf(state, config)
+  const { step, playFrom, troubles } = after
+  const { rain, cutAt, mouseAt, truckAt } = troubles
+  const now = timeOf(after, config)
   const isNow = (at: number | undefined) =>
     at !== undefined &&
     now >= at &&
     timeOf({ step: step - 1, playFrom }, config) < at
+  const state = isNow(truckAt) ? emptyBigBins(after) : after
   if (isNow(cutAt)) return cutPower(state)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
   if (!isNow(rain?.until) || !isPowerOut(state)) return state
