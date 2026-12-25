@@ -26,25 +26,25 @@ and the bank gets nastier.
 
 Worked out by hand, and not played yet. A night costs 90 in Room 1 and 50 in the others, as now. Sally costs 30 a day.
 
-| | Sat | Sun | Mon | Tue | Wed |
-|---|---|---|---|---|---|
-| Mortgage | 100 | 125 | 150 | 175 | 200 |
-| With Sally | 130 | 155 | 180 | 205 | 230 |
-| Left a night with 3 full rooms (190) | 60 | 35 | 10 | -15 | -40 |
-| Left a night with 5 full rooms (290) | 160 | 135 | 110 | 85 | 60 |
+|                                      | Sat | Sun | Mon | Tue | Wed |
+| ------------------------------------ | --- | --- | --- | --- | --- |
+| Mortgage                             | 100 | 125 | 150 | 175 | 200 |
+| With Sally                           | 130 | 155 | 180 | 205 | 230 |
+| Left a night with 3 full rooms (190) | 60  | 35  | 10  | -15 | -40 |
+| Left a night with 5 full rooms (290) | 160 | 135 | 110 | 85  | 60  |
 
 Guests pay as they check out, so the money really comes in lumps. With a good Friday and Saturday there is about 250 on
 Saturday evening: enough for one room, or for some relief, but not for both.
 
-| To buy | Price | Kind |
-|---|---|---|
-| Repair the first room | 150 | growth |
-| Repair the second room | 250 | growth |
-| A coffee machine that holds 8 cups, not 4 | 80 | relief |
-| A basket | 120 | relief |
-| Sally works full days | 50 more each day | relief that goes on costing |
-| Sally may drink coffee | 20 more each day | relief that goes on costing |
-| Running shoes, as now | 200 | relief |
+| To buy                                    | Price            | Kind                        |
+| ----------------------------------------- | ---------------- | --------------------------- |
+| Repair the first room                     | 150              | growth                      |
+| Repair the second room                    | 250              | growth                      |
+| A coffee machine that holds 8 cups, not 4 | 80               | relief                      |
+| A basket                                  | 120              | relief                      |
+| Sally works full days                     | 50 more each day | relief that goes on costing |
+| Sally may drink coffee                    | 20 more each day | relief that goes on costing |
+| Running shoes, as now                     | 200              | relief                      |
 
 ## Items, test first
 
@@ -63,7 +63,7 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 
 - [x] 2.1 **A room can be closed.** Nobody is offered it, comes for it, or cleans it, and it isn't in the report. Its door has
       boards across it and doesn't open. Today some 20 rules go through all guest rooms, so this first gives them one place
-      to ask which are open. *The riskiest item.*
+      to ask which are open. _The riskiest item._
 - [x] 2.2 **The storm closes Rooms 4 and 5**, across from each other at the far end of the hallway. It happens on Saturday,
       as the last guest of each checks out. Whoever sleeps there on Friday night stays only that one night. Three rooms are left.
       A room only closes once nobody is in it, its bathroom or its doorway, with its door shut and its key on the hook. No
@@ -75,16 +75,16 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 ### Things that save you
 
 - [x] 3.1a **The coffee machine holds 4 cups.** Then somebody has to make more, as in the morning. On every day, the first
-      one too. *The user's change; it was to be a machine that fills itself.*
+      one too. _The user's change; it was to be a machine that fills itself._
 - [x] 3.1b **The shop sells things for the inn** besides those for one player, paid once even if two players buy at the same
       moment. **A bigger coffee machine** is the first: it holds 8 cups instead of 4. It can be made better again later.
 - [x] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
       taken back on any evening, and she has something to say about that.
-      *Measured with five dirty rooms and nobody else cleaning: 1 room on a short day, and 2 or 3 on a full one.*
+      _Measured with five dirty rooms and nobody else cleaning: 1 room on a short day, and 2 or 3 on a full one._
 - [ ] 3.2b **Sally may drink coffee**, for 20 more each day, agreed and taken back like her full days, and with or without
       them. A cup makes her walk and work half as fast again for some three hours of the inn. She takes one from the
       machine as she comes in, and another when it wears off, so it empties sooner. With none left she is as slow as ever,
-      and says so. She never makes any herself. *The user's idea.*
+      and says so. She never makes any herself. _The user's idea._
 - [ ] 3.3 **A basket**, to carry three things instead of one.
 
 ### See whether it works
@@ -104,11 +104,48 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 - Which chore were you sick of by Tuesday? That is the first person to hire.
 - If you fell behind with the bank, did you care?
 
+## Once it has been played
+
+The user picked these three, in this order, to be built after the stop above. What playing shows may change them, and
+their numbers are first guesses.
+
+### 5 Guests you choose
+
+Until now there is much to buy, but little to decide. Who is short of money says yes to people they shouldn't.
+
+- [ ] 5.1 **Somebody asks on the phone for a room for tomorrow**, and says what they are like and what they pay. Yes or no.
+      Yes keeps an open, free room for them, for all players. No costs nothing. Nobody who answers: they ask elsewhere.
+- [ ] 5.2 **The hen party.** Three women in one room for one night, for three times its price. They come home late and drunk,
+      sing, keep their neighbors awake, and leave the room a ruin. Those neighbors pay less for it, by their stars.
+- [ ] 5.3 **Two more who tempt**, each bad in another way, such as a man who pays double and minds everything, or a family
+      with the children of the first morning. At most one asks on a day, and more often if the inn owes the bank.
+- [ ] 5.4 **Count it**, as 4.1 does: always yes and always no must both be worse than choosing.
+
+### 6 The kitchen
+
+It earns money and ruins the morning. Breakfast only, at first.
+
+- [ ] 6.1 **A kitchen behind the lobby**, shut with boards until it is bought in the shop. The dearest thing there.
+- [ ] 6.2 **Guests order breakfast**, on the phone or as they go to bed: toast, eggs or both, by a time. It goes on their bill.
+- [ ] 6.3 **Cook it.** Toast and eggs each take a while by themselves, and burn if nobody comes back for them.
+- [ ] 6.4 **Carry it up on a tray**, which takes both hands. It gets cold on the way. Hot and in time wins stars, cold or
+      burnt loses them.
+- [ ] 6.5 **Wash up.** Trays and plates come back from the rooms, and without a clean plate there is no breakfast.
+- [ ] 6.6 **Count it**, with three, four and five rooms.
+
+### 7 Somebody else to hire
+
+- [ ] 7.1 **A second employee**, by the day in the shop as with Sally's extras: quick, dear and unreliable. On some mornings
+      they are late, or don't come at all, and are paid anyway. Who it is, and which chore they do, goes by the one that
+      the user was sick of by Tuesday.
+- [ ] 7.2 **Sally can't stand them.** They have words when they meet, and don't work in the same room. She says so when
+      they are hired, and is unbearable when they are let go.
+
 ## Not in this version
 
-- **The kitchen,** with orders by phone and trays to carry up. It is the first big thing to buy after this, if this works.
-- **More staff:** a porter, somebody at the desk, a cook. Sally's full days show first whether a daily wage is a good trap.
-- **Losing the inn,** and rooms beyond the five there are.
+- **More staff than that:** a porter, somebody at the desk, a cook.
+- **Losing the inn,** and rooms for guests beyond the five there are.
+- **A reviewer** among the guests, and **somebody from the bank** who comes to look. Ideas, not picked yet.
 
 ## To decide
 
