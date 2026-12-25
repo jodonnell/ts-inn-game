@@ -193,6 +193,30 @@ export const cupSign = (place: SignPlace): BufferGeometry[] =>
     [[0.01, 0.56, 0.05, 0.16], 0.015, CUP.steam],
   ])
 
+/** The red of a sign that says there is none. */
+export const NO_COFFEE = 0xc23127
+
+/** A red bar across a sign, for there to be none of what is on it. */
+const crossed = ({ x, top, z, width }: SignPlace) => {
+  const tall = 3 * LINE + 2 * MARGIN.end
+  const long = Math.hypot(width, tall) * 0.84
+  return block(
+    { x: -long / 2, z: 0, width: long, depth: 0.02 },
+    ...([-0.045, 0.09, NO_COFFEE, 0] as const),
+  )
+    .rotateZ(Math.PI / 5)
+    .translate(x, top - tall / 2, z + DEPTH + 0.02)
+}
+
+/** One of a coffee machine that is empty: a cup, crossed out. */
+export const noCoffeeSign = (place: SignPlace): BufferGeometry[] => [
+  ...cupSign(place),
+  crossed(place),
+]
+
+/** How high a sign with a picture on it is. */
+export const PICTURE_HEIGHT = 3 * LINE + 2 * MARGIN.end
+
 /** A sign with a suitcase on it. */
 export const suitcaseSign = (place: SignPlace): BufferGeometry[] =>
   pictureSign(place, [

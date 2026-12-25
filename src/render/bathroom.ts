@@ -15,6 +15,7 @@ import {
   type Area,
   type Corner,
 } from "./shapes"
+import { PICTURE_HEIGHT, plungerSign } from "./signs"
 
 /*
  * What stands in a bathroom: white china and brass.
@@ -42,6 +43,54 @@ const oval = (
   spindle({ x: 0, z: 0 }, profile, color, sides)
     .scale(1, 1, deeper)
     .translate(x, 0, z)
+
+/** What stands in the bowl of a blocked one, nearly over its rim, and what floats there. */
+const MURK = { water: 0x6e4f22, paper: 0xe9e2cf }
+
+/**
+ * What shows that a toilet is blocked: brown water up to its rim, some of it on the floor,
+ * and a sign with a plunger on the wall over it.
+ */
+export const blockedToilet = (area: Area): BufferGeometry[] => {
+  const { x } = middleOf(area)
+  const bowl = { x, z: area.z + 0.54 }
+  const size = 0.62
+  const disc = (at: typeof bowl, radius: number, top: number) =>
+    glazed(
+      oval(
+        at,
+        1.25,
+        [
+          [radius, top - 0.02],
+          [0.9 * radius, top],
+          [0, top],
+        ],
+        MURK.water,
+      ),
+    )
+  return [
+    disc(bowl, 0.185, SEAT_TOP + 0.012),
+    disc({ x: x + 0.16, z: bowl.z + 0.3 }, 0.24, 0.024),
+    disc({ x: x - 0.2, z: bowl.z + 0.22 }, 0.13, 0.022),
+    ...[
+      [-0.05, 0.05, 0.4],
+      [0.06, -0.06, -0.5],
+    ].map(([aside, along, turn]) =>
+      block(
+        { x: -0.05, z: -0.035, width: 0.1, depth: 0.07 },
+        ...([0, 0.012, MURK.paper, 0] as const),
+      )
+        .rotateY(turn)
+        .translate(bowl.x + aside, SEAT_TOP + 0.012, bowl.z + along),
+    ),
+    ...plungerSign({ x: 0, top: 0, z: 0, width: 1.1, rim: 0xc23127 }).map(
+      (shape) =>
+        shape
+          .scale(size, size, size)
+          .translate(x, 0.95 + size * PICTURE_HEIGHT, area.z + 0.03),
+    ),
+  ]
+}
 
 export const toilet = (area: Area): BufferGeometry[] => {
   const { x } = middleOf(area)

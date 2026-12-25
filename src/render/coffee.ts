@@ -12,6 +12,7 @@ import {
   type Area,
   type Corner,
 } from "./shapes"
+import { NO_COFFEE, noCoffeeSign, PICTURE_HEIGHT } from "./signs"
 
 /*
  * The lobby's coffee machine, on a low cupboard with its back to the north. One
@@ -149,7 +150,22 @@ const cup = (x: number, z: number) =>
     ),
   )
 
-/** The machine with such a share of its coffee left, from 0 to 1. */
+/** How high the sign of an empty one is. */
+const SIGN = 0.54
+
+/** It stands before the machine, as over it one would hide what is behind. */
+const emptySign = (x: number, z: number) =>
+  noCoffeeSign({ x: 0, top: 0, z: 0, width: 1, rim: NO_COFFEE }).map(
+    (shape) => {
+      const size = SIGN / PICTURE_HEIGHT
+      return shape.scale(size, size, size).translate(x, TOP + SIGN, z)
+    },
+  )
+
+/**
+ * The machine with such a share of its coffee left, from 0 to 1. With none, a sign before
+ * it says so.
+ */
 export const coffeeMachine = (area: Area, share: number): BufferGeometry[] => {
   const x = area.x + 0.46
   const z = area.z + 0.1
@@ -216,6 +232,7 @@ export const coffeeMachine = (area: Area, share: number): BufferGeometry[] => {
       ],
       ...([IRON, 14] as const),
     ),
+    ...(share > 0 ? [] : emptySign(middle, z + depth + 0.01)),
     cup(area.x + 0.22, z + 0.2),
     cup(area.x + 0.33, z + 0.34),
     cup(area.x + 0.2, z + 0.44),

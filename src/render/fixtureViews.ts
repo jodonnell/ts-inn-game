@@ -1,11 +1,12 @@
 import { Mesh, type BufferGeometry, type Material } from "three"
 import { wayToDesk } from "@/src/sim/beds"
+import { jobsIn, toiletOf } from "@/src/sim/jobs"
 import { binHoldsOf } from "@/src/sim/litter"
 import { cupsHeld } from "@/src/sim/pot"
 import type { GameState, Laundry, Whereabouts } from "@/src/sim/state"
 import type { Fixture } from "@/src/sim/world"
 import { areaOf } from "./areas"
-import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
+import { blockedToilet, towelsOnRail, usedTowelsOnRail } from "./bathroom"
 import { bagsIn, bagsInBigBin, rubbishIn } from "./bins"
 import { coffeeMachine } from "./coffee"
 import type { conditionOf } from "./condition"
@@ -164,6 +165,22 @@ export const createFixtureViews = (
     shown.push((state) => {
       clean.visible = areAll(state, "putAway")
       used.visible = areAll(state, "used")
+    })
+  }
+
+  /** What shows that the toilet of a guest room is blocked, for who comes to look. */
+  for (const [room, { bathroom }] of Object.entries(world.guestRooms)) {
+    const place = toiletOf(world, room)
+    if (bathroom === undefined || !place) continue
+    const mesh = meshOf(
+      join(blockedToilet(areaOf(place, config))),
+      ...([`blocked toilet of ${room}`, materialOf(bathroom)] as const),
+    )
+    roomOf(bathroom).group.add(mesh)
+    shown.push((state) => {
+      mesh.visible = jobsIn(world, state, bathroom, config).some(
+        ({ type }) => type === "toilet",
+      )
     })
   }
 

@@ -54,6 +54,33 @@ const waterIn = (state: GameState, name = "flood", isCalm = false) => {
   return found.map((each) => new Box3().setFromObject(each))
 }
 
+describe("a blocked toilet", () => {
+  const seenIn = (state: GameState) => {
+    built.show(still(state), "ann")
+    let isSeen = false
+    built.scene.traverseVisible(({ name }) => {
+      if (name === `blocked toilet of ${ROOM}`) isSeen = true
+    })
+    return isSeen
+  }
+  const [guest] = flooded(IN_BATHROOM).guests
+  const { wants: _, ...content } = guest
+  void _
+  const calm = { ...flooded(IN_BATHROOM), step: SINCE + 20, guests: [content] }
+
+  it("is seen to be, with a sign over it, until it is plunged", () => {
+    const later = { ...guest, wants: { what: "toilet", since: SINCE } } as const
+    expect(seenIn({ ...calm, guests: [later] })).toBe(true)
+    expect(seenIn(calm)).toBe(false)
+  })
+
+  it("is so too if somebody else than its guest has blocked it", () => {
+    const clogged = { [ROOM]: 0 }
+    const troubles = { ...calm.troubles, clogged }
+    expect(seenIn({ ...calm, troubles })).toBe(true)
+  })
+})
+
 describe("a flooded bathroom", () => {
   it("has water over its whole floor, to the walls, and over people's feet", () => {
     for (const room of Object.keys(inn.guestRooms)) {

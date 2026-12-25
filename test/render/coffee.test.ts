@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { Box3, Color, Vector3 } from "three"
 import { COFFEE, coffeeMachine } from "@/src/render/coffee"
 import { join } from "@/src/render/shapes"
+import { NO_COFFEE } from "@/src/render/signs"
 
 /** Between the pot and the beans on top */
 const POT_BELOW = 0.8
@@ -38,12 +39,26 @@ describe("the coffee machine", () => {
     expect(corners.length / 3).toBeLessThan(2200)
   })
 
-  it("has coffee in it only when it is not empty, and is as big either way", () => {
+  it("has a sign standing before it, as large as its front, only while it is empty", () => {
+    const red = new Color(NO_COFFEE)
+    const signOf = (share: number) => {
+      const shape = join(coffeeMachine(area, share))
+      const places = shape.getAttribute("position")
+      const colors = shape.getAttribute("color")
+      return Array.from({ length: places.count }, (_, i) => i)
+        .filter((i) => Math.abs(colors.getX(i) - red.r) < 1e-6)
+        .map((i) => new Vector3().fromBufferAttribute(places as never, i))
+    }
+    expect([0.25, 0.5, 1].flatMap(signOf)).toEqual([])
+    const size = new Box3().setFromPoints(signOf(0)).getSize(new Vector3())
+    expect(size.x).toBeGreaterThan(0.5)
+    expect(size.y).toBeGreaterThan(0.45)
+  })
+
+  it("has coffee in it only when it is not empty", () => {
     const [empty, full] = [build(0), build(1)]
     expect(empty.corners.some(({ isCoffee }) => isCoffee)).toBe(false)
     expect(full.corners.some(({ isCoffee }) => isCoffee)).toBe(true)
-    expect(full.box.min.distanceTo(empty.box.min)).toBeCloseTo(0)
-    expect(full.box.max.distanceTo(empty.box.max)).toBeCloseTo(0)
   })
 
   it("has its coffee stand lower the less there is", () => {
