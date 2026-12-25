@@ -18,7 +18,7 @@ import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
-  | Readonly<{ kind: "guest" | "maid"; id: string }>
+  | Readonly<{ kind: "guest" | "maid" | "fighter"; id: string }>
   /** Who has reserved a room, and where they stand. */
   | Readonly<{ kind: "visitor"; id: string; at: Place }>
   | Readonly<{
@@ -97,6 +97,9 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "hushFight":
+    case "throwSnow":
+      return { kind: "fighter", id: tap.fighter }
     case "hush":
     case "giveTowel":
     case "giveSheets":

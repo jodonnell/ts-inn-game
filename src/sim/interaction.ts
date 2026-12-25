@@ -24,6 +24,7 @@ import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
+import { hushFightTapOf, throwTapOf, type SnowTap } from "./snowTaps"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -66,6 +67,7 @@ export type TapTarget =
   | DoorTap
   | PhoneTap
   | HushTap
+  | SnowTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -163,7 +165,8 @@ const isByTheirGuest = (
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
- * nearest of them. What is in hand is put down when there is nothing else to tap.
+ * nearest of them. Last with empty hands comes a snowball to throw back. What is in hand
+ * is put down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -229,6 +232,8 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  const quieten = hushFightTapOf(world, state, place, config)
+  if (quieten) return quieten
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []
@@ -246,6 +251,8 @@ const tapTarget = (
   const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
+  const thrown = isEmpty ? throwTapOf(world, state, player, config) : null
+  if (thrown) return thrown
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.

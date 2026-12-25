@@ -184,7 +184,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
           ]
         }),
     ),
-  } satisfies Record<keyof typeof there, unknown>)
+    // There is no snowball fight in this one: see snowballs.test.ts.
+  } satisfies Record<Exclude<keyof typeof there, "snowFight">, unknown>)
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {
@@ -726,7 +727,7 @@ it.each([
   // The last in which she had no coffee
   84,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(89)
+  expect(SAVE_VERSION).toBe(90)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

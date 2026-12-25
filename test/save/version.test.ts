@@ -17,6 +17,7 @@ import {
   type Guest,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { bringSnow } from "@/src/sim/snowballs"
 import { blownTo, WIND } from "@/src/sim/wind"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
@@ -472,6 +473,31 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "snowFight.balls[].at: string",
+  "snowFight.balls[].by: string",
+  "snowFight.balls[].from.room: string",
+  "snowFight.balls[].from.x: number",
+  "snowFight.balls[].from.y: number",
+  "snowFight.balls[].lands: number",
+  "snowFight.balls[].since: number",
+  "snowFight.balls[].to.room: string",
+  "snowFight.balls[].to.x: number",
+  "snowFight.balls[].to.y: number",
+  "snowFight.fighters[].goesHome: boolean",
+  "snowFight.fighters[].hits: number",
+  "snowFight.fighters[].id: string",
+  "snowFight.fighters[].left: number",
+  "snowFight.fighters[].look: number",
+  "snowFight.fighters[].next: number",
+  "snowFight.fighters[].opened: boolean",
+  "snowFight.fighters[].place.room: string",
+  "snowFight.fighters[].place.x: number",
+  "snowFight.fighters[].place.y: number",
+  "snowFight.fighters[].way[].room: string",
+  "snowFight.fighters[].way[].x: number",
+  "snowFight.fighters[].way[].y: number",
+  "snowFight.random: number",
+  "snowFight.since: number",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -885,12 +911,27 @@ it("has a new version whenever older saves may not fit any more", () => {
       cutAt: DAY,
     },
   }
+  // Neighbors fight with snowballs, and one of them has opened the door to go home.
+  const snowy = bringSnow(innWorld, known, CONFIG)
+  const { fighters } = snowy.snowFight!
+  const { place: spot } = fighters[0]
+  const ball = { by: "neighbor-1", from: spot, to: spot, since: 1, lands: 2 }
+  const snowed: GameState = {
+    ...snowy,
+    snowFight: {
+      ...snowy.snowFight!,
+      fighters: fighters.map((each) => ({
+        ...{ ...each, way: [spot], goesHome: true, opened: true },
+      })),
+      balls: [{ ...ball, at: "neighbor-2" }],
+    },
+  }
   const mouseComes: GameState = {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, snowed],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +964,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

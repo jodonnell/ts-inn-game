@@ -309,8 +309,15 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
+/**
+ * What a player says in a snowball fight: as a ball hits them, as they throw one, and to
+ * have the others go home: see snowballs.ts.
+ */
+export type SnowWordId = "brr" | "takeThat" | "takeItOutside"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId | SnowWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =

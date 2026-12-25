@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Fighter,
   Goose,
   GooseState,
   Arrivals,
@@ -10,6 +11,8 @@ import type {
   MouseState,
   Maid,
   Power,
+  Snowball,
+  SnowFight,
   Phone,
   Troubles,
   Visit,
@@ -59,6 +62,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "snowFight"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -94,6 +98,42 @@ export const eventsIn = (
       (data.door === undefined || doorIds.has(data.door)))
   const doorIds = idsOf(
     Object.values(world.rooms).flatMap(({ doors }) => doors),
+  )
+
+  const { enough, pockets, fighters } = config.snow
+  const isFighter = recordOf<Fighter>({
+    id: isId,
+    look: whole(1, config.arrivals.looks - 1),
+    place: isPlace,
+    way: maybe(isWay),
+    next: isStep,
+    left: whole(0, pockets),
+    hits: whole(0, enough),
+    goesHome: maybe(isTrue),
+    opened: maybe(isTrue),
+  })
+  const isSnowball = where(
+    recordOf<Snowball>({
+      by: isId,
+      at: maybe(isId),
+      from: isPlace,
+      to: isPlace,
+      since: isStep,
+      lands: isStep,
+    }),
+    ({ since, lands }) => lands > since,
+  )
+  const isSnowFight = where(
+    recordOf<SnowFight>({
+      since: isStep,
+      random: isRandom,
+      fighters: listOf(isFighter),
+      balls: listOf(isSnowball),
+    }),
+    (fight) =>
+      fight.fighters.length <= fighters &&
+      idsOf(fight.fighters).size === fight.fighters.length &&
+      frontDoorOf(world) !== undefined,
   )
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
@@ -211,6 +251,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    snowFight: maybe(isSnowFight),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

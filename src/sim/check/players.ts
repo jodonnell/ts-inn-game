@@ -3,6 +3,7 @@ import type { Config } from "../config"
 import {
   DIALOGUE,
   type GooseWordId,
+  type SnowWordId,
   type HushId,
   type KindWordId,
   type OwnWordId,
@@ -43,6 +44,9 @@ const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }
+const SNOW_WORDS: Readonly<Record<SnowWordId, 0>> = {
+  ...{ brr: 0, takeThat: 0, takeItOutside: 0 },
+}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
   neverAgain: 0,
@@ -50,6 +54,7 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
   ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
+  ...SNOW_WORDS,
 }
 
 /** Whether data is a player in this inn. */

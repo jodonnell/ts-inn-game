@@ -171,6 +171,7 @@ const named = (fields: readonly string[], row: readonly unknown[]) =>
 /** Where something is, was or goes, each given another way. */
 const withPlaces = <From, To>(
   thing: Readonly<{
+    from?: From
     place?: From
     back?: From
     to?: From
@@ -181,6 +182,7 @@ const withPlaces = <From, To>(
   ...thing,
   ...(thing.place && { place: change(thing.place) }),
   ...(thing.back && { back: change(thing.back) }),
+  ...(thing.from && { from: change(thing.from) }),
   ...(thing.to && { to: change(thing.to) }),
   ...(thing.way && { way: thing.way.map(change) }),
 })
@@ -435,6 +437,17 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
+  ...(state.snowFight && {
+    snowFight: {
+      ...state.snowFight,
+      fighters: state.snowFight.fighters.map((each) =>
+        withPlaces(each, (place) => byRoom(world, place)),
+      ),
+      balls: state.snowFight.balls.map((each) =>
+        withPlaces(each, (place) => byRoom(world, place)),
+      ),
+    },
+  }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -524,6 +537,16 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
+
+/** A snowball fight of a save, where it is in this inn. */
+const snowFightInInn = (world: World, saved: unknown) => {
+  const { fighters, balls, ...fight } = asRecord(saved)
+  const placed = (all: unknown) =>
+    asList(all).map((each) =>
+      withPlaces(each as Placed, (place) => inInn(world, place)),
+    )
+  return { ...fight, fighters: placed(fighters), balls: placed(balls) }
+}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -661,6 +684,9 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
+      ...(state.snowFight !== undefined && {
+        snowFight: snowFightInInn(world, state.snowFight),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

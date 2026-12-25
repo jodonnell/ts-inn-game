@@ -43,6 +43,7 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
+import { stepSnow } from "./snowballs"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
@@ -249,7 +250,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const chased = stepGoose(world, played, config)
+  const chased = stepSnow(world, stepGoose(world, played, config), config)
   let next = stepEnding(world, stepFirstDay(world, chased, config), config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {

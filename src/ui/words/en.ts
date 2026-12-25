@@ -350,6 +350,9 @@ export const en: Language = {
     ouch: "OWWW! My behind!",
     itFollowsMe: "It follows me! To the front door!",
     shutTheDoor: "It's out! Quick, shut the door!",
+    brr: "Brr! Right down my neck!",
+    takeThat: "Take that!",
+    takeItOutside: "Take it outside, please!",
   },
   report: {
     undone: "Left undone",
@@ -452,6 +455,8 @@ export const en: Language = {
     calm: "Calm them down",
     chat: "Talk to Sally",
     hush: "Ask them to keep it down",
+    throwSnow: "Throw a snowball back",
+    hushFight: "Tell them to take it outside",
     binFull: "The bin is full",
     takeOut: "Take out the bag",
     putInCan: "Put the bag in the trash can",

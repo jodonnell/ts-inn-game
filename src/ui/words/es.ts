@@ -344,6 +344,9 @@ export const es: Language = {
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    brr: "¡Brrr! ¡Por todo el cuello!",
+    takeThat: "¡Toma esa!",
+    takeItOutside: "¡A jugar a la calle, por favor!",
   },
   report: {
     undone: "Quedó pendiente",
@@ -450,6 +453,8 @@ export const es: Language = {
     calm: "Intentar calmarle",
     chat: "Hablar con Sally",
     hush: "Pedirle que baje la voz",
+    throwSnow: "Devolverle una bola de nieve",
+    hushFight: "Pedirle que siga en la calle",
     binFull: "La papelera está llena",
     takeOut: "Sacar la bolsa",
     putInCan: "Echar la bolsa al cubo de basura",
