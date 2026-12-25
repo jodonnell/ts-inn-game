@@ -61,7 +61,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day, and on some a guest gets locked in (`stuckAt`). No more than that
+  goes wrong on a day.
+- **A guest who is locked in** their bathroom (`lockedIn.ts`) is `stuck` there, and `lockedIn` in the state has who, behind
+  which door, and the mark on its lock. Four old keys lie about in the rooms that are nobody's (`oldKeys.ts`), one with that
+  mark. They are carried like cups, but only `lyingIn` has them, and not `litterIn`: nobody minds them, and Sally leaves
+  them alone. One that doesn't fit gets stuck for a moment. The guest shouts all over the inn, worse as time goes on, and
+  names the mark in between or to who asks at the door. After four hours the door gives way.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -455,5 +461,6 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+  `?event=locked-in` begins a new game alone on Sunday at 10 AM, right before that (`eventStart.ts`).
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

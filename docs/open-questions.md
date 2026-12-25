@@ -1277,9 +1277,27 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- On 15 days of a hundred, on none of which either of these comes, a guest gets locked in: see below. So nothing goes
+  wrong on 30 days of a hundred. Default: so, until the days are picked in another way.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## A guest who is locked in
+
+- It begins between 9 AM and 3 PM with one who is up in their room alone, stays the night and has nothing else on. A player
+  who is in that room, or looks in, holds it up, as they would see the guest jump into the bathroom. If it can happen to
+  nobody by 5 PM, nobody gets locked in that day. Default: so.
+- The mark is on the lock, on the side of the bedroom, and on one of four old keys: a moon, a star, a heart or a clover, each
+  with a colour. The guest shouts which it is too, so one player can look for it while another asks. Default: so.
+- The keys lie in the lobby, the hallway, the supply closet and the managers' room, one in each. The right one can be right
+  beside the managers. Default: so.
+- One carries a key as one does a cup, so one at a time. A wrong one is stuck for 4 seconds, and stays in hand. Default: so.
+- Out within 75 minutes (47 seconds) they are pleased, which is a star more. After 150 minutes it costs them a star. After 240
+  the door gives way by itself. Default: so.
+- They come to no harm and want for nothing in there. Who goes in to them disturbs nobody. Default: so.
+- Nobody else minds the shouting, or wakes from it, as it is by day. Should neighbors? Default: no.
+- Once the door is open, the other keys are gone from wherever they are, also from a hand. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

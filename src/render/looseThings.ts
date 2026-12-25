@@ -173,7 +173,10 @@ export const createLooseThings = (
   const oldKeyKinds = new Map(
     OLD_KEYS.map((id): [string, LooseKind] => [
       id,
-      { shape: oldKeyShape(id), size: config.lockedIn.keySize },
+      {
+        ...{ shape: oldKeyShape(id), size: config.lockedIn.keySize },
+        fromHand: ON_LINEN,
+      },
     ]),
   )
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
