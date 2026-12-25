@@ -21,7 +21,12 @@ const menu = {
   ...{ playAlone: vi.fn(), withFriend: vi.fn(), enterCode: vi.fn() },
   ...{ host: vi.fn(), setReady: vi.fn(), tryAgain: vi.fn() },
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
-  ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
+  ...{
+    rehearse: vi.fn(),
+    continueGame: vi.fn(),
+    startAnew: vi.fn(),
+    replaceSave: vi.fn(),
+  },
   ...{ getCode: vi.fn(), enterSaveCode: vi.fn(), bringIn: vi.fn() },
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
