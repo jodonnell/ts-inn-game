@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import type { Web } from "./disrepair"
-import { workAfter } from "./jobs"
+import { workAfter, type Work } from "./jobs"
 import { numberIn } from "./random"
 import { shared } from "./shared"
 import type { GameState } from "./state"
@@ -28,13 +28,13 @@ const websOf = (world: World): Webs => {
 }
 
 /**
- * The webs after a step, given the ids of the jobs worked on, and the time then. None is
+ * The webs after a step, given what was worked on, and the time then. None is
  * back while a player is in its room, who would see it appear, unless their window is gone.
  */
 export const stepWebs = (
   world: World,
   { webs, players, random }: Pick<GameState, "webs" | "players" | "random">,
-  worked: readonly string[],
+  worked: readonly Work[],
   now: number,
   config: Config,
 ): Pick<GameState, "webs" | "random"> => {
@@ -46,7 +46,7 @@ export const stepWebs = (
     )
   // In the order of the world, as each that goes draws a number, and a save keeps no other
   const ids = [...all.keys()].filter(
-    (id) => Object.hasOwn(webs, id) || worked.includes(id),
+    (id) => Object.hasOwn(webs, id) || worked.some(({ job }) => job === id),
   )
   let drawn = random
   const after = ids.flatMap(

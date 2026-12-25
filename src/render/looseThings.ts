@@ -14,6 +14,13 @@ import type {
 } from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
+import {
+  BASKET_FROM_HAND,
+  basketShape,
+  inBasketOf,
+  placeInBasket,
+  scaleInBasket,
+} from "./basket"
 import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import type { Crowd } from "./crowd"
@@ -34,7 +41,7 @@ import type { Stage } from "./stage"
 
 /*
  * What can lie on a floor or be carried: what lay about at first, bags, cups, sheets,
- * towels and luggage.
+ * towels and luggage. And the baskets that players carry some of them in.
  */
 
 /**
@@ -136,6 +143,34 @@ export const createLooseThings = (
     ON_LINEN,
   )
 
+  const shapeOfBasket = basketShape()
+  /** Of each player who has had something in theirs, by the ids of players. */
+  const baskets = new Map<string, Mesh>()
+  /** Which one each thing in a basket is of all in there, by the ids of things. */
+  const packed = new Map<string, number>()
+  const inBasket = new Vector3()
+  /** Shows the baskets with something in them, and notes what is in there. */
+  const showBaskets = (state: GameState) => {
+    packed.clear()
+    for (const mesh of baskets.values()) mesh.visible = false
+    for (const player of state.players) {
+      const ids = inBasketOf(state, player)
+      if (ids.length === 0) continue
+      ids.forEach((id, i) => packed.set(id, i))
+      let mesh = baskets.get(player.id)
+      if (!mesh) {
+        mesh = meshOf(shapeOfBasket, `${player.id}: basket`)
+        mesh.material = material
+        mesh.castShadow = false
+        baskets.set(player.id, mesh)
+        inn.add(mesh)
+      }
+      const hand = keyOf({ kind: "player", id: player.id })
+      mesh.visible = hand !== null
+      if (hand) mesh.position.copy(hand).add(BASKET_FROM_HAND)
+    }
+  }
+
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
    * casting a shadow only in the room one is in, as everything there does. In
@@ -144,6 +179,7 @@ export const createLooseThings = (
    */
   const showThing = (
     mesh: Mesh,
+    id: string,
     at: Whereabouts,
     { width, height }: Size,
     maps: readonly string[],
@@ -151,6 +187,9 @@ export const createLooseThings = (
     /** Where it is from the hand it is in. */
     fromHand = BELOW_HAND,
   ) => {
+    const index = at.kind === "carried" ? packed.get(id) : undefined
+    const widest = Math.max(width, height) / config.unitsPerTile
+    mesh.scale.setScalar(index === undefined ? 1 : scaleInBasket(widest))
     if (at.kind === "floor") {
       const middle = { x: at.x + width / 2, y: at.y + height / 2 }
       const room = roomAt(world, middle)
@@ -169,7 +208,9 @@ export const createLooseThings = (
     mesh.material = material
     mesh.castShadow = false
     mesh.rotation.y = 0
-    mesh.position.copy(hand).add(fromHand)
+    mesh.position
+      .copy(hand)
+      .add(index === undefined ? fromHand : placeInBasket(index, inBasket))
   }
 
   /** Who has something with this id in hand, of whom guests only have their own luggage. */
@@ -268,7 +309,7 @@ export const createLooseThings = (
         inn.add(mesh)
       }
       if (loose[id].kind === "onCart") showOnCart(mesh, onCart.get(id), own)
-      else showThing(mesh, loose[id], size, maps, own, fromHand)
+      else showThing(mesh, id, loose[id], size, maps, own, fromHand)
     }
   }
 
@@ -303,8 +344,9 @@ export const createLooseThings = (
    * closet, where they are.
    */
   const show = (state: GameState, maps: readonly string[], own: string) => {
+    showBaskets(state)
     for (const { thing, mesh } of things) {
-      showThing(mesh, state.litter[thing.id], thing, maps, own)
+      showThing(mesh, thing.id, state.litter[thing.id], thing, maps, own)
     }
     const onCart = piecesOn(state)
     for (const each of looseIn(state)) showLoose(each, maps, own, onCart)
@@ -328,7 +370,7 @@ export const createLooseThings = (
     ...{ show, spotsOnFloors },
     /** What there may be none of as play starts. */
     spares: [
-      ...[shapeOfBag, shapeOfBigBag, shapes.emptyCup],
+      ...[shapeOfBag, shapeOfBigBag, shapeOfBasket, shapes.emptyCup],
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
       ...luggage.flatMap(({ suitcase, holdall }) => [
         suitcase[0].shape,

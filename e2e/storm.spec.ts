@@ -19,6 +19,7 @@ import {
   STORMY_NIGHT,
   type Seen,
 } from "./helpers/innView"
+import { countPrograms } from "./helpers/programs"
 
 /** The window at the west end of the hallway. */
 const WINDOW = openingOf(innWorld.rooms.hallway.windows[0])
@@ -91,7 +92,8 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
   expect(skyIn(evening)).toBeLessThan(0.5 * skyIn(now))
 
   const noon = await look(stepAt(MIDDAY))
-  const nextNoon = await look(stepAt(MIDDAY) + NEXT_DAY)
+  // On Sunday it rains again.
+  const nextNoon = await look(stepAt(MIDDAY) + 2 * NEXT_DAY)
   expect(glassIn(noon)).toEqual(glassIn(nextNoon))
 
   // Still there, but it doesn't move.
@@ -100,6 +102,31 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
   const later = await look(3)
   expect(changeBetween(glassIn(still), glassIn(later))).toBeLessThan(0.5)
   expect(changeBetween(glassIn(still), glassIn(calm))).toBeGreaterThan(10)
+})
+
+test("it rains by day on a later day, and that makes no shader anew", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await openEmptyPage(page)
+  const [{ from, full, clearsFrom }] = CONFIG.weather
+  const look = async (minute: number, later = 0) => {
+    const step = stepAt(minute / 60) + later
+    await showInn(page, momentAt(0, BY_HALLWAY_WINDOW, { step }), ALL_LIGHT)
+    return glassIn(await lookAround(page, BY_HALLWAY_WINDOW))
+  }
+  const dry = await look(from - 30)
+  expect(changeBetween(dry, await look(from - 30, 3))).toBeLessThan(0.5)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+
+  const rain = await look((full + clearsFrom) / 2)
+  const soon = await look((full + clearsFrom) / 2, 3)
+  expect(changeBetween(rain, soon)).toBeGreaterThan(1)
+  // Under clouds, but by day
+  expect(meanOf(rain)).toBeLessThan(0.9 * meanOf(dry))
+  expect(meanOf(rain)).toBeGreaterThan(meanOf(await look(23.5 * 60)))
+  expect(await programs()).toBe(before)
 })
 
 test("near lightning falls through the windows, and far only shows in them", async ({

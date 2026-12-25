@@ -104,11 +104,14 @@ export const towelShelves = (area: Area): BufferGeometry[] => frame(area)
 const STOCK = {
   linens: {
     shelves: [SHELVES[1], SHELVES[0]],
+    // With spare ones from the shop, there are more than fit on those.
+    overThem: [TOP],
     folds: [LINEN.pale, LINEN.white, LINEN.cream],
     thick: 0.055,
   },
   towels: {
     shelves: [SHELVES[2], SHELVES[1], SHELVES[0]],
+    overThem: [],
     folds: [LINEN.white, LINEN.blue, LINEN.white],
     thick: 0.05,
   },
@@ -116,22 +119,26 @@ const STOCK = {
 
 /**
  * The sheets of beds, or the towels, that lie on their shelves, in the order in which
- * they are put there: on every shelf side by side, and then on top of those.
+ * they are put there: on every shelf side by side, then on top of those, and last over
+ * all shelves.
  */
 export const stockOf = (
   kind: keyof typeof STOCK,
   area: Area,
 ): BufferGeometry[] => {
-  const { shelves, folds, thick } = STOCK[kind]
+  const { shelves, overThem, folds, thick } = STOCK[kind]
   const high = folds.length * thick
-  return [0, 1].flatMap((layer) =>
-    shelves.flatMap((shelf) =>
-      placesAlong(area, 2).map((place) =>
-        join(
-          pile(
-            ...([place, area.z + 0.08, shelf + layer * high] as const),
-            ...([folds, thick, { edge: 0.015 }] as const),
-          ),
+  const bottoms = [
+    ...shelves,
+    ...shelves.map((shelf) => shelf + high),
+    ...overThem,
+  ]
+  return bottoms.flatMap((bottom) =>
+    placesAlong(area, 2).map((place) =>
+      join(
+        pile(
+          ...([place, area.z + 0.08, bottom] as const),
+          ...([folds, thick, { edge: 0.015 }] as const),
         ),
       ),
     ),

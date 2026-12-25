@@ -6,7 +6,13 @@ import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
 import type { Machine, Shelf } from "@/src/sim/laundry"
-import { litterIn, luggageIn, type TidiedInto } from "@/src/sim/litter"
+import {
+  forgottenOf,
+  litterIn,
+  luggageIn,
+  rubbishOf,
+  type TidiedInto,
+} from "@/src/sim/litter"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
@@ -69,6 +75,9 @@ export const tapMarkOf = (
     return { kind, id: room, area: areaOf(piece) }
   }
   switch (tap.kind) {
+    case "basketFull":
+    case "needsHands":
+      return tapMarkOf(world, state, player, tap.of, config)
     case "putDown":
     case "greet":
     case "calm":
@@ -201,9 +210,13 @@ export const hintFor = (
     case "putBack":
       return { kind: tap.kind, thing: tap.thing }
     case "tidyAway":
-      return { kind: tap.kind, thing: tap.thing }
-    case "throwAway":
-      return { kind: tap.kind, thing: tap.thing }
+      return forgottenOf(world, state, player.id, tap).length > 1
+        ? { kind: tap.kind, thing: "several", into: tap.into }
+        : { kind: tap.kind, thing: tap.thing }
+    case "throwAway": {
+      const isOne = rubbishOf(world, state, player.id).length === 1
+      return { kind: tap.kind, thing: isOne ? tap.thing : "several" }
+    }
     case "takeKey":
     case "returnKey":
       return { kind: tap.kind, ...nameOf(world, tap.room) }

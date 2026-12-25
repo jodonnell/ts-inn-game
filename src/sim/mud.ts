@@ -26,12 +26,24 @@ export type Walked = Readonly<{ end: Place; distance: number }>
 type Soaked = Pick<Guest, "mudLeft" | "hallMud" | "sinceMud"> &
   Readonly<{ wet: true }>
 
+type Owned = Pick<GameState, "innOwns">
+
+/** How many patches of mud who comes in from the rain now leaves in the lobby. */
+const patchesOf = (
+  { innOwns }: Owned,
+  { mudPatches, innShop }: Config,
+): number =>
+  innOwns.includes("doormat") ? innShop.doormat.patches : mudPatches
+
 /** What somebody brings in from the rain, drawn each time they do. */
 export const soaked = (
-  { mudPatches, hallMud }: Config,
+  inn: Owned,
+  config: Config,
   drawnBefore: number,
 ): Readonly<{ soaked: Soaked; random: number }> => {
-  const inLobby = { wet: true, mudLeft: mudPatches, sinceMud: 0 } as const
+  const { hallMud } = config
+  const mudLeft = patchesOf(inn, config)
+  const inLobby = { wet: true, mudLeft, sinceMud: 0 } as const
   const chance = randomBelow(drawnBefore, hallMud.oneIn)
   if (chance.value > 0) return { soaked: inLobby, random: chance.random }
   const { value: along, random } = numberIn(hallMud.along, chance.random)
@@ -40,6 +52,7 @@ export const soaked = (
 
 /** Somebody who comes in from the street at a step of play: in the rain they get wet. */
 export const comingIn = (
+  inn: Owned,
   guest: Guest,
   playStep: number,
   config: Config,
@@ -47,7 +60,7 @@ export const comingIn = (
 ): Readonly<{ guest: Guest; random: number }> => {
   if (stormStrengthAt(playStep, config) <= 0)
     return { guest, random: drawnBefore }
-  const rained = soaked(config, drawnBefore)
+  const rained = soaked(inn, config, drawnBefore)
   return { guest: { ...guest, ...rained.soaked }, random: rained.random }
 }
 

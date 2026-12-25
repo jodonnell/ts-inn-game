@@ -107,6 +107,17 @@ describe("createJukebox", () => {
     expect(loaded).toHaveLength(1)
   })
 
+  it("is hushed at once, and goes on after it without loading it again", async () => {
+    await run(60, 1)
+    jukebox.follow({ name: "cellar", since: 61, isHushed: true })
+    audio.currentTime += 0.2
+    expect(loudnessAt(audio.started[0], audio.destination)).toBe(0)
+    await run(61.2, 1)
+    expect(going()).toHaveLength(1)
+    expect(placeOf(going()[0])).toBeCloseTo(62.2)
+    expect(loaded).toHaveLength(1)
+  })
+
   it("is silent in a hidden tab", async () => {
     await run(60, 1)
     isHidden = true

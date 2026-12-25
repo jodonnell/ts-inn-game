@@ -11,7 +11,7 @@ import {
   throwAway,
   type LitterTap,
 } from "./litter"
-import type { Carriables } from "./loose"
+import type { Carriables, Carrier } from "./loose"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import type { World } from "./world"
@@ -44,7 +44,7 @@ export const handle = <T extends Handled>(
   world: World,
   state: T,
   tap: HandlingTap,
-  by: Pick<Player, "id" | "place">,
+  by: Carrier & Pick<Player, "place">,
   before: Pick<GameState, "step" | "playFrom" | "power">,
   config: Config,
 ): T => {
@@ -57,7 +57,7 @@ export const handle = <T extends Handled>(
     case "tidyAway":
       return { ...state, ...tapLitter(world, state, tap, by, config) }
     case "throwAway":
-      return { ...state, ...throwAway(state, tap, by.id, config) }
+      return { ...state, ...throwAway(world, state, tap, by.id, config) }
     case "takeOut":
       return { ...state, ...takeOut(state, tap, by.id, step) }
     case "dump":
@@ -80,7 +80,7 @@ export const handle = <T extends Handled>(
     case "leaveTowel":
     case "takeUsedTowels":
     case "hangTowels":
-      return tapTowel(world, state, tap, by.id, step, config)
+      return tapTowel(world, state, tap, by, step, config)
     case "pourCoffee":
     case "returnCup":
     case "giveCoffee":
@@ -88,7 +88,7 @@ export const handle = <T extends Handled>(
       return tapCup(world, state, tap, by.id, before, config)
     default: {
       const now = { ...state, step, playFrom, power }
-      const after = tapLaundry(world, now, tap, by.id, config)
+      const after = tapLaundry(world, now, tap, by, config)
       const { linen, towels, laundry } = after
       return { ...state, linen, towels, laundry }
     }

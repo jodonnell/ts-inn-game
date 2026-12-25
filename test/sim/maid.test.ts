@@ -169,6 +169,19 @@ describe("turning over a room", () => {
     }
   })
 
+  it("takes her to the bin less often once the inn has bigger ones", () => {
+    const [room] = ROOMS
+    const bagsOutOf = (innOwns: GameState["innOwns"]) => {
+      const [first] = dayWith([room], 1, withAllLying)
+      const states = playUntil({ ...first, innOwns }, start + 18 * HOUR)
+      expect(isClean(states.at(-1)!, room)).toBe(true)
+      return states.filter(
+        ({ bins }, i) => bins[room] === 0 && states[i - 1]?.bins[room] > 0,
+      ).length
+    }
+    expect(bagsOutOf(["biggerBins"])).toBeLessThan(bagsOutOf([]))
+  })
+
   it("is given up as its guest comes back, with nothing kept in hand", () => {
     const [room] = ROOMS
     const states = dayWith([room])

@@ -6,6 +6,7 @@ import {
   type Action,
   type Controls,
 } from "@/src/session/controls"
+import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { mortgageOn, payEvening } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
@@ -152,6 +153,42 @@ describe("the mortgage over the game", () => {
     await mount(game(money, { day }))
     const tomorrow = mortgageOn(day + 1, CONFIG)
     expect(dialog().textContent).toContain(`Tomorrow's mortgage: $${tomorrow}`)
+  })
+
+  describe("with a word about tomorrow's weather", () => {
+    const [rain, storm] = CONFIG.weather.map(({ from }) =>
+      Math.floor(from / MINUTES_PER_DAY),
+    )
+    const said = () => dialog().querySelector(".forecast")?.textContent ?? null
+
+    it("on the evening before it rains, and on no other", async () => {
+      const { show } = await mount(game(0))
+      for (let day = 0; day <= storm + 7; day += 1) {
+        await show(game(0, { day }))
+        const expected =
+          day === rain - 1
+            ? "Rain tomorrow."
+            : day === storm - 1
+              ? "A thunderstorm tomorrow."
+              : null
+        expect(said(), `${day}`).toBe(expected)
+      }
+    })
+
+    it("of the day after that evening, also once the new day has begun", async () => {
+      const { newDay, startMinute } = CONFIG
+      const minute = rain * MINUTES_PER_DAY + newDay + 30 - startMinute
+      const late = { step: stepsIn(minute, CONFIG) }
+      await mount({ ...game(0, { day: rain - 1 }), ...late })
+      expect(said()).toBe("Rain tomorrow.")
+    })
+
+    it("in Spanish too", async () => {
+      const { show } = await mount(game(0, { day: rain - 1 }), "es")
+      expect(said()).toBe("Mañana lloverá.")
+      await show(game(0, { day: storm - 1 }))
+      expect(said()).toBe("Mañana habrá tormenta.")
+    })
   })
 
   it("has who has nothing, or nothing to pay, just go on", async () => {

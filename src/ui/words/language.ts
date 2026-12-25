@@ -5,8 +5,16 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
+import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
-import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
+import type { Forecast } from "@/src/sim/weather"
+import type {
+  Carried,
+  Forgotten,
+  Lying,
+  Rubbish,
+  TidiedInto,
+} from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
 import type { CupTap } from "@/src/sim/cups"
 import type { LaundryTap } from "@/src/sim/laundry"
@@ -26,6 +34,8 @@ export type TapHint =
         | "talk"
         | "openDoor"
         | "closeDoor"
+        | "basketFull"
+        | "needsHands"
         | "binFull"
         | "takeOut"
         | "putInCan"
@@ -54,10 +64,15 @@ export type TapHint =
       isMaster: boolean
     }>
   | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
-  | Readonly<{ kind: "putDown"; thing: Carried | "linenAndTowels" }>
+  | Readonly<{
+      kind: "putDown"
+      thing: Carried | "linenAndTowels" | "basketful"
+    }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
-  | Readonly<{ kind: "throwAway"; thing: Rubbish }>
+  /** All that goes in or on it, out of a basket. */
+  | Readonly<{ kind: "tidyAway"; thing: "several"; into: TidiedInto }>
+  | Readonly<{ kind: "throwAway"; thing: Rubbish | "several" }>
 
 /** What a tap would do with a thing, which it names. */
 type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
@@ -107,7 +122,8 @@ export type MortgageId =
   "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
 /** What is said in the shop besides its things. */
-export type ShopId = "title" | "have" | "yours" | "takeBack"
+export type ShopId =
+  "title" | "have" | "yours" | "takeBack" | "previous" | "next"
 
 /** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
 export type TextId = "sick"
@@ -269,10 +285,16 @@ export type Language = Readonly<{
   mortgage: Texts<MortgageId>
   mortgageLeft: string
   mortgageTomorrow: string
+  forecast: Texts<Forecast>
   bankWrites: string
   /** On the first evening in a row, the second, and all after that. */
   letters: readonly [Letter, Letter, Letter]
   shop: Texts<ShopId>
+  /** What each of its shelves is for, and how one is called with something new to pay for. */
+  shelf: Texts<ShelfId>
+  shelfWithNews: string
+  /** For screen readers, of one with several pages. */
+  shelfPage: string
   /** What each thing in it does. */
   aboutItem: Texts<ItemId | InnItemId | ExtraId>
   /** What Sally is paid more for something, and the same once it is agreed on. */
@@ -311,13 +333,15 @@ export type Language = Readonly<{
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Lying["kind"]>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Carried | "linenAndTowels">
+  putDown: Texts<Carried | "linenAndTowels" | "basketful">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */
   tidyAway: Texts<Forgotten>
+  /** And with several of those. */
+  tidyAllAway: Texts<TidiedInto>
   /** And with rubbish in hand at a bin. */
-  throwAway: Texts<Rubbish>
+  throwAway: Texts<Rubbish | "several">
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */

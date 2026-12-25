@@ -141,6 +141,11 @@ const numbers = () => {
       ...{ apart: arrivals.apart, later: arrivals.later },
     },
     looks: arrivals.looks,
+    boughtHolds: {
+      bins: CONFIG.innShop.biggerBins.holds,
+      coffee: CONFIG.innShop.bigCoffeeMachine.holds,
+      spares: CONFIG.innShop.spareLinen.spares,
+    },
   }
 }
 
@@ -960,7 +965,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {
@@ -1082,7 +1087,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
-      "needsRoomDry",
+      "needsRoomByDay",
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",
@@ -1193,7 +1198,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{
         mindsSteps: 40,
         shabbyLooks: 60,
-        towelsOut: 8,
+        towelsOut: 9,
         cupsOut: 3,
         canHolds: 8,
         luggage: [
@@ -1217,6 +1222,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         ...{ washes: 120, dries: 60 },
       },
       sallysCoffee: [180, 60],
+      boughtHolds: { bins: 5, coffee: 8, spares: 4 },
       looks: 9,
       mudEvery: 6000,
       mudPatches: 4,

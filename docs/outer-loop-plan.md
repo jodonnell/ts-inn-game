@@ -87,16 +87,18 @@ Saturday evening: enough for one room, or for some relief, but not for both.
       and says so. She never makes any herself. _The user's idea._
       _Measured with five dirty rooms and nobody else cleaning: 20% more done on a short day with one cup, 16% on a full
       one with three, as she smokes as long as ever. With an empty machine it is nothing._
-- [ ] 3.3 **A basket**, to carry three things instead of one.
+- [x] 3.3 **A basket**, to carry three things instead of one.
+      _Measured for the sheets and towels of three rooms, by the shortest way: 194 tiles to walk instead of 291. Who strips
+      all beds first and only then fetches clean ones saves next to nothing._
 
 ### A lot to buy, most of it cheap
 
 _The user's wish._ The big things make one save up. The small ones are what the money for them goes on instead. Each does one
 thing that can be felt the next morning, by a number that is in `CONFIG` already, and none does all of a chore.
 
-- [ ] 3.4 **The shop has shelves**, as no page holds all of this: for you, for the inn, Sally, and repairs. One sees on each
+- [x] 3.4 **The shop has shelves**, as no page holds all of this: for you, for the inn, Sally, and repairs. One sees on each
       whether there is something new that can be paid for. Everything is on offer from the start, to be saved up for.
-- [ ] 3.5 **Eight small things.** All of one kind: a price, and one number that changes.
+- [x] 3.5 **Eight small things.** All of one kind: a price, and one number that changes.
 
 | To buy                 | Price | For     | What it does                                              |
 | ---------------------- | ----- | ------- | --------------------------------------------------------- |
@@ -108,6 +110,12 @@ thing that can be felt the next morning, by a number that is in `CONFIG` already
 | A doormat              | 40    | the inn | who comes in from the rain leaves 2 patches of mud, not 4 |
 | Spare linen            | 50    | the inn | 4 spare sheets and towels, not 2                          |
 | A better mop           | 60    | you     | mud takes half as long                                    |
+
+- [x] 3.6 **The weather comes back.** Found in 3.5: after Friday it never rains and the power never goes out, so that the
+      doormat, the labels and the mop help nobody. Now it rains from noon to the evening on Sunday, and on Tuesday there is a
+      thunderstorm in the afternoon that puts the power out once. No room is damaged. The evening before, the page with the
+      bill says so ("Rain tomorrow."), so that one can buy something against it.
+      _Measured with three full rooms: 9 patches of mud on Sunday and 8 on Tuesday, and half of that with the doormat._
 
 ### See whether it works
 

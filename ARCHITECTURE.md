@@ -46,7 +46,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   opening, whom the report is about. They ring the bell, and a note tells who can't see them. While two or more
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
   them talks to a player. That changes nothing about what they do. In place of the lines about a
-  night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`). They stay in until the next day.
+  night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`), and only who comes in wet speaks of
+  the flooded road. They stay in until the next day.
   Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer` in `freeRooms.ts`). In a full inn there is
   none to offer, and who is turned away then says that it is full. It costs nothing.
   An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
@@ -59,6 +60,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
+- **The weather** follows from the step alone (`storm.ts`): the storm of the first day (`CONFIG.storm`), and after it the
+  spells of rain in `CONFIG.weather`, each from when to when, how strong, with lightning or not, and when that puts the
+  power out. So far it rains on Sunday, and there is a thunderstorm on Tuesday. All that is wet, drawn or heard goes by
+  `stormStrengthAt` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
+  as the rain is over if nobody has seen to it. The bill of the evening before says what is to come (`forecastFor`).
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
   on the floor, bins, the big can, bags, payments (as one sum once their day is over), which doors are open. It is plain JSON, so it can be sent, saved and compared.
@@ -90,9 +96,20 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
 - **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
   `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
+  Each kind has a shelf, the cheapest first, and `leavesFor` has the pages of them all, with what is bought at the end of its shelf. Which page
+  is open is no part of the state: it is in the controls of each window (`leaf` in `controls.ts`), as what is marked is,
+  and up and down go only to what is on it.
   What the inn has bought for good is in `innOwns`. What Sally is paid more for by the day costs nothing there: it is
-  agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought for the inn, nobody in the shop can press
+  agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought, nobody in the shop can press
   anything for a moment.
+- **Some of it makes a job quicker** (`tools.ts`): a broom and a mop for who has them, a plunger and the labels in the fuse
+  box for whoever does that job. How much work a job takes stays the same. `workInStep` says how much of it a player
+  does in each step: one, or two with such a thing. Two at one job add up, each with what they have.
+- **Some of it is more of what there is**, for the inn. One function each says what holds now, by `innOwns`, and
+  everything that asks goes by it: `cordTilesOf` in `talking.ts` (how far a call reaches, though never through a door),
+  `binHoldsOf` in `litter.ts`, `patchesOf` in `mud.ts` (drawn as somebody comes in) and `sparesOf` in `linen.ts`. The
+  spare sheets and towels come to their shelves as they are paid for. `check/things.ts` takes the most that there can ever
+  be, and `check/together.ts` only as much as goes with what the inn has.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
   names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
   next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
@@ -119,9 +136,19 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   off, which leaves them `inWash`. One can have both sheets and towels in hand, and nothing else with them. Clean ones
   come from two shelves in the supply closet, `linens` and `towels`: the sheets make any stripped bed, and the towels go
   on any empty rail. A bed that was only slept in, by a guest who is out, is made with the sheets that it has.
+- **A basket** from the shop is one player's own, and carries three small things at once: whatever lay on a floor at
+  first, sheets and towels, but no bag and no cup. `canHold` in `loose.ts` has the rule of what fits in somebody's hands
+  together, for taps, machines and the check of a state alike. E picks up until it is full. Beside a place that is for
+  any of it, all that goes there goes at once: rubbish in a bin, what was forgotten in a wardrobe or on a desk, sheets
+  and towels in a machine, clean ones on their shelf. A bed and a rail take one each. With nothing else to do there E
+  puts all of it down, each thing a bit apart (`spotsAround`). But it does nothing beside something that a full basket has
+  no room for (`basketFull`), a shelf with stock and a machine that is done among them, or beside a bag to take out, which
+  takes empty hands (`needsHands`). A shelf gives who has a clean one in hand more of them only as long as more beds or
+  rails need any, and else takes all back.
+  It is drawn on the arm of its player with all that is in it, in every window (`render/basket.ts`).
 - **The laundry** (`laundry.ts`) is a washer, which runs for two hours, and a dryer, for one. E puts all in hand that is
   used in the washer, and all that is wet in the dryer. A machine keeps it until someone takes it out, or swaps it for
-  what they hold. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
+  what they hold. It may be more than they can hold, if somebody with a basket brought it: the rest lies at their feet then. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
   on the shelves (`laundry`), two of each to begin with besides those in the rooms. All others are in a room, in a
   machine, in hand or on a floor, so there are always enough for every bed and rail.
 - **Luggage.** From Saturday on who comes in brings one to three pieces (`luggage.ts`), whose ids say whose they are and
@@ -335,7 +362,7 @@ and the reasons for them. What a guest pays goes by their stars (`paysPercent` i
 
 What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
 going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
-up to a time, and at most two go on at once until the late afternoon. A new one goes in its list too, as the quiet of
+up to a time, and at most two go on at once until the late afternoon. The power cut of a later day waits the same way. A new one goes in its list too, as the quiet of
 the evening (`frenzy.ts`) comes once that is empty.
 The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
 step, and by `visit`: since when somebody at the desk has the key of the room they reserved, or was told that it comes
@@ -353,7 +380,7 @@ is, from `assets/music/snores.json`, which the script of the music writes down: 
 one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
 whistler open their eyes at the notes that nearly wake them.
 Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
-how far it is, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
+how far it is, or that it is hushed while all is black, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
 Once they are gone players sigh (`sighOf`), and only then is the visit over.
 
 ### Bedtime and the report

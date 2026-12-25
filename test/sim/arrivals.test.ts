@@ -263,6 +263,17 @@ describe("the way in", () => {
     for (const patch of mud) expect(roomAt(world, middleOf(patch))).toBe(LOBBY)
   })
 
+  it("leaves less of it over a doormat that was there as they came in", () => {
+    const mat = { innOwns: ["doormat" as const] }
+    const { patches } = CONFIG.innShop.doormat
+    const start = before()
+    expect(mudOf({ ...start, ...mat }).length).toBeLessThanOrEqual(patches)
+    expect(mudOf(start).length).toBeGreaterThan(patches)
+    // Who is on their way in by then still leaves as much as before.
+    const came = until(world, start, planIs("comeIn")).at(-1)!
+    expect(mudOf({ ...came, ...mat })).toEqual(mudOf(start))
+  })
+
   it("is dry on a day without any", () => {
     const start = at(before(), DAY + comes.from)
     const due = [DAY + comes.from + 1]
@@ -368,15 +379,15 @@ describe("somebody new at the desk", () => {
     expect(linesOf(next)).toEqual(["needsRoomAgain"])
   })
 
-  it("says nothing of a flooded road or wet clothes if they came in dry", () => {
-    const start = atDesk()
-    const guests = start.guests.map((guest) => ({ ...guest, wet: false }))
-    const states = until(
-      world,
-      { ...start, guests },
-      ({ players: [ann] }) => !!ann.talk,
-    )
-    expect(linesOf(states)).toEqual(["needsRoomDry"])
+  it("says nothing of rain if it was dry as they came", () => {
+    const wet = atDesk()
+    expect(newGuest(wet)!.wet).toBe(true)
+    const dry = {
+      ...wet,
+      guests: wet.guests.map((guest) => ({ ...guest, wet: false })),
+    }
+    const states = until(world, dry, ({ players: [ann] }) => !!ann.talk)
+    expect(linesOf(states)).toEqual(["needsRoomByDay"])
   })
 
   it("is turned away with a word of their own, and is gone for good", () => {

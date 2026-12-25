@@ -172,6 +172,10 @@ export const settle = (
         case "loadCart":
         case "unload":
           return tapCart(world, current, did, player, config)
+        // It is only said, so that nothing is put down.
+        case "basketFull":
+        case "needsHands":
+          return current
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":

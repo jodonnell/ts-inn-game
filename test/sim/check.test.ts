@@ -10,7 +10,12 @@ import { quietInn as innWorld } from "../quietInn"
 import { bookedInn } from "../bookedInn"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Player,
+} from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { inRoom } from "../places"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
@@ -93,6 +98,38 @@ describe("stateOf", () => {
     }
   })
 
+  it("takes a bigger bin with as much as that holds, if the inn has them", () => {
+    const { holds } = CONFIG.innShop.biggerBins
+    const having = (fill: number, innOwns: GameState["innOwns"]) =>
+      read(copy({ ...state, innOwns, bins: { ...state.bins, "room-3": fill } }))
+    expect(having(holds, ["biggerBins"])).not.toBeNull()
+    expect(having(holds + 1, ["biggerBins"])).toBeNull()
+    expect(having(CONFIG.binHolds + 1, [])).toBeNull()
+  })
+
+  it("takes as many sheets on their shelf, and about, as the inn has", () => {
+    const beds = Object.keys(innWorld.guestRooms).length
+    const { spares } = CONFIG.linen
+    const { spares: more } = CONFIG.innShop.spareLinen
+    const lying = {
+      kind: "floor",
+      ...inRoom("hallway", { x: 30_000, y: 25_000 }),
+      is: "clean",
+    }
+    const withSheets = (count: number, innOwns: GameState["innOwns"]) => {
+      const laundry = { ...state.laundry, sheets: count }
+      return read(copy({ ...state, innOwns, laundry }))
+    }
+    const withOne = (number: number, innOwns: GameState["innOwns"]) =>
+      read(copy({ ...state, innOwns, linen: { [`linen-${number}`]: lying } }))
+    for (const having of [withSheets, withOne]) {
+      expect(having(beds + spares, [])).not.toBeNull()
+      expect(having(beds + spares + 1, [])).toBeNull()
+      expect(having(beds + more, ["spareLinen"])).not.toBeNull()
+      expect(having(beds + more + 1, ["spareLinen"])).toBeNull()
+    }
+  })
+
   it("takes a big can with anything from nothing to as much as it holds", () => {
     for (const count of [0, CONFIG.canHolds]) {
       const filled = { ...state, cans: { "supply-closet": count } }
@@ -134,6 +171,45 @@ describe("stateOf", () => {
     })
     expect(stateOf(copy(inHand(["tray-1"])), world)).toEqual(inHand(["tray-1"]))
     expect(stateOf(copy(inHand(["tray-1", "pillow-1"])), world)).toBeNull()
+  })
+
+  it("takes as much in hand as fits a basket, of who has one, and no bag in it", () => {
+    const { holds } = CONFIG.shop.basket
+    const ids = innWorld.rooms["room-3"].litter
+      .map(({ id }) => id)
+      .slice(0, holds + 1)
+    const holding = (
+      count: number,
+      owns: Player["owns"],
+      more: object = {},
+    ) => ({
+      ...state,
+      players: [{ ...state.players[0], owns }, bob],
+      litter: {
+        ...state.litter,
+        ...Object.fromEntries(
+          ids.slice(0, count).map((id) => [id, carried("ann")]),
+        ),
+      },
+      ...more,
+    })
+    const mixed = {
+      towels: towelsOf("ann"),
+      linen: { "linen-1": { ...carried("ann"), is: "wet" } },
+    }
+    const taken = [holding(holds, ["basket"]), holding(1, ["basket"], mixed)]
+    for (const each of taken) expect(read(copy(each))).toEqual(each)
+    for (const each of [
+      holding(holds + 1, ["basket"]),
+      holding(holds, undefined),
+      holding(2, ["runningShoes"]),
+      holding(1, undefined, mixed),
+      holding(1, ["basket"], { bags: { "bag-room-3-3": carried("ann") } }),
+      holding(1, ["basket"], { cups: { "cup-1": carried("ann") } }),
+      // What Ann has bought is of no use to Bob.
+      holding(1, ["basket"], { towels: towelsOf("bob", "bob") }),
+    ])
+      expect(read(copy(each))).toBeNull()
   })
 
   it("takes bags lying on a floor and in someone's hands", () => {

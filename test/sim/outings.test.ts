@@ -230,6 +230,17 @@ describe("a guest who goes out", () => {
     expect(planIs(id, "comeBack")(last)).toBe(true)
   })
 
+  it("tracks in less of it over a doormat, and all else goes as without one", () => {
+    const { patches } = CONFIG.innShop.doormat
+    expect(patches).toBeLessThan(CONFIG.mudPatches)
+    const over = tripFrom({ ...start, innOwns: ["doormat"] }, id).at(-1)!
+    const lobbyMud = over.mud.filter(
+      (patch) => roomAt(world, patch) === "lobby",
+    )
+    expect(lobbyMud).toHaveLength(patches)
+    expect(over.random).toBe(trip.at(-1)!.random)
+  })
+
   it("comes back dry, with no mud, once the storm is over", () => {
     const later = beforeOuting(2 * HOUR)
     const late = until(world, later, planIs(id, "out")).at(-1)!

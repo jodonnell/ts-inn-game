@@ -1533,7 +1533,8 @@
 }
 
 /* Not due yet, so quieter than what is */
-.paper .tomorrow {
+.paper .tomorrow,
+.paper .forecast {
   color: #6b4836;
   text-align: center;
 }
@@ -1586,6 +1587,139 @@
   }
 }
 
+/*
+ * The shelves of the shop: over the sign in a tall window, and else on its left. Like the
+ * letter they don't shrink with it.
+ */
+.brass-sign:has(.shelves) {
+  --below: 5.25rem;
+
+  margin: var(--below) 0 0 var(--beside);
+}
+
+.shelves {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  display: grid;
+  width: 100%;
+  height: 5rem;
+  gap: 0.35rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.shelves button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  padding: 0.3rem 0.2rem;
+  border: 3px solid #b97a26;
+  border-radius: 0.5rem;
+  background: radial-gradient(#1d4a35, #0d2a1f);
+  box-shadow: 0 0.25rem 0.6rem rgb(0 0 0 / 50%);
+  color: #fbe3b8;
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(0.75rem, 1.5vw, 1.4rem);
+  gap: 0.2rem;
+  justify-items: center;
+}
+
+.shelves button:hover {
+  filter: brightness(1.18);
+}
+
+/* Of the same paper as what is on it */
+.shelves [aria-selected="true"] {
+  border-color: #f0be57;
+  background: radial-gradient(#f8e6c6 40%, #e5c594);
+  color: #7d2430;
+}
+
+.shelves svg {
+  width: auto;
+  height: clamp(1.7rem, 7vh, 3.5rem);
+}
+
+.shelves .page {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.4rem;
+}
+
+/* A coin, as there is money for something */
+.news-mark {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 2px solid #5d380e;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe09a, #f0be57 45%, #b67a22);
+  box-sizing: border-box;
+  color: #5d380e;
+  font-size: 0.9rem;
+  font-style: normal;
+  line-height: calc(1.35rem - 4px);
+  text-align: center;
+}
+
+.news-mark::before {
+  content: "$";
+}
+
+@media (orientation: landscape) {
+  .brass-sign:has(.shelves) {
+    --beside: clamp(6.75rem, 14vw, 11.5rem);
+    --below: 0rem;
+  }
+
+  .shelves {
+    top: 50%;
+    right: calc(100% + 0.25rem);
+    bottom: auto;
+    left: auto;
+    width: calc(var(--beside) - 0.25rem);
+    height: auto;
+    gap: clamp(0.4rem, 2vh, 1rem);
+    grid-auto-flow: row;
+    grid-auto-rows: clamp(3.6rem, 17vh, 8rem);
+    translate: 0 -50%;
+  }
+}
+
+/* On the leather on both sides of the paper. Larger to press than to see. */
+.turns {
+  position: absolute;
+  display: grid;
+  width: calc(var(--u) * 134);
+  height: calc(var(--u) * 340);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  place-items: center;
+  translate: 0 -50%;
+}
+
+.turns.previous {
+  left: calc(var(--u) * -10);
+}
+
+.turns.next {
+  right: calc(var(--u) * -10);
+}
+
+.turns svg {
+  width: calc(var(--u) * 50);
+}
+
+.turns:hover {
+  filter: brightness(1.25);
+}
+
 /* Something in the shop: a picture, what it is, and its price to press */
 .paper .item {
   align-items: center;
@@ -1611,26 +1745,36 @@
 }
 
 .item > .about {
+  padding-right: calc(var(--u) * 12);
   color: #6b4836;
+  line-height: 1.02;
+  text-wrap: balance;
+  white-space: normal;
 }
 
 .item > .price {
   display: grid;
   grid-row: 1 / span 2;
+  max-width: calc(var(--u) * 256);
+  /* For the line around its button, which the paper would cut off */
+  margin-right: calc(var(--u) * 14);
   grid-column: 3;
   justify-items: end;
-  row-gap: calc(var(--u) * 4);
+  row-gap: calc(var(--u) * 2);
 }
 
 /* Under the price */
 .item .missing {
   color: #7d2430;
-  font-size: calc(var(--u) * 32);
+  font-size: calc(var(--u) * 45);
+  text-align: right;
+  text-wrap: balance;
+  white-space: normal;
 }
 
 .item button {
   min-width: calc(var(--u) * 180);
-  padding: calc(var(--u) * 10) calc(var(--u) * 20);
+  padding: calc(var(--u) * 6) calc(var(--u) * 16);
   border: max(1px, var(--u) * 5) solid #b97a26;
   border-radius: calc(var(--u) * 16);
   background: #1d4a35;
@@ -1775,6 +1919,14 @@
     color: CanvasText;
     text-shadow: none;
     forced-color-adjust: none;
+  }
+
+  .turns svg {
+    display: block;
+  }
+
+  .shelves [aria-selected="true"] {
+    outline: 3px solid Highlight;
   }
 
   .brass-sign .close {

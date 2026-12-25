@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { bedOf } from "./beds"
-import { heldOf, without, firstFree } from "./loose"
+import { allHeldOf, heldOf, without, firstFree } from "./loose"
 import { nearestInReach } from "./reach"
 import { withTowelsUsed } from "./towels"
 import type { FixtureState, GameState, Linen } from "./state"
@@ -82,9 +82,19 @@ export const linenOf = (
   playerId: string,
 ): readonly [string, Linen] | undefined => heldOf(linen, playerId)
 
+/** All the sheets like this that a player has in hand: of several beds in a basket. */
+export const sheetsOf = (
+  { linen }: Linens,
+  playerId: string,
+  is: Linen["is"],
+): readonly string[] =>
+  allHeldOf(linen, playerId).flatMap(([id, held]) =>
+    held.is === is ? [id] : [],
+  )
+
 /** Whether a player has what it takes to make a stripped bed. */
 export const hasSheets = (state: Linens, playerId: string): boolean =>
-  linenOf(state, playerId)?.[1].is === "clean"
+  sheetsOf(state, playerId, "clean").length > 0
 
 /** Whether a player beside a stripped bed has what it takes to make it. */
 export const isToMake = (
@@ -97,28 +107,36 @@ export const isToMake = (
   hasSheets(state, id) &&
   nearestInReach(place, strippedIn(world, state, room), config) !== undefined
 
+type Owned = Pick<GameState, "innOwns">
+
+/** How many sheets, and towels, the inn has besides those in the rooms. */
+const sparesOf = ({ innOwns }: Owned, { linen, innShop }: Config): number =>
+  innOwns.includes("spareLinen") ? innShop.spareLinen.spares : linen.spares
+
 /** The id of each bit of linen that can be about: one for all the sheets of the inn. */
 export const linenIdsOf = (
   { guestRooms }: World,
-  { linen }: Config,
+  inn: Owned,
+  config: Config,
 ): readonly string[] =>
   Array.from(
-    { length: Object.keys(guestRooms).length + linen.spares },
+    { length: Object.keys(guestRooms).length + sparesOf(inn, config) },
     (_, i) => `linen-${i + 1}`,
   )
 
 /** The first of them that is free. */
 export const nextLinenId = (
   world: World,
-  { linen }: Linens,
+  state: Linens & Owned,
   config: Config,
-): string | undefined => firstFree(linenIdsOf(world, config), linen)
+): string | undefined =>
+  firstFree(linenIdsOf(world, state, config), state.linen)
 
 /**
  * The state after a player has stripped a bed: its sheets are in hand. It changes nothing
  * if someone settled before them has.
  */
-export const stripBed = <T extends Fixtures & Linens>(
+export const stripBed = <T extends Fixtures & Linens & Owned>(
   world: World,
   state: T,
   { bed }: StripTap,
@@ -156,7 +174,7 @@ export const withBedsMade = <T extends Linens>(
       const maker = worked.find(
         ({ by, job }) => job === id && hasSheets(current, by),
       )
-      const [used] = (maker && linenOf(current, maker.by)) ?? []
+      const [used] = maker ? sheetsOf(current, maker.by, "clean") : []
       if (used === undefined) return current
       return {
         ...current,

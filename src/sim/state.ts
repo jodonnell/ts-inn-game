@@ -234,8 +234,8 @@ export type Linen = Loose & Readonly<{ is: "used" | "wet" | "clean" }>
 export type Towels = Linen & Readonly<{ count: number }>
 
 /**
- * What is in a machine, the sheets of one bed at most, and when it is done, in minutes
- * since the game's first midnight.
+ * What is in a machine, the sheets of so many beds and so many towels, and when it is done,
+ * in minutes since the game's first midnight. It is what one player can bring at once.
  */
 export type Load = Readonly<{ sheets: number; towels: number; until: number }>
 
@@ -493,7 +493,7 @@ export type GameState = Readonly<{
   litter: Readonly<Record<string, Whereabouts>>
   /**
    * How many things are in the bin of each room that has one, by the room's
-   * name: from none to `binHolds`.
+   * name: from none to as many as `binHoldsOf` says.
    */
   bins: Readonly<Record<string, number>>
   /**

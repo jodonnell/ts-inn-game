@@ -450,7 +450,9 @@ describe("what players judge a room by", () => {
       shownIn(scene).filter((name) => name.includes(part))
 
     it("is every sheet and towel on the shelves, one by one, in a place of its own", () => {
-      const all = Object.keys(innWorld.guestRooms).length + CONFIG.linen.spares
+      const { spares } = CONFIG.innShop.spareLinen
+      expect(spares).toBeGreaterThan(CONFIG.linen.spares)
+      const all = Object.keys(innWorld.guestRooms).length + spares
       const counts = Array.from({ length: all + 1 }, (_, i) => i)
       for (const count of counts) {
         show(still(withLaundry({ sheets: count, towels: all - count })), "ann")
@@ -600,6 +602,30 @@ describe("what players judge a room by", () => {
       game({ ann: room3 }, { bins: { "room-3": full, "room-1": 0 } }),
     )
     expect(shownIn(scene)).toContain(`room-3: ${full} in the bin`)
+  })
+
+  it("is a bigger bin as full as it is, of all that it holds", () => {
+    const { scene, show } = builtInn()
+    const { binHolds, innShop } = CONFIG
+    const { holds } = innShop.biggerBins
+    const inBin = (count: number, innOwns: GameState["innOwns"]) => {
+      const bins = { "room-3": 0, "room-1": count }
+      show(still(game({ ann: room1 }, { bins, innOwns })), "ann")
+      const shown = shownIn(scene).filter((name) =>
+        / in the (bigger )?bin$/.test(name),
+      )
+      expect(shown).toHaveLength(1)
+      return new Box3().setFromObject(find(scene, shown[0])).max.y
+    }
+    const full = inBin(binHolds, [])
+    // What fills a small one doesn't fill it, and what fills it heaps up as high.
+    expect(inBin(binHolds, ["biggerBins"])).toBeLessThan(full - 0.05)
+    expect(inBin(holds, ["biggerBins"])).toBeCloseTo(full, 2)
+    const heights = Array.from({ length: holds }, (_, i) =>
+      inBin(i + 1, ["biggerBins"]),
+    )
+    expect(heights).toEqual(heights.toSorted((one, other) => one - other))
+    expect(new Set(heights).size).toBe(holds)
   })
 
   it("is the big can as full as it is", () => {

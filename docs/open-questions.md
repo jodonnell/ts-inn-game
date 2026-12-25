@@ -985,7 +985,7 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 ## Power cut
 
 The power goes out at 3:30 PM on the first day (`CONFIG.firstDay`), and somebody has to find the fuse box in the dark. If
-nobody does, it comes back by itself at 8 PM, for the end of the day to be seen. Default: so.
+nobody does, it comes back by itself at 8 PM, for the end of the day to be seen. Default: so. On later days: see (3.6).
 
 - The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
   the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.
@@ -1363,6 +1363,94 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (3.4) The shop has four shelves: "For you", "For the inn", "Sally" and "Repairs". They are beside the sign, or over it in
+  a tall window, and three things of one are seen at a time: the rest is on its next pages. Default: so.
+- (3.4) Left and right turn the pages, through all shelves and round again. "Goodnight" stays marked meanwhile. Who has a
+  thing marked goes on to the first of the next page that they can buy. Default: so.
+- (3.4) Which page is open is only in the window of each player, and always the first one as the shop opens. Default: so.
+- (3.4) A shelf has a coin on it while there is enough money for something there. Sally's has one only on Saturday evening,
+  the first with her, until both of her extras are agreed on, as they cost nothing at once. Default: so.
+- (3.4) What is bought goes to the end of its shelf, so something else can come to its place. There is also less
+  money for all. So nobody in the shop can press anything for 0.7 seconds then either, as with what is for the inn, and
+  "Goodnight" is marked after that for all. Default: so.
+- (3.4) What is pressed within a twentieth of a second after a page is turned picks nothing, as nobody can have seen the
+  page. Default: so.
+- (3.4) The smallest letters in the shop are now 10 pixels high in a window of 480 by 320, and 12 in one of 390 by 700.
+  A name of more than some 23 letters is written smaller. Default: so.
+- (3.4) No new SAVE_VERSION, as the state is the same. Default: so.
+- (3.3) A basket holds three things: rubbish, what a guest forgot, pillows, sheets and towels. Bags and cups of coffee
+  don't go in it, and need empty hands. Default: so.
+- (3.3) Towels taken together, from a rail or out of a machine, count as one thing, however many they are. Default: so.
+- (3.3) One press at a bin, a wardrobe, a desk, a machine or a shelf is for all in the basket that goes there. Default: so.
+- (3.3) A shelf gives who has a clean one in hand another only as long as more beds, or rails, of open rooms need one
+  than they have: used ones count too. Else it takes back all clean ones of that kind. A guest who asks for a towel
+  doesn't count. Default: so.
+- (3.3) With a full basket, E beside a thing on the floor, a used bed, used towels, a shelf or a machine that is done does
+  nothing, and says that it is full. Default: so, as all in it would lie on the floor otherwise.
+- (3.3) With other things in a basket, E at a bin or the big can with a bag to take out does nothing either, and says that
+  it takes empty hands. Without a basket the thing in hand is put down there, as before. Default: so.
+- (3.3) What is put down out of a basket lies half a tile apart, to be seen and picked up one by one. Default: so.
+- (3.3) In a game in which anybody has a basket, Sally also shelves clean sheets and towels that lie in the closet, once
+  she has nothing else to do. Default: so.
+- (3.3) What comes out of a machine and doesn't fit in the hands of who takes it lies at their feet. So Sally, or a
+  friend without a basket, can empty one that somebody with a basket has filled. Default: so.
+- (3.3) The glow in the hallway leads first to the room that something in the basket is from, and then on. Default: so.
+- (3.3) Measured, the shortest ways to change the sheets and towels of one room are 79 tiles without a basket and 50
+  with one, and of three rooms 291 and 194: with it, one brings clean ones along and takes the used ones back. In
+  tidying up a room it saves little, up to a quarter, as each has its own bin. Worth 120? Default: so.
+- (3.3) The basket is seen on the arm only with something in it, and things in it are drawn smaller. How full it is
+  isn't told anywhere else on screen, as what E does isn't either. Default: so.
+- (3.3) SAVE_VERSION 90, no upgrade. Default: so.
+- (3.3) Beside a shelf with nothing on it, E still puts down all that is in a full basket. Default: so, to be seen in play.
+- (3.5) The labels in the fuse box never help as the game is now: the power is out once, on Friday, and the shop first
+  opens after that. Default: sold as asked. Take them out of the shop, or let the power go out on later days too? **Settled by
+  3.6: it does on Tuesday.**
+- (3.5) Floods are only on Friday as well, so the plunger helps with blocked toilets alone. Default: so.
+- (3.5) Half as long is for each: with a good broom, a better mop, the plunger or the labels one does the work of two. Two
+  at one job, one of them with a mop, take a third of the time that one without it does. Default: so.
+- (3.5) What is bought helps from the next step on, also with a job half done. Default: so.
+- (3.5) The things on a shelf are in the order of their prices, so the basket now comes before the running shoes. What is
+  bought still goes to the end. Default: so.
+- (3.5) The doormat hardly ever helps as the game is now: it rains only until early on Saturday, and the shop first opens
+  on Friday night. Default: sold as asked. Take it out of the shop, or let it rain on later days too? **Settled by 3.6:
+  it rains on Sunday and Tuesday.**
+- (3.5) The better mop hardly does either: from Saturday on, the only new mud is in a room that has just been repaired,
+  two or three patches each. Worth 60? Default: as asked, to be seen in play.
+- (3.5) A guest leaves two or three things behind, and a bin holds three, so bigger ones save a way with a bag only where
+  more has come together, as in a room just repaired. Worth 40? Default: as asked, to be seen in play.
+- (3.5) The phone's cord isn't drawn, and nobody is held back at its end: the call is over there, as before. With the long
+  one the doors to the hallway and to the manager's room are near enough, but a call still ends at any door. Default: so.
+- (3.5) Bigger trash cans look the same as before, but as much lies lower in them, and they are full with five things.
+  Default: so.
+- (3.5) The doormat lies on the rug inside the front door. Mud is as much as it was for who is on their way in as it is
+  bought. The one more patch that few leave in the hallway stays. Default: so.
+- (3.5) The spare linen is on its shelves at once, and doesn't wait for the morning. Up to nine sheets fit there now, the
+  last on top of the shelves. Default: so.
+- (3.5) Nine towels can be out of the closet at once, and not eight, for there to be one of each rail and all spare ones.
+  Default: so, also without the spare linen.
+- (3.5) No new SAVE_VERSION, as the state is the same, and older saves fit. Default: so.
+- (3.6) It rains on Sunday from noon to 7:30 PM, and there is a thunderstorm on Tuesday from 1 to 6:30 PM. After that it stays
+  dry for good, so what helps against rain helps no more. More can be added as data (`weather` in
+  `src/sim/config/story.ts`). Default: nothing after Tuesday, as nothing else new comes after Wednesday either.
+- (3.6) The power goes out on Tuesday at 3 PM. It waits while a mouse is loose or somebody new wants a room, but only until
+  3:45 PM. Default: so.
+- (3.6) If nobody has seen to the fuse box, the power is back by itself as the rain is over, on Tuesday at 6:30 PM: there
+  is lightning for as long as it is out, which would look wrong under a dry sky. On Friday the ending does it, at 8 PM.
+  Default: so.
+- (3.6) Sunday's rain is a little weaker than the storm to look at and to hear (85%), and makes shoes as muddy. Any weaker, and
+  the sun would shine through it. Default: so.
+- (3.6) Guests go out in the rain as on any other day, as they did on Friday. Players and Sally have no mud on their shoes,
+  as before. Default: so.
+- (3.6) Measured in five games with a room for whoever asks, patches of mud a day without and with the doormat: Sunday 9 and 4
+  with three rooms, 11 and 6 with five; Tuesday 8 and 4, and 12 and 6. On Friday it is 11, besides what the wind blows in.
+  Worth 40 for the doormat? Default: as asked, to be seen in play.
+- (3.6) The bill says "Rain tomorrow." or "A thunderstorm tomorrow.", not that the power may go out. Default: so.
+- (3.6) New guests said "The road's under water! I'm soaked to my underwear." on every later day, also dry ones. Who comes in
+  dry now asks "Hi there! Do you have a room for tonight?" Default: so.
+- (3.6) The music of later days is hushed for the moment in which all is black, and then goes on. Default: so.
+- (3.6) Who waits at the fuse box, with the labels or a friend, can have the power back before the last lamps have failed.
+  Default: left so, as a reward for whoever read the forecast.
+- (3.6) No new SAVE_VERSION, as the state is the same, and older saves fit. Default: so.
 
 ## Shorter save codes
 

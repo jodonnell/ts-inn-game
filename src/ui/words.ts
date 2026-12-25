@@ -10,7 +10,9 @@ import {
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
+import type { Forecast } from "@/src/sim/weather"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -63,6 +65,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = { en, es }
 export const localeOf = (language: string | null | undefined): Locale =>
   language?.split("-")[0] === "es" ? "es" : "en"
 
+/** The number that a thing for the inn changes, as it is without it. */
+const BEFORE: Readonly<Partial<Record<ItemId | InnItemId, number>>> = {
+  longCord: CONFIG.phone.cordTiles,
+  biggerBins: CONFIG.binHolds,
+  doormat: CONFIG.mudPatches,
+  spareLinen: CONFIG.linen.spares,
+  bigCoffeeMachine: CONFIG.coffee.holds,
+}
+
 const twoDigits = (value: number) => String(value).padStart(2, "0")
 
 /** The words for what is in the game's state, in one language. */
@@ -100,6 +111,8 @@ export const createWords = (locale: Locale) => {
     /** What it will be for the next day, which isn't due yet. */
     mortgageTomorrow: (amount: number) =>
       i18n.t("mortgageTomorrow", { amount: money(amount) }),
+    /** What the weather of the next day will be. */
+    forecast: (id: Forecast) => i18n.t(`forecast.${id}`),
     bankWrites: () => i18n.t("bankWrites"),
     /** What the bank writes on so many evenings in a row that it isn't paid in full. */
     letter: (evenings: number) => {
@@ -107,11 +120,16 @@ export const createWords = (locale: Locale) => {
       return letters[Math.min(evenings, letters.length) - 1]
     },
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
+    shelf: (id: ShelfId) => i18n.t(`shelf.${id}`),
+    shelfPage: (id: ShelfId, at: Readonly<{ page: number; pages: number }>) =>
+      i18n.t("shelfPage", { shelf: i18n.t(`shelf.${id}`), ...at }),
+    shelfWithNews: (id: ShelfId) =>
+      i18n.t("shelfWithNews", { shelf: i18n.t(`shelf.${id}`) }),
     item: (id: ItemId | InnItemId | ExtraId) => i18n.t(`choice.${id}`),
     aboutItem: (id: ItemId | InnItemId) =>
       i18n.t(`aboutItem.${id}`, {
         ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
-        before: CONFIG.coffee.holds,
+        before: BEFORE[id],
       }),
     aboutExtra: (id: ExtraId) =>
       i18n.t(`aboutItem.${id}`, { ...CONFIG.maid.extras[id] }),
@@ -146,6 +164,7 @@ export const createWords = (locale: Locale) => {
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
     tap: (hint: TapHint) => {
+      if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {

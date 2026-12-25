@@ -131,6 +131,19 @@ describe("a flooded bathroom", () => {
     expect(holdOf(muddy)?.type).toBe("toilet")
   })
 
+  it("takes half as long with a proper plunger, and sinks as evenly", () => {
+    const start = flooded(NEAR)
+    /** How deep it is after each step in which it sinks. */
+    const sinks = (state: GameState) =>
+      drain(state)
+        .map(levelOf)
+        .filter((level) => level < 1)
+    const usual = sinks(start)
+    const levels = sinks({ ...start, innOwns: ["properPlunger"] })
+    expect(levels).toHaveLength(toilet.floodSteps / 2)
+    expect(levels).toEqual(usual.filter((_, i) => i % 2 === 1))
+  })
+
   it("takes longer than any other toilet, but is no chore", () => {
     const seconds = drain(flooded(NEAR)).length / stepsPerSecond
     expect(seconds).toBeGreaterThan(toilet.workSteps / stepsPerSecond)

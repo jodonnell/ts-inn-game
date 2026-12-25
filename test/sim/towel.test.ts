@@ -131,6 +131,12 @@ describe("the shelves of the supply closet", () => {
     expect(tapOf(back, "bob")).toEqual({ kind: "takeTowel" })
   })
 
+  it("are never too many to be out at once, with one by one from every rail and shelf", () => {
+    const rails = Object.values(world.rooms).filter(({ rail }) => rail).length
+    const { spares } = CONFIG.innShop.spareLinen
+    expect(CONFIG.towel.mostOut).toBeGreaterThanOrEqual(rails + spares)
+  })
+
   it("give none to whose hands are full, but do to who has a key", () => {
     const start = wanting({ id: "ann", place: BY_SHELVES })
     const carried = { kind: "carried", by: "ann" } as const

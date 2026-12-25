@@ -69,11 +69,7 @@ export const en: Language = {
       "I'm soaked to my underwear.",
       "I want the master bedroom!",
     ],
-    needsRoomDry: [
-      "Hello!",
-      "I've come a long way today.",
-      "Do you have a room for me?",
-    ],
+    needsRoomByDay: ["Hi there!", "Do you have a room for tonight?"],
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
     assignedToday: [
       "Thank you for the key.",
@@ -320,7 +316,16 @@ export const en: Language = {
     goOn: "Continue",
     payMortgage: "Pay {{amount}}",
     goodNight: "Goodnight",
+    goodBroom: "Good broom",
+    betterMop: "Better mop",
     runningShoes: "Running shoes",
+    basket: "Basket",
+    longCord: "Long phone cord",
+    properPlunger: "Proper plunger",
+    fuseLabels: "Labels for the fuse box",
+    biggerBins: "Bigger trash cans",
+    doormat: "Doormat",
+    spareLinen: "Spare linen",
     bigCoffeeMachine: "Bigger coffee machine",
     fullDays: "Sally works full days",
     coffeeBreaks: "Coffee for Sally",
@@ -362,6 +367,10 @@ export const en: Language = {
   mortgageLeft:
     "That's all you have. The other {{amount}} will be added to tomorrow's.",
   mortgageTomorrow: "Tomorrow's mortgage: {{amount}}",
+  forecast: {
+    rain: "Rain tomorrow.",
+    thunderstorm: "A thunderstorm tomorrow.",
+  },
   bankWrites: "A letter from the bank",
   letters: [
     {
@@ -380,9 +389,27 @@ export const en: Language = {
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },
     takeBack: "Take back",
+    ...{ previous: "Previous page", next: "Next page" },
   },
+  shelf: {
+    own: "For you",
+    inn: "For the inn",
+    extra: "Sally",
+    repair: "Repairs",
+  },
+  shelfPage: "{{shelf}}, page {{page}} of {{pages}}",
+  shelfWithNews: "{{shelf}}: something new you can pay for",
   aboutItem: {
+    goodBroom: "Cobwebs take half as long.",
+    betterMop: "Mud takes half as long.",
     runningShoes: "You move {{percentFaster}}% faster.",
+    basket: "Carries {{holds}} small things at once.",
+    longCord: "The phone reaches {{tiles}} tiles instead of {{before}}.",
+    properPlunger: "Toilets and floods take half as long.",
+    fuseLabels: "The power is back in half the time.",
+    biggerBins: "Each holds {{holds}} things instead of {{before}}.",
+    doormat: "Guests leave {{patches}} patches of mud, not {{before}}.",
+    spareLinen: "{{spares}} spare sheets and towels instead of {{before}}.",
     bigCoffeeMachine: "Holds {{holds}} cups instead of {{before}}.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     coffeeBreaks: "With a cup she is {{percentFaster}}% faster.",
@@ -448,6 +475,8 @@ export const en: Language = {
     calm: "Calm them down",
     chat: "Talk to Sally",
     hush: "Ask them to keep it down",
+    basketFull: "The basket is full",
+    needsHands: "You need empty hands for the bag",
     binFull: "The bin is full",
     takeOut: "Take out the bag",
     putInCan: "Put the bag in the trash can",
@@ -545,6 +574,7 @@ export const en: Language = {
     suitcase: "Put down the suitcase",
     holdall: "Put down the travel bag",
     linenAndTowels: "Put down the sheets and towels",
+    basketful: "Put down all that is in the basket",
   },
   putBack: { pillow: "Put the pillow back" },
   tidyAway: {
@@ -553,6 +583,10 @@ export const en: Language = {
     book: "Put the book on the desk",
     cards: "Put the cards on the desk",
   },
+  tidyAllAway: {
+    wardrobe: "Put them in the wardrobe",
+    "writing-desk": "Put them on the desk",
+  },
   throwAway: {
     bottle: "Put the bottle in the bin",
     tray: "Put the tray in the bin",
@@ -560,6 +594,7 @@ export const en: Language = {
     tin: "Put the empty can in the bin",
     crisps: "Put the crisp packet in the bin",
     takeaway: "Put the takeaway box in the bin",
+    several: "Put the trash in the bin",
   },
   job: {
     mud: "Clean up the mud",

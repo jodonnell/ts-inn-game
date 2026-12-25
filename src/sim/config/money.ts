@@ -1,9 +1,16 @@
 /* What guests pay, what the inn costs, and the report on it. */
 
 /** What the shop sells to each player for themselves: see shop.ts. */
-export type ItemId = "runningShoes"
+export type ItemId = "goodBroom" | "betterMop" | "basket" | "runningShoes"
 /** And what it sells to the inn, for all of them. */
-export type InnItemId = "bigCoffeeMachine"
+export type InnItemId =
+  | "longCord"
+  | "properPlunger"
+  | "fuseLabels"
+  | "biggerBins"
+  | "doormat"
+  | "spareLinen"
+  | "bigCoffeeMachine"
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -38,14 +45,35 @@ export const MONEY = {
   mortgage: { perDay: 100, climbs: 25, climbsFrom: 2 },
   /** What each thing costs that the shop sells to a player, and does. */
   shop: {
+    /** How much work one does with it in a step, instead of 1: at cobwebs, see tools.ts, */
+    goodBroom: { price: 20, work: 2 },
+    /** and at mud. */
+    betterMop: { price: 60, work: 2 },
     /** For walking and running */
     runningShoes: { price: 200, percentFaster: 15 },
+    /** How many small things one can carry in it at once: see `hasRoomFor` in loose.ts */
+    basket: { price: 120, holds: 3 },
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: {
+    /** How far from the phone someone can go who is on it, in place of `cordTiles` in wishes.ts */
+    longCord: { price: 20, tiles: 8 },
+    /** How much work anybody does in a step then, instead of 1: at toilets, see tools.ts, */
+    properPlunger: { price: 30, work: 2 },
+    /** and at the fuse box. */
+    fuseLabels: { price: 30, work: 2 },
+    /** How many things a bin holds, in place of `binHolds` in chores.ts */
+    biggerBins: { price: 40, holds: 5 },
+    /** How many patches of mud who comes in from the rain leaves, in place of `mudPatches` in chores.ts */
+    doormat: { price: 40, patches: 2 },
+    /** How many sheets and towels there are besides those in the rooms, in place of `spares` in chores.ts */
+    spareLinen: { price: 50, spares: 4 },
     /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
     bigCoffeeMachine: { price: 80, holds: 8 },
   },
+  /** How many things on a shelf of the shop are seen at once: the rest is on its next pages. */
+  // With letters that can be read in the smallest window
+  shelf: { perPage: 3 },
   /**
    * What it costs to repair the first room that the storm has closed, and the second,
    * whichever they are: see repairs.ts. And how many things and patches of mud lie on

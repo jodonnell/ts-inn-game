@@ -18,6 +18,7 @@ import {
 } from "./linen"
 import {
   allCarriedBy,
+  binHoldsOf,
   hasOnlyLaundry,
   isRubbish,
   kindOf,
@@ -27,6 +28,7 @@ import {
   type Lying,
   type PlaceTap,
 } from "./litter"
+import { hasBasket } from "./loose"
 import { isToMakeUp } from "./makingUp"
 import { canBeGiven } from "./openRooms"
 import { distanceSquared, isInReach } from "./reach"
@@ -198,8 +200,8 @@ const washTaskOf = (
 ): Task | undefined => {
   const all = roomsFor(world, own).flatMap((room) =>
     [
-      ...placesForLaundry(world, state, SALLY, room, config),
-      ...stockIn(world, state, SALLY, room, config),
+      ...placesForLaundry(world, state, { id: SALLY }, room, config),
+      ...stockIn(world, state, { id: SALLY }, room, config),
     ].map(({ tap, ...at }) => ({ tap, at, room })),
   )
   for (const kind of kinds) {
@@ -304,7 +306,8 @@ const laundryInHand = (
 
 /**
  * How she gets at sheets and towels with empty hands: those that her room lacks, or with
- * no room to do, all that is on its way through the machines.
+ * no room to do, all that is on its way through the machines. In a game with a basket she
+ * also shelves clean ones that were left before those.
  */
 const laundryTask = (
   world: World,
@@ -336,18 +339,24 @@ const laundryTask = (
   }
   const first = (kind: WashTap["kind"]) =>
     washTaskOf(world, state, own, [kind], config)
-  const pickUp = (isSo: (is: Linen["is"]) => boolean) => {
-    const found = lying.find(({ is }) => isSo(is))
+  const pickUp = (isSo: (is: Linen["is"], room: string) => boolean) => {
+    const found = lying.find(({ is, room }) => isSo(is, room))
     return found && pickUpTask(world, found.thing, found.room, config)
   }
   const isFree = (machine: Machine) => !isRunning(state, machine, config)
+  const isCloset = (room: string) =>
+    world.rooms[room].furniture.some(({ kind }) => kind === "linens")
   return (
     (isIdle ? undefined : pickUp((is) => is === "clean")) ??
     (lacks.sheets ? first("takeLinen") : undefined) ??
     (lacks.towels ? first("takeTowel") : undefined) ??
     (isUseful("dryer") ? first("takeDry") : undefined) ??
     (isUseful("washer") && isFree("dryer") ? first("takeWash") : undefined) ??
-    pickUp((is) => is !== "clean" && isFree(machineFor(is)))
+    pickUp((is) => is !== "clean" && isFree(machineFor(is))) ??
+    // Who has a basket dries more than she can shelve at once.
+    (isIdle && state.players.some(hasBasket)
+      ? pickUp((is, room) => is === "clean" && isCloset(room))
+      : undefined)
   )
 }
 
@@ -388,7 +397,7 @@ const nextIn = (
             tapped(world, { kind: "takeOut", room: own }, now, place, config),
         }
       : undefined
-  const isBinFull = state.bins[own] >= config.binHolds
+  const isBinFull = state.bins[own] >= binHoldsOf(state, config)
   if (emptyBin && isBinFull && lying.some(({ thing }) => isRubbish(thing.kind)))
     return emptyBin
   const isLaundry = ({ id }: Lying) =>

@@ -17,6 +17,8 @@ import type { World } from "./world"
  * is bought once for all players: things that it has for good, and repairs. What Sally
  * is paid more for costs nothing there, but goes on each evening's bill from the next one
  * on, until it is taken back in the same place: see extras.ts.
+ * All of it is on shelves, with some pages each. Which one somebody looks at is up to
+ * their own window: see controls.ts in src/session.
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
@@ -49,6 +51,13 @@ export type Ware =
       perDay: number
     }>
 
+/** Each kind of thing has a shelf of its own. */
+export type ShelfId = Ware["kind"]
+const SHELVES: readonly ShelfId[] = ["own", "inn", "extra", "repair"]
+
+/** One page of a shelf, as somebody sees it at once. */
+export type Leaf = Readonly<{ shelf: ShelfId; wares: readonly Ware[] }>
+
 type Shop = Pick<
   GameState,
   | "payments"
@@ -59,6 +68,7 @@ type Shop = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "laundry"
 >
 
 /** Everything for one player that it ever has. */
@@ -72,6 +82,11 @@ export const innItemsIn = ({ innShop }: Config): readonly InnItemId[] =>
 export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
   owns?.includes(item) ?? false
 
+/** These of a shelf in the order they are shown: the cheapest first. */
+const byPrice = <T extends Readonly<{ price: number }>>(
+  wares: readonly T[],
+): T[] => wares.toSorted((one, other) => one.price - other.price)
+
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
@@ -82,14 +97,18 @@ export const waresFor = (
   const repair = nextRepair(world, state, config)
   const day = player.inBed ?? 0
   return [
-    ...itemsIn(config).map((id) => ({
-      ...{ kind: "own" as const, id, price: config.shop[id].price },
-      isOwned: hasItem(player, id),
-    })),
-    ...innItemsIn(config).map((id) => ({
-      ...{ kind: "inn" as const, id, price: config.innShop[id].price },
-      isOwned: state.innOwns.includes(id),
-    })),
+    ...byPrice(
+      itemsIn(config).map((id) => ({
+        ...{ kind: "own" as const, id, price: config.shop[id].price },
+        isOwned: hasItem(player, id),
+      })),
+    ),
+    ...byPrice(
+      innItemsIn(config).map((id) => ({
+        ...{ kind: "inn" as const, id, price: config.innShop[id].price },
+        isOwned: state.innOwns.includes(id),
+      })),
+    ),
     // Nobody has met her before that.
     ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
       const isAgreed = hasExtraOn(state, extra, day + 1)
@@ -107,9 +126,51 @@ export const waresFor = (
 export const isBought = (ware: Ware): boolean =>
   (ware.kind === "own" || ware.kind === "inn") && ware.isOwned
 
+/**
+ * The pages of all shelves that have anything on them, one after another. What is bought
+ * is at the end of its shelf.
+ */
+export const leavesFor = (
+  world: World,
+  state: Pick<Shop, "closedRooms" | "reopensOn" | "innOwns" | "extras">,
+  player: Player,
+  config: Config,
+): readonly Leaf[] => {
+  const { perPage } = config.shelf
+  const all = waresFor(world, state, player, config)
+  return SHELVES.flatMap((shelf) => {
+    const its = all.filter(({ kind }) => kind === shelf)
+    const wares = [
+      ...its.filter((ware) => !isBought(ware)),
+      ...its.filter(isBought),
+    ]
+    return Array.from(
+      { length: Math.ceil(wares.length / perPage) },
+      (_, i) => ({
+        shelf,
+        wares: wares.slice(i * perPage, (i + 1) * perPage),
+      }),
+    )
+  })
+}
+
 /** What it costs as it is picked. What Sally is paid is only on the evening's bill. */
 export const priceOf = (ware: Ware): number =>
   ware.kind === "extra" ? 0 : ware.price
+
+/**
+ * Whether its shelf says that there is something for them: there is the money for it now.
+ * There always is for what is paid by the day, so that is only new on its first evening.
+ */
+export const isWorthALook = (
+  state: Pick<Shop, "payments" | "takenBefore" | "spent">,
+  player: Player,
+  ware: Ware,
+  { maid }: Config,
+): boolean =>
+  ware.kind === "extra"
+    ? !ware.isAgreed && player.inBed === maid.firstDay
+    : !isBought(ware) && ware.price <= moneyOf(state)
 
 /** What of that they can buy now. */
 export const buyableFor = (
@@ -123,8 +184,8 @@ export const buyableFor = (
   )
 
 /**
- * The players once something is bought for all of them. What another in the shop is about
- * to press may be gone or something else by now, so nobody there can press for a moment.
+ * The players once something is bought. What another in the shop is about to press may be
+ * gone, something else, or too dear by now, so nobody there can press for a moment.
  */
 const heldBack = (
   players: readonly Player[],
@@ -133,6 +194,18 @@ const heldBack = (
   players.map((each) =>
     each.page === "shop" ? { ...each, reads: closeSteps } : each,
   )
+
+/** The laundry once there are more spare sheets and towels, which come to their shelves. */
+const withMoreSpares = (
+  { laundry }: Pick<GameState, "laundry">,
+  { linen, innShop }: Config,
+): GameState["laundry"] => {
+  const more = innShop.spareLinen.spares - linen.spares
+  return {
+    ...laundry,
+    ...{ sheets: laundry.sheets + more, towels: laundry.towels + more },
+  }
+}
 
 /** The same with what a player has bought on the evening of a day, but not yet paid for. */
 const withWare = <T extends Shop>(
@@ -146,15 +219,21 @@ const withWare = <T extends Shop>(
     case "own":
       return {
         ...state,
-        players: state.players.map((each) =>
-          each.id === playerId
-            ? { ...each, owns: [...(each.owns ?? []), ware.id] }
-            : each,
+        players: heldBack(
+          state.players.map((each) =>
+            each.id === playerId
+              ? { ...each, owns: [...(each.owns ?? []), ware.id] }
+              : each,
+          ),
+          config,
         ),
       }
     case "inn":
       return {
         ...state,
+        ...(ware.id === "spareLinen" && {
+          laundry: withMoreSpares(state, config),
+        }),
         innOwns: [...state.innOwns, ware.id],
         players: heldBack(state.players, config),
       }

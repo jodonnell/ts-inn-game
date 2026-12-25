@@ -612,7 +612,7 @@ describe("as the storm gets into a room", () => {
     it.each(["used", "wet", "clean"] as const)(
       "is back on its shelf if it is %s linen that lies in there",
       (is) => {
-        const [sheets] = linenIdsOf(world, CONFIG)
+        const [sheets] = linenIdsOf(world, morning, CONFIG)
         const [towels] = towelIdsOf(CONFIG)
         const { laundry } = morning
         const withLinen = (at: Loose) =>

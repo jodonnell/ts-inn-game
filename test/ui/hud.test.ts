@@ -336,6 +336,49 @@ describe("the hints", () => {
     }
   })
 
+  it("say so if several things in a basket go in at once, and what doesn't fit in there", () => {
+    const { bin, litter: things, furniture } = innWorld.rooms["room-1"]
+    const beside = (area: Rect) => ({
+      x: area.x - CONFIG.reach / 2,
+      y: area.y + area.height / 2,
+    })
+    const idsOf = (...kinds: readonly string[]) =>
+      things.filter(({ kind }) => kinds.includes(kind)).map(({ id }) => id)
+    const withAll = (place: Place, ids: readonly string[], more = {}) => {
+      const state = gameWith({ ann: { place, owns: ["basket"] } })
+      const held = ids.map((id) => [id, { kind: "carried", by: "ann" }])
+      return {
+        ...state,
+        litter: { ...state.litter, ...Object.fromEntries(held), ...more },
+      }
+    }
+    const trash = idsOf("bottle", "tray", "newspaper", "tin")
+    const { holds } = CONFIG.shop.basket
+    expect(hudFor(withAll(beside(bin!), trash.slice(0, holds)))?.tap).toEqual({
+      ...{ kind: "throwAway", thing: "several" },
+    })
+    const wardrobe = furniture.find(({ kind }) => kind === "wardrobe")!
+    const inFront = {
+      x: wardrobe.x + wardrobe.width / 2,
+      y: wardrobe.y + wardrobe.height + CONFIG.playerHalfSize + 1,
+    }
+    const clothes = idsOf("shoe", "sock")
+    expect(hudFor(withAll(inFront, clothes))?.tap).toEqual({
+      ...{ kind: "tidyAway", thing: "several", into: "wardrobe" },
+    })
+    const [left] = trash.slice(holds)
+    const lying = { kind: "floor", x: IN_ROOM_1.x, y: IN_ROOM_1.y } as const
+    const full = withAll(IN_ROOM_1, trash.slice(0, holds), { [left]: lying })
+    expect(hudFor(full)?.tap).toEqual({ kind: "basketFull" })
+    expect(hudFor(full)?.marks).toMatchObject([{ kind: "litter", id: left }])
+    // A bag needs empty hands: the bin is marked.
+    const inBin = withAll(beside(bin!), clothes.slice(0, 1))
+    const bins = { ...inBin.bins, "room-1": 1 }
+    const withBag = hudFor({ ...inBin, bins })
+    expect(withBag?.tap).toEqual({ kind: "needsHands" })
+    expect(withBag?.marks).toMatchObject([{ kind: "bin", id: "room-1" }])
+  })
+
   it("offer to take the bag out of a bin with anything in it, and name the bag", () => {
     const bin = innWorld.rooms["room-1"].bin!
     const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }

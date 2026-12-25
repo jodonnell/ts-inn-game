@@ -1,5 +1,6 @@
 import { Mesh, type BufferGeometry, type Material } from "three"
 import { wayToDesk } from "@/src/sim/beds"
+import { binHoldsOf } from "@/src/sim/litter"
 import { cupsHeld } from "@/src/sim/pot"
 import type { GameState, Laundry, Whereabouts } from "@/src/sim/state"
 import type { Fixture } from "@/src/sim/world"
@@ -87,7 +88,7 @@ export const createFixtureViews = (
     map: string,
     most: number,
     shapeOf: (count: number) => BufferGeometry,
-    kind: "bin" | "can",
+    kind: "bin" | "bigger bin" | "can",
     countIn: (state: GameState) => number,
   ) => {
     const levels = Array.from({ length: most }, (_, index) =>
@@ -106,11 +107,21 @@ export const createFixtureViews = (
     })
   }
   for (const [map, { bin, can }] of Object.entries(world.rooms)) {
-    const { binHolds, canHolds } = config
+    const { binHolds, canHolds, innShop } = config
     if (bin) {
-      const shapeOf = (count: number) =>
-        rubbishIn(areaOf(bin, config), count, binHolds)
-      addLevels(map, binHolds, shapeOf, "bin", ({ bins }) => bins[map])
+      // As much fills a bigger one less.
+      const sizes = {
+        bin: binHolds,
+        "bigger bin": innShop.biggerBins.holds,
+      }
+      for (const kind of ["bin", "bigger bin"] as const) {
+        const holds = sizes[kind]
+        const shapeOf = (count: number) =>
+          rubbishIn(areaOf(bin, config), count, holds)
+        addLevels(map, holds, shapeOf, kind, (state) =>
+          binHoldsOf(state, config) === holds ? state.bins[map] : 0,
+        )
+      }
     }
     if (can) {
       const shapeOf = (count: number) =>

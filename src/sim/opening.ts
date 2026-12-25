@@ -150,7 +150,7 @@ export const openingOf = (
       ...(hungover && { hungover }),
     }
   })
-  const rained = soaked(config, random)
+  const rained = soaked({ innOwns: [] }, config, random)
   const { guest, mud } = walkedIn(world, { ...dry, ...rained.soaked }, config)
   const settled = settleWork([guest, ...sleepers], rained.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config)

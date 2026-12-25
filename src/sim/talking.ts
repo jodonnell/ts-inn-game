@@ -196,8 +196,10 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
 const asSaidBy = ({ cameLater, wet }: Guest, line: LineId): LineId => {
-  if (cameLater && !wet && line === "needsRoom") return "needsRoomDry"
-  return (cameLater && TODAY[line]) ?? line
+  if (!cameLater) return line
+  // The road is under water only for who has just come in from the rain.
+  if (line === "needsRoom" && !wet) return "needsRoomByDay"
+  return TODAY[line] ?? line
 }
 
 /** What a guest from the storm would say first: see `greetingOf`. */
@@ -593,16 +595,27 @@ export const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
   return rest
 }
 
+/** How far from the phone at the desk its cord goes, in tiles. */
+const cordTilesOf = (
+  { innOwns }: Pick<GameState, "innOwns">,
+  { phone, innShop }: Config,
+): number =>
+  innOwns.includes("longCord") ? innShop.longCord.tiles : phone.cordTiles
+
 /** Whether a place is further from the phone at the desk than its cord goes, or in another room. */
 const isOffCord = (
   world: World,
+  state: GameState,
   place: Place,
-  { phone, unitsPerTile }: Config,
+  config: Config,
 ) => {
   if (!world.phone) return true
   const at = middleOf(world.phone)
   if (roomAt(world, place) !== roomAt(world, at)) return true
-  return distanceSquared(place, at) > (phone.cordTiles * unitsPerTile) ** 2
+  return (
+    distanceSquared(place, at) >
+    (cordTilesOf(state, config) * config.unitsPerTile) ** 2
+  )
 }
 
 /**
@@ -642,7 +655,7 @@ export const stepTalk = (
   }
   const guest = state.guests.find(({ id }) => id === talk.guest)
   if (guest?.plan === "leave" && choices.length > 0) return ended
-  if (isByPhone && isOffCord(world, player.place, config)) return ended
+  if (isByPhone && isOffCord(world, state, player.place, config)) return ended
   const told = { line: talk.line, choices: choices.map(({ id }) => id) }
   if (choice === "rightWithYou" && canPutOff(told)) {
     const said = { choice, since: state.step + 1 } as const

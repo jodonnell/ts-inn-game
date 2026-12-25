@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { recordAt, RECORDS, type Playing } from "@/src/session/records"
+import { BLACKOUT } from "@/src/sim/blackout"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
@@ -56,6 +57,22 @@ describe("recordAt", () => {
     expect(heard).toHaveLength(Object.keys(RECORDS).length - 1)
     const noon = DAY + 12 * HOUR
     expect(playedFrom(dayFrom(1)[0], noon)).toEqual([])
+  })
+
+  it("is hushed while all is black as the power goes out, and goes on where it would be", () => {
+    const { over, clunks } = BLACKOUT
+    const minute = 2 * DAY + 13 * HOUR
+    const now = inn(minute)
+    const after = (seconds: number) => {
+      const out = now.step - seconds * CONFIG.stepsPerSecond
+      return recordAt(inn(minute, { power: { out, work: 0 } }))!
+    }
+    const { since } = recordAt(now)!
+    expect(after(clunks[0] / 2).isHushed).toBeUndefined()
+    expect(after((clunks.at(-1)! + over) / 2)).toMatchObject({
+      ...{ since, isHushed: true },
+    })
+    expect(after(over + 1).isHushed).toBeUndefined()
   })
 
   it("is quiet for a while between two of them", () => {

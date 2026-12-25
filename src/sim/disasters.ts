@@ -1,4 +1,4 @@
-import { playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, todayOf } from "./clock"
 import type { Config } from "./config"
 import { isGooseAbout } from "./goose"
 import { isLoose } from "./mice"
@@ -8,9 +8,9 @@ import { hasBlown } from "./wind"
 import { isNewWithoutRoom } from "./standing"
 
 /*
- * How what goes wrong on the first day waits for each other, so that slow players still
- * get all of it, and quick ones don't get it all at once. What each does is in files of its
- * own, and when they come in firstDay.ts.
+ * How what goes wrong waits for each other, so that slow players still get all of it, and
+ * quick ones don't get it all at once. What each does is in files of its own, and when
+ * they come in firstDay.ts, and on later days in weather.ts.
  */
 
 type Around = Pick<
@@ -43,12 +43,12 @@ const ALL = Object.keys(IS_OPEN) as readonly DisasterId[]
 export const openDisasters = (state: Around): readonly DisasterId[] =>
   ALL.filter((id) => IS_OPEN[id](state))
 
-/** So many go on at once, until everything may. */
+/** So many go on at once, until everything may, late on the first day. */
 const MOST_AT_ONCE = 2
 
 /**
- * Whether one more may begin now, given from when on it does, in minutes after midnight,
- * and by when it waits no more for those before it to be dealt with.
+ * Whether one more may begin now, given from when on it does, in minutes after the game's
+ * first midnight, and by when it waits no more for those before it to be dealt with.
  */
 export const mayBegin = (
   state: Around,
@@ -60,6 +60,8 @@ export const mayBegin = (
     now >= stepsIn(minute - config.startMinute, config)
   if (!isPast(from)) return false
   const open = openDisasters(state).length
-  if (open === 0 || isPast(config.firstDay.pileUp)) return true
+  const isPiledUp =
+    isPast(config.firstDay.pileUp) && todayOf(state, config) === 0
+  if (open === 0 || isPiledUp) return true
   return isPast(by) && open < MOST_AT_ONCE
 }

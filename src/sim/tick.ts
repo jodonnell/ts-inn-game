@@ -15,7 +15,7 @@ import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
 import { stepMorning } from "./stepMorning"
-import { stepFire, stepJobs } from "./jobs"
+import { stepFire, stepJobs, type Work } from "./jobs"
 import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
@@ -49,6 +49,7 @@ import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
+import { stepWeather } from "./weather"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -88,8 +89,8 @@ type Moment = Readonly<{
   pressed: GameState["doors"]
   /** The guests as they were before they walked. */
   atRest: GameState["guests"]
-  /** The ids of the jobs worked on. */
-  worked: readonly string[]
+  /** What was worked on. */
+  worked: readonly Work[]
   /** What time it is after the step. */
   minutes: number
 }>
@@ -203,9 +204,8 @@ const stepPlay = (
       config,
     ),
   )
-  const worked = stepped.flatMap(({ worked }) => worked ?? [])
-  const workers = stepped.flatMap(({ player, worked }) =>
-    worked === null ? [] : [{ by: player.id, job: worked }],
+  const worked = stepped.flatMap(({ player, worked }) =>
+    worked ? [{ by: player.id, ...worked }] : [],
   )
   const now = state.step + 1
   const minutes = timeAfter(state, config)
@@ -216,7 +216,7 @@ const stepPlay = (
   const called = { ...state, ...callOut(world, asked, now, config) }
   const jobs = stepJobs(world, called, worked, config)
   const acted = {
-    ...withBedsMade(world, called, called.fixtures, jobs.fixtures, workers),
+    ...withBedsMade(world, called, called.fixtures, jobs.fixtures, worked),
     ...jobs,
     fire: stepFire(state, worked, minutes, config),
   }
@@ -249,7 +249,8 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
   const chased = stepGoose(world, played, config)
-  let next = stepEnding(world, stepFirstDay(world, chased, config), config)
+  const struck = stepWeather(stepFirstDay(world, chased, config), config)
+  let next = stepEnding(world, struck, config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
     next = stepPlay(world, next, onlyAway(inputs), config)

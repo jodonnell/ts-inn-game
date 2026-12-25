@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { isBroken } from "./disrepair"
-import { workAfter } from "./jobs"
+import { workAfter, type Work } from "./jobs"
 import { shared } from "./shared"
 import type { BoardState, GameState } from "./state"
 import type { World } from "./world"
@@ -25,16 +25,16 @@ export const brokenIn = (world: World): ReadonlySet<string> => {
   return found
 }
 
-/** The boards after a step, given the ids of the jobs worked on. */
+/** The boards after a step, given what was worked on. */
 export const stepBoards = (
   world: World,
   { boards }: Pick<GameState, "boards">,
-  worked: readonly string[],
+  worked: readonly Work[],
   config: Config,
 ): GameState["boards"] => {
   const ids = new Set([
     ...Object.keys(boards),
-    ...worked.filter((id) => brokenIn(world).has(id)),
+    ...worked.flatMap(({ job }) => (brokenIn(world).has(job) ? [job] : [])),
   ])
   const after = [...ids].flatMap((id): (readonly [string, BoardState])[] => {
     const board = boards[id] ?? { work: 0 }

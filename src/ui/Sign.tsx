@@ -97,6 +97,8 @@ type SignProps = Readonly<{
   isMarked?: boolean
   /** What is told on it, in a list of terms. */
   children: ReactNode
+  /** What else there is to press, on it or beside it. */
+  beside?: ReactNode
 }>
 
 /** A brass sign with a paper, and a button that closes it: for the end of a day. */
@@ -110,7 +112,9 @@ export const Sign = ({
   onFocus,
   isMarked = true,
   children,
+  beside,
 }: SignProps) => {
+  const sign = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   // The one with the focus is always the marked one. At first it is given to it by
   // the screen, which has yet to see what had it before: see `useFocusBack`.
@@ -124,12 +128,21 @@ export const Sign = ({
   // here closes it before it can be: see `askedOf`.
   const { confirm, skip, watchPresses } = controls
   useEffect(() => {
-    const onKeyDown = ({ key, repeat, isComposing }: KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { key, repeat, isComposing, target } = event
       if (repeat || isComposing) return
       if (key !== "Escape" && key !== "Enter") return
+      const pressed =
+        target instanceof Element && sign.current?.contains(target)
+          ? target
+          : null
+      // Or a browser would then click the button with the focus, which can be another by
+      // now. Not elsewhere, as a sign is also on the start screen: see ReportWarmUp.
+      if (pressed) event.preventDefault()
+      const isOnDisabled = pressed?.closest('[aria-disabled="true"]') != null
       if (!canClose) skip()
       else if (key === "Escape") onClose()
-      else confirm()
+      else if (!isOnDisabled) confirm()
     }
     window.addEventListener("keydown", onKeyDown)
     const stop = watchPresses((action) => {
@@ -150,6 +163,7 @@ export const Sign = ({
   } as CSSProperties
   return (
     <div
+      ref={sign}
       className="brass-sign"
       role="dialog"
       aria-modal="true"
@@ -166,6 +180,7 @@ export const Sign = ({
         {heading}
       </h2>
       <dl id={about}>{children}</dl>
+      {beside}
       <button
         ref={button}
         type="button"

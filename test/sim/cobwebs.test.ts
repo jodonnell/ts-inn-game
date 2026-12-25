@@ -104,10 +104,13 @@ describe("a cobweb that was swept", () => {
     const sweptInOrder = (order: readonly string[]) => {
       const begun = order.map((id) => [id, { work: workSteps - 1 }] as const)
       const state = { ...tidy({}), webs: Object.fromEntries(begun) }
-      return stepWebs(world, state, ids, NOW, CONFIG)
+      const worked = ids.map((job) => ({ job, work: 1 }))
+      return stepWebs(world, state, worked, NOW, CONFIG)
     }
     const swept = sweptInOrder(ids)
     expect(Object.keys(swept.webs)).toHaveLength(2)
+    for (const web of Object.values(swept.webs))
+      expect(web).toHaveProperty("backAt")
     expect(sweptInOrder(ids.toReversed())).toEqual(swept)
   })
 

@@ -2,7 +2,7 @@ import { playStepAt, stepsIn, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { mayBegin } from "./disasters"
 import { endingStartOf } from "./ending"
-import { goesOn } from "./laundry"
+import { powerBack } from "./outage"
 import { stepPileUp } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
 import type { GameState } from "./state"
@@ -64,9 +64,6 @@ export const stepFirstDay = (
     playStepAt(state) === endingStartOf("headlights", state, config) &&
     isPowerOut(state)
   )
-    return {
-      ...{ ...state, power: { back: state.step } },
-      laundry: goesOn(state, config),
-    }
+    return { ...state, ...powerBack(state, config) }
   return state
 }
