@@ -6,12 +6,12 @@ import { coursesOf, isHot, trayOf } from "./cooking"
 import type { LineId } from "./dialogue"
 import { without } from "./loose"
 import { isBothered } from "./mice"
-import { isInReach, nearest } from "./reach"
+import { isInReach, isWithin, nearest } from "./reach"
 import { withChanged } from "./shared"
 import { bodyOf } from "./standing"
 import type { Breakfast, GameState, Guest, Meal, Tray } from "./state"
 import { withEater } from "./kitchen"
-import { roomAt, type Place, type World } from "./world"
+import { roomAt, type Place, type Rect, type World } from "./world"
 
 /*
  * Breakfast that is brought to who has ordered it. They have to be awake in their room, and
@@ -54,6 +54,20 @@ export const waitingIn = (
       !isAsleep(guest),
   )
 
+/** What somebody is handed their breakfast at: their bed, their chair, or themselves. */
+const servedAt = (
+  world: World,
+  guest: Guest,
+  room: string,
+  config: Config,
+): Rect => {
+  const chair = world.rooms[room].furniture.find(
+    (each) => each.kind === "desk-chair" && isWithin(guest.place, each),
+  )
+  const seat = isInBed(guest) ? bedOf(world, room) : chair
+  return seat ?? bodyOf(guest, config)
+}
+
 /** What a tap with a tray in hand would do for a guest from here, if there is one. */
 export const serveBreakfastTapOf = (
   world: World,
@@ -65,15 +79,8 @@ export const serveBreakfastTapOf = (
   const tray = trayOf(state, playerId)?.[1]
   if (!tray) return null
   const room = roomAt(world, place)
-  const bed = bedOf(world, room)
   const near = waitingIn(world, state, room).filter((guest) =>
-    isInReach(
-      ...([
-        place,
-        bed && isInBed(guest) ? bed : bodyOf(guest, config),
-      ] as const),
-      config,
-    ),
+    isInReach(place, servedAt(world, guest, room, config), config),
   )
   const isTheirs = (guest: (typeof near)[number]) =>
     isOrderOn(guest.breakfast, tray)

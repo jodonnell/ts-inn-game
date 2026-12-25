@@ -9,6 +9,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { Dish, GameState, Guest, Tray } from "@/src/sim/state"
 import { happinessOf, reasonsOf } from "@/src/sim/stays"
 import { whereItGoes } from "@/src/sim/whereTo"
+import { middleOf } from "@/src/sim/world"
 import {
   by,
   EATER,
@@ -64,6 +65,24 @@ const canDo = (state: GameState, id = "ann") =>
     CONFIG,
   )
 const press = (state: GameState) => step(step(state, { ann: PRESS }))
+
+describe("somebody at the desk in their room", () => {
+  const { furniture } = world.rooms[ROOM]
+  const chair = furniture.find(({ kind }) => kind === "desk-chair")!
+  const { x, y, width, height } = chair
+  const gap = CONFIG.playerHalfSize + 1
+  const middle = middleOf(chair)
+
+  it.each([
+    ["in front of", { x: middle.x, y: y + height + gap }],
+    ["beside", { x: x + width + gap, y: middle.y }],
+  ])("can be handed it from %s their chair", (_, place) => {
+    const change = { place: middle, doing: "working" } as const
+    const start = serving("toast", TOAST, { change })
+    const state = { ...start, players: [{ ...start.players[0], place }] }
+    expect(canDo(state).tap).toEqual({ kind: "serveBreakfast", guest: EATER })
+  })
+})
 
 describe("a tray", () => {
   const { entrance } = world.rooms[KITCHEN].markers
