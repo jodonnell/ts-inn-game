@@ -43,9 +43,7 @@ describe("those who nap in the lobby", () => {
     const scene = seen(early, 0)
     expect(find(scene, "napper-0").rotation.x).toBe(0)
     expect(find(scene, "napper-0: mat").visible).toBe(false)
-    const { nap: _, ...after } = napping()
-    void _
-    const empty = seen(after, 0)
+    const empty = seen({ ...napping(), nap: null }, 0)
     expect(empty.getObjectByName("napper-0")).toBeUndefined()
     expect(find(empty, "napper-0: mat").visible).toBe(false)
   })
