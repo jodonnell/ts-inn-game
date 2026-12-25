@@ -286,6 +286,8 @@ until their day is over. What each does besides goes by the rules that there are
 is here to party, so they go out on the evening they come (`goesOutAtOnce` in `waking.ts`), and sing on their way back. They are louder
 than one alone, and say good night in front of their door, which wakes who sleeps next door too. As they go down to check out, their
 room is left as filthy as one that the storm has been in (`withFilth` in `reopening.ts`). One guest stands for all three.
+One minds each thing twice as much as others (`minds` in `stays.ts`), and one fills a thermos with all that is in the coffee machine
+(`coffee.ts`), which leaves none for others. Somebody phones more often while the bank is owed anything.
 What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
 them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
 of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the

@@ -158,9 +158,11 @@ const newcomer = (
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
   const others = guests.filter(({ cameLater }) => cameLater)
-  const { nights: books, nature = {} } = booked
-    ? config.bookings.callers[booked]
-    : {}
+  const {
+    nights: books,
+    nature = {},
+    fillsUp,
+  } = booked ? config.bookings.callers[booked] : {}
   const anyPersonality = pick(
     unlike(
       Object.keys(config.personalities) as PersonalityId[],
@@ -199,7 +201,12 @@ const newcomer = (
   const outside = comingIn(guest, playStep, config, random)
   const settled = settleWork([outside.guest], outside.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config, at)
-  const all = settleRestless(thirsty.guests, thirsty.random, config)
+  const { full, rises } = config.coffee
+  const craving = { level: full, at, rises: rises.to - 1 }
+  const ready = fillsUp
+    ? thirsty.guests.map((each) => ({ ...each, craving }))
+    : thirsty.guests
+  const all = settleRestless(ready, thirsty.random, config)
   return { guest: all.guests[0], random: all.random }
 }
 

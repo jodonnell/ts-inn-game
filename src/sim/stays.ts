@@ -69,8 +69,12 @@ const causesOf = (guest: Guest, config: Config) => {
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
   ]
+  // Some mind everything more, but nothing pleases them more.
+  const { minds = 1 } = guest.booked
+    ? config.bookings.callers[guest.booked]
+    : {}
   return causes.flatMap(([reason, change]) =>
-    reason ? [{ reason, change }] : [],
+    reason ? [{ reason, change: change < 0 ? change * minds : change }] : [],
   )
 }
 

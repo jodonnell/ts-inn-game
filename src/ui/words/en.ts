@@ -226,12 +226,30 @@ export const en: Language = {
       "Three of us, one room, one night: {{bill}}.",
       "We'll be in late. Have you got one tomorrow?",
     ],
+    fussyAsks: [
+      "The last inn had a cobweb. I reported it.",
+      "I pay double, {{bill}}, for a spotless room.",
+      "Would you have such a thing tomorrow?",
+    ],
+    thermosAsks: [
+      "Evening. A room for three nights, please.",
+      "I'd pay {{bill}} in all. I bring my own thermos.",
+      "The coffee is free, isn't it?",
+    ],
     comesTomorrow: ["Wonderful.", "See you tomorrow, then."],
     asksElsewhere: ["A pity.", "I'll ask somewhere else."],
     hasBooked: ["I phoned yesterday.", "You were keeping a room for me."],
     hensArrive: [
       "We phoned! One room, for the three of us.",
       "The others are still singing in the taxi.",
+    ],
+    fussyArrives: [
+      "We spoke on the phone. I took notes.",
+      "I'd like my room now. And a clean key.",
+    ],
+    thermosArrives: [
+      "I phoned yesterday. Is that the machine?",
+      "How much does it hold? And my room, please?",
     ],
     turnedAwayBooked: [
       "But I phoned!",

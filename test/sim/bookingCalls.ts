@@ -73,6 +73,8 @@ export const evening = ({
       }),
     ),
     bookings: game.bookings,
+    // The bank was paid the evening before.
+    paidUp: day - 1,
     // No guest calls, so that only those from outside do
     phone: { ...game.phone, day },
     players: game.players.map(({ id }) => ({ id, place: BY_PHONE })),

@@ -1404,3 +1404,16 @@ The plan is `docs/outer-loop-plan.md`.
   So yes may be right nearly always, unless the room can't be made up in time for the next guest. That is 5.4. Default:
   the numbers of the plan.
 - (5.2) SAVE_VERSION is still 86, as nobody has played with it. Default: so.
+- (5.3) The man who minds everything pays double for one night. Each thing that bothers him costs two stars and not one, and what
+  pleases him no more than others. He waits as short a time at the desk as the most hurried guests do. Default: so.
+- (5.3) He doesn't notice more than others do, as cobwebs and broken floorboards are nearly everywhere: with both around him for
+  four hours he gives one star, and pays half of the usual price. Default: so.
+- (5.3) The other one, my own choice, is a man with a thermos: he pays half as much again for three nights, and takes all that is
+  in the coffee machine each time he goes there, some twice on each of two days. Who finds it empty after him minds, as ever, unless
+  somebody makes more. Of all that was looked at, he costs others the most by rules that exist: mud, for one, bothers no guest.
+  Default: so.
+- (5.3) He says "in all" what three nights cost, and the others what their one does. Default: so.
+- (5.3) All four who phone are as likely as each other. It is the list `who` in `src/sim/config/bookings.ts`, where one can be
+  listed twice. The same one can phone again on the next day. Default: so.
+- (5.3) If the bank wasn't paid all of it on the evening before, somebody phones on nine days in ten. Default: so.
+- (5.3) They look and sound like any other guest, drawn anew each time, and "he" is only said here. Default: later.

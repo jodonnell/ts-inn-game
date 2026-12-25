@@ -4,7 +4,7 @@ import type { TimeRange } from "./ranges"
 /* Who phones for a room for the next day, and what they are like. */
 
 /** Everybody who may phone: see bookings.ts. */
-export type CallerId = "planner" | "henParty"
+export type CallerId = "planner" | "henParty" | "fussy" | "thermos"
 
 /** What is so of one of them, whoever it is on that day. */
 export type Caller = Readonly<{
@@ -27,6 +27,13 @@ export type Caller = Readonly<{
     wakes: Readonly<{ loudly: number; softly: number }>
     doorTiles: number
   }>
+  /** How many times as much as others they mind each thing that they do: see stays.ts. */
+  minds?: number
+  /**
+   * They have something with them that takes all the coffee there is in the machine, and
+   * want more of it as soon as anybody ever does: see coffee.ts.
+   */
+  fillsUp?: true
   /** How many things and patches of mud lie on the floor of their room once they go. */
   leaves?: Readonly<{ strewn: TimeRange; mud: TimeRange }>
 }>
@@ -48,6 +55,15 @@ const CALLERS: Readonly<Record<CallerId, Caller>> = {
     // More than in a room that the storm has been in
     leaves: { strewn: { from: 6, to: 9 }, mud: { from: 3, to: 6 } },
   },
+  fussy: {
+    ...{ pays: 200, nights: 1, minds: 2 },
+    nature: { personality: "hurried", trait: "ordinary", purpose: "rest" },
+  },
+  // On two whole days, twice on each, as he wants some again after about six hours
+  thermos: {
+    ...{ pays: 150, nights: 3, fillsUp: true },
+    nature: { personality: "ordinary", trait: "earlyBird", purpose: "rest" },
+  },
 }
 
 export const BOOKINGS = {
@@ -55,8 +71,10 @@ export const BOOKINGS = {
   bookings: {
     /** Nobody does before this day, counted from the first, which is 0. */
     fromDay: 1,
-    /** How likely it is on a day that somebody does, in percent. */
+    /** How likely it is on a day that somebody does, in percent, */
     percent: 60,
+    /** and if the bank wasn't paid all that it was owed on the evening before. */
+    percentOwing: 90,
     /** Between which times they phone, in minutes after midnight, */
     // After nearly all who come in that day, so that a room still free tends to stay so
     calls: { from: 17 * 60, to: 19 * 60 } satisfies TimeRange,
@@ -66,7 +84,12 @@ export const BOOKINGS = {
     // Check-out is over by 11 AM, which leaves an hour to make up the room.
     comes: { from: 12 * 60, to: 17 * 60 } satisfies TimeRange,
     /** Any of these does, as likely as another. */
-    who: ["planner", "henParty"] satisfies CallerId[] as readonly CallerId[],
+    who: [
+      "planner",
+      "henParty",
+      "fussy",
+      "thermos",
+    ] satisfies CallerId[] as readonly CallerId[],
     callers: CALLERS,
   },
 }
