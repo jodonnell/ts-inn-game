@@ -3,6 +3,7 @@ import { childrenAt } from "@/src/sim/children"
 import { playStepAt, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
+import { isQuarrelling } from "@/src/sim/feud"
 import { faultsIn } from "@/src/sim/faults"
 import { isLooseGoose } from "@/src/sim/goose"
 import { SALLY, taskOf, type Task } from "@/src/sim/housework"
@@ -428,8 +429,22 @@ const atCoffeeMachine = (
     : { ...at, cup: "sips" }
 }
 
+/** Sally or Lyle as they have words: they scold by turns, and are cross while the other does. */
+const quarrelling = (
+  { step }: GameState,
+  here: GameState["maid"]["here"],
+  other: GameState["maid"]["here"],
+  config: Config,
+): Doing | null => {
+  if (!isQuarrelling(here?.says, step, config)) return null
+  const pose = step >= here!.says!.since ? "scold" : "cross"
+  return { ...STANDING, pose, towards: other?.place ?? null }
+}
+
 const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   const { here } = state.maid
+  const words = quarrelling(state, here, state.handyman?.here, config)
+  if (words) return words
   if (typeof here?.smokes === "number") return { ...STANDING, pose: "smoke" }
   if (here && isAtCoffee(world, here))
     return atCoffeeMachine(world, state, here, config)
@@ -448,7 +463,10 @@ const doneByHandyman = (
   state: GameState,
   config: Config,
 ): Doing => {
-  const { place, busy } = state.handyman?.here ?? {}
+  const { here } = state.handyman ?? {}
+  const words = quarrelling(state, here, state.maid.here, config)
+  if (words) return words
+  const { place, busy } = here ?? {}
   if (!place || !busy || busy.steps === 0) return STANDING
   const sweeps = sweeping(world, state, place, busy.id, config)
   if (sweeps) return sweeps

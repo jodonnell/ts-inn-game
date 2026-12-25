@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls, type Action } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
+import { LYLE } from "@/src/sim/hiring"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
+import { lineSteps } from "@/src/sim/speech"
 import type { GameState, Player } from "@/src/sim/state"
+import { overPerson } from "@/src/ui/Floating"
+import { hudOf } from "@/src/ui/hud"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
@@ -138,6 +142,29 @@ describe("word of Lyle in the morning", () => {
       expect(news()).not.toContain("Lyle")
     },
   )
+})
+
+describe("what Lyle says to Sally", () => {
+  const says = { line: "isAPleasure", since: 5 } as const
+  const quarrel = (step: number, place = IN_HALLWAY): GameState => ({
+    ...gameWith({ ann: { place: IN_HALLWAY } }, { guests: [], step }),
+    handyman: { hired: [], random: 1, day: 1, here: { place, says } },
+  })
+  const saidAt = (state: GameState) =>
+    hudOf(innWorld, pictureOf(state).frame, "ann", CONFIG)!.saying
+
+  it("is over his head for who sees him, from when he begins until it is said", () => {
+    const by = { kind: "handyman", id: LYLE }
+    expect(saidAt(quarrel(5))).toMatchObject([{ by, ...says }])
+    expect(saidAt(quarrel(4))).toEqual([])
+    const over = 5 + lineSteps(says.line, CONFIG)
+    expect(saidAt(quarrel(over))).toEqual([])
+    expect(saidAt(quarrel(5, innWorld.desk))).toEqual([])
+    const picture = pictureOf(quarrel(5))
+    expect(overPerson({ kind: "handyman", id: LYLE })(picture)).toEqual(
+      overPerson({ kind: "player", id: "ann" })(picture),
+    )
+  })
 })
 
 describe("what Lyle costs, on the evening's bill", () => {

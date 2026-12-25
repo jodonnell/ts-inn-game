@@ -7,6 +7,7 @@ import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepFeud } from "./feud"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -174,6 +175,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   stepMaid,
   stepHandyman,
+  (world, state, config, { before }) => stepFeud(world, before, state, config),
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,

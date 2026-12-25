@@ -6,6 +6,7 @@ import { createMoving } from "@/src/render/moving"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { LYLE } from "@/src/sim/hiring"
+import { SALLY } from "@/src/sim/housework"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
@@ -46,6 +47,40 @@ describe("what Lyle is seen doing", () => {
     expect(deed(there.find(isAt("web", false))!)).toMatchObject({
       ...{ pose: "stand", job: null, holds: null, holdsKey: false },
     })
+  })
+})
+
+describe("Lyle and Sally, having words", () => {
+  const [some] = there
+  const [her, him] = [0, 2].map((by) => ({
+    ...world.desk,
+    x: world.desk.x + by * CONFIG.unitsPerTile,
+  }))
+  const { step } = some
+  const quarrel: GameState = {
+    ...some,
+    maid: {
+      ...some.maid,
+      here: { place: her, says: { line: "seesLyle", since: step } },
+    },
+    handyman: {
+      ...some.handyman!,
+      here: { place: him, says: { line: "isAPleasure", since: step + 40 } },
+    },
+  }
+  const both = (state: GameState) => [
+    deedOf(world, state, { kind: "maid", id: SALLY }, CONFIG),
+    deed(state),
+  ]
+
+  it("face each other, one scolding and the other cross, by turns", () => {
+    const [hers, his] = both(quarrel)
+    expect(hers).toMatchObject({ pose: "scold", towards: him })
+    expect(his).toMatchObject({ pose: "cross", towards: her })
+    const [, answers] = both({ ...quarrel, step: step + 41 })
+    expect(answers.pose).toBe("scold")
+    for (const { pose } of both({ ...quarrel, step: step + 1000 }))
+      expect(["scold", "cross"]).not.toContain(pose)
   })
 })
 

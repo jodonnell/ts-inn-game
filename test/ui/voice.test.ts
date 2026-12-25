@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { PLAYERS } from "@/src/session/seat"
+import { LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { openingOf } from "@/src/sim/opening"
 import { innWorld } from "@/src/sim/rooms"
@@ -58,6 +59,14 @@ it("gives Sally a voice lower than anyone's, from all that smoking", () => {
   const hers = pitchOf({ kind: "maid", id: SALLY })
   expect(hers).toBeGreaterThan(0.5)
   expect(hers).toBeLessThan(Math.min(...others))
+})
+
+it("gives Lyle a voice of his own, between hers and those of players", () => {
+  const his = pitchOf({ kind: "handyman", id: LYLE })
+  expect(his).toBeGreaterThan(pitchOf({ kind: "maid", id: SALLY }))
+  expect(his).toBeLessThan(
+    Math.min(...pitchesOf("player", Object.values(PLAYERS))),
+  )
 })
 
 it("gives the one who has reserved a room a voice among those of guests", () => {

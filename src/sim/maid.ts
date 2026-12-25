@@ -13,6 +13,7 @@ import {
 } from "./housework"
 import { extrasIn, hasExtraOn } from "./extras"
 import { daysOfTell, LYLE } from "./hiring"
+import { QUARREL_LINES } from "./feud"
 import { gloat, OF_EXTRAS, tellOf } from "./grumbling"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
@@ -259,10 +260,11 @@ const stepHere = (
 
 const SEES_IT = "whatDidIMiss" satisfies LineId
 
-/** What she stops for as she says it: at the lobby, or to be heard out. */
+/** What she stops for as she says it: at the lobby, to be heard out, or in a quarrel. */
 const STOPS_FOR: readonly LineId[] = [
   SEES_IT,
   ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
+  ...QUARREL_LINES,
 ]
 
 /** Whether she stands there to say one of those still, but never in a doorway. */

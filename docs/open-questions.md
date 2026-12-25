@@ -1392,3 +1392,14 @@ The plan is `docs/outer-loop-plan.md`.
   one visit in place of one by the day. Default: nothing yet, as asked.
 - (7.1) On a day with nothing to do he comes to the end of the street, and goes home at once. It looks as if he never came.
   Default: left as it is, until that is decided.
+- (7.2) Only Lyle gives way: as Sally begins to work in a room he leaves it, whatever he is at. They can walk through each
+  other's rooms, and both may stand out front with nothing to do. Default: so.
+- (7.2) They have words on 7 out of 10 times that they come within 4 tiles of each other, and not again for half a minute. That
+  is a few times on a day of both, often with no player near enough to hear it. There are five exchanges. It costs each a few
+  seconds of work. Default: so.
+- (7.2) Sally says what she thinks of him being hired as she comes in on his first day, also if he doesn't turn up. That is
+  after what she has to say of her own hours. Default: so.
+- (7.2) As he is let go she gloats until noon on the next day, every 12 seconds or so to whoever is in the room with her,
+  and to who speaks to her. It is only talk, and costs nothing. On a short day she comes in at about 10, so that is short.
+  Should she also work less that morning? Default: no.
+- (7.2) She says "hon" to players also as she speaks of him, and never to him. In Spanish it is "cielo". Default: so.

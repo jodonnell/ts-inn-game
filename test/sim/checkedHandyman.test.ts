@@ -3,6 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { readSave, writeSave } from "@/src/save/format"
 import type { GameState } from "@/src/sim/state"
+import { QUARRELS } from "@/src/sim/feud"
 import { quietInn as innWorld } from "../quietInn"
 import { game } from "./checkedGame"
 import { innMovedBy, movedInto } from "../save/movedInn"
@@ -29,6 +30,10 @@ describe("the handyman, in a state from outside", () => {
     ["hired", him],
     ["hired for tomorrow", { ...him, hired: [today + 1], day: today - 1 }],
     ["let go", { ...him, hired: [today - 1, today] }],
+    [
+      "about to answer",
+      { ...there, here: { place, says: { line: QUARRELS[0].lyle, since: 1 } } },
+    ],
     ["who is late", { ...there, turnsUp: "late" }],
     ["who doesn't come", { ...him, turnsUp: "never" }],
     ["still to come", { ...him, shift: there.shift }],
@@ -49,6 +54,16 @@ describe("the handyman, in a state from outside", () => {
     ["with more than there is", { ...him, wife: "ann" }],
     ["there on a day off", { ...there, shift: undefined }],
     ["there though he doesn't come", { ...there, turnsUp: "never" }],
+    [
+      "with something to say much later",
+      {
+        ...there,
+        here: {
+          place,
+          says: { line: QUARRELS[0].lyle, since: now.step + 999 },
+        },
+      },
+    ],
     ["early", { ...there, turnsUp: "early" }],
     ["nowhere", { ...there, here: { place: { x: -1e9, y: 0 } } }],
     ["without a place", { ...there, here: { through } }],

@@ -6,6 +6,7 @@ import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
 import { hasExtraOn } from "../extras"
 import { daysOfTell } from "../hiring"
+import { longestAnswer, QUARREL_LINES } from "../feud"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
@@ -66,8 +67,16 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.maid.day <= today &&
     (state.handyman?.day ?? 0) <= today &&
     state.paidUp <= today &&
-    // Sally answers a little after a player has begun to speak.
-    (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
+    // Sally answers a little after a player has begun to speak, or Lyle, and he her.
+    [state.maid.here?.says, state.handyman?.here?.says].every(
+      (says) =>
+        !says ||
+        says.since <=
+          step +
+            (QUARREL_LINES.includes(says.line)
+              ? longestAnswer(config)
+              : config.replySteps),
+    )
   )
 }
 
@@ -364,8 +373,8 @@ const areRepairsRight: Rule = (_, state, config) => {
 }
 
 /**
- * What Sally is paid more for, and whether the handyman is hired, changes once a day at most, after her first and until the
- * next one. She only speaks of it once it has, and only helps herself to coffee on a day
+ * What Sally is paid more for, and whether the handyman is hired, changes once a day at
+ * most, after her first and until the next one. She only speaks of it once it has, and only helps herself to coffee on a day
  * for which it is agreed on.
  */
 const areExtrasRight: Rule = (_, state, config) => {

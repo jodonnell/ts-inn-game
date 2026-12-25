@@ -1,6 +1,7 @@
 import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
 import { sweptUntil } from "./cobwebs"
 import type { Config } from "./config"
+import { isQuarrelling } from "./feud"
 import { isAtTask, isGuestIn, spotFor, suiteOf } from "./housework"
 import { isHiredOn } from "./hiring"
 import { isChore, jobsIn } from "./jobs"
@@ -20,6 +21,8 @@ import { roomAt, type Place, type Rect, type World } from "./world"
  * on with what players leave him. He does all in one room before he goes on to the next.
  * He isn't in the room of a guest who is in it, nor where Sally is at work. If only such rooms are left he waits out
  * front, and with nothing left at all he goes home, however early it is.
+ *
+ * Sally can't stand him: see feud.ts, and grumbling.ts for what she says of him to players.
  *
  * He can't be relied on: on some days he is late, and on some he doesn't come, but is paid
  * all the same. It is drawn as players get up, and they hear of it before he is due.
@@ -304,6 +307,7 @@ export const stepHandyman = (
   const { here, shift } = him
   const known = him === state.handyman ? state : { ...state, handyman: him }
   if (!shift) return known
+  if (here && isQuarrelling(here.says, state.step, config)) return known
   if (here) return stepHere(world, known, him, here, now, shift.until, config)
   return now >= shift.from && now < shift.until
     ? withHim(known, him, { place: world.wayOut })

@@ -322,6 +322,10 @@ in one room, and then in the nearest other. He goes into no closed room, nor int
 work is left he waits out front, and with none he goes home. He has random numbers of his own.
 He can't be relied on: as players get up it is drawn whether he is late that day, or doesn't come (`turnsUp`). He is paid all
 the same. A note tells everybody before he is due, with an excuse that goes by the day.
+Sally can't stand him. He doesn't work where she does, nor in the guest room that she makes up: he goes on elsewhere, and she
+takes no notice. As they come near each other they often have words (`feud.ts`), a line each, for which both stand still. As he
+is hired she has something to say about it, as of her extras (`tells`), and on the morning on which he is let go she speaks of
+nothing else until noon (`gloat` in `grumbling.ts`).
 In the shop he is on a card beside the sign (`Hire.tsx`), as its page only knows what Sally can have.
 
 ### Happiness
