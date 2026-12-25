@@ -112,6 +112,8 @@ type MenuOptions = Readonly<{
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
+  /** What a new game alone begins with, if not as games do: for trying things out. */
+  firstState?: () => GameState | undefined
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
@@ -137,6 +139,7 @@ const setAddress = (code: string) => {
 export const createMenu = ({
   controls,
   seed,
+  firstState,
   memory,
   openTransport,
   reload,
@@ -276,7 +279,10 @@ export const createMenu = ({
 
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
-    const game = createLocalGame({ seed: seed(), scene: true, from, players })
+    const game = createLocalGame({
+      ...{ seed: seed(), scene: true, players },
+      from: from ?? firstState?.(),
+    })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
     isSaved = from !== undefined && alone.keep(from)
