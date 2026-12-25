@@ -343,12 +343,16 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
   )
 }
 
-/** Nobody is in the kitchen while it is shut, nor its door open. It opens tomorrow at the latest. */
+/**
+ * Nobody is in the kitchen while it is shut, nor its door open. It is there once the inn
+ * has bought it, and opens tomorrow at the latest.
+ */
 const isKitchenRight: Rule = (world, state, config) => {
   const { players, guests, maid, kitchen, doors } = state
   const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
   const today = dayOf(timeOf(state, config), config)
   return (
+    state.innOwns.includes("kitchen") === (kitchen !== null) &&
     (kitchen === null ||
       (world.kitchen !== undefined && kitchen.opensOn <= today + 1)) &&
     (isKitchenOpen(state, config) ||

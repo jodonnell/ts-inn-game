@@ -132,6 +132,7 @@ export const createWords = (locale: Locale) => {
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
     repaired: (room: string) => i18n.t("repaired", { room }),
+    kitchenNew: () => i18n.t("kitchenNew"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {

@@ -15,6 +15,8 @@ type NewsProps = Readonly<{
   stormGotInto: readonly string[]
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
+  /** So is the kitchen, for the first time. */
+  isKitchenNew: boolean
   /** It is late enough to go to bed. */
   isLate: boolean
   words: Words
@@ -35,6 +37,7 @@ export const News = ({
   checkedOut,
   stormGotInto,
   repaired,
+  isKitchenNew,
   isLate,
   words,
 }: NewsProps) => (
@@ -64,6 +67,11 @@ export const News = ({
         <p>{words.repaired(room)}</p>
       </div>
     ))}
+    {isKitchenNew && (
+      <div className="note">
+        <p>{words.kitchenNew()}</p>
+      </div>
+    )}
     {isLate && (
       <div className="note">
         <p>{words.bedtime()}</p>

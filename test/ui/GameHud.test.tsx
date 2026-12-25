@@ -251,6 +251,22 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "The kitchen is open. Tonight guests order breakfast for tomorrow."],
+    [
+      "es",
+      "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
+    ],
+  ] as const)(
+    "tells on its first morning that the kitchen is open: %s",
+    async (locale, text) => {
+      const ann = { place: IN_HALLWAY }
+      const state = gameWith({ ann }, { kitchen: { opensOn: 1 } })
+      await mount(at(state, DAY + CONFIG.bedtime.wakeAt), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
     ["en", "The guest in Room 1 is at the front desk, to check out"],
     ["es", "El huésped de la habitación 1 espera en recepción para irse"],
   ] as const)(

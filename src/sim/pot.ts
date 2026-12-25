@@ -17,8 +17,9 @@ type Owned = Pick<GameState, "innOwns">
 /** How many cups the machine holds: as many as the best that the inn has. */
 export const cupsHeld = (
   { innOwns }: Owned,
-  { coffee, innShop }: Config,
-): number => Math.max(coffee.holds, ...innOwns.map((id) => innShop[id].holds))
+  { coffee, innShop: { bigCoffeeMachine } }: Config,
+): number =>
+  innOwns.includes("bigCoffeeMachine") ? bigCoffeeMachine.holds : coffee.holds
 
 const withLeft = (cups: number): FixtureState =>
   cups > 0 ? { done: true, work: 0, cups } : EMPTY

@@ -3,7 +3,7 @@
 /** What the shop sells to each player for themselves: see shop.ts. */
 export type ItemId = "runningShoes"
 /** And what it sells to the inn, for all of them. */
-export type InnItemId = "bigCoffeeMachine"
+export type InnItemId = "bigCoffeeMachine" | "kitchen"
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -45,6 +45,8 @@ export const MONEY = {
   innShop: {
     /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
     bigCoffeeMachine: { price: 80, holds: 8 },
+    /** From the next day on guests order breakfast: see kitchen.ts */
+    kitchen: { price: 400 },
   },
   /**
    * What it costs to repair the first room that the storm has closed, and the second,

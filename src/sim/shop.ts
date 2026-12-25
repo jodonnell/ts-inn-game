@@ -57,6 +57,7 @@ type Shop = Pick<
   | "closedRooms"
   | "reopensOn"
   | "innOwns"
+  | "kitchen"
   | "extras"
 >
 
@@ -85,10 +86,12 @@ export const waresFor = (
       ...{ kind: "own" as const, id, price: config.shop[id].price },
       isOwned: hasItem(player, id),
     })),
-    ...innItemsIn(config).map((id) => ({
-      ...{ kind: "inn" as const, id, price: config.innShop[id].price },
-      isOwned: state.innOwns.includes(id),
-    })),
+    ...innItemsIn(config)
+      .filter((id) => id !== "kitchen" || world.kitchen !== undefined)
+      .map((id) => ({
+        ...{ kind: "inn" as const, id, price: config.innShop[id].price },
+        isOwned: state.innOwns.includes(id),
+      })),
     // Nobody has met her before that.
     ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
       const isAgreed = hasExtraOn(state, extra, day + 1)
@@ -155,6 +158,8 @@ const withWare = <T extends Shop>(
       return {
         ...state,
         innOwns: [...state.innOwns, ware.id],
+        // Boarded up until then, as a room is that is repaired
+        ...(ware.id === "kitchen" && { kitchen: { opensOn: day + 1 } }),
         players: heldBack(state.players, config),
       }
     case "repair":

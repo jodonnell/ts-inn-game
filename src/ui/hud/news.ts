@@ -71,21 +71,27 @@ export const stormGotIntoFor = (
     .filter(([, hit]) => step < hit + ROOM_SECONDS * stepsPerSecond)
     .map(([room]) => numberOf(world, room))
 
+/** Whether all have just got up on this day. */
+const isMorningOf = (day: number, state: GameState, config: Config) => {
+  const now = timeOf(state, config)
+  const told = day * MINUTES_PER_DAY + config.bedtime.wakeAt
+  const steps = stepsIn(now - told, config)
+  return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
+}
+
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (
   world: World,
   state: GameState,
   config: Config,
-): string[] => {
-  const now = timeOf(state, config)
-  return Object.entries(state.reopensOn)
-    .filter(([, day]) => {
-      const told = day * MINUTES_PER_DAY + config.bedtime.wakeAt
-      const steps = stepsIn(now - told, config)
-      return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
-    })
+): string[] =>
+  Object.entries(state.reopensOn)
+    .filter(([, day]) => isMorningOf(day, state, config))
     .map(([room]) => numberOf(world, room))
-}
+
+/** Whether the kitchen is open since that morning. */
+export const isKitchenNew = (state: GameState, config: Config): boolean =>
+  state.kitchen !== null && isMorningOf(state.kitchen.opensOn, state, config)
 
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */
 export const checkingOutFor = (

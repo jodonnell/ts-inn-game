@@ -49,7 +49,8 @@ const shopping = (
   return {
     ...evening,
     closedRooms: CLOSING,
-    innOwns: ["bigCoffeeMachine"],
+    innOwns: ["bigCoffeeMachine", "kitchen"],
+    kitchen: { opensOn: DAY_CLOSED },
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),

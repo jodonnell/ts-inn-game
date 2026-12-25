@@ -186,6 +186,17 @@ describe("the shop over the game", () => {
     })
   })
 
+  it.each<[Locale, string, string]>([
+    ["en", "A kitchen", "Guests order breakfast. It opens tomorrow."],
+    ["es", "Una cocina", "Los huéspedes piden desayuno. Abre mañana."],
+  ])("has the kitchen in %s", async (locale, name, about) => {
+    const { price } = CONFIG.innShop.kitchen
+    const { show } = await mount(game(price), locale)
+    expect(dialog().textContent).toContain(about)
+    fireEvent.click(screen.getByRole("button", { name: `${name}, $${price}` }))
+    expect(await show(game(price))).toBe("kitchen")
+  })
+
   describe("with Sally, whom they have met", () => {
     const { firstDay } = CONFIG.maid
     /** That evening, with full days agreed on or not. */
@@ -265,9 +276,10 @@ describe("the shop over the game", () => {
 
     it("has a picture of its own", async () => {
       await mount(met())
-      const pictures = [...dialog().querySelectorAll(".item svg")].map(
-        ({ innerHTML }) => innerHTML,
-      )
+      const pictures = [...dialog().querySelectorAll(".item")]
+        // Which has that of the coffee machine, until the shop has one for it
+        .filter(({ textContent }) => !textContent.includes("A kitchen"))
+        .map((item) => item.querySelector("svg")!.innerHTML)
       expect(pictures.length).toBeGreaterThan(3)
       expect(new Set(pictures).size).toBe(pictures.length)
     })

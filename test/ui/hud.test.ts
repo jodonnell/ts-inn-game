@@ -1455,6 +1455,28 @@ describe("the news of a room that is repaired", () => {
   })
 })
 
+describe("the news that the kitchen is open", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const opensOn = 2
+  const isNews = (seconds: number, on = opensOn) => {
+    const morning = at(
+      gameWith(places, { kitchen: { opensOn } }),
+      on * DAY + CONFIG.bedtime.wakeAt,
+    )
+    const step = morning.step + seconds * CONFIG.stepsPerSecond
+    const state = { ...morning, step }
+    return ["ann", "bob"].map((id) => hudFor(state, id)?.isKitchenNew)
+  }
+
+  it("tells everybody as they get up on its first day, and no more after", () => {
+    expect(isNews(-1)).toEqual([false, false])
+    expect(isNews(0)).toEqual([true, true])
+    expect(isNews(9)).toEqual([true, true])
+    expect(isNews(60)).toEqual([false, false])
+    expect(isNews(0, opensOn + 1)).toEqual([false, false])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>

@@ -307,6 +307,7 @@ export const en: Language = {
     goodNight: "Goodnight",
     runningShoes: "Running shoes",
     bigCoffeeMachine: "Bigger coffee machine",
+    kitchen: "A kitchen",
     fullDays: "Sally works full days",
     coffeeBreaks: "Coffee for Sally",
     goodMorning: "Good morning!",
@@ -369,6 +370,7 @@ export const en: Language = {
   aboutItem: {
     runningShoes: "You move {{percentFaster}}% faster.",
     bigCoffeeMachine: "Holds {{holds}} cups instead of {{before}}.",
+    kitchen: "Guests order breakfast. It opens tomorrow.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     coffeeBreaks: "With a cup she is {{percentFaster}}% faster.",
   },
@@ -408,6 +410,8 @@ export const en: Language = {
   stormGotInto:
     "The storm got into Room {{room}}. It's closed until it's repaired.",
   repaired: "Room {{room}} is repaired. It's filthy.",
+  kitchenNew:
+    "The kitchen is open. Tonight guests order breakfast for tomorrow.",
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",

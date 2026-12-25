@@ -1370,3 +1370,8 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.1) The kitchen is in front of the lobby, below it in the picture, and not behind it: that way no other room has to
   move. Its door is in the lobby's front wall, across from the front door. Default: so.
 - (6.1) SAVE_VERSION 86, no upgrade. Default: so.
+- (6.1) It is sold as a thing for the inn, once for all, for 400, and opens as the next day begins, at 4 AM. Paid for after
+  that, on a page that is still open, it opens at once. Default: so.
+- (6.1) In the shop it has the picture of the coffee machine, as that page is being worked on elsewhere. Default: until it
+  has one of its own.
+- (6.1) It is on offer from the first evening on, before anybody can pay for it. Default: so, to be saved up for.

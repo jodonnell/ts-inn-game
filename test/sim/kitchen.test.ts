@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isKitchenOpen } from "@/src/sim/kitchen"
+import { moneyOf } from "@/src/sim/money"
 import { isClosed } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
+import { waresFor } from "@/src/sim/shop"
 import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
+import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
-import { HOUR } from "./saturday"
+import { DAY, HOUR, minutesOf } from "./saturday"
 
 /*
  * The kitchen, in front of the lobby: see kitchen.ts. It is shut with boards until the inn
@@ -24,6 +28,7 @@ const beforeDoor = world.rooms[door.to.room].markers[door.to.marker]
 const inn = (day: number, opensOn: number | null): GameState => ({
   ...emptyInn(day, 12 * HOUR),
   kitchen: opensOn === null ? null : { opensOn },
+  innOwns: opensOn === null ? [] : ["kitchen"],
   players: [{ id: "ann", place: beforeDoor }],
 })
 const tapOf = (state: GameState) =>
@@ -66,7 +71,78 @@ describe("the kitchen", () => {
     expect(stateOf({ ...state, doors }, world)).toBeNull()
   })
 
-  it("opens on the next day at the latest", () => {
+  it("is bought or not in all of a state, for the next day at the latest", () => {
+    const bought = inn(DAY_BOUGHT, DAY_BOUGHT + 1)
+    expect(stateOf({ ...bought, innOwns: [] }, world)).toBeNull()
+    expect(stateOf({ ...bought, kitchen: null }, world)).toBeNull()
     expect(stateOf(inn(DAY_BOUGHT, DAY_BOUGHT + 2), world)).toBeNull()
+  })
+})
+
+describe("buying the kitchen", () => {
+  const { price } = CONFIG.innShop.kitchen
+  const BUY = { ...NO_INPUT, choice: "kitchen" }
+  /** The evening with everybody in the shop, and this much money. */
+  const shopping = (money: number): GameState => {
+    const { markers } = world.rooms["manager-room"]
+    const places = [markers["by-bed"], markers["by-daybed"]]
+    return {
+      ...emptyInn(DAY_BOUGHT, 22 * HOUR),
+      players: ["ann", "bob"].map((id, i) => ({
+        ...{ id, place: places[i], inBed: DAY_BOUGHT, page: "shop", reads: 0 },
+      })),
+      payments: [
+        {
+          ...{ guest: "pat", room: "room-1", stars: 4 },
+          ...{ amount: money, fullPrice: money, reasons: [], paidAt: 0 },
+        },
+      ],
+    }
+  }
+  const step = (state: GameState, inputs: Inputs = {}) => {
+    const next = frozenTick(world, state, inputs)
+    expect(stateOf(next, world)).toBe(next)
+    return next
+  }
+
+  it("costs more than anything else that is on sale", () => {
+    const { shop, innShop, repair } = CONFIG
+    const { kitchen, ...others } = innShop
+    const prices = Object.values({ ...shop, ...others }).map(
+      (each) => each.price,
+    )
+    for (const other of [...prices, ...repair.prices])
+      expect(kitchen.price).toBeGreaterThan(other)
+  })
+
+  it("is paid once for all, also if two buy it at once", () => {
+    const start = shopping(2 * price)
+    const ways: Inputs[] = [
+      ...[{ ann: BUY }, { bob: BUY }],
+      { ann: BUY, bob: BUY },
+    ]
+    for (const inputs of ways) {
+      const bought = step(start, inputs)
+      expect(moneyOf(bought)).toBe(price)
+      expect(bought.innOwns).toEqual(["kitchen"])
+      expect(isKitchenOpen(bought, CONFIG)).toBe(false)
+    }
+    expect(step(shopping(price - 1), { ann: BUY }).kitchen).toBeNull()
+  })
+
+  it("has it open as the next day begins", () => {
+    let state = step(shopping(price), { ann: BUY })
+    const opens = (DAY_BOUGHT + 1) * DAY + CONFIG.newDay
+    while (minutesOf(state) < opens) {
+      expect(isKitchenOpen(state, CONFIG)).toBe(false)
+      state = step(state)
+    }
+    expect(isKitchenOpen(state, CONFIG)).toBe(true)
+  })
+
+  it("isn't sold to an inn without one", () => {
+    const [state, small] = [shopping(price), { ...world, kitchen: undefined }]
+    const wares = waresFor(small, state, state.players[0], CONFIG)
+    expect(wares.map(({ id }) => id)).not.toContain("kitchen")
   })
 })
