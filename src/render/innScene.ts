@@ -38,6 +38,8 @@ import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLights } from "./lights"
 import { createChildrenView } from "./children"
+import { withNappers } from "@/src/sim/naps"
+import { createMats } from "./mats"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
@@ -148,7 +150,8 @@ export const createInnScene = (
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  const mats = createMats(world, config, personMaterial())
+  inn.add(mice.group, geese.group, flood.group, mats.group)
 
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
@@ -273,10 +276,11 @@ export const createInnScene = (
       showTime(frame)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withVisitorInBed(world, state, config),
+        withNappers(world, withVisitorInBed(world, state, config), config),
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
+      mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
