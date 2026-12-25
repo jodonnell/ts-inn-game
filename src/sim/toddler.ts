@@ -1,3 +1,4 @@
+import { ringIn } from "./ring"
 import { isAsleep } from "./beds"
 import { isNight } from "./bedtime"
 import { stepsIn, timeOf } from "./clock"
@@ -103,6 +104,8 @@ export const sendToddler = (
   const able = state.guests.filter(
     (guest) =>
       !guest.toddler &&
+      // They cry for that already.
+      ringIn(state)?.by !== guest.id &&
       !isAsleep(guest) &&
       canShoutFromRoom(world, state, guest, config) &&
       guest.room !== null &&

@@ -94,10 +94,14 @@ const shelterer = (
     ...freeSpots(world, state.guests),
   ]
   if (!world.wayOut || !seat) return { guest: null, random: drawnBefore }
-  // By numbers of their own, so that nobody else is another for it
+  // By numbers of their own, so that nobody else is another for it. None of them is
+  // Priscilla, who needs a room: see priscilla.ts.
   const { guest, random } = newcomer(
     world.wayOut,
-    { ...state, random: drawnBefore },
+    {
+      ...{ ...state, random: drawnBefore },
+      troubles: { ...state.troubles, due: [] },
+    },
     config,
   )
   const {

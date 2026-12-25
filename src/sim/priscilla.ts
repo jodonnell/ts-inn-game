@@ -1,3 +1,4 @@
+import { ringIn } from "./ring"
 import { isBothered, isKeptByMouse } from "./mice"
 import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
@@ -46,7 +47,7 @@ const hasRoom = (guest: Guest): guest is Settled => guest.room !== null
 
 /** Whether a guest is up in their room with nothing else to see to. */
 const isIdle = (
-  { players, mice, phone }: GameState,
+  { players, mice, phone, ring }: GameState,
   guest: Guest,
 ): guest is Settled =>
   guest.plan === "stay" &&
@@ -57,6 +58,7 @@ const isIdle = (
   !guest.hungover &&
   !guest.shift &&
   guest.seat === undefined &&
+  ringIn({ ring })?.by !== guest.id &&
   !isKeptByMouse(mice, guest) &&
   phone.rings?.by !== guest.id &&
   !isInTalk(players, guest.id)

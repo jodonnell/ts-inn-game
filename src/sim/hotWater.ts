@@ -147,6 +147,7 @@ export const stepShowers = (
     // Who only sits in the lobby comes up for it, but for who has a coffee.
     const isIdle =
       guest.plan === "sit" &&
+      guest.room !== null &&
       guest.cup === undefined &&
       guest.shower?.on !== day &&
       !isWorkTime(guest, now)

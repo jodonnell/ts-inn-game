@@ -132,6 +132,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
     // The power that fails in it is back after a while, as no rain is to end first.
     dry: true,
+    // Both of these have guests see to something upstairs at that hour, and there are few.
+    notWith: ["hot-water", "priscilla"],
     start: startSeance,
     tryOut: { prepare: allStayThen },
   },
