@@ -39,8 +39,7 @@ const guestFor = ({ guests }: GameState, purpose: PurposeId) =>
   guests.find((guest) => guest.purpose === purpose)!
 
 /**
- * A new game with only those who slept there, who stay for long, no mouse, and nothing that
- * goes wrong by chance. Who is
+ * A new game with only those who slept there, who stay for long, and no mouse. Who is
  * here for work goes out to it: working.test.ts has those who do it in the lobby. Nobody
  * wants a coffee: coffee.test.ts has those who do.
  */
@@ -56,8 +55,8 @@ const longStay = (seed: number): GameState => {
     Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
   const keys = { ...game.keys }
-  const quiet = { mice, mud: [], ...NOBODY_COMES, ...NO_TROUBLE }
-  return { ...game, guests, keys, ...quiet, ...dusted(world) }
+  const quiet = { mice, mud: [], ...NOBODY_COMES, ...dusted(world) }
+  return { ...game, guests, keys, ...quiet }
 }
 /** The game with only one guest, changed so. */
 const only = (
@@ -87,8 +86,8 @@ const timesOf = (
     .filter((state, i) => i > 0 && isSo(state) && !isSo(states[i - 1]))
     .map(minutesOf)
 
-// From Friday to Tuesday morning
-const start = longStay(2)
+// From Friday to Tuesday morning, with nothing that goes wrong by chance
+const start: GameState = { ...longStay(2), ...NO_TROUBLE }
 const states = until(
   world,
   start,
@@ -261,8 +260,12 @@ describe("who is here to party", () => {
   })
 
   it("makes states that others take", () => {
-    for (const state of states.filter((_, i) => i % 200 === 0))
+    // As in a game, where nothing is drawn yet for a day that is far off
+    const { troubles } = longStay(2)
+    for (const each of states.filter((_, i) => i % 200 === 0)) {
+      const state = { ...each, troubles }
       expect(stateOf(state, world)).toBe(state)
+    }
   })
 
   it("walks slowly until then, as fast as others in the evening", () => {
