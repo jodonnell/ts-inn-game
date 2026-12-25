@@ -203,7 +203,7 @@ export const panic = (moment: Moment): Stance => {
 /** Hidden behind something low: down on their heels, with both hands over the mouth. */
 export const hide = (moment: Moment): Stance => {
   const giggles = 0.02 * sway(moment, 1.6)
-  const body = { lean: 0.5, twist: 0, roll: giggles, rise: -0.2 }
+  const body = { lean: 0.5, twist: 0, roll: giggles, rise: -0.15 }
   return {
     ...standing(),
     arms: bothArms(
@@ -211,7 +211,7 @@ export const hide = (moment: Moment): Stance => {
       (side) => ({ x: signOf(side) * 0.1, y: 0.62, z: 0.42 }),
       0.7,
     ),
-    legs: braced(0.08),
+    legs: braced(0.1),
     body,
     // They peep over it.
     head: { turn: 0, nod: -0.45, tilt: giggles },
@@ -235,6 +235,7 @@ export const cheer = (moment: Moment): Stance => {
       }),
       1,
     ),
+    legs: { left: { ahead: 0, up, toes: 0 }, right: { ahead: 0, up, toes: 0 } },
     body,
     head: { turn: 0, nod: -0.15, tilt: 0.05 * wave },
     face: { eyes: 1.2, brows: 0.8, worry: 0, smile: 1, open: 1 },
