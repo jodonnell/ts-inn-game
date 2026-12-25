@@ -196,6 +196,27 @@ describe("who gets hold of the washer", () => {
     expect(gone.place.x).not.toBe(wall.x)
   })
 
+  it("goes on holding it as they step round it", () => {
+    const wall = byWall()
+    const start = loose(wall, off(wall, 0, -1.2))
+    const held = play(start, isHeld).at(-1)!
+    const { place } = held.walker!
+    const beside = { ...held.players[0], place: off(place, 1.2, -0.2) }
+    const next = tick(world, { ...held, players: [beside] }, {})
+    expect(isHeld(next)).toBe(true)
+    expect(next.walker!.place).toEqual(place)
+    // And it can still get away from there.
+    const states = play(
+      { ...held, players: [beside] },
+      ({ walker }) => walker!.does === "slips",
+      rules.holds.to + 2,
+    )
+    const gone = hold(states.at(-1)!, [], 6).at(-1)!.walker!
+    expect(distance(gone.place, beside.place)).toBeGreaterThan(
+      distance(place, beside.place),
+    )
+  })
+
   it("holds it anywhere with somebody else, for one to pin it and one to pull", () => {
     const start = loose(MIDDLE, off(MIDDLE, -1.2, 0), off(MIDDLE, 1.2, 0))
     const most = rules.plugSteps + 5

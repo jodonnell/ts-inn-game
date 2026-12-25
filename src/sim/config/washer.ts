@@ -13,7 +13,7 @@ export const WASHER = {
     // 3 seconds
     bangsSteps: 60,
     /** From how near a player drives it on, or has hold of it. */
-    nearTiles: 1.6,
+    nearTiles: 1.8,
     /** Until they are how far off it then runs on. */
     waryTiles: 2.8,
     /** How fast it shies away from them. */

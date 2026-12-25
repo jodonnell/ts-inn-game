@@ -151,7 +151,14 @@ const straightOn = (
   return place
 }
 
-/** It slips away along the wall that it is held against, to a side that has room. */
+const SIDES: readonly Side[] = [
+  { x: 1, y: 0 },
+  { x: -1, y: 0 },
+  { x: 0, y: 1 },
+  { x: 0, y: -1 },
+]
+
+/** It slips away from who holds it, to a side that has room, but not past them. */
 const slip = (
   world: World,
   walker: Walker,
@@ -159,20 +166,10 @@ const slip = (
   step: number,
   config: Config,
 ): Walker => {
-  const { x } = awayFrom(by, walker.place)
-  const sides: readonly Side[] =
-    x === 0
-      ? [
-          { x: 1, y: 0 },
-          { x: -1, y: 0 },
-        ]
-      : [
-          { x: 0, y: 1 },
-          { x: 0, y: -1 },
-        ]
+  const away = awayFrom(by, walker.place)
   const far = config.washer.slipTiles * config.unitsPerTile
-  const ends = sides.map((side) =>
-    straightOn(world, walker.place, side, far, config),
+  const ends = SIDES.filter(({ x, y }) => x * away.x + y * away.y >= 0).map(
+    (side) => straightOn(world, walker.place, side, far, config),
   )
   const most = Math.max(...ends.map((end) => distance(end, walker.place)))
   const good = ends.filter((end) => distance(end, walker.place) === most)
@@ -196,14 +193,14 @@ const besidePlayers = (
   }
   const { place, does, until } = walker
   const { shySpeed, holds } = config.washer
+  if (does === "held" && until !== undefined)
+    return step < until ? walker : slip(world, walker, first, step, config)
   const side = awayFrom(first, place)
   const next = straightOn(world, place, side, shySpeed, config)
   if (distance(next, place) > 0) {
     const shying = does === "shies" ? walker : begin(walker, "shies", step)
     return { ...shying, place: next }
   }
-  if (does === "held" && until !== undefined)
-    return step < until ? walker : slip(world, walker, first, step, config)
   const { value, random } = numberIn(holds, walker.random)
   const held = does === "held" ? walker : begin(walker, "held", step)
   return { ...held, random, until: step + value }
