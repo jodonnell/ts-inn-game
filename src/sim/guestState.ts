@@ -375,6 +375,8 @@ export type Memories = Readonly<{
    * until then, and stays.
    */
   heardSinging?: true
+  /** The washer has woken them: see washerNoise.ts. It is missing until then, and stays. */
+  heardWasher?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

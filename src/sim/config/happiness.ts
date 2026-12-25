@@ -36,6 +36,8 @@ export const HAPPINESS = {
     hungover: -1,
     /** Somebody who came home singing woke them. It counts once. */
     heardSinging: -1,
+    /** The washer woke them, as it banged at their door. It counts once. */
+    heardWasher: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */

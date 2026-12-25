@@ -90,6 +90,13 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /**
+   * Shouted as the washer bangs at a door: by one it wakes, by one who is up behind that,
+   * and by one who comes by. See washerNoise.ts.
+   */
+  | "washerWakes"
+  | "washerKnocks"
+  | "washerPasses"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -491,6 +498,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  washerWakes: shouted(25, 43),
+  washerKnocks: shouted(10, 10),
+  washerPasses: shouted(25, 16),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

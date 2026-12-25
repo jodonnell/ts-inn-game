@@ -83,10 +83,10 @@ const calmDown = (
   const { upset, then } = doing
   if (isSomebodyThere) {
     const isDue = !says || now >= says.since + config.shoutEvery
-    // Who was woken by a song has told nobody to get out yet.
+    // Who was woken by a song, or the washer, has told nobody to get out yet.
     const line = then
       ? stillThereAfter(says?.line)
-      : says && isShoutedAtSong(says.line)
+      : says && (isShoutedAtSong(says.line) || says.line === "washerWakes")
         ? toldToGetOut(guest)
         : "stillThere"
     if (isDue)

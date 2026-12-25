@@ -253,6 +253,7 @@ const SHAPE = [
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
+  "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
@@ -920,6 +921,10 @@ it("has a new version whenever older saves may not fit any more", () => {
   const washers: GameState[] = [
     { ...known, walker: { ...walker, does: "held", until: step, work: 1 } },
     { ...known, walker: { ...walker, does: "off", by: "ann" } },
+    {
+      ...known,
+      guests: known.guests.map((guest) => ({ ...guest, heardWasher: true })),
+    },
   ]
   const states = [
     ...washers,
@@ -1132,6 +1137,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasHereFirst",
       "wasNotMyCoffee",
       "wasOnLastPage",
+      "washerKnocks",
+      "washerPasses",
+      "washerWakes",
       "waterEverywhere",
       "whatAreYouDoing",
       "whatDidIMiss",

@@ -19,7 +19,7 @@ import { distance, middleOf, roomAt, type Place, type World } from "./world"
 /*
  * The washer that walks. On some later days it shakes itself out of the supply closet,
  * throws the door open, and hops along the hallway from one guest's door to another, to
- * bang at each. It gets into no other room.
+ * bang at each: see washerNoise.ts. It gets into no other room.
  *
  * It shies away from a player who comes near, straight ahead. So one can drive it against
  * a wall, where it is held for a moment before it slips away along that. Between two

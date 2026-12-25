@@ -36,6 +36,10 @@ export const WASHER = {
     followSpeed: 640,
     followsTiles: 1.4,
     leashTiles: 6,
+    /** How likely it is to wake who sleeps behind a door that it bangs at, in percent. */
+    wakes: 50,
+    /** From how near guests who come by tell what to do about it. */
+    passesTiles: 6,
     /** How far from its middle it keeps from walls and furniture. */
     half: 0.45,
   },
