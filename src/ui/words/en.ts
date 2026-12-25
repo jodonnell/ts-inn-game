@@ -475,7 +475,7 @@ export const en: Language = {
     portrait: "Hangs in the lobby. Does nothing at all.",
     parrot: "Repeats complaints to whoever comes in.",
     cat: "No more mice. Naps on made beds.",
-    karaoke: "${{takes}} an hour each evening. Wakes guests.",
+    karaoke: "${{takes}} an hour at night. Wakes guests.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     gum: "She smokes half as long, and complains.",
     coffeeBreaks: "With a cup she is {{percentFaster}}% faster.",
