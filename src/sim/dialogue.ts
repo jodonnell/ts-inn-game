@@ -100,6 +100,10 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Shouted by who hears the bell of the desk that is stuck: see stuckBellHeard.ts. */
+  | "whoIsRinging"
+  | "inEveryTooth"
+  | "answerThatBell"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -478,6 +482,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   tryTheFuseBox: shouted(34),
   stubbedMyToe: shouted(41),
   lickedMyFoot: shouted(30),
+  whoIsRinging: shouted(34),
+  inEveryTooth: shouted(29),
+  answerThatBell: shouted(36),
   wasOnLastPage: shouted(28),
   whoseHandIsThis: shouted(25),
   wasNotMyCoffee: shouted(23),

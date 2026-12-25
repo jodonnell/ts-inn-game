@@ -2,6 +2,7 @@ import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import { isGoneAtOnce, mouseCostsOf } from "./mice"
 import type { Guest, Wrong } from "./state"
+import { bellCostsOf } from "./stuckBell"
 
 /**
  * What made a stay better or worse than one in a room that was simply ready. What
@@ -25,6 +26,7 @@ export type Reason =
   | "mouseGoneAtOnce"
   | "sawMouse"
   | "gooseBit"
+  | "heardBell"
   | "lateWish"
   | "noCoffee"
   | "madeUp"
@@ -44,6 +46,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
   const { longWaitSteps, stars } = config
   const mouseCosts = mouseCostsOf(guest, config)
+  const bellCosts = bellCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
   const causes: readonly (readonly [Reason | false | null, number])[] = [
@@ -64,6 +67,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
+    [bellCosts > 0 && "heardBell", bellCosts * stars.heardBell],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],

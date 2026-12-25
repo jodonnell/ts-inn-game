@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "./config"
-import type { GameState, StuckBell } from "./state"
+import type { GameState, Guest, StuckBell } from "./state"
 import { roomAt, type Rect, type World } from "./world"
 
 /*
@@ -55,3 +55,9 @@ export const stepStuckBell = (
   if (work === before) return bell
   return work > 0 ? { since, work } : { since }
 }
+
+/** How many times over hearing it has cost a guest something by now. */
+export const bellCostsOf = (
+  { bellSteps = 0 }: Pick<Guest, "bellSteps">,
+  { stuckBell }: Config,
+): number => stuckBell.annoysAfter.filter((steps) => bellSteps >= steps).length

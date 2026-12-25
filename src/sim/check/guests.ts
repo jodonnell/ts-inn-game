@@ -93,6 +93,7 @@ export const isReason = keyOf<Reason>({
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     gooseBit: 0,
+    heardBell: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -265,6 +266,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     mouseSteps: maybe(whole(0, mostMouseSteps(config))),
+    bellSteps: maybe(whole(1, Math.max(...config.stuckBell.annoysAfter))),
     through: maybe(isThrough),
   })
 }

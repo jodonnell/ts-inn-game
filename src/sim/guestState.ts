@@ -338,6 +338,11 @@ export type Bothers = Readonly<{
    * mind nobody who comes in. It is missing until then.
    */
   helpedAt?: number
+  /**
+   * For how many steps they have heard the bell of the desk while it was stuck, or until
+   * it costs them no more: see stuckBellHeard.ts. It is missing if they haven't.
+   */
+  bellSteps?: number
 }>
 
 /** What has moved their happiness for good: see stays.ts. */

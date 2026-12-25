@@ -223,6 +223,7 @@ const SHAPE = [
   "guests[][12].abed: boolean",
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
+  "guests[][12].bellSteps: number",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
   "guests[][12].bitten.back.y: number",
@@ -894,6 +895,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const stuckBell: GameState = {
     ...{ ...known, bell: { since: step, work: 1 } },
+    guests: known.guests.map((each) => ({ ...each, bellSteps: 1 })),
     troubles: { ...known.troubles, bellAt: DAY },
   }
   const states = [
@@ -946,6 +948,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "answerThatBell",
       "anybodyCouldWalkIn",
       "askedForQuiet",
       "asksForCoffee",
@@ -1015,6 +1018,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "helpsHimself",
       "hums",
       "humsAgain",
+      "inEveryTooth",
       "isBetter",
       "isBetterToday",
       "isMiserable",
@@ -1112,6 +1116,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatThe",
       "whatWasThat",
       "whoIsBreathingOnMe",
+      "whoIsRinging",
       "whoTurnedOffTheLights",
       "whoseAreThese",
       "whoseHandIsThis",

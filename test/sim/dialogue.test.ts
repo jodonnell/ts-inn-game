@@ -1,3 +1,4 @@
+import { BELL_SHOUTS } from "@/src/sim/stuckBellHeard"
 import { describe, expect, it } from "vitest"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
@@ -42,6 +43,7 @@ describe("the dialogue", () => {
       ...MOUSE_SCREAMS,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",
+      ...BELL_SHOUTS,
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

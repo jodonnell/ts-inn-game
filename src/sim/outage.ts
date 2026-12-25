@@ -60,7 +60,7 @@ const isInRoom = (world: World, { room, place }: Guest) =>
   room !== null && roomAt(world, place) === room
 
 /** Whether a guest is in the inn and awake, and doesn't shout already. */
-const canShout = (
+export const canShout = (
   world: World,
   { step, players }: Pick<GameState, "step" | "players">,
   { id, plan, place, doing, says }: Guest,

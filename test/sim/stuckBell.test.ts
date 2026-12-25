@@ -3,15 +3,18 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
-import type { PlayerInput } from "@/src/sim/input"
+import { type PlayerInput } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { bellAreaOf, STUCK_BELL, stickBell } from "@/src/sim/stuckBell"
 import { stepTroubles } from "@/src/sim/troubles"
 import { middleOf, type Place } from "@/src/sim/world"
+import { stayOf } from "@/src/sim/stays"
+import { BELL_SHOUTS } from "@/src/sim/stuckBellHeard"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, NOBODY_COMES } from "./saturday"
-import { HOLD, PRESS } from "./states"
+import { guestOf, HOLD, PRESS, withGuest } from "./states"
+import { atEase, awakeSince, outOfBed } from "./tired"
 
 const { stuckBell: rules } = CONFIG
 const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
@@ -155,5 +158,73 @@ describe("the day on which it sticks", () => {
     expect(due.bell).toBeNull()
     expect(stateOf(due, world)).toBe(due)
     expect(goOn(due, 20).bell).not.toBeNull()
+  })
+})
+
+/** Somebody who reads in bed, in a room of the inn, with nothing else on their mind. */
+const [{ id: GUEST, room: ROOM }] = game.guests.filter(({ wasHere }) => wasHere)
+const noon = 2 * DAY + 12 * HOUR
+const withReader = (state: GameState): GameState => {
+  const {
+    craving: _,
+    purpose: __,
+    worksHere: ___,
+    ...guest
+  } = outOfBed(guestOf(game, GUEST))
+  void [_, __, ___]
+  const reads: Guest = {
+    ...{ ...guest, ...awakeSince(noon - 4 * HOUR), ...atEase },
+    ...{ purpose: "rest", doing: "reading", busyUntil: noon + 9 * HOUR },
+    ...{ cameOn: 1, checksOut: 5, decided: 2 },
+  }
+  return {
+    ...{ ...state, guests: [reads] },
+    keys: { ...state.keys, [ROOM!]: { kind: "guest", id: GUEST } as const },
+  }
+}
+/** With every door open on the way from their bed to the bell, or none. */
+const withDoors = (state: GameState, isOpen: boolean): GameState => ({
+  ...state,
+  doors: Object.fromEntries(Object.keys(state.doors).map((id) => [id, isOpen])),
+})
+
+describe("who hears it", () => {
+  const start = withReader(stuck)
+  const [once, twice] = rules.annoysAfter
+  /** The guest a step after they have heard it for so long. */
+  const after = (bellSteps: number, isOpen = true) =>
+    guestOf(
+      goOn(withDoors(withGuest(start, GUEST, { bellSteps }), isOpen), 1),
+      GUEST,
+    )
+
+  it("is angrier the longer it goes on, up to a point", () => {
+    expect(stateOf(start, world)).toBe(start)
+    const starsAfter = (steps: number) => stayOf(after(steps))!.stars
+    const [calm, cross, crosser] = [0, once, twice - 1].map(starsAfter)
+    expect(cross).toBe(calm + CONFIG.stars.heardBell)
+    expect(crosser).toBe(cross + CONFIG.stars.heardBell)
+    expect(after(twice).bellSteps).toBe(twice)
+    expect(stayOf(after(once))!.reasons).toContain("heardBell")
+    expect(stayOf(after(0))!.reasons).not.toContain("heardBell")
+  })
+
+  it("is spared behind shut doors", () => {
+    expect(after(5).bellSteps).toBe(6)
+    expect(after(5, false).bellSteps).toBe(5)
+  })
+
+  it("hears nothing of it while it is held still", () => {
+    const held = holds(withDoors(start, true), WORK_IN + 10)
+    const before = guestOf(held, GUEST).bellSteps
+    expect(guestOf(goOn(held, 5, { ann: HOLD }), GUEST).bellSteps).toBe(before)
+  })
+
+  it("shouts about it now and then, and no more once it is free", () => {
+    const loud = goOn(withDoors(start, true), rules.firstShout)
+    const { says } = guestOf(loud, GUEST)
+    expect(BELL_SHOUTS).toContain(says?.line)
+    const free = goOn({ ...loud, bell: null }, 8 * CONFIG.stepsPerSecond)
+    expect(BELL_SHOUTS).not.toContain(guestOf(free, GUEST).says?.line)
   })
 })
