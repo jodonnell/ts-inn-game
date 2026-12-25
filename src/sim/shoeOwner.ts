@@ -15,7 +15,7 @@ export const withOwner = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const { shoe, guests } = state
+  const { shoe, guests, step } = state
   const place = ownerAt(world, state, config)
   if (!shoe || !place) return state
   const before = known.get(state)
@@ -23,7 +23,7 @@ export const withOwner = (
   const { look, says } = shoe
   const owner: Guest = {
     ...{ ...AS_GUEST, id: OWNER, look, place, room: null, plan: "leave" },
-    ...(says && { says }),
+    ...(says && step >= says.since && { says }),
   }
   const seen = { ...state, guests: [...guests, owner] }
   known.set(state, seen)

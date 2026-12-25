@@ -65,9 +65,9 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.phone.day <= today &&
     state.maid.day <= today &&
     state.troubles.day <= today &&
-    [state.shoe?.told, state.shoe?.left, state.shoe?.says?.since].every(
-      (since = 0) => since <= step,
-    ) &&
+    [state.shoe?.told, state.shoe?.left].every((since = 0) => since <= step) &&
+    // They answer a little after a player has spoken, as Sally does.
+    (state.shoe?.says?.since ?? 0) <= step + config.replySteps &&
     (state.tips ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
     // Sally answers a little after a player has begun to speak.

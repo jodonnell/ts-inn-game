@@ -168,6 +168,8 @@ export const meetOwner = <T extends Met>(
 ): T => {
   const { shoe, litter, tips = [], players } = state
   if (!shoe || shoe.left !== undefined) return state
+  // Once that has been said
+  const answers = since + config.replySteps
   const saying = (choice: ShoeWordId) =>
     withChanged(players, by, (player) => ({
       ...player,
@@ -175,7 +177,7 @@ export const meetOwner = <T extends Met>(
     }))
   if (tap.kind === "askToWait") {
     if (shoe.asked) return state
-    const says = { line: "waitsForShoe", since } as const
+    const says = { line: "waitsForShoe", since: answers } as const
     return {
       ...{ ...state, shoe: { ...shoe, asked: true, says } },
       players: saying("shoeIsComing"),
@@ -185,7 +187,7 @@ export const meetOwner = <T extends Met>(
   return {
     ...state,
     litter: { ...litter, [tap.id]: { kind: "putAway" } },
-    shoe: { ...shoe, left: since, says: { line: "getsShoe", since } },
+    shoe: { ...shoe, left: since, says: { line: "getsShoe", since: answers } },
     tips: [...tips, { amount: config.troubles.shoe.tip, paidAt: since }],
     players: saying("hereIsShoe"),
   }

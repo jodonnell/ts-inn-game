@@ -482,7 +482,7 @@ export type Shoe = Readonly<{
   asked?: true
   /** Since when they are on their way home, with it or without. It is missing until then. */
   left?: number
-  /** What they last said out front, since the step it begins. */
+  /** What they last said out front, or are about to, since the step it begins. */
   says?: Guest["says"]
 }>
 

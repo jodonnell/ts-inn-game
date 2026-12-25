@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import { doorCardOf } from "@/src/render/doorCards"
+import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -16,9 +17,10 @@ import {
   playUntil,
   ROOM,
   SHOE,
+  step,
   toldOf,
 } from "./shoeDay"
-import { playerOf } from "./states"
+import { playerOf, PRESS } from "./states"
 
 const wanted = toldOf(beforeShoe({ ann: BY_WARDROBE }))
 const waiting = playUntil(wanted, ({ shoe }) => shoe?.says !== undefined)
@@ -40,6 +42,24 @@ it("has whose shoe it is seen as one of the guests while they are there", () => 
     ...{ id: OWNER, place: at, look: waiting.shoe!.look },
     says: { line: "cameForShoe" },
   })
+})
+
+it("has them answer once a player has said something to them, and not over it", () => {
+  const by = placed(waiting, beside(at))
+  const sayIn = (state: GameState) =>
+    asSeen(world, state, CONFIG).guests.at(-1)!.says?.line
+  for (const [state, line] of [
+    [by, "waitsForShoe"],
+    [withShoe(by), "getsShoe"],
+  ] as const) {
+    const said = step(state, { ann: PRESS })
+    expect(stateOf(said, world)).toBe(said)
+    expect(sayIn(said)).toBeUndefined()
+    const { step: from } = said
+    const answered = playUntil(said, (now) => sayIn(now) !== undefined)
+    expect(sayIn(answered)).toBe(line)
+    expect(answered.step - from).toBe(CONFIG.replySteps)
+  }
 })
 
 it("has a card with a shoe on the door of the room that it is in", () => {
