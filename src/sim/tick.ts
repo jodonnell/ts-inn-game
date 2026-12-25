@@ -42,7 +42,7 @@ import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
-import { stepPowerCut, stepTroubles } from "./troubles"
+import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
@@ -181,7 +181,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
-  stepPowerCut,
+  stepTrouble,
 ]
 
 /**

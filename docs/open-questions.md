@@ -1273,8 +1273,13 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   moment in the dark as on the first day. It never does in dry weather, as that moment is all about lightning. Default: so.
 - Rain with a power failure counts as one trouble, and is the most that goes wrong on a day. Default: so.
 - If nobody sees to the fuse box, the power is back as the rain is over, so that no day begins without. Default: so.
+- On 20 days of a hundred, on none of which it rains, a mouse comes in by the front door between 9 AM and 6 PM, shut or
+  not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
+- Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
+  each. Should it come to a room some time, with all that goes with it? Default: later.
+- So nothing goes wrong on 45 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 88, no upgrade. Default: so.
+- SAVE_VERSION 89, no upgrade. Default: so.
 
 ## The game from day to day
 

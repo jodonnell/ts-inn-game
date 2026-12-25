@@ -4,6 +4,7 @@ import { stateOf } from "@/src/sim/check"
 import { minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { cutStrikes } from "@/src/sim/lightning"
+import { isLoose } from "@/src/sim/mice"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -11,6 +12,7 @@ import { stormStrengthAt } from "@/src/sim/storm"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
 import { weatherIn } from "@/src/sim/weather"
+import { roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 import { HOLD, PRESS } from "./states"
 
@@ -18,6 +20,17 @@ const { troubles: rules } = CONFIG
 const { rain } = rules
 /** From its first later day on, so many. */
 const DAYS = Array.from({ length: 60 }, (_, i) => rules.fromDay + i)
+
+/** Every state for so many minutes. */
+const played = (start: GameState, minutes: number) => {
+  const states = [start]
+  for (let i = 0; i < stepsIn(minutes, CONFIG); i += 1)
+    states.push(tick(world, states.at(-1)!, {}))
+  return states
+}
+/** The keys of an inn without guests. */
+const allOnRack = ({ keys }: GameState): GameState["keys"] =>
+  Object.fromEntries(Object.keys(keys).map((room) => [room, "rack"]))
 
 /** The state once a player has held E at the fuse box for as long as it takes. */
 const workAfterwards = (state: GameState): GameState => {
@@ -171,22 +184,11 @@ describe("the power on a later day", () => {
   /** An empty inn, a moment before, whose power has failed on the first day too. */
   const before = (minutes = noon - 1): GameState => {
     const night = fridayNight(world)
-    const keys = Object.fromEntries(
-      Object.keys(night.keys).map((room) => [room, "rack" as const]),
-    )
     return {
-      ...at(night, minutes),
-      ...{ guests: [], keys, power: { back: 1 }, troubles },
+      ...{ ...at(night, minutes), guests: [], keys: allOnRack(night) },
+      ...{ power: { back: 1 }, troubles },
     }
   }
-  /** Every state for so many minutes. */
-  const played = (start: GameState, minutes: number) => {
-    const states = [start]
-    for (let i = 0; i < stepsIn(minutes, CONFIG); i += 1)
-      states.push(tick(world, states.at(-1)!, {}))
-    return states
-  }
-
   it("goes out once then, with lightning, and is mended at the fuse box", () => {
     const states = played(before(), 4)
     const out = states.find(isPowerOut)!
@@ -229,5 +231,73 @@ describe("the power on a later day", () => {
       { ...troubles, cutAt: troubles.rain.until },
     ])
       expect(stateOf({ ...now, troubles: wrong }, world)).toBeNull()
+  })
+})
+
+describe("a mouse on a later day", () => {
+  const { mouse: rules } = CONFIG.troubles
+  const day = 2
+  const mouseAt = day * DAY + 12 * HOUR
+  const [HOME] = Object.keys(fridayNight(world).mice)
+  const LOBBY = roomAt(world, world.desk)
+  const before = (mice: GameState["mice"] = { [HOME]: "gone" }): GameState => {
+    const night = at(fridayNight(world), mouseAt - 1)
+    const troubles = { random: 1, day, mouseAt }
+    return { ...night, guests: [], keys: allOnRack(night), mice, troubles }
+  }
+
+  it("comes on some days without rain, about as often as it says, and by day", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.mouseAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      const comes = troubles.mouseAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+    const calm = days.filter(
+      ({ troubles }) => !troubles.rain && troubles.mouseAt === undefined,
+    )
+    expect(calm.length).toBeGreaterThan(days.length / 4)
+  })
+
+  it.each(["gone", "notYet"] as const)(
+    "comes in by the front door and is about until it is chased out: %s before",
+    (was) => {
+      const states = played(before({ [HOME]: was }), 4)
+      expect(states[0].mice[HOME]).toBe(was)
+      const came = states.findIndex(({ mice }) => isLoose(mice[HOME]))
+      expect(minutesOf(states[came])).toBeGreaterThanOrEqual(mouseAt)
+      expect(minutesOf(states[came - 1])).toBeLessThan(mouseAt)
+      expect(stateOf(states[came], world)).toBe(states[came])
+      for (const { mice } of states.slice(came)) {
+        const mouse = mice[HOME]
+        if (!isLoose(mouse)) throw new Error("It is gone by itself")
+        expect(roomAt(world, mouse.place)).toBe(LOBBY)
+      }
+    },
+  )
+
+  it("comes once, and not on another day", () => {
+    const start = before()
+    const later = at(start, mouseAt + 1)
+    expect(played(later, 3).at(-1)!.mice[HOME]).toBe("gone")
+    const { mouseAt: _, ...none } = start.troubles
+    void _
+    const quiet = played({ ...start, troubles: none }, 3)
+    expect(quiet.at(-1)!.mice[HOME]).toBe("gone")
+  })
+
+  it("must be to come on the day it is drawn for, and never with rain", () => {
+    const state = before()
+    expect(stateOf(state, world)).toBe(state)
+    const rain = { from: mouseAt - 60, until: mouseAt + 60 }
+    for (const wrong of [{ mouseAt: mouseAt + DAY }, { rain }]) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
   })
 })

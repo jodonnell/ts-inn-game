@@ -28,5 +28,13 @@ export const TROUBLES = {
       // Once it rains as hard as it will, and an hour at least before that is over
       after: { from: 60, to: 180 },
     },
+    /** The mouse that comes in by the front door. */
+    mouse: {
+      /** It does on so many days of a hundred, on none of which it rains, */
+      percent: 20,
+      /** at one of these times, in minutes after midnight. */
+      // While guests are up, to see it
+      comes: { from: 9 * 60, to: 18 * 60 },
+    },
   },
 }

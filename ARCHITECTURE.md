@@ -59,7 +59,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What goes wrong on later days** is drawn as each of them begins, from Sunday on, by random numbers of its own
   (`troubles.ts`, and `config/troubles.ts` for how often). `troubles` in the state has what that is, and the rules for each
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
-  asks that. In some of that rain the power fails (`cutAt`), and is back at the latest as it is over. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day.
+  asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
+  that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
+  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
