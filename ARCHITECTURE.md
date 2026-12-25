@@ -144,7 +144,7 @@ they came (`cameOn`), below 0 for who was there already. On the day they check o
 their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
 and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
 No two set off at nearly the same time (`checkOut.apart`), though they can still meet at the desk. They
-ring the bell there (`src/session/sounds.ts`), which is heard all over the inn, and who can't see them reads in a corner
+ring the bell there (`bell.ts`), which is heard all over the inn, and who can't see them reads in a corner
 that they wait.
 
 ### Going out, and what they leave

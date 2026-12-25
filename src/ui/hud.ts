@@ -1,5 +1,5 @@
 import type { Frame } from "@/src/render/frame"
-import { isBellRung } from "@/src/session/bell"
+import { isBellRung } from "@/src/sim/bell"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
