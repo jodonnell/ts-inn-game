@@ -60,7 +60,7 @@ export const isInDoorway = (
   [
     ...[...players, ...guests].map(({ place }) => place),
     ...(maid.here ? [maid.here.place] : []),
-    ...(brokenBed ? [brokenBed.spare] : []),
+    ...(brokenBed && !brokenBed.takes ? [brokenBed.spare] : []),
   ].some((place) => isTouching(door, place, config))
 
 /** Whether a door is boarded up, as it leads into a closed guest room. */

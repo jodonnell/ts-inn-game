@@ -5,12 +5,13 @@ import { bedOf, isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { doorTapOf } from "@/src/sim/doors"
 import { startOfEvent } from "@/src/sim/eventStart"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import { happinessOf, reasonsOf } from "@/src/sim/stays"
-import type { GameState, Guest } from "@/src/sim/state"
+import type { BrokenBed, GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
 import { whereItGoes } from "@/src/sim/whereTo"
@@ -346,6 +347,24 @@ describe("with no new bed", () => {
       expect(stateOf(state, world)).toBe(state)
   })
 
+  it("leaves no spare bed in the way of a door that it stood in", () => {
+    const start = broken()
+    const door = world.rooms["supply-closet"].doors[0]
+    const brokenBed = {
+      ...{ ...start.brokenBed!, spare: middleOf(door.doorway!) },
+    }
+    const open = { ...start, doors: { ...start.doors, [door.id]: true } }
+    const tapWith = (more: Partial<BrokenBed>) =>
+      doorTapOf(
+        world,
+        door,
+        { ...open, brokenBed: { ...brokenBed, ...more } },
+        CONFIG,
+      )
+    expect(tapWith({})).toBeNull()
+    expect(tapWith({ takes: true })).toMatchObject({ opens: false })
+  })
+
   it("waits a little longer for who is on the way with one", () => {
     const start = broken()
     const held: GameState = {
@@ -378,6 +397,27 @@ describe("with no new bed", () => {
       ...[true, true],
     ])
   })
+})
+
+it("is over by the morning, with a new bed or without, and the day goes on", () => {
+  const start = placed(broken(), { ann: BY_SPARE })
+  const { guest: id } = start.brokenBed!
+  const hauling = haulers(start)
+  const mended = play(start, (s) => ({ ann: hauling(s, "ann") }), isMended).at(
+    -1,
+  )!
+  for (const first of [mended, start]) {
+    let state = first
+    for (let i = 0; i < stepsIn(10 * 60, CONFIG); i += 1) {
+      state = tick(world, state, {})
+      if (i % 25 === 0) expect(stateOf(state, world)).toBe(state)
+      if (first === mended && i === stepsIn(20, CONFIG))
+        expect(isAsleep(guestOf(state, id))).toBe(true)
+    }
+    expect(state.brokenBed).toBeNull()
+    expect(guestOf(state, id).plan).not.toBe("takesBed")
+    expect(guestOf(state, id).woken).toBeUndefined()
+  }
 })
 
 it("is kept by a save, and by one with the players the other way round", () => {
