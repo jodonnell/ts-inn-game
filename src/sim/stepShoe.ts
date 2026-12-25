@@ -52,6 +52,7 @@ const stepCall = (
   const isFree =
     !phone.rings &&
     !players.some(isOnPhone) &&
+    !state.guests.some(({ onCall }) => onCall) &&
     !state.guests.some(({ plan }) => plan === "wait")
   return isFree && now >= (shoe.ringsAt ?? 0)
     ? { ...line, shoe, phone: { ...phone, rings: { by: OWNER, since: step } } }

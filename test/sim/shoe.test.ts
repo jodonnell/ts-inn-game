@@ -8,6 +8,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import { OWNER, ownerAt, roomOfShoe } from "@/src/sim/shoe"
 import { moneyOf } from "@/src/sim/money"
+import { stepShoe } from "@/src/sim/stepShoe"
 import type { GameState } from "@/src/sim/state"
 import { doorOf } from "@/src/sim/doors"
 import { middleOf, roomAt } from "@/src/sim/world"
@@ -64,6 +65,18 @@ describe("the call about a shoe", () => {
     expect(ringing.phone.rings).toEqual({ by: OWNER, since: ringing.step })
     expect(ringing.shoe?.id).toBe(SHOE)
     expect(stateOf(ringing, world)).toBe(ringing)
+  })
+
+  it("waits while a guest has the phone to their ear, as Edgar does", () => {
+    const { rings: _, ...silent } = ringing.phone
+    void _
+    const free: GameState = { ...ringing, phone: silent }
+    const isRungIn = (state: GameState) =>
+      stepShoe(world, free, state, CONFIG).phone?.rings !== undefined
+    expect(isRungIn(free)).toBe(true)
+    const onCall = { by: "somebody", what: "towel", since: 0 } as const
+    const guests = free.guests.map((guest) => ({ ...guest, onCall }))
+    expect(isRungIn({ ...free, guests })).toBe(false)
   })
 
   it("is about a room without a guest if nobody stays", () => {
