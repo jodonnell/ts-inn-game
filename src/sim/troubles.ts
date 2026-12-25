@@ -82,7 +82,7 @@ export const stepTrouble = (
     timeOf({ step: step - 1, playFrom }, config) < at
   if (isNow(cutAt)) return cutPower(state)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
-  if (isNow(henAt)) return sendHen(world, state)
+  if (isNow(henAt)) return sendHen(world, state, config)
   if (!isNow(rain?.until) || !isPowerOut(state)) return state
   return { ...state, power: { back: step }, laundry: goesOn(state, config) }
 }

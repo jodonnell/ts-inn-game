@@ -183,6 +183,7 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "eggMoney: number",
   "extras.coffeeBreaks[]: number",
   "extras.fullDays[]: number",
   "fire.fed: number",
@@ -320,6 +321,7 @@ const SHAPE = [
   "guests[][9]: string",
   "hen.bird.flees: boolean",
   "hen.bird.goesHome: boolean",
+  "hen.bird.lays: number",
   "hen.bird.place.room: string",
   "hen.bird.place.x: number",
   "hen.bird.place.y: number",
@@ -464,6 +466,7 @@ const SHAPE = [
   "players[].bitten.left: number",
   "players[].bitten.moveX: number",
   "players[].bitten.moveY: number",
+  "players[].eggs: number",
   "players[].id: string",
   "players[].inBed: number",
   "players[].lastKindWord: string",
@@ -908,8 +911,17 @@ it("has a new version whenever older saves may not fit any more", () => {
   const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   const henned: GameState = {
     ...{ ...known, troubles: { ...known.troubles, henAt: DAY } },
+    players: known.players.map((player) => ({ ...player, eggs: 1 })),
+    eggMoney: 3,
     hen: {
-      bird: { place: desk, random: 1, way: [desk], flees: true, sits: 0 },
+      bird: {
+        place: desk,
+        random: 1,
+        lays: DAY,
+        way: [desk],
+        flees: true,
+        sits: 0,
+      },
       ...{ laid: 1, eggs: [{ id: "egg-0", place: desk }] },
     },
   }

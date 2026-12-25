@@ -463,6 +463,8 @@ export const en: Language = {
     returnTowel: "Put the towel back",
     giveTowel: "Hand over the towel",
     leaveTowel: "Leave the towel on the bed",
+    takeEgg: "Pick up the egg",
+    leaveEggs: "Leave the eggs at the desk",
     pourCoffee: "Pour a cup of coffee",
     returnCup: "Put the cup back",
     giveCoffee: "Hand over the coffee",

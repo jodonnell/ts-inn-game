@@ -556,6 +556,19 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
   ])
 })
 
+it("tells what E does with the eggs of the hen", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return (["takeEgg", "leaveEggs"] as const).map((kind) =>
+      words.tap({ kind }),
+    )
+  })
+  expect(said).toEqual([
+    ["Pick up the egg", "Leave the eggs at the desk"],
+    ["Recoger el huevo", "Dejar los huevos en el mostrador"],
+  ])
+})
+
 it("has a guest call for a coffee, and thank who brings it", () => {
   const said = LOCALES.map((each) => {
     const words = createWords(each)

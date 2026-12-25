@@ -85,6 +85,7 @@ export const eventsIn = (
           way: maybe(isWay),
           flees: maybe(isTrue),
           sits: whole(0, Math.max(henSits.to, henBreath.to)),
+          lays: isMinute,
           goesHome: maybe(isTrue),
         }),
       ),

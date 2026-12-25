@@ -1,6 +1,7 @@
 import { freeBedIn } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { deskOf, eggArea } from "@/src/sim/eggs"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
@@ -27,6 +28,7 @@ export type Mark =
         | "hook"
         | "litter"
         | "bin"
+        | "desk"
         | "can"
         | "rail"
         | "phone"
@@ -141,6 +143,12 @@ export const tapMarkOf = (
       const thing = lying.find(({ id }) => id === tap.id)!
       return { kind: "litter", id: thing.id, area: thing }
     }
+    case "takeEgg": {
+      const egg = state.hen!.eggs.find(({ id }) => id === tap.id)!
+      return { kind: "litter", id: egg.id, area: eggArea(egg, config) }
+    }
+    case "leaveEggs":
+      return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
     default:
       return {
         kind: "hook",

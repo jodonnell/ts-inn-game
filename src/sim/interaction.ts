@@ -2,6 +2,7 @@ import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
+import { deskForEggs, eggTapOf, type EggTap } from "./eggs"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
@@ -64,6 +65,7 @@ export type TapTarget =
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
+  | EggTap
   | PhoneTap
   | HushTap
   | GreetTap
@@ -148,6 +150,9 @@ const isByTheirGuest = (
  * not there is one to talk to, so a press that comes too late never does
  * something else.
  *
+ * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
+ * eggs can be left on it, which does no harm to who came too late for a guest.
+ *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, but for towels beside sheets or the other way
@@ -177,7 +182,13 @@ const tapTarget = (
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
-  if (isBehindCounter(world, place)) return guest?.tap ?? hush
+  const forEggs = deskForEggs(world, player, room)
+  if (isBehindCounter(world, place))
+    return (
+      guest?.tap ?? hush ?? nearestInReach(place, forEggs, config)?.tap ?? null
+    )
+  const egg = eggTapOf(world, state, place, config)
+  if (egg) return egg
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0
   /** Also with sheets or towels in hand, there is one free for the others. */
@@ -243,7 +254,15 @@ const tapTarget = (
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
-  const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
+  const near = [
+    ...doors,
+    ...stock,
+    ...can,
+    ...machine,
+    ...beds,
+    ...sally,
+    ...forEggs,
+  ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
   // Beside the guest who talks to them, a press is to answer.

@@ -96,7 +96,7 @@ export const MARK_HEIGHTS: Readonly<
     board: 0.1,
   },
   ...{ washer: 1.05, dryer: 1.05 },
-  ...{ wardrobe: 1.75, "writing-desk": 0.95 },
+  ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25 },
 }
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */

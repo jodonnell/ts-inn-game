@@ -19,6 +19,16 @@ export const HEN = {
     },
     /** How far she strolls in one go, at most. */
     strollsTiles: 9,
+    /** How many minutes there are from one egg to the next, at least: she sits down for it. */
+    // 22 to 38 seconds
+    lays: { from: 35, to: 60 },
+    /** She lays no more while so many lie about. */
+    mostEggs: 6,
+    /** How large an egg is for who reaches for it. */
+    eggTiles: 0.3,
+    /** What each whole one is worth at the front desk. */
+    // All that she lays on a long day are worth about a guest's night in a poor room.
+    worth: 3,
     /** At which minute of the day she goes home by herself, and how fast. */
     leavesAt: 18 * 60 + 30,
     homeSpeed: 400,

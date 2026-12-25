@@ -3,6 +3,7 @@ import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
+import type { EggTap } from "./eggs"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
@@ -51,6 +52,7 @@ export type Did =
   | TalkTap
   | HandlingTap
   | DoorTap
+  | EggTap
   | PhoneTap
   | HushTap
   | CalmTap

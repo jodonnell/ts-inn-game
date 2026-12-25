@@ -72,6 +72,8 @@ export type Player = Readonly<{
    * once all is closed.
    */
   page?: "mortgage" | "shop"
+  /** How many eggs they have in a pocket: see eggs.ts. It is missing if there is none. */
+  eggs?: number
   /** What they have bought, in that order: see shop.ts. It is missing until they have. */
   owns?: readonly ItemId[]
   /**
@@ -171,7 +173,12 @@ export type Egg = Readonly<{ id: string; place: Place }>
 /** The hen that walks in on some later days, and her eggs: see hen.ts. */
 export type Hen = Readonly<{
   /** She gets about as a mouse does. It is missing once she is gone, while eggs are left. */
-  bird?: Mouse & Readonly<{ goesHome?: true }>
+  bird?: Mouse &
+    Readonly<{
+      /** From when on she lays the next, in minutes since the game's first midnight. */
+      lays: number
+      goesHome?: true
+    }>
   /** How many eggs she has laid, for each to have an id of its own. */
   laid: number
   /** Those that lie on the floor, the oldest first. */
@@ -598,6 +605,8 @@ export type GameState = Readonly<{
   maid: Maid
   /** Oldest first. */
   payments: readonly Payment[]
+  /** What eggs have brought in, besides. It is missing until any have: see eggs.ts. */
+  eggMoney?: number
   /** What of that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */

@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { deskOf, eggArea } from "@/src/sim/eggs"
 import { sendHen } from "@/src/sim/hen"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Hen } from "@/src/sim/state"
+import { interactionsOf } from "@/src/sim/interaction"
+import { moneyOf } from "@/src/sim/money"
+import { isBehindCounter } from "@/src/sim/standing"
+import { swapPlayers } from "@/src/save/swap"
 import { stepTroubles } from "@/src/sim/troubles"
 import { frontDoorOf } from "@/src/sim/visitor"
-import { isInStreet, roomAt, type Place } from "@/src/sim/world"
+import { whereItGoes } from "@/src/sim/whereTo"
+import { isInStreet, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { PRESS } from "./states"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 
 const { hen: rules, unitsPerTile: TILE } = CONFIG
@@ -155,10 +163,119 @@ describe("a hen", () => {
     const wrongs: Partial<Hen>[] = [
       { bird: { ...birdIn(state)!, place: { x: -5, y: 0 } } },
       { laid: -1 },
+      { eggs: [1, 1].map(() => ({ id: "egg-0", place: world.desk })) },
     ]
     for (const wrong of wrongs)
       expect(
         stateOf({ ...state, hen: { ...state.hen!, ...wrong } }, world),
       ).toBeNull()
+  })
+})
+
+describe("her eggs", () => {
+  const eggsIn = ({ hen }: GameState) => hen?.eggs ?? []
+  const withEgg = (place: Place, player: Place = place): GameState => ({
+    ...quietAt(12, player),
+    hen: { laid: 1, eggs: [{ id: "egg-0", place }] },
+  })
+  const press = (state: GameState) => frozenTick(world, state, { ann: PRESS })
+  const inFront = { x: world.desk.x, y: world.desk.y + TILE / 4 }
+
+  it("are laid one by one, where players can get at them, and only so many", () => {
+    const state = withHen(12)
+    const states = played(state, stepsIn(3 * HOUR, CONFIG))
+    const counts = states.map((each) => eggsIn(each).length)
+    expect(counts.every((count, i) => count - (counts[i - 1] ?? 0) <= 1)).toBe(
+      true,
+    )
+    expect(counts.at(-1)!).toBeGreaterThan(1)
+    expect(Math.max(...counts)).toBeLessThanOrEqual(rules.mostEggs)
+    for (const { place } of eggsIn(states.at(-1)!)) {
+      const room = roomAt(world, place)
+      expect(Object.keys(world.guestRooms)).not.toContain(room)
+      expect(isInStreet(world, place)).toBe(false)
+      expect(isBehindCounter(world, place)).toBe(false)
+    }
+    expect(stateOf(states.at(-1)!, world)).toBe(states.at(-1)!)
+  })
+
+  it("are picked up with a press, also with something in hand", () => {
+    const start = withEgg(inFront)
+    const [ann] = start.players
+    expect(interactionsOf(world, start, ann, CONFIG).tap).toEqual({
+      kind: "takeEgg",
+      id: "egg-0",
+    })
+    const next = press(start)
+    expect(next.hen).toBeUndefined()
+    expect(next.players[0].eggs).toBe(1)
+    const cups = { "cup-1": { kind: "carried", by: "ann" } } as const
+    const busy = press({ ...start, cups })
+    expect(busy.players[0].eggs).toBe(1)
+    expect(busy.cups).toEqual(cups)
+  })
+
+  it("go to the first of two who reach for one", () => {
+    const start = withEgg(inFront)
+    const bob = { ...start.players[0], id: "bob" }
+    const both = { ...start, players: [...start.players, bob] }
+    const next = frozenTick(world, both, { ann: PRESS, bob: PRESS })
+    expect(next.players.map(({ eggs }) => eggs)).toEqual([1, undefined])
+  })
+
+  it("are worth a little at the desk, from either side of it", () => {
+    const behind = middleOf(world.counter!.behind)
+    for (const place of [inFront, { ...behind, x: world.desk.x }]) {
+      const quiet = quietAt(12, place)
+      const start = {
+        ...quiet,
+        players: quiet.players.map((player) => ({ ...player, eggs: 3 })),
+      }
+      const next = press(start)
+      expect(next.players[0].eggs).toBeUndefined()
+      expect(moneyOf(next) - moneyOf(start)).toBe(3 * rules.worth)
+      expect(stateOf(next, world)).toBe(next)
+      expect(readSave(writeSave(next))).toMatchObject({
+        state: { eggMoney: next.eggMoney },
+      })
+      expect(press(next).eggMoney).toBe(next.eggMoney)
+    }
+    expect(deskOf(world)).not.toBeNull()
+  })
+
+  it("have the desk marked for who has empty hands, or the door towards it", () => {
+    const whereTo = (place: Place, eggs?: number) => {
+      const quiet = quietAt(12, place)
+      const [ann] = quiet.players
+      return whereItGoes(world, quiet, { ...ann, eggs }, CONFIG)
+    }
+    expect(whereTo(inFront, 1)).toEqual({
+      goals: [{ kind: "desk", id: LOBBY }],
+      door: null,
+    })
+    expect(whereTo(FAR, 1).door).not.toBeNull()
+    expect(whereTo(inFront)).toEqual({ goals: [], door: null })
+  })
+
+  it("stay with who has them as two players swap", () => {
+    const start = quietAt(12)
+    const [ann] = start.players
+    const players = [
+      { ...ann, eggs: 2 },
+      { ...ann, id: "bob" },
+    ]
+    const swapped = swapPlayers({ ...start, players })
+    expect(swapped.players.map(({ eggs }) => eggs)).toEqual([undefined, 2])
+  })
+
+  it("lie where they are until everybody is in bed", () => {
+    const start = withEgg(inFront, FAR)
+    expect(eggsIn(played(start, 50).at(-1)!)).toHaveLength(1)
+    const players = start.players.map((player) => ({
+      ...player,
+      inBed: DAY_OF_HEN,
+    }))
+    expect(frozenTick(world, { ...start, players }).hen).toBeUndefined()
+    expect(eggArea(eggsIn(start)[0], CONFIG).width).toBeGreaterThan(0)
   })
 })

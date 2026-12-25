@@ -461,6 +461,8 @@ export const es: Language = {
     returnTowel: "Devolver la toalla a su sitio",
     giveTowel: "Entregar la toalla",
     leaveTowel: "Dejar la toalla en la cama",
+    takeEgg: "Recoger el huevo",
+    leaveEggs: "Dejar los huevos en el mostrador",
     pourCoffee: "Servir una taza de café",
     returnCup: "Devolver la taza",
     giveCoffee: "Entregar el café",

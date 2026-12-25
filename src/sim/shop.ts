@@ -53,6 +53,7 @@ type Shop = Pick<
   GameState,
   | "payments"
   | "spent"
+  | "eggMoney"
   | "players"
   | "closedRooms"
   | "reopensOn"
