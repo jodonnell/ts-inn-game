@@ -55,6 +55,11 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const { step, playFrom, power, pileUp, visit, stormHit, nap } = state
+  const { party } = state
+  const ofParty = [
+    ...[party?.since, party?.told, party?.held?.since, party?.ends?.at],
+    ...(party?.friends ?? []).flatMap(({ hid, says }) => [hid, says?.since]),
+  ]
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
@@ -70,6 +75,7 @@ const areEventsInTime: Rule = (_, state, config) => {
         ...nap.awake.map(({ since }) => since),
       ].every((at) => at <= step)) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
+    ofParty.every((at = 0) => at <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
     // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.

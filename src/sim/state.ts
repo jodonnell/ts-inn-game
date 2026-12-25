@@ -337,10 +337,12 @@ export type Wind = Readonly<{ blows: number; again?: number; over?: number }>
 
 /**
  * The electricity: since which step's state it is out, and how many steps of work the fuse
- * box has had, or since which it is back.
+ * box has had, or since which it is back. It is out `byHand` if somebody has pulled the
+ * fuses, and no lightning did it.
  */
 export type Power =
-  Readonly<{ out: number; work: number }> | Readonly<{ back: number }>
+  | Readonly<{ out: number; work: number; byHand?: true }>
+  | Readonly<{ back: number }>
 
 /**
  * What guests call about: a towel or a coffee to be brought, a blocked toilet, a full
@@ -540,6 +542,38 @@ export type Nap = Readonly<{
   leaves?: number
 }>
 
+/** Somebody who has come in to surprise a guest: see surpriseParty.ts. */
+export type Friend = Readonly<{
+  id: string
+  /** What they look like, as for a guest. */
+  look: number
+  place: Place
+  through?: Guest["through"]
+  /** The seat they are to hide beside, by its id. It is missing until they were told to. */
+  spot?: string
+  /** Since which step they are down there. It is missing while they aren't. */
+  hid?: number
+  /** They were, and have got up again. It is missing otherwise. */
+  up?: true
+  says?: Guest["says"]
+}>
+
+/** A surprise for a guest in the lobby: see surpriseParty.ts. All times are steps. */
+export type Party = Readonly<{
+  /** Whom it is for. */
+  guest: string
+  /** When the friends came, and when they began to tell of it, once they have. */
+  since: number
+  told?: number
+  friends: readonly Friend[]
+  /** The guest has set off. It is missing until then. */
+  comes?: true
+  /** When somebody last stalled the guest, and how often they have been until then. */
+  held?: Readonly<{ since: number; times: number }>
+  /** When it was over, and how it went, or that the guest never came. */
+  ends?: Readonly<{ at: number; went: "well" | "badly" | "off" }>
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -660,6 +694,13 @@ export type GameState = Readonly<{
   bus: Bus | null
   /** It is null while nobody naps in the lobby. */
   nap: Nap | null
+  /** It is null but while there is one. */
+  party: Party | null
+  /**
+   * Until when friends may still come in to surprise a guest, as soon as one can be, in
+   * minutes since the game's first midnight. It is null unless they are to.
+   */
+  partyWaits: number | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -712,8 +753,8 @@ export type GameState = Readonly<{
    * which they did. It is missing until they have: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
-  /** What others than guests have paid, on all days. It is missing until somebody has. */
-  tips?: number
+  /** What was given for something else than a room, on all days. */
+  tips: number
   /** What of all money has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */

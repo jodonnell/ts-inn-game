@@ -4,6 +4,7 @@ import { withAllIn, withLongerStays } from "./notSpeakingDay"
 import { stopBus } from "./bus"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { awaitParty } from "./surpriseParty"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -48,5 +49,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Each of them fills the lobby.
     notWith: ["tour-bus"],
     start: startNap,
+  },
+  {
+    // Friends who come in for a guest: see surpriseParty.ts.
+    id: "surprise-party",
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 14 * 60, to: 16 * 60 },
+    // The first two fill the lobby. And who has fallen out may be the guest to be surprised.
+    notWith: ["tour-bus", "nap-convention", "not-speaking"],
+    start: awaitParty,
   },
 ]

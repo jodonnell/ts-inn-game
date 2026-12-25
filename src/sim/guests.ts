@@ -20,6 +20,7 @@ import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
+import { isHeldUpBy } from "./surpriseParty"
 import type { Place, World } from "./world"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
@@ -50,13 +51,16 @@ export type Around = Pick<
   | "power"
   | "closedRooms"
   | "innOwns"
+  | "party"
 >
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
  * so does one who upsets them. Whom the goose has just bitten hops first.
  */
-const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
+const isWalking = (guest: Guest, around: Around, config: Config) => {
+  const { players } = around
+  const { goose } = config
   const { id, plan, bitten } = guest
   if (bitten && bitten.steps < goose.hopSteps) return false
   const isOnTheirWay =
@@ -71,7 +75,9 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "goSit" ||
     plan === "goUp" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
-  return isOnTheirWay && !isTalkedTo(players, id)
+  return (
+    isOnTheirWay && !isTalkedTo(players, id) && !isHeldUpBy(around, id, config)
+  )
 }
 
 /**

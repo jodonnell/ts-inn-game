@@ -48,6 +48,7 @@ export type Around = Pick<
   | "mice"
   | "phone"
   | "random"
+  | "party"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -159,6 +160,9 @@ export const nextFor = (
   config: Config,
 ): Next => {
   const { doing, busyUntil, shift } = guest
+  const { party } = around
+  // Until they come down for that: see surpriseParty.ts
+  if (party && !party.ends && party.guest === guest.id) return { does: "waits" }
   if (
     (doing !== "reading" && doing !== "working") ||
     busyUntil === undefined ||

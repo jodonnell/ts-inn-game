@@ -45,7 +45,7 @@ export const moneyOf = ({
   payments,
   takenBefore,
   earned,
-  tips = 0,
+  tips,
   spent,
 }: Pick<
   GameState,

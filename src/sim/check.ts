@@ -94,6 +94,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       }),
     ),
     takenBefore: whole(0, MOST_MONEY),
+    tips: whole(0, MOST_MONEY),
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
@@ -109,7 +110,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ({ inAll, onDay }) => onDay <= inAll,
       ),
     ),
-    tips: maybe(whole(0, MOST_MONEY)),
     paidUp: whole(-1, MOST_DAYS),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),

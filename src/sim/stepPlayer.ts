@@ -25,6 +25,7 @@ import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
 import type { GameState, Player } from "./state"
+import { saysToStall, type PartyTap } from "./surpriseParty"
 import {
   outcomeOf,
   stepTalk,
@@ -82,6 +83,7 @@ export type Did =
   | PhoneTap
   | HushTap
   | CalmTap
+  | PartyTap
   | ChatTap
   | CartTap
   | ShooTap
@@ -187,6 +189,11 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const acts =
+    tap.kind === "hush"
+      ? saysHush(pressed, state.step)
+      : tap.kind === "stall"
+        ? saysToStall(pressed, state)
+        : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

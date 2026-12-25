@@ -118,6 +118,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   lobby wakes some of them: a player who runs, uses a door or treads on one, the phone, the bell, or a shout. They nod off
   again after a while. Who sleeps as the hour is over pays, into `tips`, and if all are awake at once they leave unpaid.
   `withNappers` adds them to the guests of the state that is drawn, and `mats.ts` in `src/render/` draws their mats.
+- **A surprise party** (`surpriseParty.ts`) is for a guest who is up in their room. Three friends come in, and tell what is
+  needed. E tells each to hide beside a seat (`spot`), where they get up again after a while as long as there is light. E at
+  the fuse box pulls the fuses: the usual power failure, but `byHand`, with no lightning. E beside the guest on their way
+  down stalls them, three times at most. As they come into the lobby, all must be down in the dark. If so, who is there is
+  happier (`goodParty`), and there is money in `tips`, which `moneyOf` counts. If not, it is `partySpoiled` for them. Then
+  the light is back, and the friends leave. They also do if the guest never comes. All of it is in `party` in the state,
+  which is null otherwise. The friends are no guests: `withFriends` adds them to those of the state that is drawn.
+  Until a guest can be surprised, `partyWaits` says until when that may still be.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

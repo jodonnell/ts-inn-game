@@ -21,6 +21,7 @@ import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
+import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
 
@@ -49,6 +50,7 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | PartyTap["kind"]
         | "goToBed"
         | "shoo"
         | TowelTap["kind"]

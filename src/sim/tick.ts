@@ -60,6 +60,7 @@ import { stepStormDamage } from "./stormDamage"
 import { stepFeud } from "./notSpeaking"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
+import { stepParty } from "./surpriseParty"
 import { stepSleepers } from "./waking"
 import { stepWeather } from "./weather"
 import type { World } from "./world"
@@ -211,6 +212,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepFeud,
   stepNap,
   stepTrouble,
+  stepParty,
 ]
 
 /**

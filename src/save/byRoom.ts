@@ -578,6 +578,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   cart: cartToSave(world, state),
   laundry: orNothing(laundryToSave(state.laundry)),
+  party: state.party
+    ? {
+        ...state.party,
+        friends: state.party.friends.map((friend) =>
+          withPlaces(friend, (place) => byRoom(world, place)),
+        ),
+      }
+    : undefined,
+  partyWaits: state.partyWaits ?? undefined,
+  tips: state.tips > 0 ? state.tips : undefined,
 })
 
 /** Where something kept by its room is in this inn. */
@@ -784,6 +794,16 @@ export const placedInInn =
         ...emptyIn(world, "dumpster"),
         ...(state.dumpsters !== undefined && asRecord(state.dumpsters)),
       },
+      party: state.party
+        ? {
+            ...asRecord(state.party),
+            friends: asList(asRecord(state.party).friends).map((friend) =>
+              withPlace(friend as Placed),
+            ),
+          }
+        : null,
+      partyWaits: state.partyWaits ?? null,
+      tips: state.tips ?? 0,
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),

@@ -75,6 +75,9 @@ export const HAPPINESS = {
     /** They made up with somebody through players, or never did: see notSpeaking.ts. */
     madePeace: 1,
     stillNotSpeaking: -1,
+    /** There was a surprise party around them, or their own was ruined. */
+    goodParty: 1,
+    partySpoiled: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

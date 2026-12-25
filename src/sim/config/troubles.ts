@@ -62,5 +62,36 @@ export const TROUBLES = {
       /** and of how many of a hundred the toilet is blocked after that. */
       blocksPercent: 40,
     },
+    /** The friends who come to surprise a guest: see `surpriseParty` below. */
+    party: {
+      /** They do as soon as a guest can be surprised, or not at all after so many minutes. */
+      waits: 180,
+    },
+  },
+  /** The friends of a guest who come in to surprise them: see surpriseParty.ts. */
+  surpriseParty: {
+    /** So many, */
+    friends: 3,
+    /** who walk so far in a step, in place of `guestSpeed`. */
+    speed: 520,
+    /** The guest sets off so many steps after they have. */
+    // 40 seconds, of which the friends take a few to come in
+    prepSteps: 800,
+    /** If they aren't there by so many steps after that, the friends give up. */
+    // 2 minutes and a half
+    latestSteps: 3000,
+    /** In the light the first gets up again after so many steps, and each other so much later. */
+    // 14 seconds: there is time to run to the fuse box
+    giggles: { from: 280, apart: 50 },
+    /** Somebody who stalls the guest holds them up for so many steps, so often at most. */
+    // 6 seconds
+    stalls: { steps: 120, most: 3 },
+    /** Every so many steps one of the friends says what is still missing. */
+    nagEvery: 160,
+    /** Once it is over, they stay for so many steps. */
+    // 15 seconds
+    lasts: 300,
+    /** What they give if it has worked. */
+    tip: 30,
   },
 }

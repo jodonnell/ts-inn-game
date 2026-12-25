@@ -16,6 +16,8 @@ import type {
   Nap,
   Power,
   Phone,
+  Friend,
+  Party,
   Troubles,
   Visit,
 } from "../state"
@@ -70,6 +72,8 @@ export const eventsIn = (
   | "feudWaits"
   | "bus"
   | "nap"
+  | "party"
+  | "partyWaits"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -110,6 +114,7 @@ export const eventsIn = (
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
     out: isStep,
     work: whole(0, config.power.workSteps - 1),
+    byHand: maybe(isTrue),
   })
   const isPowerBack = recordOf<Extract<Power, { back: number }>>({
     back: isStep,
@@ -255,6 +260,48 @@ export const eventsIn = (
     () => world.wayOut !== undefined,
   )
 
+  const { friends: most, stalls } = config.surpriseParty
+  const isFriend = recordOf<Friend>({
+    id: isId,
+    look: whole(0, config.arrivals.looks - 1),
+    place: isPlace,
+    through: maybe(isThrough),
+    spot: maybe(
+      keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    ),
+    hid: maybe(isStep),
+    up: maybe(isTrue),
+    says: maybe(isSaid),
+  })
+  const isParty = where(
+    recordOf<Party>({
+      guest: isId,
+      since: isStep,
+      told: maybe(isStep),
+      friends: listOf(isFriend),
+      comes: maybe(isTrue),
+      held: maybe(recordOf({ since: isStep, times: whole(1, stalls.most) })),
+      ends: maybe(
+        recordOf<NonNullable<Party["ends"]>>({
+          at: isStep,
+          went: keyOf({ well: 0, badly: 0, off: 0 }),
+        }),
+      ),
+    }),
+    // They come from the street, and go back there.
+    ({ friends }) =>
+      world.wayOut !== undefined &&
+      friends.length > 0 &&
+      friends.length <= most &&
+      idsOf(friends).size === friends.length &&
+      // Only where they were told to hide are they down, or up again.
+      friends.every(
+        ({ spot, hid, up }) =>
+          (spot !== undefined || (hid === undefined && !up)) &&
+          !(hid !== undefined && up),
+      ),
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -304,6 +351,8 @@ export const eventsIn = (
     feudWaits: orNull(isMinute),
     bus: orNull(isBus),
     nap: orNull(isNap),
+    party: orNull(isParty),
+    partyWaits: orNull(isMinute),
     phone: isPhone,
     maid: isMaid,
   }

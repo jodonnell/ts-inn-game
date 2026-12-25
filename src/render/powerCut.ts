@@ -142,7 +142,7 @@ export const lightsAt = (
   const clunks = isCalm ? 0 : clunksAt(seconds)
   return {
     ...{ lamps, clunks, around: Math.min(1, lamps) * LEFT[clunks] },
-    flash: levelIn(course.flash, seconds),
+    flash: power.byHand ? 0 : levelIn(course.flash, seconds),
     sight: seconds < OUT_AT ? 1 : levelIn(SIGHT, seconds),
   }
 }

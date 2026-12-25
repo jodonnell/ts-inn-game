@@ -311,7 +311,7 @@ export const stepNap = (
   const { settles, lasts, pays } = config.naps
   const after = (nap: Nap | null, tips = state.tips) => ({
     ...{ nap, doors: doorsAfter(world, state, nap, config) },
-    ...(tips !== undefined && { tips }),
+    tips,
   })
   if (state.nap.leaves !== undefined) {
     const isOver =
@@ -324,10 +324,7 @@ export const stepNap = (
   const asleep = matsIn(world, config).length - nap.awake.length
   if (asleep > 0 && gone < stepsIn(lasts, config)) return after(nap)
   const paid = asleep * pays
-  return after(
-    { ...nap, leaves: step },
-    paid > 0 ? (state.tips ?? 0) + paid : state.tips,
-  )
+  return after({ ...nap, leaves: step }, state.tips + paid)
 }
 
 /** What who was woken says of the noise. */
