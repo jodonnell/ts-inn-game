@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
+import { todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
 import { dayReportOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { stepTrain } from "@/src/sim/train"
+import { trainEve } from "@/src/sim/trainEve"
 import { stepTroubles } from "@/src/sim/troubles"
 import { starsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
@@ -240,5 +242,36 @@ describe("the line for the train", () => {
     const down = states.find(({ guests }) => guests[0].plan === "checkOut")!
     expect(down.guests[0].trainAt).toBeUndefined()
     expect(tick(world, down, {}).guests[0].plan).toBe("checkOut")
+  })
+})
+
+describe("a game that begins on the evening before", () => {
+  const eve = trainEve(innWorld, { seed: 3, players: ["ann", "bob"] })
+
+  it("is one that others take, just before bedtime, with a train to come", () => {
+    expect(stateOf(eve, innWorld)).toBe(eve)
+    expect(eve.players.map(({ id }) => id)).toEqual(["ann", "bob"])
+    const day = todayOf(eve, CONFIG)
+    expect(eve.troubles.trainOn).toBe(day + 1)
+    const isLate = minutesOf(eve) - day * DAY
+    expect(isLate).toBeLessThan(bedtime.from)
+    expect(isLate).toBeGreaterThan(bedtime.from - 30)
+    const { forTrain } = dayReportOf(innWorld, eve, day, CONFIG)
+    expect(forTrain).toBeGreaterThan(train.atLeast)
+  })
+
+  it("has all of them in line on the next morning", () => {
+    const { trainOn } = eve.troubles
+    const bed = innWorld.rooms["manager-room"].markers["by-bed"]
+    const inBed = eve.players.map((player) => ({
+      ...{ ...player, place: bed, inBed: trainOn! - 1 },
+    }))
+    let state: GameState = { ...at(eve, trainOn! * DAY - 60), players: inBed }
+    while (minutesOf(state) < trainOn! * DAY + train.linesUp)
+      state = tick(innWorld, state, {})
+    expect(state.guests.filter(({ trainAt }) => trainAt)).toHaveLength(
+      eve.guests.length,
+    )
+    for (const { plan } of state.guests) expect(plan).toBe("checkOut")
   })
 })

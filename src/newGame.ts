@@ -17,6 +17,7 @@ import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
+import { trainEve } from "./sim/trainEve"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -58,6 +59,17 @@ const seatOf = (text: string | null): Seat | null =>
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/**
+ * With `?event=train`, a development build begins new games on the evening before that
+ * event of a later day. It is missing otherwise.
+ */
+const beginLater = () => {
+  const isAsked = searchParams().get("event") === "train"
+  if (import.meta.env.MODE === "production" || !isAsked) return undefined
+  return (players: readonly string[]) =>
+    trainEve(innWorld, { seed: newSeed(), players })
+}
 
 type ShowGameOptions = Readonly<{
   game: Game
@@ -208,6 +220,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    begin: beginLater(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -235,6 +248,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      begin: beginLater(),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {
