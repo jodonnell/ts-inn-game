@@ -6,6 +6,7 @@ import {
   SAVE_VERSION,
   writeSave,
 } from "@/src/save/format"
+import { stopBus } from "@/src/sim/bus"
 import { CONFIG } from "@/src/sim/config"
 import { isBroken } from "@/src/sim/disrepair"
 import { todayOf } from "@/src/sim/clock"
@@ -572,6 +573,32 @@ it("has a row for each call: when it comes, and who wants what once that is know
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+it("has a row for each who came by bus, with what only some have at its end", () => {
+  const { bus } = stopBus(innWorld, game, CONFIG)
+  const [first, second, ...others] = bus!.riders
+  const says = { line: "busFindsOne", since: 3 } as const
+  const goes = { ...first, does: "goes", room: "room-1", says } as const
+  const { says: _, ...waits } = { ...second, place: innWorld.desk }
+  void _
+  const riders = [goes, waits, ...others]
+  const state: GameState = { ...game, bus: { ...bus!, riders } }
+  const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
+  const [one, two] = [goes, waits].map(({ place }) => inItsRoom(place))
+  expect(saved.bus!.riders.slice(0, 2)).toEqual([
+    [
+      ...[goes.id, goes.look, one.room, one.x, one.y, "goes", goes.since],
+      { room: "room-1", says },
+    ],
+    [waits.id, waits.look, two.room, two.x, two.y, "waits", waits.since],
+  ])
+  const moved = innMovedBy({ x: 1, y: 2 })
+  const read = readSave(writeSave(state), { world: moved })
+  expect(read.ok && read.state.bus!.riders.map(({ id }) => id)).toEqual(
+    riders.map(({ id }) => id),
+  )
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
 it("keeps Sally in the same spot of the room she is in", () => {
   const day = CONFIG.maid.firstDay
   const from = day * DAY + CONFIG.maid.comes.from
@@ -1059,6 +1086,7 @@ it.each<[string, object]>([
     oldKeys: [null, {}, 5, [5], [["lobby", 1, 1]]],
     numbers: [null, {}, 5, [5], [["cellar", 1, 1]]],
     phone: [null, 5, {}, { calls: [["0", "gus"]] }],
+    bus: [null, 5, {}, { riders: [5] }, { riders: [["rider-1"]] }],
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
