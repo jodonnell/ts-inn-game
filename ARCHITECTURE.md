@@ -61,7 +61,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others a bed breaks (`bedAt`). No more than that goes wrong on a day.
+- **A bed breaks** at midnight on some later days (`brokenBed.ts`), under a guest who then sits in it and shouts. While it is,
+  `brokenBed` in the state has whose it is, where the spare bed is and who has hold of that (`spareBed.ts`). The spare one starts at the marker
+  `spare-bed` in the supply closet. It follows its holders through open doors in the step in which they walk (`haul`), and holds
+  back who gets too far from it. It is put up once it is near the broken one. If none comes, the guest's plan is
+  `takesBed`: they sleep in the manager's bed and go home in the morning, and `sleepElsewhere` alone moves them.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -454,6 +459,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
   plays the whole story with every ending, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
+- With `?event=broken-bed`, a development build begins a new game right before that event (`eventStart.ts`), alone or
+  with `?seat=1`. Tests begin there too.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

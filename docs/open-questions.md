@@ -1281,6 +1281,29 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## A bed that breaks
+
+- It is one more trouble that a day can have, on 15 days in a hundred, and there is still one at most. So about a third of
+  the days have none now. Default: so.
+- At midnight players are often in bed. The crash gets them up, but for who still reads the report on their day, and they
+  can go back to bed at once, which opens that report again. Default: so.
+- It breaks under somebody who is alone in their room and in bed. If nobody is by midnight, it waits for that until 3 AM, and
+  then there is none. Default: so.
+- The guest stays in what is left of the bed and shouts. They mind nobody who comes in, also for a while after. Default: so.
+- E takes hold of the spare bed, and lets go of it. Who has hold of it can open doors, but do nothing else. Whoever doesn't
+  hold it isn't in its way, and it isn't in theirs. Default: so.
+- One who drags it walks at two fifths of the usual pace, and each step within 3 tiles of a sleeper's door wakes them with a
+  chance of 1%. Being woken costs as much as ever, 2 stars. Too hard for one alone? Default: so, to be seen in play.
+- With another within 75 minutes of the clock the guest is pleased, by 1 star. Later than that it changes nothing. With none
+  after 2 hours, or 3 while somebody has hold of it, it costs 2 stars. Default: so.
+- They then have the manager's bed until 6 AM, and players share the daybed. The spare bed can't be brought any more, and is
+  gone from where it was. Default: so.
+- The spare bed is in the closet only while one is broken, and nobody has to carry the broken one away. Default: so.
+- The crash and the bumps are the slam of a door, played lower. Default: so, until there is a sound for it.
+- `?event=broken-bed` begins a new game a few seconds before it, only in a development build, also with `?seat=1`. The game is
+  then saved over the one before, as any new one is. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
