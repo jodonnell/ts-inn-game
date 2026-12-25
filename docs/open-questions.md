@@ -1275,9 +1275,8 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - None comes on a day with planned rain or thunder. Other events may, unless their entry says `dry`. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- Something goes wrong on 55 days of a hundred at first, and on 5 more with each day, up to 90. On 30 of a
-  hundred of those a second thing does, on 5 more with each day, up to 60. Default: so.
-- Never more than two on a day, besides the planned weather. Default: so.
+- Two things go wrong on every day, if two fit, and one otherwise. The user decided it, to be tried in play: `some` and
+  `two` in `config/troubles.ts` make it less. Never more than two, besides the planned weather.
 - Nothing comes again before all else that could come was seen, nor twice in a row. If all that is left needs a dry day,
   a day with planned weather brings nothing. Default: so.
 - What only comes in the course of something else holds up nobody's turn. Default: so.

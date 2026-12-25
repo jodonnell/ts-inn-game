@@ -23,6 +23,7 @@ import {
   fridayNight,
   HOUR,
   minutesOf,
+  NO_TROUBLE,
   NOBODY_COMES,
   until,
 } from "./saturday"
@@ -863,7 +864,11 @@ describe("players who make up the room of who is out", () => {
     const players = [{ id: "ann", place }]
     const next = at(
       withGuestIn(
-        { ...back, players, guests: back.guests.map(outOfBed) },
+        {
+          ...{ ...back, players },
+          troubles: { ...NO_TROUBLE.troubles, day: 1 },
+          guests: back.guests.map(outOfBed),
+        },
         ...([FRONT, change] as const),
       ),
       DAY + 9 * HOUR - 1,

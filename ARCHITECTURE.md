@@ -62,7 +62,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
-  could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
+  could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
 
   ```ts

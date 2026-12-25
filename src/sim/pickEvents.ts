@@ -8,8 +8,8 @@ import type { World } from "./world"
 
 /*
  * How a later day picks what it brings, out of a list of any length: laterEvents.ts has
- * that of the game. Nothing comes again before the rest was seen, more comes as days go
- * on, and at times two come on one day.
+ * that of the game. Nothing comes again before the rest was seen, and a day has two of
+ * them if two fit.
  */
 
 /** Something that a later day may bring: all that there is to say of when it does. */
@@ -43,12 +43,6 @@ export type LaterEvent = Readonly<{
 
 /** What is drawn for a day, and what the next one goes by. */
 export type Drawn = Pick<Troubles, "random" | "seen" | "due">
-
-/** So many of a hundred: `first` on the first later day, and more with each after it. */
-type Rising = Readonly<{ first: number; rises: number; most: number }>
-
-const percentOn = (day: number, { first, rises, most }: Rising): number =>
-  Math.min(most, first + day * rises)
 
 const canGoTogether = (one: LaterEvent, other: LaterEvent): boolean =>
   one.id !== other.id &&
@@ -140,10 +134,10 @@ export const pickEvents = (
   { random, seen }: Drawn,
   config: Config,
 ): Drawn => {
-  const { fromDay, some, two } = config.troubles
+  const { some, two } = config.troubles
   const chance = randomBelow(random, 100)
   const quiet: Drawn = { random: chance.random, seen, due: [] }
-  if (chance.value >= percentOn(day - fromDay, some)) return quiet
+  if (chance.value >= some) return quiet
 
   const known = events.filter((event) => day >= event.fromDay)
   const may = known.filter((event) => suits(event, day, config))
@@ -174,7 +168,7 @@ export const pickEvents = (
 
   const also = randomBelow(one.random, 100)
   const single = { ...one, random: also.random }
-  if (also.value >= percentOn(day - fromDay, two)) return single
+  if (also.value >= two) return single
   const fitting = may.filter(
     (each) =>
       !one.seen.includes(each.id) &&
