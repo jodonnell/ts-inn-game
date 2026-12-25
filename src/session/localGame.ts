@@ -1,4 +1,6 @@
 import { NO_INPUT } from "@/src/sim/input"
+import { CONFIG } from "@/src/sim/config"
+import { withTroubleSoon, type OnDemand } from "@/src/sim/onDemand"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { askedOf } from "@/src/sim/report"
@@ -49,6 +51,8 @@ type LocalGameOptions = LoopTime &
     scene?: boolean
     /** A saved game to go on with, instead of a new one. */
     from?: GameState
+    /** What is to go wrong soon in it, for trying that out. */
+    soon?: OnDemand
     /** It goes on while the page is hidden, as somebody else plays in it too. */
     keepsGoing?: boolean
     /** Where each player's input comes from, by player id. */
@@ -60,11 +64,13 @@ export const createLocalGame = ({
   seed,
   scene,
   from,
+  soon,
   players,
   ...time
 }: LocalGameOptions): Game => {
-  let current =
+  const first =
     from ?? createGame(innWorld, { seed, scene, players: Object.keys(players) })
+  let current = soon ? withTroubleSoon(first, soon, CONFIG) : first
   /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
   const gone = Object.fromEntries(
     current.players

@@ -4,6 +4,7 @@ import type { InputSource } from "@/src/session/controls"
 import { createLocalGame, type Game } from "@/src/session/localGame"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { onDemandOf } from "@/src/sim/onDemand"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
@@ -76,6 +77,18 @@ describe("a game on this computer", () => {
     expect(game.getFrame().current).toEqual(start)
     expect(game.getFrame().previous).toEqual(start)
     expect(frames).toEqual([])
+  })
+
+  it("has what is asked for go wrong soon", () => {
+    const players = { ana: playerWho() }
+    const game = createLocalGame({ seed: 7, players, soon: "bat" })
+    games.push(game)
+    const { batAt } = game.getFrame().current.troubles
+    expect(batAt).toBeGreaterThan(CONFIG.startMinute)
+    expect(batAt).toBeLessThan(CONFIG.startMinute + 60)
+    expect(["bat", "cat", null].map(onDemandOf)).toEqual([
+      ...["bat", undefined, undefined],
+    ])
   })
 
   it("starts with the opening scene if asked to, which a press skips", () => {

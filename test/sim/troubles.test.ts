@@ -5,6 +5,7 @@ import { minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { cutStrikes } from "@/src/sim/lightning"
 import { isLoose } from "@/src/sim/mice"
+import { withTroubleSoon } from "@/src/sim/onDemand"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -298,6 +299,95 @@ describe("a mouse on a later day", () => {
     for (const wrong of [{ mouseAt: mouseAt + DAY }, { rain }]) {
       const troubles = { ...state.troubles, ...wrong }
       expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})
+
+describe("a bat on a later evening", () => {
+  const { bat: rules } = CONFIG.troubles
+  const day = 2
+  const batAt = day * DAY + 19 * HOUR
+  /** Everybody lies in bed, for longer than usual, a minute before it comes. */
+  const before = (minutes = batAt - 1): GameState => {
+    const night = at(fridayNight(world), minutes)
+    const guests = night.guests.map((guest) => ({
+      ...guest,
+      ...{ checksOut: 9, alarm: 9 * DAY },
+      tired: { ...guest.tired, at: Math.floor(minutes) },
+    }))
+    return { ...night, guests, troubles: { random: 1, day, batAt } }
+  }
+
+  const emptied = (state: GameState): GameState => ({
+    ...{ ...state, guests: [], keys: allOnRack(state) },
+  })
+
+  it("comes on some days without rain or a mouse, about as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.batAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+      const comes = troubles.batAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+    const calm = days.filter(
+      ({ troubles: { rain, mouseAt, batAt } }) =>
+        !rain && mouseAt === undefined && batAt === undefined,
+    )
+    expect(calm.length).toBeGreaterThan(days.length / 5)
+  })
+
+  it("comes once, into a room with a guest in it", () => {
+    const states = played(before(), 4)
+    const came = states.findIndex(({ bat }) => bat)
+    const { bat, troubles, guests } = states[came]
+    expect(minutesOf(states[came])).toBeGreaterThanOrEqual(batAt)
+    expect(minutesOf(states[came - 1])).toBeLessThan(batAt)
+    expect(troubles.batAt).toBeUndefined()
+    const room = roomAt(world, bat!.flies.place)
+    expect(guests.map((guest) => guest.room)).toContain(room)
+    expect(stateOf(states[came], world)).toBe(states[came])
+  })
+
+  it("waits for somebody to be in, but not for ever", () => {
+    const nobody = emptied(before())
+    const states = played(nobody, 4)
+    expect(states.some(({ bat }) => bat)).toBe(false)
+    expect(states.at(-1)!.troubles.batAt).toBe(batAt)
+    const late = at(nobody, batAt + rules.waits)
+    const given = played(late, 1).at(-1)!
+    expect(given.bat).toBeNull()
+    expect(given.troubles.batAt).toBeUndefined()
+  })
+
+  it("must be to come on the day it is drawn for, and with nothing else", () => {
+    const state = emptied(before())
+    expect(stateOf(state, world)).toBe(state)
+    const rain = { from: batAt - 60, until: batAt + 60 }
+    for (const wrong of [
+      { batAt: batAt + DAY },
+      { rain },
+      { mouseAt: batAt },
+    ]) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+
+  it("comes within a minute if it is asked for, in a new game too", () => {
+    const game = createGame(world, { seed: 1, players: ["ann"] })
+    for (const state of [game, fridayNight(world)]) {
+      const soon = withTroubleSoon(state, "bat", CONFIG)
+      const { troubles: _, ...others } = state
+      void _
+      expect(soon).toMatchObject(others)
+      expect(stateOf(soon, world)).toBe(soon)
+      expect(played(soon, 10).some(({ bat }) => bat)).toBe(true)
     }
   })
 })

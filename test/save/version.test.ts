@@ -10,6 +10,7 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { withTroubleSoon } from "@/src/sim/onDemand"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -500,6 +501,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.batAt: number",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -904,6 +906,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const batComes = withTroubleSoon(known, "bat", CONFIG)
   // It flies about the lamps of a room, and others are out.
   const withBat = bringBat(innWorld, known, CONFIG)
   const dark = { ...withBat, bat: { ...withBat.bat!, dark: ["hallway"] } }
@@ -916,7 +919,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     })),
   }
   const states = [
-    ...[rainy, mouseComes, ...bats, ledOut],
+    ...[rainy, mouseComes, batComes, ...bats, ledOut],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],

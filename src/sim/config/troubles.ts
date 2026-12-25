@@ -36,5 +36,15 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The bat in a guest's bedroom. */
+    bat: {
+      /** It comes on so many days of a hundred, with neither rain nor a mouse, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight, */
+      // As it gets dark, with a while to go until players can go to bed at 8 PM
+      comes: { from: 18 * 60 + 30, to: 19 * 60 + 30 },
+      /** or once somebody is in their room, if that is within so many minutes. */
+      waits: 90,
+    },
   },
 }

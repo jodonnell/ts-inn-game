@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { onDemandOf } from "./sim/onDemand"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -49,6 +50,12 @@ const timeOfBuild = () => {
   const time: unknown = import.meta.env.VITE_BUILT_AT
   return typeof time === "string" ? new Date(time) : null
 }
+
+/** What `?trouble=` asks for, which only a development build heeds. */
+const troubleSoon = () =>
+  import.meta.env.MODE === "production"
+    ? undefined
+    : onDemandOf(searchParams().get("trouble"))
 
 /** The seat asked for, or null to play alone. */
 const seatOf = (text: string | null): Seat | null =>
@@ -207,7 +214,13 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory, reload },
+    ...{
+      controls: gate.game,
+      seed: newSeed,
+      memory,
+      reload,
+      soon: troubleSoon(),
+    },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

@@ -48,15 +48,46 @@ import { distance, isInStreet, roomAt, type Place, type World } from "./world"
 const isAbout = ({ away, inBed }: GameState["players"][number]) =>
   !away && inBed === undefined
 
-/** The state with a bat in one of the guest rooms, if there is none about yet. */
+/** Whether somebody is in their room, and free to be frightened out of it. */
+const canFlee = (world: World, { mice }: GameState, guest: Guest): boolean => {
+  const { room, plan, place, doing, bitten, through } = guest
+  return (
+    room !== null &&
+    plan === "stay" &&
+    doing !== undefined &&
+    !bitten &&
+    !through &&
+    // One whose mouse is still to come waits for that.
+    mice[room] !== "notYet" &&
+    !isLoose(mice[room]) &&
+    !isUpset(doing) &&
+    !isBothered(doing) &&
+    isInSuite(world, room, place)
+  )
+}
+
+/** Whether there is anybody whom a bat could frighten out of their room now. */
+export const isAnybodyToFlee = (world: World, state: GameState): boolean =>
+  state.guests.some((guest) => canFlee(world, state, guest))
+
+/**
+ * The state with a bat in one of the guest rooms, if there is none about yet: in one with
+ * somebody in it to frighten, if there is any.
+ */
 export const bringBat = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  const open = Object.keys(world.guestRooms).filter(
+  const all = Object.keys(world.guestRooms).filter(
     (room) => !isClosed(world, state, room),
   )
+  const taken = all.filter((room) =>
+    state.guests.some(
+      (guest) => guest.room === room && canFlee(world, state, guest),
+    ),
+  )
+  const open = taken.length > 0 ? taken : all
   if (state.bat || open.length === 0) return state
   // As good as by chance
   const { value, random } = randomBelow(state.step, open.length)
@@ -238,24 +269,6 @@ const stepFlight = (
       ? nearestSays(players, flies.place, "andStayOut", step + 1)
       : players,
   }
-}
-
-/** Whether somebody is in their room, and free to be frightened out of it. */
-const canFlee = (world: World, { mice }: GameState, guest: Guest): boolean => {
-  const { room, plan, place, doing, bitten, through } = guest
-  return (
-    room !== null &&
-    plan === "stay" &&
-    doing !== undefined &&
-    !bitten &&
-    !through &&
-    // One whose mouse is still to come waits for that.
-    mice[room] !== "notYet" &&
-    !isLoose(mice[room]) &&
-    !isUpset(doing) &&
-    !isBothered(doing) &&
-    isInSuite(world, room, place)
-  )
 }
 
 /** A guest a step further with a bat in their room, or on their way home from it. */
