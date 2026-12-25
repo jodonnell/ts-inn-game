@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import { roomOfShoe } from "../shoe"
+import { KEEPSAKES } from "../keepsakes"
 import type {
   BrokenBed,
   Goose,
@@ -16,6 +17,7 @@ import type {
   Phone,
   Toddler,
   Shoe,
+  Priscilla,
   Troubles,
   Visit,
 } from "../state"
@@ -70,6 +72,8 @@ export const eventsIn = (
   | "bedWaits"
   | "thiefWaits"
   | "shoe"
+  | "priscilla"
+  | "priscillaWaits"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -251,6 +255,15 @@ export const eventsIn = (
         : ringsAt === undefined && missed === undefined),
   )
 
+  const isPriscilla = recordOf<Priscilla>({
+    guest: isId,
+    since: isMinute,
+    lays: maybe(whole(0, KEEPSAKES.length - 1)),
+    took: where(setOf(isId), ({ length }) => length <= config.keepsakes.takers),
+    wants: maybe(isTrue),
+    asked: maybe(isTrue),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -302,6 +315,8 @@ export const eventsIn = (
     bedWaits: maybe(isMinute),
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),
+    priscilla: maybe(isPriscilla),
+    priscillaWaits: maybe(isMinute),
     phone: isPhone,
     maid: isMaid,
   }

@@ -1,11 +1,17 @@
 import { startBrokenBed } from "./brokenBed"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { startPriscilla } from "./priscilla"
 import { missShoe } from "./shoe"
 import { startSleepwalk } from "./sleepwalking"
 import { startThief } from "./thief"
 import { startToddler } from "./toddler"
-import { afterFormerGuest, byTheCloset, stayOn } from "./tryingOut"
+import {
+  afterFormerGuest,
+  byTheCloset,
+  stayOn,
+  withPriscilla,
+} from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -64,5 +70,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 10 * 60, to: 13 * 60 },
     start: missShoe,
     tryOut: { prepare: afterFormerGuest },
+  },
+  {
+    id: "priscilla",
+    ...{ weight: 1, fromDay: 2 },
+    // Before players can go to bed
+    comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
+    start: startPriscilla,
+    tryOut: { prepare: withPriscilla },
   },
 ]

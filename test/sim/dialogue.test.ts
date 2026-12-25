@@ -26,6 +26,7 @@ import {
   PORTRAIT_REMARKS,
   REMARKS,
 } from "@/src/sim/passingBy"
+import { OF_KEEPSAKES } from "@/src/sim/priscilla"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { MUMBLES } from "@/src/sim/sleepwalking"
 
@@ -45,6 +46,7 @@ describe("the dialogue", () => {
       ...["waitsForKey", "asksForPromised", "asksIfReady"],
       // In place of those, by who comes in by day
       "needsRoomByDay",
+      "comesToDie",
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",
@@ -71,6 +73,7 @@ describe("the dialogue", () => {
       ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...[...MINDS, "notMyLuggage"],
+      ...OF_KEEPSAKES,
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
       ...Object.values(THANKS_FOR_LUGGAGE),
       "buysSnack",

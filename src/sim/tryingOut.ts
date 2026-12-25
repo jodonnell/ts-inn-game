@@ -20,6 +20,28 @@ export const stayOn = (_: World, state: GameState): GameState => ({
   })),
 })
 
+/** Guests stay on, and none is off to work or out for the night. */
+const atLeisure = (world: World, state: GameState): GameState => ({
+  ...state,
+  guests: stayOn(world, state).guests.map(
+    ({ hungover: _, worksHere: __, ...guest }): Guest => {
+      void [_, __]
+      return { ...guest, purpose: "rest" }
+    },
+  ),
+})
+
+/** The same, and one of them is Priscilla Oake: see priscilla.ts. */
+export const withPriscilla = (
+  world: World,
+  state: GameState,
+  { keepsakes: { look } }: Config,
+): GameState => {
+  const { guests, ...others } = atLeisure(world, state)
+  const [her, ...rest] = guests
+  return { ...others, guests: [{ ...her, look }, ...rest] }
+}
+
 /**
  * Guests stay on, and none is off to work or out for the night. Players are in the hallway,
  * in front of the supply closet, to see who comes by.
@@ -29,14 +51,12 @@ export const byTheCloset = (world: World, state: GameState): GameState => {
     furniture.some(({ kind }) => kind === "towels"),
   )
   const place = closet && placeOf(world.rooms, closet.doors[0].to)
-  const { guests, players } = stayOn(world, state)
+  const quiet = atLeisure(world, state)
   return {
-    ...state,
-    guests: guests.map(({ hungover: _, worksHere: __, ...guest }): Guest => {
-      void [_, __]
-      return { ...guest, purpose: "rest" }
+    ...quiet,
+    ...(place && {
+      players: quiet.players.map((each) => ({ ...each, place })),
     }),
-    ...(place && { players: players.map((each) => ({ ...each, place })) }),
   }
 }
 

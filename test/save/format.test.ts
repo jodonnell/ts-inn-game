@@ -97,6 +97,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
     pileUp: __________,
     tips: noTips,
     shoe: noShoe,
+    priscilla: noPriscilla,
+    priscillaWaits: noWait,
     closedRooms: ___________,
     stormHit: ____________,
     reopensOn: _____________,
@@ -111,6 +113,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     brokenBed: ________________________,
     bedWaits: _________________________,
     thiefWaits: __________________________,
+    keepsakes: noKeepsakes,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
@@ -121,6 +124,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [______________________, _______________________]
   void [________________________, _________________________]
   void [__________________________, noTips, noShoe]
+  void [noPriscilla, noWait, noKeepsakes]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(

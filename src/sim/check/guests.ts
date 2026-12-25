@@ -75,6 +75,7 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ bringKey: 0, checkOut: 0, leave: 0, takesBed: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, goSteal: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  potter: 0,
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -116,6 +117,8 @@ export const isReason = keyOf<Reason>({
     cookies: 0,
     bathrobes: 0,
     expectedMore: 0,
+    keepsakesBack: 0,
+    keepsakesLost: 0,
   },
 })
 
@@ -200,7 +203,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
   return recordOf<Guest>({
     id: isId,
-    look: whole(0, config.arrivals.looks - 1),
+    look: whole(0, Math.max(config.arrivals.looks - 1, config.keepsakes.look)),
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
@@ -236,6 +239,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     plan: isPlan,
     doing: maybe(isDoing),
     seat: maybe(isId),
+    pottersTo: maybe(isPlace),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
@@ -331,6 +335,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
     foundInBed: maybe(isTrue),
+    keepsakes: maybe(keyOf({ back: 0, lost: 0 })),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     newBed: maybe(

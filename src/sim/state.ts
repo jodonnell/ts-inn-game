@@ -561,6 +561,22 @@ export type Shoe = Readonly<{
 /** What somebody paid for something other than their stay, and in which step. */
 export type Tip = Readonly<{ amount: number; paidAt: number }>
 
+/** The guest who gives her belongings away in an evening: see priscilla.ts. */
+export type Priscilla = Readonly<{
+  /** The id of whoever she is. */
+  guest: string
+  /** When she began, in minutes since the game's first midnight. */
+  since: number
+  /** How many she has laid out so far. It is missing once she is done with that. */
+  lays?: number
+  /** The ids of those who have gone to help themselves, in that order. */
+  took: readonly string[]
+  /** It is the morning after, and she wants all of it back. It is missing until then. */
+  wants?: true
+  /** She has said so. It is missing until she has. */
+  asked?: true
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -628,6 +644,11 @@ export type GameState = Readonly<{
    */
   cups: Readonly<Record<string, Loose>>
   /**
+   * What a guest has given away of her belongings, by its id: see keepsakes.ts. Another
+   * guest can have it in hand too, by their id. There are none on most days.
+   */
+  keepsakes: Readonly<Record<string, Loose>>
+  /**
    * All linen in hand or on a floor, by its id: see `linenIdsOf` in linen.ts. There
    * is none at first.
    */
@@ -686,6 +707,13 @@ export type GameState = Readonly<{
   thiefWaits?: number
   /** It is null while nobody misses any. */
   shoe: Shoe | null
+  /** It is missing but for an evening and the morning after it, now and then. */
+  priscilla?: Priscilla
+  /**
+   * Until when a guest is to give theirs away as soon as one is up for it, in minutes since
+   * the game's first midnight. It is missing but on such an evening: see priscilla.ts.
+   */
+  priscillaWaits?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

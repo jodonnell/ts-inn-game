@@ -40,6 +40,7 @@ export type Around = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "keepsakes"
   | "linen"
   | "luggage"
   | "doors"
@@ -73,6 +74,7 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "goSit" ||
     plan === "goSteal" ||
     plan === "goUp" ||
+    plan === "potter" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -147,8 +149,9 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat, thief } = guest
+  const { plan, room, seat, thief, pottersTo } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
+  if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "goSteal" && thief?.goes)

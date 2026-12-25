@@ -222,7 +222,8 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
   if (plan === "wait" && mood === "angry") return "needsRoomAngry"
   // Who hears it for the first time still hears why they came.
-  if (plan === "wait" && !isAgain) return "needsRoom"
+  if (plan === "wait" && !isAgain)
+    return guest.look === config.keepsakes.look ? "comesToDie" : "needsRoom"
   if (plan === "wait")
     return mood === "impatient" ? "needsRoomImpatient" : "needsRoomAgain"
   if (plan === "complain" && answer === "given") return "asksIfReady"

@@ -43,6 +43,8 @@ export type Reason =
   | "expectedMore"
   | "newBedSoon"
   | "noNewBed"
+  | "keepsakesBack"
+  | "keepsakesLost"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -57,6 +59,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { heardSinging, heardWasher, heardKaraoke, noCoffee } = guest
   const { doorLeftOpen, luggageCame, foundInBed, newBed } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit, accused } = guest
+  const { keepsakes } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -95,6 +98,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.luggageDown === "carried" && "carriedLuggage", stars.carriedLuggage],
     [newBed?.came === "soon" && "newBedSoon", stars.newBedSoon],
     [newBed?.came === "never" && "noNewBed", stars.noNewBed],
+    [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
+    [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]
   const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],
@@ -161,7 +166,7 @@ export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
 export const isFetchingCoffee = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "getCoffee" || plan === "atMachine"
 
-/** Whether a guest has come down to the lobby or the supply closet, or is on the way. */
+/** Whether a guest has come down to the lobby, the closet or the hallway, or is on the way. */
 export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
   const { plan } = guest
   return (
@@ -169,6 +174,7 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
     plan === "goSit" ||
     plan === "goSteal" ||
     plan === "sit" ||
+    plan === "potter" ||
     plan === "goUp"
   )
 }

@@ -87,6 +87,7 @@ export const createGame = (
     bags: {},
     towels: {},
     cups: {},
+    keepsakes: {},
     linen: {},
     luggage: {},
     cart: cartAtHome(world, CONFIG),

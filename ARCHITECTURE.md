@@ -108,6 +108,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   wish them well or ask whether it was them. Who has any gives all of it back, and never does it again. All others are
   insulted. A thief who isn't caught leaves for good with it, and the inn buys as much anew (`spent.stolen`).
   If no guest can be one as it is time, `thiefWaits` says until when one still may.
+- **Priscilla Oake** (`priscilla.ts`) is the first who comes in on such a day, with a look that nobody else has
+  (`keepsakes.look`). If nobody does, another guest does the same. In the evening she lays five things in the hallway, and
+  others come out one at a time and carry one home each. From 7 AM she stands by her door and wants all of it back by 10,
+  handed over in person: a star more, or one less. Whoever has one of them in their room minds nobody who comes for it
+  then. `priscilla` in the state is there until it is over, and `keepsakes` has each thing that she is without, on a floor
+  or in hand, of a player or a guest. They are no litter, and no room is unclean for them. Who is about this has the
+  plan to `potter`: they walk to `pottersTo` and see to it there.
+  If nobody is up for it as it is time, `priscillaWaits` says until when somebody still may begin.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

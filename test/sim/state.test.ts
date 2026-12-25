@@ -52,6 +52,7 @@ describe("createGame", () => {
       bags: {},
       towels: {},
       cups: {},
+      keepsakes: {},
       linen: {},
       luggage: {},
       cart: cartAtHome(innWorld, CONFIG),

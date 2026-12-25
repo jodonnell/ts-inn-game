@@ -150,6 +150,7 @@ export const tapMarkOf = (
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":
+    case "giveKeepsake":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":

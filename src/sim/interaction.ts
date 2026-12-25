@@ -14,6 +14,7 @@ import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
+import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { hasSuitcase } from "./luggage"
@@ -104,6 +105,7 @@ export type TapTarget =
   | StripTap
   | SwapSheetsTap
   | LaundryTap
+  | GiveKeepsakeTap
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
@@ -255,7 +257,7 @@ const keptBackTapOf = (
  * for the pillow, a rail for the towels, a wardrobe or desk for what a
  * guest forgot, a bin for rubbish, the big bin in the
  * street or the big can in the closet for a bag, the washer or the dryer
- * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee or clean sheets. A full bin does
+ * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee, clean sheets or what they gave away. A full bin does
  * too, and a stripped bed, such a rail or the shelves with what isn't clean in hand, though they take nothing, so that
  * nothing is put down beside them by
  * mistake.
@@ -299,6 +301,8 @@ const tapTarget = (
   if (owner?.kind === "giveShoe") return owner
   const sorry = sorryTapOf(world, state, player, config)
   if (sorry) return sorry
+  const givesBack = giveKeepsakeTapOf(world, state, player, config)
+  if (givesBack) return givesBack
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve

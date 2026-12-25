@@ -77,6 +77,7 @@ export const arrivalsFor = (
 
 type Around = Pick<
   GameState,
+  | "troubles"
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
   | "luggage"
 > &
@@ -127,6 +128,17 @@ const lookFor = (
   return inTurn.find(isFree) ?? inTurn[0]
 }
 
+/** Whether who comes in next is to give her belongings away in the evening. */
+const isPriscillaToCome = (
+  { guests, troubles }: Pick<GameState, "guests" | "troubles">,
+  now: number,
+  today: number,
+  { keepsakes }: Config,
+): boolean =>
+  troubles.day === today &&
+  troubles.due.some(({ id, at }) => id === "priscilla" && now < at) &&
+  !guests.some(({ look }) => look === keepsakes.look)
+
 /** What none of the others who came in like this has, or all if there is nothing left. */
 const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
   const left = all.filter((each) => !others.includes(each))
@@ -175,13 +187,18 @@ const newcomer = (
   const [trait] = traits
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
-  const checksOut = today + draw(nights)
+  const isPriscilla = isPriscillaToCome(state, now, today, config)
+  const planned = today + draw(nights)
+  // She wants to be there in the morning: see priscilla.ts.
+  const checksOut = isPriscilla ? Math.max(planned, today + 2) : planned
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
     cameLater: true,
-    look: lookFor(guests, came, config),
-    ...{ personality, trait, purpose },
+    look: isPriscilla ? config.keepsakes.look : lookFor(guests, came, config),
+    ...{ personality, trait },
+    // Nothing takes her out in the evening.
+    purpose: isPriscilla ? "rest" : purpose,
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },

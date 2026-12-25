@@ -27,7 +27,7 @@ import { roomAt, type World } from "./world"
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
  * to the fuse box while the power is out, to the spare bed while one is broken, and what
- * to do about who walks in their sleep.
+ * to do about who walks in their sleep, or to what a guest wants back.
  */
 
 /**
@@ -126,6 +126,8 @@ const goalsFor = (
     roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
+  if (Object.hasOwn(state.keepsakes, id))
+    return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
     const { is } = state.linen[id]
     if (is !== "clean")
@@ -161,6 +163,32 @@ const goalsFor = (
   return hasCup(state, player.id)
     ? orBack((room) => wantedIn(world, state, room, "coffee"), placed)
     : placed
+}
+
+/** Who gave something away and wants it back now, if they are in a room. */
+const toGiver = (
+  world: World,
+  { priscilla, guests }: GameState,
+  room: string,
+): Goal[] => {
+  const her = guests.find(({ id }) => id === priscilla?.guest)
+  return priscilla?.wants && her && roomAt(world, her.place) === room
+    ? [{ kind: "guest", id: her.id }]
+    : []
+}
+
+/** Where there is more of that, for who has nothing in hand. */
+const toKeepsakes = (
+  world: World,
+  { priscilla, keepsakes }: GameState,
+  here: string,
+): WhereTo => {
+  if (!priscilla?.wants) return NOWHERE
+  const rooms = Object.values(keepsakes).flatMap((thing) =>
+    thing.kind === "floor" ? [roomAt(world, thing)] : [],
+  )
+  const isHere = rooms.length === 0 || rooms.includes(here)
+  return isHere ? NOWHERE : { goals: [], door: doorTowards(world, here, rooms) }
 }
 
 /** The rooms that anything can be brought to. */
@@ -260,7 +288,8 @@ export const whereItGoes = (
     const forBed = forBrokenBed(world, state, player, here)
     if (forBed) return forBed
     const stray = strayOf(state)
-    return stray ? toWalker(world, stray, here) : NOWHERE
+    if (stray) return toWalker(world, stray, here)
+    return toKeepsakes(world, state, here)
   }
   if (hasWantedShoe(state, player)) return toOwner(world, state, here, config)
   const rooms = roomsToGoTo(world, state)

@@ -41,6 +41,7 @@ import { stepMice } from "./panic"
 import { stepParrot } from "./parrot"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
+import { stepPriscilla } from "./priscilla"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
@@ -270,7 +271,9 @@ const stepPlay = (
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
-  return stepThiefWaits(stepBedWaits(world, after, config), config)
+  // By themselves, as what is over is gone from the state
+  const waited = stepThiefWaits(stepBedWaits(world, after, config), config)
+  return stepPriscilla(world, waited, config)
 }
 
 /**

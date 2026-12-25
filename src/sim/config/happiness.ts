@@ -82,6 +82,9 @@ export const HAPPINESS = {
     /** Their bed broke, and there was another soon, or none all night. */
     newBedSoon: 1,
     noNewBed: -2,
+    /** They had all back that they gave away, or not all of it: see priscilla.ts. */
+    keepsakesBack: 1,
+    keepsakesLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

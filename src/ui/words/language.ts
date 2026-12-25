@@ -57,6 +57,7 @@ export type TapHint =
         | "apologize"
         | "giveShoe"
         | "askToWait"
+        | "giveKeepsake"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
