@@ -18,6 +18,7 @@ import {
   type Guest,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { WRAPPERS } from "@/src/sim/wrappers"
 import { bringSnow } from "@/src/sim/snowballs"
 import { blownTo, WIND } from "@/src/sim/wind"
@@ -332,7 +333,6 @@ const SHAPE = [
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
   "guests[][12].seesLitter: number",
-  "guests[][12].shelters: boolean",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
@@ -373,8 +373,15 @@ const SHAPE = [
   "guests[][22]: number",
   "guests[][2]: string",
   "guests[][3]: string",
+  "guests[][4]: number",
   "guests[][4]: string",
   "guests[][5]: number",
+  "guests[][6].doing: string",
+  "guests[][6].fedUp: number",
+  "guests[][6].mudLeft: number",
+  "guests[][6].seat: string",
+  "guests[][6].sinceMud: number",
+  "guests[][6].wet: boolean",
   "guests[][6]: number",
   "guests[][7]: string",
   "guests[][8]: null",
@@ -604,10 +611,10 @@ const SHAPE = [
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
   "troubles.day: number",
-  "troubles.due[].at: number",
-  "troubles.due[].id: string",
+  "troubles.due[][0]: number",
+  "troubles.due[][1]: number",
   "troubles.random: number",
-  "troubles.seen[]: string",
+  "troubles.seen[]: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -1178,6 +1185,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ rooms: rooms(), runDown: runDown() },
       ...{ guestRooms: Object.keys(guestRooms), desk, counter, wayOut },
       seats: seats.map(({ id }) => id),
+      // A save has the place of each in the list, so new ones go to its end.
+      events: LATER_EVENTS.map(({ id }) => id),
       coffee,
     },
     "Would an older save be refused now, or does a save say something in " +
@@ -1189,6 +1198,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
     version: 94,
+    events: [
+      ...["mouse", "train", "clocks", "smoke", "seance", "snowball-fight"],
+      "storm-in",
+    ],
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {

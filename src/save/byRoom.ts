@@ -6,6 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
@@ -20,6 +21,7 @@ import type {
   Whereabouts,
 } from "@/src/sim/state"
 import { firstLaundry } from "@/src/sim/state"
+import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
 import { blownTo, WIND } from "@/src/sim/wind"
 import {
@@ -107,6 +109,34 @@ const NOT_BEGUN = { work: 0 }
 const NO_TROUBLES = { due: [], seen: [] } satisfies Partial<
   GameState["troubles"]
 >
+
+/** Where each event is in the list of all, as their names take up more of a code. */
+const PLACES = LATER_EVENTS.map(({ id }) => id)
+
+/** What later days bring and brought, and the same again. It throws for no such event. */
+const troublesToSave = ({ due, seen, ...rest }: GameState["troubles"]) => ({
+  ...rest,
+  due: orNothing(due.map(({ id, at }) => [PLACES.indexOf(id), at])),
+  seen: orNothing(seen.map((id) => PLACES.indexOf(id))),
+})
+const troublesOfSave = (saved: unknown) => {
+  const { due, seen, ...rest } = asRecord(saved)
+  const idOf = (place: unknown) => {
+    const id = PLACES[place as number] as string | undefined
+    if (id === undefined) throw new Error("No such event")
+    return id
+  }
+  return {
+    ...{ ...NO_TROUBLES, ...rest },
+    ...(due !== undefined && {
+      due: asList(due).map((each) => {
+        const [place, at] = asList(each, 2)
+        return { id: idOf(place), at }
+      }),
+    }),
+    ...(seen !== undefined && { seen: asList(seen).map(idOf) }),
+  }
+}
 
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
@@ -229,9 +259,39 @@ const GUEST_LENGTHS = [OF_GUEST + 11, OF_GUEST + 14]
 /** What a row says of a guest elsewhere than among all else. */
 const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
 
+/**
+ * Who only came in for shelter from a storm has a shorter row, without all that goes for
+ * each of them: see stormIn.ts.
+ */
+const SHELTER_ROW = ["id", "look", "plan"] satisfies (keyof Guest)[]
+const SHELTERS = { ...USUAL_GUEST, room: null, ...alikeIn(CONFIG) }
+
+const sheltererToRow = (world: World, { place, ...guest }: Guest) => {
+  const { room, x, y } = byRoom(world, place)
+  const others = Object.entries(butUsual(guest, SHELTERS)).filter(
+    ([field]) =>
+      !(SHELTER_ROW as readonly string[]).includes(field) &&
+      !["tired", "restless"].includes(field),
+  )
+  return [
+    ...SHELTER_ROW.map((field) => guest[field]),
+    ...[room, x, y, Object.fromEntries(others)],
+  ]
+}
+
+const sheltererOfRow = (row: readonly unknown[]) => {
+  const [room, x, y, others] = row.slice(SHELTER_ROW.length)
+  return {
+    ...{ ...SHELTERS, ...othersIn(others, [...SHELTER_ROW, "place"]) },
+    ...named(SHELTER_ROW, row),
+    place: { room, x, y } as RoomPlace,
+  } as Partial<Guest> & Placed
+}
+
 /** The same guest again, still by their room. It throws for a row of another length. */
 const guestOfRow = (saved: unknown) => {
-  const row = asList(saved, ...GUEST_LENGTHS)
+  const row = asList(saved, ...GUEST_LENGTHS, SHELTER_ROW.length + 4)
+  if (row.length === SHELTER_ROW.length + 4) return sheltererOfRow(row)
   const [room, x, y, others, ...meters] = row.slice(OF_GUEST)
   const [level, at, rises, falls] = meters
   const from = (first: number) => ({
@@ -477,7 +537,11 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ...player,
     place: byRoom(world, player.place),
   })),
-  guests: state.guests.map((guest) => guestToRow(world, guest)),
+  guests: state.guests.map((guest) =>
+    guest.shelters && !guest.bitten
+      ? sheltererToRow(world, guest)
+      : guestToRow(world, guest),
+  ),
   maid: {
     ...state.maid,
     ...(state.maid.here && {
@@ -543,11 +607,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   fire: butUsual(state.fire, NOT_BEGUN),
   smoke: state.smoke ?? undefined,
   stormIn: state.stormIn ?? undefined,
-  troubles: {
-    ...state.troubles,
-    due: orNothing(state.troubles.due),
-    seen: orNothing(state.troubles.seen),
-  },
+  troubles: troublesToSave(state.troubles),
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -796,7 +856,7 @@ export const placedInInn =
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       smoke: state.smoke ?? null,
       stormIn: state.stormIn ?? null,
-      troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
+      troubles: troublesOfSave(state.troubles),
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),

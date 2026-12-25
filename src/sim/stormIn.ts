@@ -4,7 +4,7 @@ import type { Config } from "./config"
 import { numberIn, randomBelow } from "./random"
 import { freeSeats, freeSpots } from "./routine"
 import { shared } from "./shared"
-import type { GameState, Guest, StormIn } from "./state"
+import type { GameState, Guest } from "./state"
 import type { World } from "./world"
 import { isStormedIn } from "./storm"
 
@@ -58,33 +58,37 @@ export const startStormIn = (
 }
 
 /**
- * What goes for all of them, as nothing here goes by it: they never sleep here, or go out
- * from here. So a save, which packs what is the same, has hardly more to say.
+ * What goes for all of them, as nothing goes by it: they never sleep here, or go out from
+ * here, and nobody knows them. So a save has nothing to say of it: see byRoom.ts.
  */
-const alike = (
-  { cameOn }: Guest,
-  since: number,
-  { traits, restless }: Config,
-): Pick<Guest, "trait" | "purpose" | "checksOut" | "tired" | "restless"> => {
+export const alikeIn = ({ traits, restless }: Config) => {
   const { rises, falls } = traits.ordinary
   return {
-    ...{ trait: "ordinary", purpose: "vacation", checksOut: cameOn + 1 },
+    ...({ personality: "ordinary", trait: "ordinary" } as const),
+    ...({ purpose: "rest", cameOn: 0, checksOut: 1 } as const),
+    ...({ cameLater: true, shelters: true, waited: null } as const),
     tired: {
-      ...{ level: 0, at: since, isFalling: false },
+      ...{ level: 0, at: 0, isFalling: false },
       ...{ rises: rises.from, falls: falls.from },
     },
-    restless: { level: 0, at: since, rises: restless.rises.from },
-  }
+    restless: { level: 0, at: 0, rises: restless.rises.from },
+  } satisfies Partial<Guest>
+}
+
+/** Nobody else who is there has this id. */
+const freeId = (guests: readonly Guest[]): string => {
+  const ids = guests.map((_, i) => `shelter-${i + 1}`)
+  const isFree = (id: string) => !guests.some((guest) => guest.id === id)
+  return ids.find(isFree) ?? `shelter-${guests.length + 1}`
 }
 
 /** Somebody who comes in for shelter, on their way from the street to a seat of theirs. */
 const shelterer = (
   world: World,
   state: Around,
-  { random: drawnBefore, from }: StormIn,
+  drawnBefore: number,
   config: Config,
 ): Readonly<{ guest: Guest | null; random: number }> => {
-  const { step } = state
   const [seat] = [
     ...freeSeats(world, state, config),
     ...freeSpots(world, state.guests),
@@ -104,12 +108,23 @@ const shelterer = (
     ...person
   } = guest
   void [_, __, ___, ____]
-  const id = `shelter-${step + 1}`
-  const goes = { id, shelters: true, plan: "goSit", seat: seat.id } as const
+  const goes = { plan: "goSit", seat: seat.id } as const
   return {
-    guest: { ...person, ...alike(guest, from, config), ...goes },
+    guest: {
+      ...{ ...person, ...alikeIn(config), ...goes },
+      id: freeId(state.guests),
+    },
     random,
   }
+}
+
+/** Somebody who has their place, where what they were in outside has dried. */
+const driedUp = (guest: Guest): Guest => {
+  const { plan, shelters, wet } = guest
+  if (!shelters || !wet || (plan !== "sit" && plan !== "stand")) return guest
+  const { mudLeft: _, hallMud: __, ...dry } = guest
+  void [_, __]
+  return { ...dry, wet: false, sinceMud: 0 }
 }
 
 /** The state with who is due by now on their way in. */
@@ -122,7 +137,7 @@ const comeIn = (
   const { guests, stormIn } = state
   const [next, ...due] = stormIn?.due ?? []
   if (!stormIn || next === undefined || now < next) return { guests, stormIn }
-  const { guest, random } = shelterer(world, state, stormIn, config)
+  const { guest, random } = shelterer(world, state, stormIn.random, config)
   return {
     guests: guest ? [...guests, guest] : guests,
     stormIn: { ...stormIn, random, due },
@@ -166,7 +181,8 @@ export const stepStormIn = (
   const now = timeAfter(state, config)
   if (isStormedIn(state, now)) {
     const come = comeIn(world, state, now, config)
-    return { ...come, guests: takeSeat(world, { ...state, ...come }, config) }
+    const seated = takeSeat(world, { ...state, ...come }, config)
+    return { ...come, guests: shared(seated, seated.map(driedUp)) }
   }
   const { guests } = state
   const stormIn = null

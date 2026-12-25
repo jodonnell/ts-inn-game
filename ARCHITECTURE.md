@@ -88,7 +88,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
-  `test/sim/troubles.test.ts` checks every entry by itself.
+  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
+  saves of players to keep, new ones go to its end.
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
@@ -386,7 +387,8 @@ Everybody in the lobby gets fed up (`fedUp.ts`), faster on their feet, and says 
 as long as it lasts: any player can hand one to anybody there, asked for or not. Once one has had enough, all who nearly
 have go to the desk with them and shout (`toProtest`, `protest`), with a ring of the bell. Each keeps their seat meanwhile, and
 goes back to it with a coffee, or once a player has talked them down, which doesn't last as long. If nobody listens they give up:
-who stays here is less happy, once a stay (`coopedUp`), and the others go out in the rain.
+who stays here is less happy, once a stay (`coopedUp`), and the others go out in the rain. As they are many, a save has a
+short row for each who shelters, without what is the same for all of them (`alikeIn`).
 
 ### Doors left open, and what they say in passing
 

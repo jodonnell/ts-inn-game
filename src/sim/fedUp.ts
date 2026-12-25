@@ -82,11 +82,12 @@ const growFedUp = (guest: Guest, step: number, config: Config): Guest => {
 /** Somebody who goes to the desk to complain. Their seat stays theirs. */
 const setOff = (
   world: World,
-  { doing: _, busyUntil: __, ...guest }: Guest,
+  { doing: _, busyUntil: __, fedUp: ___, ...guest }: Guest,
   now: number,
   config: Config,
 ): Guest => {
-  void [_, __]
+  // They have had enough, and say so.
+  void [_, __, ___]
   return {
     ...{ ...guest, plan: "toProtest" },
     place: seatWith(world, guest.seat)?.beside ?? guest.place,
