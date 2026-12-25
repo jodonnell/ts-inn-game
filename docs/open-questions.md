@@ -1281,6 +1281,24 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## A freezing evening
+
+- On 15 days of a hundred, on which nothing else goes wrong, it freezes from between 3 and 4 PM for five hours, so until
+  about when players may go to bed. With that, nothing goes wrong on 30 days of a hundred. Default: so.
+- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of
+  180. So it takes four goes or so to keep it up. Default: so.
+- By a good fire nobody rings the desk, for whatever reason. Calls that were due come later that day, or not at all. Default: so.
+- Who is up in their room comes down to the free seat nearest to the stove, while there are any. The others stay up
+  there, and lack nothing. Who works, has a hangover or waits for something they asked for doesn't come. Default: so.
+- With a low fire they go back up after 15 minutes, and somebody rings for a towel every 30, in place of all else that they
+  may call about. Nobody rings while there is no clean towel to bring, as ever. Default: so.
+- Who is up in the inn while the fire has been low for an hour and a half in a row minds it: one star, once a stay. A good
+  fire gives no star. Should it? Default: no.
+- One of them shouts about a low fire every 16 seconds, which wakes nobody. That and the snow say what is wrong: no note
+  does. Default: so.
+- It snows in spring, then. None of it stays on the ground. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

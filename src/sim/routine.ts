@@ -7,6 +7,7 @@ import {
 import { MINUTES_PER_DAY, dayOf } from "./clock"
 import { isCozy, isCold, type AtTheFire } from "./cold"
 import type { Config } from "./config"
+import { stoveIn } from "./fire"
 import { paceOf } from "./hangovers"
 import { isKeptByMouse } from "./mice"
 import { bedtimeOf, restingAt } from "./meters"
@@ -16,7 +17,7 @@ import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
 import { minutesToWalk } from "./ways"
-import type { World } from "./world"
+import { distance, middleOf, roomAt, type World } from "./world"
 import { isInTalk } from "./standing"
 
 /*
@@ -183,6 +184,17 @@ const seatsFor = (
     : []
 }
 
+/** The seat among these that is nearest to the stove, if there is any. */
+const nearestToFire = (
+  world: World,
+  seats: readonly Seat[],
+): Seat | undefined => {
+  const stove = stoveIn(world.rooms[roomAt(world, world.desk)])
+  if (!stove) return seats[0]
+  const far = ({ down }: Seat) => distance(down, middleOf(stove))
+  return seats.toSorted((one, other) => far(one) - far(other))[0]
+}
+
 /**
  * What a guest does next who is up in their room. Who only wants something first ends
  * what they are doing, but for a coffee they leave their desk at once, and anything for
@@ -210,7 +222,10 @@ export const nextFor = (
     const seats = seatsFor(world, around, guest, config).filter((seat) =>
       hasTimeByFire(world, around, guest, seat, now, config),
     )
-    return seats.length > 0 ? { does: "comesDown", seats } : { does: "staysIn" }
+    const nearest = nearestToFire(world, seats)
+    return nearest
+      ? { does: "comesDown", seats: [nearest] }
+      : { does: "staysIn" }
   }
   // With no fire to sit by they stay under their blankets.
   if (isCold(around, config) && !shift) return { does: "staysIn" }

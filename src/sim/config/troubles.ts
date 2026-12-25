@@ -60,8 +60,8 @@ export const TROUBLES = {
       callEvery: 30,
       /** and the same one again after so many, */
       apart: 45,
-      /** and one of them shouts about it as often. While it is good, one says so. */
-      shoutEvery: 12,
+      /** and every so many one of them shouts about it. While it is good, one says so. */
+      shoutEvery: 25,
       praiseEvery: 40,
     },
   },

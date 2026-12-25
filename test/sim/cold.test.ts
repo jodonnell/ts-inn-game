@@ -11,7 +11,8 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
-import type { Place } from "@/src/sim/world"
+import type { Seat } from "@/src/sim/seats"
+import { distance, middleOf, type Place } from "@/src/sim/world"
 import { morning } from "./downstairs"
 import { at, DAY, HOUR, minutesOf } from "./saturday"
 import { HOLD, PRESS } from "./states"
@@ -137,6 +138,18 @@ describe("guests on a freezing evening", () => {
     expect(states.some(rings)).toBe(false)
     expect(sits(states.at(-1)!)).toBe(ROOMS.length)
     expect(states.at(-1)!.guests.some(({ wasCold }) => wasCold)).toBe(false)
+  })
+
+  it("take the free seats nearest to it", () => {
+    const { guests } = played(freezing(0, 0), 2 * HOUR, true).at(-1)!
+    const far = ({ down }: Seat) => distance(down, middleOf(stove))
+    const nearest = world.seats.toSorted((one, other) => far(one) - far(other))
+    expect(guests.map(({ seat }) => seat).toSorted()).toEqual(
+      nearest
+        .slice(0, ROOMS.length)
+        .map(({ id }) => id)
+        .toSorted(),
+    )
   })
 
   it("ring for towels with a low one, stay up there, and mind it once", () => {

@@ -61,7 +61,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others it
+  freezes in the evening (`cold`, and `cold.ts`): the fire in the lobby burns down fast. While it is good guests come down to
+  sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the end.
+  No more than that goes wrong on a day.
+  In a development build, `?event=cold` in the address begins new games shortly before that (`laterDay.ts`), and `&day=3`
+  says on which day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
