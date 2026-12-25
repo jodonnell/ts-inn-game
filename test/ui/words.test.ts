@@ -1110,6 +1110,7 @@ describe.each([
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
       "A goose bit them.",
+      "Something, or somebody, smelled of skunk.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1149,6 +1150,7 @@ describe.each([
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
       "Le mordió un ganso.",
+      "Algo, o alguien, olía a mofeta.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1195,6 +1197,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        "smelledSkunk",
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const

@@ -11,6 +11,7 @@ import type {
   Maid,
   Power,
   Phone,
+  Fumes,
   Skunk,
   Troubles,
   Visit,
@@ -53,6 +54,7 @@ export const eventsIn = (
       | "mice"
       | "goose"
       | "skunk"
+      | "fumes"
       | "power"
       | "wind"
       | "visit"
@@ -103,6 +105,7 @@ export const eventsIn = (
       place: isPlace,
       does: keyOf<Skunk["does"]>({
         ...{ comes: 0, sits: 0, follows: 0, warns: 0, sprays: 0, leaves: 0 },
+        enters: 0,
       }),
       since: isStep,
       way: maybe(isWay),
@@ -227,6 +230,12 @@ export const eventsIn = (
     ),
     goose: isGoose,
     skunk: maybe(isSkunk),
+    fumes: maybe(
+      recordOf<Fumes>({
+        room: keyOf(world.rooms),
+        left: whole(1, config.skunk.fumesSteps),
+      }),
+    ),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

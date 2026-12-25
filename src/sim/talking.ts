@@ -329,9 +329,9 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
 const hasSomethingToSay = (guest: Guest) =>
   isAtFrontDesk(guest) && guest.answer !== "given" && guest.answer !== "told"
 
-/** Whether a player could be talked to now: they aren't busy otherwise. */
-const isFree = ({ talk, reads, away, bitten }: Player) =>
-  !talk && reads === undefined && !away && !bitten
+/** Whether a player could be talked to now: they aren't busy otherwise, nor reek. */
+const isFree = ({ talk, reads, away, bitten, reeks }: Player) =>
+  !talk && reads === undefined && !away && !bitten && !reeks
 
 /**
  * The state after each guest with something to say has started on it with the

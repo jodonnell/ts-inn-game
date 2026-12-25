@@ -40,6 +40,7 @@ import { shared } from "./shared"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
 import { stepSkunk } from "./skunk"
+import { airOut, stepStench } from "./stench"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
@@ -154,6 +155,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
+  (world, state, config, { before }) => ({
+    guests: stepStench(world, before.guests, state, config),
+  }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   (world, state, config, { before, pressed }) => ({
     guests: stepLeftOpen(world, before, pressed, state, config),
@@ -242,7 +246,7 @@ const stepPlay = (
     ...{ before: state, pressed, atRest: about.guests },
     ...{ worked, minutes },
   })
-  return stepSkunk(world, state, pressed, after, config)
+  return airOut(world, stepSkunk(world, state, pressed, after, config), config)
 }
 
 /**

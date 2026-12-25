@@ -164,5 +164,19 @@ export const CREATURES = {
     // 2 minutes, which is a bit more than 3 hours of the clock, and 4 seconds
     reekSteps: 2400,
     washSteps: 80,
+    /** How near to them guests smell it, and after how many steps they ask again for air */
+    reekTiles: 3,
+    asksEvery: 160,
+    /** For how many steps the room reeks that it has sprayed in, and how many of them a
+     * step counts for with a door open to the street */
+    // 4 hours of the clock
+    fumesSteps: 3000,
+    airs: 4,
+    /** After how many steps by an open front door it comes in, and how far */
+    // 10 seconds
+    curiousSteps: 200,
+    entersTiles: 3,
+    /** How near to it guests see what it is */
+    seenTiles: 3,
   },
 }

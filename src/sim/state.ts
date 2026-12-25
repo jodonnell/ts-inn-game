@@ -174,11 +174,11 @@ export type GooseState = "notYet" | Goose | "gone"
 export type Skunk = Readonly<{
   place: Place
   /**
-   * It comes, and sits down. It follows something to eat, and goes back once there is
+   * It comes, and sits down. By an open front door it enters after a while. It follows something to eat, and goes back once there is
    * none. From who runs near it, or shuts a door, it gets a fright: it warns them, and
    * then it sprays. At last it leaves.
    */
-  does: "comes" | "sits" | "follows" | "warns" | "sprays" | "leaves"
+  does: "comes" | "sits" | "enters" | "follows" | "warns" | "sprays" | "leaves"
   /** The step of the first state in which it does. */
   since: number
   /** The corners of its way, the next one first. It is missing while it has none. */
@@ -186,6 +186,8 @@ export type Skunk = Readonly<{
   /** The step of the first state in which it last sprayed. It is missing until it has. */
   sprayed?: number
 }>
+
+export type Fumes = Readonly<{ room: string; left: number }>
 
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
@@ -517,6 +519,11 @@ export type GameState = Readonly<{
   goose: GooseState
   /** It is missing while there is none about: see skunk.ts. */
   skunk?: Skunk
+  /**
+   * The room that it has sprayed in last, and for how many steps that still reeks. It is
+   * missing while none does: see stench.ts.
+   */
+  fumes?: Fumes
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

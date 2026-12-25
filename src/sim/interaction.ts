@@ -100,7 +100,7 @@ const hooksFor = (
 
 /**
  * The guests that a tap would talk to. Who talks already can only give their
- * guest a key, unless they have just turned them away.
+ * guest a key, unless they have just turned them away. Nobody talks to who reeks.
  */
 const guestsFor = (
   world: World,
@@ -112,7 +112,7 @@ const guestsFor = (
   const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
   const taps = talkTapsFrom(world, { ...state, players }, place, config)
-  if (!talk) return [...taps, ...visitor]
+  if (!talk) return player.reeks ? visitor : [...taps, ...visitor]
   const kept = keptRoomsOf(world, state)
   const guests = taps.filter(
     ({ tap: { guest } }) =>

@@ -102,6 +102,14 @@ export type LineId =
   | "sawMouse"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
+  /** Said by one who smells the skunk, on a player or in the lobby: see stench.ts. */
+  | "whatIsThatSmell"
+  | "iCanTasteIt"
+  | "burnMyCoat"
+  /** By one at the desk, to a player who reeks, */
+  | "notSoClose"
+  /** and by one who comes past it. */
+  | "isThatASkunk"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -506,6 +514,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
+  whatIsThatSmell: shouted(20),
+  iCanTasteIt: shouted(20),
+  burnMyCoat: shouted(29),
+  notSoClose: plain(14, 23),
+  isThatASkunk: shouted(17, 25),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

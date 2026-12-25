@@ -16,7 +16,15 @@ import {
 } from "./scurrying"
 import type { GameState, Skunk, Whereabouts } from "./state"
 import { frontDoorOf } from "./visitor"
-import { distance, isInStreet, middleOf, type Place, type World } from "./world"
+import { insideFrontDoor } from "./ways"
+import {
+  distance,
+  isInStreet,
+  middleOf,
+  roomAt,
+  type Place,
+  type World,
+} from "./world"
 
 /*
  * On some later day a skunk comes up the street and sits down by the front door. It does
@@ -108,6 +116,19 @@ const wayHome = ({ world, state, floor, config }: Around, from: Place) => {
   return way ? wayTo(floor, way) : []
 }
 
+/** The way into the lobby, if the front door is open: a little further than the way in. */
+const wayInside = ({ world, state, floor, config }: Around, from: Place) => {
+  const inside = insideFrontDoor(world)!
+  const far = config.skunk.entersTiles * config.unitsPerTile
+  const end = waysFrom(floor, state.doors, from).findLast(
+    ({ cell }) =>
+      floor.cells[cell].room === roomAt(world, inside) &&
+      floor.cells[cell].door === undefined &&
+      distance(floor.cells[cell].at, inside) <= far,
+  )
+  return end ? wayTo(floor, end) : []
+}
+
 /** Where there is something to eat: in somebody's hands, or on a floor. */
 const foodIn = (world: World, state: GameState): readonly Place[] => {
   const all = Object.entries<Whereabouts>({ ...state.litter, ...state.bags })
@@ -160,7 +181,7 @@ const walkOn = (
 const act = (around: Around, skunk: Skunk): Skunk => {
   const { state, config } = around
   const { step } = state
-  const { speed, followSpeed, looksSteps } = config.skunk
+  const { speed, followSpeed, looksSteps, curiousSteps } = config.skunk
   const { does, since, way } = skunk
   if (does === "warns" || does === "sprays") {
     const { warnSteps, spraySteps } = config.skunk
@@ -179,9 +200,17 @@ const act = (around: Around, skunk: Skunk): Skunk => {
     return walkOn(around, next, followSpeed)
   }
   // It stays where it has been led to, but for the street.
-  const home = isInStreet(around.world, skunk.place)
-    ? wayHome(around, skunk.place)
-    : []
+  if (does === "enters" && way) return walkOn(around, skunk, speed)
+  if (!isInStreet(around.world, skunk.place))
+    return does === "sits" || way
+      ? walkOn(around, skunk, speed)
+      : begin(skunk, "sits", step)
+  if (does === "sits" && step - since >= curiousSteps) {
+    const inside = wayInside(around, skunk.place)
+    if (inside.length > 0)
+      return { ...begin(skunk, "enters", step), way: inside }
+  }
+  const home = wayHome(around, skunk.place)
   if (home.length === 0)
     return does === "sits" ? stands : begin(skunk, "sits", step)
   const comes = does === "comes" ? stands : begin(skunk, "comes", step)
@@ -209,7 +238,7 @@ const playersNear = (
 
 /** The state in which it has got a fright. */
 const frighten = (
-  { state, floor, config }: Around,
+  { world, state, floor, config }: Around,
   skunk: Skunk,
   /** As it was before the door was shut that frightened it, if one was. */
   doors: GameState["doors"],
@@ -229,6 +258,9 @@ const frighten = (
   return {
     ...state,
     skunk: { ...begin(skunk, "sprays", step), sprayed: step },
+    ...(!isInStreet(world, place) && {
+      fumes: { room: roomAt(world, place), left: config.skunk.fumesSteps },
+    }),
     players: players.map((player) =>
       hit.includes(player)
         ? {

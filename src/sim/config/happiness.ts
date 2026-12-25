@@ -54,6 +54,8 @@ export const HAPPINESS = {
     sawMouse: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
+    /** They smelled the skunk, on a player or in the lobby. It counts once. */
+    smelledSkunk: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */

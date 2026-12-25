@@ -4,20 +4,31 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { SMELLS } from "@/src/sim/stench"
+import { stayOf } from "@/src/sim/stays"
 import { sendSkunk } from "@/src/sim/skunk"
 import {
   createGame,
   type GameState,
+  type Guest,
   type Player,
   type Skunk,
 } from "@/src/sim/state"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { distance, isInStreet, type Place, type World } from "@/src/sim/world"
+import {
+  distance,
+  isInStreet,
+  roomAt,
+  type Place,
+  type World,
+} from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
 import { HOLD, PRESS } from "./states"
+import { EAGER, morning as upstairs, untilSo } from "./downstairs"
+import { awakeSince, outOfBed } from "./tired"
 
 const { unitsPerTile: TILE, stepsPerSecond: SECOND, skunk: rules } = CONFIG
 const DOOR = frontDoorOf(inn)!
@@ -380,5 +391,140 @@ describe("who has been sprayed", () => {
       { left: 5, work: 5000 },
     ])
       expect(stateOf(reeking([{ reeks: wrong }]), inn)).toBeNull()
+  })
+})
+
+const REEKS = { reeks: { left: rules.reekSteps, work: 0 } }
+const LOBBY = roomAt(inn, inn.desk)
+const FUMES = { room: LOBBY, left: rules.fumesSteps }
+/** One of those who stay there, on a walk through the inn. */
+const walker = (change: Partial<Guest> = {}): Guest => {
+  const { doing: _, ...guest } = outOfBed(game.guests[0])
+  void _
+  const here = { wasHere: true, room: ROOM, waited: 0, wet: false } as const
+  const up = { ...guest, ...here, ...awakeSince(MORNING - HOUR) }
+  return { ...up, checksOut: 9, plan: "comeBack", place: INSIDE, ...change }
+}
+/** One who waits at the desk for a room. */
+const waiter = () => {
+  const { wasHere: _, ...waits } = walker({
+    ...{ plan: "wait", room: null, place: inn.desk },
+  })
+  void _
+  return waits
+}
+
+describe("guests and the smell of a skunk", () => {
+  it("mind somebody who reeks near them, once a stay, and say so", () => {
+    const start = morning({
+      ...{ who: [{ place: INSIDE, ...REEKS }], guests: [walker()] },
+    })
+    const next = frozenTick(inn, start)
+    const [guest] = next.guests
+    expect(SMELLS).toContain(guest.says?.line)
+    expect(guest.smelledSkunk).toBe(true)
+    expect(stayOf(guest)?.reasons).toContain("smelledSkunk")
+    expect(stayOf(guest)!.stars).toBeLessThan(stayOf(start.guests[0])!.stars)
+    const clean = { ...start, players: morning().players }
+    expect(frozenTick(inn, clean).guests[0].smelledSkunk).toBeUndefined()
+    expect(stateOf(next, inn)).toBe(next)
+  })
+
+  it("don't talk to who reeks, but ask them to keep away", () => {
+    const behind = { x: inn.desk.x, y: inn.desk.y - 3 * TILE }
+    const talks = ({ players }: GameState) => players.some(({ talk }) => talk)
+    const clean = morning({ who: [{ place: behind }], guests: [waiter()] })
+    expect(after(clean, 3).some(talks)).toBe(true)
+    const [{ place }] = clean.players
+    const who = [{ place, ...REEKS }]
+    const states = after(
+      morning({ who, guests: [waiter()] }),
+      15,
+      (state): Inputs => (state.step % 20 === 0 ? { ann: PRESS } : {}),
+    )
+    expect(states.some(talks)).toBe(false)
+    const says = states.flatMap(({ guests }) => guests[0]?.says?.line ?? [])
+    expect(says).toContain("notSoClose")
+  })
+
+  it("get up and leave the lobby, and stay away from it, while it reeks", () => {
+    const sits = untilSo(upstairs(), ({ guests }) =>
+      guests.some(({ plan }) => plan === "sit"),
+    )
+    const start = sits.at(-1)!
+    const goes = untilSo(
+      { ...start, fumes: FUMES },
+      ({ guests }) => guests[0].plan === "goUp",
+      EAGER,
+      2,
+    )
+    expect(goes.length).toBeGreaterThan(1)
+    const up = { ...upstairs(), fumes: FUMES }
+    const later = untilSo(up, ({ step }) => step > up.step + 60 * SECOND, EAGER)
+    expect(later.every(({ guests }) => guests[0].plan === "stay")).toBe(true)
+  })
+})
+
+describe("a lobby that a skunk has sprayed in", () => {
+  it("reeks for hours, and less long with the front door open", () => {
+    const gone = (start: GameState) =>
+      until(start, ({ fumes }) => !fumes).length
+    const fumes = { ...FUMES, left: 200 }
+    const shut = gone(morning({ fumes }))
+    expect(shut).toBeGreaterThan(200)
+    expect(gone(morning({ fumes, ...OPEN }))).toBeLessThan(shut / 2)
+  })
+
+  it("does so once it sprays in there, but not once it does in the street", () => {
+    const outside = sitting(past(sitting(MAT), 1.5))
+    const inside = {
+      ...outside,
+      players: outside.players.map((each) => ({ ...each, place: INSIDE })),
+      skunk: { ...skunkOf(outside), place: { ...INSIDE, y: INSIDE.y + TILE } },
+    }
+    const spray = (start: GameState) =>
+      until(start, does("sprays"), runsFor(200, start), 3).at(-1)!
+    expect(spray(outside).fumes).toBeUndefined()
+    const reeking = spray(inside)
+    expect(reeking.fumes?.room).toBe(LOBBY)
+    expect(stateOf(reeking, inn)).toBe(reeking)
+    const read = readSave(writeSave(reeking), { world: inn })
+    expect(read).toMatchObject({ ok: true, state: { fumes: reeking.fumes } })
+  })
+})
+
+describe("a skunk by an open front door", () => {
+  it("comes in after a while, and stays in until it is led out", () => {
+    const start = sitting(inn.desk, false, OPEN)
+    const isIn = (state: GameState) => roomAt(inn, spotOf(state)) === LOBBY
+    const states = until(start, isIn, undefined, 30)
+    expect(states.length).toBeGreaterThan(5 * SECOND)
+    const later = after(states.at(-1)!, 20).at(-1)!
+    expect(isIn(later)).toBe(true)
+    const bags = { [`bag-${ROOM}-1`]: { kind: "carried", by: "ann" } } as const
+    const lead = (state: GameState): Inputs => {
+      const { place } = state.players[0]
+      const isNear = tiles(place, spotOf(state)) < 2.5
+      if (!isNear) return {}
+      const x = isInStreet(inn, place) ? WAY_OUT : MAT
+      return { ann: towards(place, x) }
+    }
+    const players = [{ ...later.players[0], place: INSIDE }]
+    until({ ...later, bags, players }, does("leaves"), lead, 60)
+  })
+
+  it("stays outside of a shut one", () => {
+    const states = after(sitting(inn.desk), 30)
+    expect(states.every((state) => isInStreet(inn, spotOf(state)))).toBe(true)
+  })
+
+  it("is a sight for guests who come past it", () => {
+    const start = sitting(inn.desk)
+    const place = { x: past(start, 5).x, y: MAT.y }
+    const passes = { ...start, guests: [walker({ place })] }
+    const says = after(passes, 6).flatMap(
+      ({ guests }) => guests[0].says?.line ?? [],
+    )
+    expect(says).toContain("isThatASkunk")
   })
 })
