@@ -1288,6 +1288,21 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
 
+## The guest who won't leave
+
+- It is one of the events of later days, from Sunday on: the first who is to check out once it has begun, between 7 and
+  8 AM, if they are alone in their room. If nobody checks out that day, nothing comes of it. Default: so.
+- What they love is a coffee, or a fresh towel for who drinks none. The card on their door shows it, as if they had
+  called. Default: so.
+- Coaxed, they give a star more. Paid, they give what they would have, and 25 is off their bill. With sheets and towels
+  carried off, they give two stars less, but the room is half done by then. In the evening they go as they are. Default: so.
+- They give in at 6 PM, shortly before the last new guests can come in. Default: so.
+- Only sheets and towels can be carried out from under them, not the furniture. Should there be more? Default: no.
+- Nobody new is sent for the room: as many come as on any day, for all rooms that are to be free. Who finds the inn
+  full waits or leaves as ever. Default: so.
+- The report tells of who was coaxed, or lost their sheets, and not of who was paid or gave in. Default: so.
+- They sit and look as anybody who works at their desk. Should they look more settled in? Default: later.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

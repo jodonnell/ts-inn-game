@@ -88,6 +88,11 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(said.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
   })
 
+  it("name what it costs to have a guest leave who won't", () => {
+    const { pays } = CONFIG.wontLeave
+    expect(words.choice("payToGo", null)).toContain(` ${pays} `)
+  })
+
   it("have a player say something kind to a guest, on one line, that can still be read", () => {
     const kind = {
       goodMorning: ["Good morning!", "¡Buenos días!"],
@@ -1158,6 +1163,8 @@ describe.each([
       "They had to carry their luggage down themselves.",
       "But there were cookies at the desk.",
       "There were bathrobes in it, too.",
+      "They wouldn't leave, and you brought them what they love.",
+      "Their sheets and towels were carried off from under them.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1205,6 +1212,8 @@ describe.each([
       "Tuvo que bajar su equipaje sin ayuda.",
       "Pero había galletas en recepción.",
       "Y además había albornoces.",
+      "No quería irse, y le trajeron lo que más le gusta.",
+      "Le quitaron las sábanas y las toallas antes de irse.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1253,6 +1262,7 @@ describe.each([
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],
+        ...["coaxed", "carriedOut"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

@@ -1,6 +1,7 @@
 import { beforeUpset, isInBed, isOffFeet, isRising, wayToDesk } from "./beds"
 import { timeAfter } from "./clock"
 import type { Config, TimeRange } from "./config"
+import { isHoldingOut } from "./holdingOut"
 import { restingAt } from "./meters"
 import { numberIn } from "./random"
 import { shared, replaced } from "./shared"
@@ -69,6 +70,7 @@ export const stepDays = (
 
   const stepDay = (guest: Guest, all: readonly Guest[]): Guest => {
     const { doing, busyUntil, room } = guest
+    if (isHoldingOut(guest)) return guest
     if (doing === "sleeping") {
       if (busyUntil === undefined) return guest
       const { busyUntil: _, ...asleep } = guest

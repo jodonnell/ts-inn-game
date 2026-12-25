@@ -16,4 +16,15 @@ export const TROUBLES = {
     /** And on so many of those days a second thing does, if there is one that fits. */
     two: { first: 30, rises: 5, most: 60 },
   },
+  /** The guest who won't leave: see wontLeave.ts. */
+  wontLeave: {
+    /** When they give in by themselves, in minutes after midnight. */
+    until: 18 * 60,
+    /** Every so many minutes they shout that they stay. */
+    // 38 seconds
+    shoutsEvery: 60,
+    /** What they are paid to go, off their bill. Players say it: see src/ui/words. */
+    // Half of what a night in most rooms costs
+    pays: 25,
+  },
 }

@@ -58,6 +58,7 @@ import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
 import { stepWeather } from "./weather"
+import { stepWontLeave } from "./wontLeave"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -140,6 +141,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
     stepSleepers(world, before, state, config),
   stepSitting,
   stepCoffee,
+  // Before they would do something else, or go down
+  stepWontLeave,
   stepDays,
   stepMice,
   stepCheckOuts,

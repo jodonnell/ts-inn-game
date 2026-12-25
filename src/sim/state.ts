@@ -474,6 +474,11 @@ export type Troubles = Readonly<{
   due: readonly Readonly<{ id: string; at: number }>[]
   /** The ids of all that came since each could last come again, the last one last. */
   seen: readonly string[]
+  /**
+   * The next guest who is to check out won't: see wontLeave.ts. It is missing otherwise,
+   * and once one of them has begun to.
+   */
+  wontLeave?: true
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

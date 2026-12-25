@@ -3,14 +3,23 @@ import { stateOf } from "@/src/sim/check"
 import { todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { laterDay } from "@/src/sim/laterDay"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { forecastFor } from "@/src/sim/weather"
 import { minutesOf } from "./saturday"
 
 const players = ["ann", "bob"]
 const { fromDay } = CONFIG.troubles
+
+/** What each event is about, once it has begun. */
+const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
+  mouse: ({ mice }) => Object.values(mice).some(isLoose),
+  "wont-leave": ({ guests }) =>
+    guests.some(({ wontLeave }) => wontLeave === "holdsOut"),
+}
 
 describe("a game that begins on a later day", () => {
   const begun = laterDay(world, { seed: 1, players, event: "mouse" })
@@ -47,5 +56,17 @@ describe("a game that begins on a later day", () => {
     expect(Object.values(begun.mice).some(isLoose)).toBe(false)
     expect(begun.goose).toBe("gone")
     expect(begun.closedRooms).toEqual([])
+  })
+
+  it.each(LATER_EVENTS)("soon comes to what $id is about", ({ id }) => {
+    let state = laterDay(world, { seed: 1, players, event: id })
+    expect(stateOf(state, world)).toBe(state)
+    const { step } = state
+    while (!ABOUT[id](state)) {
+      // Three minutes for whoever tries it out
+      expect(state.step - step).toBeLessThan(180 * CONFIG.stepsPerSecond)
+      state = tick(world, state, {})
+    }
+    expect(stateOf(state, world)).toBe(state)
   })
 })

@@ -212,6 +212,13 @@ export type Schedule = Readonly<{
    */
   checkOutAt?: number
   /**
+   * They are to check out and won't, from when they get to their desk (`digsIn`), on and
+   * at it (`holdsOut`), or what has made them go after all: see wontLeave.ts. It is
+   * missing for all others.
+   */
+  wontLeave?:
+    ("digsIn" | "holdsOut") | ("coaxed" | "paid" | "carriedOut" | "gaveIn")
+  /**
    * The last day for which they have decided whether they go out, or slept through
    * their alarm, counted as `cameOn` is. They do so once a day. It is missing until
    * the first time.

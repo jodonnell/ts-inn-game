@@ -144,7 +144,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (guest.asksDown ?? 0) <= step &&
       calledAt <= now &&
       // It has cost them by the step on which it is late.
-      (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&
+      (guest.lateWish === true || !isLate(guest, step, config)) &&
       // A toilet works once it has had all of its work: more, if it has run over.
       (wants?.work ?? 0) < stepsToUnblock(state, guest, config)
     )

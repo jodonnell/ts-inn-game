@@ -117,6 +117,18 @@ export type LineId =
   | "goodbyeUnhappy"
   /** Said as they go, by one whom nobody served as they checked out. */
   | "leavesKey"
+  /** Shouted by one who won't leave: see wontLeave.ts. */
+  | "wontLeave"
+  /** Said by them, by what they would leave for, */
+  | "holdsOutForCoffee"
+  | "holdsOutForTowel"
+  /** to who pays them to go, or lets them stay, */
+  | "takesThePay"
+  | "inNoHurry"
+  /** and as they go for what they love, without their sheets, or by themselves. */
+  | "goesHappily"
+  | "sheetsAreGone"
+  | "givesIn"
   /** Said in passing, by how they feel: see passingBy.ts. */
   | "isMiserable"
   | "regretsComing"
@@ -294,6 +306,9 @@ export type ChoiceId =
   | "bringCoffee"
   | "bringSheets"
   | "onMyWay"
+  /** To who won't leave: see wontLeave.ts. */
+  | "payToGo"
+  | "thinkItOver"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -368,7 +383,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack"
+  outcome?: "turnAway" | "letChoose" | "sendBack" | "payOff"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -423,6 +438,13 @@ const COMPLAINT: Answered = {
 const CHECKS_OUT: Answered = {
   choices: [{ id: "thankThem", next: "goodbye" }],
   answersItself: true,
+}
+
+const HOLDS_OUT: Answered = {
+  choices: [
+    { id: "payToGo", next: "takesThePay" },
+    { id: "thinkItOver", next: "inNoHurry" },
+  ],
 }
 
 /*
@@ -534,6 +556,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goodbye: plain(10, 8),
   goodbyeUnhappy: plain(25, 6),
   leavesKey: plain(21, 42),
+  wontLeave: shouted(16, 16),
+  holdsOutForCoffee: { ...HOLDS_OUT, sentences: [35, 33] },
+  holdsOutForTowel: { ...HOLDS_OUT, sentences: [33, 34] },
+  takesThePay: { ...plain(25, 37), outcome: "payOff" },
+  inNoHurry: plain(17, 18),
+  goesHappily: plain(31),
+  sheetsAreGone: plain(34),
+  givesIn: plain(33),
   isMiserable: plain(25),
   regretsComing: plain(37),
   longsToLeave: plain(32),

@@ -59,8 +59,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from Sunday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
+  begins (`due`), and what has been `seen`. One of them is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  The others are below, each with a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -93,7 +94,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
-  never saved, and leaves the saved one as it is.
+  never saved, and leaves the saved one as it is. An event about somebody who checks out has its `tryOut` see to that
+  there is one (`leavingToday.ts`).
+- **A guest who won't leave** (`wontLeave.ts`) is the first who is to check out once that event has begun, and alone in their room.
+  Their `wontLeave` says how far that is. They sit down at the desk there, shout now and then that they stay, and can be
+  talked to there. Their bed and towels are used by then, so anybody can carry those off by the usual rules. They want a
+  coffee, or a towel if they drink none, as if they had called for it (`wants`), but it is never late. They go once they
+  have it, once they were paid to, which is off their bill, once neither sheets nor towels are left, or in the
+  evening. Then they check out as ever. Meanwhile the room is theirs, and who comes for it may find the inn full.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

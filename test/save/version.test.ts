@@ -55,6 +55,9 @@ const fieldsIn = (data: unknown, path = ""): string[] => {
   )
 }
 
+/** One who won't check out. */
+const wontGo = (guest: Guest): Guest => ({ ...guest, wontLeave: "holdsOut" })
+
 /** Every field in the states as a save writes them. */
 const shapeOf = (states: readonly GameState[]) =>
   [
@@ -337,6 +340,7 @@ const SHAPE = [
   "guests[][12].wants.what: string",
   "guests[][12].wasHere: boolean",
   "guests[][12].wet: boolean",
+  "guests[][12].wontLeave: string",
   "guests[][12].worksHere: boolean",
   "guests[][12].wrong: string",
   "guests[][13]: number",
@@ -541,6 +545,7 @@ const SHAPE = [
   "troubles.due[].id: string",
   "troubles.random: number",
   "troubles.seen[]: string",
+  "troubles.wontLeave: boolean",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -990,8 +995,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  const stubborn: GameState = {
+    ...{ ...known, guests: known.guests.map(wontGo) },
+    troubles: { ...known.troubles, wontLeave: true },
+  }
   const states = [
-    mouseComes,
+    ...[mouseComes, stubborn],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1113,8 +1122,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsTheKids",
       "getsTowel",
       "getsTowelLate",
+      "givesIn",
       "givesUp",
       "goesAsFastAsSheCan",
+      "goesHappily",
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
@@ -1128,8 +1139,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "headHurts",
       "heldDoorForYou",
       "helpsHimself",
+      "holdsOutForCoffee",
+      "holdsOutForTowel",
       "hums",
       "humsAgain",
+      "inNoHurry",
       "isBetter",
       "isBetterToday",
       "isMiserable",
@@ -1194,6 +1208,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "saysToiletBlocked",
       "settledIn",
       "settledInToday",
+      "sheetsAreGone",
       "sings",
       "singsGoodNight",
       "singsMore",
@@ -1207,6 +1222,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stopShoving",
       "stretchesLegs",
       "stubbedMyToe",
+      "takesThePay",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
@@ -1244,6 +1260,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWait",
       "willWaitLonger",
       "willWaitUntilReady",
+      "wontLeave",
       "wontMakeAny",
       "wontMind",
       "worksFullDays",

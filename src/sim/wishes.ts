@@ -2,10 +2,11 @@ import { bedOf, beforeUpset, isAsleep, isInBed } from "./beds"
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
+import { isHoldingOut } from "./holdingOut"
 import { isBothered } from "./mice"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
-import type { GameState, Guest, Want, Wish } from "./state"
+import type { GameState, Guest, Want } from "./state"
 import { roomAt, type Place, type World } from "./world"
 import { withoutSaid } from "./speech"
 import { bodyOf } from "./standing"
@@ -79,12 +80,18 @@ export const bringTo = (
   return isByBed && leftFor ? { guest: leftFor.id, bed: bed.id } : null
 }
 
-/** Whether what a guest wants has taken too long by this step. */
+/**
+ * Whether what a guest wants has taken too long by this step. Who won't leave without it
+ * has all day.
+ */
 export const isLate = (
-  { since }: Wish,
+  { wants, wontLeave }: Pick<Guest, "wants" | "wontLeave">,
   step: number,
   config: Config,
-): boolean => step >= since + stepsIn(config.phone.lateAfter, config)
+): boolean =>
+  wants !== undefined &&
+  !isHoldingOut({ wontLeave }) &&
+  step >= wants.since + stepsIn(config.phone.lateAfter, config)
 
 /**
  * A guest who gets what they want in the step after this one. They thank whoever
@@ -93,16 +100,17 @@ export const isLate = (
  */
 export const withWishGranted = (
   world: World,
-  { wants, ...guest }: Guest,
+  asked: Guest,
   step: number,
   config: Config,
 ): Guest => {
+  const { wants, ...guest } = asked
   const { room } = guest
   const doing = beforeUpset(guest.doing)
   const isThere = room !== null && isUpIn(world, guest, room)
   if (!wants || !isThere || isBothered(doing)) return guest
   const line =
-    THANKS[wants.what][isLate(wants, step, config) ? "late" : "inTime"]
+    THANKS[wants.what][isLate(asked, step, config) ? "late" : "inTime"]
   return {
     ...guest,
     ...(doing && { doing }),
@@ -121,8 +129,8 @@ export const stepWishes = (
   shared(
     guests,
     guests.map((guest): Guest => {
-      const { wants, lateWish } = guest
-      if (wants && !lateWish && isLate(wants, step, config))
+      const { lateWish } = guest
+      if (!lateWish && isLate(guest, step, config))
         return { ...guest, lateWish: true }
       return withoutSaid(guest, ALL_THANKS, step, config)
     }),

@@ -1,6 +1,8 @@
+import { withSomebodyLeaving } from "./leavingToday"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { hasUpgrade } from "./upgrades"
+import { startWontLeave } from "./wontLeave"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -18,5 +20,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // A cat of the inn keeps it out: see cat.ts.
     start: (world, state, config) =>
       hasUpgrade(state, "cat") ? state : bringMouse(world, state, config),
+  },
+  {
+    id: "wont-leave",
+    ...{ weight: 1, fromDay: 2 },
+    // Before the first of those who check out goes down
+    comes: { from: 7 * 60, to: 8 * 60 },
+    start: (_, state) => startWontLeave(state),
+    tryOut: { before: 10, prepare: withSomebodyLeaving(5) },
   },
 ]
