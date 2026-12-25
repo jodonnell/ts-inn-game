@@ -1889,8 +1889,6 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 
 - What animals leave in the state made codes of long games up to 2072 characters long, over the 2000 that a message
   takes. So 64 more names of fields have a character of their own in a code, which now starts with INN3. Default: so.
-- What later days have brought is kept by the whole names of the events, some 12 characters of a code each. With a few
-  dozen events that alone may be too long. Should a save have a number or a short word for each? Default: later.
 
 ## Events of later days
 
@@ -1990,6 +1988,6 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - Codes got too long with a choir in a full inn. So a save has the times of all cobwebs as texts of their digits, the choir as
   rows, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
   cobwebs. Default: so.
-- In some long games a code still gets to just over 2000 characters for a moment, up to 2056 of those tried, with a choir there
-  or on a day after all of these events. `test/save/longGames.test.ts` looks at fewer moments of two games, in which none
-  does. Default: left so. More could be saved in guests and their luggage.
+- With 18 events codes got up to 2293 characters long. So a code has one character for some 240 pieces of a save now, words
+  and starts of places as well as names of fields (`src/save/pieces.ts`). The longest of six such games of ten days is
+  1827 characters now, looked at every 30 seconds. Default: so.

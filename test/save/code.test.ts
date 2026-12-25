@@ -147,7 +147,7 @@ it("is shorter than the save alone would make it, and has the same in it", async
 })
 
 it("takes whatever a player is called, also what it has a short word for", async () => {
-  const ids = ['"alarm":', "\0\x01\x1f", "\n\t"]
+  const ids = ['"alarm":', "\0\x01\x1f", "\n\t", "Zo\u00eb \u0080\u07ff"]
   const state = createGame(innWorld, { seed: 1, players: ids })
   expect(await readSaveCode(await writeCode(state))).toEqual({
     ...{ ok: true, state },
