@@ -95,6 +95,7 @@ export const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
+    sawRaccoon: 0,
     gooseBit: 0,
     slipped: 0,
     stung: 0,
@@ -279,6 +280,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawMouse: maybe(isTrue),
     slipped: maybe(isStep),
     stung: maybe(isTrue),
+    sawRaccoon: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({

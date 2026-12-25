@@ -134,6 +134,17 @@ export type Mouse = Readonly<{
   sits: number
 }>
 
+/** A raccoon that is about in the inn, and gets about as a mouse does: see raccoon.ts. */
+export type Raccoon = Mouse &
+  Readonly<{
+    /** How many pieces of rubbish it has with it, to drop as it goes. */
+    loot: number
+    /** What it is at while it sits: a bin, or a shut door. It is missing otherwise. */
+    does?: "digs" | "opens"
+    /** It has had enough, and is on its way out. It is missing until then. */
+    leaves?: true
+  }>
+
 /** Somebody in the inn, by their id. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
 
@@ -566,6 +577,8 @@ export type GameState = Readonly<{
   hen?: Hen
   /** The bees that are about. It is missing while there are none: see bees.ts. */
   bees?: Bees
+  /** The raccoon that is about. It is missing if none is. */
+  raccoon?: Raccoon
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

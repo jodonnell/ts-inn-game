@@ -56,6 +56,8 @@ export const HAPPINESS = {
     mouseGoneAtOnce: 1,
     /** They saw one about in the inn, other than that in their room. It counts once. */
     sawMouse: -1,
+    /** They saw a raccoon about. It counts once. */
+    sawRaccoon: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
     /** They have slipped on an egg: see slipping.ts. It counts once. */

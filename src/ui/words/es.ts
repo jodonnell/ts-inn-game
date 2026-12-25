@@ -127,6 +127,7 @@ export const es: Language = {
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],
     beesInMyRoom: ["¡ABEJAS! ¡AQUÍ HAY ABEJAS!"],
     beesStungMe: ["¡AY! ¡ME HA PICADO!", "¡Buscan un café con mucho azúcar!"],
+    sawRaccoon: ["¡AAAH! ¡UN MAPACHE!", "¡Abra la puerta y échelo a la calle!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
     slippedOnEgg: ["¡UY! ¿UN HUEVO?", "¿Quién cría gallinas en un pasillo?"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
@@ -401,6 +402,7 @@ export const es: Language = {
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
     wasThatAHonk: "¿Eso ha sido un GRAZNIDO? ¡A cerrar la puerta!",
     itsHerAgain: "¡Es ella! ¡Se acuerda de mí!",
+    openForRaccoon: "¡Hay que abrir la puerta de la calle!",
   },
   report: {
     undone: "Quedó pendiente",
@@ -513,6 +515,7 @@ export const es: Language = {
     mouse: "Había un ratón en su habitación.",
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     sawMouse: "Vio un ratón suelto por la posada.",
+    sawRaccoon: "Vio un mapache en la basura.",
     gooseBit: "Le mordió un ganso.",
     slipped: "Resbaló con un huevo.",
     stung: "Le picó una abeja.",

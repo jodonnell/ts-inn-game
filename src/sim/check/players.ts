@@ -3,7 +3,8 @@ import type { Config } from "../config"
 import {
   DIALOGUE,
   type BeeWordId,
-  GooseWordId,
+  type GooseWordId,
+  type RaccoonWordId,
   type HushId,
   type KindWordId,
   type OwnWordId,
@@ -49,6 +50,9 @@ const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
 const BEE_WORDS: Readonly<Record<BeeWordId, 0>> = {
   ...{ beesLikeSugar: 0, beeOuch: 0 },
 }
+const RACCOON_WORDS: Readonly<Record<RaccoonWordId, 0>> = {
+  openForRaccoon: 0,
+}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
   ...{ neverAgain: 0, anEgg: 0 },
@@ -62,6 +66,7 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...OWN_WORDS,
     ...GOOSE_WORDS,
     ...BEE_WORDS,
+    ...RACCOON_WORDS,
   },
 }
 

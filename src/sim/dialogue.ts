@@ -106,6 +106,7 @@ export type LineId =
   /** Of bees in their room, and of one that has stung them: see beeScare.ts. */
   | "beesInMyRoom"
   | "beesStungMe"
+  | "sawRaccoon"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** By one who has slipped on an egg: see slipping.ts. */
@@ -352,9 +353,13 @@ export type GooseWordId =
 /** What a player says of bees, as they come in and as one stings them: see bees.ts. */
 export type BeeWordId = "beesLikeSugar" | "beeOuch"
 
+/** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
+export type RaccoonWordId = "openForRaccoon"
+
 /** All that a player can have over their head. */
 export type SaidId =
-  ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId | BeeWordId
+  | (ChoiceId | KindWordId | HushId | OwnWordId)
+  | (GooseWordId | BeeWordId | RaccoonWordId)
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -546,6 +551,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   beesInMyRoom: screamed(29),
   beesStungMe: { ...plain(16, 39), isShouted: true, isPanicked: true },
+  sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   slippedOnEgg: shouted(15, 35),
   mouseOut: shouted(11, 19),

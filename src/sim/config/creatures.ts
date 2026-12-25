@@ -65,6 +65,32 @@ export const CREATURES = {
     // About half a second
     breath: { from: 6, to: 14 },
   },
+  /** How a raccoon gets about, and what it does with rubbish: see raccoon.ts. */
+  raccoon: {
+    /** In place of the same numbers of a mouse. It is slower, and bolder. */
+    // 84 px a second, and 170: less than who runs, and more than who walks
+    moves: {
+      ...{ speed: 420, fleeSpeed: 850, frightTiles: 2.5, fleesTiles: 8 },
+      /** It would rather be out of anywhere than in it. */
+      outTiles: { fromRoom: 4, fromElsewhere: 6 },
+      // 0.5 to 1.5 seconds, and about half a second
+      ...{ sits: { from: 10, to: 30 }, breath: { from: 8, to: 14 } },
+    },
+    /** How much rubbish it has with it at most, and as it comes in from the street. */
+    holds: 3,
+    brings: 2,
+    /** How many steps it takes to get something out of a bin, and to open a door. */
+    // 1.5 seconds, and 2
+    digSteps: 30,
+    openSteps: 40,
+    /** It drops something every so many steps while it runs about. */
+    dropEvery: 25,
+    /** How far it goes at once with rubbish to drop, in tiles. */
+    roams: { from: 5, to: 16 },
+    /** From when on it leaves by itself, in minutes after midnight. */
+    // 7 PM
+    leavesAt: 19 * 60,
+  },
   /**
    * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
    * goes so far in a step in each mood, and distances are in tiles.

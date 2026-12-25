@@ -28,22 +28,22 @@ const BLACK = 0x17120f
 
 /** Where things are on a mouse that isn't moved: on its left, if there are two. */
 const HIPS = { y: 0.1, z: -0.1 }
-const HEAD = { y: 0.2, z: 0.15 }
+export const HEAD = { y: 0.2, z: 0.15 }
 /** Heads are larger than life, as those of people are. */
-const HEAD_SIZE = 1.1
+export const HEAD_SIZE = 1.1
 /** In its head, from the middle of that and before it gets larger. */
-const EAR = { x: 0.076, y: 0.062, z: -0.035, size: 0.096 }
-const EYES = { x: 0.043, y: 0.05, z: 0.052 }
-const NOSE_AT = { y: -0.032, z: 0.165 }
-const TAIL = { y: 0.1, z: -0.18, long: 0.52, low: 0.02 }
+export const EAR = { x: 0.076, y: 0.062, z: -0.035, size: 0.096 }
+export const EYES = { x: 0.043, y: 0.05, z: 0.052 }
+export const NOSE_AT = { y: -0.032, z: 0.165 }
+export const TAIL = { y: 0.1, z: -0.18, long: 0.52, low: 0.02 }
 const PAW_AT: Readonly<Record<"Fore" | "Hind", { x: number; z: number }>> = {
   Fore: { x: 0.055, z: 0.06 },
   Hind: { x: 0.082, z: -0.1 },
 }
 /** Where legs start in its body, and end in its paws. */
-const LEG = { top: 0.1, ankle: 0.022 }
+export const LEG = { top: 0.1, ankle: 0.022 }
 
-const TAILS = [
+export const TAILS = [
   "tail0",
   "tail1",
   "tail2",
@@ -52,7 +52,7 @@ const TAILS = [
   "tail5",
   "tail6",
 ] as const
-const legOf = (paw: Paw) => `${paw}Leg` as const
+export const legOf = (paw: Paw) => `${paw}Leg` as const
 const JOINTS = [
   ...(["body", "head", "leftEar", "rightEar", "eyes", "nose"] as const),
   ...TAILS,
@@ -60,9 +60,9 @@ const JOINTS = [
   ...PAWS.map(legOf),
 ]
 type Joint = (typeof JOINTS)[number]
-const goWith = goingWith<Joint>(JOINTS)
+export const goWith = goingWith<Joint>(JOINTS)
 
-const placeOf = (paw: Paw) => {
+export const placeOf = (paw: Paw) => {
   const { x, z } = PAW_AT[paw.endsWith("Fore") ? "Fore" : "Hind"]
   return { x: signOf(paw.startsWith("left") ? "left" : "right") * x, z }
 }

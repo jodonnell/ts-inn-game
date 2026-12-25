@@ -336,6 +336,16 @@ Whoever is nearest as it runs out of the front door calls something after it (`m
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
 
+### The raccoon
+
+On some later days a raccoon runs in by the front door (`raccoon.ts`), with rubbish of the street. `GameState.raccoon` is
+there only while it is. It runs from players by the rules of the mouse (`stepMouse`, with numbers of its own), so they
+herd it, and it is gone for good once it is out of the front door. That it never opens itself. While nobody is near it opens
+any other door on its way to the fullest bin, digs out what is in it (`loot`), and drops that as it runs about: things of the inn
+that had been thrown away, which are picked up like any others. In the evening it leaves by itself, whoever is in its way.
+Guests who see it shout what helps and mind it, once a stay. In `src/render/` it has a shape of its own on the joints of the
+mouse (`raccoon.ts`, `raccoons.ts`).
+
 ### The bees
 
 A swarm (`bees` in the state, missing while there is none) gets about on the same grid as the mouse (`bees.ts`), and through

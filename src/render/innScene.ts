@@ -55,6 +55,7 @@ import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createHenView } from "./henView"
 import { createMice } from "./mice"
+import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
@@ -157,9 +158,10 @@ export const createInnScene = (
 
   const showDrips = createDripsView(stage, crowd.standingAt)
   const mice = createMice(world, config, personMaterial)
+  const raccoons = createRaccoons(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  inn.add(mice.group, raccoons.group, geese.group, flood.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -309,6 +311,7 @@ export const createInnScene = (
       glint.show(frame, shown, reducedMotion)
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
+      raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       hen.show(frame, shown, seconds, reducedMotion)
       swarm.show(frame, shown, seconds, reducedMotion)
@@ -359,6 +362,7 @@ export const createInnScene = (
           crowd,
           children,
           mice,
+          raccoons,
           geese,
           goalMarks,
           leaves,

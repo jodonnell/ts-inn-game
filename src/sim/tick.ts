@@ -43,6 +43,7 @@ import { stepMice } from "./panic"
 import { stepParrot } from "./parrot"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
+import { stepRaccoon } from "./raccoon"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
@@ -277,7 +278,10 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const chased = stepBees(world, stepGoose(world, played, config), config)
+  const chased = [stepGoose, stepBees, stepRaccoon].reduce(
+    (now, step) => step(world, now, config),
+    played,
+  )
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   let next = stepEnding(world, struck, config)
   if (!isNight(state)) return next

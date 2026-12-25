@@ -1749,3 +1749,17 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   their room with them, and can be stung there if they are awake. So does who finds no free seat. Default: so.
 - (Bees) Sally and new guests at the desk take no notice, but for being stung. Sally isn't. Default: so.
 - (Bees) SAVE_VERSION 90, no upgrade. Default: so.
+
+## Raccoon
+
+- On some days for which no rain is planned a raccoon comes in between 9 AM and 3 PM, shut door or not, and
+  leaves by itself at 7 PM. Default: so.
+- It opens every door but the front door, those of rooms with guests in them too, and leaves them open. Nobody is blamed
+  for that. Should it stay out of rooms where somebody sleeps? Default: no.
+- Doors stay as they are left, so nobody has to hold the front door for it: one opens it, and drives it out alone or with
+  a second player. Default: so.
+- What it drops is rubbish of any open room of the inn, picked by chance. That room isn't ready until it is thrown away
+  again. Bags, the big can and rubbish on the floor don't interest it. Default: so.
+- What it carries isn't drawn, only what it has dropped. Default: so.
+- Measured with a bot that only drives it, with all doors open: out in 12 to 32 seconds. Default: to be seen in play.
+- SAVE_VERSION 90, no upgrade. Default: so.

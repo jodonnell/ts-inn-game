@@ -326,6 +326,7 @@ const SHAPE = [
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
   "guests[][12].sawMouse: boolean",
+  "guests[][12].sawRaccoon: boolean",
   "guests[][12].says.line: string",
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
@@ -555,6 +556,18 @@ const SHAPE = [
   "power.out: number",
   "power.work: number",
   "power: null",
+  "raccoon.does: string",
+  "raccoon.flees: boolean",
+  "raccoon.leaves: boolean",
+  "raccoon.loot: number",
+  "raccoon.place.room: string",
+  "raccoon.place.x: number",
+  "raccoon.place.y: number",
+  "raccoon.random: number",
+  "raccoon.sits: number",
+  "raccoon.way[].room: string",
+  "raccoon.way[].x: number",
+  "raccoon.way[].y: number",
   "random: number",
   "reopensOn.room-5: number",
   "spent.mortgage: number",
@@ -1070,9 +1083,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     { place: innWorld.desk, random: 1, rests: 0, leaves: true as const },
   ].map((bees): GameState => ({ ...known, bees }))
+  const [walker, ...others] = known.guests
+  const raccoonComes: GameState = {
+    ...{ ...known, guests: [{ ...walker, sawRaccoon: true }, ...others] },
+    raccoon: {
+      ...{ place, random: 1, sits: 1, way: [place], flees: true },
+      ...{ loot: 1, does: "digs", leaves: true },
+    },
+  }
   const states = [
     ...[mouseComes, gooseWaits, gooseIsBack, henned, homeward],
-    ...swarming,
+    ...[...swarming, raccoonComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1270,6 +1291,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassignedToday",
       "regretsComing",
       "sawMouse",
+      "sawRaccoon",
       "saysBinIsFull",
       "saysCobweb",
       "saysHello",

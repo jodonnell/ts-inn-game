@@ -26,6 +26,7 @@ export type Reason =
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
+  | "sawRaccoon"
   | "gooseBit"
   | "slipped"
   | "stung"
@@ -52,7 +53,8 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardWasher, heardKaraoke, noCoffee } = guest
   const { doorLeftOpen, luggageCame } = guest
-  const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit, stung } = guest
+  const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
+  const { gooseBit, stung } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -76,6 +78,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],
+    [sawRaccoon === true && "sawRaccoon", stars.sawRaccoon],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [guest.slipped !== undefined && "slipped", stars.slipped],
     [stung === true && "stung", stars.stung],

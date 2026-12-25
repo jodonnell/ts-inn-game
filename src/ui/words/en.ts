@@ -127,6 +127,7 @@ export const en: Language = {
       "OW! IT STUNG ME!",
       "They're after somebody's sugary coffee!",
     ],
+    sawRaccoon: ["AAAH! A RACCOON!", "Open the front door! Chase it out!"],
     gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
     slippedOnEgg: ["WHOOPS! AN EGG?!", "Who keeps a hen in a hallway?"],
     mouseOut: ["Is it gone?", "Finally. Thank you."],
@@ -407,6 +408,7 @@ export const en: Language = {
     shutTheDoor: "It's out! Quick, shut the door!",
     wasThatAHonk: "Was that a HONK? Shut the front door!",
     itsHerAgain: "It's her! She remembers me!",
+    openForRaccoon: "The front door has to be open!",
   },
   report: {
     undone: "Left undone",
@@ -519,6 +521,7 @@ export const en: Language = {
     mouse: "There was a mouse in their room.",
     mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
     sawMouse: "They saw a mouse running about the inn.",
+    sawRaccoon: "They saw a raccoon in the rubbish.",
     gooseBit: "A goose bit them.",
     slipped: "They slipped on an egg.",
     stung: "A bee stung them.",

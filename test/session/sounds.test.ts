@@ -29,12 +29,13 @@ import {
   type Goose,
   type Guest,
   type Mouse,
+  type Raccoon,
   type Player,
 } from "@/src/sim/state"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { tick } from "@/src/sim/tick"
-import type { Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
   BEHIND_DESK,
@@ -1101,6 +1102,46 @@ describe("the goose", () => {
       { ...open, players: [{ ...open.players[0], ...near.ann }] },
     ])
     expect(heard.flat()).toContain("slam")
+  })
+})
+
+describe("a raccoon", () => {
+  const { guestDestination: IN_THERE } = innWorld.guestRooms["room-1"]
+  const about = (step: number, change: Partial<Raccoon>, place = IN_THERE) =>
+    gameWith(
+      { ann: { place } },
+      {
+        step,
+        raccoon: {
+          ...{ place: IN_THERE, random: 1, sits: 1, loot: 0 },
+          ...change,
+        },
+      },
+    )
+  const steps = Array.from({ length: 3 * PATTER_EVERY }, (_, i) => i + 1)
+  const way = [{ x: IN_THERE.x + CONFIG.unitsPerTile, y: IN_THERE.y }]
+
+  it("squeaks once as it takes flight, and its feet patter", () => {
+    const heard = heardBy("ann", [
+      about(0, {}),
+      ...steps.map((step) => about(step, { way, flees: true })),
+    ]).flat()
+    expect(heard.filter((sound) => sound === "squeak")).toHaveLength(1)
+    expect(heard.filter((sound) => sound === "patter")).toHaveLength(3)
+  })
+
+  it("rustles in a bin, for who is near enough", () => {
+    const digs = (place?: Place) =>
+      heardBy(
+        "ann",
+        Array.from({ length: CONFIG.raccoon.digSteps + 1 }, (_, step) =>
+          about(step, { does: "digs" }, place),
+        ),
+      ).flat()
+    expect(new Set(digs())).toEqual(new Set(["rustle"]))
+    expect(digs(middleOf(innWorld.rooms["supply-closet"].floors[0]))).toEqual(
+      [],
+    )
   })
 })
 

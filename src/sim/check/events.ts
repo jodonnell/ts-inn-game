@@ -12,6 +12,7 @@ import type {
   Call,
   GameState,
   Mouse,
+  Raccoon,
   MouseState,
   Maid,
   Power,
@@ -59,6 +60,7 @@ export const eventsIn = (
       | "goose"
       | "hen"
       | "bees"
+      | "raccoon"
       | "power"
       | "wind"
       | "visit"
@@ -105,6 +107,20 @@ export const eventsIn = (
     rests: whole(0, config.bees.rests.to),
     way: maybe(isWay),
     smells: maybe(isTrue),
+    leaves: maybe(isTrue),
+  })
+  const { moves, holds, digSteps, openSteps } = config.raccoon
+  const isRaccoon = recordOf<Raccoon>({
+    place: isPlace,
+    random: isRandom,
+    way: maybe(isWay),
+    flees: maybe(isTrue),
+    sits: whole(
+      0,
+      Math.max(moves.sits.to, moves.breath.to, digSteps, openSteps),
+    ),
+    loot: whole(0, holds),
+    does: maybe(keyOf({ digs: 0, opens: 0 })),
     leaves: maybe(isTrue),
   })
 
@@ -266,6 +282,7 @@ export const eventsIn = (
     ),
     hen: maybe(isHen),
     bees: maybe(isBees),
+    raccoon: maybe(isRaccoon),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),
