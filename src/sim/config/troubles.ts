@@ -52,6 +52,16 @@ export const TROUBLES = {
     hour: 15 * 60,
     /** How many come besides the two and who marries them. Each needs a seat. */
     guests: 3,
+    /** For so many minutes before it no guest of the inn comes down to sit there. */
+    keepsFree: 150,
+    /** So many minutes before it they come in, one so many seconds after another, */
+    // 37 seconds, to seat them and see to what they find wrong
+    arrives: 60,
+    apart: 0.8,
+    /** and leave so many patches of mud. */
+    mud: 3,
+    /** Every so many seconds they say what is missing. */
+    saysEvery: 5,
     /** How fast they all walk, in tiles a second. */
     pace: 3,
   },

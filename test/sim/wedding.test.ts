@@ -1,4 +1,11 @@
 import { describe, expect, it } from "vitest"
+import { interactionsOf } from "@/src/sim/interaction"
+import { seatWith } from "@/src/sim/seats"
+import { tick } from "@/src/sim/tick"
+import { isStuck } from "@/src/sim/walking"
+import { allDone } from "./allDone"
+import { EAGER, morning, untilSo } from "./downstairs"
+import { PRESS } from "./states"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -6,9 +13,9 @@ import { moneyOf } from "@/src/sim/money"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stepTroubles } from "@/src/sim/troubles"
-import { partyAt } from "@/src/sim/weddingParty"
-import { roomAt } from "@/src/sim/world"
-import { at, DAY } from "./saturday"
+import { partyAt, weddingNeeds } from "@/src/sim/weddingParty"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { at, DAY, fridayNight } from "./saturday"
 import {
   ASKS_AT,
   beforeAsking,
@@ -20,8 +27,46 @@ import {
 const { wedding: rules, troubles } = CONFIG
 const LOBBY = roomAt(world, world.desk)
 
+/** All that the lobby has to be ready with, but for who is to be seated. */
+const madeReady = (state: GameState): GameState => ({
+  ...{ ...state, mud: [], fire: { fed: HOUR_AT - 60, work: 0 } },
+  fixtures: allDone(state.fixtures),
+})
+/** Every guest of the wedding in a seat, since they came. */
+const seated = (state: GameState): GameState => ({
+  ...state,
+  wedding: {
+    ...state.wedding!,
+    seats: state.wedding!.seats.map((_, i) => ({
+      seat: world.seats[i].id,
+      since: state.step,
+    })),
+  },
+})
+const inTile = (from: Place, x: number, y: number): Place => ({
+  x: from.x + x * CONFIG.unitsPerTile,
+  y: from.y + y * CONFIG.unitsPerTile,
+})
+/** With the players at these places. */
+const standing = (
+  state: GameState,
+  ...places: readonly Place[]
+): GameState => ({
+  ...state,
+  players: state.players.map((each, i) => ({ ...each, place: places[i] })),
+})
+const press = (state: GameState, ...ids: readonly string[]) =>
+  tick(world, state, Object.fromEntries(ids.map((id) => [id, PRESS])))
+const there = (state: GameState) => partyAt(world, state, CONFIG)
+
 /** Once whoever asked has paid and gone again. */
 const booked = playedTo(beforeAsking(), ASKS_AT + 60)
+/** Once all have come in, a quarter of an hour before the wedding. */
+const gathered = playedTo(at(booked, HOUR_AT - rules.arrives - 1), HOUR_AT - 15)
+const asTwo = {
+  ...gathered,
+  players: ["ann", "bob"].map((id) => ({ ...gathered.players[0], id })),
+}
 
 describe("a wedding that is asked for", () => {
   it("is drawn for some days without other trouble, and in the morning", () => {
@@ -95,5 +140,128 @@ describe("a wedding that is asked for", () => {
 
   it("is never on the first day", () => {
     expect(WEDDING_DAY).toBeGreaterThan(1)
+  })
+})
+
+describe("the guests of a wedding", () => {
+  const count = rules.guests + 3
+
+  it("come in before it, bring mud, and wait in the lobby to be seated", () => {
+    expect(there(at(booked, HOUR_AT - rules.arrives - 1))).toEqual([])
+    const party = there(gathered)
+    expect(party).toHaveLength(count)
+    expect(new Set(party.map(({ id }) => id)).size).toBe(count)
+    for (const { place } of party) {
+      expect(roomAt(world, place)).toBe(LOBBY)
+      expect(isStuck(place, world.rooms[LOBBY], CONFIG)).toBe(false)
+    }
+    expect(gathered.mud).toHaveLength(rules.mud)
+    for (const mud of gathered.mud)
+      expect(roomAt(world, middleOf(mud))).toBe(LOBBY)
+    expect(stateOf(gathered, world)).toBe(gathered)
+  })
+
+  it("are shown to a seat each by whoever presses beside them", () => {
+    const [guest] = there(gathered).slice(-1)
+    const beside = standing(gathered, inTile(guest.place, 0, 0.6))
+    const { tap } = interactionsOf(world, beside, beside.players[0], CONFIG)
+    expect(tap?.kind).toBe("showToSeat")
+    const shown = press(beside, "ann")
+    const seat = shown.wedding!.seats.at(-1)!
+    expect(seat.since).toBe(shown.step)
+    const sits = there(playedTo(shown, HOUR_AT - 1)).at(-1)!
+    expect(sits).toMatchObject({ doing: "sitting", seat: seat.seat })
+    expect(sits.place).toEqual(seatWith(world, seat.seat)!.down)
+  })
+
+  it("never get the seat of anybody else, also if two players show them", () => {
+    const [one, other] = there(gathered).slice(-2)
+    const both = press(
+      standing(asTwo, inTile(one.place, 0, 0.6), inTile(other.place, 0, 0.6)),
+      ...["ann", "bob"],
+    )
+    const [first, second] = both.wedding!.seats.slice(-2)
+    expect(first!.seat).not.toBe(second!.seat)
+    const same = press(
+      standing(asTwo, inTile(one.place, 0, 0.6), inTile(one.place, 0, 0.6)),
+      ...["ann", "bob"],
+    )
+    expect(same.wedding!.seats.filter(Boolean)).toHaveLength(1)
+    const guests = world.seats.map((seat, i) => ({
+      ...{ ...fridayNight(world).guests[0], id: `${i}`, seat: seat.id },
+    }))
+    const full = standing({ ...gathered, guests }, inTile(one.place, 0, 0.6))
+    const { tap } = interactionsOf(world, full, full.players[0], CONFIG)
+    expect(tap?.kind).not.toBe("showToSeat")
+  })
+
+  it("have the seats kept free for them by the guests of the inn", () => {
+    const { hour, keepsFree } = rules
+    const start = morning({ minutes: hour - keepsFree + 1 })
+    const goesDown = (state: GameState) =>
+      untilSo(state, ({ guests }) => guests[0].seat !== undefined, EAGER, 60)
+    expect(goesDown(start).length).toBeGreaterThan(1)
+    const seats = booked.wedding!.seats
+    const wedding = { booked: 0, hour, seats }
+    expect(() => goesDown({ ...start, wedding })).toThrow("never came")
+    const early = { ...start, wedding: { ...wedding, hour: hour + 300 } }
+    expect(goesDown(early).length).toBeGreaterThan(1)
+  })
+
+  it("say what is missing for as long as it is", () => {
+    const said = (start: GameState) => {
+      const lines = new Set<string>()
+      playedTo(start, HOUR_AT - 1, (state) => {
+        for (const { says } of there(state)) if (says) lines.add(says.line)
+        return {}
+      })
+      return [...lines].sort()
+    }
+    expect(said(gathered)).toEqual(
+      [...["weddingCoffee", "weddingFire", "weddingMud", "weddingSeat"]].filter(
+        (line) => line !== "weddingCoffee" || needsOf(gathered).coffee,
+      ),
+    )
+    expect(said(seated(madeReady(gathered)))).toEqual([])
+  })
+})
+
+const needsOf = (state: GameState) => weddingNeeds(world, state, CONFIG)
+
+describe("whether the lobby is ready for a wedding", () => {
+  const ready = seated(madeReady(gathered))
+  const cups = { "cup-1": { kind: "floor", ...world.desk } } as const
+  const machine = world.coffee!.machine
+  const empty = { ...ready.fixtures, [machine]: { done: false, work: 0 } }
+
+  it("takes a clean floor, a good fire, coffee, and everybody seated", () => {
+    const all = { floor: false, fire: false, coffee: false, seats: false }
+    expect(needsOf(ready)).toEqual(all)
+    expect(needsOf({ ...ready, mud: gathered.mud }).floor).toBe(true)
+    expect(needsOf({ ...ready, cups }).floor).toBe(true)
+    expect(needsOf({ ...ready, fire: { fed: 0, work: 0 } }).fire).toBe(true)
+    expect(needsOf({ ...ready, fixtures: empty }).coffee).toBe(true)
+    expect(needsOf({ ...ready, wedding: gathered.wedding }).seats).toBe(true)
+  })
+
+  it.each([
+    ["mud", { mud: gathered.mud }],
+    ["a low fire", { fire: { fed: 0, work: 0 } }],
+    ["no coffee", { fixtures: empty }],
+    ["nobody seated", { wedding: gathered.wedding }],
+  ] as const)("with %s they take their money back, and all go", (_, wrong) => {
+    const late = playedTo({ ...ready, ...wrong }, HOUR_AT + 1)
+    expect(late.wedding!.over?.how).toBe("notReady")
+    expect(late.fees).toBe(0)
+    expect(stateOf(late, world)).toBe(late)
+    const gone = playedTo(late, HOUR_AT + 90)
+    expect(gone.wedding).toBeUndefined()
+    expect(Object.values(gone.doors)).not.toContain(true)
+  })
+
+  it("has it begin if there is all of that", () => {
+    const begun = playedTo(ready, HOUR_AT + 1)
+    expect(begun.wedding!.over).toBeUndefined()
+    expect(begun.fees).toBe(rules.fee)
   })
 })

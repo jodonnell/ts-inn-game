@@ -23,6 +23,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import type { SeatTap } from "./wedding"
 import type { World } from "./world"
 
 /*
@@ -57,6 +58,7 @@ export type Did =
   | ChatTap
   | Outcome
   | PageDeed
+  | SeatTap
   | Readonly<{ kind: "leave" }>
 
 /**

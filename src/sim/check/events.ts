@@ -194,6 +194,12 @@ export const eventsIn = (
       booked: isStep,
       hour: isMinute,
       seats: listOf(orNull(isShown)),
+      over: maybe(
+        recordOf<NonNullable<Wedding["over"]>>({
+          how: keyOf({ notReady: 0 }),
+          since: isStep,
+        }),
+      ),
     }),
     ({ seats }) => seats.length === config.wedding.guests && canWed(world),
   )

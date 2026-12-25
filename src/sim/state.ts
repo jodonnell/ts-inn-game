@@ -475,6 +475,11 @@ export type Wedding = Readonly<{
   hour: number
   /** For each of its guests, the seat they were shown to and since which step, or null. */
   seats: readonly (Readonly<{ seat: string; since: number }> | null)[]
+  /**
+   * How it ended, and since which step: they go then. It is missing until it has. If the
+   * lobby wasn't ready, they have their money back.
+   */
+  over?: Readonly<{ how: "notReady"; since: number }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

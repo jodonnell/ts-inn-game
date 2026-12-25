@@ -399,6 +399,7 @@ const isWeddingRight: Rule = (_, state, config) => {
   const taken = guests.flatMap(({ seat }) => seat ?? [])
   return (
     wedding.booked <= step &&
+    (wedding.over?.since ?? 0) <= step &&
     wedding.hour === day * MINUTES_PER_DAY + config.wedding.hour &&
     shown.every(({ since }) => since <= step) &&
     areAllDifferent([...shown.map(({ seat }) => seat), ...taken])

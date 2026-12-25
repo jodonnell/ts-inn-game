@@ -10,6 +10,7 @@ import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
 import { visitorAt } from "@/src/sim/visitor"
+import { partyIdOf } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
@@ -97,6 +98,8 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "showToSeat":
+      return { kind: "guest", id: partyIdOf(tap.guest) }
     case "hush":
     case "giveTowel":
     case "giveSheets":

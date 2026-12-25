@@ -1,9 +1,13 @@
+import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
+import { isFireLow } from "./fire"
+import { litterIn } from "./litter"
 import { longOf, wayBetween, type Way } from "./morningPlan"
-import { lineSteps } from "./speech"
-import type { GameState, Guest } from "./state"
-import { partWay, roomAt, type Place, type World } from "./world"
+import { seatWith } from "./seats"
+import { isSaidBy, lineSteps } from "./speech"
+import type { GameState, Guest, Wedding } from "./state"
+import { middleOf, partWay, roomAt, type Place, type World } from "./world"
 
 /*
  * Who is there for a wedding in the lobby: where each of them is, and what they say. They
@@ -20,8 +24,11 @@ const altarOf = (world: World): Place | undefined =>
 export const canWed = (world: World): boolean =>
   Boolean(altarOf(world) && world.counter && world.wayOut)
 
-/** A walk from a step on. Before that they aren't there, or stand where the last one led. */
-type Walk = Readonly<{ way: Way; since: number }>
+/**
+ * A walk from a step on. Before that they aren't there, or stand where the last one led.
+ * Once they are at the end of one that leads them out they are gone.
+ */
+type Walk = Readonly<{ way: Way; since: number; isOut?: true }>
 
 const known = new WeakMap<World, Map<string, Way>>()
 
@@ -54,35 +61,52 @@ const placeAt = (walk: Walk, step: number, config: Config): Place => {
   return partWay(corners[next - 1], corners[next], share)
 }
 
-/** Someone who is there: all their walks so far, and all to come, in order. */
+/** Someone who is there: all their walks, in order. */
 type Member = Readonly<{
   id: string
   look: number
   walks: readonly Walk[]
+  /** The seat that they sit in from a step on. */
+  sits?: Readonly<{ seat: string; since: number }>
+  /** What they say, since when. It may be over by now. */
   says?: Guest["says"]
 }>
 
-type When = Pick<GameState, "step" | "playFrom" | "wedding">
+type Booked = GameState & Readonly<{ wedding: Wedding }>
 
-const ASKS = "weddingAsks" satisfies LineId
+const isBooked = (state: GameState): state is Booked =>
+  state.wedding !== undefined
+
+/** The step of the first state in which it is so late, or later. */
+const stepAt = (
+  { playFrom }: Pick<GameState, "playFrom">,
+  minutes: number,
+  config: Config,
+): number => (playFrom ?? 0) + stepsIn(minutes - config.startMinute, config)
+
+/** The step of the first state in which it is to begin. */
+export const beginsAt = (state: Booked, config: Config): number =>
+  stepAt(state, state.wedding.hour, config)
 
 /** Who asks for it: how they come to the desk, and go again. */
 const asking = (
   world: World,
-  { booked }: NonNullable<GameState["wedding"]>,
+  { booked }: Wedding,
   config: Config,
 ): Member & Readonly<{ pays: number }> => {
   const { behind } = world.counter!
   // At the end of the desk, clear of the guests, who wait in a row from the bell
   const atDesk = { x: behind.x + behind.width, y: world.desk.y }
   const comes = wayFrom(world, world.wayOut!, atDesk, config)
+  const goes = wayFrom(world, atDesk, world.wayOut!, config)
   const since = booked + stepsFor(comes, config)
-  const pays = since + lineSteps(ASKS, config)
+  const line = "weddingAsks" satisfies LineId
+  const pays = since + lineSteps(line, config)
   return {
-    ...{ id: "wedding-1", look: 0, pays, says: { line: ASKS, since } },
+    ...{ id: idOf(0), look: lookOf(0), pays, says: { line, since } },
     walks: [
       { way: comes, since: booked },
-      { way: wayFrom(world, atDesk, world.wayOut!, config), since: pays },
+      { way: goes, since: pays, isOut: true },
     ],
   }
 }
@@ -90,22 +114,178 @@ const asking = (
 /** The step of the first state in which it is paid for. */
 export const paysAt = (
   world: World,
-  wedding: NonNullable<GameState["wedding"]>,
+  wedding: Wedding,
   config: Config,
 ): number => asking(world, wedding, config).pays
+
+/** Whom they are by their number: the two, who marries them, and then their guests. */
+const [ONE_OF_TWO, MARRIES, GUESTS] = [0, 2, 3]
+
+const idOf = (which: number) => `wedding-${which + 1}`
+/** Who one of its guests is, by their place among `seats`. */
+export const partyIdOf = (guest: number) => idOf(GUESTS + guest)
+const lookOf = (which: number) => which
+
+/** Where each of them stands, in tiles from the middle of the two. */
+const STANDS = [
+  ...[
+    { x: -0.5, y: 0 },
+    { x: 0.5, y: 0 },
+    { x: 0, y: -1.1 },
+  ],
+  // The guests in a row behind them, until they are shown to a seat
+  ...[-1.3, 0, 1.3].map((x) => ({ x, y: -2.4 })),
+]
+
+const standOf = (world: World, which: number, config: Config): Place => {
+  const { x, y } = altarOf(world)!
+  const stands = STANDS[which]
+  const { unitsPerTile: tile } = config
+  return {
+    x: Math.round(x + stands.x * tile),
+    y: Math.round(y + stands.y * tile),
+  }
+}
+
+/** What a wedding still lacks, of all that the lobby is to have by the hour. */
+export type WeddingNeeds = Readonly<
+  Record<"floor" | "fire" | "coffee" | "seats", boolean>
+>
+
+export const weddingNeeds = (
+  world: World,
+  state: GameState,
+  config: Config,
+): WeddingNeeds => {
+  const lobby = roomAt(world, world.desk)
+  const { coffee } = world
+  return {
+    floor:
+      state.mud.some((mud) => roomAt(world, middleOf(mud)) === lobby) ||
+      litterIn(world, state, lobby, config).length > 0,
+    fire: isFireLow(state, config),
+    coffee: coffee !== undefined && !state.fixtures[coffee.machine].done,
+    seats: state.wedding?.seats.includes(null) ?? false,
+  }
+}
+
+/** What who marries them says of what the players still have to see to. */
+const LACKS = {
+  ...{ floor: "weddingMud", fire: "weddingFire", coffee: "weddingCoffee" },
+} as const satisfies Partial<Record<keyof WeddingNeeds, LineId>>
+
+/** What is said again and again from a step on, one of these lines after another. */
+const inTurns = (
+  lines: readonly LineId[],
+  from: number,
+  step: number,
+  { wedding: { saysEvery }, stepsPerSecond }: Config,
+): Guest["says"] => {
+  const every = saysEvery * stepsPerSecond
+  const turn = Math.floor((step - from) / every)
+  return turn < 0 || lines.length === 0
+    ? undefined
+    : { line: lines[turn % lines.length], since: from + turn * every }
+}
+
+/** What each of them says once it is over. */
+const AT_THE_END = {
+  notReady: "weddingNotReady",
+} as const satisfies Record<NonNullable<Wedding["over"]>["how"], LineId>
+
+/** The step from which each of them is where they stand and wait. */
+const waitsFrom = (
+  world: World,
+  state: Booked,
+  which: number,
+  config: Config,
+) => {
+  const { arrives, apart } = config.wedding
+  const since =
+    stepAt(state, state.wedding.hour - arrives, config) +
+    Math.round(which * apart * config.stepsPerSecond)
+  const to = standOf(world, which, config)
+  const way = wayFrom(world, world.wayOut!, to, config)
+  return { way, since, waits: since + stepsFor(way, config) }
+}
+
+/** What one of them says, if it is their turn. */
+const sayingOf = (
+  world: World,
+  state: Booked,
+  which: number,
+  waits: number,
+  config: Config,
+): Guest["says"] => {
+  const { step, wedding } = state
+  const { over, seats } = wedding
+  if (over)
+    return which === ONE_OF_TWO
+      ? { line: AT_THE_END[over.how], since: over.since }
+      : undefined
+  if (step < waits || step >= beginsAt(state, config)) return undefined
+  if (which === MARRIES) {
+    const needs = weddingNeeds(world, state, config)
+    const lacks = (["floor", "fire", "coffee"] as const).filter(
+      (each) => needs[each],
+    )
+    const lines = lacks.map((each) => LACKS[each])
+    return inTurns(lines, waits, step, config)
+  }
+  return which - GUESTS === seats.indexOf(null)
+    ? inTurns(["weddingSeat"], waits, step, config)
+    : undefined
+}
+
+/** One of those who come in the afternoon. */
+const comer = (
+  world: World,
+  state: Booked,
+  which: number,
+  config: Config,
+): Member => {
+  const { over, seats } = state.wedding
+  const { way, since, waits } = waitsFrom(world, state, which, config)
+  const stand = standOf(world, which, config)
+  const shown = seats[which - GUESTS] ?? undefined
+  const beside = shown && seatWith(world, shown.seat)!.beside
+  const toSeat = beside && wayFrom(world, stand, beside, config)
+  const isThere =
+    shown && toSeat ? shown.since + stepsFor(toSeat, config) : waits
+  const goes =
+    over &&
+    Math.max(isThere, over.since + lineSteps(AT_THE_END[over.how], config)) +
+      Math.round(which * config.wedding.apart * config.stepsPerSecond)
+  const out = wayFrom(world, beside ?? stand, world.wayOut!, config)
+  const says = sayingOf(world, state, which, waits, config)
+  return {
+    ...{ id: idOf(which), look: lookOf(which) },
+    walks: [
+      { way, since },
+      ...(shown && toSeat ? [{ way: toSeat, since: shown.since }] : []),
+      ...(goes ? [{ way: out, since: goes, isOut: true as const }] : []),
+    ],
+    ...(shown && { sits: { seat: shown.seat, since: isThere } }),
+    ...(says && { says }),
+  }
+}
 
 /** All who are there at any time, whether they are now or not. */
 const membersOf = (
   world: World,
-  wedding: NonNullable<GameState["wedding"]>,
+  state: Booked,
   config: Config,
-): readonly Member[] => [asking(world, wedding, config)]
+): readonly Member[] => {
+  const asks = asking(world, state.wedding, config)
+  if (walkOf(asks, state.step, config)) return [asks]
+  const count = GUESTS + config.wedding.guests
+  return Array.from({ length: count }, (_, i) => comer(world, state, i, config))
+}
 
 /** The walk that somebody is on, or whose end they stand at, or null if they aren't there. */
 const walkOf = ({ walks }: Member, step: number, config: Config) => {
   const walk = walks.findLast(({ since }) => since <= step)
-  const isLast = walk === walks[walks.length - 1]
-  return !walk || (isLast && farAt(walk, step, config) >= longOf(walk.way))
+  return !walk || (walk.isOut && farAt(walk, step, config) >= longOf(walk.way))
     ? null
     : walk
 }
@@ -123,26 +303,30 @@ const AS_GUEST = {
 /** Who is there for the wedding now, as guests are drawn. */
 export const partyAt = (
   world: World,
-  { step, wedding }: When,
+  state: GameState,
   config: Config,
-): readonly Guest[] =>
-  wedding === undefined
-    ? []
-    : membersOf(world, wedding, config).flatMap((member): Guest[] => {
-        const walk = walkOf(member, step, config)
-        if (!walk) return []
-        const { id, look, says } = member
-        const isSaid =
-          says !== undefined &&
-          step >= says.since &&
-          step < says.since + lineSteps(says.line, config)
-        return [
-          {
-            ...{ ...AS_GUEST, id, look, place: placeAt(walk, step, config) },
-            ...(isSaid && { says }),
-          },
-        ]
-      })
+): readonly Guest[] => {
+  if (!isBooked(state)) return []
+  const { step } = state
+  return membersOf(world, state, config).flatMap((member): Guest[] => {
+    const walk = walkOf(member, step, config)
+    if (!walk) return []
+    const { id, look, says, sits } = member
+    const isSaid =
+      says !== undefined && step >= says.since && !isSaidBy(says, step, config)
+    const isSeated = sits !== undefined && step >= sits.since && !walk.isOut
+    const place = isSeated
+      ? seatWith(world, sits.seat)!.down
+      : placeAt(walk, step, config)
+    return [
+      {
+        ...{ ...AS_GUEST, id, look, place },
+        ...(isSeated && { doing: "sitting", plan: "sit", seat: sits.seat }),
+        ...(isSaid && { says }),
+      },
+    ]
+  })
+}
 
 /** So many seconds before and after somebody goes through a door it is open. */
 const DOOR = 0.3
@@ -150,20 +334,43 @@ const DOOR = 0.3
 /** The doors that are open for them, by their ids. */
 export const doorsForParty = (
   world: World,
-  { step, wedding }: When,
+  state: GameState,
   config: Config,
 ): readonly string[] =>
-  wedding === undefined
-    ? []
-    : membersOf(world, wedding, config).flatMap((member) => {
-        const walk = walkOf(member, step, config)
+  isBooked(state)
+    ? membersOf(world, state, config).flatMap((member) => {
+        const walk = walkOf(member, state.step, config)
         if (!walk) return []
-        const { pace } = config.wedding
-        const far = farAt(walk, step, config)
+        const margin = DOOR * config.wedding.pace
+        const far = farAt(walk, state.step, config)
         return walk.way.doors
           .filter(
-            ({ from, until }) =>
-              far >= from - DOOR * pace && far <= until + DOOR * pace,
+            ({ from, until }) => far >= from - margin && far <= until + margin,
           )
           .map(({ id }) => id)
       })
+    : []
+
+/** The guests who wait to be shown to a seat, each by its place among `seats`. */
+export const waitingForSeat = (
+  world: World,
+  state: GameState,
+  config: Config,
+): readonly Readonly<{ guest: number; id: string; place: Place }>[] => {
+  if (!isBooked(state) || state.wedding.over) return []
+  return state.wedding.seats.flatMap((shown, guest) => {
+    const which = GUESTS + guest
+    const { waits } = waitsFrom(world, state, which, config)
+    if (shown || state.step < waits) return []
+    const place = standOf(world, which, config)
+    return [{ guest, id: idOf(which), place }]
+  })
+}
+
+/** Whether the first of them has just come into the lobby, with mud on their shoes. */
+export const haveJustComeIn = (
+  world: World,
+  state: GameState,
+  config: Config,
+): boolean =>
+  isBooked(state) && state.step === waitsFrom(world, state, 0, config).waits

@@ -38,6 +38,7 @@ export type TapHint =
         | "chat"
         | "hush"
         | "goToBed"
+        | "showToSeat"
         | TowelTap["kind"]
         | CupTap["kind"]
         | StripTap["kind"]

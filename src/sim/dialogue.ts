@@ -228,6 +228,11 @@ export type LineId =
   | "whatDidIMiss"
   /** Said by who asks for a wedding in the lobby: see weddingParty.ts. */
   | "weddingAsks"
+  | "weddingSeat"
+  | "weddingMud"
+  | "weddingFire"
+  | "weddingCoffee"
+  | "weddingNotReady"
   /** Cried as those run through the inn: see uproar.ts. */
   | "whatThe"
   | "whoseAreThese"
@@ -648,6 +653,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   // From the front door to behind the desk
   whatDidIMiss: shouted(19, 25),
   weddingAsks: plain(22, 22, 33),
+  weddingSeat: plain(20),
+  weddingMud: plain(30),
+  weddingFire: plain(34),
+  weddingCoffee: plain(24),
+  weddingNotReady: plain(19, 22),
   whatThe: plain(11),
   whoseAreThese: plain(17),
   askedForQuiet: plain(31),

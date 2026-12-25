@@ -25,6 +25,7 @@ import {
 } from "./talking"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { showToSeat } from "./wedding"
 import type { World } from "./world"
 
 /*
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "wedding"
 >
 
 /**
@@ -79,7 +81,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras } = state
+  const { extras, wedding } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -161,6 +163,8 @@ export const settle = (
         case "giveCoffee":
         case "leaveCoffee":
           return handle(world, current, did, player, state, config)
+        case "showToSeat":
+          return showToSeat(current, did, step + 1)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":
@@ -182,6 +186,7 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras },
+      ...(wedding && { wedding }),
       players: stepped.map(({ player }) => player),
     },
   )

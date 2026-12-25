@@ -37,7 +37,11 @@ const wedding = (): GameState[] => {
   const seats = paid.wedding!.seats.map((_, i) =>
     i === 0 ? { seat: innWorld.seats[0].id, since: paid.step } : null,
   )
-  return [beforeAsking(), { ...paid, wedding: { ...paid.wedding!, seats } }]
+  const over = { how: "notReady", since: paid.step } as const
+  return [
+    beforeAsking(),
+    { ...paid, wedding: { ...paid.wedding!, seats, over } },
+  ]
 }
 
 /** A scene that one of two has asked to skip. */
@@ -511,6 +515,8 @@ const SHAPE = [
   "webs[].work: number",
   "wedding.booked: number",
   "wedding.hour: number",
+  "wedding.over.how: string",
+  "wedding.over.since: number",
   "wedding.seats[].seat: string",
   "wedding.seats[].since: number",
   "wedding.seats[]: null",
@@ -1118,6 +1124,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasOnLastPage",
       "waterEverywhere",
       "weddingAsks",
+      "weddingCoffee",
+      "weddingFire",
+      "weddingMud",
+      "weddingNotReady",
+      "weddingSeat",
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatKindOfInn",
