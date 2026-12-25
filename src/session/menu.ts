@@ -5,7 +5,7 @@ import { readSaveCode, writeSaveCode, type CodeProblem } from "@/src/save/code"
 import type { ReadSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
 import { swapPlayers } from "@/src/save/swap"
-import type { GameState } from "@/src/sim/state"
+import type { GameOptions, GameState } from "@/src/sim/state"
 import { createAutosave, type Autosave } from "./autosave"
 import type { Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
@@ -112,6 +112,8 @@ type MenuOptions = Readonly<{
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
+  /** What a new game alone begins with, if not with its opening: to try something out. */
+  staged?: (options: Omit<GameOptions, "scene">) => GameState | undefined
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
@@ -137,6 +139,7 @@ const setAddress = (code: string) => {
 export const createMenu = ({
   controls,
   seed,
+  staged,
   memory,
   openTransport,
   reload,
@@ -274,8 +277,10 @@ export const createMenu = ({
   }
   const goToMain = () => goTo({ kind: "main" })
 
-  const playAlone = (from?: GameState) => {
+  const playAlone = (saved?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
+    const from =
+      saved ?? staged?.({ seed: seed(), players: Object.keys(players) })
     const game = createLocalGame({ seed: seed(), scene: true, from, players })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.

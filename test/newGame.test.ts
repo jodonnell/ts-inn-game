@@ -794,6 +794,19 @@ describe("startGame", () => {
     expect(window.__newGameTestApi).toBeUndefined()
   })
 
+  it("starts with the evening of an event that is asked for, if there is one", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=priscilla")
+    await start()
+    const { troubles, playFrom } = stateNow()!
+    expect(troubles.keepsakesAt).toBeDefined()
+    expect(playFrom).not.toBeNull()
+    await stop()
+    localStorage.clear()
+    window.history.replaceState(null, "", "/?new&e2e=1&event=nonsense")
+    await start()
+    expect(stateNow()!.playFrom).toBeNull()
+  })
+
   it("leaves nothing behind when the game ends", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     type Listener = EventListenerOrEventListenerObject

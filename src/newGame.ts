@@ -16,6 +16,7 @@ import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
+import { STAGED } from "./sim/staged"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
@@ -43,6 +44,14 @@ const isBrowserTest = () =>
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
   isBrowserTest() ? window.__newGameTestBroker : undefined
+
+/** The evening to try an event out on that the address asks for, outside of a real build. */
+const stagedEvent = () => {
+  const event = searchParams().get("event") ?? ""
+  return import.meta.env.MODE !== "production" && Object.hasOwn(STAGED, event)
+    ? STAGED[event]
+    : undefined
+}
 
 /** Vite puts the time in as it builds, see vite.config.ts. */
 const timeOfBuild = () => {
@@ -208,6 +217,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    staged: (options) => stagedEvent()?.(innWorld, options),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
