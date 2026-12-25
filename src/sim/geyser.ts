@@ -235,7 +235,7 @@ const isAtTheirFeet = (
   { geyser: { mindsFrom, mindsTiles }, unitsPerTile }: Config,
 ): boolean => {
   const door =
-    room === null ? undefined : world.guestRooms[room].hallwayEntrance
+    room === null ? undefined : world.guestRooms[room]?.hallwayEntrance
   const here = roomAt(world, place)
   const at = here === room ? door : place
   if (!at) return false
@@ -315,6 +315,12 @@ export const stepGeyser = (
   worked: readonly string[],
   config: Config,
 ): GameState => {
+  // Mostly there is nothing of it, and nobody speaks of it.
+  const isDry =
+    !state.geyser &&
+    !state.mud.some(isPuddle) &&
+    !state.guests.some(({ says }) => says && LINES.includes(says.line))
+  if (isDry) return state
   const { geyser: before, ...others } = state
   const geyser = before && goOn(world, state, before, worked, config)
   const after: GameState = { ...others, ...(geyser && { geyser }) }
