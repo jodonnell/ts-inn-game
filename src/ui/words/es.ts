@@ -423,6 +423,14 @@ export const es: Language = {
     notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
   },
   stars: "{{stars}} de 5 estrellas",
+  review: "¡Venía a escribir una reseña en secreto! Dice:",
+  reviews: {
+    1: "«He dormido mejor en una zanja».",
+    2: "«Tiene paredes. Eso no se lo quito».",
+    3: "«He estado en sitios peores. Una vez».",
+    4: "«Vayan. Pero no se lo cuenten a todos».",
+    5: "«Se me olvidó tomar notas».",
+  },
   checkingOut:
     "El huésped de la habitación {{room}} espera en recepción para irse",
   newAtDesk: "Hay un huésped nuevo en recepción",
