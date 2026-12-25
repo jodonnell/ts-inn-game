@@ -150,6 +150,26 @@ export const plainClothes =
     ...shoes(0x4a2f26, 0.6),
   ]
 
+/** A coat to the knees with its collar up, buttoned, over trousers. */
+export const longCoat =
+  (cloth: number, trousers: number, feet: number) => (skin: number) => [
+    ...withCoat([
+      bodice(COAT, cloth),
+      ...SIDES.map((side) =>
+        pocket(COAT, signOf(side) * 0.8, 0.4, shade(cloth, 0.75)),
+      ),
+      neckline(COAT, 0.62, 0.75, 0.45, 0.006, shade(cloth, 0.75)),
+      ...buttons(COAT, [0.3, 0.42, 0.54], 0.05),
+    ]),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.042, cloth),
+      cuff(x, 0.047, shade(cloth, 0.75), 0.02),
+      ...hand(x, sign, skin),
+    ]),
+    ...trouserLegs(trousers),
+    ...shoes(feet, 0.6),
+  ]
+
 /** Wide from its waist down, to over the knees. */
 export const DRESS: Cut = [
   [0, 0.245],

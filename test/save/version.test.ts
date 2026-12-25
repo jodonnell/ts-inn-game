@@ -5,6 +5,7 @@ import { isRising, isUpset } from "@/src/sim/beds"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { ostranderDay } from "@/src/sim/ostranderDay"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -140,6 +141,7 @@ const numbers = () => {
       ...{ apart: arrivals.apart, later: arrivals.later },
     },
     looks: arrivals.looks,
+    named: CONFIG.named,
   }
 }
 
@@ -161,6 +163,8 @@ const SHAPE = [
   "arrivals.came: number",
   "arrivals.day: number",
   "arrivals.due[]: number",
+  "arrivals.met[]: string",
+  "arrivals.named[]: string",
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
@@ -250,10 +254,12 @@ const SHAPE = [
   "guests[][12].doorLeftOpen: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
+  "guests[][12].heardQuarrel: boolean",
   "guests[][12].heardSinging: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
+  "guests[][12].keptApart: boolean",
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
@@ -262,6 +268,7 @@ const SHAPE = [
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
   "guests[][12].mudLeft: number",
+  "guests[][12].name: string",
   "guests[][12].nearBoards: number",
   "guests[][12].nearWebs: number",
   "guests[][12].noCoffee: boolean",
@@ -269,6 +276,7 @@ const SHAPE = [
   "guests[][12].outing.at: number",
   "guests[][12].outing.lasts: number",
   "guests[][12].passed: boolean",
+  "guests[][12].quarreled: boolean",
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
@@ -321,8 +329,12 @@ const SHAPE = [
   "innOwns[]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
+  "keys.room-1: string",
   "keys.room-3.id: string",
   "keys.room-3.kind: string",
+  "keys.room-3: string",
+  "keys.room-4: string",
+  "keys.room-5: string",
   "laundry.dryer.sheets: number",
   "laundry.dryer.towels: number",
   "laundry.dryer.until: number",
@@ -435,6 +447,7 @@ const SHAPE = [
   "payments[][6]: number",
   "phone.calls[].at: number",
   "phone.calls[].by: string",
+  "phone.calls[].envies: boolean",
   "phone.calls[].missed: number",
   "phone.calls[].what: string",
   "phone.day: number",
@@ -488,6 +501,7 @@ const SHAPE = [
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
+  "troubles.ostranders: boolean",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
@@ -889,8 +903,23 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const theirDay = ostranderDay(innWorld, { seed: 1, players: ["ann"] })
+  const [neil, carla, ...others] = known.guests
+  const divorced: GameState = {
+    ...theirDay,
+    arrivals: { ...theirDay.arrivals, met: ["neil"] },
+    phone: {
+      ...theirDay.phone,
+      calls: [{ at: DAY, by: "sleeper", what: "towel", envies: true }],
+    },
+    guests: [
+      { ...neil, name: "neil", quarreled: true, heardQuarrel: true },
+      { ...carla, name: "carla", keptApart: true },
+      ...others,
+    ],
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, divorced],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +952,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -942,6 +971,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "anybodyCouldWalkIn",
       "askedForQuiet",
       "asksForCoffee",
+      "asksForHisCoffee",
+      "asksForHisSheets",
+      "asksForHisTowel",
       "asksForPromised",
       "asksForSheets",
       "asksForTowel",
@@ -955,6 +987,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",
+      "carlaArrives",
+      "carlaComplains",
+      "carlaIsPleased",
+      "carlaLeaves",
+      "carlaLeavesCross",
+      "carlaTurnedAway",
       "charmingPlace",
       "checksOut",
       "checksOutAgain",
@@ -1004,6 +1042,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hasBusToCatch",
       "hasReservation",
       "headHurts",
+      "hearsHerNotSleeping",
       "heldDoorForYou",
       "helpsHimself",
       "hums",
@@ -1047,6 +1086,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomAngry",
       "needsRoomImpatient",
       "needsRoomToday",
+      "neilArrives",
+      "neilComplains",
+      "neilIsPleased",
+      "neilLeaves",
+      "neilLeavesCross",
+      "neilTurnedAway",
       "nightIsYoung",
       "noCoffeeNoHurry",
       "noIWas",
@@ -1076,6 +1121,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "snoreIsOpinion",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1084,6 +1130,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
+      "toStopCoughing",
+      "toStopWhistling",
       "toiletRunsOver",
       "toiletWorks",
       "toiletWorksLate",
@@ -1170,6 +1218,16 @@ it("has a new version whenever older saves may not fit any more", () => {
       },
       sallysCoffee: [180, 60],
       looks: 9,
+      named: {
+        neil: {
+          ...{ look: 9, personality: "ordinary", trait: "ordinary" },
+          ...{ purpose: "vacation", nights: 1 },
+        },
+        carla: {
+          ...{ look: 10, personality: "hurried", trait: "ordinary" },
+          ...{ purpose: "vacation", nights: 1 },
+        },
+      },
       mudEvery: 6000,
       mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },

@@ -84,6 +84,9 @@ export const isReason = keyOf<Reason>({
     woken: 0,
     hungover: 0,
     heardSinging: 0,
+    quarreled: 0,
+    keptApart: 0,
+    heardQuarrel: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
@@ -153,7 +156,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
   return recordOf<Guest>({
     id: isId,
-    look: whole(0, config.arrivals.looks - 1),
+    name: maybe(keyOf(config.named)),
+    // Those with a name have looks of their own, after all others.
+    look: whole(
+      0,
+      config.arrivals.looks - 1 + Object.keys(config.named).length,
+    ),
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
@@ -242,6 +250,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
     heardSinging: maybe(isTrue),
+    quarreled: maybe(isTrue),
+    keptApart: maybe(isTrue),
+    heardQuarrel: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
@@ -319,6 +330,17 @@ const isLikelyIn = (world: World, config: Config) => {
     const song: readonly LineId[] = tipsy?.voice ? SONG[tipsy.voice] : []
     return song.includes(says.line)
   }
+  /** Who has a name is like that one always is, and looks like nobody without. */
+  const isThemselves = (guest: Guest) => {
+    if (!guest.name) return guest.look < config.arrivals.looks
+    const { look, personality, trait, purpose } = config.named[guest.name]
+    return (
+      guest.look === look &&
+      guest.personality === personality &&
+      guest.trait === trait &&
+      guest.purpose === purpose
+    )
+  }
   /** They tire and rest as somebody of their trait can. */
   const hasOwnRates = ({ trait, tired }: Guest) => {
     const { rises, falls } = config.traits[trait]
@@ -330,6 +352,7 @@ const isLikelyIn = (world: World, config: Config) => {
     (guest.abed || !isAsleep(guest))
   return (guest: Guest) =>
     isLikely(guest) &&
+    isThemselves(guest) &&
     restsAsleep(guest) &&
     hasOwnRates(guest) &&
     isFrightenedRight(guest) &&

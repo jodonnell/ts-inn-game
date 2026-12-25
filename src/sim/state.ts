@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { ExtraId, InnItemId, ItemId } from "./config"
+import type { ExtraId, InnItemId, ItemId, NameId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -386,6 +386,8 @@ export type Call = Readonly<{
   by?: string
   what?: Want
   missed?: number
+  /** They only want it because somebody else has got it: see ostranders.ts. */
+  envies?: true
 }>
 
 /** The phone at the front desk: see phone.ts. */
@@ -460,6 +462,11 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * The Ostranders come on that day, if there is a room and they never have: see
+   * ostranders.ts. It is missing if they don't.
+   */
+  ostranders?: true
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -470,6 +477,10 @@ export type Arrivals = Readonly<{
   came: number
   /** When each of the others does, in minutes since the game's first midnight, in order. */
   due: readonly number[]
+  /** Who of them has a name, in the order they come: the first to come. It is missing if nobody has. */
+  named?: readonly NameId[]
+  /** Who with a name has come on any day, as each does once. It is missing until somebody has. */
+  met?: readonly NameId[]
 }>
 
 /**

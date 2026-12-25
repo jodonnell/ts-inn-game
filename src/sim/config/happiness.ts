@@ -36,6 +36,12 @@ export const HAPPINESS = {
     hungover: -1,
     /** Somebody who came home singing woke them. It counts once. */
     heardSinging: -1,
+    /** Who they were married to had a room next door: see ostranders.ts. It counts once, */
+    quarreled: -1,
+    /** and so does it that they hadn't, */
+    keptApart: 1,
+    /** or, for others, that they were woken by it. */
+    heardQuarrel: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */

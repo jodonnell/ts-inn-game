@@ -1397,3 +1397,16 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (Ostranders) They come on 15 in 100 later days, once in a game, and nothing else goes wrong on that day. On a day that
+  begins with no free room they don't come, and may on a later one. Default: so.
+- (Ostranders) Neil always comes first, and both stay for one night. With only one free room she gets there too late, and
+  is turned away with a line of her own, and he sleeps in peace. Default: so.
+- (Ostranders) Near is next to each other on one side of the hallway, or doors at most 6 tiles apart across it: 5 and 3, 3
+  and 1, 4 and 2, 5 and 4, 3 and 2. All others are far. Default: so.
+- (Ostranders) They quarrel from 8 PM to 6 AM, every 10 minutes, and players can't hush them or move them. Each shout wakes
+  a sleeper next door to either of them with a chance of 20 in 100. Should there be a way to end it? Default: no.
+- (Ostranders) It costs the two one star each, and one for whoever it wakes. Being kept apart gives each of them one.
+  Default: so.
+- (Ostranders) Neil calls for a towel once both have settled in, so that there is something for her to envy. She rings for
+  the same towel, coffee or sheets, and for nothing else that he has. Default: so.
+- (Ostranders) SAVE_VERSION 90, no upgrade. Other events raise it too, so it needs a look as they are merged. Default: so.

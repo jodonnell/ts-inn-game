@@ -62,6 +62,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
   front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  Or it is the day of the Ostranders (`ostranders.ts`): Neil and Carla, with their names and looks in
+  `config/ostranders.ts`, come by themselves as the first two of the day. In neighboring rooms they quarrel through the wall
+  all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

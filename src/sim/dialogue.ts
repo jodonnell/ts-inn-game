@@ -245,6 +245,27 @@ export type LineId =
   | "heldDoorForYou"
   | "hasBadBack"
   | "overDeadBody"
+  /** Said by Neil and Carla Ostrander, see named.ts and ostranders.ts: at the desk, through
+   * the wall, in passing, as they leave, and by her on the phone. */
+  | "neilArrives"
+  | "carlaArrives"
+  | "neilTurnedAway"
+  | "carlaTurnedAway"
+  | "hearsHerNotSleeping"
+  | "snoreIsOpinion"
+  | "toStopCoughing"
+  | "toStopWhistling"
+  | "neilComplains"
+  | "carlaComplains"
+  | "neilIsPleased"
+  | "carlaIsPleased"
+  | "neilLeaves"
+  | "carlaLeaves"
+  | "neilLeavesCross"
+  | "carlaLeavesCross"
+  | "asksForHisTowel"
+  | "asksForHisCoffee"
+  | "asksForHisSheets"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -661,4 +682,44 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   heldDoorForYou: shouted(25),
   hasBadBack: shouted(26),
   overDeadBody: shouted(26),
+  neilArrives: { ...NEEDS_ROOM, sentences: [39, 36, 28, 36] },
+  carlaArrives: { ...NEEDS_ROOM, sentences: [42, 37, 44] },
+  neilTurnedAway: { ...plain(22, 28), outcome: "turnAway" },
+  carlaTurnedAway: { ...plain(20, 17), outcome: "turnAway" },
+  hearsHerNotSleeping: { ...plain(35), isShouted: "everywhere" },
+  snoreIsOpinion: { ...plain(44), isShouted: "everywhere" },
+  toStopCoughing: { ...plain(27), isShouted: "everywhere" },
+  toStopWhistling: { ...plain(45), isShouted: "everywhere" },
+  neilComplains: plain(38),
+  carlaComplains: plain(36, 9),
+  neilIsPleased: plain(37, 18),
+  carlaIsPleased: plain(43, 17),
+  neilLeaves: plain(20, 21),
+  carlaLeaves: plain(38, 31),
+  neilLeavesCross: plain(37, 34),
+  carlaLeavesCross: plain(29, 38),
+  asksForHisTowel: {
+    sentences: [41, 29],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  asksForHisCoffee: {
+    sentences: [37, 36],
+    choices: [
+      { id: "bringCoffee", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  asksForHisSheets: {
+    sentences: [39, 31],
+    choices: [
+      { id: "bringSheets", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
 }

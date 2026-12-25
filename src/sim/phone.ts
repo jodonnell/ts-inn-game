@@ -34,10 +34,15 @@ const ASKS = {
   ...{ cobweb: "saysCobweb", sheets: "asksForSheets" },
 } as const satisfies Record<Want, LineId>
 const WANTS = Object.keys(ASKS) as readonly Want[]
+/** And who wants it as somebody else has got one: see ostranders.ts. */
+const ASKS_TOO: Partial<Record<Want, LineId>> = {
+  ...{ towel: "asksForHisTowel", coffee: "asksForHisCoffee" },
+  sheets: "asksForHisSheets",
+}
 
 /** What somebody asks for who says this on the phone, if anything. */
 const askedForIn = (line: LineId): Want | undefined =>
-  WANTS.find((what) => ASKS[what] === line)
+  WANTS.find((what) => ASKS[what] === line || ASKS_TOO[what] === line)
 
 /** What a tap at the phone does while it rings. */
 export type PhoneTap = Readonly<{ kind: "answerPhone" }>
@@ -70,9 +75,11 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   since: number,
 ): T => {
   const { rings, ...phone } = state.phone
-  const what = phone.calls.find(({ by }) => by === rings?.by)?.what
+  const call = phone.calls.find(({ by }) => by === rings?.by)
+  const what = call?.what
   if (!rings || !what) return state
-  const talk = { guest: rings.by, line: ASKS[what], since }
+  const line = (call.envies && ASKS_TOO[what]) ?? ASKS[what]
+  const talk = { guest: rings.by, line, since }
   return {
     ...state,
     phone,
@@ -98,11 +105,13 @@ const canCall = (
   { plan, doing, wants, calledAt, outing, shift, checkOutAt }: Guest,
   now: number,
   config: Config,
+  /** Nothing keeps them from it if somebody else has one. */
+  envies = false,
 ) =>
   plan === "stay" &&
   (doing === "reading" || doing === "working") &&
   !wants &&
-  (calledAt === undefined || now - calledAt >= config.phone.apart) &&
+  (envies || calledAt === undefined || now - calledAt >= config.phone.apart) &&
   [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,
   )
@@ -143,8 +152,8 @@ export const stepPhone = (
     return drawn.value
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
-  /** What a guest may call about: never what the last one wanted. */
-  const mayWant = ({ room, craving }: Guest) => {
+  /** What a guest may call about: never what the last one wanted, but for who envies them. */
+  const mayWant = ({ room, craving }: Guest, { envies }: Call) => {
     const isBlocked = isToiletBlocked(guests, room)
     // Nobody asks for a towel that players have no way to bring.
     const towels = Object.values(after.towels)
@@ -155,7 +164,7 @@ export const stepPhone = (
     const hasToilet = room !== null && toiletOf(world, room) !== undefined
     return WANTS.filter(
       (what) =>
-        what !== last &&
+        (envies || what !== last) &&
         (what !== "towel" || towels > wanted(what)) &&
         (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
@@ -250,8 +259,8 @@ export const stepPhone = (
     const others = calls.flatMap(({ by }) => (by === call.by ? [] : (by ?? [])))
     const able = guests.filter(
       (guest) =>
-        canCall(guest, now, config) &&
-        mayWant(guest).length > 0 &&
+        canCall(guest, now, config, call.envies) &&
+        mayWant(guest, call).length > 0 &&
         (call.by === undefined || call.by === guest.id) &&
         !others.includes(guest.id),
     )
@@ -264,14 +273,17 @@ export const stepPhone = (
     }
     const { id: by } = caller
     // Who tries again wants the same, unless somebody else has asked for it since.
-    const wanted = mayWant(caller)
+    const wanted = mayWant(caller, call)
     let { what } = call
     if (what === undefined || !wanted.includes(what)) {
       const drawn = randomBelow(random, wanted.length)
       random = drawn.random
       what = wanted[drawn.value]
     }
-    const known = { ...call, by, what }
+    // Something else they want for themselves.
+    const { envies: _, ...own } = call
+    void _
+    const known = { ...(what === call.what ? call : own), by, what }
     calls = calls.map((each) => (each === call ? known : each))
     rings = { by, since: step }
     break

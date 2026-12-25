@@ -19,6 +19,7 @@ import { comingIn } from "./mud"
 import { roomsToGiveIn, type Givable } from "./openRooms"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
+import { comeByName } from "./ostranders"
 import { settleRestless } from "./restless"
 import type { Arrivals, GameState, Guest } from "./state"
 import { insideFrontDoor } from "./ways"
@@ -98,10 +99,14 @@ const planDay = (
       !guests.some((guest) => guest.room === room && guest.checksOut > day),
   )
   const extra = numberIn(later.extra, random)
-  const count = free.length + extra.value
+  const named = free.length > 0 ? comeByName(state) : []
+  const count = Math.max(free.length + extra.value, named.length)
   const drawn = drawTimes(day, count, later, extra.random)
   return {
-    arrivals: { ...arrivals, day, due: drawn.due },
+    arrivals: {
+      ...{ ...arrivals, day, due: drawn.due },
+      ...(named.length > 0 && { named }),
+    },
     random: drawn.random,
   }
 }
@@ -155,7 +160,9 @@ const newcomer = (
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
   const others = guests.filter(({ cameLater }) => cameLater)
-  const personality = pick(
+  const name = arrivals.named?.[0]
+  const own = name && config.named[name]
+  const drawnPersonality = pick(
     unlike(
       Object.keys(config.personalities) as PersonalityId[],
       others.map((each) => each.personality),
@@ -163,21 +170,25 @@ const newcomer = (
   )
   const { traits, random: afterTrait } = traitsFor(1, random, config)
   random = afterTrait
-  const purpose = pick(
+  const drawnPurpose = pick(
     unlike(
       Object.keys(config.purposes) as PurposeId[],
       others.map((each) => each.purpose),
     ),
   )
-  const [trait] = traits
+  const personality = own?.personality ?? drawnPersonality
+  const purpose = own?.purpose ?? drawnPurpose
+  const trait = own?.trait ?? traits[0]
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
-  const checksOut = today + draw(nights)
+  const drawnNights = draw(nights)
+  const checksOut = today + (own?.nights ?? drawnNights)
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
     cameLater: true,
-    look: lookFor(guests, came, config),
+    look: own?.look ?? lookFor(guests, came, config),
+    ...(name && { name }),
     ...{ personality, trait, purpose },
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
@@ -212,12 +223,19 @@ export const stepArrivals = (
     { ...state, ...planned },
     config,
   )
+  const { named, met, ...rest } = arrivals
+  const [name, ...toCome] = named ?? []
+  const nowMet = name ? [...(met ?? []), name] : met
   const came = arrivals.came + 1
   return stepArrivals(
     world,
     {
       ...{ ...state, random, guests: [...guests, guest] },
-      arrivals: { ...arrivals, came, due },
+      arrivals: {
+        ...{ ...rest, came, due },
+        ...(toCome.length > 0 && { named: toCome }),
+        ...(nowMet && { met: nowMet }),
+      },
     },
     config,
   )

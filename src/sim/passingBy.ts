@@ -2,6 +2,7 @@ import { timeOf } from "./clock"
 import { CLUES, cluesOf } from "./clues"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
+import { OWN_REMARKS, ownRemarkOf } from "./named"
 import { isOut } from "./outings"
 import { paceOf } from "./hangovers"
 import { seatWith } from "./seats"
@@ -38,6 +39,7 @@ const LINES: readonly LineId[] = [
   ...Object.values(REMARKS),
   DOOR_REMARKS,
   ...Object.values(CLUES),
+  OWN_REMARKS,
 ].flat()
 export const isRemark = (line: LineId): boolean => LINES.includes(line)
 
@@ -136,6 +138,8 @@ const remarksOf = (
     )
     if (ofDoor.length > 0) return ofDoor
   }
+  const own = ownRemarkOf(guest)
+  if (own && isDoneInTime(own)) return [own]
   const feeling = feelingOf(guest, config)
   const clues = feeling === "unhappy" ? [] : cluesOf(guest, now, config)
   // Twice as likely each, as often enough there is none to give

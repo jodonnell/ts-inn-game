@@ -284,6 +284,58 @@ export const es: Language = {
     heldDoorForYou: ["¡Si le aguanté la PUERTA!"],
     hasBadBack: ["¡A mí me duele la ESPALDA!"],
     overDeadBody: ["¡Por encima de mi cadáver!"],
+    neilArrives: [
+      "Neil Ostrander. Divorciado desde el martes.",
+      "Si viene Carla, no la ponga a mi lado.",
+      "Tampoco enfrente.",
+      "Una cama. UNA. Estoy bien. ¿Y usted?",
+    ],
+    carlaArrives: [
+      "Carla Ostrander, ex de Neil desde el martes.",
+      "Ni a su lado, ni enfrente.",
+      "¿Cuál le dieron? A mí una mejor, por favor.",
+    ],
+    neilTurnedAway: ["¿ELLA tiene la última?", "Bien. Estoy bien. De verdad."],
+    carlaTurnedAway: ["¿ÉL tiene la última?", "Cómo no."],
+    hearsHerNotSleeping: ["¡Te OIGO no dormir, Carla!"],
+    snoreIsOpinion: ["¡Eso no es roncar, Neil! ¡Es una OPINIÓN!"],
+    toStopCoughing: ["¡Deja de toserme, Carla!"],
+    toStopWhistling: ["¡No silbes nuestra canción, Neil! ¡Desafinas!"],
+    neilComplains: ["Me tose a través de la pared."],
+    carlaComplains: ["Alguien silba nuestra canción. Y mal.", "Es él."],
+    neilIsPleased: [
+      "Tenía toda la cama. Usé un lado.",
+      "¿Qué tal durmió ella?",
+    ],
+    carlaIsPleased: [
+      "Gasté toda el agua caliente. Maravilloso.",
+      "¿Y él cómo está?",
+    ],
+    neilLeaves: ["¿Ella ya se ha ido?", "Por nada. Por nada."],
+    carlaLeaves: [
+      "¿Cómo está? Dígale que me fui primero.",
+      "Y luego cuénteme qué cara puso.",
+    ],
+    neilLeavesCross: [
+      "¡Toda la noche, a través de la pared!",
+      "Era NUESTRO hotel. Lo encontré yo.",
+    ],
+    carlaLeavesCross: [
+      "¡Toda la noche, por la pared!",
+      "Él tiene dos toallas. Yo, el paraguas.",
+    ],
+    asksForHisTowel: [
+      "Habitación {{room}}. A él le dieron otra toalla.",
+      "Yo también quiero una. Mejor.",
+    ],
+    asksForHisCoffee: [
+      "Habitación {{room}}. A él le dieron un café.",
+      "Yo también quiero uno. Más caliente.",
+    ],
+    asksForHisSheets: [
+      "Habitación {{room}}. Él tiene sábanas limpias.",
+      "Yo también quiero. Más limpias.",
+    ],
   },
   complaint: {
     bed: [
@@ -405,6 +457,9 @@ export const es: Language = {
     woken: "Le despertó el ruido en su habitación.",
     hungover: "Tenía resaca y quería tranquilidad.",
     heardSinging: "Alguien volvió cantando y le despertó.",
+    quarreled: "Oían a su ex a través de la pared.",
+    keptApart: "Durmieron bien lejos de su ex.",
+    heardQuarrel: "Una pelea en la habitación de al lado les despertó.",
     ignored: "Te fuiste mientras te estaba hablando.",
     sawLitter: "Vio algo tirado por el suelo.",
     sawCobwebs: "Había telarañas por todas partes.",

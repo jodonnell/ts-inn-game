@@ -36,5 +36,10 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The Ostranders, who come on such a day once in a game: see ostranders.ts. */
+    ostranders: {
+      /** They do on so many days of a hundred, on none of which anything else goes wrong. */
+      percent: 15,
+    },
   },
 }

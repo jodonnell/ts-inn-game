@@ -73,6 +73,26 @@ describe("the dialogue", () => {
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
+      // By the Ostranders: see ostranders.test.ts
+      "neilArrives",
+      "carlaArrives",
+      "neilTurnedAway",
+      "carlaTurnedAway",
+      "hearsHerNotSleeping",
+      "snoreIsOpinion",
+      "toStopCoughing",
+      "toStopWhistling",
+      "neilComplains",
+      "carlaComplains",
+      "neilIsPleased",
+      "carlaIsPleased",
+      "neilLeaves",
+      "carlaLeaves",
+      "neilLeavesCross",
+      "carlaLeavesCross",
+      "asksForHisTowel",
+      "asksForHisCoffee",
+      "asksForHisSheets",
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

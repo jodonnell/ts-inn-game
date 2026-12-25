@@ -14,6 +14,8 @@ import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
+import { ownLineOf } from "./named"
+import { turnedAwayFor } from "./ostranders"
 import { distanceSquared } from "./reach"
 import { isReserved } from "./reserved"
 import { shared, replaced, withChanged } from "./shared"
@@ -195,8 +197,8 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
-const asSaidBy = ({ cameLater }: Guest, line: LineId): LineId =>
-  (cameLater && TODAY[line]) ?? line
+const asSaidBy = (guest: Guest, line: LineId): LineId =>
+  ownLineOf(guest, line) ?? (guest.cameLater && TODAY[line]) ?? line
 
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
@@ -224,7 +226,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * What a guest says first when someone starts talking to them. Thanks for a key
  * are only for the way to its room.
  */
-const greetingOf = (guest: Guest, config: Config): LineId =>
+export const greetingOf = (guest: Guest, config: Config): LineId =>
   asSaidBy(guest, firstOf(guest, config))
 
 /**
@@ -580,8 +582,9 @@ const replyOf = (
     guest.cameLater &&
     isFull(world, state.guests, state)
   )
-    return "turnedAwayFull"
-  if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
+    return turnedAwayFor(state.guests, guest) ?? "turnedAwayFull"
+  if (next === "goodbye")
+    return asSaidBy(guest, GOODBYES[feelingOf(guest, config)])
   return asSaidBy(guest, next)
 }
 

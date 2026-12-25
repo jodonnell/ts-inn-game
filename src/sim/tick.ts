@@ -26,6 +26,7 @@ import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepPower, stepShouts } from "./outage"
 import { stepQuarrel } from "./quarrel"
+import { stepOstranders } from "./ostranders"
 import { stepOutings } from "./outings"
 import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
@@ -162,6 +163,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
   (_, state, config) => ({ guests: stepWishes(state, config) }),
+  (world, state, config, { before }) =>
+    stepOstranders(world, before, state, config),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   (_, state, config, { before }) => ({
     guests: turnRestless(before.guests, state, config),
