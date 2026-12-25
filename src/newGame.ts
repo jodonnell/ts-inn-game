@@ -7,7 +7,8 @@ import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
-import type { Game } from "./session/localGame"
+import { createLocalGame, type Game } from "./session/localGame"
+import { onDemand } from "./session/onDemand"
 import { createMemory, type Memory, type MusicSetting } from "./session/memory"
 import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
@@ -39,6 +40,10 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** The event to start right before, in a development build: see session/onDemand.ts. */
+const eventAskedFor = () =>
+  import.meta.env.MODE === "production" ? null : searchParams().get("event")
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -235,6 +240,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      from: onDemand(eventAskedFor(), Object.values(PLAYERS), newSeed()),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {
@@ -254,7 +260,15 @@ export const startGame = (reload = () => window.location.reload()) => {
 
   const seat = seatOf(searchParams().get("seat"))
   const leaveSeat = seat && playTogether(seat)
-  if (!seat) menu.open()
+  const event = onDemand(eventAskedFor(), [PLAYERS[1]], newSeed())
+  if (!seat && event) {
+    const players = { [PLAYERS[1]]: gate.game }
+    const game = createLocalGame({ seed: newSeed(), from: event, players })
+    show({
+      ...{ seat: 1, game, notice: null },
+      menu: { role: "alone", isSaved: false, onLeave: null },
+    })
+  } else if (!seat) menu.open()
 
   /**
    * A page the browser kept, and shows again, has lost its link for good. Its

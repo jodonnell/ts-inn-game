@@ -740,6 +740,14 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("starts at once right before an event, if asked for one", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=wedding")
+    await open()
+    expect(playButton()).toBeNull()
+    await vi.waitFor(() => expect(stateNow()?.troubles.weddingAt).toBeDefined())
+    expect(stateNow()!.players).toHaveLength(1)
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false

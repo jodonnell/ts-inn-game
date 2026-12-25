@@ -2,6 +2,7 @@ import type { Connection, Transport } from "@/src/net/connection"
 import { greet } from "@/src/net/hello"
 import { claimSeat, type Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
+import type { GameState } from "@/src/sim/state"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
 import { createHostGame, followHost, PLAYERS, type HostGame } from "./together"
@@ -37,6 +38,8 @@ type SeatOptions = LoopTime &
     seed: () => number
     /** A new game starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** A game to go on with instead: see onDemand.ts. */
+    from?: GameState
     controls: InputSource
     openTransport: () => Transport
     claim?: typeof claimSeat
@@ -98,7 +101,7 @@ const host = (
 /** Shows each game that the other window runs. */
 const join = (
   transport: Transport,
-  { controls, onChange, ...time }: Omit<Playing, "seed" | "scene">,
+  { controls, onChange, ...time }: Omit<Playing, "seed" | "scene" | "from">,
 ) =>
   transport.connect((connection) => {
     greet(connection, {
