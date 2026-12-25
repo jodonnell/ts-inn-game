@@ -477,7 +477,6 @@ const SHAPE = [
   "ring.since: number",
   "ring.up: number",
   "ring.work: number",
-  "ring: null",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
