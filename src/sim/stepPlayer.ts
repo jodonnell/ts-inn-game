@@ -1,4 +1,5 @@
 import { comeBack, goAway } from "./away"
+import { isAmongBees } from "./bees"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { Config } from "./config"
@@ -99,7 +100,10 @@ export const stepPlayer = (
       did: outcome ? [outcome] : [],
     }
   }
-  const walked = go(world, state.doors, player, input, config)
+  const walked = go(
+    ...([world, state.doors, player, input, config] as const),
+    isAmongBees(world, state, player, config) ? config.bees.slowPercent : 100,
+  )
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)

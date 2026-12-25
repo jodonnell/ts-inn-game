@@ -143,6 +143,12 @@ export const CREATURES = {
     rests: { from: 40, to: 120 },
     /** How near they sting a guest, in tiles from the middle of the swarm */
     stingTiles: 1.25,
+    /** How near they slow a player down, in tiles, and to what percent of their speed. */
+    slowTiles: 1.25,
+    slowPercent: 55,
+    /** Every so many steps who is as near as that yelps. */
+    // 6 seconds
+    stingsEvery: 120,
     /** At which minute of the day they have had enough */
     leavesAt: 18 * 60 + 30,
   },

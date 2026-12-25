@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
 import { isUsedCup } from "./cups"
 import { isInSuite } from "./intruding"
+import { nearestSays } from "./mouseOut"
 import { numberIn, randomBelow } from "./random"
 import {
   FAR_PER_TILE,
@@ -12,9 +13,10 @@ import {
   reachedFrom,
   wayTo,
 } from "./scurrying"
-import type { Bees, GameState, Guest } from "./state"
+import { shared } from "./shared"
+import type { Bees, GameState, Guest, Player } from "./state"
 import { insideFrontDoor } from "./ways"
-import { isInStreet, type Place, type World } from "./world"
+import { distance, isInStreet, roomAt, type Place, type World } from "./world"
 
 /*
  * A swarm of bees that comes in by the front door on some later days: see troubles.ts. It
@@ -31,7 +33,10 @@ export const releaseBees = (world: World, state: GameState): GameState => {
   if (state.bees || !place || isNight(state)) return state
   // As good as by chance
   const { random } = randomBelow(state.step, 2 ** 31)
-  return { ...state, bees: { place, random, rests: 0 } }
+  return {
+    ...{ ...state, bees: { place, random, rests: 0 } },
+    players: nearestSays(state.players, place, "beesLikeSugar", state.step),
+  }
 }
 
 /** Whether bees are in the room of a guest, or its bathroom. */
@@ -45,6 +50,37 @@ export const hasBeesAtHome = (
 const withoutBees = ({ bees: _, ...state }: GameState): GameState => {
   void _
   return state
+}
+
+/** Whether a player is in the middle of them, which slows them down. */
+export const isAmongBees = (
+  world: World,
+  { bees }: Pick<GameState, "bees">,
+  { place }: Pick<Player, "place">,
+  { bees: { slowTiles }, unitsPerTile }: Config,
+): boolean =>
+  bees !== undefined &&
+  roomAt(world, bees.place) === roomAt(world, place) &&
+  distance(bees.place, place) <= slowTiles * unitsPerTile
+
+/** The players, of whom each who is among bees yelps now and then. */
+const yelps = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState["players"] => {
+  const { step, players } = state
+  if (step % config.bees.stingsEvery !== 0) return players
+  return shared(
+    players,
+    players.map((player) => {
+      const { away, inBed, talk, said } = player
+      const isQuiet = !away && inBed === undefined && !talk && !said
+      return isQuiet && isAmongBees(world, state, player, config)
+        ? { ...player, said: { choice: "beeOuch" as const, since: step } }
+        : player
+    }),
+  )
 }
 
 /** They begin to leave, by the shortest way, or are gone at once if there is none. */
@@ -150,9 +186,12 @@ const lookAround = (
 /** The state at the end of a step, for the bees that are about. */
 export const stepBees = (
   world: World,
-  state: GameState,
+  given: GameState,
   config: Config,
 ): GameState => {
+  const state = given.bees
+    ? { ...given, players: yelps(world, given, config) }
+    : given
   const { bees: before, doors } = state
   if (!before) return state
   if (isNight(state)) return withoutBees(state)
@@ -160,9 +199,17 @@ export const stepBees = (
   const bees = before.leaves ? before : lookAround(world, state, before, config)
   if (!bees.leaves) {
     const isLate = timeOf(state, config) % MINUTES_PER_DAY >= leavesAt
-    if (isLate || isInStreet(world, bees.place)) {
+    const isOut = isInStreet(world, bees.place)
+    if (isLate || isOut) {
+      const { players, step } = state
+      const seenOff = {
+        ...state,
+        ...(isOut && {
+          players: nearestSays(players, bees.place, "andStayOut", step),
+        }),
+      }
       const leaving = setOffHome(world, state, bees, config)
-      return leaving ? { ...state, bees: leaving } : withoutBees(state)
+      return leaving ? { ...seenOff, bees: leaving } : withoutBees(seenOff)
     }
   }
   const { way, ...still } = bees

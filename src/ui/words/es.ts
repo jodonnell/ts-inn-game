@@ -345,6 +345,8 @@ export const es: Language = {
     andStayShut: "¡Y no te abras más!",
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
+    beesLikeSugar: "¡Abejas! Buscan azúcar. …¡Como el del café!",
+    beeOuch: "¡Ay! ¡Ay! ¡Ay!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
   },
   report: {

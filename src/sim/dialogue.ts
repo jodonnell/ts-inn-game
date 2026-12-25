@@ -312,8 +312,12 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
+/** What a player says of bees, as they come in and as one stings them: see bees.ts. */
+export type BeeWordId = "beesLikeSugar" | "beeOuch"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId | BeeWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
