@@ -1280,6 +1280,20 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - So nothing goes wrong on 45 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+- (alarms) Kevin Strand comes on 15 of 100 days, only on those on which nothing else goes wrong, and can come again in a
+  long game. Default: so.
+- (alarms) He is the first who comes in on that day, so on a day on which nobody comes there are no clocks, nor if he is
+  turned away. Default: so.
+- (alarms) Seven of the eleven clocks aren't in his room, as the draft has it, but in the hallway and one in the lobby:
+  so there is something to search, and players needn't go in and out of his room. Default: so.
+- (alarms) They go off from 5 PM to 11 PM and from 6 AM to 8 AM. Hours that are over as he settles in are left out. While
+  all players sleep none rings, so going to bed early spares one the evening's. Default: so, as nobody could do anything.
+- (alarms) An unanswered one costs each neighbor one star, once a stay. Default: so.
+- (alarms) The one that he leaves behind stands in the lobby and rings on the day after, between noon and 1 PM. Default: so.
+- (alarms) He looks like any guest, without the bright tie and the case. Default: left as it is.
+- (alarms) Nobody has heard the sound yet: `assets/sfx/alarm.wav`. Is it a nuisance, but not too shrill? Default: softer
+  than the phone.
+- (alarms) SAVE_VERSION 91, no upgrade. Default: so.
 
 ## The game from day to day
 

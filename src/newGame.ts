@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { onDemand } from "./sim/onDemand"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -39,6 +40,14 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** What goes wrong at once in a new game alone, for `?event=` in the address. */
+const eventAsked = () =>
+  import.meta.env.MODE === "production"
+    ? undefined
+    : onDemand(innWorld, searchParams().get("event"), {
+        ...{ seed: newSeed(), players: [PLAYERS[1]] },
+      })
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -207,7 +216,13 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory, reload },
+    ...{
+      controls: gate.game,
+      seed: newSeed,
+      startFrom: eventAsked,
+      memory,
+      reload,
+    },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

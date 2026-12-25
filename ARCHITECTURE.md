@@ -61,7 +61,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others the
+  first who comes in is Kevin Strand (`alarms`). No more than that goes wrong on a day.
+- **Kevin Strand** is a guest with a name (`named`), whose nature is in `config/guests.ts` and isn't drawn. He sells alarm
+  clocks. Once he has settled in, eleven of them are in the state (`clocks`), each with the time at which it goes off, drawn
+  for hours at which players are up. Where they stand is worked out from the world (`clockSpots` in `alarmClocks.ts`): in
+  his room, along the hallway, and one in the lobby. One that goes off rings until a player presses beside it, or it has run
+  down (`alarms.ts`). After a while it wakes who sleeps near it, and as it runs down, who is up near it minds it too: once
+  a stay. While one rings in his room he minds nobody who comes in, and no noise wakes him. As he leaves only the one in
+  the lobby stays, which rings once more, and is gone by the next day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -455,5 +463,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+- With `?event=<id>`, a development build has a new game alone begin on a later day with that event about to start:
+  `?event=alarms`. Each is an entry in `onDemand.ts`, for tests too.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

@@ -243,7 +243,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(37)
+      expect(Howl.all).toHaveLength(38)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -308,6 +308,19 @@ describe("startGame", () => {
       expect(document.querySelector(".clock")).not.toBeNull(),
     )
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull()
+  })
+
+  it("starts with an event that is asked for in the address, but not in production", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=alarms")
+    await start()
+    expect(stateNow()!.guests.some(({ named }) => named)).toBe(true)
+    expect(document.querySelector(".clock")).not.toBeNull()
+    await stop()
+    window.localStorage.clear()
+    vi.stubEnv("MODE", "production")
+    await start()
+    // It begins with the opening scene, in which there is no clock.
+    expect(document.querySelector(".clock")).toBeNull()
   })
 
   describe("the music", () => {

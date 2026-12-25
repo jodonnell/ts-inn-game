@@ -112,6 +112,8 @@ type MenuOptions = Readonly<{
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
+  /** What a new game alone starts from, if not at the beginning: see onDemand.ts. */
+  startFrom?: () => GameState | undefined
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
@@ -137,6 +139,7 @@ const setAddress = (code: string) => {
 export const createMenu = ({
   controls,
   seed,
+  startFrom,
   memory,
   openTransport,
   reload,
@@ -289,7 +292,7 @@ export const createMenu = ({
   const startOrAsk = (again: Again = {}) => {
     const save = alone.read()
     if (save) show({ kind: "anew", save, ...again })
-    else playAlone()
+    else playAlone(startFrom?.())
   }
   const startHosting = () => {
     room?.leave()
@@ -379,7 +382,7 @@ export const createMenu = ({
       if (save.ok) saves.keep(save.state, save.game)
       else saves.giveUp()
       if (isTogether) startHosting()
-      else playAlone()
+      else playAlone(startFrom?.())
     },
     /** Goes on with the saved game. */
     continueGame() {
