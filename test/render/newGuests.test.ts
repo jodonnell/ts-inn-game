@@ -59,7 +59,8 @@ describe("new guests, as they are drawn", () => {
 
 it("has as many looks as the rules say, awake and in bed", () => {
   const { sleepers, dressed } = makePeopleShapes()
+  const all = looks + Object.keys(CONFIG.named).length
   // And that of the walk-in from the storm
-  expect(sleepers).toHaveLength(looks - 1)
-  expect(dressed).toHaveLength(looks - 1)
+  expect(sleepers).toHaveLength(all - 1)
+  expect(dressed).toHaveLength(all - 1)
 })

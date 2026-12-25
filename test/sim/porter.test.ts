@@ -34,7 +34,10 @@ const start = (place: Place, change: Partial<GameState> = {}): GameState => {
     ...(guest.id === CALLER && {
       craving: { level: 0, at: 0, rises: CONFIG.coffee.rises.from },
     }),
-    ...(guest.id === porter && { porter: true as const }),
+    ...(guest.id === porter && {
+      named: "edgar" as const,
+      look: CONFIG.named.edgar.look,
+    }),
   }))
   return at(
     {
@@ -51,7 +54,8 @@ const start = (place: Place, change: Partial<GameState> = {}): GameState => {
     CALLS - 1,
   )
 }
-const edgarIn = ({ guests }: GameState) => guests.find(({ porter }) => porter)!
+const edgarIn = ({ guests }: GameState) =>
+  guests.find(({ named }) => named === "edgar")!
 
 /** All states until something is so, with every one of them fit to be saved. */
 const playUntil = (

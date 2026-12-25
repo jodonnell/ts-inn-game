@@ -262,6 +262,7 @@ const SHAPE = [
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
   "guests[][12].mudLeft: number",
+  "guests[][12].named: string",
   "guests[][12].nearBoards: number",
   "guests[][12].nearWebs: number",
   "guests[][12].noCoffee: boolean",
@@ -272,7 +273,6 @@ const SHAPE = [
   "guests[][12].outing.at: number",
   "guests[][12].outing.lasts: number",
   "guests[][12].passed: boolean",
-  "guests[][12].porter: boolean",
   "guests[][12].promised: string",
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
@@ -495,6 +495,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.edgar: boolean",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -897,18 +898,22 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const edgarComes: GameState = {
+    ...known,
+    troubles: { ...known.troubles, edgar: true },
+  }
   // The night porter is on the phone, and tells what he has promised.
   const onCall = { by: "gus", what: "towel", since: step } as const
   const promises: GameState = {
     ...known,
     guests: known.guests.map((each) => ({
-      ...{ ...each, porter: true, onCall, promised: "coffee" },
+      ...{ ...each, named: "edgar", onCall, promised: "coffee" },
       tells: { by: "gus", also: "coffee" },
       says: { line: "promisedCoffee", since: step, room: "room-1" },
     })),
   }
   const states = [
-    ...[rainy, mouseComes, promises],
+    ...[rainy, mouseComes, edgarComes, promises],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],

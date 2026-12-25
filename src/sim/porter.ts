@@ -226,7 +226,7 @@ export const stepPorter = (
   config: Config,
 ): Pick<GameState, "phone" | "guests" | "bins"> => {
   const { step, phone, guests, bins } = after
-  const porter = guests.find((guest) => guest.porter)
+  const porter = guests.find(({ named }) => named === "edgar")
   if (!porter) return { phone, guests, bins }
   const heard = withChanged(guests, porter.id, (guest) =>
     tell(world, after, withoutSaid(guest, PORTERS_LINES, step, config), config),

@@ -110,15 +110,15 @@ export const besidePhone = (
 
 /** Whether a guest could ring the desk now: nothing else is on their mind. */
 const canCall = (
-  { plan, doing, wants, calledAt, outing, shift, checkOutAt, porter }: Guest,
+  { plan, doing, wants, calledAt, outing, shift, checkOutAt, named }: Guest,
   now: number,
   config: Config,
 ) =>
   plan === "stay" &&
   (doing === "reading" || doing === "working") &&
   !wants &&
-  // He answers it.
-  !porter &&
+  // He answers it: see porter.ts.
+  named !== "edgar" &&
   (calledAt === undefined || now - calledAt >= config.phone.apart) &&
   [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,

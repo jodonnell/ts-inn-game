@@ -158,12 +158,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   })
   return recordOf<Guest>({
     id: isId,
-    look: whole(0, config.arrivals.looks - 1),
+    look: isWhole,
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
-    porter: maybe(isTrue),
+    named: maybe(keyOf(config.named)),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,
@@ -333,12 +333,18 @@ const isLikelyIn = (world: World, config: Config) => {
     const { rises, falls } = config.traits[trait]
     return isIn(rises, tired.rises) && isIn(falls, tired.falls)
   }
+  /** Only who has a story of their own has a look of their own. */
+  const hasRightLook = ({ look, named }: Guest) =>
+    named === undefined
+      ? look < config.arrivals.looks
+      : look === config.named[named].look
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>
     guest.tired.isFalling === isAsleep(guest) &&
     (guest.abed || !isAsleep(guest))
   return (guest: Guest) =>
     isLikely(guest) &&
+    hasRightLook(guest) &&
     restsAsleep(guest) &&
     hasOwnRates(guest) &&
     isFrightenedRight(guest) &&
