@@ -71,7 +71,7 @@ const IN_LOBBY = { x: DESK_X + 2 * TILE, y: DESK_Y }
 describe("a guest who sees something lying on the floor", () => {
   it("minds a puddle, but no mud", () => {
     const patch = { ...IN_LOBBY, width: 2400, height: 1200, work: 0 }
-    expect(minds(waits, { mud: [{ ...patch, id: "puddle-1-a" }] })).toBe(true)
+    expect(minds(waits, { mud: [{ ...patch, id: "mud-1-leak-a" }] })).toBe(true)
     expect(minds(waits, { mud: [{ ...patch, id: "mud-1-a" }] })).toBe(false)
   })
 

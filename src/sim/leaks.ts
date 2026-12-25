@@ -4,20 +4,22 @@ import { dayOf, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { isInSuite } from "./intruding"
 import { isBusy } from "./minding"
-import { PUDDLE, withPatch } from "./mud"
+import { LEAK, roofPuddleId, withPatch } from "./mud"
 import { isClosed } from "./openRooms"
 import { deal, seedRandom } from "./random"
 import { isNear, isWithin } from "./reach"
 import { shared } from "./shared"
-import type { GameState, Guest, Mud } from "./state"
+import type { GameState, Guest } from "./state"
 import { isStuck } from "./walking"
 import { rainOn } from "./weather"
 import {
   distance,
   findRoom,
   isOverlapping,
+  middleOf,
   roomAt,
   type Place,
+  type Rect,
   type World,
 } from "./world"
 
@@ -84,7 +86,7 @@ const overFloorOf = (
           [counter.behind, counter.front].some((area) => isWithin(spot, area))
         ),
     )
-    .map((spot, i) => ({ ...spot, id: `leak-${room}-${i}`, room }))
+    .map((spot, i) => ({ ...spot, id: `${LEAK}${room}-${i}`, room }))
 }
 
 /** Every spot at which the roof can leak. */
@@ -100,7 +102,7 @@ export const leakSpots = (
     // Near its foot, where somebody beside that reaches a bucket on it
     const x = bed.x + bed.width / 2
     const y = bed.y + bed.height - config.unitsPerTile / 2
-    return [{ x, y, id: `leak-${room}-bed`, room, bed: bed.id }]
+    return [{ x, y, id: `${LEAK}${room}-bed`, room, bed: bed.id }]
   })
   const open = new Set([hallwayOf(world), roomAt(world, world.desk)])
   const spots = [
@@ -188,27 +190,35 @@ const GROWS = [
   [0, -1],
 ] as const
 
+/** Where the puddles under a leak lie, the first one right under it. */
+export const puddlesUnder = (
+  { x, y }: Place,
+  { mudPatch: { width, height }, leaks }: Config,
+): readonly Rect[] =>
+  GROWS.slice(0, leaks.mostPuddles).map(([right, down]) => ({
+    ...{ x: x + (right - 1 / 2) * width, y: y + (down - 1 / 2) * height },
+    ...{ width, height },
+  }))
+
 /** The mud and water on the floors with a bit more of it under a leak, if there is room. */
 const withPuddle = (
   world: World,
   { mud, step }: Pick<GameState, "mud" | "step">,
-  { id, x, y, room }: LeakSpot,
+  spot: LeakSpot,
   config: Config,
 ): GameState["mud"] => {
-  const { width, height } = config.mudPatch
-  const patch = GROWS.slice(0, config.leaks.mostPuddles)
-    .map(([right, down]) => ({ x: x + right * width, y: y + down * height }))
-    .filter(
-      (middle) =>
-        findRoom(world, middle) === room &&
-        !isStuck(middle, world.rooms[room], config),
+  const { id, room } = spot
+  const free = puddlesUnder(spot, config).find((each) => {
+    const middle = middleOf(each)
+    return (
+      findRoom(world, middle) === room &&
+      !isStuck(middle, world.rooms[room], config) &&
+      !mud.some((there) => isOverlapping(there, each))
     )
-    .map((middle): Mud => ({
-      ...{ id: `${PUDDLE}${step}-${id}`, width, height, work: 0 },
-      ...{ x: middle.x - width / 2, y: middle.y - height / 2 },
-    }))
-    .find((each) => !mud.some((there) => isOverlapping(there, each)))
-  return patch ? withPatch(mud, patch) : mud
+  })
+  return free
+    ? withPatch(mud, { ...free, id: roofPuddleId(step, id), work: 0 })
+    : mud
 }
 
 /** A guest whose bed the roof has leaked on, who minds it if they are there to see it. */

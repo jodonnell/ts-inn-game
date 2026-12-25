@@ -419,7 +419,7 @@ describe("the hints", () => {
     const [bucket] = bucketIdsOf(CONFIG)
     const { width, height, x, y } = CONFIG.mudPatch
     const puddle = {
-      ...{ id: `puddle-1-${spot.id}`, work: 0, width, height },
+      ...{ id: `mud-1-${spot.id}`, work: 0, width, height },
       ...{ x: place.x + x, y: place.y + y },
     }
     const state = gameWith(

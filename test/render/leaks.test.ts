@@ -93,7 +93,7 @@ describe("water on a floor", () => {
     const { x, y } = at("hallway", 10, 8)
     const mud = [
       mudAt("mud-1-gus", { x, y }),
-      mudAt("puddle-1-leak", { x: x + 3200, y }),
+      mudAt("mud-1-leak-a", { x: x + 3200, y }),
     ]
     const { scene } = sceneOf(game({ ann: { x, y } }, { mud }))
     const shown: string[] = []

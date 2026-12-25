@@ -1,9 +1,11 @@
 import { brokenIn } from "@/src/sim/boards"
+import { bucketIdsOf } from "@/src/sim/buckets"
 import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
+import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { roomOfWater } from "@/src/sim/erupting"
 import { foamSpotsOf } from "@/src/sim/foam"
@@ -267,11 +269,13 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
 }
 
 /**
- * The places that the wind blows mud to, or that a geyser leaves water in, given who a patch
- * is by. There are none for what somebody has left.
+ * The places that the wind blows mud to, or that a geyser or a leak leaves water in, given
+ * who a patch is by. There are none for what somebody has left.
  */
 const spotsBy = (world: World, by: string): readonly Place[] => {
   if (by === WIND) return blownTo(world, CONFIG)
+  const leak = leakSpots(world, CONFIG).find(({ id }) => id === by)
+  if (leak) return puddlesUnder(leak, CONFIG)
   const room = roomOfWater(by)
   return room === undefined ? [] : puddleSpots(world, room, CONFIG)
 }
@@ -284,7 +288,7 @@ const spotAt = (world: World, by: string, { x, y }: Place) =>
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
- * What the wind has blown in, or a geyser left, has that and a number instead, which say
+ * What the wind has blown in, or a geyser or a leak left, has that and a number instead, which say
  * where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {
@@ -442,6 +446,53 @@ const foamToSave = (world: World, foam: GameState["foam"]) => {
   return { ...foam, spots }
 }
 
+/** Each leak as its number among all that there can be, and how long it has dripped. */
+const leaksToSave = (world: World, leaks: GameState["leaks"]) => {
+  const ids = leakSpots(world, CONFIG).map(({ id }) => id)
+  const rows = Object.entries(leaks).map(([id, at]) => [ids.indexOf(id), at])
+  return rows.length > 0 ? rows : undefined
+}
+
+/** The same leaks again. One that this inn can't have is forgotten. */
+const leaksInInn = (world: World, saved: unknown) => {
+  const spots = leakSpots(world, CONFIG)
+  return Object.fromEntries(
+    asList(saved ?? []).flatMap((row) => {
+      const [which, at] = asList(row, 2)
+      const spot = spots.at(which as number)
+      return spot ? [[spot.id, at]] : []
+    }),
+  )
+}
+
+/** Each bucket as its number, who has it or where it stands, and how much is in it. */
+const bucketsToSave = (world: World, buckets: GameState["buckets"]) => {
+  const ids = bucketIdsOf(CONFIG)
+  const { bucketSize } = CONFIG.leaks
+  const rows = Object.entries(buckets).map(([id, bucket]) => {
+    const which = ids.indexOf(id)
+    if (bucket.kind === "carried") return [which, bucket.by, bucket.water]
+    const middle = middleOf({ ...bucket, ...bucketSize })
+    const { room, x, y } = byRoom(world, bucket, middle)
+    return [which, room, x, y, bucket.water]
+  })
+  return rows.length > 0 ? rows : undefined
+}
+
+/** The same buckets again, still by their room. */
+const bucketsOfRows = (saved: unknown) =>
+  Object.fromEntries(
+    asList(saved ?? []).map((row) => {
+      const [which, where, ...rest] = asList(row, 3, 5)
+      const [water] = rest.slice(-1)
+      const at =
+        rest.length === 1
+          ? { kind: "carried", by: where }
+          : { room: where, x: rest[0], y: rest[1] }
+      return [bucketIdsOf(CONFIG)[which as number], { ...at, water }]
+    }),
+  )
+
 /** The cart by its room, unless it is where it was at first. */
 const cartToSave = (world: World, state: GameState) => {
   const { cart } = state
@@ -589,14 +640,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
     looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
   ),
   cart: cartToSave(world, state),
-  leaks: orNothing(state.leaks),
-  buckets: orNothing(
-    Object.fromEntries(
-      Object.entries(
-        looseByRoom(world, state.buckets, () => CONFIG.leaks.bucketSize),
-      ).map(([id, at]) => [id, { ...at, water: state.buckets[id].water }]),
-    ),
-  ),
+  leaks: leaksToSave(world, state.leaks),
+  buckets: bucketsToSave(world, state.buckets),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -823,8 +868,8 @@ export const placedInInn =
         state.cart === undefined
           ? cartAtHome(world, CONFIG)
           : thingsInInn({ cart: state.cart }).cart,
-      leaks: state.leaks ?? {},
-      buckets: thingsInInn(state.buckets),
+      leaks: leaksInInn(world, state.leaks),
+      buckets: thingsInInn(bucketsOfRows(state.buckets)),
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),
