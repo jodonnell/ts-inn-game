@@ -194,9 +194,10 @@ export const eventsIn = (
       booked: isStep,
       hour: isMinute,
       seats: listOf(orNull(isShown)),
+      ringBy: maybe(isId),
       over: maybe(
         recordOf<NonNullable<Wedding["over"]>>({
-          how: keyOf({ notReady: 0 }),
+          how: keyOf({ wed: 0, notReady: 0, ruined: 0 }),
           since: isStep,
         }),
       ),

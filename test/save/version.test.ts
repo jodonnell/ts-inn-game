@@ -41,6 +41,7 @@ const wedding = (): GameState[] => {
   return [
     beforeAsking(),
     { ...paid, wedding: { ...paid.wedding!, seats, over } },
+    { ...paid, wedding: { ...paid.wedding!, ringBy: "ann" } },
   ]
 }
 
@@ -517,6 +518,7 @@ const SHAPE = [
   "wedding.hour: number",
   "wedding.over.how: string",
   "wedding.over.since: number",
+  "wedding.ringBy: string",
   "wedding.seats[].seat: string",
   "wedding.seats[].since: number",
   "wedding.seats[]: null",
@@ -1124,11 +1126,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasOnLastPage",
       "waterEverywhere",
       "weddingAsks",
+      "weddingBegins",
       "weddingCoffee",
       "weddingFire",
       "weddingMud",
       "weddingNotReady",
+      "weddingRing",
+      "weddingRuined",
       "weddingSeat",
+      "weddingWed",
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatKindOfInn",

@@ -1,12 +1,11 @@
 import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
 import { isInDoorway } from "./doors"
-import { groundOf } from "./morningPlan"
 import { withPatch } from "./mud"
 import { deal, seedRandom } from "./random"
-import { nearestInReach } from "./reach"
+import { isInReach, nearestInReach } from "./reach"
 import { bodyOf } from "./standing"
-import type { GameState, Mud, Wedding } from "./state"
+import type { GameState, Mud, Player, Wedding } from "./state"
 import {
   beginsAt,
   canWed,
@@ -14,6 +13,10 @@ import {
   haveJustComeIn,
   partyAt,
   paysAt,
+  ringOf,
+  ruinedAt,
+  spotsIn,
+  theTwo,
   waitingForSeat,
   weddingNeeds,
 } from "./weddingParty"
@@ -22,7 +25,8 @@ import { distance, roomAt, type Place, type World } from "./world"
 /*
  * A small wedding in the lobby, on some later days: see troubles.ts. In the morning somebody
  * pays for it up front. By the hour the lobby is to be clean, warm and to have coffee, and each
- * guest a seat, or they have their money back. What it does to the inn is here, and who is there for it, where they
+ * guest a seat, or they have their money back. In the ceremony the ring rolls off, and whoever
+ * brings it back in time has saved the day. What it does to the inn is here, and who is there for it, where they
  * are and what they say is in weddingParty.ts.
  */
 
@@ -82,6 +86,53 @@ export type SeatTap = Readonly<{
   seat: string
 }>
 
+/** The ring that was lost is picked up, or given back to one of the two. */
+export type RingTap = Readonly<{ kind: "takeRing" | "giveRing" }>
+
+export type WeddingTap = SeatTap | RingTap
+
+/** What a tap does about the ring where a player stands, if anything. */
+const ringTapOf = (
+  world: World,
+  state: GameState,
+  { id, place: from }: Player,
+  config: Config,
+): RingTap | null => {
+  const ring = ringOf(world, state, config)
+  if (!ring) return null
+  const isBy = (places: readonly Place[]) =>
+    places.some(
+      (place) =>
+        roomAt(world, place) === roomAt(world, from) &&
+        isInReach(from, bodyOf({ place }, config), config),
+    )
+  if (ring.by === undefined)
+    return isBy([ring.place]) ? { kind: "takeRing" } : null
+  const two = theTwo(world, config).map(({ place }) => place)
+  return ring.by === id && isBy(two) ? { kind: "giveRing" } : null
+}
+
+/** The state once a player has picked the ring up, or given it back. */
+export const passRing = <T extends Pick<GameState, "wedding" | "fees">>(
+  state: T,
+  { kind }: RingTap,
+  playerId: string,
+  step: number,
+  { wedding: { tip } }: Config,
+): T => {
+  const { wedding, fees = 0 } = state
+  if (!wedding || wedding.over) return state
+  const { ringBy, ...others } = wedding
+  if (kind === "takeRing")
+    return ringBy === undefined
+      ? { ...state, wedding: { ...others, ringBy: playerId } }
+      : state
+  const over = { how: "wed", since: step } as const
+  return ringBy === playerId
+    ? { ...state, wedding: { ...others, over }, fees: fees + tip }
+    : state
+}
+
 /** The seat of the lobby nearest to a place that nobody has, if there is any. */
 const freeSeatBy = (
   { seats }: World,
@@ -100,10 +151,13 @@ const freeSeatBy = (
 export const weddingTapOf = (
   world: World,
   state: GameState,
-  from: Place,
+  player: Player,
   config: Config,
-): SeatTap | null => {
+): WeddingTap | null => {
   if (!state.wedding) return null
+  const ring = ringTapOf(world, state, player, config)
+  if (ring) return ring
+  const from = player.place
   const waiting = waitingForSeat(world, state, config)
     .filter(({ place }) => roomAt(world, place) === roomAt(world, from))
     .map((each) => ({ ...bodyOf(each, config), ...each }))
@@ -162,21 +216,18 @@ const withTheirs = (
     .reduce(withPatch, mud)
 }
 
-/** Every spot of a room to stand on, half a tile apart, and how clear it is, in tiles. */
-const spotsIn = (world: World, room: string, config: Config) => {
-  const { floor, isFree, clearOf } = groundOf(world, room, config)
-  const every = config.unitsPerTile / 2
-  const across = Math.floor(floor.width / every)
-  const down = Math.floor(floor.height / every)
-  return Array.from({ length: (across + 1) * (down + 1) }, (_, i) => ({
-    x: floor.x + (i % (across + 1)) * every,
-    y: floor.y + Math.floor(i / (across + 1)) * every,
-  }))
-    .filter(isFree)
-    .map((place) => ({ place, clear: clearOf(place) }))
+/** The wedding with the ring where it was found, if whoever has it is gone or in bed. */
+const withRingBack = ({
+  wedding,
+  players,
+}: Pick<GameState, "players"> & Readonly<{ wedding: Wedding }>): Wedding => {
+  const { ringBy, ...others } = wedding
+  if (ringBy === undefined) return wedding
+  const holder = players.find(({ id }) => id === ringBy)
+  return holder && !holder.away && holder.inBed === undefined ? wedding : others
 }
 
-/** The wedding after a step, and what it has brought in: over, if it can't begin. */
+/** The wedding after a step, and what it has brought in: over, if it can't begin or go on. */
 const goesOn = (
   world: World,
   state: GameState & Readonly<{ wedding: Wedding }>,
@@ -188,11 +239,20 @@ const goesOn = (
     return { wedding, fees: fees + fee }
   if (wedding.over && partyAt(world, state, config).length === 0)
     return { wedding: undefined, fees }
+  const endsAs = (how: NonNullable<Wedding["over"]>["how"]) => {
+    const { ringBy: _, ...others } = wedding
+    void _
+    const over = { how, since: step }
+    return { wedding: { ...others, over }, fees: fees - fee }
+  }
   const needs = Object.values(weddingNeeds(world, state, config))
-  if (step !== beginsAt(state, config) || !needs.includes(true))
-    return { wedding, ...(state.fees !== undefined && { fees }) }
-  const over = { how: "notReady", since: step } as const
-  return { wedding: { ...wedding, over }, fees: fees - fee }
+  if (step === beginsAt(state, config) && needs.includes(true))
+    return endsAs("notReady")
+  if (step === ruinedAt(state, config) && !wedding.over) return endsAs("ruined")
+  return {
+    wedding: withRingBack(state),
+    ...(state.fees !== undefined && { fees }),
+  }
 }
 
 /** What a wedding changes in a step. */

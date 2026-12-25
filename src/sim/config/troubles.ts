@@ -62,6 +62,14 @@ export const TROUBLES = {
     mud: 3,
     /** Every so many seconds they say what is missing. */
     saysEvery: 5,
+    /** So many minutes into it the ring falls down and rolls off, */
+    // 7 seconds
+    ringFalls: 12,
+    /** and so many minutes into it they give up on it. */
+    // 37 seconds, of which 30 to find it and bring it back
+    ruinedAfter: 60,
+    /** What they leave on top of the fee, if it is back by then. */
+    tip: 45,
     /** How fast they all walk, in tiles a second. */
     pace: 3,
   },

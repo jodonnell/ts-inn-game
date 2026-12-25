@@ -233,6 +233,10 @@ export type LineId =
   | "weddingFire"
   | "weddingCoffee"
   | "weddingNotReady"
+  | "weddingBegins"
+  | "weddingRing"
+  | "weddingWed"
+  | "weddingRuined"
   /** Cried as those run through the inn: see uproar.ts. */
   | "whatThe"
   | "whoseAreThese"
@@ -658,6 +662,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   weddingFire: plain(34),
   weddingCoffee: plain(24),
   weddingNotReady: plain(19, 22),
+  weddingBegins: plain(18, 22),
+  weddingRing: plain(9, 24),
+  weddingWed: plain(12, 18),
+  weddingRuined: plain(12, 26),
   whatThe: plain(11),
   whoseAreThese: plain(17),
   askedForQuiet: plain(31),

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { swapPlayers } from "@/src/save/swap"
+import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { seatWith } from "@/src/sim/seats"
 import { tick } from "@/src/sim/tick"
@@ -13,7 +15,7 @@ import { moneyOf } from "@/src/sim/money"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stepTroubles } from "@/src/sim/troubles"
-import { partyAt, weddingNeeds } from "@/src/sim/weddingParty"
+import { partyAt, ringOf, weddingNeeds } from "@/src/sim/weddingParty"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { at, DAY, fridayNight } from "./saturday"
 import {
@@ -263,5 +265,68 @@ describe("whether the lobby is ready for a wedding", () => {
     const begun = playedTo(ready, HOUR_AT + 1)
     expect(begun.wedding!.over).toBeUndefined()
     expect(begun.fees).toBe(rules.fee)
+  })
+})
+
+describe("the ring of a wedding", () => {
+  const ready = seated(madeReady(asTwo))
+  const fallen = playedTo(ready, HOUR_AT + rules.ringFalls + 1)
+  const ring = (state: GameState) => ringOf(world, state, CONFIG)
+  const altar = there(fallen)[0].place
+  const far = world.playerStarts[0]
+  const taken = press(standing(fallen, ring(fallen)!.place, far), "ann")
+  const given = press(standing(taken, inTile(altar, 0, 0.6), far), "ann")
+
+  it("is lost in the ceremony, and lies in the lobby where one can get at it", () => {
+    expect(ring(playedTo(ready, HOUR_AT + 1))).toBeNull()
+    const { place, by } = ring(fallen)!
+    expect(by).toBeUndefined()
+    expect(roomAt(world, place)).toBe(LOBBY)
+    expect(isStuck(place, world.rooms[LOBBY], CONFIG)).toBe(false)
+    const off = Math.hypot(place.x - altar.x, place.y - altar.y)
+    expect(off).toBeGreaterThan(2 * CONFIG.unitsPerTile)
+    expect(there(fallen).map(({ says }) => says?.line)).toContain("weddingRing")
+  })
+
+  it("is picked up by one player, and nobody else can give it back", () => {
+    expect(ring(taken)!.by).toBe("ann")
+    expect(stateOf(taken, world)).toBe(taken)
+    const both = standing(fallen, ring(fallen)!.place, ring(fallen)!.place)
+    expect(ring(press(both, "ann", "bob"))!.by).toBe("ann")
+    const bobs = standing(taken, far, inTile(altar, 0, 0.6))
+    expect(press(bobs, "bob").wedding!.over).toBeUndefined()
+    const wedding = { ...taken.wedding!, ringBy: "eve" }
+    expect(stateOf({ ...taken, wedding }, world)).toBeNull()
+  })
+
+  it("has them marry once it is back, and leave a tip", () => {
+    expect(given.wedding!.over?.how).toBe("wed")
+    expect(given.fees).toBe(rules.fee + rules.tip)
+    expect(ring(given)).toBeNull()
+    expect(stateOf(given, world)).toBe(given)
+    const gone = playedTo(given, HOUR_AT + 180)
+    expect(gone.wedding).toBeUndefined()
+    expect(gone.fees).toBe(rules.fee + rules.tip)
+  })
+
+  it("ruins the wedding if nobody brings it, also with it in a pocket", () => {
+    for (const start of [fallen, standing(taken, far, far)]) {
+      const late = playedTo(start, HOUR_AT + rules.ruinedAfter + 1)
+      expect(late.wedding!.over?.how).toBe("ruined")
+      expect(late.fees).toBe(0)
+      expect(ring(late)).toBeNull()
+      expect(playedTo(late, HOUR_AT + 240).wedding).toBeUndefined()
+    }
+  })
+
+  it("lies there again if whoever has it drops out", () => {
+    const left = tick(world, taken, { ann: { ...NO_INPUT, away: "briefly" } })
+    expect(ring(left)!.by).toBeUndefined()
+    expect(ring(left)!.place).toEqual(ring(fallen)!.place)
+  })
+
+  it("is with the same player once the two have changed places", () => {
+    expect(swapPlayers(taken).wedding!.ringBy).toBe("bob")
+    expect(swapPlayers(fallen).wedding!.ringBy).toBeUndefined()
   })
 })

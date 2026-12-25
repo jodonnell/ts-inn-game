@@ -3,11 +3,19 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFireLow } from "./fire"
 import { litterIn } from "./litter"
-import { longOf, wayBetween, type Way } from "./morningPlan"
+import { groundOf, longOf, wayBetween, type Way } from "./morningPlan"
+import { randomBelow, seedRandom } from "./random"
 import { seatWith } from "./seats"
 import { isSaidBy, lineSteps } from "./speech"
 import type { GameState, Guest, Wedding } from "./state"
-import { middleOf, partWay, roomAt, type Place, type World } from "./world"
+import {
+  distance,
+  middleOf,
+  partWay,
+  roomAt,
+  type Place,
+  type World,
+} from "./world"
 
 /*
  * Who is there for a wedding in the lobby: where each of them is, and what they say. They
@@ -87,6 +95,14 @@ const stepAt = (
 /** The step of the first state in which it is to begin. */
 export const beginsAt = (state: Booked, config: Config): number =>
   stepAt(state, state.wedding.hour, config)
+
+/** The step of the first state in which the ring has fallen down. */
+const ringFallsAt = (state: Booked, config: Config): number =>
+  stepAt(state, state.wedding.hour + config.wedding.ringFalls, config)
+
+/** The step of the first state in which it is too late to bring it. */
+export const ruinedAt = (state: Booked, config: Config): number =>
+  stepAt(state, state.wedding.hour + config.wedding.ruinedAfter, config)
 
 /** Who asks for it: how they come to the desk, and go again. */
 const asking = (
@@ -188,8 +204,10 @@ const inTurns = (
     : { line: lines[turn % lines.length], since: from + turn * every }
 }
 
-/** What each of them says once it is over. */
+/** What one of the two says once it is over. */
 const AT_THE_END = {
+  wed: "weddingWed",
+  ruined: "weddingRuined",
   notReady: "weddingNotReady",
 } as const satisfies Record<NonNullable<Wedding["over"]>["how"], LineId>
 
@@ -223,7 +241,15 @@ const sayingOf = (
     return which === ONE_OF_TWO
       ? { line: AT_THE_END[over.how], since: over.since }
       : undefined
-  if (step < waits || step >= beginsAt(state, config)) return undefined
+  const begins = beginsAt(state, config)
+  const falls = ringFallsAt(state, config)
+  if (step >= begins) {
+    if (which === MARRIES) return { line: "weddingBegins", since: begins }
+    return which === ONE_OF_TWO && wedding.ringBy === undefined
+      ? inTurns(["weddingRing"], falls, step, config)
+      : undefined
+  }
+  if (step < waits) return undefined
   if (which === MARRIES) {
     const needs = weddingNeeds(world, state, config)
     const lacks = (["floor", "fire", "coffee"] as const).filter(
@@ -374,3 +400,75 @@ export const haveJustComeIn = (
   config: Config,
 ): boolean =>
   isBooked(state) && state.step === waitsFrom(world, state, 0, config).waits
+
+/** Every spot of a room to stand on, half a tile apart, and how clear it is, in tiles. */
+export const spotsIn = (world: World, room: string, config: Config) => {
+  const { floor, isFree, clearOf } = groundOf(world, room, config)
+  const every = config.unitsPerTile / 2
+  const across = Math.floor(floor.width / every)
+  const down = Math.floor(floor.height / every)
+  return Array.from({ length: (across + 1) * (down + 1) }, (_, i) => ({
+    x: floor.x + (i % (across + 1)) * every,
+    y: floor.y + Math.floor(i / (across + 1)) * every,
+  }))
+    .filter(isFree)
+    .map((place) => ({ place, clear: clearOf(place) }))
+}
+
+/** The ring rolls at least so far from the two, in tiles, and stops clear of furniture. */
+const ROLLS = { far: 4, clear: 0.3 }
+
+const ringSpots = new WeakMap<World, readonly Place[]>()
+
+/** Where the ring comes to lie: as good as by chance, but the same for all players. */
+const ringSpotOf = (world: World, { booked }: Wedding, config: Config) => {
+  const altar = altarOf(world)!
+  const spots =
+    ringSpots.get(world) ??
+    spotsIn(world, roomAt(world, altar), config)
+      .filter(
+        ({ place, clear }) =>
+          clear >= ROLLS.clear &&
+          distance(place, altar) >= ROLLS.far * config.unitsPerTile,
+      )
+      .map(({ place }) => place)
+  ringSpots.set(world, spots)
+  return spots[randomBelow(seedRandom(booked), spots.length).value]
+}
+
+/** The ring that was lost, from when it falls until it is over. */
+export type Ring = Readonly<{
+  /** Where it lies, or will once it has rolled there. */
+  place: Place
+  /** Where it fell, and for how many steps it has been down. */
+  from: Place
+  since: number
+  /** The player who has it by now. */
+  by?: string
+}>
+
+export const ringOf = (
+  world: World,
+  state: GameState,
+  config: Config,
+): Ring | null => {
+  if (!isBooked(state) || state.wedding.over) return null
+  const since = state.step - ringFallsAt(state, config)
+  if (since < 0) return null
+  const { wedding } = state
+  const { ringBy } = wedding
+  return {
+    ...{ place: ringSpotOf(world, wedding, config), since },
+    from: altarOf(world)!,
+    ...(ringBy !== undefined && { by: ringBy }),
+  }
+}
+
+/** The two, where they stand. */
+export const theTwo = (
+  world: World,
+  config: Config,
+): readonly Readonly<{ id: string; place: Place }>[] =>
+  [0, 1].map((which) => ({
+    ...{ id: idOf(which), place: standOf(world, which, config) },
+  }))

@@ -392,7 +392,7 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
 
 /** A wedding is on the day that it is asked for, and each of its guests has a seat alone. */
 const isWeddingRight: Rule = (_, state, config) => {
-  const { wedding, step, guests } = state
+  const { wedding, step, guests, players } = state
   if (!wedding) return true
   const day = dayOf(timeOf(state, config), config)
   const shown = wedding.seats.flatMap((each) => each ?? [])
@@ -401,6 +401,8 @@ const isWeddingRight: Rule = (_, state, config) => {
     wedding.booked <= step &&
     (wedding.over?.since ?? 0) <= step &&
     wedding.hour === day * MINUTES_PER_DAY + config.wedding.hour &&
+    (wedding.ringBy === undefined ||
+      (!wedding.over && players.some(({ id }) => id === wedding.ringBy))) &&
     shown.every(({ since }) => since <= step) &&
     areAllDifferent([...shown.map(({ seat }) => seat), ...taken])
   )
