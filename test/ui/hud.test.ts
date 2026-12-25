@@ -823,6 +823,18 @@ describe("a conversation", () => {
     expect(hudFor(later)?.saying).toEqual([])
   })
 
+  it("has what a guest says of another room name that one", () => {
+    const says = { line: "promisedCoffee", since: 5, room: "room-3" } as const
+    const telling = gameWith(
+      { ann: { place: IN_LOBBY } },
+      { guests: [{ ...guest, says }], step: 5 },
+    )
+    const by = { kind: "guest", id: guest.id }
+    expect(hudFor(telling)?.saying).toMatchObject([
+      { by, line: "promisedCoffee", since: 5, about: { room: "3" } },
+    ])
+  })
+
   it("has a shout heard through a shut door too, from the door", () => {
     const room = "room-3"
     const { hallwayEntrance, guestDestination } = innWorld.guestRooms[room]

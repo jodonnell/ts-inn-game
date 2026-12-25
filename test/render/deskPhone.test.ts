@@ -30,6 +30,20 @@ const ringing = {
 const talk = { guest: caller.id, line: "asksForTowel", since: 100 } as const
 const answered = { ...game, players: [{ ...game.players[0], talk }] }
 
+/** A guest at the desk with the handset, as the night porter is: see porter.ts. */
+const front = { x: middle.x, y: innWorld.counter!.front.y + 6400 / 4 }
+const onCall = { by: caller.id, what: "towel", since: 100 } as const
+const porter: GameState = {
+  ...game,
+  players: [{ id: "ann", place: innWorld.rooms.lobby.markers["front-door"] }],
+  guests: game.guests.map(({ doing: _, ...guest }) => {
+    void _
+    return guest.id === caller.id
+      ? { ...guest, named: "edgar", plan: "onPhone", place: front, onCall }
+      : guest
+  }),
+}
+
 const show = (state: GameState, seconds = 0, isCalm = false) => {
   const step = state.step + Math.floor(seconds * CONFIG.stepsPerSecond)
   const alpha = (seconds * CONFIG.stepsPerSecond) % 1
@@ -107,5 +121,14 @@ describe("the phone at the front desk", () => {
       show(game)
       expect(boxOf("handset")).toEqual(onIt)
     }
+  })
+
+  it("has it at the head of a guest who takes the call", () => {
+    show(porter)
+    show(porter, 2)
+    const { position } = named(caller.id)
+    const { x, z } = boxOf("handset").getCenter(position.clone())
+    expect(Math.hypot(x - position.x, z - position.z)).toBeLessThan(0.5)
+    expect(boxOf("handset").min.y).toBeGreaterThan(TOPS.desk - 0.1)
   })
 })
