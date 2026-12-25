@@ -1371,4 +1371,6 @@ The plan is `docs/outer-loop-plan.md`.
 - A save has a list with a value for each cobweb and each broken floorboard of the inn, by the order of their ids. So one
   that is made in an inn with other cobwebs has them mixed up, unless SAVE_VERSION rises with those. Default: so, as a test
   asks for that whenever there are others, and it would do no harm.
+- Codes start with INN2 now, as they have one character in place of each of 32 names of fields. A code from before is
+  called older, and one of these is newer to a game from before. Default: so.
 - SAVE_VERSION 86 and 87, no upgrade. Default: so.

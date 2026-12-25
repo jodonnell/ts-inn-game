@@ -6,6 +6,8 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { en } from "@/src/ui/words/en"
+import { es } from "@/src/ui/words/es"
 import { DAY, minutesOf } from "../sim/saturday"
 import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
@@ -23,7 +25,7 @@ it("gives back the game that a code was made of", async () => {
 })
 
 it("is made of nothing that a chat app or an address would change", async () => {
-  expect(await writeCode(game)).toMatch(/^INN1-[\w-]+$/)
+  expect(await writeCode(game)).toMatch(/^INN2-[\w-]+$/)
 })
 
 it.each([
@@ -131,8 +133,14 @@ it("says that a code is damaged when some of it is missing or wrong", async () =
     })
 })
 
+it("tells a code that an older version of the game made in another way", async () => {
+  expect(await readSaveCode("INN1-abc")).toEqual({
+    ...{ ok: false, problem: "older" },
+  })
+})
+
 it("tells a code that a newer version of the game made in another way", async () => {
-  for (const typed of ["INN2-abc", "INN12-?", "INN3-"])
+  for (const typed of ["INN3-abc", "INN12-?", "INN4-"])
     expect(await readSaveCode(typed)).toEqual({
       ...{ ok: false, problem: "newer" },
     })
@@ -145,8 +153,31 @@ const codeOf = async (text: string) => {
     .stream()
     .pipeThrough(new CompressionStream("deflate"))
   const bytes = await new Response(packed).arrayBuffer()
-  return `INN1-${Buffer.from(bytes).toString("base64url")}`
+  return `INN2-${Buffer.from(bytes).toString("base64url")}`
 }
+
+it("is shorter than the save alone would make it, and has the same in it", async () => {
+  const [state] = playTogether().history.slice(-1)
+  const code = await writeCode(state)
+  const plain = await codeOf(writeSave(state))
+  expect(code.length).toBeLessThan(0.95 * plain.length)
+  for (const each of [code, plain])
+    expect(await readSaveCode(each)).toEqual({ ok: true, state })
+})
+
+it("takes whatever a player is called, also what it has a short word for", async () => {
+  const ids = ['"alarm":', "\0\x01\x1f", "\n\t"]
+  const state = createGame(innWorld, { seed: 1, players: ids })
+  expect(await readSaveCode(await writeCode(state))).toEqual({
+    ...{ ok: true, state },
+  })
+})
+
+it("starts as the menu says it does", async () => {
+  const [start] = (await writeCode(game)).split("-")
+  for (const { codeProblem } of [en, es])
+    expect(codeProblem.notACode).toContain(` ${start}`)
+})
 
 it("says what is wrong with the save in a code, as far as that helps", async () => {
   const newer = await codeOf(JSON.stringify({ version: 999, state: {} }))
@@ -230,5 +261,5 @@ it("leaves out what only fills up the end, whatever its length", async () => {
   // Of bytes that don't come out even in threes, two lengths need filling up.
   const rests = new Set(codes.map((code) => (code.length - 5) % 4))
   expect(rests).toEqual(new Set([0, 2, 3]))
-  for (const code of codes) expect(code).toMatch(/^INN1-[\w-]+$/)
+  for (const code of codes) expect(code).toMatch(/^INN2-[\w-]+$/)
 })

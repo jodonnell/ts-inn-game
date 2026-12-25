@@ -18,10 +18,59 @@ export type ReadCode =
   | Extract<ReadSave, { ok: true }>
   | Readonly<{ ok: false; problem: CodeProblem }>
 
-/** What every code starts with. The number is of this way to make one. */
-const START = "INN1-"
-/** The same of any way that may come. */
-const ANY_START = /^INN[1-9]\d*-/
+/** Which way to make a code this is. Raise it with any change of that. */
+const WAY = 2
+/** What every code starts with. */
+const START = `INN${WAY}-`
+/** The same of any way there was, and any that may come. */
+const ANY_START = /^INN([1-9]\d*)-/
+
+/**
+ * The names of fields that most lengthen a code, as measured in long games. A code has
+ * one character for each: those that JSON never has as they are, of which there are 32.
+ * Any other name is packed as it is, so a new field needn't be here. To change this list
+ * is another way to make a code.
+ */
+const NAMES = [
+  "alarm",
+  "arrivals",
+  "back",
+  "busyUntil",
+  "calledAt",
+  "cameLater",
+  "closedRooms",
+  "day",
+  "decided",
+  "fixtures",
+  "gooseBit",
+  "litter",
+  "maid",
+  "mortgage",
+  "nearWebs",
+  "paidUp",
+  "payments",
+  "phone",
+  "playFrom",
+  "players",
+  "random",
+  "sawBrokenFloor",
+  "sawCobwebs",
+  "sawMouse",
+  "shop",
+  "sinceMud",
+  "spent",
+  "takenBefore",
+  "unanswered",
+  "visit",
+  "wages",
+  "waited",
+].map((name, i) => ({ long: `"${name}":`, short: String.fromCharCode(i) }))
+
+const shortened = (save: string) =>
+  NAMES.reduce((text, { long, short }) => text.replaceAll(long, short), save)
+
+const lengthened = (text: string) =>
+  NAMES.reduce((save, { long, short }) => save.replaceAll(short, long), text)
 
 /**
  * In characters, without spaces. A real code has less than two thousand. Browsers
@@ -79,7 +128,7 @@ export const writeSaveCode = async (
   game?: string,
 ): Promise<string | null> => {
   if (typeof CompressionStream === "undefined") return null
-  const save = new TextEncoder().encode(writeSave(state, { game }))
+  const save = new TextEncoder().encode(shortened(writeSave(state, { game })))
   const packed = through(save, new CompressionStream(FORMAT))
   const bytes = await new Response(packed).arrayBuffer()
   return START + toText(new Uint8Array(bytes))
@@ -92,16 +141,20 @@ export const readSaveCode = async (typed: string): Promise<ReadCode> => {
   if (typed.length > LONGEST_SAVE) return notACode
   // With what can't be seen, like a break that a long word may have
   const code = typed.replace(/[\s\p{Cf}]/gu, "")
-  if (code.length > LONGEST_CODE || !ANY_START.test(code)) return notACode
-  if (!code.startsWith(START)) return { ok: false, problem: "newer" }
+  const [start, number] = ANY_START.exec(code) ?? []
+  if (code.length > LONGEST_CODE || start === undefined) return notACode
+  if (start !== START)
+    return { ok: false, problem: Number(number) < WAY ? "older" : "newer" }
   if (typeof DecompressionStream === "undefined")
     return { ok: false, problem: "unsupported" }
   const damaged = { ok: false, problem: "damaged" } as const
   try {
     const packed = toBytes(code.slice(START.length))
-    const save = readSave(
-      await readText(through(packed, new DecompressionStream(FORMAT))),
+    const text = await readText(
+      through(packed, new DecompressionStream(FORMAT)),
     )
+    if (text === null) return damaged
+    const save = readSave(lengthened(text))
     if (save.ok) return save
     const { problem } = save
     return problem === "newer" || problem === "older"
