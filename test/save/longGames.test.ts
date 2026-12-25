@@ -75,8 +75,8 @@ it(
 it(
   "has one for ten days of a full inn too, with mud that nobody mops up",
   async () => {
-    // Of 30 such games, the one with the longest code
-    const most = await lookAt(neglectedGame(105))
+    // Of 14 such games, the one with the longest code
+    const most = await lookAt(neglectedGame(9))
     expect(most.guests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
     // More than two guests leave, though none lies over another
     expect(most.mud).toBeGreaterThan(2 * CONFIG.mudPatches)
