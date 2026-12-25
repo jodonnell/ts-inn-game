@@ -1397,3 +1397,18 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## Hen (event 28)
+
+- She comes on 15 days of a hundred on which nothing else goes wrong, from Sunday on, between 9 AM and 1 PM, and goes home at
+  6:30 PM. She lays about every 48 minutes, and stops while six eggs lie about. Default: so, to be judged in play.
+- There is no kitchen yet, so eggs are only taken at the front desk, for $3 each. Should a kitchen take them for more?
+  Default: the desk alone.
+- Eggs go in a pocket and need no free hand, so that they can be picked up in passing. Nothing on the player shows how many
+  they have, but the desk is marked while they do. Default: so.
+- Only players who run slip, and it costs them no stars: they are down for 1.2 seconds, drop what they carry, and their
+  eggs are gone. Every guest who walks over one slips, and minds it once a stay. Sally steps over them. Default: so.
+- She pushes open shut doors as she goes home, the front door too, and leaves them open, as the goose does. Default: so.
+- What is left of her eggs on the floor is cleared away overnight. Eggs in a pocket keep. Default: so.
+- What eggs bring in counts as money at once, but isn't in the evening's report, which is about guests. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.

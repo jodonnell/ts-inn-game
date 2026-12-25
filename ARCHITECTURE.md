@@ -61,7 +61,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others a hen does (`henAt`). No more than that goes wrong on a day.
+- **The hen** (`hen.ts`) gets about by the rules of the mouse, with numbers of her own (`config/hen.ts`), but strolls through
+  the lobby and the hallway by herself. `hen` in the state has where she is and the eggs that lie about, and is missing while
+  there is neither. Players drive her out of the front door, or she goes home in the evening. An egg goes in a player's
+  pocket (`eggs.ts`), and at the front desk becomes `eggMoney`, which `moneyOf` counts. Who steps on one breaks it
+  (`slipping.ts`): any guest who walks, and a player who runs, who is down as after a bite. What is left of it is one of the
+  patches of `mud`, and only its id says that it is an egg.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -455,5 +461,6 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+  `?trouble=hen` has a new game alone, or with `?seat=`, begin with the hen: see `troubleAskedFor.ts` in `src/sim/`.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.
