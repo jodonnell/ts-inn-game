@@ -1,6 +1,7 @@
 import { startGeyser } from "./geyser"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { startRing } from "./stepRing"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -27,5 +28,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 16 * 60 },
     dry: true,
     start: startGeyser,
+  },
+  {
+    id: "ring",
+    ...{ weight: 1, fromDay: 2 },
+    // From then on, once a guest is in their room: see config/ring.ts for until when
+    comes: { from: 9 * 60, to: 16 * 60 },
+    // Both have somebody plunge in a bathroom.
+    notWith: ["geyser"],
+    start: startRing,
   },
 ]

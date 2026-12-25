@@ -12,6 +12,7 @@ import type {
   Maid,
   Power,
   Phone,
+  Ring,
   Troubles,
   Visit,
 } from "../state"
@@ -60,6 +61,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "ring"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -185,6 +187,13 @@ export const eventsIn = (
     },
   )
 
+  const isRing = recordOf<Ring>({
+    by: isId,
+    since: isStep,
+    work: whole(0, config.ring.workSteps - 1),
+    up: maybe(isStep),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -230,6 +239,9 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    ring: orNull(
+      (data): data is Ring | "toLose" => data === "toLose" || isRing(data),
+    ),
     phone: isPhone,
     maid: isMaid,
   }

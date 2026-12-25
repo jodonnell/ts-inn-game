@@ -79,6 +79,7 @@ it("has jobs go on with the hands, talk with a gesture, and shivers", () => {
   for (const pose of [
     "scrub",
     "plunge",
+    "plungeBasin",
     "feedFire",
     "makeBed",
     "refill",
@@ -325,6 +326,7 @@ describe("the tools of a job", () => {
     expect(tools).toEqual([
       ["scrub", "mop"],
       ["plunge", "plunger"],
+      ["plungeBasin", "plunger"],
       ["feedFire", "log"],
       ["sweep", "duster"],
       ["repair", "hammer"],

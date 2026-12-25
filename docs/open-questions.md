@@ -1300,6 +1300,16 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   nothing to win by being quick. A star for that, as with the mouse? Default: no.
 - Its sounds are those of thunder and of a flood that drains, the latter played lower. One of its own? Default: later.
 
+## A ring in the drain
+
+- How often should it happen? Default: as often as any other event, from Sunday on, but never on the day of a geyser.
+- Is the ring up for long enough to be caught alone? Default: 1.2 seconds, in which one has to let go of E and press it again. Whoever misses it plunges for 2 seconds more instead of 5.
+- Should the ring have to be carried to its guest? Default: no, whoever catches it has given it back, for there to be no way to lose it again.
+- What is it worth? Default: a star and $25 on top of the bill, paid as they check out. A ring that is gone for good costs a star.
+- Is three hours of the clock, not quite two minutes of play, a fair time? Default: yes. It ends sooner if its guest checks out.
+- Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
+- Nobody may be in their room as it is time, and then it waits until 6 PM for somebody to be. Should it? Default: yes.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

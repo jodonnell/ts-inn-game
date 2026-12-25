@@ -61,7 +61,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list. The
-  others have a part of their own below: see "A geyser".
+  others have a part of their own below: see "A geyser" and "The ring in the drain".
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -342,6 +342,18 @@ before that, for less work. Meanwhile water runs into the hallway: each puddle i
 tells apart (`isPuddle`), so players and Sally mop it like any other. Who has enough of them at their door or feet minds once a
 stay (`wetSlippers`). Nobody minds who comes in to help. It is over once nothing erupts, or by itself (`lastsSteps`), and what
 nobody has mopped then dries.
+
+### The ring in the drain
+
+On some later days the wedding ring of a guest who is in their room goes down the drain of their basin, as soon as
+there is such a guest (`stepRing.ts`, and `ring.ts` for what others ask about it). Until then, and up to 6 PM, `GameState.ring`
+says that one is `toLose`. Then it has whose it is, since when, how far the basin has been plunged, and since when it is `up`. It is up for a moment once the basin
+has had all of its work. A press catches it then, ahead of all else that E could do: that of another player, or of who
+plunged, if they let go and press again in time. Otherwise it slips back, with some of the work still done. Both are
+done from up to two tiles away, as there is little room by a basin. After three hours, or once its guest leaves, it is
+gone for good. The guest keeps what became of it (`ring`), which moves their stars, and who got it back leaves a tip as
+they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
+card with a plunger hangs on their door.
 
 ### When all goes wrong at once
 

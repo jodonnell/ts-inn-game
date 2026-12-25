@@ -426,6 +426,11 @@ export type Memories = Readonly<{
    */
   gooseBit?: "first" | "later"
   /**
+   * What became of their ring that went down the drain: see ring.ts. It is missing until
+   * that is over, and stays.
+   */
+  ring?: "back" | "lost"
+  /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.
    */

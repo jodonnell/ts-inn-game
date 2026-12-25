@@ -98,6 +98,13 @@ export type LineId =
   /** and by one with its water at their feet. */
   | "slippersSwim"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
+  /** Cried by who lost their ring down a drain, and said once that is over: see ring.ts. */
+  | "ringWentDown"
+  | "needsPlunger"
+  | "thirtyYears"
+  | "thereItIs"
+  | "getsRingBack"
+  | "ringIsGone"
   | "mouse"
   | "mouseIsHuge"
   | "mouseLookedAtMe"
@@ -526,6 +533,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletErupts: criedOut(31),
   toiletGurgles: criedOut(28),
   slippersSwim: shouted(35),
+  ringWentDown: criedOut(35),
+  needsPlunger: criedOut(35),
+  thirtyYears: criedOut(35),
+  thereItIs: criedOut(19),
+  getsRingBack: plain(25, 32),
+  ringIsGone: plain(39, 25),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

@@ -74,6 +74,9 @@ export const HAPPINESS = {
     carriedLuggage: -1,
     /** On top of all else that bothered them, for who pays for a better bed. Once. */
     expectedMore: -1,
+    /** Their ring was got out of the drain, or is gone for good: see ring.ts. */
+    ringBack: 1,
+    ringLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

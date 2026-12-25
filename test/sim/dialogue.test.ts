@@ -21,6 +21,7 @@ import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
+import { RING_LINES } from "@/src/sim/stepRing"
 
 /** All that is shouted at somebody who stays, one after another. */
 const shoutsWhileThere = () => {
@@ -47,6 +48,7 @@ describe("the dialogue", () => {
       ...OUTBURSTS,
       ...shoutsWhileThere(),
       ...MOUSE_SCREAMS,
+      ...RING_LINES,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",
       ...["asksForTowel", "getsTowel", "getsTowelLate"],

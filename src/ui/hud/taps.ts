@@ -13,6 +13,7 @@ import {
   rubbishOf,
   type TidiedInto,
 } from "@/src/sim/litter"
+import { basinWithRing, RING_JOB } from "@/src/sim/ring"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
@@ -162,6 +163,10 @@ export const tapMarkOf = (
     case "goToBed": {
       const bed = freeBedIn(world, state, room)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }
+    }
+    case "catchRing": {
+      const { basin } = basinWithRing(world, state)!
+      return { kind: "ring", id: RING_JOB, area: areaOf(basin) }
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
