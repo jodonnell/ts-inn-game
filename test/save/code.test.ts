@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -24,7 +25,7 @@ it("gives back the game that a code was made of", async () => {
 })
 
 it("is made of nothing that a chat app or an address would change", async () => {
-  expect(await writeCode(game)).toMatch(/^INN3-[\w-]+$/)
+  expect(await writeCode(game)).toMatch(/^INN4-[\w-]+$/)
 })
 
 it.each([
@@ -121,7 +122,7 @@ it("tells a code that an older version of the game made in another way", async (
 })
 
 it("tells a code that a newer version of the game made in another way", async () => {
-  for (const typed of ["INN4-abc", "INN12-?", "INN5-"])
+  for (const typed of ["INN5-abc", "INN12-?", "INN6-"])
     expect(await readSaveCode(typed)).toEqual({
       ...{ ok: false, problem: "newer" },
     })
@@ -134,7 +135,7 @@ const codeOf = async (text: string) => {
     .stream()
     .pipeThrough(new CompressionStream("deflate"))
   const bytes = await new Response(packed).arrayBuffer()
-  return `INN3-${Buffer.from(bytes).toString("base64url")}`
+  return `INN4-${Buffer.from(bytes).toString("base64url")}`
 }
 
 it("is shorter than the save alone would make it, and has the same in it", async () => {
@@ -155,6 +156,16 @@ it("takes whatever a player is called, also what it has a short word for", async
   expect(await readSaveCode(await writeCode(state))).toEqual({
     ...{ ok: true, state },
   })
+})
+
+it("has as few characters for a long line that is said as for a short one", async () => {
+  const [guest, ...others] = game.guests
+  const saying = async (line: LineId) => {
+    const guests = [{ ...guest, says: { line, since: 1 } }, ...others]
+    return (await writeCode({ ...game, guests })).length
+  }
+  const short = await saying("isItMe")
+  expect(await saying("askWhereTheSpoonsAre")).toBeLessThan(short + 5)
 })
 
 it("starts as the menu says it does", async () => {
@@ -245,5 +256,5 @@ it("leaves out what only fills up the end, whatever its length", async () => {
   // Of bytes that don't come out even in threes, two lengths need filling up.
   const rests = new Set(codes.map((code) => (code.length - 5) % 4))
   expect(rests).toEqual(new Set([0, 2, 3]))
-  for (const code of codes) expect(code).toMatch(/^INN3-[\w-]+$/)
+  for (const code of codes) expect(code).toMatch(/^INN4-[\w-]+$/)
 })

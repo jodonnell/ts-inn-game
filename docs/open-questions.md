@@ -2516,9 +2516,10 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - Codes got too long with a choir in a full inn. So a save has the times of all cobwebs as texts of their digits, the choir as
   rows, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
   cobwebs. Default: so.
-- With 18 events codes got up to 2293 characters long. So a code has one character for some 240 pieces of a save now, words
-  and starts of places as well as names of fields (`src/save/pieces.ts`). The longest of 21 such games of ten days is
-  1971 characters now, looked at every 30 seconds. Default: so.
+- With all 54 events codes got up to 2203 characters long. So a code has one character for some 1200 pieces of a save now:
+  names of fields, words, starts of places, and all that guests say or mind and that is sold (`src/save/pieces.ts`). It starts
+  with INN4, and codes of before aren't read any more. The longest of 17 games of ten days is 1807 characters now, looked at
+  every 30 seconds, and 1923 of 5 in an inn that has bought all there is from the start. Default: so.
 
 ## The guest who comes too early (event 11)
 

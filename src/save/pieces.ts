@@ -1,9 +1,15 @@
+import { CONFIG } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
+import { innItemsIn, itemsIn } from "@/src/sim/shop"
+
 /*
  * The pieces of text that most lengthen a code, as measured in long games: a code has one
  * character for each. Nothing gets lost by it, whatever a save says: a piece that isn't here,
  * or isn't there any more, is only packed as it is. So a new event needs nothing here. To
  * change these lists is another way to make a code: see WAY in code.ts.
  */
+
+const ROOMS = ["room-1", "room-2", "room-3", "room-4", "room-5"]
 
 /** Names of fields, as a save has them. */
 const fields = (...names: readonly string[]) =>
@@ -28,7 +34,7 @@ const SHORTEST = [
   ...words("room-2", "room-4"),
 ]
 
-/** And those that there are fewer of. Theirs take two bytes, from U+0080 on. */
+/** And those that there are fewer of. Theirs take two bytes, from U+0080 to U+07FF. */
 const SHORT = [
   // What the state has
   ...[',"state":{"step":', '"goose":"gone"', '"mice":{"room-3":"gone"}'],
@@ -99,10 +105,75 @@ const SHORT = [
   ...['"mud:mud-', '"litter:', '"web:', '"board:'],
 ]
 
+/** The rest of what fields are called and what they say, as seen in long games. */
+const SELDOM = [
+  ...fields("after", "again", "ajar", "alone", "answer", "asked", "asks"),
+  ...fields("astray", "ate", "awake", "bags", "balls", "barks", "bat"),
+  ...fields("batComesBy", "bedWaits", "bees", "began", "bell", "bids"),
+  ...fields("blocked", "booked", "bookedAt", "bookings", "breakfast"),
+  ...fields("brokenBed", "buckets", "bus", "call", "came", "cans", "carries"),
+  ...fields("cat", "checkOutAt", "choir", "claims", "comes", "costs"),
+  ...fields("count", "cup", "dark", "dog", "dogComesOn", "door", "dropsAt"),
+  ...fields("dryer", "duet", "early", "ends", "envy", "far", "fed", "fedUp"),
+  ...fields("feud", "feudWaits", "fighters", "flies", "foam", "freedAt"),
+  ...fields("friends", "geyser", "goes", "goesHome", "guest", "hallMud"),
+  ...fields("heard", "heldBy", "hiccups", "hiccupsAt", "hides", "home"),
+  ...fields("hour", "hourOff", "how", "hurry", "inBed", "innOwns"),
+  ...fields("inspector", "jobs", "keepsakes", "kitchen", "last", "lays"),
+  ...fields("leaks", "leaves", "lockedIn", "look", "looked", "looks", "mark"),
+  ...fields("message", "met", "mudLeft", "mug", "nap", "newBed", "next"),
+  ...fields("nextAt", "noted", "numbers", "oldKeys", "on", "openSince"),
+  ...fields("opensOn", "over", "owner", "pair", "parrot", "partyWaits"),
+  ...fields("pileUp", "pottersTo", "prints", "priscilla", "priscillaWaits"),
+  ...fields("proof", "reads", "reservation", "reserves", "rests", "reviewer"),
+  ...fields("riders", "ring", "ringsAt", "rises", "rooms", "seanceBy"),
+  ...fields("seats", "seenBy", "served", "shoe", "shower", "singersGo"),
+  ...fields("sitsIn", "skunk", "sleepwalks", "smoke", "smokedOut", "snack"),
+  ...fields("snowFight", "soundUntil", "spare", "spots", "spreadsFrom"),
+  ...fields("stolen", "stop", "stopped", "stormIn", "stuckAt", "takes"),
+  ...fields("taxiAt", "then", "thick", "thief", "thiefWaits", "tips"),
+  ...fields("tipsy", "to", "toddler", "toddlerWaits", "toilets", "told"),
+  ...fields("took", "trainAt", "upset", "valuer", "version", "voice"),
+  ...fields("walker", "wants", "warmth", "webs", "wedding", "went", "were"),
+  ...fields("who", "with", "wontLeave", "writes"),
+  ...words("about", "andStayOut", "askForTools", "askWhatsWrong", "asks"),
+  ...words("atMachine", "badly", "bangs", "bed", "bell", "caller", "carla"),
+  ...words("carried", "charges", "clean", "clover", "desk", "dog", "dressed"),
+  ...words("dryLinen", "enters", "floor", "follows", "foundOut", "fussy"),
+  ...words("getCoffee", "giggles", "gloats", "goIn", "goSteal", "goes"),
+  ...words("goesHome", "guest", "heart", "heels", "henParty", "hisses"),
+  ...words("holdsOut", "home", "homes", "honks", "hotWaterForTwo"),
+  ...words("inPajamas", "itFollowsMe", "lastYear", "leaves", "letter"),
+  ...words("lost", "loudly", "mug", "napkin", "naps", "neil", "never"),
+  ...words("notReady", "notYet", "off", "onWay", "otherInn", "ouch"),
+  ...words("outside", "panics", "planner", "postcard", "potter", "protest"),
+  ...words("rests", "returnTowel", "roams", "runs", "sally", "shakes"),
+  ...words("showers", "sitting", "stalks", "star", "strays", "stripBed"),
+  ...words("struts", "stuck", "swapWash", "takeDry", "takeTowel"),
+  ...words("takeUsedTowels", "takesBed", "theLights", "thermos", "toAsk"),
+  ...words("toDesk", "toLose", "toShower", "toast", "told", "trembles"),
+  ...words("unseen", "waits", "wakes", "walks", "washLinen", "wedding"),
+  ...words("wet", "wetInk"),
+]
+
+/** And what the rules have a list of: what guests say and give stars for, and what is sold. */
+const OF_GAME = [
+  ...words(...Object.keys(DIALOGUE), ...Object.keys(CONFIG.stars)),
+  ...words(...innItemsIn(CONFIG), ...itemsIn(CONFIG)),
+  ...words(...ROOMS.map((room) => `bed:${room}`)),
+  ...ROOMS.flatMap((room, i) => [
+    `bed-${i + 1}`,
+    `${room}-towels`,
+    `${room}-pillow`,
+  ]).map((id) => `"${id}":`),
+]
+
 /** Each piece with its character, the longest first, as others may be part of it. */
 const PIECES = [
   ...SHORTEST.map((long, i) => ({ long, short: String.fromCharCode(i) })),
-  ...SHORT.map((long, i) => ({ long, short: String.fromCharCode(0x80 + i) })),
+  ...[...new Set([...SHORT, ...SELDOM, ...OF_GAME])].map((long, i) => ({
+    ...{ long, short: String.fromCharCode(0x80 + i) },
+  })),
 ].toSorted((one, other) => other.long.length - one.long.length)
 
 /** The same JSON without any character that stands for a piece, if somebody's name has one. */

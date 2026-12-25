@@ -1,15 +1,17 @@
 import { expect, it } from "vitest"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { todayOf } from "@/src/sim/clock"
+import { bedIdOf } from "@/src/sim/betterBeds"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
+import { innItemsIn } from "@/src/sim/shop"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { neglectedGame } from "./neglected"
 import { wellPlayedGame } from "./wellPlayed"
 
 /** The days on which codes are made, counted from 0 as `todayOf` does. */
-const DAYS = [0, 1, 2, 4, 6, 9]
+const DAYS = [0, 1, 2, 4, 5, 6, 9]
 /** What some chat apps take in one message. */
 const MESSAGE = 2000
 
@@ -75,11 +77,30 @@ it(
 it(
   "has one for ten days of a full inn too, with mud that nobody mops up",
   async () => {
-    // Of 14 such games, the one with the longest code
-    const most = await lookAt(neglectedGame(9))
+    // Of 7 such games, the one with the longest code
+    const most = await lookAt(neglectedGame(13))
     expect(most.guests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
     // More than two guests leave, though none lies over another
     expect(most.mud).toBeGreaterThan(2 * CONFIG.mudPatches)
+    expect(most.code).toBeLessThan(MESSAGE)
+  },
+  TIMEOUT,
+)
+
+/** All that an inn can buy. */
+const ALL_BOUGHT: Partial<GameState> = {
+  innOwns: [
+    ...innItemsIn(CONFIG),
+    ...Object.keys(innWorld.guestRooms).map(bedIdOf),
+  ],
+  kitchen: { opensOn: 0 },
+}
+
+it(
+  "has one for ten days of an inn that has bought all there is, too",
+  async () => {
+    // Of 6 such games, the one with the longest code
+    const most = await lookAt(neglectedGame(6, ALL_BOUGHT))
     expect(most.code).toBeLessThan(MESSAGE)
   },
   TIMEOUT,

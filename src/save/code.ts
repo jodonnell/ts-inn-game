@@ -20,7 +20,7 @@ export type ReadCode =
   | Readonly<{ ok: false; problem: CodeProblem }>
 
 /** Which way to make a code this is. Raise it with any change of that. */
-const WAY = 3
+const WAY = 4
 /** What every code starts with. */
 const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */

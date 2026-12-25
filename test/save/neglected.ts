@@ -53,9 +53,13 @@ const withAllKept = (state: GameState): GameState => ({
   ),
 })
 
-/** Every state of it, one after another. */
-export function* neglectedGame(seed: number): Generator<GameState> {
-  let state = createGame(world, { seed, players: ["p1", "p2"] })
+/** Every state of it, one after another, with this else as it begins. */
+export function* neglectedGame(
+  seed: number,
+  change: Partial<GameState> = {},
+): Generator<GameState> {
+  const game = createGame(world, { seed, players: ["p1", "p2"] })
+  let state: GameState = { ...game, ...change }
   for (;;) {
     yield state
     state = withAllKept(withRoomsLet(tick(world, state, {})))

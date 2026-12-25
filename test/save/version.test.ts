@@ -30,6 +30,7 @@ import { mostSleepwalkSteps } from "@/src/sim/sleepwalking"
 import { tick } from "@/src/sim/tick"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { WRAPPERS } from "@/src/sim/wrappers"
+import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import { bringSnow } from "@/src/sim/snowballs"
 import { blownTo, WIND } from "@/src/sim/wind"
 import {
@@ -2355,6 +2356,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       plans: plansIn(states).sort(),
       lines: Object.keys(DIALOGUE).sort(),
       numbers: numbers(),
+      // A save code has a character for each: see pieces.ts.
+      minded: hashOf(Object.keys(CONFIG.stars).sort()),
+      sold: hashOf([itemsIn(CONFIG), innItemsIn(CONFIG)]),
       ...{ rooms: rooms(), runDown: runDown() },
       ...{ guestRooms: Object.keys(guestRooms), desk, counter, wayOut },
       seats: seats.map(({ id }) => id),
@@ -2382,6 +2386,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...["snowball-fight", "storm-in", "sleepwalker", "toddler"],
       ...["broken-bed", "thief", "shoe", "priscilla"],
     ],
+    minded: "2918996c644d",
+    sold: "53615b46779f",
     runDown: ["55, 078c59cef510", "61, d1db3da53dfb"],
     shape: SHAPE,
     counter: {
