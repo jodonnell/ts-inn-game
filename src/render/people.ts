@@ -48,6 +48,7 @@ import {
 import { LODGERS, type Lodger } from "./lodgers"
 import {
   ball,
+  block,
   cover,
   join,
   polished,
@@ -571,6 +572,62 @@ const visitor = () => {
   ])
 }
 
+/** The health inspector: gray all over, with a flat hat, and a clipboard held to the chest. */
+const inspector = () => {
+  const [cloth, skin, hat] = [0x77808a, 0xe6b594, 0x4b535c]
+  const [board, paper] = [0x9a6a3c, 0xfbf6e6]
+  return join([
+    ...plainClothes(cloth, 0x3c4148, 0xf1efe8)(skin),
+    ...withBody([
+      ...bowTie(0x2f6d63),
+      block(
+        { x: -0.12, z: 0.135, width: 0.21, depth: 0.014 },
+        ...([0.4, 0.28, board] as const),
+      ),
+      block(
+        { x: -0.105, z: 0.147, width: 0.18, depth: 0.006 },
+        ...([0.415, 0.235, paper, 0] as const),
+      ),
+      polished(
+        block(
+          { x: -0.05, z: 0.147, width: 0.07, depth: 0.014 },
+          ...([0.65, 0.03, 0xb9bdc2] as const),
+        ),
+      ),
+    ]),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.3, 0.36, 0.31], pear: -0.02 },
+        lumps: [
+          [0, -1, 0.45, 0.05, 0.05],
+          [0, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.13, pupil: 0.16 },
+        mouth: { wide: 0.09, open: 0.03, hang: 0.03 },
+        teeth: [],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, 0])
+        return [
+          ...brows(head, softBrow(0.2, -0.02), 0.0125, 0x57504a),
+          spindle(
+            { x, z },
+            [
+              [0.31, y - 0.06],
+              [0.32, y - 0.045],
+              [0.235, y - 0.03],
+              [0.225, y + 0.1],
+              [0.17, y + 0.125],
+              [0, y + 0.115],
+            ],
+            ...([hat, 22] as const),
+          ),
+        ]
+      },
+    }),
+  ])
+}
+
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
@@ -588,6 +645,8 @@ export type PeopleShapes = Readonly<{
   maid: BufferGeometry
   /** Who has reserved a room, in the ending of the first day. */
   visitor: BufferGeometry
+  /** The health inspector. */
+  inspector: BufferGeometry
 }>
 
 /** The one from the storm, once they are in bed. */
@@ -607,6 +666,7 @@ export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
   maid: sally(),
   visitor: visitor(),
+  inspector: inspector(),
   guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
   sleepers: LODGERS.map((each) =>
     join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),

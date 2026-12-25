@@ -73,6 +73,7 @@ export const createMoving = (world: World, config: Config) => {
         const quick = (speed * (100 + percentFaster)) / 100
         return came > (speed + quick) / 2 ? quick : speed
       }
+      if (kind === "inspector") return config.inspector.speed
       if (kind === "visitor") return came
       const { playerSpeed, running } = config
       if ("plan" in person) return paceOf(person, config)

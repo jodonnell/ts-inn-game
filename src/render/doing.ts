@@ -55,7 +55,7 @@ import { isSaidBy } from "@/src/sim/speech"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid" | "visitor"
+  kind: "player" | "guest" | "maid" | "inspector" | "visitor"
   id: string
 }>
 
@@ -431,6 +431,15 @@ const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   }
 }
 
+/** The health inspector: writing, held up by somebody, or saying what they think. */
+const doneByInspector = (state: GameState, config: Config): Doing => {
+  const { stalled, writes, says } = state.inspector ?? {}
+  if (stalled?.by === "coffee") return { ...STANDING, cup: "sips" }
+  const isTalking = says !== undefined && !isSaidBy(says, state.step, config)
+  if (writes !== undefined) return { ...STANDING, pose: "scold" }
+  return stalled || isTalking ? { ...STANDING, pose: "talk" } : STANDING
+}
+
 /** Someone who stares at the nearest of the children, but not all as one. */
 const appalledBy = (
   world: World,
@@ -483,6 +492,8 @@ export const deedOf = (
   }
   const isInUproar = isAghast(world, state, { kind, id }, config)
   const holdsKey = holdsKeyOf(state, kind, id)
+  if (kind === "inspector")
+    return { ...doneByInspector(state, config), holdsKey: false, holds: null }
   if (kind === "maid") {
     const holds = heldBy(world, state, SALLY)
     return { ...doneByMaid(world, state, config), holdsKey, holds }
