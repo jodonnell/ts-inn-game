@@ -17,6 +17,7 @@ import { askedAt, saidOut } from "./heard"
 import {
   at,
   DAY,
+  drawnToday,
   fridayNight,
   HOUR,
   minutesOf,
@@ -693,11 +694,7 @@ describe.each([
           (rings(state) && (takes || i % 20 === 0)) ||
           (state.players[0].talk && i % 20 === 0),
       )
-      for (const played of some) {
-        // As on a day for which nothing was drawn
-        const day = dayOf(minutesOf(played), CONFIG)
-        const troubles = { ...played.troubles, day }
-        const state: GameState = { ...played, troubles }
+      for (const state of some.map(drawnToday)) {
         expect(stateOf(state, world)).toBe(state)
         const read = readSave(writeSave(state), { world })
         if (!read.ok) throw new Error("It can't be read")
