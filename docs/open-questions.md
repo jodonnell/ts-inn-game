@@ -1331,8 +1331,8 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - If they come out, the power fails with the strike and the dark of the first day, though it is dry. The strike is that of
   the storm, as that moment is made of it. Another start for it? Default: later.
 - The power is back by itself 45 minutes of the clock later, if nobody sees to the fuse box. Default: so.
-- Who was there thinks a star less of the inn, says that they want another room, and dares not go up for an hour. They
-  aren't given another one: nobody changes rooms in the game yet. Should they? Default: later.
+- Who was there thinks a star less of the inn, says that they won't go up yet, and dares not for an hour. They don't ask
+  for another room, as they can't be given one: nobody changes rooms in the game yet. Should they? Default: later.
 - A séance that goes well, or ends with the teeth, is worth a star more. Default: so.
 - Whoever has the teeth can use doors, serve at the desk and work, but take nothing else. They can't be put down, and are
   back on their board once who has them leaves, is bitten or goes to bed. Default: so.

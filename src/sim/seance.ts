@@ -39,7 +39,7 @@ const LINES = [
 /** and all that is said about it. */
 export const SEANCE_LINES: readonly LineId[] = [
   ...LINES,
-  ...(["itHearsUs", "itIsInTheRoom", "wantsAnotherRoom"] as const),
+  ...(["itHearsUs", "itIsInTheRoom", "wontGoUpYet"] as const),
   ...(["areThoseMine", "sheSaidGoodnight"] as const),
 ]
 
@@ -233,7 +233,7 @@ const frightened = (
     seance,
     {
       change: { sawGhost: true },
-      lines: ["itIsInTheRoom", "wantsAnotherRoom"],
+      lines: ["itIsInTheRoom", "wontGoUpYet"],
       stays: staysAfter.fright,
     },
     config,

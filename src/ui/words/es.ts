@@ -137,10 +137,7 @@ export const es: Language = {
     holdsMyHand: ["Quien me da la mano la tiene húmeda."],
     itHearsUs: ["¡Las luces! ¡Nos está OYENDO!"],
     itIsInTheRoom: ["¡ESTÁ AQUÍ! ¡ME HA TOCADO EL PELO!"],
-    wantsAnotherRoom: [
-      "Quiero otra habitación.",
-      "Una en la que no haya muerto nadie.",
-    ],
+    wontGoUpYet: ["Yo ahí arriba no subo.", "No hasta que se haya ido."],
     areThoseMine: ["Ah.", "Son mis dientes de repuesto."],
     sheSaidGoodnight: [
       "¡Nos ha dado las buenas noches!",

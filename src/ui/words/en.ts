@@ -134,7 +134,7 @@ export const en: Language = {
     holdsMyHand: ["Whoever has my hand, it's damp."],
     itHearsUs: ["The lights! It can HEAR us!"],
     itIsInTheRoom: ["IT'S HERE! IT TOUCHED MY HAIR!"],
-    wantsAnotherRoom: ["I want another room.", "One where nobody has died."],
+    wontGoUpYet: ["I'm not going up there.", "Not until she's gone."],
     areThoseMine: ["Oh.", "Those are my spare teeth."],
     sheSaidGoodnight: [
       "She said goodnight!",

@@ -9,11 +9,13 @@ import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
+import { SEANCE_LINES } from "@/src/sim/seance"
 import { seatWith } from "@/src/sim/seats"
 import type { GameState } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
+import { createWords } from "@/src/ui/words"
 import { minutesToWalk } from "@/src/sim/ways"
 import { whereItGoes } from "@/src/sim/whereTo"
 import { DAY, minutesOf } from "./saturday"
@@ -172,6 +174,20 @@ describe("the fuses during a séance", () => {
     }
     last(over, (state) => ids.every((id) => guestOf(state, id).plan !== "sit"))
   })
+})
+
+it("has nobody whom it frightened ask for another room, as they can't be given one", () => {
+  const out = last(loose, isPowerOut)
+  const said = out.guests.flatMap(({ says }) => says?.line ?? [])
+  expect(said).toContain("wontGoUpYet")
+  for (const [locale, asks] of [
+    ["en", /another room/i],
+    ["es", /otra habitación/i],
+  ] as const) {
+    const about = { room: "2", bill: 50, wrong: null }
+    for (const line of SEANCE_LINES)
+      expect(createWords(locale).line(line, about)).not.toMatch(asks)
+  }
 })
 
 describe("the teeth that make the noises", () => {

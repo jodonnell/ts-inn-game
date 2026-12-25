@@ -119,7 +119,7 @@ export type LineId =
   | "itHearsUs"
   /** shouted once they are out, and said a while after, */
   | "itIsInTheRoom"
-  | "wantsAnotherRoom"
+  | "wontGoUpYet"
   /** as they see what haunted them, and if nothing did in the end. */
   | "areThoseMine"
   | "sheSaidGoodnight"
@@ -584,7 +584,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   holdsMyHand: plain(36),
   itHearsUs: shouted(29),
   itIsInTheRoom: shouted(34),
-  wantsAnotherRoom: plain(23, 35),
+  wontGoUpYet: plain(22, 25),
   areThoseMine: plain(3, 28),
   sheSaidGoodnight: plain(31, 27),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
