@@ -1,0 +1,150 @@
+import { afterAll, describe, expect, it } from "vitest"
+import { Box3, Color, Vector3, type BufferGeometry, type Mesh } from "three"
+import { createInnScene } from "@/src/render/innScene"
+import { KEY_COLORS } from "@/src/render/keys"
+import { toSpace } from "@/src/render/space"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState, Guest } from "@/src/sim/state"
+import { middleOf, type Place } from "@/src/sim/world"
+import {
+  afternoon,
+  HOLDALL,
+  lyingAt,
+  OWNER,
+  staying,
+  SUITCASE,
+  withPlayerAt,
+} from "../sim/withLuggage"
+import { shownIn } from "./looking"
+import { newShapesIn, still } from "./still"
+
+/*
+ * The luggage of guests, as it is drawn: on a floor and in hand, with a tag in the color
+ * of the key of its room.
+ */
+
+const inn = createInnScene(world)
+afterAll(() => inn.dispose())
+const PILE = middleOf(world.luggage!.area)
+const PIECES = [SUITCASE, HOLDALL]
+
+const show = (state: GameState) => {
+  inn.show(still(state), "ann")
+  inn.scene.updateMatrixWorld(true)
+}
+const meshOf = (id: string) => inn.scene.getObjectByName(id) as Mesh
+const boxOf = (id: string) => new Box3().setFromObject(meshOf(id), true)
+const shapeOf = (id: string) => meshOf(id).geometry as BufferGeometry
+
+const inLobby = (guest: Partial<Guest> = {}, place: Place = PILE) =>
+  withPlayerAt(
+    afternoon(
+      Object.fromEntries(PIECES.map((id) => [id, lyingAt(id, place)])),
+      {
+        guests: [{ ...staying(), ...guest }],
+      },
+    ),
+    PILE,
+  )
+/** Whether any part of it has this color. */
+const hasColor = (id: string, color: number) => {
+  const { r, g, b } = new Color(color)
+  const colors = shapeOf(id).getAttribute("color")
+  for (let i = 0; i < colors.count; i += 1) {
+    const [x, y, z] = [colors.getX(i), colors.getY(i), colors.getZ(i)]
+    const off = Math.abs(x - r) + Math.abs(y - g) + Math.abs(z - b)
+    if (off < 0.01) return true
+  }
+  return false
+}
+
+describe("luggage on a floor", () => {
+  it.each(PIECES)("stands there, about as wide and deep as it is: %s", (id) => {
+    show(inLobby())
+    expect(shownIn(inn.scene)).toContain(id)
+    const box = boxOf(id)
+    const middle = box.getCenter(new Vector3())
+    const { x, z } = toSpace(PILE, 0, CONFIG)
+    expect(Math.hypot(middle.x - x, middle.z - z)).toBeLessThan(0.1)
+    const size = box.getSize(new Vector3())
+    const { sizes } = CONFIG.luggage
+    const { width, height } = id === SUITCASE ? sizes.suitcase : sizes.holdall
+    expect(size.x).toBeLessThanOrEqual(width / CONFIG.unitsPerTile + 0.02)
+    expect(size.z).toBeLessThanOrEqual(height / CONFIG.unitsPerTile + 0.02)
+    expect(box.min.y).toBeGreaterThanOrEqual(0)
+  })
+
+  it("is larger if it is a suitcase", () => {
+    show(inLobby())
+    const [big, small] = PIECES.map((id) => {
+      const { x, y, z } = boxOf(id).getSize(new Vector3())
+      return x * y * z
+    })
+    expect(big).toBeGreaterThan(1.3 * small)
+  })
+})
+
+describe("the tag of luggage", () => {
+  const rooms = Object.keys(world.guestRooms)
+
+  it.each(PIECES)("has the color of the key of its room: %s", (id) => {
+    for (const [i, room] of rooms.entries()) {
+      show(inLobby({ room, place: world.guestRooms[room].guestDestination }))
+      for (const [other, color] of KEY_COLORS.entries())
+        expect(hasColor(id, color)).toBe(other === i)
+    }
+  })
+
+  it("isn't there before its guest has a room", () => {
+    show(inLobby({ plan: "wait", room: null, place: world.desk }))
+    for (const id of PIECES)
+      for (const color of KEY_COLORS) expect(hasColor(id, color)).toBe(false)
+  })
+})
+
+describe("luggage in hand", () => {
+  it.each(PIECES)(
+    "is by the hand of who carries it, off the floor: %s",
+    (id) => {
+      const state = afternoon({ [id]: { kind: "carried", by: "ann" } })
+      show(withPlayerAt(state, PILE))
+      const { x, z } = toSpace(PILE, 0, CONFIG)
+      const box = boxOf(id)
+      const middle = box.getCenter(new Vector3())
+      expect(Math.hypot(middle.x - x, middle.z - z)).toBeLessThan(0.9)
+      expect(box.min.y).toBeGreaterThan(0)
+      expect(box.max.y).toBeLessThan(1)
+    },
+  )
+
+  it("is seen with a guest who comes in or leaves with it, each piece apart", () => {
+    const held = { kind: "carried", by: OWNER } as const
+    const { doing: _, ...up } = staying()
+    void _
+    const state = afternoon(
+      { [SUITCASE]: held, [HOLDALL]: held },
+      { guests: [{ ...up, plan: "leave", place: world.desk }] },
+    )
+    show(withPlayerAt(state, PILE))
+    for (const id of PIECES) expect(shownIn(inn.scene)).toContain(id)
+    const [one, other] = PIECES.map((id) => boxOf(id).getCenter(new Vector3()))
+    expect(one.distanceTo(other)).toBeGreaterThan(0.2)
+    const { x, z } = toSpace(world.desk, 0, CONFIG)
+    expect(Math.hypot(one.x - x, one.z - z)).toBeLessThan(1)
+  })
+})
+
+it("is ready from the start, and gone from the picture with its guest", () => {
+  const fresh = createInnScene(world)
+  const added = newShapesIn(fresh.scene)
+  for (const room of Object.keys(world.guestRooms)) {
+    const place = world.guestRooms[room].guestDestination
+    fresh.show(still(inLobby({ room, place })), "ann")
+    const mesh = fresh.scene.getObjectByName(SUITCASE) as Mesh
+    expect(added()).not.toContain(mesh.geometry)
+  }
+  fresh.show(still(withPlayerAt(afternoon({}), PILE)), "ann")
+  expect(fresh.scene.getObjectByName(SUITCASE)).toBeUndefined()
+  fresh.dispose()
+})

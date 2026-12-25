@@ -302,7 +302,12 @@ export const createCrowd = (
     // Guests put a key away once they have been handed it, until they are at the
     // desk to give it back.
     const isGivingBack = "plan" in person && person.plan === "checkOut"
-    member.isKeyOut = who.kind !== "guest" || reaching !== null || isGivingBack
+    member.isKeyOut =
+      who.kind !== "guest" ||
+      reaching !== null ||
+      isGivingBack ||
+      // In the same hand, and they have no key then.
+      holds !== null
     if (!isWalking) {
       const { unitsPerTile } = config
       if (towards) face(way, towards, deed.from ?? place)

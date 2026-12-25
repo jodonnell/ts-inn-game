@@ -72,7 +72,7 @@ const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
 }
 
 /** The number of a room, this tall around a spot, on what faces south. */
-const numberOf = (
+export const numberOf = (
   label: string,
   [x, y, z]: readonly [number, number, number],
   tall: number,
