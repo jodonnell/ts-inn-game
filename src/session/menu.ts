@@ -113,6 +113,11 @@ type MenuOptions = Readonly<{
   /** Makes up the seed of a game. */
   seed: () => number
   memory: Memory
+  /**
+   * Gives what a game alone goes on from, in place of the saved one or of none for a new
+   * one. It is missing but to try something out: see withTrouble.ts.
+   */
+  prepare?: (from?: GameState) => GameState | undefined
   openTransport: (code: string) => Transport
   reload: () => void
   onChange: (view: MenuView) => void
@@ -138,6 +143,7 @@ export const createMenu = ({
   controls,
   seed,
   memory,
+  prepare = (from) => from,
   openTransport,
   reload,
   onChange,
@@ -274,7 +280,8 @@ export const createMenu = ({
   }
   const goToMain = () => goTo({ kind: "main" })
 
-  const playAlone = (from?: GameState) => {
+  const playAlone = (saved?: GameState) => {
+    const from = prepare(saved)
     const players = { [PLAYERS[1]]: controls }
     const game = createLocalGame({ seed: seed(), scene: true, from, players })
     // What it goes on from is this window's at once. Another window that still

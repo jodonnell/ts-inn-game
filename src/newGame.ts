@@ -13,6 +13,7 @@ import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
+import { withTrouble } from "./session/withTrouble"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
@@ -43,6 +44,10 @@ const isBrowserTest = () =>
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
   isBrowserTest() ? window.__newGameTestBroker : undefined
+
+/** What is to go wrong in a game alone, to try it out: see withTrouble.ts. */
+const troubleAsked = () =>
+  import.meta.env.MODE !== "production" ? searchParams().get("trouble") : null
 
 /** Vite puts the time in as it builds, see vite.config.ts. */
 const timeOfBuild = () => {
@@ -208,6 +213,12 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    prepare(from) {
+      const trouble = troubleAsked()
+      if (!trouble) return from
+      const players = [PLAYERS[1]]
+      return withTrouble(trouble, { players, seed: newSeed(), from }) ?? from
+    },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

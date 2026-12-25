@@ -794,6 +794,20 @@ describe("startGame", () => {
     expect(window.__newGameTestApi).toBeUndefined()
   })
 
+  it("starts with something going wrong if asked to, but never in a real build", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&trouble=goose")
+    await start()
+    expect(stateNow()!.troubles.goose).toBeDefined()
+    await stop()
+
+    window.localStorage.clear()
+    vi.stubEnv("MODE", "production")
+    await start()
+    expect(
+      window.localStorage.getItem("inn-game/save/alone") ?? "",
+    ).not.toMatch('goose":{')
+  })
+
   it("leaves nothing behind when the game ends", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     type Listener = EventListenerOrEventListenerObject
