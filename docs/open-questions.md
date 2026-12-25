@@ -1277,9 +1277,26 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 35 days of a hundred, with the clocks below. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## The clocks go back
+
+- On 10 days of a hundred, on which nothing else goes wrong. It can come more than once in a game, in any season and on any
+  day of the week, as nothing keeps what has been. Should it come once at most? Default: later, with the event picker.
+- No hour is played twice, as the clock of the game follows from its step. The news of the morning says that the clocks went
+  back, and the guests who don't know are an hour early. Default: so.
+- That is half of those who are in their rooms at 4 AM, rounded up. It can be only one, or none in an empty inn, and then
+  there is only the news. Default: so.
+- They get up, come for coffee, go out and check out an hour early, and are back from work or a trip as much earlier. They go
+  to bed as ever. Default: so.
+- A coffee machine that is empty before 7:30 AM costs a star as at any time, on top of that for not being told. Default: so.
+- Who is told gives no extra star, but doesn't mind any more. That goes for a guest who pays too, if told before that.
+  Default: so.
+- Who is told on their way out or to check out goes on with it. Only from the way to a coffee they turn back. Default: so.
+- Sally isn't on time on that day, though the draft has her right for once. Default: later.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

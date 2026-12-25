@@ -250,6 +250,15 @@ Whoever is nearest as it runs out of the front door calls something after it (`m
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
 
+### The morning after the clocks went back
+
+On some later days half of the guests don't know that the clocks went back (`clocksBack.ts`). The clock of the game goes on
+as ever, and no hour is played twice: only what those guests go by is an hour ahead (`aheadBy`), for when they get up, have
+a coffee, go out and check out. `hourOff` of a guest is "unseen" until they are out of their room, and then "about", in which
+they wonder aloud. E beside one tells them the time. At 10 AM all others notice by themselves, so nobody is off for longer.
+`?trouble=clocks` in the address begins a game on such a morning, and saves none of it (`rehearsal.ts`). The game as it is
+built for players doesn't know it.
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
