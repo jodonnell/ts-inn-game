@@ -77,6 +77,8 @@ export const CREATURES = {
     lampTiles: 2,
     /** How far it flits about in one go */
     flits: 4,
+    /** How near a guest has to be to see it */
+    seenTiles: 6,
     /** How near who runs or shouts frightens it, and how far back it flies */
     scaredTiles: 6,
     backTiles: 14,
@@ -87,6 +89,15 @@ export const CREATURES = {
     // Nearly three minutes, and half a one
     lasts: 270,
     waits: 45,
+    /** What its guest does about it, in place of what `panic` has for a mouse. */
+    fear: {
+      // A minute, as it has to be led out with the lamps
+      lasts: 100,
+      // 50 seconds, 80, and over two minutes
+      atOnceMinutes: 80,
+      costsAfter: 130,
+      costsMoreAfter: 210,
+    },
   },
   /**
    * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It

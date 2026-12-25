@@ -134,6 +134,8 @@ export type Bat = Readonly<{
   until: number
   /** The rooms whose lamps players have put out for it. They are lit once it is gone. */
   dark: readonly string[]
+  /** The ids of the guests who have shrieked at it, but for those whose room it was in. */
+  seenBy: readonly string[]
 }>
 
 /** Somebody in the inn, by their id. */

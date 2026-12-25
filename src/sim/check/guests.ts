@@ -11,7 +11,8 @@ import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
-import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
+import { BAT, MOUSE } from "../fears"
+import { isInScene, isUpForMouse } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
 import { patienceOf } from "../personalities"
@@ -92,6 +93,8 @@ export const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
+    bat: 0,
+    batOutAtOnce: 0,
     gooseBit: 0,
     lateWish: 0,
     madeUp: 0,
@@ -264,7 +267,13 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     doorLeftOpen: maybe(isTrue),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
-    mouseSteps: maybe(whole(0, mostMouseSteps(config))),
+    mouseSteps: maybe(whole(0, MOUSE.mostSteps(config))),
+    bat: maybe(
+      recordOf<NonNullable<Guest["bat"]>>({
+        steps: whole(0, BAT.mostSteps(config)),
+        outAt: maybe(isStep),
+      }),
+    ),
     through: maybe(isThrough),
   })
 }
@@ -306,12 +315,15 @@ const isLikelyIn = (world: World, config: Config) => {
     return (
       isWhereTheyStay({ ...guest, room }) &&
       !(isForDesk && wayToDesk(world, room) === null) &&
-      !(isUpForMouse(doing) && !world.guestRooms[room].mouse)
+      !(isUpForMouse(doing) && !guest.bat && !world.guestRooms[room].mouse)
     )
   }
-  /** Nobody is out for a mouse, or calms down, before it has frightened them. */
-  const isFrightenedRight = ({ doing, mouseSteps }: Guest) =>
-    mouseSteps !== undefined || !isInScene(doing) || doing === "toDoor"
+  /** Nobody is out for a mouse or a bat, or calms down, before it has frightened them. */
+  const isFrightenedRight = ({ doing, mouseSteps, bat }: Guest) =>
+    mouseSteps !== undefined ||
+    bat !== undefined ||
+    !isInScene(doing) ||
+    doing === "toDoor"
   /** Only who is drunk sings, and that ends as they come into their room. */
   const isSungRight = ({ says, tipsy, place, room }: Guest) => {
     if (tipsy && findRoom(world, place) === room) return false

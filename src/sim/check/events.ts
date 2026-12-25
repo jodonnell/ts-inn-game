@@ -82,6 +82,7 @@ export const eventsIn = (
     flies: isMouseOf(config.bat.wings),
     until: isMinute,
     dark: setOf(keyOf(world.rooms)),
+    seenBy: setOf(isId),
   })
 
   const isGooseLoose = recordOf<Goose>({
