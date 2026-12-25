@@ -3,6 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { laterDay } from "@/src/sim/laterDay"
 import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -236,6 +237,33 @@ describe("the list of what may go wrong", () => {
     const before = { ...begins, step: begins.step - 1 }
     expect(stepTrouble(world, before, CONFIG)).toBe(before)
     expect(stepTrouble(world, begins, CONFIG)).not.toBe(begins)
+  })
+
+  it.each(ids)("leaves a right state in each step as %s begins", (id) => {
+    const begun = laterDay(world, { seed: 1, players: ["ann"], event: id })
+    const until = dueIn(begun, id)! + 2
+    let state = begun
+    while (minutesOf(state) < until) {
+      state = tick(world, state, {})
+      expect(stateOf(state, world)).toBe(state)
+    }
+  })
+
+  it.each(ids)("leaves a right state if nobody is there as %s begins", (id) => {
+    const day = rules.fromDay + 1
+    const night = at(fridayNight(world), day * DAY + CONFIG.newDay + 1)
+    const empty = { ...night, guests: [], keys: allOnRack(night) }
+    const asked = withAsked(empty, id, day, CONFIG)
+    // Every other minute begins between two steps.
+    for (const comes of [0, 1].map((later) => dueIn(asked, id)! + later)) {
+      const before: GameState = {
+        ...at(asked, comes - 1),
+        troubles: { ...asked.troubles, due: [{ id, at: comes }] },
+      }
+      expect(stateOf(before, world)).toBe(before)
+      for (const state of played(before, 2))
+        expect(stateOf(state, world)).toBe(state)
+    }
   })
 
   it("can't be asked for anything on the first days", () => {

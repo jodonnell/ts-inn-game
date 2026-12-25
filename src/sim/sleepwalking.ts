@@ -4,6 +4,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { doorOf, isTouching, roomsInView } from "./doors"
 import type { Around as Everything } from "./guests"
+import { turnMeters } from "./meters"
 import { isNear } from "./reach"
 import { randomBelow } from "./random"
 import { hasRun } from "./running"
@@ -82,7 +83,9 @@ export const startSleepwalk = (
         }
       : guest,
   )
-  return { ...state, guests: started }
+  const up = { ...state, guests: started }
+  // Who is up gets no less tired, from now on.
+  return { ...up, guests: turnMeters(up, config) }
 }
 
 /** Whether a player has run near them in a step, or shut a door there. */

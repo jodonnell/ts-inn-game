@@ -97,7 +97,7 @@ export const startBrokenBed = (
   if (state.brokenBed) return state
   const broken = breakBed(world, state, config)
   if (broken !== state) return broken
-  const bedWaits = timeOf(state, config) + config.brokenBed.waits
+  const bedWaits = Math.floor(timeOf(state, config)) + config.brokenBed.waits
   return { ...state, bedWaits }
 }
 

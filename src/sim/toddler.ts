@@ -141,7 +141,7 @@ export const startToddler = (
   if (state.toddler) return state
   const sent = sendToddler(world, state, config)
   if (sent !== state) return sent
-  const toddlerWaits = timeOf(state, config) + config.toddler.waits
+  const toddlerWaits = Math.floor(timeOf(state, config)) + config.toddler.waits
   return { ...state, toddlerWaits }
 }
 
