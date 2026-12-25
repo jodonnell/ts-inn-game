@@ -99,6 +99,8 @@ const lobby: RoomPlan = {
     "manager-room-door": { x: 3, y: 6 },
     "hallway-door": { x: 3, y: 10 },
     "front-door": { x: 12, y: 5.5 },
+    // In the open, before the settee and the chess table
+    wedding: { x: 11.5, y: 11.5 },
   },
   doors: [
     { ...box(2, 4, 2, 1), to: { room: "manager-room", marker: "entrance" } },

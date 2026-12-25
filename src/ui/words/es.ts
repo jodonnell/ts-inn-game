@@ -268,6 +268,11 @@ export const es: Language = {
     getsTheKids: ["¡Genial! Voy a buscar a los niños."],
     sleptWell: ["¡Qué posada tan tranquila!", "Dormimos como bebés."],
     whatDidIMiss: ["¿Qué me he perdido?", "En realidad, me da igual."],
+    weddingAsks: [
+      "¡Nos casamos!",
+      "Hoy. Aquí. A las tres.",
+      "Que esté bonito. Viene mi madre.",
+    ],
     whatThe: ["¿Pero qué…?"],
     whoseAreThese: ["¡¿DE QUIÉN SON?!"],
     askedForQuiet: ["¡Pedí una habitación TRANQUILA!"],

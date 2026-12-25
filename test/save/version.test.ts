@@ -28,7 +28,17 @@ import {
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { aTowel, towelsOf } from "../sim/towelsOf"
+import { ASKS_AT, beforeAsking, playedTo } from "../sim/weddingDay"
 import { playTogether } from "./stories"
+
+/** A wedding that is to be asked for, and one with a guest who was shown to a seat. */
+const wedding = (): GameState[] => {
+  const paid = playedTo(beforeAsking(), ASKS_AT + 60)
+  const seats = paid.wedding!.seats.map((_, i) =>
+    i === 0 ? { seat: innWorld.seats[0].id, since: paid.step } : null,
+  )
+  return [beforeAsking(), { ...paid, wedding: { ...paid.wedding!, seats } }]
+}
 
 /** A scene that one of two has asked to skip. */
 const askedToSkip = () => {
@@ -185,6 +195,7 @@ const SHAPE = [
   "doors.lobby/street: boolean",
   "extras.coffeeBreaks[]: number",
   "extras.fullDays[]: number",
+  "fees: number",
   "fire.fed: number",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.linen: string",
@@ -491,12 +502,18 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.weddingAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
   "visit: null",
   "webs[].backAt: number",
   "webs[].work: number",
+  "wedding.booked: number",
+  "wedding.hour: number",
+  "wedding.seats[].seat: string",
+  "wedding.seats[].since: number",
+  "wedding.seats[]: null",
   "wind.again: number",
   "wind.blows: number",
   "wind.over: number",
@@ -889,8 +906,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const wed = wedding()
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, ...wed],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +941,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1099,6 +1117,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasNotMyCoffee",
       "wasOnLastPage",
       "waterEverywhere",
+      "weddingAsks",
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatKindOfInn",

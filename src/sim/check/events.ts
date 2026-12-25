@@ -13,8 +13,10 @@ import type {
   Phone,
   Troubles,
   Visit,
+  Wedding,
 } from "../state"
 import { frontDoorOf } from "../visitor"
+import { canWed } from "../weddingParty"
 import type { World } from "../world"
 import {
   type Is,
@@ -22,6 +24,7 @@ import {
   MOST_IN_LIST,
   MOST_STEPS,
   MOST_DAYS,
+  MOST_MONEY,
   recordOf,
   perId,
   listOf,
@@ -59,6 +62,8 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "wedding"
+  | "fees"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,14 +173,29 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      weddingAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, weddingAt }) =>
+      [rain, mouseAt, weddingAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, weddingAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
+  )
+
+  const isShown = recordOf<NonNullable<Wedding["seats"][number]>>({
+    seat: keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    since: isStep,
+  })
+  const isWedding = where(
+    recordOf<Wedding>({
+      booked: isStep,
+      hour: isMinute,
+      seats: listOf(orNull(isShown)),
+    }),
+    ({ seats }) => seats.length === config.wedding.guests && canWed(world),
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -223,6 +243,8 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    wedding: maybe(isWedding),
+    fees: maybe(whole(0, MOST_MONEY)),
     phone: isPhone,
     maid: isMaid,
   }

@@ -460,6 +460,21 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * When somebody comes in to ask for a wedding in the lobby, on a day without either. It is
+   * missing if nobody does.
+   */
+  weddingAt?: number
+}>
+
+/** The wedding in the lobby, from when somebody comes in to ask for it: see wedding.ts. */
+export type Wedding = Readonly<{
+  /** The step of the first state in which they are there to ask. */
+  booked: number
+  /** When it is to begin, in minutes since the game's first midnight. */
+  hour: number
+  /** For each of its guests, the seat they were shown to and since which step, or null. */
+  seats: readonly (Readonly<{ seat: string; since: number }> | null)[]
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -558,6 +573,10 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is missing until somebody asks for one, and once all of them are gone again. */
+  wedding?: Wedding
+  /** What weddings have brought in all, less what was given back. It is missing until one has. */
+  fees?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

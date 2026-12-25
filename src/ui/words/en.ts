@@ -274,6 +274,11 @@ export const en: Language = {
     getsTheKids: ["Great, let me just get the kids."],
     sleptWell: ["What a lovely, quiet inn!", "We slept like babies."],
     whatDidIMiss: ["What did I miss?", "Actually, I don't care."],
+    weddingAsks: [
+      "We're getting married!",
+      "Today. Here. At three.",
+      "Keep it nice. My mother's coming.",
+    ],
     whatThe: ["What the—"],
     whoseAreThese: ["WHOSE ARE THESE?!"],
     askedForQuiet: ["I asked for a QUIET room!"],

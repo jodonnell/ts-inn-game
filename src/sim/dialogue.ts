@@ -226,6 +226,8 @@ export type LineId =
   | "sleptWell"
   /** Said by Sally at what those have left: see maid.ts. */
   | "whatDidIMiss"
+  /** Said by who asks for a wedding in the lobby: see weddingParty.ts. */
+  | "weddingAsks"
   /** Cried as those run through the inn: see uproar.ts. */
   | "whatThe"
   | "whoseAreThese"
@@ -645,6 +647,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   sleptWell: plain(26, 20),
   // From the front door to behind the desk
   whatDidIMiss: shouted(19, 25),
+  weddingAsks: plain(22, 22, 33),
   whatThe: plain(11),
   whoseAreThese: plain(17),
   askedForQuiet: plain(31),

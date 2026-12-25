@@ -36,5 +36,23 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** Somebody who asks to hold their wedding in the lobby: see wedding.ts. */
+    wedding: {
+      /** They do on so many days of a hundred, on none of which it rains or a mouse comes, */
+      percent: 12,
+      /** at one of these times, in minutes after midnight. */
+      asks: { from: 9 * 60, to: 10 * 60 + 30 },
+    },
+  },
+  /** The wedding itself. */
+  wedding: {
+    /** What is paid for it up front, and given back if it comes to nothing. */
+    fee: 90,
+    /** When it begins, in minutes after midnight. */
+    hour: 15 * 60,
+    /** How many come besides the two and who marries them. Each needs a seat. */
+    guests: 3,
+    /** How fast they all walk, in tiles a second. */
+    pace: 3,
   },
 }
