@@ -1,4 +1,10 @@
-import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
+import {
+  Group,
+  MathUtils,
+  Vector3,
+  type Object3D,
+  type SkinnedMesh,
+} from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
 import { isOffFeet } from "@/src/sim/beds"
@@ -113,6 +119,8 @@ export type Crowd = Readonly<{
    * the lap of one who sits up in bed, as they are drawn, or neither.
    */
   underQuilt: (id: string) => "asleep" | "sittingUp" | null
+  /** The joint of the neck of a guest with this id, for what they wear, if they are seen. */
+  headOf: (id: string) => Object3D | null
   /** Whether a guest with this id is drawn as they sit and work at their desk. */
   isWorking: (id: string) => boolean
   dispose: () => void
@@ -542,6 +550,10 @@ export const createCrowd = (
       const { offFeet } = members.get(nameOf({ kind: "guest", id })) ?? {}
       if (!offFeet?.isUnderQuilt) return null
       return offFeet.isUp > UNCOVERED ? "sittingUp" : "asleep"
+    },
+    headOf(id) {
+      const { figure } = members.get(nameOf({ kind: "guest", id })) ?? {}
+      return figure?.mesh.visible ? figure.head : null
     },
     isWorking: (id) =>
       Boolean(members.get(nameOf({ kind: "guest", id }))?.offFeet.isWorking),

@@ -144,7 +144,9 @@ export const isPaid = (
 /** Whom they are by their number: the two, who marries them, and then their guests. */
 const [ONE_OF_TWO, MARRIES, GUESTS] = [0, 2, 3]
 
-const idOf = (which: number) => `wedding-${which + 1}`
+/** What the ids of all of them begin with. */
+const PARTY = "wedding-"
+const idOf = (which: number) => `${PARTY}${which + 1}`
 /** Who one of its guests is, by their place among `seats`. */
 export const partyIdOf = (guest: number) => idOf(GUESTS + guest)
 const lookOf = (which: number) => which
@@ -479,3 +481,18 @@ export const theTwo = (
   [0, 1].map((which) => ({
     ...{ id: idOf(which), place: standOf(world, which, config) },
   }))
+
+/** Who of the two wears a veil: the one whose face is seen as they look at each other. */
+export const BRIDE = idOf(ONE_OF_TWO)
+
+/** What somebody who is there for a wedding looks at, or null for anybody else. */
+export const looksAt = (
+  world: World,
+  id: string,
+  config: Config,
+): Place | null => {
+  const altar = altarOf(world)
+  if (!altar || !id.startsWith(PARTY)) return null
+  const other = [1, 0].find((_, which) => idOf(which) === id)
+  return other === undefined ? altar : standOf(world, other, config)
+}

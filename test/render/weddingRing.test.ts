@@ -3,8 +3,10 @@ import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
-import { ringOf } from "@/src/sim/weddingParty"
+import { deedOf } from "@/src/render/doing"
+import { asSeen } from "@/src/sim/uproar"
+import type { GameState, Guest } from "@/src/sim/state"
+import { partyAt, ringOf } from "@/src/sim/weddingParty"
 import { at } from "../sim/saturday"
 import { beforeAsking, HOUR_AT } from "../sim/weddingDay"
 import { shownIn } from "./looking"
@@ -55,5 +57,30 @@ describe("the ring of a wedding, as it is drawn", () => {
     const desk = toSpace(innWorld.desk, 0, CONFIG)
     expect(spot().x).toBeCloseTo(desk.x)
     expect(spot().z).toBeCloseTo(desk.z)
+  })
+})
+
+describe("those who are there for a wedding, as they are drawn", () => {
+  const state = asSeen(innWorld, into(-5), CONFIG)
+  const [one, other, marries, guest] = partyAt(innWorld, state, CONFIG)
+  const towards = ({ id }: Guest) =>
+    deedOf(innWorld, state, { kind: "guest", id }, CONFIG).towards
+
+  it("have the two look at each other, and all others at them", () => {
+    expect(towards(one)).toEqual(other.place)
+    expect(towards(other)).toEqual(one.place)
+    const { from } = ringOf(
+      innWorld,
+      into(CONFIG.wedding.ringFalls + 1),
+      CONFIG,
+    )!
+    expect(towards(marries)).toEqual(from)
+    expect(towards(guest)).toEqual(from)
+  })
+
+  it("have a veil on one of the two, for as long as they are there", () => {
+    expect(show(state)).toContain("veil")
+    expect(show(into(-5 * 60))).not.toContain("veil")
+    expect(show(state)).toContain("veil")
   })
 })
