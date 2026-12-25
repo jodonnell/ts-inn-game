@@ -156,6 +156,17 @@ describe("the foam", () => {
     expect(idsIn(many).length).toBeLessThanOrEqual(most)
   })
 
+  it("is in a save as a number for each spot, without its name", () => {
+    const some = goOn(foaming, rules.grows.running * 5)
+    const [second] = idsIn(some).slice(1)
+    const foam = { ...some.foam!, spots: { ...some.foam!.spots, [second]: 3 } }
+    const mopped = { ...some, foam }
+    expect(writeSave(mopped)).not.toContain(second)
+    expect(readSave(writeSave(mopped), { world })).toMatchObject({
+      ...{ ok: true, state: { foam } },
+    })
+  })
+
   it("is kept by a save, and only as it can be", () => {
     const full = goOn(foaming, rules.grows.running * 3)
     expect(readSave(writeSave(full), { world })).toMatchObject({

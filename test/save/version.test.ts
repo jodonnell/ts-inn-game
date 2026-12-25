@@ -66,9 +66,7 @@ const shapeOf = (states: readonly GameState[]) =>
         const { state: saved } = JSON.parse(writeSave(state)) as {
           state: unknown
         }
-        return fieldsIn(saved).map((field) =>
-          field.replace(/^(foam\.spots)\.[\w-]+/, "$1[]"),
-        )
+        return fieldsIn(saved)
       }),
     ),
   ].sort()

@@ -44,6 +44,10 @@ const GEYSER = "geyser"
 export const puddleId = (step: number, room: string) =>
   `mud-${step}-${GEYSER}-${room}`
 
+/** The room whose water it is, from who a puddle is by, or none if that is somebody. */
+export const roomOfWater = (by: string): string | undefined =>
+  by.startsWith(`${GEYSER}-`) ? by.slice(GEYSER.length + 1) : undefined
+
 /** Whether what lies on the floor is water of a geyser, and no mud. */
 export const isGeyserPuddle = ({ id }: Pick<Mud, "id">): boolean =>
   id.includes(`-${GEYSER}-`)

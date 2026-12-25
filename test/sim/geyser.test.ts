@@ -343,3 +343,28 @@ it("begins at its time on a day that brings it, and once", () => {
   const later = play(at(asked, due + 1), 200)
   expect(later.some(({ geyser }) => geyser)).toBe(false)
 })
+
+it("has a save that says of each puddle only when, from where and which one it is", () => {
+  const wet = play(begun(), rules.firstPuddle + 5 * rules.puddleEvery).at(-1)!
+  const puddles = puddlesIn(wet)
+  expect(puddles.length).toBeGreaterThan(3)
+  const { state } = JSON.parse(writeSave(wet)) as {
+    state: Readonly<{ mud: readonly unknown[] }>
+  }
+  expect(state.mud).toEqual(
+    puddles.map(() => [
+      ...[
+        expect.any(Number),
+        expect.stringMatching(/^geyser-/),
+        expect.any(Number),
+      ],
+    ]),
+  )
+  expect(readSave(writeSave(wet), { world })).toEqual({ ok: true, state: wet })
+  // One that is being mopped says so.
+  const [first, ...others] = wet.mud
+  const mopped = { ...wet, mud: [{ ...first, work: 1 }, ...others] }
+  expect(readSave(writeSave(mopped), { world })).toEqual({
+    ...{ ok: true, state: mopped },
+  })
+})

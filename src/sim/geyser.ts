@@ -168,19 +168,17 @@ const goOn = (
 /** How far puddles are apart, in tiles. */
 const APART = { x: 1.5, y: 1 }
 
-/** Where the next puddle of a room's water comes to lie: the free spot nearest to its door. */
-const spotFor = (
+/** Every spot in front of a guest room where a puddle of its water can lie, in order. */
+export const puddleSpots = (
   world: World,
-  mud: GameState["mud"],
   room: string,
   { mudPatch: { width, height }, unitsPerTile }: Config,
-): Place | undefined => {
+): readonly Place[] => {
+  if (!Object.hasOwn(world.guestRooms, room)) return []
   const door = world.guestRooms[room].hallwayEntrance
   const { floors, walls, furniture, fixtures } =
     world.rooms[roomAt(world, door)]
   const solid = [...walls, ...furniture, ...fixtures]
-  const far = (spot: Place) =>
-    distance(middleOf({ ...spot, width, height }), door)
   return floors
     .flatMap((floor) => {
       const [right, down] = [APART.x * unitsPerTile, APART.y * unitsPerTile]
@@ -196,9 +194,25 @@ const spotFor = (
     })
     .filter(
       (spot) =>
-        ![...solid, ...mud].some((each) =>
-          isOverlapping(each, { ...spot, width, height }),
-        ),
+        !solid.some((each) => isOverlapping(each, { ...spot, width, height })),
+    )
+}
+
+/** Where the next puddle of a room's water comes to lie: the free spot nearest to its door. */
+const spotFor = (
+  world: World,
+  mud: GameState["mud"],
+  room: string,
+  config: Config,
+): Place | undefined => {
+  const { width, height } = config.mudPatch
+  const door = world.guestRooms[room].hallwayEntrance
+  const far = (spot: Place) =>
+    distance(middleOf({ ...spot, width, height }), door)
+  return puddleSpots(world, room, config)
+    .filter(
+      (spot) =>
+        !mud.some((each) => isOverlapping(each, { ...spot, width, height })),
     )
     .toSorted((one, other) => far(one) - far(other))[0]
 }

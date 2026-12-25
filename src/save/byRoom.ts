@@ -5,7 +5,9 @@ import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
+import { roomOfWater } from "@/src/sim/erupting"
 import { foamSpotsOf } from "@/src/sim/foam"
+import { puddleSpots } from "@/src/sim/geyser"
 import { isLooseGoose } from "@/src/sim/goose"
 import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
@@ -264,17 +266,26 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
   return others
 }
 
-/** Which of the places that the wind blows mud to this is, or -1. */
+/**
+ * The places that the wind blows mud to, or that a geyser leaves water in, given who a patch
+ * is by. There are none for what somebody has left.
+ */
+const spotsBy = (world: World, by: string): readonly Place[] => {
+  if (by === WIND) return blownTo(world, CONFIG)
+  const room = roomOfWater(by)
+  return room === undefined ? [] : puddleSpots(world, room, CONFIG)
+}
+
+/** Which of those this is, or -1. */
 const spotAt = (world: World, by: string, { x, y }: Place) =>
-  by === WIND
-    ? blownTo(world, CONFIG).findIndex((each) => each.x === x && each.y === y)
-    : -1
+  spotsBy(world, by).findIndex((each) => each.x === x && each.y === y)
 
 /**
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
- * What the wind has blown in has the wind and a number instead, which say where it is.
+ * What the wind has blown in, or a geyser left, has that and a number instead, which say
+ * where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {
   let last: Readonly<{ step: number; room?: string; by?: string }> = { step: 0 }
@@ -290,7 +301,7 @@ const mudToRows = (world: World, mud: GameState["mud"]) => {
     const isAsBefore = room === last.room && by === last.by
     last = { step, room, by }
     const spot = isUsual ? spotAt(world, by, patch) : -1
-    if (spot >= 0) return [after, WIND, spot]
+    if (spot >= 0) return [after, by, spot]
     return isAsBefore && isUsual
       ? [after, x, y]
       : [after, x, y, room, by, others]
@@ -298,8 +309,8 @@ const mudToRows = (world: World, mud: GameState["mud"]) => {
 }
 
 /** Where that spot is. It throws if this inn has none such. */
-const placeOfSpot = (world: World, which: unknown): RoomPlace => {
-  const place = blownTo(world, CONFIG)[which as number] as Place | undefined
+const placeOfSpot = (world: World, by: string, which: unknown): RoomPlace => {
+  const place = spotsBy(world, by)[which as number] as Place | undefined
   if (!place) throw new Error("No such spot")
   return byRoom(world, place, middleOf({ ...CONFIG.mudPatch, ...place }))
 }
@@ -311,13 +322,13 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
   }
   return asList(saved).map((each) => {
     const [first, second, third, ...rest] = asList(each, 3, 5, 6)
-    const isAtSpot = second === WIND
+    const isAtSpot = typeof second === "string"
     const {
       room: whose,
       x,
       y,
     } = isAtSpot
-      ? placeOfSpot(world, third)
+      ? placeOfSpot(world, second, third)
       : { room: undefined, x: second, y: third }
     const patch = (id: string, room: unknown, others: unknown) =>
       ({
@@ -337,7 +348,7 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
       rest.length > 0
         ? asList(rest, 3)
         : isAtSpot
-          ? [whose, WIND, {}]
+          ? [whose, second, {}]
           : [last.room, last.by, {}]
     if (typeof by !== "string") throw new Error("Nobody left it")
     last = { step: last.step + (first as number), room, by }
@@ -415,6 +426,20 @@ const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
     ...butUsual(others, first),
     ...(Object.keys(lent).length > 0 && { lent }),
   }
+}
+
+/**
+ * The foam with a number for each spot, from the washer on to the last that has some: 0 for
+ * none there, or one more than the steps of work it has had.
+ */
+const foamToSave = (world: World, foam: GameState["foam"]) => {
+  if (!foam) return undefined
+  const all = foamSpotsOf(world)
+  const isThere = ({ id }: { id: string }) => Object.hasOwn(foam.spots, id)
+  const spots = all
+    .slice(0, all.findLastIndex(isThere) + 1)
+    .map((spot) => (isThere(spot) ? foam.spots[spot.id] + 1 : 0))
+  return { ...foam, spots }
 }
 
 /** The cart by its room, unless it is where it was at first. */
@@ -523,7 +548,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     due: orNothing(state.troubles.due),
     seen: orNothing(state.troubles.seen),
   },
-  foam: state.foam ?? undefined,
+  foam: foamToSave(world, state.foam),
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -639,15 +664,19 @@ const standingSpotsIn = (
 const squaredDistance = (one: Place, other: Place) =>
   (one.x - other.x) ** 2 + (one.y - other.y) ** 2
 
-/** The foam of a save, but for any on a spot that this inn doesn't have any more. */
+/** The foam of a save. Any on a spot that this inn doesn't have is forgotten. */
 const foamInInn = (world: World, saved: unknown) => {
   if (saved === undefined) return null
   const { spots, ...foam } = asRecord(saved)
-  const ids = new Set(foamSpotsOf(world).map(({ id }) => id))
+  const all = foamSpotsOf(world)
   return {
     ...foam,
     spots: Object.fromEntries(
-      Object.entries(asRecord(spots)).filter(([id]) => ids.has(id)),
+      asList(spots).flatMap((said, i) =>
+        said === 0 || i >= all.length
+          ? []
+          : [[all[i].id, typeof said === "number" ? said - 1 : said]],
+      ),
     ),
   }
 }
