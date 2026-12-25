@@ -1,0 +1,149 @@
+import { stepsIn } from "./clock"
+import type { Config } from "./config"
+import { firstFree, heldOf, without } from "./loose"
+import type { Cooked, Course, GameState, Tray } from "./state"
+import type { Furniture, Rect, World } from "./world"
+
+/*
+ * What is done in the kitchen. Toast and eggs are begun with empty hands, and each takes a
+ * while by itself. Once it is done it is put on a tray that somebody has in hand, or it
+ * burns: that can be put on one too, or thrown away.
+ *
+ * There are so many trays, each with its plate. The state keeps those that are off their
+ * shelf, in hand or lying about, with what is on them. So the shelf has all the others.
+ */
+
+type Kitchen = Pick<GameState, "kitchen">
+type Trays = Pick<GameState, "trays">
+
+/** Which piece of furniture each is made on. */
+export const MADE_ON = {
+  toast: "toaster",
+  eggs: "cooker",
+} as const satisfies Record<Course, Furniture["kind"]>
+export type Appliance = (typeof MADE_ON)[Course]
+const COURSES = Object.keys(MADE_ON) as readonly Course[]
+
+/** The pieces of a kitchen that something is done at. */
+export type KitchenPiece = Appliance | "trays"
+
+/** How far something is that has been made since a step, or null if nothing is. */
+export const cookedOn = (
+  { kitchen, step }: Kitchen & Pick<GameState, "step">,
+  course: Course,
+  config: Config,
+): Cooked | "raw" | null => {
+  const since = kitchen?.[course]
+  if (since === undefined) return null
+  const { takes, burnsAfter } = config.breakfast.cooks[course]
+  const cooks = step - since
+  if (cooks < stepsIn(takes, config)) return "raw"
+  return cooks < stepsIn(takes + burnsAfter, config) ? "good" : "burnt"
+}
+
+/** The id of each tray that there is. */
+export const trayIdsOf = ({ breakfast }: Config): readonly string[] =>
+  Array.from({ length: breakfast.trays }, (_, i) => `breakfast-tray-${i + 1}`)
+
+/** How many are on their shelf. */
+export const traysLeft = ({ trays }: Trays, config: Config): number =>
+  trayIdsOf(config).length - Object.keys(trays).length
+
+/** The tray that somebody has in hand, if any, with its id. */
+export const trayOf = (
+  { trays }: Trays,
+  playerId: string,
+): readonly [string, Tray] | undefined => heldOf(trays, playerId)
+
+/** What a tap at a piece of the kitchen does. */
+export type KitchenTap =
+  /** Begins something, with empty hands, or throws away what has burnt. */
+  | Readonly<{ kind: "cook" | "scrape"; course: Course }>
+  /** Puts it on the tray that is in hand. */
+  | Readonly<{ kind: "plate"; course: Course }>
+  | Readonly<{ kind: "takeTray" | "returnTray" }>
+
+const applianceTapOf = (
+  state: Kitchen & Trays & Pick<GameState, "step">,
+  course: Course,
+  playerId: string,
+  config: Config,
+): KitchenTap | null => {
+  const how = cookedOn(state, course, config)
+  const tray = trayOf(state, playerId)?.[1]
+  if (!tray) {
+    if (how === null) return { kind: "cook", course }
+    return how === "burnt" ? { kind: "scrape", course } : null
+  }
+  const isReady = how === "good" || how === "burnt"
+  return isReady && !tray[course] ? { kind: "plate", course } : null
+}
+
+type Tapped = Kitchen & Trays & Pick<GameState, "step">
+
+/**
+ * The pieces of a room where a tap does something for a player who has nothing in hand, or
+ * only a tray, and what. There are none but in the kitchen.
+ */
+export const kitchenTapsIn = (
+  { rooms, kitchen }: World,
+  state: Tapped,
+  room: string,
+  playerId: string,
+  config: Config,
+): (Rect & Readonly<{ tap: KitchenTap }>)[] => {
+  if (room !== kitchen) return []
+  const hasTray = trayOf(state, playerId) !== undefined
+  const tapAt = (kind: Furniture["kind"]): KitchenTap | null => {
+    const course = COURSES.find((each) => MADE_ON[each] === kind)
+    if (course) return applianceTapOf(state, course, playerId, config)
+    if (kind !== "trays") return null
+    if (hasTray) return { kind: "returnTray" }
+    return traysLeft(state, config) > 0 ? { kind: "takeTray" } : null
+  }
+  return rooms[room].furniture.flatMap((piece) => {
+    const tap = tapAt(piece.kind)
+    return tap ? [{ ...piece, tap }] : []
+  })
+}
+
+/**
+ * The state after a player's tap in the kitchen, in the step after this one. It changes
+ * nothing if someone settled before them has left it nothing to do.
+ */
+export const tapKitchen = <T extends Kitchen & Trays>(
+  state: T,
+  tap: KitchenTap,
+  playerId: string,
+  step: number,
+  config: Config,
+): T => {
+  const { kitchen, trays } = state
+  if (!kitchen) return state
+  const held = trayOf(state, playerId)
+  if (tap.kind === "takeTray") {
+    const id = firstFree(trayIdsOf(config), trays)
+    if (held || id === undefined) return state
+    const tray: Tray = { kind: "carried", by: playerId }
+    return { ...state, trays: { ...trays, [id]: tray } }
+  }
+  if (tap.kind === "returnTray")
+    return held ? { ...state, trays: without(trays, held[0]) } : state
+  if (!("course" in tap)) return state
+  // As it was when they pressed, unless somebody has been quicker
+  const { course } = tap
+  const now = applianceTapOf({ ...state, step }, course, playerId, config)
+  if (now?.kind !== tap.kind) return state
+  if (tap.kind === "cook")
+    return { ...state, kitchen: { ...kitchen, [course]: step + 1 } }
+  const how = cookedOn({ kitchen, step }, course, config)
+  const { [course]: _, ...cleared } = kitchen
+  void _
+  return {
+    ...{ ...state, kitchen: cleared },
+    ...(tap.kind === "plate" &&
+      held && {
+        trays: { ...trays, [held[0]]: { ...held[1], [course]: how as Cooked } },
+      }),
+  }
+}

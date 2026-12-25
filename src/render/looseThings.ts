@@ -3,11 +3,18 @@ import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
-import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
+import type {
+  GameState,
+  Linen,
+  Loose,
+  Tray,
+  Whereabouts,
+} from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { bagShape, bigBagShape } from "./bins"
 import type { Crowd } from "./crowd"
+import { onTray, trayShape } from "./kitchen"
 import {
   cleanLinen,
   foldedTowel,
@@ -22,8 +29,8 @@ import { toSpace } from "./space"
 import type { Stage } from "./stage"
 
 /*
- * What can lie on a floor or be carried: what lay about at first, bags, cups, sheets and
- * towels.
+ * What can lie on a floor or be carried: what lay about at first, bags, cups, trays, sheets
+ * and towels.
  */
 
 /**
@@ -37,6 +44,9 @@ const ON_LINEN = new Vector3(0, -0.12, 0)
 const BIG_BAG_FROM_HAND = new Vector3(0, -0.53, 0)
 /** A cup is held by its side. */
 const CUP_FROM_HAND = new Vector3(0, -0.04, 0)
+
+/** A tray lies on the hand. */
+const TRAY_FROM_HAND = new Vector3(0, -0.02, 0)
 
 type Size = Readonly<{ width: number; height: number }>
 
@@ -168,6 +178,22 @@ export const createLooseThings = (
     fromHand: CUP_FROM_HAND,
   }
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
+  /** A tray, and each thing that can be on it, in the same place. */
+  const ofTray = (shape: BufferGeometry, isOn: (tray: Tray) => boolean) => ({
+    ...{ isOn, meshes: new Map<string, Mesh>() },
+    kind: {
+      ...{ shape, size: config.breakfast.traySize },
+      fromHand: TRAY_FROM_HAND,
+    },
+  })
+  const trayParts = [
+    ofTray(trayShape(), () => true),
+    ...(["toast", "eggs"] as const).flatMap((course) =>
+      (["good", "burnt"] as const).map((how) =>
+        ofTray(onTray[course](how), (tray) => tray[course] === how),
+      ),
+    ),
+  ]
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
    * and loses it once it is gone.
@@ -204,6 +230,12 @@ export const createLooseThings = (
       ...{ loose: state.cups, meshes: cups },
       kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
     },
+    ...trayParts.map(({ isOn, meshes, kind }) => ({
+      loose: Object.fromEntries(
+        Object.entries(state.trays).filter(([, tray]) => isOn(tray)),
+      ),
+      ...{ meshes, kindOf: () => kind },
+    })),
     ...(
       [
         [linens, state.linen],
@@ -249,7 +281,9 @@ export const createLooseThings = (
     /** What there may be none of as play starts. */
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapes.emptyCup],
-      ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
+      ...[...linens, ...closetTowels, ...trayParts].map(
+        ({ kind }) => kind.shape,
+      ),
     ],
   }
 }

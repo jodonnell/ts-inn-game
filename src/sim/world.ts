@@ -82,6 +82,11 @@ export type Furniture = Rect &
       // Beside them, for used linen
       | "washer"
       | "dryer"
+      // Along the back wall of the kitchen: a shelf for trays, and what toast and eggs
+      // are made on
+      | "trays"
+      | "toaster"
+      | "cooker"
   }>
 
 /**

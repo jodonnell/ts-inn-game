@@ -939,6 +939,10 @@ const kitchen: RoomPlan = {
     box(1, 5, 10, 1), // front wall
   ],
   furniture: [
+    // Along the back wall, a tile from both sides of the door
+    { ...box(1, 1, 1.5, 1), kind: "trays" },
+    { ...box(2.5, 1, 1.5, 1), kind: "toaster" },
+    { ...box(8, 1, 1.5, 1), kind: "cooker" },
     { ...box(10, 4, 1, 1), kind: "cabinet" },
     { ...box(1, 4, 1, 1), kind: "plant" },
   ],

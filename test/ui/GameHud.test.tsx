@@ -297,6 +297,30 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", ["toast: burnt!", "eggs: cooking"], "E Throw away the burnt toast"],
+    [
+      "es",
+      ["tostadas: ¡se han quemado!", "huevos: haciéndose"],
+      "E Tirar lo que se ha quemado: tostadas",
+    ],
+  ] as const)(
+    "says on the note how far breakfast is, in the kitchen: %s",
+    async (locale, texts, hint) => {
+      const { furniture } = innWorld.rooms[innWorld.kitchen!]
+      const { x, y, width, height } = furniture.find(
+        ({ kind }) => kind === "toaster",
+      )!
+      const { playerHalfSize } = CONFIG
+      const place = { x: x + width / 2, y: y + height + playerHalfSize + 1 }
+      const kitchen = { opensOn: 0, toast: 1, eggs: 4990 }
+      await mount(gameWith({ ann: { place } }, { step: 5000, kitchen }), locale)
+      const lines = [...document.querySelectorAll(".breakfast li")]
+      expect(lines.map((each) => each.textContent)).toEqual(texts)
+      expect(hints()).toEqual([hint])
+    },
+  )
+
+  it.each([
     ["en", "The guest in Room 1 is at the front desk, to check out"],
     ["es", "El huésped de la habitación 1 espera en recepción para irse"],
   ] as const)(

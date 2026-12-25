@@ -338,6 +338,17 @@ export type Dish = "toast" | "eggs" | "both"
  */
 export type Breakfast = Readonly<{ what: Dish; by: number }>
 
+/** What a breakfast is made of, */
+export type Course = Exclude<Dish, "both">
+/** and what became of it as somebody took it off. */
+export type Cooked = "good" | "burnt"
+
+/**
+ * A tray with its plate that is off its shelf, and what is on it: see cooking.ts. Each is
+ * missing if it isn't on there.
+ */
+export type Tray = Loose & Readonly<Partial<Record<Course, Cooked>>>
+
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
   /**
@@ -455,6 +466,12 @@ export type Maid = Readonly<{
 export type Kitchen = Readonly<{
   /** The day as which it is open. */
   opensOn: number
+  /**
+   * The step of the first state in which each was being made, until somebody has taken it
+   * off. They are missing while nothing is.
+   */
+  toast?: number
+  eggs?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -516,6 +533,8 @@ export type GameState = Readonly<{
    * There are none at first.
    */
   cups: Readonly<Record<string, Loose>>
+  /** Every tray that is off its shelf in the kitchen, by its id: see cooking.ts. */
+  trays: Readonly<Record<string, Tray>>
   /**
    * All linen in hand or on a floor, by its id: see `linenIdsOf` in linen.ts. There
    * is none at first.

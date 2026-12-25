@@ -52,7 +52,12 @@ import {
   type ShopHud,
   type InBedHud,
 } from "./hud/evening"
-import { ordersFor, type OrderHud } from "./hud/kitchen"
+import {
+  cookingFor,
+  ordersFor,
+  type CookingHud,
+  type OrderHud,
+} from "./hud/kitchen"
 import { tapMarkOf, hintFor, type Mark } from "./hud/taps"
 import { isNewAtDesk } from "@/src/sim/standing"
 
@@ -96,6 +101,8 @@ export type Hud = Readonly<{
   isKitchenNew: boolean
   /** Who wants what for breakfast, by when it is due. */
   orders: readonly OrderHud[]
+  /** What is being made for it, for who is in the kitchen. */
+  cooking: readonly CookingHud[]
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What the day cost, which comes after it. */
@@ -184,6 +191,7 @@ export const hudOf = (
     repaired: repairedFor(world, current, config),
     isKitchenNew: isKitchenNew(current, config),
     orders: ordersFor(world, current, player, config),
+    cooking: cookingFor(world, current, player, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(world, current, player, config),

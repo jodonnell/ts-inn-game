@@ -1387,3 +1387,12 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.2) What is drawn for an order goes by the step in which they fall asleep, so that nothing else in the game is drawn
   differently, and nothing more has to be kept. Default: so.
 - (6.2) SAVE_VERSION 87, no upgrade. Default: so.
+- (6.3) Toast takes 10 seconds and burns after 10 more, eggs 17 and 12. There is one toaster and one pan, each for one
+  breakfast at a time. It is `breakfast.cooks` in `src/sim/config/wishes.ts`. Default: so.
+- (6.3) E with empty hands begins either, and throws it away once it has burnt. With a tray in hand E puts it on that, good
+  or burnt. What is done stays where it is until then, and burns. Default: so.
+- (6.3) A lamp on each says how far it is: amber, green and red. In the kitchen the note says so as well, but nothing is
+  heard. A sound once something is done? Default: later.
+- (6.3) There are three trays, each with one plate, which are one thing. Default: so.
+- (6.3) Bread and eggs cost nothing and never run out. Default: so.
+- (6.3) SAVE_VERSION 88, no upgrade. Default: so.

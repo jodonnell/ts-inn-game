@@ -1,11 +1,18 @@
-import type { OrderHud } from "./hud/kitchen"
+import type { CookingHud, OrderHud } from "./hud/kitchen"
 import type { Words } from "./words"
 
-type BreakfastProps = Readonly<{ orders: readonly OrderHud[]; words: Words }>
+type BreakfastProps = Readonly<{
+  orders: readonly OrderHud[]
+  cooking: readonly CookingHud[]
+  words: Words
+}>
 
-/** The note at the edge of the screen that says who wants what for breakfast, and when. */
-export const Breakfast = ({ orders, words }: BreakfastProps) =>
-  orders.length > 0 && (
+/**
+ * The note at the edge of the screen that says who wants what for breakfast, and when, and
+ * in the kitchen how far that is.
+ */
+export const Breakfast = ({ orders, cooking, words }: BreakfastProps) =>
+  orders.length + cooking.length > 0 && (
     <section className="breakfast note" aria-label={words.kitchen("breakfast")}>
       <h2>{words.kitchen("breakfast")}</h2>
       <ul>
@@ -15,6 +22,11 @@ export const Breakfast = ({ orders, words }: BreakfastProps) =>
             <span>{words.roomNumber(room)}</span>
             <span>{words.dish(what)}</span>
             {isLate && <em>{words.kitchen("late")}</em>}
+          </li>
+        ))}
+        {cooking.map(({ course, how }) => (
+          <li key={course} data-how={how}>
+            {`${words.dish(course)}: ${words.kitchen(how)}`}
           </li>
         ))}
       </ul>

@@ -1,7 +1,8 @@
 import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import type { GameState, Player } from "@/src/sim/state"
+import { cookedOn } from "@/src/sim/cooking"
+import type { Cooked, Course, GameState, Player } from "@/src/sim/state"
 import { roomAt, type World } from "@/src/sim/world"
 import { numberOf } from "./places"
 
@@ -42,4 +43,21 @@ export const ordersFor = (
       ...{ guest, what, room: numberOf(world, room) },
       ...{ by: timeOfDay(by), isLate: now > by },
     }))
+}
+
+/** Something that is being made in the kitchen, and how far it is. */
+export type CookingHud = Readonly<{ course: Course; how: Cooked | "raw" }>
+
+/** All of that, for who is in there. */
+export const cookingFor = (
+  world: World,
+  state: GameState,
+  { place, inBed }: Player,
+  config: Config,
+): CookingHud[] => {
+  if (inBed !== undefined || roomAt(world, place) !== world.kitchen) return []
+  return (["toast", "eggs"] as const).flatMap((course) => {
+    const how = cookedOn(state, course, config)
+    return how === null ? [] : [{ course, how }]
+  })
 }

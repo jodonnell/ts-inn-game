@@ -96,6 +96,7 @@ export const MARK_HEIGHTS: Readonly<
     board: 0.1,
   },
   ...{ washer: 1.05, dryer: 1.05 },
+  ...{ trays: 1.35, toaster: 1.4, cooker: 1.25 },
   ...{ wardrobe: 1.75, "writing-desk": 0.95 },
 }
 

@@ -86,6 +86,7 @@ export const createGame = (
     bags: {},
     towels: {},
     cups: {},
+    trays: {},
     linen: {},
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },

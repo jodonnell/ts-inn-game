@@ -3,11 +3,13 @@ import { CONFIG, type Config } from "../config"
 import { linenIdsOf } from "../linen"
 import { bagSizeOf } from "../litter"
 import type {
+  Cooked,
   FixtureState,
   Laundry,
   Linen,
   Load,
   Towels,
+  Tray,
   GameState,
   KeyHolder,
   Loose,
@@ -40,6 +42,7 @@ import {
 } from "./is"
 import { placesIn, isPerson } from "./places"
 
+const isCooked = keyOf<Cooked>({ good: 0, burnt: 0 })
 const isLinenKind = keyOf<Linen["is"]>({ used: 0, wet: 0, clean: 0 })
 
 /** Whether this data is a patch of mud, wherever it lies. */
@@ -66,6 +69,7 @@ export const thingsIn = (
   | "bags"
   | "towels"
   | "cups"
+  | "trays"
   | "linen"
   | "laundry"
   | "webs"
@@ -223,6 +227,10 @@ export const thingsIn = (
       count: whole(1, MOST_IN_LIST),
     }),
     cups: isLoose(() => config.coffee.cupSize),
+    trays: isLooseWith<Tray>(config.breakfast.traySize, {
+      toast: maybe(isCooked),
+      eggs: maybe(isCooked),
+    }),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),

@@ -4,7 +4,7 @@ import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
-import type { Dish, Wrong } from "@/src/sim/state"
+import type { Cooked, Course, Dish, Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
@@ -44,7 +44,10 @@ export type TapHint =
         | LaundryTap["kind"]
         | NeedsTap["kind"]
         | NeedsTowelsTap["kind"]
+        | "takeTray"
+        | "returnTray"
     }>
+  | Readonly<{ kind: "cook" | "scrape" | "plate"; course: Course }>
   | Readonly<{
       kind: AboutRoom
       room: string
@@ -104,9 +107,10 @@ export type ReportId =
 export type MortgageId =
   "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
-/** What is said in the shop besides its things. */
 /** What is said on the note about breakfast. */
-export type KitchenId = "breakfast" | "late"
+export type KitchenId = "breakfast" | "late" | Cooked | "raw"
+
+/** What is said in the shop besides its things. */
 export type ShopId = "title" | "have" | "yours" | "takeBack"
 
 /** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */

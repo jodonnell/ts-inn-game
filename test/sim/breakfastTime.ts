@@ -4,6 +4,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
 import { NEVER, morning } from "./downstairs"
 import { frozenTick } from "./frozen"
 import { ALL_REPAIRED, DAY, HOUR, NOBODY_COMES } from "./saturday"
@@ -79,3 +80,22 @@ export const step = (
 }
 
 export const eaterIn = (state: GameState) => guestOf(state, EATER)
+
+export const KITCHEN = world.kitchen!
+
+/** Where somebody stands right in front of a piece of the kitchen. */
+export const by = (kind: "toaster" | "cooker" | "trays"): Place => {
+  const piece = world.rooms[KITCHEN].furniture.find(
+    (each) => each.kind === kind,
+  )!
+  const { x, width } = piece
+  return {
+    x: x + width / 2,
+    y: piece.y + piece.height + CONFIG.playerHalfSize + 1,
+  }
+}
+
+/** A morning in the kitchen, with nobody waiting for anything. */
+export const inKitchen = (
+  players: Readonly<Record<string, Place>>,
+): GameState => inn(MORNING * DAY + 7 * HOUR, {}, { players })

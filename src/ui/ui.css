@@ -935,7 +935,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.breakfast li[data-how="good"] {
+  color: #2f6b34;
+  font-weight: 700;
+}
+
 .breakfast li[data-late="true"],
+.breakfast li[data-how="burnt"],
 .breakfast em {
   color: #a3261f;
   font-weight: 700;

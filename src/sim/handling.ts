@@ -1,4 +1,5 @@
 import type { Config } from "./config"
+import { tapKitchen, type KitchenTap } from "./cooking"
 import { tapCup, type CupTap } from "./cups"
 import { tapLaundry, type LaundryTap } from "./laundry"
 import { stripBed, type NeedsTap, type StripTap } from "./linen"
@@ -29,11 +30,13 @@ export type HandlingTap =
   | StripTap
   | NeedsTap
   | LaundryTap
+  | KitchenTap
 
 type Handled = Carriables &
   Pick<
     GameState,
-    "bins" | "cans" | "guests" | "fixtures" | "laundry" | "innOwns"
+    | ("bins" | "cans" | "guests" | "fixtures" | "laundry")
+    | ("innOwns" | "kitchen")
   >
 
 /**
@@ -86,6 +89,12 @@ export const handle = <T extends Handled>(
     case "giveCoffee":
     case "leaveCoffee":
       return tapCup(world, state, tap, by.id, before, config)
+    case "cook":
+    case "scrape":
+    case "plate":
+    case "takeTray":
+    case "returnTray":
+      return tapKitchen(state, tap, by.id, step, config)
     default: {
       const now = { ...state, step, playFrom, power }
       const after = tapLaundry(world, now, tap, by.id, config)

@@ -324,7 +324,9 @@ const SHAPE = [
   "keys.room-1.kind: string",
   "keys.room-3.id: string",
   "keys.room-3.kind: string",
+  "kitchen.eggs: number",
   "kitchen.opensOn: number",
+  "kitchen.toast: number",
   "laundry.dryer.sheets: number",
   "laundry.dryer.towels: number",
   "laundry.dryer.until: number",
@@ -487,6 +489,13 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "trays.breakfast-tray-1.by: string",
+  "trays.breakfast-tray-1.kind: string",
+  "trays.breakfast-tray-1.toast: string",
+  "trays.breakfast-tray-2.eggs: string",
+  "trays.breakfast-tray-2.room: string",
+  "trays.breakfast-tray-2.x: number",
+  "trays.breakfast-tray-2.y: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -865,7 +874,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const paidFor = { ...boardedUp, reopensOn }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const cooking: GameState = {
-    ...{ ...known, kitchen: { opensOn: 1 } },
+    ...{ ...known, kitchen: { opensOn: 1, toast: 1, eggs: 1 } },
+    trays: {
+      "breakfast-tray-1": { kind: "carried", by: "ann", toast: "good" },
+      "breakfast-tray-2": { ...lying, eggs: "burnt" },
+    },
     guests: known.guests.map((each) => ({
       ...{ ...each, breakfast: { what: "both", by: DAY } },
     })),
@@ -912,7 +925,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 87,
+    version: 88,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1192,7 +1205,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
-      kitchen: "38400 x 19200 at 179200, 73600, 069f8ea6821c",
+      kitchen: "38400 x 19200 at 179200, 73600, 88da4b457dde",
       lobby: "51200 x 48000 at 163200, 28800, 5fe88580af26",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",

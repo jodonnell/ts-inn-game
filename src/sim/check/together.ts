@@ -2,6 +2,7 @@ import { newGuestId } from "../arrivals"
 import { hasGivenUpOn } from "../breakfast"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
+import { trayIdsOf } from "../cooking"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf, kitchenDoorOf } from "../doors"
@@ -242,7 +243,7 @@ const isIdOf = (id: string, firsts: readonly string[], step: number) =>
 
 /** What comes and goes has an id that such a thing can have. */
 const areThingsOfInn: Rule = (world, state, config) => {
-  const { step, bags, towels, cups, linen } = state
+  const { step, bags, towels, cups, trays, linen } = state
   /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
   const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
     ...(bin ? [bagIdOf(room, 0)] : []),
@@ -254,11 +255,13 @@ const areThingsOfInn: Rule = (world, state, config) => {
   ]
   const linenIds = linenIdsOf(world, config)
   const towelIds = towelIdsOf(config)
+  const trayIds = isKitchenOpen(state, config) ? trayIdsOf(config) : []
   return (
     Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
-    Object.keys(cups).every((id) => cupIds.includes(id))
+    Object.keys(cups).every((id) => cupIds.includes(id)) &&
+    Object.keys(trays).every((id) => trayIds.includes(id))
   )
 }
 
@@ -294,10 +297,10 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Who is there carries one thing at a time, or sheets and towels. */
 const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
+  const { litter, bags, towels, cups, trays, linen } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
     Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  const carriers = [litter, bags, cups].flatMap(carriersOf)
+  const carriers = [litter, bags, cups, trays].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)
@@ -358,16 +361,23 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
 
 /**
  * Nobody is in the kitchen while it is shut, nor its door open. It is there once the inn
- * has bought it, and opens tomorrow at the latest.
+ * has bought it, and opens tomorrow at the latest. Nothing is made there before that, nor
+ * since later than now.
  */
 const isKitchenRight: Rule = (world, state, config) => {
-  const { players, guests, maid, kitchen, doors } = state
+  const { step, players, guests, maid, kitchen, doors } = state
   const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
   const today = dayOf(timeOf(state, config), config)
   return (
     state.innOwns.includes("kitchen") === (kitchen !== null) &&
     (kitchen === null ||
-      (world.kitchen !== undefined && kitchen.opensOn <= today + 1)) &&
+      (world.kitchen !== undefined &&
+        kitchen.opensOn <= today + 1 &&
+        [kitchen.toast, kitchen.eggs].every(
+          (since) =>
+            since === undefined ||
+            (since <= step && isKitchenOpen(state, config)),
+        ))) &&
     (isKitchenOpen(state, config) ||
       (!everybody.some(({ place }) => roomAt(world, place) === world.kitchen) &&
         !doors[kitchenDoorOf(world)?.id ?? ""]))

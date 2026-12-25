@@ -71,6 +71,7 @@ const WEB = { end: 0.4, along: 0.5 }
 const WEB_EACH = 5
 const TO_TAP: readonly RoomMap["furniture"][number]["kind"][] = [
   ...(["linens", "towels", "washer", "dryer", "can"] as const),
+  ...(["trays", "toaster", "cooker"] as const),
 ]
 
 /** What there always is to tap in a room, or to work on. */

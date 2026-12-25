@@ -101,5 +101,18 @@ export const WISHES = {
     /** and so many after it they give up on it. */
     // 38 seconds
     givesUpAfter: 60,
+    /**
+     * For how many minutes each is on until it is done, and how many more until it
+     * burns: see cooking.ts.
+     */
+    // 10 seconds and 10 more, and 17 and 12
+    cooks: {
+      toast: { takes: 16, burnsAfter: 16 },
+      eggs: { takes: 28, burnsAfter: 20 },
+    },
+    /** How many trays there are, each with a plate, and how wide and deep one is. */
+    // 30 by 20 px
+    trays: 3,
+    traySize: { width: 3000, height: 2000 },
   },
 }

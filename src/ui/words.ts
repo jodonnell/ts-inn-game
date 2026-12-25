@@ -154,6 +154,7 @@ export const createWords = (locale: Locale) => {
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {
         ...hint,
+        ...("course" in hint && { dish: i18n.t(`dish.${hint.course}`) }),
       })
     },
     /**

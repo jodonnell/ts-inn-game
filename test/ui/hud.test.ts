@@ -1531,6 +1531,57 @@ describe("the note with who wants what for breakfast", () => {
   })
 })
 
+describe("what is being made in the kitchen", () => {
+  const { toaster, cooker, trays } = Object.fromEntries(
+    innWorld.rooms[innWorld.kitchen!].furniture.map((piece) => [
+      piece.kind,
+      piece,
+    ]),
+  ) as Record<string, Rect>
+  const before = ({ x, y, width, height }: Rect) => ({
+    ...{ x: x + width / 2, y: y + height + CONFIG.playerHalfSize + 1 },
+  })
+  const { cooks } = CONFIG.breakfast
+  const step = 5000
+  const since = (minutes: number) => step - stepsIn(minutes, CONFIG)
+  const kitchen = {
+    ...{ opensOn: 0, toast: since(1) },
+    eggs: since(cooks.eggs.takes + 1),
+  }
+  const shown = (place: Place, change: Partial<GameState> = {}) =>
+    hudFor(gameWith({ ann: { place } }, { step, kitchen, ...change }), "ann")
+
+  it("is on the note for who is in there", () => {
+    expect(shown(before(toaster))?.cooking).toEqual([
+      { course: "toast", how: "raw" },
+      { course: "eggs", how: "good" },
+    ])
+    expect(shown(IN_HALLWAY)?.cooking).toEqual([])
+    const idle = { kitchen: { opensOn: 0 } }
+    expect(shown(before(toaster), idle)?.cooking).toEqual([])
+  })
+
+  it("has its places marked, and a hint of what E does there", () => {
+    const kind = "carried" as const
+    const tray = { "breakfast-tray-1": { kind, by: "ann" } }
+    const idle = { kitchen: { opensOn: 0 } }
+    const at = (piece: Rect, change: Partial<GameState>) => {
+      const hud = shown(before(piece), change)
+      return [hud?.tap, hud?.marks.map((mark) => mark.kind)]
+    }
+    expect(at(toaster, idle)).toEqual([
+      ...[{ kind: "cook", course: "toast" }, ["toaster"]],
+    ])
+    expect(at(cooker, { trays: tray })).toEqual([
+      ...[{ kind: "plate", course: "eggs" }, ["cooker"]],
+    ])
+    expect(at(trays, idle)).toEqual([{ kind: "takeTray" }, ["trays"]])
+    expect(at(trays, { ...idle, trays: tray })).toEqual([
+      ...[{ kind: "returnTray" }, ["trays"]],
+    ])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>
