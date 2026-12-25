@@ -16,6 +16,7 @@ import { isRunning, type Machine, type Shelf } from "./laundry"
 import { strippedIn } from "./linen"
 import { isClosed } from "./openRooms"
 import { isRailBare } from "./towels"
+import { closetOf } from "./washer"
 import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
 
@@ -177,6 +178,17 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** Where the washer belongs, for who has it by its cord: see walkingWasher.ts. */
+const toCloset = (world: World, state: GameState, here: string): WhereTo => {
+  const closet = closetOf(world)
+  if (closet === undefined) return NOWHERE
+  const isInView = roomsInView(world, state.doors, here).includes(closet)
+  return {
+    goals: isInView ? pieceIn(world, closet, "washer") : [],
+    door: closet === here ? null : doorTowards(world, here, [closet]),
+  }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -187,6 +199,7 @@ export const whereItGoes = (
   const all = allCarriedBy(state, player.id)
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
+  if (state.walker?.by === player.id) return toCloset(world, state, here)
   if (all.length === 0)
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
   const rooms = roomsToGoTo(world, state)

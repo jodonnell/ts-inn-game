@@ -402,3 +402,28 @@ describe("the way to the fuse box", () => {
     expect(goalsOf(gameOf(at, back))).toEqual({ goals: [], door: null })
   })
 })
+
+describe("the washer that somebody has by its cord", () => {
+  const walker = {
+    ...{ place: inMiddleOf(hallway), random: 1, began: 0 },
+    ...{ does: "off" as const, since: 0, by: "ann" },
+  }
+  const washer = { kind: "washer", id: CLOSET } as const
+
+  it("goes to its place in the closet, by the door to it", () => {
+    const start = gameOf(inMiddleOf(hallway), { walker })
+    const { goals, door } = goalsOf(start)
+    expect(goals).toEqual([])
+    expect(world.rooms[CLOSET].doors.map(({ id }) => id)).toContain(door)
+    const doors = { ...start.doors, [door!]: true }
+    expect(goalsOf({ ...start, doors }).goals).toEqual([washer])
+    const inside = gameOf(inMiddleOf(CLOSET), { walker })
+    expect(goalsOf(inside)).toEqual({ goals: [washer], door: null })
+  })
+
+  it("is nothing to who hasn't got it", () => {
+    const others = { ...walker, by: "bob" }
+    const state = gameOf(inMiddleOf(hallway), { walker: others })
+    expect(goalsOf(state)).toEqual({ goals: [], door: null })
+  })
+})
