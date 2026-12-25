@@ -22,9 +22,11 @@ import {
 
 /** The dark green of a bin bag, light enough to be seen at night. */
 const BAG = 0x34503e
+/** Lighter in the big bin, which is as green, for them to stand out from it. */
+const BAG_IN_BIG_BIN = 0x86a184
 
 /** A plump, shiny sack, tied at the top, this high and with a knot of this size. */
-const sack = (area: Area, height: number, knot: number) => {
+const sack = (area: Area, height: number, knot: number, color = BAG) => {
   const { x, z } = middleOf(area)
   const radius = (area.width / 2) * 0.96
   const squash = area.depth / area.width
@@ -43,16 +45,16 @@ const sack = (area: Area, height: number, knot: number) => {
     spindle(
       ORIGIN,
       side.map(([out, up]) => [out * radius, up * height]),
-      BAG,
+      color,
       20,
     ),
   ).scale(1, 1, squash)
   // The knot, and its two ears
   const ear = (lean: number) =>
-    ball(ORIGIN, 0, 0.035, BAG, 1.4)
+    ball(ORIGIN, 0, 0.035, color, 1.4)
       .rotateZ(lean)
       .translate(-0.05 * Math.sign(lean), 0.06, 0)
-  const top = [ball(ORIGIN, 0.025, 0.04, BAG, 0.9), ear(0.5), ear(-0.5)].map(
+  const top = [ball(ORIGIN, 0.025, 0.04, color, 0.9), ear(0.5), ear(-0.5)].map(
     (shape) => glazed(shape.scale(knot, knot, knot).translate(0, height, 0)),
   )
   return join([body, ...top])
@@ -276,65 +278,156 @@ export const bagsIn = (area: Area, count: number, holds: number) => {
   ])
 }
 
-/**
- * The big bin in the street, where bags go: a steel one on wheels, dark green
- * under a lid, with ribs down its front and a bar to push it by.
+/*
+ * The big bin in the street, where bags go: a steel one on wheels, dark green, with ribs
+ * down its front and a bar to push it by. Its lid is folded back, for one to see how full
+ * it is.
  */
-export const bigBin = ({ x, z, width, depth }: Area) => {
+
+/** How high its rim is, in tiles. */
+export const BIG_BIN_RIM = 1.06
+const WHEEL = 0.08
+/** How thick its sides are, and how high the floor in it is. */
+const SIDE = 0.05
+const BIG_BIN_FLOOR = 0.24
+
+/** The place of its body on the ground. */
+const bodyOfBigBin = ({ x, z, width, depth }: Area): Area => ({
+  ...{ x: x + 0.06, z: z + 0.08 },
+  ...{ width: width - 0.12, depth: depth - 0.18 },
+})
+
+export const bigBin = (area: Area) => {
+  const { x, z, width, depth } = area
   const steel = { body: 0x2f5a46, lid: 0x24473a, dark: 0x1c1f1d }
-  const lid = { bottom: 1.02, height: 0.07 }
-  const wheel = 0.08
-  const body = {
-    x: x + 0.06,
-    z: z + 0.04,
-    width: width - 0.12,
-    depth: depth - 0.1,
-  }
+  const body = bodyOfBigBin(area)
+  const bottom = 2 * WHEEL - 0.02
+  const right = body.x + body.width
+  const front = body.z + body.depth
+  /** One of its sides, over this place. */
+  const side = (place: Area) =>
+    cover(
+      block(place, bottom, BIG_BIN_RIM - 0.04 - bottom, steel.body, 0.01),
+      ...(["plain", 0.45] as const),
+    )
+  /** The edge round the top of it, a bit wider than the sides. */
+  const edge = (place: Area) =>
+    cover(
+      block(place, BIG_BIN_RIM - 0.05, 0.05, steel.lid, 0.01),
+      ...(["plain", 0.3] as const),
+    )
   const ribs = [0.2, 0.4, 0.6, 0.8].map((share) =>
     block(
       {
-        ...{ x: body.x + share * body.width - 0.03, z: body.z + body.depth },
+        ...{ x: body.x + share * body.width - 0.03, z: front },
         ...{ width: 0.06, depth: 0.03 },
       },
-      ...([
-        2 * wheel + 0.06,
-        lid.bottom - 2 * wheel - 0.16,
-        steel.body,
-        0,
-      ] as const),
+      ...([bottom + 0.08, BIG_BIN_RIM - 0.3, steel.body, 0] as const),
     ),
   )
   const wheels = [0.12, body.width - 0.12].flatMap((along) =>
-    [body.z + 0.12, body.z + body.depth - 0.12].map((across) =>
-      ball({ x: body.x + along, z: across }, wheel, wheel, steel.dark),
+    [body.z + 0.12, front - 0.12].map((across) =>
+      ball({ x: body.x + along, z: across }, WHEEL, WHEEL, steel.dark),
     ),
   )
-  const bar = z + depth - 0.09
+  const bar = front + 0.03
+  const inside = {
+    ...{ x: body.x + SIDE, z: body.z + SIDE },
+    ...{ width: body.width - 2 * SIDE, depth: body.depth - 2 * SIDE },
+  }
   return [
+    side({ ...body, width: SIDE }),
+    side({ ...body, x: right - SIDE, width: SIDE }),
+    side({ ...body, depth: SIDE }),
+    side({ ...body, z: front - SIDE, depth: SIDE }),
     cover(
-      block(body, 2 * wheel - 0.02, lid.bottom - 2 * wheel + 0.02, steel.body),
-      ...(["plain", 0.45] as const),
+      block(inside, bottom, BIG_BIN_FLOOR - bottom, steel.dark, 0),
+      ...(["plain", 0.1] as const),
     ),
-    ...ribs.map((rib) => cover(rib, "plain", 0.45)),
+    edge({ x, z: body.z - 0.02, width: SIDE + 0.08, depth: body.depth + 0.04 }),
+    edge({
+      ...{ x: x + width - SIDE - 0.08, z: body.z - 0.02 },
+      ...{ width: SIDE + 0.08, depth: body.depth + 0.04 },
+    }),
+    edge({ x, z: body.z - 0.02, width, depth: SIDE + 0.03 }),
+    edge({ x, z: front - SIDE - 0.01, width, depth: SIDE + 0.03 }),
+    // The lid, hanging down behind it
     cover(
-      block(
-        { x, z, width, depth: depth - 0.02 },
-        ...([lid.bottom, lid.height, steel.lid] as const),
-      ),
+      block({ x, z, width, depth: 0.05 }, 0.2, BIG_BIN_RIM - 0.2, steel.lid),
       ...(["plain", 0.3] as const),
     ),
+    ...ribs.map((rib) => cover(rib, "plain", 0.45)),
     ...wheels.map((each) => cover(each, "plain", 0.2)),
     cover(
       rod(
         [
-          [body.x + 0.15, lid.bottom - 0.12, bar - 0.04],
-          [body.x + 0.15, lid.bottom - 0.12, bar],
-          [body.x + body.width - 0.15, lid.bottom - 0.12, bar],
-          [body.x + body.width - 0.15, lid.bottom - 0.12, bar - 0.04],
+          [body.x + 0.15, BIG_BIN_RIM - 0.16, front],
+          [body.x + 0.15, BIG_BIN_RIM - 0.16, bar],
+          [right - 0.15, BIG_BIN_RIM - 0.16, bar],
+          [right - 0.15, BIG_BIN_RIM - 0.16, front],
         ],
         ...([0.02, 0x8d948f, 6] as const),
       ),
       ...(["plain", 1] as const),
     ),
   ]
+}
+
+/**
+ * The bags in the big bin with this many in it, out of all it holds: higher the more
+ * there are, to a heap over the rim.
+ */
+export const bagsInBigBin = (area: Area, count: number, holds: number) => {
+  const body = bodyOfBigBin(area)
+  const [low, high] = [BIG_BIN_RIM - 0.36, BIG_BIN_RIM - 0.1]
+  const level = low + ((high - low) * (count - 1)) / (holds - 1)
+  const size = 0.46
+  /** Each this far along and across it, as a share of the way between its sides. */
+  const lying = (along: number, across: number, bottom: number) =>
+    sack(
+      {
+        x: body.x + SIDE + 0.01 + along * (body.width - 2 * SIDE - 0.02 - size),
+        z:
+          body.z + SIDE + 0.01 + across * (body.depth - 2 * SIDE - 0.02 - size),
+        ...{ width: size, depth: size },
+      },
+      ...([0.5 * size, 0.8, BAG_IN_BIG_BIN] as const),
+    ).translate(0, bottom, 0)
+  // The first in the middle, then to both sides of it, and the last on top of the others
+  const below = [
+    ...([
+      [0.5, 0.4],
+      [0.16, 0.1],
+      [0.84, 0.2],
+      [0.1, 0.95],
+    ] as const),
+    ...([
+      [0.9, 0.95],
+      [0.5, 1],
+    ] as const),
+  ]
+  const above = [
+    ...([
+      [0.3, 0.5],
+      [0.7, 0.6],
+      [0.5, 0.2],
+      [0.55, 0.7],
+    ] as const),
+  ]
+  const first = below.slice(0, count)
+  const others = above.slice(0, Math.max(0, count - below.length))
+  return join([
+    // What lies under them, down in the bin
+    block(
+      {
+        ...{ x: body.x + SIDE, z: body.z + SIDE },
+        ...{ width: body.width - 2 * SIDE, depth: body.depth - 2 * SIDE },
+      },
+      ...([level - 0.05, 0.06, 0x26392d, 0] as const),
+    ),
+    ...first.map(([along, across]) => lying(along, across, level)),
+    ...others.map(([along, across], i) =>
+      lying(along, across, level + 0.13 + 0.02 * i),
+    ),
+  ])
 }

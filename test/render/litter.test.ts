@@ -5,6 +5,8 @@ import {
   bagShape,
   bagsIn,
   bigBagShape,
+  BIG_BIN_RIM,
+  bagsInBigBin,
   BIN_RIM,
   CAN_RIM,
   rubbishIn,
@@ -182,5 +184,29 @@ describe("the big can in the supply closet", () => {
     expect(tops[0].max.y).toBeGreaterThan(CAN_RIM / 2)
     expect(tops.at(-1)!.max.y).toBeGreaterThan(CAN_RIM + 0.1)
     expect(tops.at(-1)!.max.y).toBeLessThan(CAN_RIM + 0.4)
+  })
+})
+
+describe("the big bin in the street", () => {
+  const area = areaOf(innWorld.rooms.street.dumpster!, CONFIG)
+  const bin = sizedBox(join(FURNITURE.dumpster(area)))
+  const { binHolds } = CONFIG.garbage
+  const tops = Array.from({ length: binHolds }, (_, index) =>
+    sizedBox(bagsInBigBin(area, index + 1, binHolds)),
+  )
+
+  it("shows the bags in it higher the more there are, up over its rim once it is full", () => {
+    tops.forEach((box, index) => {
+      expect(box.min.x).toBeGreaterThanOrEqual(bin.min.x)
+      expect(box.max.x).toBeLessThanOrEqual(bin.max.x)
+      expect(box.min.z).toBeGreaterThanOrEqual(bin.min.z)
+      expect(box.max.z).toBeLessThanOrEqual(bin.max.z)
+      if (index > 0)
+        expect(box.max.y).toBeGreaterThan(tops[index - 1].max.y + 0.01)
+    })
+    expect(tops[0].max.y).toBeLessThan(BIG_BIN_RIM)
+    expect(tops[0].max.y).toBeGreaterThan(BIG_BIN_RIM / 2)
+    expect(tops.at(-1)!.max.y).toBeGreaterThan(BIG_BIN_RIM + 0.1)
+    expect(tops.at(-1)!.max.y).toBeLessThan(BIG_BIN_RIM + 0.5)
   })
 })
