@@ -30,6 +30,7 @@ import {
 } from "./talking"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { passRing, showToSeat } from "./wedding"
 import type { World } from "./world"
 
 /*
@@ -76,6 +77,7 @@ type Shared = Pick<
   | "extras"
   | "cat"
   | "feud"
+  | "wedding"
 >
 
 /**
@@ -106,6 +108,7 @@ export const settle = (
     cat,
     dumpsters,
     feud,
+    wedding,
   } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
@@ -209,6 +212,11 @@ export const settle = (
         case "basketFull":
         case "needsHands":
           return current
+        case "showToSeat":
+          return showToSeat(current, did, step + 1)
+        case "takeRing":
+        case "giveRing":
+          return passRing(current, did, player.id, step + 1, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -233,7 +241,7 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart, dumpsters, feud },
+      ...{ luggage, cart, dumpsters, feud, wedding },
       ...(earned && { earned }),
       ...{ tips, party, power },
       ...(cat && { cat }),

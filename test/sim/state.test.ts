@@ -61,7 +61,7 @@ describe("createGame", () => {
       power: null,
       wind: null,
       visit: null,
-      ...{ party: null, partyWaits: null },
+      ...{ party: null, partyWaits: null, wedding: null },
       tips: 0,
       webs: {},
       boards: {},

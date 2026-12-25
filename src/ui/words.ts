@@ -17,6 +17,7 @@ import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
+import type { WeddingNews } from "./hud/news"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -173,6 +174,26 @@ export const createWords = (locale: Locale) => {
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
     repaired: (room: string) => i18n.t("repaired", { room }),
+    /** What a wedding in the lobby still needs, or what has come of it. */
+    wedding: (news: WeddingNews) => {
+      switch (news.is) {
+        case "planned": {
+          const { hour, minute, needs } = news
+          return i18n.t(needs.length > 0 ? "weddingNeeds" : "weddingReady", {
+            time: `${twoDigits(hour)}:${twoDigits(minute)}`,
+            needs: needs
+              .map((each) => i18n.t(`weddingNeed.${each}`))
+              .join(", "),
+          })
+        }
+        case "ringLost":
+          return i18n.t("weddingRingLost")
+        case "wed":
+          return i18n.t("weddingTip", { amount: money(news.amount) })
+        case "off":
+          return i18n.t("weddingOff", { amount: money(news.amount) })
+      }
+    },
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {

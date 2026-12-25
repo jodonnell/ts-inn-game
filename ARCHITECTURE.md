@@ -126,6 +126,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the light is back, and the friends leave. They also do if the guest never comes. All of it is in `party` in the state,
   which is null otherwise. The friends are no guests: `withFriends` adds them to those of the state that is drawn.
   Until a guest can be surprised, `partyWaits` says until when that may still be.
+- **A wedding in the lobby** (`wedding.ts`) is paid for in the morning. `wedding` in the state has its hour, who was shown
+  to which seat, who has the lost ring, and how it ended. Who is there, where they are and what they say follows from that
+  and the step (`weddingParty.ts`): they are no guests, and only `asSeen` puts them among the guests, to be drawn and heard.
+  By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
+  ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
+  or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

@@ -574,6 +574,23 @@ export type Party = Readonly<{
   ends?: Readonly<{ at: number; went: "well" | "badly" | "off" }>
 }>
 
+/** The wedding in the lobby, from when somebody comes in to ask for it: see wedding.ts. */
+export type Wedding = Readonly<{
+  /** The step of the first state in which they are there to ask. */
+  booked: number
+  /** When it is to begin, in minutes since the game's first midnight. */
+  hour: number
+  /** For each of its guests, the seat they were shown to and since which step, or null. */
+  seats: readonly (Readonly<{ seat: string; since: number }> | null)[]
+  /** The player who has the ring that was lost. It is missing while nobody does. */
+  ringBy?: string
+  /**
+   * How it ended, and since which step: they go then. It is missing until it has. They have
+   * their money back if the lobby wasn't ready, or if nobody brought the ring.
+   */
+  over?: Readonly<{ how: "wed" | "notReady" | "ruined"; since: number }>
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -701,6 +718,8 @@ export type GameState = Readonly<{
    * minutes since the game's first midnight. It is null unless they are to.
    */
   partyWaits: number | null
+  /** It is null until somebody asks for one, and once all of them are gone again. */
+  wedding: Wedding | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

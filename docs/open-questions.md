@@ -1778,3 +1778,23 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - (43) The tip is 30, and is paid at once. The evening's report doesn't list it: it is only seen in the money. Default: so.
 - (43) A ruined party costs its guest one star, and one that works gives everybody in the lobby one more. Default: so.
 - (43) The friends look like guests who aren't at the inn. Default: so.
+
+## The wedding
+
+- (Wedding) It is one of the events of later days, but on none with rain or thunder: those who come in from that leave mud,
+  and without power there is no coffee. Default: so.
+- (Wedding) It is always at 3 PM. 90 up front, and 45 on top if it goes well. The game says how it went only in the corner,
+  and the report on the day doesn't list it, as that is about guests who check out. Default: so, to be added there later.
+- (Wedding) Nobody can say no to it, and it is paid for also if no player is in the lobby. A note tells everybody.
+  Default: so.
+- (Wedding) If the lobby isn't ready on the minute, they go at once, with no grace. Default: so, to be seen in play.
+- (Wedding) Anything on the floor of the lobby counts as mess, but not cobwebs, broken boards or a full bin. Default: so.
+- (Wedding) They come 37 seconds before the hour, and are to be seated by it, and their mud mopped up. The ring is to
+  be back within 30 seconds of its fall. Nobody has timed either in play. Default: so.
+- (Wedding) From 12:30 PM on no guest of the inn comes down to sit in the lobby or for a coffee, until all are gone. Who sits
+  there by then stays. Default: so.
+- (Wedding) The only thing that goes wrong in the ceremony is the ring. More could be drawn. Default: so.
+- (Wedding) They look like the first six guests of `LODGERS`, one of them with a veil, so a guest of the inn can look the
+  same. Default: so.
+- (Wedding) Whoever has the ring keeps it anywhere in the inn, and it takes no hand. If they drop out or go to bed it is
+  where it lay. Default: so.

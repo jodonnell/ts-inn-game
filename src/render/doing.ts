@@ -21,6 +21,7 @@ import { isAtCoffee } from "@/src/sim/pot"
 import { isCheering, isHiding } from "@/src/sim/surpriseParty"
 import { isAghast } from "@/src/sim/uproar"
 import { isWaiting, saidByVisitor } from "@/src/sim/visit"
+import { looksAt } from "@/src/sim/weddingParty"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { openedAt } from "@/src/sim/wind"
@@ -504,6 +505,11 @@ export const deedOf = (
         holdsKey,
         holds: null,
       }
+    const looks = state.wedding ? looksAt(world, id, config) : null
+    if (guest && looks) {
+      const pose = guest.says ? "talk" : "stand"
+      return { ...STANDING, pose, towards: looks, holdsKey, holds: null }
+    }
     const doing = guest
       ? surprised(
           world,

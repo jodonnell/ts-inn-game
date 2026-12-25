@@ -20,9 +20,11 @@ import type {
   Party,
   Troubles,
   Visit,
+  Wedding,
 } from "../state"
 import { matsIn } from "../naps"
 import { frontDoorOf } from "../visitor"
+import { canWed } from "../weddingParty"
 import type { World } from "../world"
 import {
   type Is,
@@ -74,6 +76,7 @@ export const eventsIn = (
   | "nap"
   | "party"
   | "partyWaits"
+  | "wedding"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -302,6 +305,26 @@ export const eventsIn = (
       ),
   )
 
+  const isShown = recordOf<NonNullable<Wedding["seats"][number]>>({
+    seat: keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    since: isStep,
+  })
+  const isWedding = where(
+    recordOf<Wedding>({
+      booked: isStep,
+      hour: isMinute,
+      seats: listOf(orNull(isShown)),
+      ringBy: maybe(isId),
+      over: maybe(
+        recordOf<NonNullable<Wedding["over"]>>({
+          how: keyOf({ wed: 0, notReady: 0, ruined: 0 }),
+          since: isStep,
+        }),
+      ),
+    }),
+    ({ seats }) => seats.length === config.wedding.guests && canWed(world),
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -353,6 +376,7 @@ export const eventsIn = (
     nap: orNull(isNap),
     party: orNull(isParty),
     partyWaits: orNull(isMinute),
+    wedding: orNull(isWedding),
     phone: isPhone,
     maid: isMaid,
   }

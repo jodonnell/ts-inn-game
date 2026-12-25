@@ -4,7 +4,7 @@ import {
   minutesByMachine,
   wantsCoffee,
 } from "./coffee"
-import { MINUTES_PER_DAY, dayOf } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import { paceOf } from "./hangovers"
 import { isKeptByMouse } from "./mice"
@@ -49,6 +49,7 @@ export type Around = Pick<
   | "phone"
   | "random"
   | "party"
+  | "wedding"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -132,7 +133,12 @@ const seatsFor = (
   { shift }: Guest,
   config: Config,
 ): readonly Seat[] => {
-  const { guests } = around
+  const { guests, wedding } = around
+  // They are for its guests.
+  const isKept =
+    wedding !== null &&
+    timeOf(around, config) >= wedding.hour - config.wedding.keepsFree
+  if (isKept) return []
   const { worksHere } = config
   const free = world.seats.filter(
     ({ id, down }) =>

@@ -67,6 +67,7 @@ import {
 } from "./towels"
 import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
+import { weddingTapOf, type WeddingTap } from "./wedding"
 import { roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { isBehindCounter, isInTalkingReach } from "./standing"
@@ -114,6 +115,7 @@ export type TapTarget =
   | BasketFullTap
   | NeedsHandsTap
   | ShooTap
+  | WeddingTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -239,6 +241,8 @@ const keptBackTapOf = (
  * not there is one to talk to, so a press that comes too late never does
  * something else.
  *
+ * Next is a wedding: its lost ring, and who waits to be shown to a seat, with anything in hand.
+ *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, but for towels beside sheets or the other way
@@ -270,6 +274,9 @@ const tapTarget = (
   const { place } = player
   const phone = phoneTapOf(world, state, place, config)
   if (phone) return phone
+  // They are soon seated, and the ring is soon back, so that hides nothing for long.
+  const forWedding = weddingTapOf(world, state, player, config)
+  if (forWedding) return forWedding
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)

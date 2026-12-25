@@ -3,6 +3,13 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
+import {
+  isPaid,
+  ringOf,
+  waitingForSeat,
+  weddingNeeds,
+  type WeddingNeeds,
+} from "@/src/sim/weddingParty"
 import type { Rect, World } from "@/src/sim/world"
 import type { CheckedOut } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
@@ -106,3 +113,43 @@ export const luggageDownFor = (world: World, { guests }: GameState): string[] =>
       ? [numberOf(world, room)]
       : [],
   )
+
+/** What a wedding in the lobby still needs, what has become of it, or that its ring is lost. */
+export type WeddingNews =
+  | Readonly<{
+      is: "planned"
+      /** By the clock. */
+      hour: number
+      minute: number
+      needs: readonly (keyof WeddingNeeds)[]
+    }>
+  | Readonly<{ is: "ringLost" }>
+  | Readonly<{ is: "wed" | "off"; amount: number }>
+
+export const weddingNewsFor = (
+  world: World,
+  state: GameState,
+  config: Config,
+): WeddingNews | null => {
+  const { wedding } = state
+  if (!wedding) return null
+  const { fee, tip } = config.wedding
+  if (wedding.over)
+    return wedding.over.how === "wed"
+      ? { is: "wed", amount: tip }
+      : { is: "off", amount: fee }
+  const ring = ringOf(world, state, config)
+  if (ring) return ring.by === undefined ? { is: "ringLost" } : null
+  // Nobody knows of it before they have said so.
+  if (!isPaid(world, state, config) || timeOf(state, config) >= wedding.hour)
+    return null
+  const needs = weddingNeeds(world, state, config)
+  const isThere = waitingForSeat(world, state, config).length > 0
+  const minutes = wedding.hour % MINUTES_PER_DAY
+  return {
+    ...{ is: "planned", hour: Math.floor(minutes / 60), minute: minutes % 60 },
+    needs: (["floor", "fire", "coffee", "seats"] as const).filter(
+      (each) => needs[each] && (each !== "seats" || isThere),
+    ),
+  }
+}

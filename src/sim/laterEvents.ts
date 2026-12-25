@@ -6,6 +6,7 @@ import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { awaitParty } from "./surpriseParty"
 import { hasUpgrade } from "./upgrades"
+import { askForWedding } from "./wedding"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -58,5 +59,16 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // The first two fill the lobby. And who has fallen out may be the guest to be surprised.
     notWith: ["tour-bus", "nap-convention", "not-speaking"],
     start: awaitParty,
+  },
+  {
+    // Somebody asks in the morning to hold theirs in the lobby: see wedding.ts.
+    id: "wedding",
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 9 * 60, to: 10 * 60 + 30 },
+    // It takes a clean floor and coffee: no mud from the rain, and no power failure.
+    dry: true,
+    // All of them fill the lobby, or take the seats that its guests are to have.
+    notWith: ["tour-bus", "nap-convention", "surprise-party", "not-speaking"],
+    start: askForWedding,
   },
 ]

@@ -1,3 +1,4 @@
+import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -53,6 +54,9 @@ export type TapHint =
         | PartyTap["kind"]
         | "goToBed"
         | "shoo"
+        | "showToSeat"
+        | "takeRing"
+        | "giveRing"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -324,6 +328,13 @@ export type Language = Readonly<{
   stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
+  /** A wedding in the lobby, with what is still to be done, or nothing. */
+  weddingNeeds: string
+  weddingReady: string
+  weddingNeed: Texts<keyof WeddingNeeds>
+  weddingRingLost: string
+  weddingTip: string
+  weddingOff: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string

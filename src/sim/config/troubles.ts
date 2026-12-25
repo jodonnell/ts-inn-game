@@ -68,6 +68,35 @@ export const TROUBLES = {
       waits: 180,
     },
   },
+  /** The wedding itself. */
+  wedding: {
+    /** What is paid for it up front, and given back if it comes to nothing. */
+    fee: 90,
+    /** When it begins, in minutes after midnight. */
+    hour: 15 * 60,
+    /** How many come besides the two and who marries them. Each needs a seat. */
+    guests: 3,
+    /** For so many minutes before it no guest of the inn comes down to sit there. */
+    keepsFree: 150,
+    /** So many minutes before it they come in, one so many seconds after another, */
+    // 37 seconds, to seat them and see to what they find wrong
+    arrives: 60,
+    apart: 0.8,
+    /** and leave so many patches of mud. */
+    mud: 3,
+    /** Every so many seconds they say what is missing. */
+    saysEvery: 5,
+    /** So many minutes into it the ring falls down and rolls off, */
+    // 7 seconds
+    ringFalls: 12,
+    /** and so many minutes into it they give up on it. */
+    // 37 seconds, of which 30 to find it and bring it back
+    ruinedAfter: 60,
+    /** What they leave on top of the fee, if it is back by then. */
+    tip: 45,
+    /** How fast they all walk, in tiles a second. */
+    pace: 3,
+  },
   /** The friends of a guest who come in to surprise them: see surpriseParty.ts. */
   surpriseParty: {
     /** So many, */

@@ -46,6 +46,8 @@ import { createLights } from "./lights"
 import { createChildrenView } from "./children"
 import { withNappers } from "@/src/sim/naps"
 import { createMats } from "./mats"
+import { createRingView } from "./weddingRing"
+import { createVeilView } from "./weddingVeil"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
@@ -160,7 +162,10 @@ export const createInnScene = (
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
   const mats = createMats(world, config, personMaterial())
+  const ring = createRingView(world, config)
+  const veil = createVeilView(crowd.headOf)
   inn.add(mice.group, geese.group, flood.group, mats.group)
+  inn.add(ring.group, veil.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -311,6 +316,8 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      veil.show()
+      ring.show(current, alpha, shown, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -355,7 +362,7 @@ export const createInnScene = (
       const all = [
         ...[surfaces, shine, lights, surroundings],
         ...[crowd, children, mice, geese, goalMarks, leaves, flood],
-        ...[glint, mats],
+        ...[glint, mats, ring, veil],
       ]
       for (const each of all) {
         each.dispose()

@@ -587,6 +587,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
       }
     : undefined,
   partyWaits: state.partyWaits ?? undefined,
+  wedding: state.wedding ?? undefined,
   tips: state.tips > 0 ? state.tips : undefined,
 })
 
@@ -803,6 +804,7 @@ export const placedInInn =
           }
         : null,
       partyWaits: state.partyWaits ?? null,
+      wedding: state.wedding ?? null,
       tips: state.tips ?? 0,
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),

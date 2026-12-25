@@ -1,6 +1,6 @@
 import { newGuestId } from "../arrivals"
 import { cartOnFloor, onCart } from "../cart"
-import { dayOf, stepsIn, timeOf } from "../clock"
+import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
@@ -496,6 +496,24 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   coffee === undefined ||
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
+/** A wedding is on the day that it is asked for, and each of its guests has a seat alone. */
+const isWeddingRight: Rule = (_, state, config) => {
+  const { wedding, step, guests, players } = state
+  if (!wedding) return true
+  const day = dayOf(timeOf(state, config), config)
+  const shown = wedding.seats.flatMap((each) => each ?? [])
+  const taken = guests.flatMap(({ seat }) => seat ?? [])
+  return (
+    wedding.booked <= step &&
+    (wedding.over?.since ?? 0) <= step &&
+    wedding.hour === day * MINUTES_PER_DAY + config.wedding.hour &&
+    (wedding.ringBy === undefined ||
+      (!wedding.over && players.some(({ id }) => id === wedding.ringBy))) &&
+    shown.every(({ since }) => since <= step) &&
+    areAllDifferent([...shown.map(({ seat }) => seat), ...taken])
+  )
+}
+
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
@@ -509,7 +527,7 @@ const RULES: readonly Rule[] = [
   ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
-  isCatRight,
+  ...[isCatRight, isWeddingRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

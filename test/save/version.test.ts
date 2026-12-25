@@ -30,7 +30,22 @@ import {
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { aTowel, towelsOf } from "../sim/towelsOf"
+import { ASKS_AT, beforeAsking, playedTo } from "../sim/weddingDay"
 import { playTogether } from "./stories"
+
+/** A wedding that is to be asked for, and one with a guest who was shown to a seat. */
+const wedding = (): GameState[] => {
+  const paid = playedTo(beforeAsking(), ASKS_AT + 60)
+  const seats = paid.wedding!.seats.map((_, i) =>
+    i === 0 ? { seat: innWorld.seats[0].id, since: paid.step } : null,
+  )
+  const over = { how: "notReady", since: paid.step } as const
+  return [
+    beforeAsking(),
+    { ...paid, wedding: { ...paid.wedding!, seats, over } },
+    { ...paid, wedding: { ...paid.wedding!, ringBy: "ann" } },
+  ]
+}
 
 /** A scene that one of two has asked to skip. */
 const askedToSkip = () => {
@@ -605,6 +620,14 @@ const SHAPE = [
   "visit: null",
   "webs[].work: number",
   "webs[]: number",
+  "wedding.booked: number",
+  "wedding.hour: number",
+  "wedding.over.how: string",
+  "wedding.over.since: number",
+  "wedding.ringBy: string",
+  "wedding.seats[].seat: string",
+  "wedding.seats[].since: number",
+  "wedding.seats[]: null",
   "wind.again: number",
   "wind.blows: number",
   "wind.over: number",
@@ -1104,8 +1127,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     partyWaits: DAY,
   }
+  const wed = wedding()
   const states = [
-    ...[mouseComes, fallingOut, busStops, naps, partied],
+    ...[mouseComes, fallingOut, busStops, naps, partied, ...wed],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1394,6 +1418,16 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasNotMyCoffee",
       "wasOnLastPage",
       "waterEverywhere",
+      "weddingAsks",
+      "weddingBegins",
+      "weddingCoffee",
+      "weddingFire",
+      "weddingMud",
+      "weddingNotReady",
+      "weddingRing",
+      "weddingRuined",
+      "weddingSeat",
+      "weddingWed",
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatDidItCost",
