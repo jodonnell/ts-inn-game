@@ -58,15 +58,14 @@ export const createKeyRacks = (
     rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
     for (const hook of onWall) racks.set(hook.room, rack)
   }
-  /** The signs at the keys of rooms that are reserved, for as long as they are. */
-  const reservedSigns = hooks
-    .filter(({ room }) => world.guestRooms[room].reservedOn !== undefined)
-    .map((hook) => {
-      const shape = reservedSign(hook, reserved)
-      const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
-      racks.get(hook.room)!.add(mesh)
-      return { room: hook.room, mesh }
-    })
+  /** The signs at the keys, each seen for as long as the room is reserved. */
+  const reservedSigns = hooks.map((hook) => {
+    const shape = reservedSign(hook, reserved)
+    const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
+    mesh.visible = false
+    racks.get(hook.room)!.add(mesh)
+    return { room: hook.room, mesh }
+  })
   return {
     /** Whether the rack is drawn that the key of a room hangs on. */
     isSeen: (room: string) => isDrawn(racks.get(room)!),

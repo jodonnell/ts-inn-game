@@ -93,6 +93,16 @@ export const makeUpRoomSign = (
     nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xd9a02c }),
   )
 
+/** The card of a room that is kept for somebody, with the red rim of the sign at its key. */
+export const reservedCard = (
+  door: Readonly<{ middle: number; wall: number }>,
+  words: string,
+) =>
+  cardOn(
+    door,
+    nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }),
+  )
+
 /** The card that hangs there instead while they wait for a towel, with a blue rim. */
 export const wantsTowelSign = (
   door: Readonly<{ middle: number; wall: number }>,

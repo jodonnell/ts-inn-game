@@ -33,6 +33,16 @@ type Rooms = WhenOpen &
     "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
   >
 
+/** Whether a room is there to be given to anybody: nobody has it, nor is it kept. */
+const isFreeIn = (
+  world: World,
+  state: WhenOpen & Pick<GameState, "guests">,
+  room: string,
+): boolean =>
+  !isTaken(state.guests, room) &&
+  canBeGiven(world, state, room) &&
+  !isReserved(world, state, room)
+
 /** A room that a guest could have instead of theirs, at once, if there is one. */
 export const otherRoomFor = (world: World, state: Rooms): string | null =>
   roomsToGiveIn(world, state).find(
@@ -47,10 +57,9 @@ export const otherRoomFor = (world: World, state: Rooms): string | null =>
  * master bedroom, which has an answer of its own. One that is ready comes first.
  */
 export const roomToOffer = (world: World, state: Rooms): string | null => {
-  if (!isTaken(state.guests, ROOM_5) && canBeGiven(world, state, ROOM_5))
-    return null
+  if (isFreeIn(world, state, ROOM_5)) return null
   const free = roomsToGiveIn(world, state).filter(
-    (room) => room !== MASTER_BEDROOM && !isTaken(state.guests, room),
+    (room) => room !== MASTER_BEDROOM && isFreeIn(world, state, room),
   )
   const ready = free.find((room) => wrongIn(world, state, room) === null)
   return ready ?? free[0] ?? null

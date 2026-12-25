@@ -60,7 +60,7 @@ export const eventsIn = (
     )
   | "troubles"
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
   const isMouse = recordOf<Mouse>({
     place: isPlace,
@@ -168,9 +168,15 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      reservation: maybe(
+        recordOf<NonNullable<Troubles["reservation"]>>({
+          ...{ room: isGuestRoom, sold: maybe(isTrue) },
+        }),
+      ),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, reservation }) =>
+      [rain, mouseAt, reservation].filter((each) => each !== undefined)
+        .length <= 1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
       [rain?.from, rain?.until, mouseAt].every(

@@ -36,5 +36,14 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The room that somebody has reserved: see reservation.ts. */
+    reservation: {
+      /** One is on so many days of a hundred, on none of which any of the above happens, */
+      percent: 15,
+      /** at this time somebody else offers more for it, in minutes after midnight, */
+      bidsAt: 14 * 60,
+      /** and at this one whoever has reserved it comes. */
+      comesAt: 17 * 60,
+    },
   },
 }

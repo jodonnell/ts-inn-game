@@ -460,6 +460,13 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * The room that somebody has reserved for that day, on one without any of those: see
+   * reservation.ts. It is `sold` once a player has let somebody else have it who pays
+   * more. It is missing if there is none, and once whoever has reserved it has got a
+   * room, or gone.
+   */
+  reservation?: Readonly<{ room: string; sold?: true }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
