@@ -39,6 +39,7 @@ import {
   checkedOutFor,
   checkingOutFor,
   luggageDownFor,
+  isClatteringFor,
   repairedFor,
   stormGotIntoFor,
 } from "./hud/news"
@@ -92,6 +93,8 @@ export type Hud = Readonly<{
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
   stormGotInto: readonly string[]
+  /** Something has just fallen down in the hallway, where this player can't see it. */
+  isClattering: boolean
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The report on the day, for who has gone to bed, until they close it. */
@@ -180,6 +183,7 @@ export const hudOf = (
     ),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
+    isClattering: isClatteringFor(world, current, isSeen, config),
     repaired: repairedFor(world, current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),

@@ -51,6 +51,7 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "numbers"
   | "closedRooms"
   | "lockedIn"
 >

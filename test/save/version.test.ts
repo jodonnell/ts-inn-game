@@ -11,6 +11,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { lockIn } from "@/src/sim/lockedIn"
+import { dropNumbers } from "@/src/sim/numbers"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -56,7 +57,10 @@ const fieldsIn = (data: unknown, path = ""): string[] => {
   )
 }
 
-/** Every field in the states as a save writes them. */
+/**
+ * Every field in the states as a save writes them. Cobwebs, floorboards and the numbers of
+ * rooms are all alike.
+ */
 const shapeOf = (states: readonly GameState[]) =>
   [
     ...new Set(
@@ -64,7 +68,9 @@ const shapeOf = (states: readonly GameState[]) =>
         const { state: saved } = JSON.parse(writeSave(state)) as {
           state: unknown
         }
-        return fieldsIn(saved)
+        return fieldsIn(saved).map((field) =>
+          field.replace(/^(webs|boards|numbers|wrongNumbers)\.[\w-]+/, "$1[]"),
+        )
       }),
     ),
   ].sort()
@@ -255,6 +261,8 @@ const SHAPE = [
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
   "guests[][12].asksDown: number",
+  "guests[][12].astray.looked: number",
+  "guests[][12].astray.room: string",
   "guests[][12].awaitsLuggage: number",
   "guests[][12].bathrobes: boolean",
   "guests[][12].bids: string",
@@ -306,6 +314,7 @@ const SHAPE = [
   "guests[][12].leavesMess: boolean",
   "guests[][12].letOutSoon: boolean",
   "guests[][12].looked: number",
+  "guests[][12].lostWay: boolean",
   "guests[][12].luggageCame: string",
   "guests[][12].luggageDown: string",
   "guests[][12].madeUp: boolean",
@@ -339,6 +348,7 @@ const SHAPE = [
   "guests[][12].snack.dropsAt: number",
   "guests[][12].snack.left: string",
   "guests[][12].strangerCameIn: boolean",
+  "guests[][12].strangerIn: boolean",
   "guests[][12].stuckLong: boolean",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
@@ -497,6 +507,11 @@ const SHAPE = [
   "mud[][3]: string",
   "mud[][4]: string",
   "mud[][5].work: number",
+  "numbers[].by: string",
+  "numbers[].kind: string",
+  "numbers[].room: string",
+  "numbers[].x: number",
+  "numbers[].y: number",
   "oldKeys.cloverKey.room: string",
   "oldKeys.cloverKey.x: number",
   "oldKeys.cloverKey.y: number",
@@ -599,6 +614,7 @@ const SHAPE = [
   "wrongHook.hook: string",
   "wrongHook.key: string",
   "wrongHook.told: string",
+  "wrongNumbers[]: string",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
@@ -1096,9 +1112,29 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...({ freedAt: locked.step, letOutSoon: true, stuckLong: true } as const),
     })),
   }
+  const player = known.players[0].id
+  const fallen: GameState = {
+    ...dropNumbers(innWorld, known, CONFIG),
+    wrongNumbers: { "room-1": "room-2" },
+  }
+  const { "number-room-2": _hung, ...off } = fallen.numbers
+  void _hung
+  const numbered: GameState = {
+    ...fallen,
+    numbers: { ...off, "number-room-3": { kind: "carried", by: player } },
+  }
+  // Somebody lost in the room of another
+  const lost: GameState = {
+    ...known,
+    guests: known.guests.map((guest) => ({
+      ...guest,
+      ...{ strangerIn: true, lostWay: true },
+      astray: { room: "room-1", looked: 1 },
+    })),
+  }
   const states = [
     ...[mouseComes, reserved, doubleBooked, divorced, mixedUp],
-    ...[stuck, freed],
+    ...[stuck, freed, numbered, lost],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1268,7 +1304,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isBetter",
       "isBetterToday",
       "isMiserable",
+      "isMyRoom",
       "isNoBother",
+      "isNotMyRoom",
       "isOnHerBreak",
       "isThatAGoose",
       "isThatToLieThere",

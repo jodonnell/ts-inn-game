@@ -57,7 +57,7 @@ describe("the dialogue", () => {
       ...["wrongKey", "stuckHello", "stuckWashing", "stuckHearsYou"],
       ...["stuckSoap", "stuckLivesHere", "stuckMeeting", "stuckTowels"],
       ...["outSoon", "outAtLast", "doorGaveWay"],
-      "gooseBitMe",
+      ...["gooseBitMe", "isNotMyRoom", "isMyRoom"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

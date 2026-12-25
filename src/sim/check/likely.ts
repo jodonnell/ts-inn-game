@@ -1,3 +1,4 @@
+import { isGoingToRoom } from "../astray"
 import { beforeUpset, isInSeat, isRising as getsUp } from "../beds"
 import { isInScene } from "../mice"
 import { isHereToParty } from "../purposes"
@@ -33,6 +34,7 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * Only who comes back from there is drunk.
  * Only who came in during play had cookies at the desk.
  * Only who found their room made up found bathrobes in it.
+ * Only who is on the way to their room can take another for it.
  * Nobody goes down to sit in the lobby with a hangover, or while they wait for a
  * towel.
  */
@@ -61,6 +63,8 @@ export const isLikely = (guest: Guest) => {
   }
   if (luggageDown && asksDown === undefined) return false
   if (!isDoorLikely(guest) || !isSentLikely(guest)) return false
+  if (guest.astray && (!isGoingToRoom(guest) || guest.astray.room === room))
+    return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
   const { disturbed, woken } = guest

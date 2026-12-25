@@ -562,6 +562,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
     looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
   ),
   cart: cartToSave(world, state),
+  numbers: orNothing(
+    looseByRoom(world, state.numbers, () => CONFIG.numbers.size),
+  ),
+  wrongNumbers: orNothing(state.wrongNumbers),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -769,6 +773,8 @@ export const placedInInn =
         state.cart === undefined
           ? cartAtHome(world, CONFIG)
           : thingsInInn({ cart: state.cart }).cart,
+      numbers: thingsInInn(state.numbers),
+      wrongNumbers: state.wrongNumbers ?? {},
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

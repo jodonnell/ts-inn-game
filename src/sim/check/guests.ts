@@ -102,6 +102,8 @@ export const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
+    lostWay: 0,
+    strangerIn: 0,
     gooseBit: 0,
     stuckLong: 0,
     letOutSoon: 0,
@@ -315,6 +317,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
+    lostWay: maybe(isTrue),
+    strangerIn: maybe(isTrue),
+    astray: maybe(
+      recordOf<NonNullable<Guest["astray"]>>({
+        room: isGuestRoom,
+        looked: whole(0, config.numbers.looksSteps),
+      }),
+    ),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({

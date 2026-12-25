@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { createNumberEars } from "./sounds/numbers"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -38,6 +39,7 @@ export type Sound =
   | "rumble"
   | "buzz"
   | "rustle"
+  | "clatter"
   | "unlatch"
   | "latch"
   | "slam"
@@ -150,6 +152,8 @@ export const createEars = ({
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
+
+  const hearNumbers = createNumberEars({ listener, play, config })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
   const isNear = (place: Place, id: string) => {
@@ -345,6 +349,7 @@ export const createEars = ({
       play("sigh")
     hearGoose(last, state)
     hearDrain(last, state)
+    hearNumbers(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.

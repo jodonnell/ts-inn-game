@@ -4,6 +4,15 @@
  */
 
 export const TROUBLES = {
+  /** The numbers of the guest rooms, once they have fallen off the doors: see numbers.ts. */
+  numbers: {
+    /** How big one is on a floor. */
+    size: { width: 1600, height: 1600 },
+    /** How often a spot to lie at is drawn for each before it is one before its door. */
+    tries: 40,
+    /** For how many steps a guest looks round in a room that isn't theirs: see astray.ts. */
+    looksSteps: 60,
+  },
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
     // Sunday. On Saturday the children leave, two rooms close and everybody checks out.

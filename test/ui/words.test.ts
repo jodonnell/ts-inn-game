@@ -646,6 +646,20 @@ it("has English and Spanish side by side, each in its own words", () => {
 describe("the words of hints", () => {
   const [en, es] = LOCALES.map(createWords)
 
+  it("name the number of a room that is off its door", () => {
+    const kinds = ["takeNumber", "dropNumber", "hangNumber"] as const
+    expect(kinds.map((kind) => en.tap({ kind, room: "3" }))).toEqual([
+      "Pick up the number 3",
+      "Put down the number 3",
+      "Hang the number 3 on this door",
+    ])
+    expect(kinds.map((kind) => es.tap({ kind, room: "3" }))).toEqual([
+      "Recoger el número 3",
+      "Dejar el número 3",
+      "Colgar el número 3 en esta puerta",
+    ])
+  })
+
   it("say what a tap does, and with which room", () => {
     expect([
       en.tap({ kind: "talk" }),
@@ -1170,6 +1184,8 @@ describe.each([
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
+      "Their door had no number, so they walked into another room.",
+      "Another guest took their room for their own.",
       "A goose bit them.",
       "They were locked in their bathroom for hours.",
       "Somebody let them out of their bathroom in no time.",
@@ -1222,6 +1238,8 @@ describe.each([
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
+      "Su puerta no tenía número y se metió en otra habitación.",
+      "Otro huésped se metió en su habitación creyendo que era la suya.",
       "Le mordió un ganso.",
       "Pasó horas sin poder salir del baño.",
       "Le abrieron la puerta del baño enseguida.",
@@ -1281,7 +1299,8 @@ describe.each([
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        ...["mouse", "mouseGoneAtOnce", "sawMouse"],
+        ...["lostWay", "strangerIn", "gooseBit"],
         ...["stuckLong", "letOutSoon", "lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

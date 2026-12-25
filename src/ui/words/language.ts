@@ -8,13 +8,7 @@ import type { Wrong } from "@/src/sim/state"
 import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
-import type {
-  Carried,
-  Forgotten,
-  Lying,
-  Rubbish,
-  TidiedInto,
-} from "@/src/sim/litter"
+import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
 import type { LockTap } from "@/src/sim/lockedIn"
 import type { CupTap } from "@/src/sim/cups"
@@ -30,6 +24,12 @@ type AboutRoom =
   | ("giveKey" | "takeKey" | "returnKey")
   /** The same with a key that hangs on the hook of another room. */
   | ("sendWithKey" | "takeFromHook" | "hangOnHook")
+
+/** What a tap would do with the number of a guest room. */
+type AboutNumber = "takeNumber" | "dropNumber" | "hangNumber"
+
+/** What is picked up and put down, and called by what it is. */
+type Thing = Exclude<Carried, "number">
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
@@ -71,10 +71,12 @@ export type TapHint =
       /** Whether it is the master bedroom: the number alone doesn't say so. */
       isMaster: boolean
     }>
-  | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
+  /** With the number that is off its door, which is all it says. */
+  | Readonly<{ kind: AboutNumber; room: string }>
+  | Readonly<{ kind: "pickUp"; thing: Thing }>
   | Readonly<{
       kind: "putDown"
-      thing: Carried | "linenAndTowels" | "basketful"
+      thing: Thing | "linenAndTowels" | "basketful"
     }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
@@ -327,6 +329,7 @@ export type Language = Readonly<{
   stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
+  clatter: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string
@@ -342,9 +345,9 @@ export type Language = Readonly<{
   /** On the doors of guest rooms. */
   doorCards: DoorCards
   /** What a tap would do with something on the floor. */
-  pickUp: Texts<Lying["kind"]>
+  pickUp: Texts<Thing>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Carried | "linenAndTowels" | "basketful">
+  putDown: Texts<Thing | "linenAndTowels" | "basketful">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */

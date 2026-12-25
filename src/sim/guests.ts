@@ -1,3 +1,4 @@
+import { wrongWayOf } from "./astray"
 import {
   isInBed,
   isOffFeet,
@@ -40,12 +41,15 @@ export type Around = Pick<
   | "cups"
   | "linen"
   | "luggage"
+  | "numbers"
   | "doors"
   | "keys"
   | "guests"
   | "maid"
   | "mud"
   | "wind"
+  | "numbers"
+  | "wrongNumbers"
   | "goose"
   | "power"
   | "closedRooms"
@@ -266,11 +270,14 @@ const stepGuest = (
   // Who has settled in goes to bed first, if there is one.
   const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null
   if (plan === "stay" && way === null) return state
-  const goal = way?.beside ?? goalOf(world, state, guest, config)
+  const wrongWay = wrongWayOf(world, state, guest, config)
+  const goal = way?.beside ?? wrongWay ?? goalOf(world, state, guest, config)
   if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
   const { place, through, doors } = walked
-  if (plan === "leave" && place === goal) return { ...state, guests: gone() }
+  /** In the wrong room they aren't there yet. */
+  const isThere = place === goal && !wrongWay
+  if (plan === "leave" && isThere) return { ...state, guests: gone() }
   const isThereYet = !isToPutDown(world, state, guest)
   const arrived =
     isThereYet && Object.hasOwn(ARRIVED, plan)
@@ -284,9 +291,9 @@ const stepGuest = (
     ...rest,
     ...(through && { through }),
     place,
-    plan: place === goal ? arrived : plan,
+    plan: isThere ? arrived : plan,
     // To go on with their day from there
-    ...(plan === "comeBack" && place === goal && { doing: "toBed" as const }),
+    ...(plan === "comeBack" && isThere && { doing: "toBed" as const }),
     ...(plan === "goSit" &&
       place === goal && {
         place: seatWith(world, guest.seat)!.down,

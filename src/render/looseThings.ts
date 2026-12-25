@@ -5,6 +5,7 @@ import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
+import { numberIdOf } from "@/src/sim/numbers"
 import { OLD_KEYS } from "@/src/sim/oldKeys"
 import type {
   GameState,
@@ -25,6 +26,7 @@ import {
 import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import type { Crowd } from "./crowd"
+import { lyingNumber } from "./doorSigns"
 import {
   cleanLinen,
   foldedTowel,
@@ -43,7 +45,7 @@ import type { Stage } from "./stage"
 
 /*
  * What can lie on a floor or be carried: what lay about at first, bags, cups, sheets,
- * towels and luggage. And the baskets that players carry some of them in.
+ * towels, luggage and the numbers of rooms that have fallen off. And the baskets that players carry some of them in.
  */
 
 /**
@@ -84,7 +86,7 @@ export const createLooseThings = (
     hooks,
     piecesOn,
   }: Readonly<{
-    /** The keys of rooms, for the tags of luggage. */
+    /** The keys of rooms, for the tags of luggage and the numbers of the rooms. */
     hooks: Hooks
     piecesOn: CartView["piecesOn"]
   }>,
@@ -122,6 +124,14 @@ export const createLooseThings = (
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
   const oldKeys = new Map<string, Mesh>()
+  /** And for the numbers of rooms that are off their doors, each of its own shape. */
+  const numbers = new Map<string, Mesh>()
+  const numberKinds = Object.fromEntries(
+    hooks.map((each) => [
+      numberIdOf(each.room),
+      { shape: lyingNumber(each), size: config.numbers.size },
+    ]),
+  )
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -340,6 +350,10 @@ export const createLooseThings = (
       ...{ loose: state.oldKeys, meshes: oldKeys },
       kindOf: (id) => oldKeyKinds.get(id)!,
     },
+    {
+      ...{ loose: state.numbers, meshes: numbers },
+      kindOf: (id) => numberKinds[id],
+    },
     ...(
       [
         [linens, state.linen],
@@ -393,6 +407,7 @@ export const createLooseThings = (
         holdall[0].shape,
       ]),
       ...[...oldKeyKinds.values()].map(({ shape }) => shape),
+      ...Object.values(numberKinds).map(({ shape }) => shape),
     ],
   }
 }

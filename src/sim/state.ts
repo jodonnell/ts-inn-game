@@ -598,6 +598,16 @@ export type GameState = Readonly<{
   luggage: Readonly<Record<string, Luggage>>
   /** It is null in an inn that has none. */
   cart: Cart | null
+  /**
+   * The number of every guest room that is off its door, by its id, in hand or on a floor:
+   * see numbers.ts. There are none at first.
+   */
+  numbers: Readonly<Record<string, Loose>>
+  /**
+   * The guest rooms whose doors have the number of another room on them, each with that
+   * other room. There are none at first.
+   */
+  wrongNumbers: Readonly<Record<string, string>>
   laundry: Laundry
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */

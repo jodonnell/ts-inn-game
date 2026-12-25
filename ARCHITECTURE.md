@@ -117,6 +117,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   mark. They are carried like cups, but only `oldKeysIn` has them, and not `litterIn`: nobody minds them, and Sally leaves
   them alone. One that doesn't fit gets stuck for a moment. The guest shouts all over the inn, worse as time goes on, and
   names the mark in between or to who asks at the door. After four hours the door gives way.
+- **The numbers of the guest rooms** (`numbers.ts`) all fall off at once, and lie about in the hallway until players hang
+  them up again. `numbers` in the state has those that are off, carried and put down like bags, in no basket, and `wrongNumbers` the
+  doors with one of another room, which falls off as soon as somebody uses the door. The key of a room shows whoever has it
+  which door it fits (`whereTo.ts`). On the way to a room without its number a guest walks into another first
+  (`astray.ts`, and `astray` in the state), and whoever stays there shouts, or wakes. In the morning all are back.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

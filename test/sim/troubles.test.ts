@@ -131,7 +131,9 @@ describe("a mouse on a later day", () => {
   }
 
   it("comes on some days, and by day", () => {
-    const all = drawnOn(1).filter((state) => miceOn([state]).length > 0)
+    // Of several games, as each event more leaves fewer days for this one
+    const days = [1, 2, 3, 4].flatMap((seed) => drawnOn(seed))
+    const all = days.filter((state) => miceOn([state]).length > 0)
     expect(all.length).toBeGreaterThan(10)
     for (const state of all) {
       const comes = dueIn(state, "mouse")! - state.troubles.day * DAY
@@ -233,6 +235,7 @@ describe("the list of what may go wrong", () => {
   it("never has two on a day that both decide who gets which room", () => {
     const deciding = [
       ...["reservation", "double-booked", "ostranders", "wrong-hook"],
+      "room-numbers",
     ]
     const pairs = deciding.flatMap((one, i) =>
       deciding.slice(i + 1).map((other) => [one, other] as const),
@@ -254,5 +257,28 @@ describe("the list of what may go wrong", () => {
   it("can't be asked for anything on the first days", () => {
     const night = fridayNight(world)
     expect(() => withAsked(night, "mouse", 1, CONFIG)).toThrow("day")
+  })
+})
+
+describe("the numbers of rooms on a later day", () => {
+  const day = 2
+  const numbersAt = day * DAY + 11 * HOUR
+  const before = (): GameState => {
+    const night = at(fridayNight(world), numbersAt - 1)
+    const due = [{ id: "room-numbers", at: numbersAt }]
+    const troubles = { random: 1, day, due, seen: ["room-numbers"] }
+    return { ...night, guests: [], keys: allOnRack(night), troubles }
+  }
+
+  it("fall once then, all of them", () => {
+    const states = played(before(), 4)
+    const count = ({ numbers }: GameState) => Object.keys(numbers).length
+    const fell = states.findIndex((state) => count(state) > 0)
+    expect(count(states[fell])).toBe(Object.keys(world.guestRooms).length)
+    expect(minutesOf(states[fell])).toBeGreaterThanOrEqual(numbersAt)
+    expect(minutesOf(states[fell - 1])).toBeLessThan(numbersAt)
+    expect(stateOf(states[fell], world)).toBe(states[fell])
+    const hung = played({ ...states[fell], numbers: {} }, 2)
+    expect(count(hung.at(-1)!)).toBe(0)
   })
 })

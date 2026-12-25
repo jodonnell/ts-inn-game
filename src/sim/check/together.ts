@@ -19,6 +19,7 @@ import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf, tipFor } from "../money"
+import { numberIdOf } from "../numbers"
 import { OLD_KEYS } from "../oldKeys"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
@@ -331,6 +332,22 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
   )
 }
 
+/** There is one number of each guest room, and those on wrong doors are off their own. */
+const areNumbersRight: Rule = (world, { numbers, wrongNumbers }) => {
+  const known = Object.keys(world.guestRooms).map(numberIdOf)
+  const off = [
+    ...Object.keys(numbers),
+    ...Object.values(wrongNumbers).map(numberIdOf),
+  ]
+  return (
+    areAllDifferent(off) &&
+    off.every((id) => known.includes(id)) &&
+    Object.entries(wrongNumbers).every(
+      ([door, room]) => door !== room && off.includes(numberIdOf(door)),
+    )
+  )
+}
+
 /** There is a cart in an inn that has one, with no more on it than it holds. */
 const isCartRight: Rule = (world, state, config) =>
   (state.cart !== null) === (world.cart !== undefined) &&
@@ -377,7 +394,8 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Only who is there carries anything, and no more than they can. The cart takes both hands. */
 const areHandsRight: Rule = (_, state, config) => {
-  const { litter, bags, towels, cups, linen, luggage, cart, oldKeys } = state
+  const { litter, bags, towels, cups, linen, luggage, cart } = state
+  const { oldKeys, numbers } = state
   const { players, maid } = state
   // What guests have of their own can be several pieces: see `isLuggageRight`.
   const ofOthers = Object.fromEntries(
@@ -387,7 +405,7 @@ const areHandsRight: Rule = (_, state, config) => {
   )
   const pusher = cart?.kind === "carried" ? cart.by : null
   const carriers = new Set([
-    ...[litter, bags, towels, cups, linen, ofOthers, oldKeys]
+    ...[...[litter, bags, towels, cups, linen, ofOthers], oldKeys, numbers]
       .flatMap((all) => Object.values<Whereabouts>(all))
       .flatMap((at) => (at.kind === "carried" ? [at.by] : [])),
     ...(pusher === null ? [] : [pusher]),
@@ -539,6 +557,7 @@ const RULES: readonly Rule[] = [
     isCartRight,
     isLaundryRight,
     areHandsRight,
+    areNumbersRight,
   ],
   ...[areTakingsRight, areKeysRight, isWrongHookRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
