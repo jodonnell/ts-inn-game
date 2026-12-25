@@ -1397,3 +1397,23 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## The shoe (docs/day-events.md, event 13)
+
+- On 15 days of a hundred, from Sunday on, on which it doesn't rain and no mouse comes, somebody rings about a shoe between 10
+  AM and 1 PM. So about 3 days in 10 have no trouble now. Default: so.
+- It is any shoe that is in its wardrobe, of an occupied room if there is one. Whether whoever rings has really stayed there
+  isn't looked up, nor are they drawn as somebody who did. Default: so.
+- A call that nobody takes comes again after 20 minutes, three times in all. Then nothing comes of it, and it costs nothing.
+  Default: so.
+- They come by 2 and a half hours after the call and wait for an hour, which are 94 and 38 seconds. Any player without the
+  shoe can ask them once to wait 45 minutes more. Default: so.
+- It is worth 10, and to miss it costs nothing. Default: so, as the brief has it.
+- There is no knocking. Who is up and startled forgives it if a player beside them says that it is for a shoe. That also takes
+  back what an earlier intrusion cost. Who was woken doesn't forgive. Default: so.
+- The shoe can't be thrown out, as no shoe can. If Sally or a guest leaves it on the floor meanwhile, it is picked up there.
+  Default: so.
+- They are drawn with both shoes on, and stand on both legs. Default: so, as it is only a small event.
+- The money of a shoe is a tip, in a list of its own (`tips`), with a line in the report. Its words are only about a shoe:
+  another event with tips needs a `what` there. Default: so.
+- SAVE_VERSION 91, no upgrade. Default: so.
