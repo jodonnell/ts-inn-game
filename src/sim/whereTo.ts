@@ -12,6 +12,7 @@ import {
 } from "./litter"
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
+import { strayOf, type Walker } from "./sleepwalking"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { strippedIn } from "./linen"
 import { isClosed } from "./openRooms"
@@ -22,7 +23,7 @@ import { roomAt, type World } from "./world"
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
- * to the fuse box while the power is out.
+ * to the fuse box while the power is out, and what to do about who walks in their sleep.
  */
 
 /**
@@ -177,6 +178,24 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/**
+ * The way to who is about in their sleep, and in the hallway the door of their own room,
+ * for who is to lead them there.
+ */
+const toWalker = (
+  world: World,
+  { room, place }: Walker,
+  here: string,
+): WhereTo => {
+  const hallway = roomAt(world, world.guestRooms[room].hallwayEntrance)
+  if (here === hallway)
+    return { goals: [], door: doorTowards(world, here, [room]) }
+  const there = roomAt(world, place)
+  // Whoever is in there with them has to lead them out first.
+  const to = here === there ? hallway : there
+  return { goals: [], door: doorTowards(world, here, [to]) }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -187,8 +206,11 @@ export const whereItGoes = (
   const all = allCarriedBy(state, player.id)
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
-  if (all.length === 0)
-    return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+  if (all.length === 0) {
+    if (isToBeMended(state, config)) return toFuseBox(world, state, here)
+    const stray = strayOf(state)
+    return stray ? toWalker(world, stray, here) : NOWHERE
+  }
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.

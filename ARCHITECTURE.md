@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. In the night after some others a guest walks in their sleep
+  (`walkAt`). No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +250,17 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The sleepwalker
+
+At about 2 AM on some later nights a guest who sleeps gets up without waking (`sleepwalking.ts`): `sleepwalks` in what
+they are `doing` says how far that has come. They go off along the hallway to a room where somebody sleeps: one whose
+door is open, or else the furthest, whose door takes them a while. They get into the bed there. Whoever has it finds
+them and makes a scene, which costs both of them happiness, and the sleepwalker goes home awake.
+They follow a player who is beside them, and once that has brought them near their own door, and it is open, they go back
+to bed and shut it. A player who runs near them, or shuts a door there, wakes them.
+While they are about, the night goes by no faster than the day (`isNight` in `bedtime.ts`), so who is in bed is told of it
+and can get up. With empty hands the doors on the way to them glow, and in the hallway that of their room (`whereTo.ts`).
 
 ### When all goes wrong at once
 

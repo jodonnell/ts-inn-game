@@ -335,6 +335,8 @@ export type Language = Readonly<{
   bedtime: string
   bedWaiting: string
   bedWaitingFor: string
+  /** That somebody is up who walks in their sleep. */
+  bedDisturbed: string
   getUp: string
   needsWebGL: string
   waitingFor: string

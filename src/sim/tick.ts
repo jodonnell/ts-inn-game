@@ -46,6 +46,7 @@ import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
+import { stepSleepwalk } from "./sleepwalking"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
@@ -128,6 +129,9 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
+  // While the doors are as players have left them, too
+  (world, state, config, { before }) =>
+    stepSleepwalk(world, before, state, config),
   stepSitting,
   stepCoffee,
   stepDays,

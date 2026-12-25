@@ -16,6 +16,7 @@ import {
   type Goose,
   type Guest,
 } from "@/src/sim/state"
+import { mostSleepwalkSteps } from "@/src/sim/sleepwalking"
 import { tick } from "@/src/sim/tick"
 import { blownTo, WIND } from "@/src/sim/wind"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
@@ -27,6 +28,7 @@ import {
   untilSo,
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
+import { beforeWalk } from "../sim/sleepwalkNight"
 import { aTowel, towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
 
@@ -117,6 +119,7 @@ const numbers = () => {
     ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
     yelpSteps: CONFIG.goose.yelpSteps,
     mouseCostsMore: panic.costsMoreAfter,
+    sleepwalkSteps: mostSleepwalkSteps(CONFIG),
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
@@ -181,6 +184,7 @@ const SHAPE = [
   "doors.hallway/room-2: boolean",
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
+  "doors.hallway/room-5: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
   "extras.coffeeBreaks[]: number",
@@ -239,15 +243,19 @@ const SHAPE = [
   "guests[][12].doing.flees: number",
   "guests[][12].doing.from: string",
   "guests[][12].doing.rises: number",
+  "guests[][12].doing.sleepwalks: string",
+  "guests[][12].doing.steps: number",
   "guests[][12].doing.then.from: string",
   "guests[][12].doing.then.rises: number",
   "guests[][12].doing.then.then: string",
   "guests[][12].doing.then: string",
+  "guests[][12].doing.to: string",
   "guests[][12].doing.upset: number",
   "guests[][12].doing: string",
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].foundInBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
@@ -296,6 +304,7 @@ const SHAPE = [
   "guests[][12].wants.what: string",
   "guests[][12].wasHere: boolean",
   "guests[][12].wet: boolean",
+  "guests[][12].woken: number",
   "guests[][12].worksHere: boolean",
   "guests[][12].wrong: string",
   "guests[][13]: number",
@@ -491,6 +500,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.walkAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -889,8 +899,14 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const walks = until(
+    innWorld,
+    beforeWalk(innWorld.playerStarts[0]),
+    ({ guests }) => guests.some(({ foundInBed }) => foundInBed),
+  )
   const states = [
     ...[rainy, mouseComes],
+    ...[...walks.filter((_, i) => i % 10 === 0), walks.at(-1)!],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +939,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1016,6 +1032,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isThatAGoose",
       "isThatToLieThere",
       "isTheDarkExtra",
+      "isThisMyStop",
       "isTooBright",
       "isWettest",
       "justWhatINeeded",
@@ -1047,6 +1064,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomAngry",
       "needsRoomImpatient",
       "needsRoomToday",
+      "neverMetThisSheep",
       "nightIsYoung",
       "noCoffeeNoHurry",
       "noIWas",
@@ -1092,6 +1110,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAway",
       "turnedAwayFull",
       "turnedAwayToday",
+      "twoToTheStation",
       "upForHours",
       "waitsForKey",
       "wantsMaster",
@@ -1105,6 +1124,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatThe",
       "whatWasThat",
       "whoIsBreathingOnMe",
+      "whoIsInMyBed",
       "whoTurnedOffTheLights",
       "whoseAreThese",
       "whoseHandIsThis",
@@ -1114,6 +1134,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWait",
       "willWaitLonger",
       "willWaitUntilReady",
+      "wokeInHallway",
       "wontMakeAny",
       "wontMind",
       "worksFullDays",
@@ -1180,6 +1201,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       puffSteps: 50,
       replySteps: 30,
       riseSteps: 28,
+      sleepwalkSteps: 200,
       runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,

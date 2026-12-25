@@ -36,5 +36,36 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The guest who gets up asleep, in the night after the day. */
+    sleepwalk: {
+      /** They do on so many days of a hundred, on none of which there is any of the above, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // 1:45 to 2:15 AM, so that it is over before the next day begins
+      comes: { from: 25 * 60 + 45, to: 26 * 60 + 15 },
+    },
+  },
+  /** How somebody gets about who walks in their sleep: see sleepwalking.ts. */
+  sleepwalk: {
+    /** How far they walk in a step, in place of `guestSpeed`. */
+    // 60 px a second, half of what a player walks
+    speed: 300,
+    /** From how near they follow a player, and how near they keep to them, in tiles. */
+    followTiles: 3,
+    besideTiles: 1,
+    /** From how near they find their own door, if it is open and somebody is beside them. */
+    homeTiles: 2.5,
+    /** From how near it wakes them if a player runs, or shuts a door. */
+    hearTiles: 4,
+    /** How many steps it takes them to open a door that is shut, */
+    // 10 seconds: a player gets there from their bed in about 20 after they got up
+    trySteps: 200,
+    /** how many they lie in a bed until they are found there, */
+    // 3 seconds
+    lieSteps: 60,
+    /** and how many they look around for once they are awake. */
+    wakeSteps: 50,
+    /** How many steps there are from one thing they mumble to the next. */
+    mumbleEvery: 100,
   },
 }

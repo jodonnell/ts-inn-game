@@ -57,6 +57,13 @@ export type LineId =
   /** Shouted from bed by one whom a singer has woken: see singing.ts. */
   | "triesToSleep"
   | "asksTheTime"
+  /** Mumbled by one who walks in their sleep: see sleepwalking.ts. */
+  | "twoToTheStation"
+  | "isThisMyStop"
+  | "neverMetThisSheep"
+  /** Shouted by them once they wake, and by whoever finds them in their bed. */
+  | "wokeInHallway"
+  | "whoIsInMyBed"
   /** Shouted by one who is up at a player who comes in: see intruding.ts. */
   | "whatAreYouDoing"
   | "comeBackLater"
@@ -465,6 +472,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   stillThere: shouted(20),
   triesToSleep: shouted(33),
   asksTheTime: shouted(30),
+  twoToTheStation: plain(29, 14),
+  isThisMyStop: plain(19),
+  neverMetThisSheep: plain(27),
+  wokeInHallway: shouted(12, 23),
+  whoIsInMyBed: shouted(18, 21),
   whatAreYouDoing: shouted(29),
   comeBackLater: shouted(32),
   dontYouKnock: shouted(27),

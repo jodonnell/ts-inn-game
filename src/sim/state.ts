@@ -269,6 +269,19 @@ export type Upset = Readonly<{
 export type Fleeing = Readonly<{ flees: number }>
 
 /**
+ * One who walks in their sleep: see sleepwalking.ts. They are about in the hallway, or on
+ * their way into the room they are off to, or lie in the bed there. Or they go back home,
+ * still asleep, or because they were woken. `steps` is for how many they have been at a
+ * shut door, in that bed, or awake.
+ */
+export type Sleepwalking = Readonly<{
+  sleepwalks: "about" | "in" | "lies" | "home" | "wakes"
+  steps: number
+  /** The room, by its name. It is missing until they are off to one. */
+  to?: string
+}>
+
+/**
  * What a guest does in their room. In bed they sleep, or read their phone. At the
  * desk they work. In the lobby they sit. Or a player has upset them, wherever they
  * are.
@@ -285,6 +298,7 @@ export type Doing =
   | "trembles"
   | "calmsDown"
   | Fleeing
+  | Sleepwalking
   | Errand
   | Rising
   | Upset
@@ -460,6 +474,8 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When a guest gets up asleep, on a day without either. It is missing if none does. */
+  walkAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

@@ -5,6 +5,7 @@ import { isEndingOver } from "./ending"
 import type { Inputs, PlayerInput } from "./input"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
+import { strayOf } from "./sleepwalking"
 import type { GameState, Player } from "./state"
 import { roomAt, type Furniture, type Place, type World } from "./world"
 
@@ -83,11 +84,15 @@ const getUp = (before: Player): Player => {
   return player
 }
 
+type Sleeping = Pick<GameState, "players" | "guests">
+
 /**
  * Whether everybody who is there is in bed and has closed all pages, and somebody is.
- * Then nobody can get up before the morning.
+ * Then nobody can get up before the morning. But while a guest is about in their sleep, it
+ * goes by no faster than the day, and players can get up to see to them.
  */
-export const isNight = ({ players }: Pick<GameState, "players">): boolean => {
+export const isNight = ({ players, guests }: Sleeping): boolean => {
+  if (strayOf({ guests })) return false
   const there = players.filter(({ away }) => !away)
   return (
     there.length > 0 &&
@@ -99,7 +104,7 @@ export const isNight = ({ players }: Pick<GameState, "players">): boolean => {
 
 /** A step of someone in bed: until it is night, they can get up again. */
 export const stepInBed = (
-  state: Pick<GameState, "players">,
+  state: Sleeping,
   player: Player,
   { interactPressed }: PlayerInput,
 ): Player => (interactPressed && !isNight(state) ? getUp(player) : player)

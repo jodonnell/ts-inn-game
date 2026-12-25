@@ -1,4 +1,4 @@
-import { isInBed, isRising, isUpset } from "./beds"
+import { isInBed, isRising, isSleepwalking, isUpset } from "./beds"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -230,7 +230,8 @@ export const stepSleepers = (
         !isExpected && isSomebodyIn(world, after.players, room)
       return calmDown(guest, doing, isSomebodyThere, now, resting, config)
     }
-    if (!isInBed(guest) || isRising(doing)) return guest
+    if (!isInBed(guest) || isRising(doing) || isSleepwalking(doing))
+      return guest
     if (doing !== resting) return { ...guest, doing: resting }
     if (doing === "reading") return guest
     const percent = noiseIn(world, before, after, room, config)

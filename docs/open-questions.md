@@ -1277,9 +1277,29 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 30 days of a hundred, with the sleepwalker below. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## The sleepwalker
+
+- On 15 days of a hundred, on which nothing else goes wrong, a guest gets up asleep between 1:45 and 2:15 AM in the night
+  after it. Default: so.
+- Most players are in bed by then, and the night took 4 seconds. Now it goes by at the pace of the day for as long as the
+  sleepwalker is about, half a minute or so. Who is in bed is told that somebody is walking about, and may get up with E
+  or stay there and let it happen. Should it get them up by itself? Default: no.
+- Who goes to bed again after it gets the report on the day once more, as ever. Default: so.
+- They go into rooms where a guest sleeps, and into no empty one, also if its door is open. Should they lie down there
+  too, so that one can park them there for the night? Default: later.
+- With all doors shut they open one themselves, after 10 seconds in front of it, or it would never come to a scene. A
+  door that is open is taken first. If it is shut ahead of them, they stop, and begin again. Default: so.
+- Only a door that is shut near them wakes them, and not one that is opened, or nobody could let them in. They shut
+  their own behind them. Default: so.
+- To run or shut a door within four tiles always wakes them, with no luck in it. Default: so.
+- Whoever finds them in their bed minds it by one star. The sleepwalker minds being woken by two, as anybody, however it
+  came to that. Default: so.
+- Nobody knows of it who was led home in time, and so nobody says thanks. Should Sally hear of it? Default: later.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
