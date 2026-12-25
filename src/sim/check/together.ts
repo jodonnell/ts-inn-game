@@ -135,6 +135,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (says === undefined || says.since <= step) &&
       (wants === undefined || wants.since <= step) &&
       (guest.awaitsLuggage ?? 0) <= step &&
+      (guest.asksDown ?? 0) <= step &&
       calledAt <= now &&
       // It has cost them by the step on which it is late.
       (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&
@@ -274,6 +275,8 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
         (at.kind !== "carried" ||
           at.by !== guest.id ||
           guest.plan === "comeIn" ||
+          guest.plan === "bringKey" ||
+          guest.plan === "checkOut" ||
           guest.plan === "leave"),
     )
   )

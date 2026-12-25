@@ -93,7 +93,7 @@ export const cartForHeld = (
   config: Config,
 ): (Rect & Readonly<{ tap: CartTap }>)[] => {
   const cart = cartOnFloor(state, config)
-  const home = goesTo(state, id)
+  const home = goesTo(world, state, id)
   const isThere = home !== null && isAtHome(world, room, home)
   if (!cart || !Object.hasOwn(state.luggage, id) || isThere) return []
   if (roomAt(world, middleOf(cart)) !== room || isFull(state, config)) return []
@@ -103,7 +103,7 @@ export const cartForHeld = (
 /** The luggage on the cart that goes to this room. */
 const toUnloadIn = (world: World, state: GameState, room: string) =>
   onCart(state).find((id) => {
-    const home = goesTo(state, id)
+    const home = goesTo(world, state, id)
     return home !== null && isAtHome(world, room, home)
   })
 

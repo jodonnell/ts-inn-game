@@ -229,6 +229,7 @@ const SHAPE = [
   "guests[][12].abed: boolean",
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
+  "guests[][12].asksDown: number",
   "guests[][12].awaitsLuggage: number",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
@@ -268,6 +269,7 @@ const SHAPE = [
   "guests[][12].leavesMess: boolean",
   "guests[][12].looked: number",
   "guests[][12].luggageCame: string",
+  "guests[][12].luggageDown: string",
   "guests[][12].madeUp: boolean",
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
@@ -894,6 +896,10 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const cartLeft: GameState = {
     ...known,
+    // And somebody has had theirs brought down.
+    guests: known.guests.map((each) => ({
+      ...{ ...each, asksDown: 1, luggageDown: "brought" as const },
+    })),
     cart: { kind: "floor", x: area.x, y: area.y },
   }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
@@ -969,6 +975,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksForPromised",
       "asksForTowel",
       "asksIfReady",
+      "asksLuggageDown",
+      "asksLuggageDownAgain",
       "asksTheTime",
       "asksToPass",
       "asksToShutDoor",
@@ -1008,6 +1016,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsCoffee",
       "getsCoffeeLate",
       "getsLuggage",
+      "getsLuggageDown",
       "getsLuggageLate",
       "getsLuggageSoon",
       "getsTheKids",

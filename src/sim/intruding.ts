@@ -73,7 +73,9 @@ export const isExpecting = (
   guests.some(
     (guest) =>
       guest.room === room &&
-      (guest.wants !== undefined || guest.awaitsLuggage !== undefined),
+      (guest.wants !== undefined ||
+        guest.awaitsLuggage !== undefined ||
+        guest.asksDown !== undefined),
   )
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */

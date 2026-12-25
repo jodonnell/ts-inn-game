@@ -72,12 +72,27 @@ export const payBill = <
 }
 
 /**
+ * How many minutes later than they meant to somebody goes at most, who still waits for
+ * their luggage to be brought down: never past when the last of all do.
+ */
+const minutesForLuggage = (
+  { asksDown, luggageDown }: Guest,
+  checkOutAt: number,
+  { luggage, checkOut }: Config,
+): number => {
+  if (asksDown === undefined || luggageDown) return 0
+  const minuteOfDay = checkOutAt % MINUTES_PER_DAY
+  return Math.max(0, Math.min(luggage.waitsFor, checkOut.to - minuteOfDay))
+}
+
+/**
  * Someone who stays, once it is time for them to go down. What they still want
  * can't be brought any more then, and it is as if it had come too late.
  */
-const goDown = (guest: Guest, now: number): Guest => {
+const goDown = (guest: Guest, now: number, config: Config): Guest => {
   const { plan, checkOutAt } = guest
-  if (plan !== "stay" || checkOutAt === undefined || now < checkOutAt)
+  if (plan !== "stay" || checkOutAt === undefined) return guest
+  if (now < checkOutAt + minutesForLuggage(guest, checkOutAt, config))
     return guest
   const going = headOut(guest, "bringKey")
   if (going.plan !== "bringKey") return going
@@ -144,7 +159,7 @@ const stepGuest = (
     const leaving = { ...guest, unanswered, waited, says }
     return payBill(withGuest(leaving), guest.id, null, step, config)
   }
-  const going = goDown(guest, now)
+  const going = goDown(guest, now, config)
   if (going === guest) return state
   const { room, plan } = going
   const isEmpty =

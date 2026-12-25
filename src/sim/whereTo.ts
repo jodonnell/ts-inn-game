@@ -189,7 +189,7 @@ export const whereItGoes = (
   const here = roomAt(world, player.place)
   const isPushing = hasCart(state, player.id)
   const luggage = isPushing ? onCart(state) : all
-  const homes = luggage.flatMap((id) => goesTo(state, id) ?? [])
+  const homes = luggage.flatMap((id) => goesTo(world, state, id) ?? [])
   // Anywhere in there will do.
   if (homes.length > 0 || isPushing)
     return { goals: [], door: doorTowards(world, here, homes) }

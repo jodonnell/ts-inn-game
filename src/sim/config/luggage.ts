@@ -42,5 +42,11 @@ export const LUGGAGE = {
     /** After so many it is late, and costs them happiness. */
     // 3 minutes
     lateAfter: 300,
+    /** On their last day guests ask for it to be brought down so long before they go, */
+    // Nearly a minute
+    asksBefore: 90,
+    /** and wait for so long after that at most, though not past `checkOut.to`. */
+    // 37 seconds
+    waitsFor: 60,
   },
 }

@@ -2,31 +2,45 @@ import type { Config } from "./config"
 import { keyCarriedBy } from "./keys"
 import { luggageIn, type Lying } from "./litter"
 import { luggageSizeOf, pieceOf } from "./luggage"
-import type { GameState, Guest, Loose } from "./state"
-import { isOverlapping, type Rect, type World } from "./world"
+import type { GameState, Loose } from "./state"
+import { isOverlapping, roomAt, type Rect, type World } from "./world"
 
 /*
  * Where the luggage of guests goes. It waits in the lobby, until a player brings each piece
- * to the room of its guest, where it is put down for good. What they do and think of it is
+ * to the room of its guest, where it is put down for good, and down again as they leave. What they do and think of it is
  * in awaiting.ts.
  */
 
-/** The room of a guest who has one and isn't about to leave it. */
-const roomOf = ({ plan, room }: Guest) =>
-  plan === "bringKey" || plan === "checkOut" || plan === "leave" ? null : room
+/** The guest whose luggage a piece is, if they are there. */
+const ownerOf = ({ guests }: Pick<GameState, "guests">, id: string) =>
+  guests.find((guest) => guest.id === pieceOf(id)?.owner)
 
-/** The room that a piece of luggage is to go to, or null for as long as there is none. */
+/** The room of the guest whose luggage a piece is, which is on its tag, if they have one. */
+export const roomOnTag = (
+  state: Pick<GameState, "guests">,
+  id: string,
+): string | null => ownerOf(state, id)?.room ?? null
+
+/**
+ * The room that a piece of luggage is to go to: that of its guest, or on their last day,
+ * once they ask for that, the lobby. It is null for as long as there is none.
+ */
 export const goesTo = (
-  { guests }: Pick<GameState, "guests">,
+  world: World,
+  state: Pick<GameState, "guests">,
   id: string,
 ): string | null => {
-  const owner = guests.find((guest) => guest.id === pieceOf(id)?.owner)
-  return owner ? roomOf(owner) : null
+  const owner = ownerOf(state, id)
+  if (!owner || owner.plan === "leave") return null
+  if (owner.asksDown !== undefined) return roomAt(world, world.desk)
+  const isGoing = owner.plan === "bringKey" || owner.plan === "checkOut"
+  return isGoing ? null : owner.room
 }
 
 /** Whether what lies in a room is where it is to go: there, or in the bathroom of it. */
 export const isAtHome = ({ guestRooms }: World, room: string, home: string) =>
-  room === home || room === guestRooms[home].bathroom
+  room === home ||
+  (Object.hasOwn(guestRooms, home) && room === guestRooms[home].bathroom)
 
 /**
  * The luggage in a room that is still to be brought elsewhere: none that nobody knows yet
@@ -39,7 +53,7 @@ export const luggageToBringIn = (
   config: Config,
 ): Lying[] =>
   luggageIn(world, state, room, config).filter(({ id }) => {
-    const home = goesTo(state, id)
+    const home = goesTo(world, state, id)
     return home !== null && !isAtHome(world, room, home)
   })
 

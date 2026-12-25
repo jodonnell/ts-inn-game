@@ -287,6 +287,8 @@ export type Language = Readonly<{
   /** For screen readers: on screen they are drawn. */
   stars: string
   checkingOut: string
+  /** For who asks for that on their last day, by the number of their room. */
+  luggageDown: string
   newAtDesk: string
   checkedOut: string
   stormGotInto: string

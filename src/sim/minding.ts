@@ -86,7 +86,7 @@ const isLuggageMinded = (
   if (!isInSuite(world, room, place)) return false
   return luggageIn(world, around, roomAt(world, place)).some(
     (piece) =>
-      goesTo(around, piece.id) !== room &&
+      goesTo(world, around, piece.id) !== room &&
       isNear(place, piece, minds.tiles * unitsPerTile),
   )
 }

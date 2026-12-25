@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { ASKS_FOR_LUGGAGE, THANKS_FOR_LUGGAGE } from "@/src/sim/awaiting"
+import {
+  ASKS_DOWN,
+  ASKS_FOR_LUGGAGE,
+  THANKS_FOR_DOWN,
+  THANKS_FOR_LUGGAGE,
+} from "@/src/sim/awaiting"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
@@ -48,7 +53,7 @@ describe("the dialogue", () => {
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...[...MINDS, "notMyLuggage"],
-      ...ASKS_FOR_LUGGAGE,
+      ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
       ...Object.values(THANKS_FOR_LUGGAGE),
       ...SHOUTS,
       ...FLOOD_SHOUTS,

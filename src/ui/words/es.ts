@@ -239,6 +239,9 @@ export const es: Language = {
     getsLuggageSoon: ["¡Mi equipaje, tan pronto!", "Muchísimas gracias."],
     getsLuggage: ["Ah, mi equipaje.", "Gracias."],
     getsLuggageLate: ["Oh, mi equipaje.", "Casi me compro ropa nueva."],
+    asksLuggageDown: ["¿Alguien puede bajar mi equipaje?"],
+    asksLuggageDownAgain: ["¡Mi equipaje no baja solo!"],
+    getsLuggageDown: ["¿Ya está todo abajo?", "Qué amable."],
     whatKindOfInn: ["¿No hay café?", "¿Qué clase de posada es esta?"],
     machineIsEmpty: ["Vacía.", "Cómo no."],
     onlyWantedOne: ["Yo solo quería una taza de café…"],
@@ -406,10 +409,12 @@ export const es: Language = {
     notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
     luggageSoon: "Su equipaje llegó a su habitación enseguida.",
     luggageLate: "Su equipaje llegó muy tarde, o nunca.",
+    carriedLuggage: "Tuvo que bajar su equipaje sin ayuda.",
   },
   stars: "{{stars}} de 5 estrellas",
   checkingOut:
     "El huésped de la habitación {{room}} espera en recepción para irse",
+  luggageDown: "La habitación {{room}} pide que le bajen el equipaje",
   newAtDesk: "Hay un huésped nuevo en recepción",
   checkedOut:
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",

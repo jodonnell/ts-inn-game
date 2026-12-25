@@ -1,7 +1,13 @@
 import type { BufferGeometry } from "three"
 import { numberPlate, type Signed } from "./keys"
 import { join } from "./shapes"
-import { cupSign, nameSign, plungerSign, towelSign } from "./signs"
+import {
+  cupSign,
+  nameSign,
+  plungerSign,
+  suitcaseSign,
+  towelSign,
+} from "./signs"
 
 /*
  * What is on the doors of guest rooms: their numbers and names, and the cards that guests
@@ -100,3 +106,9 @@ export const blockedToiletSign = (
 export const wantsCoffeeSign = (
   door: Readonly<{ middle: number; wall: number }>,
 ) => cardOn(door, cupSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
+
+/** The same while they wait for their luggage, up here or down in the lobby. */
+export const wantsLuggageSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) =>
+  cardOn(door, suitcaseSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))

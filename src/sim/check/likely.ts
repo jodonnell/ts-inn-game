@@ -48,6 +48,13 @@ export const isLikely = (guest: Guest) => {
     if (luggageCame !== undefined && luggageCame !== "late") return false
   }
   if (luggageCame && room === null) return false
+  const { asksDown, luggageDown } = guest
+  // Only on their last day, once they know when they go
+  if (asksDown !== undefined) {
+    if (guest.checkOutAt === undefined || room === null) return false
+    if (awaitsLuggage !== undefined) return false
+  }
+  if (luggageDown && asksDown === undefined) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false

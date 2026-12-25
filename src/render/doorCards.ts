@@ -10,6 +10,7 @@ export const DOOR_CARDS = [
   "wants a towel",
   "toilet is blocked",
   "wants a coffee",
+  "waits for luggage",
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
@@ -33,6 +34,11 @@ export const doorCardOf = (
   const guests = state.guests.filter((guest) => guest.room === room)
   const [wish] = guests.flatMap(({ wants }) => wants ?? [])
   if (wish) return WANTED[wish.what]
+  const isForLuggage = guests.some(
+    ({ awaitsLuggage, asksDown, luggageDown }) =>
+      awaitsLuggage !== undefined || (asksDown !== undefined && !luggageDown),
+  )
+  if (isForLuggage) return "waits for luggage"
   const staying = guests.filter(isStayingOn)
   const inside = staying.filter(({ plan }) => plan === "stay")
   if (inside.length > 0)

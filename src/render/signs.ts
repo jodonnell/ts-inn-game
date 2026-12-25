@@ -141,6 +141,8 @@ type Shape = readonly [
   color: number,
 ]
 
+const SUITCASE = { leather: 0x9a5633, strap: 0x3f241a }
+
 /** A sign with a picture on it, for any language, made of blocks. */
 const pictureSign = (
   place: SignPlace,
@@ -181,6 +183,16 @@ export const cupSign = (place: SignPlace): BufferGeometry[] =>
     [[0.16, 0.27, 0.12, 0.16], 0.015, CUP.china],
     [[-0.16, 0.56, 0.05, 0.16], 0.015, CUP.steam],
     [[0.01, 0.56, 0.05, 0.16], 0.015, CUP.steam],
+  ])
+
+/** A sign with a suitcase on it. */
+export const suitcaseSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.13, 0.58, 0.26, 0.14], 0.015, SUITCASE.strap],
+    [[-0.07, 0.56, 0.14, 0.1], 0.018, ENAMEL],
+    [[-0.34, 0.14, 0.68, 0.46], 0.02, SUITCASE.leather],
+    [[-0.22, 0.14, 0.07, 0.46], 0.025, SUITCASE.strap],
+    [[0.15, 0.14, 0.07, 0.46], 0.025, SUITCASE.strap],
   ])
 
 /** A sign of enamel with a name on it, a word to a line. */

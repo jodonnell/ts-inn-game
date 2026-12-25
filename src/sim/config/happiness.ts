@@ -64,6 +64,8 @@ export const HAPPINESS = {
     /** Their luggage was brought soon, or very late or not at all: see awaiting.ts. */
     luggageSoon: 1,
     luggageLate: -1,
+    /** Nobody brought it down as they left, so they had to. */
+    carriedLuggage: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

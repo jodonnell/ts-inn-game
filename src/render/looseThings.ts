@@ -1,5 +1,5 @@
 import { Mesh, Vector3, type BufferGeometry } from "three"
-import { goesTo } from "@/src/sim/bringing"
+import { roomOnTag } from "@/src/sim/bringing"
 import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
@@ -200,7 +200,7 @@ export const createLooseThings = (
     fromHand: CUP_FROM_HAND,
   }
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
-  /** Luggage by the room it goes to, or nowhere yet, as that is on its tag. */
+  /** Luggage by the room of its guest, or none yet, as that is on its tag. */
   const { sizes, pieces } = config.luggage
   const luggage = [null, ...hooks].map((hook) => {
     const kindFor = (kind: keyof typeof sizes, fromHand: Vector3) => {
@@ -233,7 +233,7 @@ export const createLooseThings = (
     luggage.map(({ room, meshes, ...kinds }) => ({
       loose: Object.fromEntries(
         Object.entries(state.luggage).filter(
-          ([id]) => goesTo(state, id) === room,
+          ([id]) => roomOnTag(state, id) === room,
         ),
       ),
       meshes,

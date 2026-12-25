@@ -206,6 +206,10 @@ export type LineId =
   | "getsLuggageSoon"
   | "getsLuggage"
   | "getsLuggageLate"
+  /** Said on their last day, for it to be brought down, and once it is. */
+  | "asksLuggageDown"
+  | "asksLuggageDownAgain"
+  | "getsLuggageDown"
   /** Said in front of the empty coffee machine: see coffee.ts. */
   | "whatKindOfInn"
   | "machineIsEmpty"
@@ -599,6 +603,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsLuggageSoon: plain(25, 19),
   getsLuggage: plain(15, 10),
   getsLuggageLate: plain(15, 30),
+  asksLuggageDown: plain(36),
+  asksLuggageDownAgain: plain(37),
+  getsLuggageDown: plain(20, 16),
   whatKindOfInn: plain(13, 29),
   machineIsEmpty: plain(6, 16),
   onlyWantedOne: plain(33),

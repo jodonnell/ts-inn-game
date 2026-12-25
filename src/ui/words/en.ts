@@ -242,6 +242,9 @@ export const en: Language = {
     getsLuggageSoon: ["My luggage, already!", "Thank you so much."],
     getsLuggage: ["Ah, my luggage.", "Thank you."],
     getsLuggageLate: ["Oh, my luggage.", "I'd nearly bought new clothes."],
+    asksLuggageDown: ["Could somebody take my luggage down?"],
+    asksLuggageDownAgain: ["My luggage won't walk down by itself!"],
+    getsLuggageDown: ["It's all down there?", "How kind of you."],
     whatKindOfInn: ["No coffee?", "What kind of inn is this?"],
     machineIsEmpty: ["Empty.", "Of course it is."],
     onlyWantedOne: ["All I wanted was a cup of coffee…"],
@@ -409,9 +412,12 @@ export const en: Language = {
     notMadeUp: "Nobody made up their room while they were out.",
     luggageSoon: "Their luggage was in their room in no time.",
     luggageLate: "Their luggage came very late, or not at all.",
+    carriedLuggage: "They had to carry their luggage down themselves.",
   },
   stars: "{{stars}} out of 5 stars",
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
+  luggageDown:
+    "The guest in Room {{room}} asks for their luggage to be brought down",
   newAtDesk: "A new guest is at the front desk",
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
   stormGotInto:

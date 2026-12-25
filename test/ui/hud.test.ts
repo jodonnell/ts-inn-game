@@ -549,6 +549,18 @@ describe("the hints", () => {
     })
   })
 
+  it("tell of who asks for their luggage to be brought down, until it is", () => {
+    const told = (change: Partial<Guest>) => {
+      const state = lounging({})
+      const guests = state.guests.map((each) => ({ ...each, ...change }))
+      return hudFor({ ...state, guests })?.luggageDown
+    }
+    expect(told({})).toEqual([])
+    expect(told({ asksDown: 1 })).toEqual(["3"])
+    expect(told({ asksDown: 1, luggageDown: "brought" })).toEqual([])
+    expect(told({ asksDown: 1, plan: "bringKey" })).toEqual([])
+  })
+
   it("offer a key only to the player who carries it", () => {
     const state = (carrier: string) =>
       gameWith(
