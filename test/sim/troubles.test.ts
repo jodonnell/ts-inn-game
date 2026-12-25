@@ -234,6 +234,20 @@ describe("the power on a later day", () => {
   })
 })
 
+describe("a guest who won't leave on a later day", () => {
+  it("is there on some days on which nothing else goes wrong", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.wontLeave)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.wontLeave.percent * 0.6)
+    expect(share).toBeLessThan(rules.wontLeave.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+    }
+  })
+})
+
 describe("a mouse on a later day", () => {
   const { mouse: rules } = CONFIG.troubles
   const day = 2
