@@ -307,9 +307,12 @@ const putToBed = (
     ...(canShut && { doors: { ...state.doors, [door.id]: false } }),
     guests: state.guests.map((guest): Guest => {
       if (guest.room !== home || !isStayingOn(guest)) return guest
+      // Nobody has left it open any more: see leftOpen.ts.
+      const { doorLeft: _, ...shut } = guest
+      void _
       const line = brought ? "toddlerIsBack" : "toddlerWoreOut"
       return {
-        ...{ ...guest, toddler: brought ? "back" : "late" },
+        ...{ ...(canShut ? shut : guest), toddler: brought ? "back" : "late" },
         ...(canShoutFromRoom(world, state, guest, config) &&
           !isBusy(state, guest, config) && {
             says: { line, since: state.step },

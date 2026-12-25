@@ -214,6 +214,19 @@ describe("a toddler on the run from bedtime", () => {
     expect(reasonsIn(last)).toContain("toddlerLate")
   })
 
+  it("shuts the door behind them that a player had left open", () => {
+    const start = loose()
+    const left = {
+      ...{ ...start, step: start.step + stepsIn(set.lasts, CONFIG) },
+      guests: start.guests.map((guest) => ({ ...guest, doorLeft: start.step })),
+    }
+    expect(stateOf(left, world)).toBe(left)
+    const last = play(left, ALL_OF_IT).at(-1)!
+    expect(last.doors[DOOR]).toBe(false)
+    expect(last.guests[0].doorLeft).toBeUndefined()
+    expect(stateOf(last, world)).toBe(last)
+  })
+
   it("lets go of who leaves, and runs on", () => {
     const start = loose()
     const [ann] = start.players
