@@ -1,3 +1,4 @@
+import { drawTimes } from "./arrivals"
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { goesOn } from "./laundry"
@@ -10,20 +11,41 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
+ * on it, and whether the power fails in that, or whether a mouse comes in, or it storms for all of it, by random numbers of its own, so that nothing
  * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
- * on without power to outage.ts, and what the mouse does to scurrying.ts.
+ * on without power to outage.ts, what the mouse does to scurrying.ts, and what comes of
+ * a day on which nobody goes out to stormIn.ts.
  */
+
+/** A storm all day, in which nobody goes out, and some come in: see stormIn.ts. */
+const drawStorm = (
+  day: number,
+  drawnBefore: number,
+  { troubles: { stormIn }, stormIn: { shelter, comes, apart } }: Config,
+): Troubles => {
+  const begins = numberIn(stormIn.begins, drawnBefore)
+  const ends = numberIn(stormIn.ends, begins.random)
+  const count = numberIn(shelter, ends.random)
+  const drawn = drawTimes(day, count.value, { comes, apart }, count.random)
+  const midnight = day * MINUTES_PER_DAY
+  return {
+    ...{ random: drawn.random, day, stormIn: { due: drawn.due } },
+    rain: { from: midnight + begins.value, until: midnight + ends.value },
+  }
+}
 
 /** What goes wrong on a day, given the random numbers for it. */
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  config: Config,
 ): Troubles => {
+  const { rain, powerCut, mouse, stormIn } = config.troubles
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
+  const stormsFrom = rain.percent + mouse.percent
+  if (chance.value >= stormsFrom + stormIn.percent)
     return { random: chance.random, day }
+  if (chance.value >= stormsFrom) return drawStorm(day, chance.random, config)
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value

@@ -42,7 +42,7 @@ export const HOPEFUL = {
 export const newGuestId = (came: number) => `guest-${came}`
 
 /** When so many come on a day, in order, each at least so long after the one before. */
-const drawTimes = (
+export const drawTimes = (
   day: number,
   count: number,
   { comes, apart }: Readonly<{ comes: TimeRange; apart: number }>,

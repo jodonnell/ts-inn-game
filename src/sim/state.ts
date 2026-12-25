@@ -460,6 +460,12 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * That rain is a storm for all of the day, in which nobody goes out: see stormIn.ts.
+   * When each of those does who are still to come in for shelter, in minutes since the
+   * game's first midnight, in order. It is missing on all other days.
+   */
+  stormIn?: Readonly<{ due: readonly number[] }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

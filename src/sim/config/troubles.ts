@@ -36,5 +36,26 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The day on which it storms, and nobody goes out: see stormIn.ts. */
+    stormIn: {
+      /** It is so on so many days of a hundred, on none of which there is any of the above. */
+      percent: 15,
+      /** It begins at one of these times, in minutes after midnight, */
+      // 6:30 to 7:30 AM, as players are up and most guests aren't
+      begins: { from: 6 * 60 + 30, to: 7 * 60 + 30 },
+      /** and is over at one of these. */
+      // 6 to 7:30 PM, before players can go to bed
+      ends: { from: 18 * 60, to: 19 * 60 + 30 },
+    },
+  },
+  /** What a day is like on which nobody goes out: see stormIn.ts. */
+  stormIn: {
+    /** How many people without a room come in for shelter, */
+    // Four or five, for the six seats of the lobby
+    shelter: { from: 4, to: 6 },
+    /** between which times, in minutes after midnight, */
+    comes: { from: 8 * 60 + 30, to: 13 * 60 },
+    /** and at least so many minutes from one to the next. */
+    apart: 20,
   },
 }

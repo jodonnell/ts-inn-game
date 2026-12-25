@@ -58,8 +58,11 @@ const drawnOn = (seed: number, days = DAYS): GameState[] => {
     return state
   })
 }
+/** But for the storm of a day on which nobody goes out: see stormIn.test.ts. */
 const rainOn = (states: readonly GameState[]) =>
-  states.flatMap(({ troubles }) => troubles.rain ?? [])
+  states.flatMap(({ troubles }) =>
+    troubles.rain && !troubles.stormIn ? [troubles.rain] : [],
+  )
 
 describe("what goes wrong on later days", () => {
   it("is nothing on the first days, whose own story that is", () => {
@@ -89,7 +92,9 @@ describe("what goes wrong on later days", () => {
   })
 
   it("has it rain by day, for as long as it says", () => {
-    const wet = drawnOn(1).filter(({ troubles }) => troubles.rain)
+    const wet = drawnOn(1).filter(
+      ({ troubles }) => troubles.rain && !troubles.stormIn,
+    )
     expect(wet.length).toBeGreaterThan(5)
     for (const { troubles } of wet) {
       const { from, until } = troubles.rain!

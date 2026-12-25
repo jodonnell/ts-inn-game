@@ -13,12 +13,13 @@ type Weather = Pick<GameState, "troubles">
 
 /** The rain of a later day at some time, in minutes since the game's first midnight. */
 const rainAt = (
-  { rain }: GameState["troubles"],
+  { rain, stormIn }: GameState["troubles"],
   now: number,
   { troubles }: Config,
 ): number => {
   if (!rain) return 0
-  const { fades, strength } = troubles.rain
+  const { fades } = troubles.rain
+  const strength = stormIn ? 1 : troubles.rain.strength
   const since = Math.min(now - rain.from, rain.until - now) / fades
   const share = Math.min(1, Math.max(0, since))
   return strength * share * share * (3 - 2 * share)
