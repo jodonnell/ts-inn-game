@@ -417,6 +417,30 @@ describe("the view of the game", () => {
     expect(views.at(-1)).toEqual(wanted(0.5))
   })
 
+  it("goes a little closer while its player talks, but not with reduced motion", () => {
+    const views: Picture["view"][] = []
+    createGameView({
+      ...{ world: innWorld, playerId: "ann", container: document.body },
+      getFrame: () => frame,
+      onDraw: (picture) => {
+        if (picture) views.push(picture.view)
+      },
+    })
+    const start = performance.now() + 1000
+    const [guest] = state.guests
+    const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
+    const [ann, bob] = state.players
+    drawFrame(start)
+    const usual = views.at(-1)!
+    frame = still({ ...state, players: [{ ...ann, talk }, bob] })
+    drawFrame(start + 16)
+    drawFrame(start + 5000)
+    expect(views.at(-1)!.pixelsPerTile).toBeGreaterThan(usual.pixelsPerTile)
+    reducedMotion = true
+    drawFrame(start + 5016)
+    expect(views.at(-1)).toEqual(usual)
+  })
+
   it("holds people still with reduced motion, from when it is asked for", () => {
     create()
     const [bed] = innWorld.rooms["room-1"].fixtures

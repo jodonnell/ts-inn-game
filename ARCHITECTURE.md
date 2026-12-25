@@ -407,6 +407,10 @@ steps of the night, by the same rules, until they get up at 6 AM.
   and board reached from somewhere with nothing to tap. A room draws its webs as one mesh, and its boards as another with
   the good one for each: `patchwork.ts` hides those that aren't there.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
+- What only livens the picture up follows from the state and the time, and nothing of it is kept in the state: the bell of
+  the desk that shakes (`deskBell.ts`), coins (`coins.ts`), the glint on a made bed (`glint.ts`), curtains (`stirring.ts`),
+  dust (`dust.ts`), drops off a wet coat (`dripping.ts`) and windows that dry (`drying.ts`). The bell and the glint compare
+  a state with the last one that was drawn. The camera goes a little closer to who talks (`closeUp.ts`).
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,
   and nothing of it is in the state. `goals.ts` draws it, from outlines that `outline.ts` works out at the start.

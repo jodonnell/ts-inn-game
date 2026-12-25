@@ -1389,3 +1389,9 @@ the Mac.
   is over at 4:30 AM, and dry by 11:30 AM. Default: so.
 - (3.5) No roof is drawn anywhere, so the eaves are only seen dripping past the windows, and not in the street. Default: so.
 - (3.5) With reduced motion the beads stay on the glass, and nothing falls past it. Default: so.
+- (6.3) In a conversation all gets 7% larger over 1.8 seconds, around the two who talk, who stay where they are in the window. It
+  goes back in 0.7. It is off with reduced motion. Too much, or too little? The numbers are `CLOSE_UP` in
+  `src/render/closeUp.ts`. Default: so.
+- (6.3) "Never while somebody walks" is taken as either of the two who talk. If others who pass by counted, the camera would
+  go to and fro all the time. Who walks off from a talk still sees it go back in their first 0.7 seconds. Default: so.
+- (6.3) On the phone it goes closer to the player alone. Default: so.

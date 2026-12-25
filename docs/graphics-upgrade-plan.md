@@ -242,7 +242,9 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
 
       `deskBell.ts`, `coins.ts` and `glint.ts`.
 
-- [ ] 6.3 **Camera:** a smooth follow, and a slight push in during conversations.
+- [x] 6.3 **Camera:** a smooth follow, and a slight push in during conversations.
+
+      It follows by `view.ts`, as it did. The push in is in `closeUp.ts`.
 
 ## Using Hue And Me's code
 
