@@ -48,6 +48,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
+import { createRaccoons } from "./raccoons"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createMachineViews } from "./washing"
@@ -146,9 +147,10 @@ export const createInnScene = (
   )
 
   const mice = createMice(world, config, personMaterial)
+  const raccoons = createRaccoons(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  inn.add(mice.group, raccoons.group, geese.group, flood.group)
 
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
@@ -283,6 +285,7 @@ export const createInnScene = (
       showBeds(drawn)
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
+      raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
@@ -323,7 +326,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
+        ...[crowd, children, mice, raccoons, geese, goalMarks, leaves, flood],
       ]
       for (const each of all) {
         each.dispose()
