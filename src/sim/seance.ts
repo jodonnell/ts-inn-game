@@ -154,15 +154,25 @@ const tryAgain = (
   return begun === others ? state : begun
 }
 
-/** Who is still in it: there, or on the way, and with nothing else to see to. */
-const stillIn = ({ guests }: GameState, { circle }: Seance): Seance["circle"] =>
-  circle.filter(({ guest: id, seat }) => {
+/**
+ * Who is still in it: there, or on the way, and with nothing else to see to. Who had
+ * chosen another seat as it began has that.
+ */
+const stillIn = (
+  { guests }: GameState,
+  { circle }: Seance,
+): Seance["circle"] => {
+  const seated = circle.map(({ guest: id, seat }) => ({
+    ...{ guest: id, seat: guests.find((each) => each.id === id)?.seat ?? seat },
+  }))
+  return seated.filter(({ guest: id, seat }) => {
     const guest = guests.find((each) => each.id === id)
     if (!guest || guest.wants || guest.abed) return false
     if (guests.some((each) => each.id !== id && each.seat === seat))
       return false
     return ["stay", "goSit", "sit"].includes(guest.plan)
   })
+}
 
 /** The guests, of whom those in the circle go to their seat and stay in it. */
 const steered = (

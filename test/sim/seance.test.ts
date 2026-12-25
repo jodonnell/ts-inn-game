@@ -11,7 +11,7 @@ import { isPowerOut } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
 import { SEANCE_LINES } from "@/src/sim/seance"
 import { seatWith } from "@/src/sim/seats"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -82,6 +82,25 @@ describe("a séance", () => {
     expect(circle.length).toBeLessThanOrEqual(rules.most)
     for (const id of sitting(gathered))
       expect(roomAt(world, guestOf(gathered, id).place)).toBe(LOBBY)
+  })
+
+  it("has who was about to sit down elsewhere hold it from there", () => {
+    const [{ guest: id }] = begun.seance!.circle
+    const taken = begun.seance!.circle.map(({ seat }) => seat)
+    const { id: seat } = world.seats.find(
+      (each) =>
+        !taken.includes(each.id) &&
+        !begun.guests.some((guest) => guest.seat === each.id),
+    )!
+    const guests = begun.guests.map((guest): Guest => {
+      if (guest.id !== id) return guest
+      const { doing: _, busyUntil: __, ...up } = guest
+      void [_, __]
+      return { ...up, plan: "goSit", seat }
+    })
+    const next = tick(world, { ...begun, guests }, {})
+    expect(next.seance!.circle).toContainEqual({ guest: id, seat })
+    expect(stateOf(next, world)).toBe(next)
   })
 
   it("isn't held by too few", () => {
