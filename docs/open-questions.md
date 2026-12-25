@@ -1500,6 +1500,8 @@ and those of the stars in `src/sim/config/happiness.ts`. None of them has been p
   players, and wait for up to an hour more, but not past 10:45 AM. Bringing it down wins no star, and not doing so costs
   one. Default: so.
 - Two guests can now go down to check out at the same time, if both have waited. Default: so.
+- Luggage goes in no basket. Beside it, or the cart, E does nothing with other things in a basket, and says that it takes
+  empty hands, as at a bin with a bag to take out. Default: so.
 - How to play says nothing of luggage or the cart. Default: later.
 - SAVE_VERSION 88, no upgrade. Default: so.
 

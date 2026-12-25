@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
+import { cartOnFloor } from "@/src/sim/cart"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { thingOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
@@ -243,5 +245,43 @@ describe("a room that the storm gets into", () => {
     const { [HOLDALL]: _, ...stuck } = luggage
     void _
     expect(stateOf({ ...closed, luggage: stuck }, world)).toBeNull()
+  })
+})
+
+describe("somebody with things in their basket", () => {
+  const towels = Object.keys(afternoon({}).litter).find(
+    (each) => thingOf(world, each).thing.kind === "towels",
+  )!
+  /** Ann has a basket with something in it. */
+  const withBasket = (state: GameState): GameState => ({
+    ...state,
+    litter: { ...state.litter, [towels]: held() },
+    players: state.players.map((each) => ({ ...each, owns: ["basket"] })),
+  })
+
+  it.each(PIECES)(
+    "keeps them beside luggage, which takes empty hands: %s",
+    (id) => {
+      const state = withBasket(waiting(id))
+      expect(stateOf(state, world)).toBe(state)
+      expect(tapOf(state)).toEqual({
+        ...{ kind: "needsHands", of: { kind: "pickUp", id } },
+      })
+      const next = press(state)
+      expect(next.litter[towels]).toEqual(held())
+      expect(next.luggage).toEqual(state.luggage)
+    },
+  )
+
+  it("keeps them beside the cart too", () => {
+    const start = afternoon({})
+    const cart = middleOf(cartOnFloor(start, CONFIG)!)
+    const state = withBasket(withPlayerAt(start, cart))
+    expect(tapOf(state)).toEqual({
+      ...{ kind: "needsHands", of: { kind: "takeCart" } },
+    })
+    const next = press(state)
+    expect(next.litter[towels]).toEqual(held())
+    expect(next.cart).toEqual(state.cart)
   })
 })

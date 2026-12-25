@@ -79,11 +79,11 @@ export type BasketFullTap = Readonly<{
 
 /**
  * What a tap does with only other things in a basket at a bin or a big can with a bag to
- * take out, which takes empty hands: nothing either.
+ * take out, at luggage or at its cart, which all take empty hands: nothing either.
  */
 export type NeedsHandsTap = Readonly<{
   kind: "needsHands"
-  of: TakeOutTap | EmptyCanTap
+  of: TakeOutTap | EmptyCanTap | PickUpTap | CartTap
 }>
 
 /** What a tap would act on. */
@@ -199,6 +199,10 @@ const keptBackTapOf = (
   const bags = [
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...canToEmptyIn(world, state, room),
+    ...luggageToTakeIn(world, state, room, player.id, config).map(
+      ({ id, ...at }) => ({ ...at, tap: { kind: "pickUp", id } as const }),
+    ),
+    ...cartToTakeIn(world, state, room, config),
   ].map(({ tap, ...at }) => ({
     ...at,
     tap: { kind: "needsHands", of: tap } as const,

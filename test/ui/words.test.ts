@@ -696,7 +696,7 @@ describe("the words of hints", () => {
       "Put them on the desk",
       "Put down all that is in the basket",
       "The basket is full",
-      "You need empty hands for the bag",
+      "You need empty hands for that",
     ])
     expect(hints(es)).toEqual([
       "Echar la basura a la papelera",
@@ -704,7 +704,7 @@ describe("the words of hints", () => {
       "Dejarlos en el escritorio",
       "Dejar todo lo que hay en la cesta",
       "La cesta está llena",
-      "Necesitas las manos vacías para la bolsa",
+      "Para eso necesitas las manos vacías",
     ])
   })
 

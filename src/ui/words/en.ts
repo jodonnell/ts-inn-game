@@ -476,7 +476,7 @@ export const en: Language = {
     chat: "Talk to Sally",
     hush: "Ask them to keep it down",
     basketFull: "The basket is full",
-    needsHands: "You need empty hands for the bag",
+    needsHands: "You need empty hands for that",
     binFull: "The bin is full",
     takeOut: "Take out the bag",
     putInCan: "Put the bag in the trash can",

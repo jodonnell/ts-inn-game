@@ -476,7 +476,7 @@ export const es: Language = {
     chat: "Hablar con Sally",
     hush: "Pedirle que baje la voz",
     basketFull: "La cesta está llena",
-    needsHands: "Necesitas las manos vacías para la bolsa",
+    needsHands: "Para eso necesitas las manos vacías",
     binFull: "La papelera está llena",
     takeOut: "Sacar la bolsa",
     putInCan: "Echar la bolsa al cubo de basura",
