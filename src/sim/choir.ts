@@ -146,8 +146,14 @@ export const sendChoir = (
   const { step, playFrom, choir } = state
   const { wayOut } = world
   if (choir || playFrom === null || !wayOut || !frontDoorOf(world)) return state
+  const taken = new Set(state.guests.map(({ look }) => look))
+  // Those that no guest has first
+  const looks = Array.from(
+    { length: config.arrivals.looks },
+    (_, i) => i,
+  ).toSorted((one, other) => Number(taken.has(one)) - Number(taken.has(other)))
   const singers = spotsOf(world, config).inside.map((spot, i) => ({
-    ...{ id: idOf(i), place: wayOut, look: i % config.arrivals.looks },
+    ...{ id: idOf(i), place: wayOut, look: looks[i % looks.length] },
     way: wayFrom(world, null, wayOut, spot, config),
   }))
   // As good as by chance

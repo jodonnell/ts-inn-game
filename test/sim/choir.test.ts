@@ -86,6 +86,16 @@ describe("a choir that rehearses in the lobby", () => {
     )
   })
 
+  it("looks like nobody who stays there, as far as there are other looks", () => {
+    const { looks } = CONFIG.arrivals
+    const guests = night.guests.slice(0, looks - rules.members)
+    const { choir } = sendChoir(world, { ...night, guests }, CONFIG)
+    const all = [...guests, ...choir!.singers].map(({ look }) => look)
+    expect(new Set(all).size).toBe(all.length)
+    const full = singersOf(came).map(({ look }) => look)
+    expect(new Set(full).size).toBe(rules.members)
+  })
+
   it("comes only once, and not before play has begun", () => {
     expect(sendChoir(world, came, CONFIG)).toBe(came)
     const scene = { ...night, playFrom: null }

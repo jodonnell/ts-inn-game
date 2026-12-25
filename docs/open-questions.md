@@ -1397,3 +1397,14 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (Choir) It comes on 12 of a hundred later days, between 6:15 and 6:50 AM, and never on one with rain or a mouse. Default: so.
+- (Choir) There are five singers, and they go by themselves about two hours of the clock later, which is 80 seconds. A
+  player alone who only walks has them all out in about 35. Default: so, to be seen in play.
+- (Choir) Up to one guest may wake for the choir to still leave its tip of $40. Default: so.
+- (Choir) The tip is in the money at once, but the report of the evening doesn't list it. Default: so.
+- (Choir) Whom it wakes minds it as they do a guest who comes home singing, once a stay. The report says the same of both,
+  "Somebody came home singing, and woke them up." Should it have words of its own? Default: no.
+- (Choir) A pause is only short: 12 seconds for who is asked, so one can also keep hushing them all. Default: so.
+- (Choir) The singers look like guests who come in later, and sing the tune of who comes home drunk. In a full inn some look like
+  a guest who stays there. Default: so.
+- (Choir) SAVE_VERSION 90, no upgrade. Default: so.
