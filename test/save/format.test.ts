@@ -136,6 +136,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
   }
   expect(state).toStrictEqual({
     ...there,
+    // Nothing has gone wrong on a later day, so it says only what that is drawn by.
+    troubles: { random: there.troubles.random, day: there.troubles.day },
     players: apart.players.map(placed),
     // Each is a row, with all else there is to say of them, and then all their meters.
     guests: apart.guests.map((each) => {

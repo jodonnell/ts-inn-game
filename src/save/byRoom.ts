@@ -103,6 +103,11 @@ const USUAL_GUEST = {
 /** What is so for the fire while nobody puts wood on it. */
 const NOT_BEGUN = { work: 0 }
 
+/** What is so of later days while nothing has gone wrong on any. */
+const NO_TROUBLES = { due: [], seen: [] } satisfies Partial<
+  GameState["troubles"]
+>
+
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
 
@@ -507,6 +512,11 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
+  troubles: {
+    ...state.troubles,
+    due: orNothing(state.troubles.due),
+    seen: orNothing(state.troubles.seen),
+  },
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -737,6 +747,7 @@ export const placedInInn =
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
+      troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),
