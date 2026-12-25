@@ -44,6 +44,7 @@ import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
+import { stepStuckBell } from "./stuckBell"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -172,6 +173,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     boards: stepBoards(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
+  (_, state, config, { worked }) => ({
+    bell: stepStuckBell(state, worked, config),
+  }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),

@@ -460,7 +460,15 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When the bell of the desk sticks, on a day with neither. It is missing if it doesn't. */
+  bellAt?: number
 }>
+
+/**
+ * The bell of the desk while it is stuck: since which step's state, and how many steps it
+ * has been held still, which is missing at none. See stuckBell.ts.
+ */
+export type StuckBell = Readonly<{ since: number; work?: number }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
@@ -558,6 +566,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null at most times. */
+  bell: StuckBell | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

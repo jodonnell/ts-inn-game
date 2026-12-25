@@ -1,7 +1,9 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { stepsToFree } from "../stuckBell"
 import type {
   Goose,
+  StuckBell,
   GooseState,
   Arrivals,
   Call,
@@ -59,6 +61,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "bell"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,12 +171,14 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      bellAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, bellAt }) =>
+      [rain, mouseAt, bellAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, bellAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -223,6 +228,12 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    bell: orNull(
+      recordOf<StuckBell>({
+        since: isStep,
+        work: maybe(whole(1, stepsToFree(config) - 1)),
+      }),
+    ),
     phone: isPhone,
     maid: isMaid,
   }

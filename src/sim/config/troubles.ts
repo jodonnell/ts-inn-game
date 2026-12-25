@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The bell of the desk that sticks: see stuckBell.ts. */
+    bell: {
+      /** It does on so many days of a hundred, with none of the others, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // While guests are up and in, and new ones come to the desk
+      comes: { from: 10 * 60, to: 17 * 60 },
+    },
   },
 }

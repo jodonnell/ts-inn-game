@@ -164,6 +164,8 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
+  "bell.since: number",
+  "bell.work: number",
   "bins.room-1: number",
   "bins.room-3: number",
   "bins.room-5: number",
@@ -485,6 +487,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.bellAt: number",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -889,8 +892,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const stuckBell: GameState = {
+    ...{ ...known, bell: { since: step, work: 1 } },
+    troubles: { ...known.troubles, bellAt: DAY },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, stuckBell],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +930,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

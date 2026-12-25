@@ -51,7 +51,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, playFrom, power, pileUp, visit, stormHit } = state
+  const { step, playFrom, power, pileUp, visit, stormHit, bell } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
@@ -59,6 +59,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
     (pileUp === undefined || pileUp <= step) &&
+    (bell === null || bell.since <= step) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&

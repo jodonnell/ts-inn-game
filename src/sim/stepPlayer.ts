@@ -23,6 +23,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { STUCK_BELL } from "./stuckBell"
 import type { World } from "./world"
 
 /*
@@ -119,7 +120,11 @@ export const stepPlayer = (
   const can = interactionsOf(world, state, walked, config)
   const press = stepPress(workIn, input, can, config)
   const pressed = withWorkIn(talked.player, press.workIn)
-  const worked = press.action === "work" && can.hold ? can.hold.id : null
+  const isStill =
+    walked.place.x === before.place.x && walked.place.y === before.place.y
+  const isWorking = press.action === "work" && can.hold !== null
+  const worked =
+    isWorking && (isStill || can.hold.id !== STUCK_BELL) ? can.hold.id : null
   const tap = press.action === "tap" ? can.tap : null
   if (tap?.kind === "greet") {
     const player = greet(state, pressed, tap, config)
