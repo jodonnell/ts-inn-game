@@ -90,7 +90,7 @@ export const visitorAt = (
 }
 
 /** They as a guest, for who draws one. */
-const AS_GUEST = {
+export const AS_GUEST = {
   ...{ id: VISITOR, look: 0, plan: "stay" },
   ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
   tired: { level: 0, at: 0, rises: 0, falls: 0, isFalling: true },

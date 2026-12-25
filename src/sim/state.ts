@@ -460,6 +460,23 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When people come in to nap in the lobby, on a day without either: see naps.ts. */
+  napAt?: number
+}>
+
+/** What wakes who naps in the lobby. */
+export type Noise = "run" | "door" | "phone" | "bell" | "shout" | "tread"
+
+/** The people who nap in the lobby: see naps.ts. */
+export type Nap = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** The step in which they began to come in. */
+  since: number
+  /** Who of them is awake, by their number, since which step, and what woke them. */
+  awake: readonly Readonly<{ who: number; since: number; by: Noise }>[]
+  /** The step in which they began to leave. It is missing until then. */
+  leaves?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -558,6 +575,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is missing while nobody naps in the lobby. */
+  nap?: Nap
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -581,7 +600,9 @@ export type GameState = Readonly<{
   maid: Maid
   /** Oldest first. */
   payments: readonly Payment[]
-  /** What of that has been spent since the game began, and on what: see money.ts. */
+  /** What others than guests have paid, on all days. It is missing until somebody has. */
+  tips?: number
+  /** What of all money has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number

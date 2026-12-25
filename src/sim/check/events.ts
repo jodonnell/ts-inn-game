@@ -9,11 +9,13 @@ import type {
   Mouse,
   MouseState,
   Maid,
+  Nap,
   Power,
   Phone,
   Troubles,
   Visit,
 } from "../state"
+import { matsIn } from "../naps"
 import { frontDoorOf } from "../visitor"
 import type { World } from "../world"
 import {
@@ -59,6 +61,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "nap"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -160,6 +163,22 @@ export const eventsIn = (
     )
   }
 
+  const isNap = where(
+    recordOf<Nap>({
+      random: isRandom,
+      since: isStep,
+      awake: listOf(
+        recordOf<Nap["awake"][number]>({
+          who: whole(0, matsIn(world, config).length - 1),
+          since: isStep,
+          by: keyOf({ ...config.naps.wakes, tread: true }),
+        }),
+      ),
+      leaves: maybe(isStep),
+    }),
+    ({ awake }) => new Set(awake.map(({ who }) => who)).size === awake.length,
+  )
+
   /** All that is drawn for a day is on it. */
   const isTroubles = where(
     recordOf<Troubles>({
@@ -168,12 +187,13 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      napAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, napAt }) =>
+      [rain, mouseAt, napAt].filter((each) => each !== undefined).length < 2 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, napAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -223,6 +243,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    nap: maybe(isNap),
     phone: isPhone,
     maid: isMaid,
   }

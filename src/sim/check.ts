@@ -74,6 +74,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
     }),
+    tips: maybe(whole(0, MOST_MONEY)),
     paidUp: whole(-1, MOST_DAYS),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),

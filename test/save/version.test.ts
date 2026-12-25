@@ -425,6 +425,12 @@ const SHAPE = [
   "mud[][3]: string",
   "mud[][4]: string",
   "mud[][5].work: number",
+  "nap.awake[].by: string",
+  "nap.awake[].since: number",
+  "nap.awake[].who: number",
+  "nap.leaves: number",
+  "nap.random: number",
+  "nap.since: number",
   "paidUp: number",
   "payments[][0]: string",
   "payments[][1]: string",
@@ -478,6 +484,7 @@ const SHAPE = [
   "step: number",
   "stormHit.room-4: number",
   "stormHit.room-5: number",
+  "tips: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -488,6 +495,7 @@ const SHAPE = [
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
+  "troubles.napAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
@@ -862,6 +870,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const visited = [{ told: step }, { served: step, alone: true as const }].map(
     (visit) => ({ ...known, visit }),
   )
+  const nap = { since: step, random: 1, leaves: step }
+  const awake = [{ who: 0, since: step, by: "door" as const }]
+  const naps: GameState = { ...known, nap: { ...nap, awake }, tips: 8 }
   const flooded = { ...known, pileUp: step }
   const stormHit = { "room-5": step }
   const boardedUp = { ...known, closedRooms: ["room-5"], stormHit }
@@ -889,8 +900,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const nappersCome: GameState = {
+    ...known,
+    troubles: { ...known.troubles, napAt: DAY },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, nappersCome, naps],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +938,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1041,6 +1056,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       "mouseOutAtOnce",
       "muchToSee",
       "mustNotBeLate",
+      "napArrives",
+      "napBell",
+      "napDoor",
+      "napNoPay",
+      "napPhone",
+      "napRun",
+      "napShout",
+      "napThanks",
+      "napTread",
       "nearlyAsleep",
       "needsRoom",
       "needsRoomAgain",

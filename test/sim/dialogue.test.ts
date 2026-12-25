@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
+import { SAID_AT_NAP } from "@/src/sim/naps"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
@@ -71,7 +72,7 @@ describe("the dialogue", () => {
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",
       // At the children: see uproar.test.ts
-      ...[...CRIES, ...LOOKS_AT_THEM],
+      ...[...CRIES, ...LOOKS_AT_THEM, ...SAID_AT_NAP],
       ...QUARREL,
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
