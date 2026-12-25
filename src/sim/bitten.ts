@@ -205,17 +205,17 @@ const goUp = (world: World, guest: Guest): Guest => {
     guest.plan === "sit"
       ? (seatWith(world, seat)?.beside ?? guest.place)
       : guest.place
+  // Who only came in for shelter goes out again.
+  if (guest.shelters) {
+    const { doing: ___, ...outside } = up
+    void ___
+    return { ...outside, place, plan: "leave" }
+  }
   // Who has no room to go up to sits down again.
   if (guest.room === null) {
     const { doing: ___, ...sits } = up
     void ___
     return { ...sits, seat, place, plan: "goSit" }
-  }
-  // Who only came in for shelter has no room to go up to.
-  if (guest.shelters) {
-    const { doing: ___, ...outside } = up
-    void ___
-    return { ...outside, place, plan: "leave" }
   }
   return { ...up, place, plan: "goUp", doing: "toBed" }
 }

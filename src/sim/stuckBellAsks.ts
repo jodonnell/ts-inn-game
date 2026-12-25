@@ -79,16 +79,18 @@ const waitForAnswer = (
 
 /** Whether somebody sits in the lobby with nothing on their mind but the bell. */
 const canGetUp = (
-  { plan, doing, shift, cup, wants, calledAt, named, hiccups }: Guest,
+  { plan, doing, room, shift, cup, wants, calledAt, named, ...guest }: Guest,
   now: number,
   config: Config,
 ): boolean =>
   plan === "sit" &&
   doing === "sitting" &&
+  // Who has none, as they only came in for shelter or much too early, needs nothing for it.
+  room !== null &&
   !shift &&
   cup === undefined &&
   !wants &&
-  !hiccups &&
+  !guest.hiccups &&
   // He never asks for anything: see porter.ts.
   named !== "edgar" &&
   (calledAt === undefined || now - calledAt >= config.phone.apart)

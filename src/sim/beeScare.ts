@@ -6,9 +6,11 @@ import type { Config } from "./config"
 import { getUp, headOut } from "./days"
 import { isBusy, isLooking } from "./minding"
 import { isFree, seatsFor, type Around } from "./routine"
+import { seatWith } from "./seats"
 import { replaced, shared } from "./shared"
 import { withoutSaid } from "./speech"
 import type { GameState, Guest } from "./state"
+import { goOutside } from "./stormIn"
 import { distance, roomAt, type World } from "./world"
 
 /*
@@ -55,6 +57,13 @@ export const stepBeeScare = (
     if (guest.plan === "stay" && isAtHome)
       return runDown(world, around, guest, config)
     if (guest.plan !== "sit" || !isInLobby) return guest
+    // Not everybody there has a room to run to.
+    if (guest.shelters)
+      return {
+        ...goOutside(guest),
+        place: seatWith(world, guest.seat)?.beside ?? guest.place,
+      }
+    if (guest.room === null) return guest
     const { busyUntil: _, ...up } = guest
     void _
     return withoutCup({ ...up, plan: "goUp", doing: getUp("seat", "toBed") })

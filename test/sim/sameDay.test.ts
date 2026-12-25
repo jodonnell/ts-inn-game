@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest"
+import { biteGuest } from "@/src/sim/bitten"
+import { stateOf } from "@/src/sim/check"
 import { timeOf, todayOf } from "@/src/sim/clock"
 import { expectNamed, newcomer } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
 import { startHotWater } from "@/src/sim/hotWater"
+import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
+import { stickBell } from "@/src/sim/stuckBell"
 import { startPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { sendToddler } from "@/src/sim/toddler"
+import { until } from "./saturday"
 import { stagedEvening } from "./stagedEvening"
 import { NINE, stormyMorning, untilStormy } from "./stormyDay"
 
@@ -87,6 +92,66 @@ it("leaves who only came in for shelter alone while the hot water is short", () 
   const stranger = short.guests.find(({ shelters }) => shelters)!
   expect(stranger.plan).toBe("sit")
   expect(stranger.busyUntil).toBeUndefined()
+})
+
+describe("somebody who sits in the lobby without a room", () => {
+  const sheltered = untilStormy(stormyMorning({ due: [NINE + 1] }), (state) =>
+    state.guests.some(({ shelters, plan }) => shelters && plan === "sit"),
+  ).at(-1)!
+  const strangerIn = ({ guests }: GameState) =>
+    guests.find(({ shelters }) => shelters)
+  /** The states after this one, all of which a save can hold. */
+  const goOn = (start: GameState, seconds: number) => {
+    const states = [start]
+    for (let i = 0; i < seconds * SECOND; i += 1)
+      states.push(tick(world, states.at(-1)!, {}))
+    for (const state of states) expect(stateOf(state, world)).toBe(state)
+    return states
+  }
+
+  it("goes out again for bees if they only came in for shelter", () => {
+    const { place } = strangerIn(sheltered)!
+    const beset = { ...sheltered, bees: { place, random: 1, rests: 1 } }
+    const plans = goOn(beset, 20).map((state) => strangerIn(state)?.plan)
+    expect(plans).toContain("leave")
+    expect(plans).not.toContain("goUp")
+  })
+
+  it("stays in their seat for bees if their room isn't free yet", () => {
+    const start = laterDay(world, {
+      ...{ seed: 1, players: ["ann"], event: "early-guest" },
+    })
+    const early = until(
+      world,
+      start,
+      ({ guests }) =>
+        guests.some(({ early, doing }) => early && doing === "sitting"),
+      { latest: timeOf(start, CONFIG) + 3 * 60 },
+    ).at(-1)!
+    const { place, id } = early.guests.find((guest) => guest.early)!
+    const states = goOn({ ...early, bees: { place, random: 1, rests: 1 } }, 10)
+    expect(states.at(-1)!.guests.find((guest) => guest.id === id)?.plan).toBe(
+      "sit",
+    )
+  })
+
+  it("asks for nothing while the bell is stuck", () => {
+    const { guests } = sheltered
+    const alone = guests.filter(({ shelters }) => shelters)
+    const keys = Object.fromEntries(
+      Object.keys(sheltered.keys).map((room) => [room, "rack" as const]),
+    )
+    const stuck = stickBell({ ...sheltered, guests: alone, keys })
+    const { first, every } = CONFIG.stuckBell.asks
+    const states = goOn(stuck, (first + 3 * every) / SECOND)
+    expect(states.flatMap((state) => strangerIn(state)?.asks ?? [])).toEqual([])
+  })
+
+  it("goes out once the goose has bitten them, if they came in for shelter", () => {
+    const { id, place } = strangerIn(sheltered)!
+    const bitten = biteGuest(world, sheltered, id, place, CONFIG)
+    expect(strangerIn(bitten)?.plan).toBe("leave")
+  })
 })
 
 describe("events that want the same guests at the same hour", () => {
