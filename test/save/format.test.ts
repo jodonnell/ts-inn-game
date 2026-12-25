@@ -7,6 +7,7 @@ import {
   writeSave,
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
+import { isBroken } from "@/src/sim/disrepair"
 import { todayOf } from "@/src/sim/clock"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
@@ -355,6 +356,31 @@ it("has a row for each payment", () => {
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
   expect(saved.payments).toEqual([["gus", "room-1", 90, 90, 4, ["mouse"], 0]])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("has a value for each cobweb and each broken board, once any isn't as at first", () => {
+  const rooms = Object.values(innWorld.rooms)
+  const webs = rooms.flatMap(({ webs = [] }) => webs.map(({ id }) => id))
+  const boards = rooms.flatMap(({ boards = [] }) =>
+    boards.filter(isBroken).map(({ id }) => id),
+  )
+  const [swept, begun] = webs.toSorted()
+  const [mended, loose] = boards.toSorted()
+  const state: GameState = {
+    ...game,
+    webs: { [begun]: { work: 5 }, [swept]: { backAt: 3000 } },
+    boards: { [loose]: { work: 6 }, [mended]: "mended" },
+  }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: Record<"webs" | "boards", unknown[]>
+  }
+  expect(saved.webs).toHaveLength(webs.length)
+  expect(saved.webs.slice(0, 3)).toEqual([3000, { work: 5 }, 0])
+  expect(saved.boards).toHaveLength(boards.length)
+  expect(saved.boards.slice(0, 3)).toEqual([1, { work: 6 }, 0])
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  for (const field of ["webs", "boards"])
+    expect(savedGame().state).not.toHaveProperty(field)
 })
 
 it("says nothing of bags and towels while there are none about", () => {
@@ -727,8 +753,10 @@ it.each([
   84,
   // The last with all that guests have ever paid, one by one
   85,
+  // The last with the name of each cobweb that was swept
+  86,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(86)
+  expect(SAVE_VERSION).toBe(87)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -816,6 +844,8 @@ it.each<[string, object]>([
       ...[undefined, null, [], 5, { oven: { done: true } }],
       ...[{ "bed-1": null }, { "bed-1": 5 }, { "bed-1": { work: -1 } }],
     ],
+    webs: [null, {}, 5, [null], [-1], ["3000"], [{ work: -1 }]],
+    boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
     keys: [undefined, null, [], 5, { "room-1": null }, { cellar: "rack" }],

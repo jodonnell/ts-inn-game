@@ -361,9 +361,41 @@ const unusualKeys = (world: World, { keys, guests }: GameState) => {
   )
 }
 
-const hasWeb = ({ rooms }: World, id: string) =>
-  Object.values(rooms).some(({ webs = [] }) =>
-    webs.some((web) => web.id === id),
+/*
+ * Of cobwebs and broken floorboards there are many, and once players have seen to them
+ * the state has something to say of each. So a save has one list for all cobwebs, and
+ * one for all boards, without their ids: by those they are in order, whichever way the
+ * rooms are. Each is 0 there if it is as at first.
+ */
+
+const websOf = ({ rooms }: World): readonly string[] =>
+  Object.values(rooms)
+    .flatMap(({ webs = [] }) => webs.map(({ id }) => id))
+    .sort()
+
+const boardsOf = (world: World): readonly string[] =>
+  [...brokenIn(world)].sort()
+
+/** What `say` says of each of these that isn't as at first, or nothing if all are. */
+const listOf = <T>(
+  ids: readonly string[],
+  things: Readonly<Record<string, T>>,
+  say: (thing: T) => unknown,
+) =>
+  Object.keys(things).length > 0
+    ? ids.map((id) => (Object.hasOwn(things, id) ? say(things[id]) : 0))
+    : undefined
+
+/** The same things again, of a list if there is any. One that this inn hasn't is forgotten. */
+const ofList = (
+  ids: readonly string[],
+  list: unknown,
+  read: (said: unknown) => unknown,
+) =>
+  Object.fromEntries(
+    asList(list === undefined ? [] : list).flatMap((said, i) =>
+      said === 0 || i >= ids.length ? [] : [[ids[i], read(said)]],
+    ),
   )
 
 /** What is in the laundry, but for what is as at first. */
@@ -457,8 +489,12 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
-  webs: orNothing(state.webs),
-  boards: orNothing(state.boards),
+  webs: listOf(websOf(world), state.webs, (web) =>
+    "backAt" in web ? web.backAt : web,
+  ),
+  boards: listOf(boardsOf(world), state.boards, (board) =>
+    board === "mended" ? 1 : board,
+  ),
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -667,16 +703,11 @@ export const placedInInn =
       }),
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
-      // One that this inn doesn't have any more is forgotten.
-      webs: Object.fromEntries(
-        Object.entries((state.webs ?? {}) as object).filter(([id]) =>
-          hasWeb(world, id),
-        ),
+      webs: ofList(websOf(world), state.webs, (said) =>
+        typeof said === "number" ? { backAt: said } : said,
       ),
-      boards: Object.fromEntries(
-        Object.entries((state.boards ?? {}) as object).filter(([id]) =>
-          brokenIn(world).has(id),
-        ),
+      boards: ofList(boardsOf(world), state.boards, (said) =>
+        said === 1 ? "mended" : said,
       ),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},

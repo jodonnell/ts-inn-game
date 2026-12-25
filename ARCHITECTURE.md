@@ -381,7 +381,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
   So are bags and towels while there are none about, the laundry while it is as at first, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
-  end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes
+  end, and one of mud is counted from the one before. Cobwebs and floorboards are a list each, with a value for every
+  one of the inn, in the order of their ids. A code stays under the 2000 characters that a chat app takes
   for some ten days, as payments add up; one of a full inn that nobody cleans can be over it: `test/save/code.test.ts`
   checks that such games stay under 2200.
 

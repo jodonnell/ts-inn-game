@@ -1368,4 +1368,7 @@ The plan is `docs/outer-loop-plan.md`.
 
 - Payments of the day before become one sum at 6 AM, as all are up then and nobody can have the report on it open any
   more. After that nobody can look up what a guest of an earlier day paid, or why. Default: so, as nothing showed it.
-- SAVE_VERSION 86, no upgrade. Default: so.
+- A save has a list with a value for each cobweb and each broken floorboard of the inn, by the order of their ids. So one
+  that is made in an inn with other cobwebs has them mixed up, unless SAVE_VERSION rises with those. Default: so, as a test
+  asks for that whenever there are others, and it would do no harm.
+- SAVE_VERSION 86 and 87, no upgrade. Default: so.
