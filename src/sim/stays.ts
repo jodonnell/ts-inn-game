@@ -29,6 +29,8 @@ export type Reason =
   | "noCoffee"
   | "madeUp"
   | "notMadeUp"
+  | "goodParty"
+  | "partySpoiled"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -42,6 +44,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, noCoffee, doorLeftOpen } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
+  const { goodParty, partySpoiled } = guest
   const { longWaitSteps, stars } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -68,6 +71,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
+    [goodParty === true && "goodParty", stars.goodParty],
+    [partySpoiled === true && "partySpoiled", stars.partySpoiled],
   ]
   return causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],

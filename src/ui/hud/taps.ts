@@ -97,6 +97,11 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "hideFriend":
+      return { kind: "guest", id: tap.friend }
+    case "pullFuses":
+      return { kind: "fuses", id: "fuses", area: areaOf(world.fuseBox!) }
+    case "stall":
     case "hush":
     case "giveTowel":
     case "giveSheets":

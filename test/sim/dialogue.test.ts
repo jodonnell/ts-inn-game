@@ -12,6 +12,7 @@ import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
+import { PARTY_LINES } from "@/src/sim/surpriseParty"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
@@ -53,6 +54,7 @@ describe("the dialogue", () => {
       ...SHOUTS,
       ...FLOOD_SHOUTS,
       ...SURPRISES,
+      ...PARTY_LINES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye

@@ -24,6 +24,7 @@ import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
+import { partyTapOf, type PartyTap } from "./surpriseParty"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -68,6 +69,7 @@ export type TapTarget =
   | HushTap
   | GreetTap
   | CalmTap
+  | PartyTap
   | ChatTap
   | BedtimeTap
 
@@ -161,7 +163,7 @@ const isByTheirGuest = (
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
+ * hides no door for long, and what there is to do for a surprise party. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
  * nearest of them. What is in hand is put down when there is nothing else to tap.
  */
@@ -229,6 +231,8 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  const party = partyTapOf(world, state, place, config)
+  if (party) return party
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []

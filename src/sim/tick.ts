@@ -47,6 +47,7 @@ import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
+import { stepParty } from "./surpriseParty"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
 import { hushed } from "./speech"
@@ -182,6 +183,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
   stepTrouble,
+  stepParty,
 ]
 
 /**

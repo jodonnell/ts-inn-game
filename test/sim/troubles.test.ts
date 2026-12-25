@@ -3,6 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { laterDay } from "@/src/sim/laterDay"
 import { cutStrikes } from "@/src/sim/lightning"
 import { isLoose } from "@/src/sim/mice"
 import { isPowerOut } from "@/src/sim/power"
@@ -299,5 +300,56 @@ describe("a mouse on a later day", () => {
       const troubles = { ...state.troubles, ...wrong }
       expect(stateOf({ ...state, troubles }, world)).toBeNull()
     }
+  })
+})
+
+describe("a surprise party on a later day", () => {
+  const { party: rules } = CONFIG.troubles
+
+  it("comes on some days with neither rain nor a mouse, in the afternoon", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.partyAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const comes = troubles.partyAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+  })
+
+  it("waits for a guest who can be surprised, comes once, and ends", () => {
+    const start = laterDay(world, {
+      ...{ seed: 1, players: ["ann"], event: "surprise-party" },
+    })
+    expect(start.party).toBeNull()
+    expect(start.troubles.day).toBeGreaterThanOrEqual(CONFIG.troubles.fromDay)
+    expect(stateOf(start, world)).toBe(start)
+    const states = played(start, 5 * HOUR)
+    const came = states.findIndex(({ party }) => party !== null)
+    expect(came).toBeGreaterThan(0)
+    expect(states[came].troubles.partyAt).toBeUndefined()
+    expect(stateOf(states[came], world)).toBe(states[came])
+    const left = states.findIndex(({ party }, i) => i > came && party === null)
+    expect(left).toBeGreaterThan(came)
+    expect(states.slice(left).every(({ party }) => party === null)).toBe(true)
+  })
+
+  it("must be to come on the day it is drawn for, and with nothing else", () => {
+    const partyAt = 2 * DAY + 15 * HOUR
+    const now = at(fridayNight(world), partyAt - 1)
+    const of = (troubles: Partial<GameState["troubles"]>) => ({
+      ...now,
+      troubles: { random: 1, day: 2, partyAt, ...troubles },
+    })
+    expect(stateOf(of({}), world)).toEqual(of({}))
+    for (const wrong of [
+      of({ partyAt: partyAt + DAY }),
+      of({ mouseAt: partyAt }),
+      of({ rain: { from: partyAt, until: partyAt + 60 } }),
+    ])
+      expect(stateOf(wrong, world)).toBeNull()
   })
 })

@@ -462,6 +462,43 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * From when on friends come in to surprise a guest, on a day with neither. It is
+   * missing if none do, and once they have.
+   */
+  partyAt?: number
+}>
+
+/** Somebody who has come in to surprise a guest: see surpriseParty.ts. */
+export type Friend = Readonly<{
+  id: string
+  /** What they look like, as for a guest. */
+  look: number
+  place: Place
+  through?: Guest["through"]
+  /** The seat they are to hide beside, by its id. It is missing until they were told to. */
+  spot?: string
+  /** Since which step they are down there. It is missing while they aren't. */
+  hid?: number
+  /** They were, and have got up again. It is missing otherwise. */
+  up?: true
+  says?: Guest["says"]
+}>
+
+/** A surprise for a guest in the lobby: see surpriseParty.ts. All times are steps. */
+export type Party = Readonly<{
+  /** Whom it is for. */
+  guest: string
+  /** When the friends came, and when they began to tell of it, once they have. */
+  since: number
+  told?: number
+  friends: readonly Friend[]
+  /** The guest has set off. It is missing until then. */
+  comes?: true
+  /** When somebody last stalled the guest, and how often they have been until then. */
+  held?: Readonly<{ since: number; times: number }>
+  /** When it was over, and how it went, or that the guest never came. */
+  ends?: Readonly<{ at: number; went: "well" | "badly" | "off" }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -560,6 +597,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null but while there is one. */
+  party: Party | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -583,7 +622,9 @@ export type GameState = Readonly<{
   maid: Maid
   /** Oldest first. */
   payments: readonly Payment[]
-  /** What of that has been spent since the game began, and on what: see money.ts. */
+  /** What was given for something else than a room. */
+  tips: number
+  /** What of all that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number
