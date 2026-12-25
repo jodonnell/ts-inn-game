@@ -445,6 +445,19 @@ export type Maid = Readonly<{
   }>
 }>
 
+/** The smoke that fills the lobby: see smoke.ts. */
+export type Smoke = Readonly<{
+  /** The step of the first state with it. */
+  since: number
+  /** How thick it is, from none to `most`. */
+  thick: number
+  /**
+   * How many steps of work putting the fire out has had, or clearing the flue once it is.
+   * It is missing as soon as that is clear.
+   */
+  work?: number
+}>
+
 /** What goes wrong on a later day: see troubles.ts. */
 export type Troubles = Readonly<{
   /** The state of its own random number generator. */
@@ -530,6 +543,8 @@ export type GameState = Readonly<{
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */
   power: Power | null
+  /** It is null while the chimney draws, and there is none left: see smoke.ts. */
+  smoke: Smoke | null
   /** The wind of the first day. It is null until it rises: see wind.ts. */
   wind: Wind | null
   /**

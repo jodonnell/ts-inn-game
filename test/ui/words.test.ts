@@ -919,18 +919,19 @@ describe("the words of hints", () => {
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
-      "fuses",
+      ...(["fuses", "douse", "flue"] as const),
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire"],
-      "Put the power back on",
+      ...["Put the power back on", "Put out the fire", "Clear the chimney"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
+      ...["Putting out the fire", "Clearing the chimney"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -998,9 +999,12 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const).flatMap(
-        (job) => [words.job(job), words.working(job)],
-      ),
+      ...(
+        [
+          ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
+          ...(["douse", "flue"] as const),
+        ] as const
+      ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),

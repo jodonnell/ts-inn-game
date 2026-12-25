@@ -37,4 +37,22 @@ export const TROUBLES = {
       comes: { from: 9 * 60, to: 18 * 60 },
     },
   },
+  /** The smoke in the lobby while the chimney is blocked: see smoke.ts. */
+  smoke: {
+    /** For how many minutes it is, if nobody clears it. */
+    // A minute and a half. The fire burns for longer than that.
+    lasts: 150,
+    /** How many steps one person takes to put the fire out, and then to clear the flue. */
+    ...{ douses: 50, clears: 140 },
+    /** How thick it gets at most. */
+    most: 1200,
+    /** By how much it does in a step while the fire burns, but for what settles. */
+    rises: 2,
+    /** By how much it gets less: by itself, */
+    settles: 1,
+    /** besides that by an open front door, */
+    airs: 3,
+    /** and up a chimney that is clear again, in place of what settles. */
+    draws: 3,
+  },
 }

@@ -10,10 +10,12 @@ import type {
   MouseState,
   Maid,
   Power,
+  Smoke,
   Phone,
   Troubles,
   Visit,
 } from "../state"
+import { smokingStove } from "../smoke"
 import { frontDoorOf } from "../visitor"
 import type { World } from "../world"
 import {
@@ -52,6 +54,7 @@ export const eventsIn = (
       | "mice"
       | "goose"
       | "power"
+      | "smoke"
       | "wind"
       | "visit"
       | "arrivals"
@@ -105,6 +108,16 @@ export const eventsIn = (
   })
   const isPower: Is<Power> = (data): data is Power =>
     isPowerCut(data) || isPowerBack(data)
+  const { most, clears } = config.smoke
+  /** It comes from the lobby's stove, so not to an inn without one. */
+  const isSmoke = where(
+    recordOf<Smoke>({
+      since: isStep,
+      thick: whole(0, most),
+      work: maybe(whole(0, clears - 1)),
+    }),
+    () => smokingStove(world) !== undefined,
+  )
   const isWind = recordOf<NonNullable<GameState["wind"]>>({
     blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
     again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
@@ -212,6 +225,7 @@ export const eventsIn = (
     ),
     goose: isGoose,
     power: orNull(isPower),
+    smoke: orNull(isSmoke),
     wind: orNull(isWind),
     visit: orNull(isVisit),
     arrivals: where(

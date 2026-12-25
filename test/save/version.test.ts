@@ -126,6 +126,7 @@ const numbers = () => {
     toiletFloodSteps: toilet.floodSteps,
     fireWorkSteps: fire.workSteps,
     powerWorkSteps: power.workSteps,
+    smoke: [CONFIG.smoke.most, CONFIG.smoke.clears],
     cobwebWorkSteps: cobweb.workSteps,
     boardWorkSteps: board.workSteps,
     mindsSteps: minds.steps,
@@ -472,6 +473,10 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "smoke.since: number",
+  "smoke.thick: number",
+  "smoke.work: number",
+  "smoke: null",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -889,8 +894,11 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const smoky = [{}, { work: 1 }].map((work) => ({
+    ...{ ...known, smoke: { since: step, thick: 0, ...work } },
+  }))
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, ...smoky],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +931,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1186,6 +1194,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ wishLateAfter: 120, toiletWorkSteps: 80, toiletFloodSteps: 120 },
       fireWorkSteps: 60,
       powerWorkSteps: 70,
+      smoke: [1200, 140],
       cobwebWorkSteps: 30,
       boardWorkSteps: 60,
       unitsPerTile: 3200,

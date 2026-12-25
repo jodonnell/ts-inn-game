@@ -90,6 +90,7 @@ export const createGame = (
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,
+    smoke: null,
     wind: null,
     visit: null,
     webs: {},
