@@ -21,6 +21,10 @@ const madeUp = vi.hoisted(() => {
       ...event("prepared", 12 * 60),
       tryOut: { prepare: (_, state) => ({ ...state, guests: [] }) },
     },
+    {
+      ...event("kept", 12 * 60),
+      tryOut: { keep: (state) => ({ ...state, mud: [], pileUp: 5 }) },
+    },
   ] satisfies LaterEvent[]
 })
 vi.mock("@/src/sim/laterEvents", () => ({ LATER_EVENTS: madeUp }))
@@ -52,4 +56,5 @@ it("begins as long before an event as that needs, also the evening before", () =
 it("has all prepared that an event needs", () => {
   expect(begun("prepared").guests).toEqual([])
   expect(CONFIG.troubles.fromDay).toBeLessThan(3)
+  expect(begun("kept").pileUp).toBe(5)
 })

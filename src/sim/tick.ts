@@ -55,6 +55,7 @@ import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormDamage } from "./stormDamage"
+import { stepFeud } from "./notSpeaking"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
@@ -203,6 +204,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   stepTruck,
+  stepFeud,
   stepTrouble,
 ]
 

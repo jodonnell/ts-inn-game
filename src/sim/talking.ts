@@ -14,6 +14,7 @@ import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keysCarriedBy } from "./keys"
+import { hasMessages, messageLineOf } from "./messages"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
 import { isReserved } from "./reserved"
@@ -139,9 +140,10 @@ export const toldTo = (
  * told that their room is to be cleaned.
  */
 export const canPutOff = ({ line, choices }: Told) => {
-  const { isByPhone, answersItself } = DIALOGUE[line]
+  const { isByPhone, answersItself, isMessage } = DIALOGUE[line]
   return (
     !isByPhone &&
+    !isMessage &&
     !answersItself &&
     choices.length > 0 &&
     !choices.includes("cleanFirst")
@@ -169,7 +171,8 @@ const TALKS: readonly Guest["plan"][] = [
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
  * have nothing more to say, nor has who runs from the goose.
  */
-export const canTalk = (guest: Guest) => {
+export const canTalk = (guest: Guest, feud: GameState["feud"] = null) => {
+  if (hasMessages(feud, guest) && !guest.bitten) return true
   const { plan, doing, bitten } = guest
   return doing === undefined && !bitten && TALKS.includes(plan)
 }
@@ -180,13 +183,13 @@ export const canTalk = (guest: Guest) => {
  */
 export const talkTapsFrom = (
   world: World,
-  { guests, players }: GameState,
+  { guests, players, feud }: GameState,
   from: Place,
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
     const { id } = guest
-    if (!canTalk(guest) || isTalkedTo(players, id)) return []
+    if (!canTalk(guest, feud) || isTalkedTo(players, id)) return []
     return isInTalkingReach(world, from, guest, config)
       ? [{ ...bodyOf(guest, config), tap: { kind: "talk", guest: id } }]
       : []
@@ -313,7 +316,7 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
  * the guest now.
  */
 export const startTalk = <
-  T extends Handover & Pick<GameState, "players" | "innOwns">,
+  T extends Handover & Pick<GameState, "players" | "innOwns" | "feud">,
 >(
   state: T,
   playerId: string,
@@ -327,7 +330,10 @@ export const startTalk = <
   if (!guest || isTalkedTo(others, guestId)) return state
   const given = handKey(state, playerId, guest, kept)
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
-  const talk = { guest: guestId, line: greetingOf(after, config), since }
+  const line = hasMessages(state.feud, after)
+    ? messageLineOf(state.feud, guestId)
+    : greetingOf(after, config)
+  const talk = { guest: guestId, line, since }
   return {
     ...given,
     players: withChanged(state.players, playerId, (player) => ({
@@ -658,7 +664,7 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { isByPhone, answersItself } = DIALOGUE[talk.line]
+  const { isByPhone, answersItself, isMessage } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
@@ -680,7 +686,7 @@ export const stepTalk = (
     heardAt(world, state.doors, player.place, their, config) === 0
   if (isGone) {
     // An answer was given: what comes of it does, as at a press.
-    if (choices.length === 0) return ended
+    if (choices.length === 0 || isMessage) return ended
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
@@ -703,7 +709,7 @@ export const stepTalk = (
     const answered = { kind: "answered", guest: talk.guest } as const
     return {
       player: { ...player, talk: next, said },
-      outcome: isByPhone ? null : answered,
+      outcome: isByPhone || isMessage ? null : answered,
     }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {

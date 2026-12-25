@@ -1728,3 +1728,15 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   been, which can only be on her full days. Default: so.
 - Who still has a bag in hand as it goes calls after it, and only the nearest to the bin of several. Default: so.
 - All events of later days share one SAVE_VERSION, no upgrade. Default: so.
+
+## Two who aren't speaking (event 41)
+
+- It is one of the events of later days, from between 10 AM and 1 PM on, as soon as two guests can
+  come down within 7 hours. In a small inn they may all be out or hungover: then nothing comes of it. Default: so.
+- "Word for word" is meant as it says: the right answer is the message as it was said, and the two others are nearly it.
+  There are six messages, always the same and in the same order, and then the first again. Default: so.
+- They can be heard again as often as one likes, and a message is known to all players once one has heard it. Default: so.
+- Three more right than wrong and they make up, a star more for each. Two more wrong than right, or 4 hours, and they
+  give up, a star less for each, also if nobody ever talked to them. Default: so.
+- Walking off from one of them costs nothing. Default: so, as they wait on.
+- Which two it is has nothing to do with who they are, and they needn't have come together. Default: so.

@@ -13,6 +13,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
+import { MESSAGES } from "@/src/sim/messages"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
@@ -85,6 +86,10 @@ describe("the dialogue", () => {
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
+      // Between two who aren't speaking: see notSpeaking.test.ts
+      ...MESSAGES.flatMap(({ says, asks }) => [says, asks]),
+      ...["wontSpeakFirst", "wantsMessenger", "wantsToHear"],
+      ...["makesUp", "makesUpToo", "hadEnough", "hadEnoughToo"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),
@@ -93,6 +98,18 @@ describe("the dialogue", () => {
     expect(new Set([...starts, ...answers])).toEqual(
       new Set(Object.keys(DIALOGUE)),
     )
+  })
+
+  it("has each message be told word for word by one answer alone", () => {
+    for (const { asks, right, wrong } of MESSAGES) {
+      const closer = DIALOGUE[asks].choices.filter(
+        ({ next }) => DIALOGUE[next].outcome === "comesCloser",
+      )
+      expect(closer.map(({ id }) => id)).toEqual([right])
+      expect(DIALOGUE[asks].choices.map(({ id }) => id).sort()).toEqual(
+        [right, ...wrong].sort(),
+      )
+    }
   })
 
   it("tells the choices of a line apart", () => {

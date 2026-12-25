@@ -1,3 +1,5 @@
+import { startFeud } from "./notSpeaking"
+import { withAllIn, withLongerStays } from "./notSpeakingDay"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { hasUpgrade } from "./upgrades"
@@ -18,5 +20,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // A cat of the inn keeps it out: see cat.ts.
     start: (world, state, config) =>
       hasUpgrade(state, "cat") ? state : bringMouse(world, state, config),
+  },
+  {
+    // Two guests who aren't: see notSpeaking.ts.
+    id: "not-speaking",
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 10 * 60, to: 13 * 60 },
+    start: startFeud,
+    tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
   },
 ]

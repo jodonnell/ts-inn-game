@@ -74,10 +74,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     dry: true, // may be left out; it then comes on days with planned weather too
     notWith: ["mouse"], // may be left out; either of two may say it
     start: startGeyser, // (world, state, config) => state
-    // Only for games begun to try it out, and may be left out, as each of the two may
+    // Only for games begun to try it out, and may be left out, as each of these may
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30
       prepare: fillRooms, // (world, state, config) => state, as they begin
+      keep: keepIn, // (state) => state, in each step from then on until play begins
     },
   }
   ```
@@ -101,6 +102,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
   the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
   of the list.
+- **Two who aren't speaking** (`notSpeaking.ts`) sit down as far apart in the lobby as they can, and are `feud` in the state
+  until it is over. They speak to each other only through players: each talk is one half of a message (`messages.ts`),
+  heard from the one or told to the other, by turns. Any player can tell what another has heard. The right answer is
+  the message word for word, and `warmth` counts those against the others. They make up at `closeAt`, or have had
+  enough at `coldAt` or once it is `until`. If one is called away it ends with nothing lost or won. Until two can
+  come down, `feudWaits` in the state says until when that may still be.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

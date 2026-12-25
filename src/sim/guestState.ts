@@ -390,6 +390,12 @@ export type Memories = Readonly<{
    * is missing until either is so, and stays.
    */
   luggageDown?: "brought" | "carried"
+  /**
+   * They have made up with a guest whom they weren't speaking to, or haven't, see
+   * notSpeaking.ts. Each is missing until then, and stays.
+   */
+  madePeace?: true
+  stillNotSpeaking?: true
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**

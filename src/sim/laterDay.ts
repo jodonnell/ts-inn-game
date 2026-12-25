@@ -83,7 +83,8 @@ const morningOf = (
 
 /**
  * A game that begins at this time, in minutes since the first midnight, on a later day. What
- * `prepare` says is changed in the morning before, from which it is played until then.
+ * `prepare` says is changed in the morning before, from which it is played until then, and
+ * what `keep` says in each step of that.
  */
 export const gameFrom = (
   world: World,
@@ -91,10 +92,12 @@ export const gameFrom = (
   begins: number,
   prepare: (morning: GameState) => GameState,
   config: Config,
+  keep: (state: GameState) => GameState = (state) => state,
 ): GameState => {
   const day = dayOf(begins, config)
-  let state = prepare(morningOf(world, options, day, begins, config))
-  while (timeOf(state, config) < begins) state = tick(world, state, {}, config)
+  let state = keep(prepare(morningOf(world, options, day, begins, config)))
+  while (timeOf(state, config) < begins)
+    state = keep(tick(world, state, {}, config))
   return state
 }
 
@@ -106,8 +109,11 @@ export const laterDay = (
 ): GameState => {
   const { event, day } = options
   const from = day ?? firstDayOf(LATER_EVENTS, event, config)
-  const { before = BEFORE, prepare } =
-    LATER_EVENTS.find(({ id }) => id === event)?.tryOut ?? {}
+  const {
+    before = BEFORE,
+    prepare,
+    keep,
+  } = LATER_EVENTS.find(({ id }) => id === event)?.tryOut ?? {}
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
     createGame(world, options),
@@ -121,5 +127,6 @@ export const laterDay = (
       return prepare?.(world, state, config) ?? state
     },
     config,
+    keep,
   )
 }

@@ -38,6 +38,8 @@ export type LaterEvent = Readonly<{
     before?: number
     /** Changes the inn as that game begins, such as who stays in it. */
     prepare?: (world: World, state: GameState, config: Config) => GameState
+    /** And changes it in each step from then on, until play begins. */
+    keep?: (state: GameState) => GameState
   }>
 }>
 

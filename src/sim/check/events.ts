@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Feud,
   Goose,
   GooseState,
   Arrivals,
@@ -60,6 +61,8 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "feud"
+  | "feudWaits"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -185,6 +188,17 @@ export const eventsIn = (
     },
   )
 
+  const { closeAt, coldAt } = config.troubles.notSpeaking
+  const isPair: Is<Feud["pair"]> = (data): data is Feud["pair"] =>
+    setOf(isId)(data) && data.length === 2
+  const isFeud = recordOf<Feud>({
+    pair: isPair,
+    until: isMinute,
+    warmth: whole(coldAt, closeAt),
+    message: whole(0, MOST_STEPS),
+    carried: maybe(isTrue),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -230,6 +244,8 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    feud: orNull(isFeud),
+    feudWaits: orNull(isMinute),
     phone: isPhone,
     maid: isMaid,
   }
