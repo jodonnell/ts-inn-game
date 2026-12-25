@@ -30,7 +30,7 @@ const PROFILE: readonly Corner[] = [
   [0, 1.03],
 ]
 const SIDES = 48
-const WATER = [0x5fb3e0, 0xeaf8ff, 0x86cbee, 0xc4e8f9] as const
+const WATER = [0x6dbbe4, 0xc9eafa, 0x84caed, 0xa3d9f3] as const
 /** How much further down its rim hangs in some places than in others. */
 const RAGGED = 0.13
 
