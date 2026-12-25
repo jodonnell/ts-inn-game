@@ -168,8 +168,10 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      trainOn: maybe(whole(0, MOST_DAYS)),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
+    ({ day, rain, cutAt, mouseAt, trainOn }) =>
+      (trainOn !== day || (rain === undefined && mouseAt === undefined)) &&
       (rain === undefined || mouseAt === undefined) &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&

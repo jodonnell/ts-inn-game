@@ -36,5 +36,12 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The train that all who leave on a day take: see train.ts. Nothing else goes wrong then. */
+    train: {
+      /** They do on so many days of a hundred */
+      percent: 30,
+      /** of those on which at least so many leave. */
+      atLeast: 2,
+    },
   },
 }

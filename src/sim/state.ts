@@ -460,6 +460,11 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * The day on which all who leave take the same train, which is drawn on the evening
+   * before: see train.ts. It is missing if there is none today or tomorrow.
+   */
+  trainOn?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

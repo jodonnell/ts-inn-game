@@ -52,7 +52,10 @@ export const stepTroubles = (
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
   if (today < config.troubles.fromDay || today <= troubles.day)
     return { troubles }
-  return { troubles: drawFor(today, troubles.random, config) }
+  const { random, trainOn } = troubles
+  // One trouble a day is enough.
+  if (trainOn === today) return { troubles: { random, day: today, trainOn } }
+  return { troubles: drawFor(today, random, config) }
 }
 
 /**
