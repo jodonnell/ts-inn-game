@@ -518,6 +518,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
     seen: orNothing(state.troubles.seen),
   },
   wrongHook: state.wrongHook ?? undefined,
+  lockedIn: state.lockedIn ?? undefined,
+  oldKeys: orNothing(
+    looseByRoom(world, state.oldKeys, () => CONFIG.lockedIn.keySize),
+  ),
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -742,6 +746,8 @@ export const placedInInn =
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
+      lockedIn: state.lockedIn ?? null,
+      oldKeys: thingsInInn(state.oldKeys),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},

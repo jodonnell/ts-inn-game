@@ -1,4 +1,5 @@
 import { bringClaimants } from "./doubleBooked"
+import { allStay, lockSomebodyIn } from "./lockedIn"
 import { readyForOstranders } from "./ostranderDay"
 import { expectOstranders } from "./ostranders"
 import type { LaterEvent } from "./pickEvents"
@@ -63,5 +64,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: (_, state) => hurryNext(state),
     // Shortly before the first of them is up
     tryOut: { before: -15, prepare: oneLeaves },
+  },
+  {
+    id: "locked-in",
+    ...{ weight: 1, fromDay: 2 },
+    // While somebody is up in their room, or soon after. They are out by 9 PM.
+    comes: { from: 9 * 60, to: 15 * 60 },
+    start: (_, state, config) => lockSomebodyIn(state, config),
+    tryOut: { prepare: allStay },
   },
 ]

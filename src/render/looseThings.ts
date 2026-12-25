@@ -5,6 +5,7 @@ import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
+import { OLD_KEYS } from "@/src/sim/oldKeys"
 import type {
   GameState,
   Linen,
@@ -35,6 +36,7 @@ import {
 import { litterShape } from "./litter"
 import { luggageShape } from "./luggage"
 import type { Hooks } from "./keyViews"
+import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
 import { toSpace } from "./space"
 import type { Stage } from "./stage"
@@ -119,6 +121,7 @@ export const createLooseThings = (
   const bags = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
+  const oldKeys = new Map<string, Mesh>()
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -240,6 +243,15 @@ export const createLooseThings = (
     ...{ shape: shapes.cup, size: config.coffee.cupSize },
     fromHand: CUP_FROM_HAND,
   }
+  const oldKeyKinds = new Map(
+    OLD_KEYS.map((id): [string, LooseKind] => [
+      id,
+      {
+        ...{ shape: oldKeyShape(id), size: config.lockedIn.keySize },
+        fromHand: ON_LINEN,
+      },
+    ]),
+  )
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
   /** Luggage by the room of its guest, or none yet, as that is on its tag. */
   const { sizes, pieces } = config.luggage
@@ -324,6 +336,10 @@ export const createLooseThings = (
       kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
     },
     ...luggageThings(state),
+    {
+      ...{ loose: state.oldKeys, meshes: oldKeys },
+      kindOf: (id) => oldKeyKinds.get(id)!,
+    },
     ...(
       [
         [linens, state.linen],
@@ -376,6 +392,7 @@ export const createLooseThings = (
         suitcase[0].shape,
         holdall[0].shape,
       ]),
+      ...[...oldKeyKinds.values()].map(({ shape }) => shape),
     ],
   }
 }

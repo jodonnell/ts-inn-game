@@ -3,6 +3,7 @@ import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
   Goose,
+  LockedIn,
   GooseState,
   Arrivals,
   Call,
@@ -15,6 +16,7 @@ import type {
   Troubles,
   Visit,
 } from "../state"
+import type { Mark } from "../oldKeys"
 import { frontDoorOf } from "../visitor"
 import type { World } from "../world"
 import {
@@ -60,6 +62,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "lockedIn"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -181,8 +184,9 @@ export const eventsIn = (
       ),
       bookedAt: maybe(isMinute),
       hurry: maybe(isTrue),
+      stuckAt: maybe(isMinute),
     }),
-    ({ day, due, bookedAt }) => {
+    ({ day, due, bookedAt, stuckAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
       return (
         idsOf(due).size === due.length &&
@@ -191,10 +195,20 @@ export const eventsIn = (
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
         due.every(({ at }) => dayOf(at, config) === day) &&
-        (bookedAt === undefined || dayOf(bookedAt, config) === day)
+        [bookedAt, stuckAt].every(
+          (at) => at === undefined || dayOf(at, config) === day,
+        )
       )
     },
   )
+
+  const isLockedIn = recordOf<LockedIn>({
+    guest: isId,
+    door: isId,
+    since: isStep,
+    mark: keyOf<Mark>({ moon: 0, star: 0, heart: 0, clover: 0 }),
+    jams: maybe(isStep),
+  })
 
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
@@ -243,6 +257,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    lockedIn: orNull(isLockedIn),
     phone: isPhone,
     maid: isMaid,
   }

@@ -1319,6 +1319,22 @@ Event 39 of the briefs for later days.
   Default: so.
 - Not on a day with a reserved room, as both keep one from all others. Default: so.
 
+## A guest who is locked in
+
+- It comes from Sunday on, and begins between 9 AM and 3 PM with one who is up in their room alone, stays the night and has nothing else on. A player
+  who is in that room, or looks in, holds it up, as they would see the guest jump into the bathroom. If it can happen to
+  nobody by 5 PM, nobody gets locked in that day. Default: so.
+- The mark is on the lock, on the side of the bedroom, and on one of four old keys: a moon, a star, a heart or a clover, each
+  with a colour. The guest shouts which it is too, so one player can look for it while another asks. Default: so.
+- The keys lie in the lobby, the hallway, the supply closet and the managers' room, one in each. The right one can be right
+  beside the managers. Default: so.
+- One carries a key as one does a cup, so one at a time. A wrong one is stuck for 4 seconds, and stays in hand. Default: so.
+- Out within 75 minutes (47 seconds) they are pleased, which is a star more. After 150 minutes it costs them a star. After 240
+  the door gives way by itself. Default: so.
+- They come to no harm and want for nothing in there. Who goes in to them disturbs nobody. Default: so.
+- Nobody else minds the shouting, or wakes from it, as it is by day. Should neighbors? Default: no.
+- Once the door is open, the other keys are gone from wherever they are, also from a hand. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

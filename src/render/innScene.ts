@@ -21,6 +21,7 @@ import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createBoughtMatView } from "./boughtMat"
 import { createDoorBoardViews } from "./doorBoards"
+import { createLockViews } from "./lockView"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
 import { createFixtureViews } from "./fixtureViews"
@@ -177,6 +178,7 @@ export const createInnScene = (
   const showDoorBoards = createDoorBoardViews(stage)
   const showBoughtMat = createBoughtMatView(stage)
   const showUpgrades = createUpgradeViews(stage)
+  const showLocks = createLockViews(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -320,6 +322,7 @@ export const createInnScene = (
       showDoorBoards(current)
       showBoughtMat?.(current)
       showUpgrades(current)
+      showLocks(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)

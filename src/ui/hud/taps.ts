@@ -10,6 +10,7 @@ import {
   forgottenOf,
   litterIn,
   luggageIn,
+  oldKeysIn,
   rubbishOf,
   type TidiedInto,
 } from "@/src/sim/litter"
@@ -49,9 +50,9 @@ export type Mark =
 
 /** What lies on the floor of a room, with this id. */
 const lyingIn = (world: World, state: GameState, room: string, id: string) =>
-  [...litterIn(world, state, room), ...luggageIn(world, state, room)].find(
-    (thing) => thing.id === id,
-  )
+  [litterIn, luggageIn, oldKeysIn]
+    .flatMap((lies) => lies(world, state, room))
+    .find((thing) => thing.id === id)
 
 const cartMark = (state: GameState, config: Config): Mark | null => {
   const area = cartOnFloor(state, config)
@@ -167,6 +168,13 @@ export const tapMarkOf = (
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
+    case "tryKey":
+    case "askAtDoor":
+    case "keyIsStuck": {
+      const { door: id } = state.lockedIn!
+      const door = here.doors.find((each) => each.id === id)!
+      return { kind: "door", id, area: door }
+    }
     case "door": {
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }

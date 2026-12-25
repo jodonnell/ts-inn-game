@@ -92,5 +92,5 @@ export const bringClaimants = (
   config: Config,
 ): GameState => ({
   ...state,
-  troubles: { ...state.troubles, bookedAt: timeOf(state, config) },
+  troubles: { ...state.troubles, bookedAt: Math.floor(timeOf(state, config)) },
 })

@@ -177,7 +177,7 @@ export type Doings = Readonly<{
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts.
+   * arrivals.ts. Who is locked in their bathroom is stuck there: see lockedIn.ts.
    */
   plan:
     | "comeIn"
@@ -198,6 +198,7 @@ export type Doings = Readonly<{
     | "bringKey"
     | "checkOut"
     | "leave"
+    | "stuck"
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
@@ -392,6 +393,11 @@ export type Bothers = Readonly<{
    * mind nobody who comes in. It is missing until then.
    */
   helpedAt?: number
+  /**
+   * The step of the first state in which they were out of the bathroom that they were
+   * locked in. For a while after it they mind nobody either. It is missing until then.
+   */
+  freedAt?: number
 }>
 
 /** What has moved their happiness for good: see stays.ts. */
@@ -485,6 +491,12 @@ export type Memories = Readonly<{
    * again once a player has said sorry.
    */
   strangerCameIn?: true
+  /**
+   * They were locked in their bathroom for long, or somebody let them out soon. Each is
+   * missing until then, and stays.
+   */
+  stuckLong?: true
+  letOutSoon?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
 }>

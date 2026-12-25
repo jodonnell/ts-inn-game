@@ -225,7 +225,9 @@ describe("the list of what may go wrong", () => {
     const begins = at(asked, dueIn(asked, id)!)
     const before = { ...begins, step: begins.step - 1 }
     expect(stepTrouble(world, before, CONFIG)).toBe(before)
-    expect(stepTrouble(world, begins, CONFIG)).not.toBe(begins)
+    const begun = stepTrouble(world, begins, CONFIG)
+    expect(begun).not.toBe(begins)
+    if (stateOf(begins, world)) expect(stateOf(begun, world)).toBe(begun)
   })
 
   it("never has two on a day that both decide who gets which room", () => {

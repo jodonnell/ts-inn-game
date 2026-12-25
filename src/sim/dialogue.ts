@@ -104,6 +104,27 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /** Shouted by one who is locked in, of the mark on the lock: see lockedIn.ts. */
+  | "moonOnLock"
+  | "starOnLock"
+  | "heartOnLock"
+  | "cloverOnLock"
+  /** And of an old key that doesn't fit. */
+  | "wrongKey"
+  /** What else they shout in there: at first, */
+  | "stuckHello"
+  | "stuckWashing"
+  /** then, */
+  | "stuckHearsYou"
+  | "stuckSoap"
+  /** and in the end. */
+  | "stuckLivesHere"
+  | "stuckMeeting"
+  | "stuckTowels"
+  /** And as they are out: soon, late, or by themselves. */
+  | "outSoon"
+  | "outAtLast"
+  | "doorGaveWay"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -645,6 +666,21 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  moonOnLock: criedOut(29),
+  starOnLock: criedOut(33),
+  heartOnLock: criedOut(31, 9),
+  cloverOnLock: criedOut(30, 12),
+  wrongKey: criedOut(11, 22),
+  stuckHello: criedOut(6, 31),
+  stuckWashing: criedOut(32),
+  stuckHearsYou: criedOut(29),
+  stuckSoap: criedOut(31),
+  stuckLivesHere: criedOut(17, 22),
+  stuckMeeting: criedOut(32),
+  stuckTowels: criedOut(34),
+  outSoon: shouted(19, 21),
+  outAtLast: shouted(16, 18),
+  doorGaveWay: shouted(21, 24),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

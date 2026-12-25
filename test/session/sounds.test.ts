@@ -402,6 +402,14 @@ describe("picking something up", () => {
     expect(heardBy("ann", states)).toEqual([[], ["rustle"]])
   })
 
+  it("is heard for an old key too", () => {
+    const { x, y } = IN_ROOM_1
+    const lies = { ...when(1), oldKeys: { moonKey: { kind: "floor", x, y } } }
+    const held = { kind: "carried", by: "cat" } as const
+    const states = [lies, { ...when(2), oldKeys: { moonKey: held } }]
+    expect(heardBy("ann", states as GameState[])).toEqual([[], ["rustle"]])
+  })
+
   it("is silent for someone who isn't in the game", () => {
     const states = [when(1), when(2, "tray-1")]
     expect(heardBy("dan", states)).toEqual([[], []])

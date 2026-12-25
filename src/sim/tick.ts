@@ -25,6 +25,7 @@ import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
+import { stepLockedIn, stepStuck } from "./lockedIn"
 import { stepMaid } from "./maid"
 import { sumUpTakings } from "./money"
 import { stepRooms } from "./makingUp"
@@ -217,6 +218,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepClaimants,
   (world, state, config, { before }) =>
     stepWrongHook(world, before, state, config),
+  stepStuck,
+  stepLockedIn,
 ]
 
 /**

@@ -23,6 +23,7 @@ import {
   canToEmptyIn,
   isSmall,
   litterIn,
+  oldKeysIn,
   placesFor,
   putDownTapOf,
   takeOutTapOf,
@@ -31,6 +32,7 @@ import {
   type PickUpTap,
   type TakeOutTap,
 } from "./litter"
+import { lockTapOf, type LockTap } from "./lockedIn"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { nearest, nearestInReach } from "./reach"
@@ -104,6 +106,7 @@ export type TapTarget =
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
+  | LockTap
   | PhoneTap
   | HushTap
   | ApologyTap
@@ -210,9 +213,13 @@ const keptBackTapOf = (
   const bags = [
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...canToEmptyIn(world, state, room),
-    ...luggageToTakeIn(world, state, room, player.id, config).map(
-      ({ id, ...at }) => ({ ...at, tap: { kind: "pickUp", id } as const }),
-    ),
+    ...[
+      ...luggageToTakeIn(world, state, room, player.id, config),
+      ...oldKeysIn(world, state, room, config),
+    ].map(({ id, ...at }) => ({
+      ...at,
+      tap: { kind: "pickUp", id } as const,
+    })),
     ...cartToTakeIn(world, state, room, config),
   ].map(({ tap, ...at }) => ({
     ...at,
@@ -300,6 +307,7 @@ const tapTarget = (
   }
   const lying = [
     ...litterIn(world, state, room, config),
+    ...oldKeysIn(world, state, room, config),
     ...luggageToTakeIn(world, state, room, player.id, config),
   ].filter(({ id }) => !isPushing && canPickUp(state, id, player, config))
   const thing = nearestInReach(place, lying, config)
@@ -334,7 +342,9 @@ const tapTarget = (
   const sorry = apologyTapOf(world, state, place, config)
   if (sorry) return sorry
   const doors = world.rooms[room].doors.flatMap((door) => {
-    const tap = doorTapOf(world, door, state, config)
+    const tap =
+      lockTapOf(state, door.id, player.id, config) ??
+      doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []
   })
   const stock = isOpen ? stockIn(world, state, player, room, config) : []

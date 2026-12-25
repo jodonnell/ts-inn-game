@@ -112,6 +112,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   a room as at first. Who was walked in on (`strangerCameIn`) stays up for a while, minds nobody who comes in, and is
   over it once a player has said sorry (`apologize`). It rights itself once the key of that hook is back or either room
   can't be given, and who is on their way to a room that has become free goes to their own instead.
+- **A guest who is locked in** their bathroom (`lockedIn.ts`) is `stuck` there, and `lockedIn` in the state has who, behind
+  which door, and the mark on its lock. Four old keys lie about in the rooms that are nobody's (`oldKeys.ts`), one with that
+  mark. They are carried like cups, but only `oldKeysIn` has them, and not `litterIn`: nobody minds them, and Sally leaves
+  them alone. One that doesn't fit gets stuck for a moment. The guest shouts all over the inn, worse as time goes on, and
+  names the mark in between or to who asks at the door. After four hours the door gives way.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

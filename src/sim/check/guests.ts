@@ -71,7 +71,7 @@ const isPlan = keyOf<Guest["plan"]>({
     complain: 0,
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
-  ...{ goOut: 0, out: 0, comeBack: 0 },
+  ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
 
@@ -103,6 +103,8 @@ export const isReason = keyOf<Reason>({
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     gooseBit: 0,
+    stuckLong: 0,
+    letOutSoon: 0,
     lateWish: 0,
     notReserved: 0,
     madeUp: 0,
@@ -239,6 +241,8 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         ({ what, work }) => work === undefined || what === "toilet",
       ),
     ),
+    stuckLong: maybe(isTrue),
+    letOutSoon: maybe(isTrue),
     lateWish: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
@@ -328,6 +332,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     doorLeftOpen: maybe(isTrue),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
+    freedAt: maybe(isStep),
     mouseSteps: maybe(whole(0, mostMouseSteps(config))),
     through: maybe(isThrough),
   })

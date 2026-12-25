@@ -16,6 +16,7 @@ import type {
   TidiedInto,
 } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
+import type { LockTap } from "@/src/sim/lockedIn"
 import type { CupTap } from "@/src/sim/cups"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
@@ -54,6 +55,7 @@ export type TapHint =
         | "apologize"
         | "goToBed"
         | "shoo"
+        | LockTap["kind"]
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]

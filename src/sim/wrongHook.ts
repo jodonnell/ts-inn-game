@@ -1,5 +1,5 @@
 import { isAsleep, isInBed } from "./beds"
-import { MINUTES_PER_DAY, todayOf } from "./clock"
+import { todayOf } from "./clock"
 import type { Config } from "./config"
 import { isUpForMouse } from "./mice"
 import { goesBackTo, isInSuite } from "./intruding"
@@ -11,6 +11,7 @@ import { shared } from "./shared"
 import { bodyOf, isTalkedTo } from "./standing"
 import type { GameState, Guest, Player } from "./state"
 import { isStayingOn } from "./stays"
+import { checkingOutOn } from "./tryOutGuests"
 import { roomAt, type Place, type World } from "./world"
 
 /*
@@ -166,12 +167,9 @@ export const oneLeaves = (
   const day = todayOf(state, config)
   return {
     ...state,
-    guests: state.guests.map((guest, i) => {
-      const checksOut = i === 0 ? day : day + 2
-      const later = (checksOut - guest.checksOut) * MINUTES_PER_DAY
-      const alarm = guest.alarm! + later
-      return { ...guest, checksOut, alarm }
-    }),
+    guests: state.guests.map((guest, i) =>
+      checkingOutOn(guest, i === 0 ? day : day + 2),
+    ),
   }
 }
 
