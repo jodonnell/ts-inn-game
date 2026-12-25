@@ -55,7 +55,7 @@ import { isSaidBy } from "@/src/sim/speech"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid" | "visitor"
+  kind: "player" | "guest" | "maid" | "visitor" | "fighter"
   id: string
 }>
 
@@ -459,6 +459,17 @@ const holdsKeyOf = ({ keys }: GameState, kind: Who["kind"], id: string) =>
     (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
   )
 
+/** For how many steps one who has thrown a snowball is seen to. */
+const THROWS_FOR = 8
+
+/** One of those in a snowball fight, who swing at whom they throw at. */
+const doneByFighter = ({ snowFight, step }: GameState, id: string): Doing => {
+  const ball = snowFight?.balls.find(({ by }) => by === id)
+  return ball && step - ball.since < THROWS_FOR
+    ? { ...STANDING, pose: "scold", towards: ball.to }
+    : STANDING
+}
+
 export const deedOf = (
   world: World,
   state: GameState,
@@ -481,6 +492,8 @@ export const deedOf = (
       ...{ holdsKey: holdsKeyOf(state, "guest", id), holds: null },
     }
   }
+  if (kind === "fighter")
+    return { ...doneByFighter(state, id), holdsKey: false, holds: null }
   const isInUproar = isAghast(world, state, { kind, id }, config)
   const holdsKey = holdsKeyOf(state, kind, id)
   if (kind === "maid") {

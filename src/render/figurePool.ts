@@ -123,7 +123,7 @@ export const createFigurePool = (make: MakeProps) => {
     lookFor({ kind, id }: Who, taken: readonly number[]) {
       // Also while they are in bed, as a guest is
       if (id === VISITOR) return visitorLook
-      if (kind === "guest") return guestLook
+      if (kind === "guest" || kind === "fighter") return guestLook
       if (kind === "maid") return maidLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
@@ -148,6 +148,8 @@ export const createFigurePool = (make: MakeProps) => {
     },
     /** Takes a figure back, once nobody uses it. */
     putAway,
+    /** What one of the neighbors wears, who look like guests. */
+    dressedAs: (look: number) => shapes.dressed[look - 1],
     /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
     clothesOf(guest: Guest) {
       const { look, wet: isWet } = guest
