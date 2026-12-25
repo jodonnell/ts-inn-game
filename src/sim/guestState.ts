@@ -1,5 +1,6 @@
 import type { PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
+import type { Plumber } from "./plumberTalk"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
@@ -31,6 +32,8 @@ export type Nature = Readonly<{
    * missing for all others.
    */
   worksHere?: true
+  /** They want no room, but say that they are a plumber. It is missing for all others. */
+  plumber?: Plumber
 }>
 
 /** How they are: tired, or in want of something, or wet. */

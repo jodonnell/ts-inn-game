@@ -3,6 +3,7 @@
  * has those for each language.
  */
 
+import type { QuestionId } from "./plumberTalk"
 import type { WareId } from "./shop"
 
 /** Something a guest says. */
@@ -204,6 +205,18 @@ export type LineId =
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
+  /** Said by a plumber whom nobody has called: see plumber.ts. */
+  | "plumberOffers"
+  /** What he answers to each question, if he knows, */
+  | "plumberSaysWho"
+  | "plumberSaysTools"
+  | "plumberSaysFault"
+  /** and if he doesn't. */
+  | "plumberFumblesWho"
+  | "plumberFumblesTools"
+  | "plumberFumblesFault"
+  | "plumberStarts"
+  | "plumberSentOff"
   /** Said as they see something lie on the floor: see minding.ts. */
   | "isThatToLieThere"
   | "somebodyCouldTrip"
@@ -268,6 +281,10 @@ export type ChoiceId =
   | "bringCoffee"
   | "bringSheets"
   | "onMyWay"
+  /** To a plumber: see plumberTalk.ts. */
+  | QuestionId
+  | "letHimWork"
+  | "sendHimOff"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -371,6 +388,14 @@ export type Line = Readonly<{
 /** The guest room that is called so, by the name of its map. */
 export const MASTER_BEDROOM = "room-1"
 export const ROOM_5 = "room-5"
+
+const ASK_WHO = { id: "askWhoCalled", next: "plumberSaysWho" } as const
+const ASK_TOOLS = { id: "askForTools", next: "plumberSaysTools" } as const
+const ASK_FAULT = { id: "askWhatsWrong", next: "plumberSaysFault" } as const
+const DECIDE = [
+  { id: "letHimWork", next: "plumberStarts" },
+  { id: "sendHimOff", next: "plumberSentOff" },
+] as const
 
 /** A line but for its sentences. */
 type Answered = Omit<Line, "sentences">
@@ -622,6 +647,36 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsSheetsLate: plain(16, 30),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
+  plumberOffers: {
+    sentences: [16, 30],
+    choices: [ASK_WHO, ASK_TOOLS, ASK_FAULT, ...DECIDE],
+  },
+  plumberSaysWho: {
+    sentences: [14, 22],
+    choices: [ASK_TOOLS, ASK_FAULT, ...DECIDE],
+  },
+  plumberSaysTools: {
+    sentences: [14, 28],
+    choices: [ASK_WHO, ASK_FAULT, ...DECIDE],
+  },
+  plumberSaysFault: {
+    sentences: [31, 15],
+    choices: [ASK_WHO, ASK_TOOLS, ...DECIDE],
+  },
+  plumberFumblesWho: {
+    sentences: [16, 18],
+    choices: [ASK_TOOLS, ASK_FAULT, ...DECIDE],
+  },
+  plumberFumblesTools: {
+    sentences: [24, 20],
+    choices: [ASK_WHO, ASK_FAULT, ...DECIDE],
+  },
+  plumberFumblesFault: {
+    sentences: [29, 21],
+    choices: [ASK_WHO, ASK_TOOLS, ...DECIDE],
+  },
+  plumberStarts: plain(6, 23),
+  plumberSentOff: { ...plain(14, 28), outcome: "turnAway" },
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),

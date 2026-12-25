@@ -13,6 +13,7 @@ import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
+import { answerOf } from "./plumberTalk"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
 import { isReserved } from "./reserved"
@@ -201,6 +202,7 @@ const asSaidBy = ({ cameLater }: Guest, line: LineId): LineId =>
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
+  if (guest.plumber) return "plumberOffers"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
@@ -251,9 +253,10 @@ export const keyToGive = (
   guestId: string,
   kept: readonly string[] = [],
 ): string | null => {
-  const plan = guests.find(({ id }) => id === guestId)?.plan
+  const { plan, plumber } = guests.find(({ id }) => id === guestId) ?? {}
   const room = keyCarriedBy(keys, playerId)
-  if ((plan !== "wait" && plan !== "complain") || room === undefined) {
+  const isAfterOne = (plan === "wait" || plan === "complain") && !plumber
+  if (!isAfterOne || room === undefined) {
     return null
   }
   const isToBeHad =
@@ -575,6 +578,7 @@ const replyOf = (
   config: Config,
 ) => {
   if (!guest) return next
+  if (guest.plumber) return answerOf(guest.plumber, next)
   if (
     next === "turnedAway" &&
     guest.cameLater &&

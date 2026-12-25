@@ -9,6 +9,7 @@ import {
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
+import { ANSWERS, type Plumber } from "../plumberTalk"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
@@ -158,6 +159,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
+    plumber: maybe(
+      recordOf<Plumber>({ isReal: isBoolean, knows: keyOf(ANSWERS) }),
+    ),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,

@@ -269,6 +269,8 @@ const SHAPE = [
   "guests[][12].outing.at: number",
   "guests[][12].outing.lasts: number",
   "guests[][12].passed: boolean",
+  "guests[][12].plumber.isReal: boolean",
+  "guests[][12].plumber.knows: string",
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
@@ -488,6 +490,7 @@ const SHAPE = [
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
+  "troubles.plumberAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
@@ -889,8 +892,15 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const plumberComes: GameState = {
+    ...known,
+    troubles: { ...known.troubles, plumberAt: DAY },
+    guests: known.guests.map((each) => ({
+      ...{ ...each, plumber: { isReal: true, knows: "askForTools" } },
+    })),
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, plumberComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +933,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1056,6 +1066,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
+      "plumberFumblesFault",
+      "plumberFumblesTools",
+      "plumberFumblesWho",
+      "plumberOffers",
+      "plumberSaysFault",
+      "plumberSaysTools",
+      "plumberSaysWho",
+      "plumberSentOff",
+      "plumberStarts",
       "putsFeetUp",
       "reassigned",
       "reassignedToday",

@@ -36,5 +36,15 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The plumber whom nobody has called: see plumber.ts. */
+    plumber: {
+      /** He comes on so many days of a hundred, on none of which anything else goes wrong, */
+      percent: 12,
+      /** at one of these times, in minutes after midnight, */
+      // While most guests are out, and there is a day left to put it right
+      comes: { from: 10 * 60, to: 15 * 60 },
+      /** and is a real one so many times of a hundred. */
+      realPercent: 25,
+    },
   },
 }
