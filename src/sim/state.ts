@@ -460,6 +460,8 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When a toilet erupts, on a day without either. It is missing if none does. */
+  geyserAt?: number
 }>
 
 /** A toilet of a guest room that erupts: since which step, and how many it has been plunged. */

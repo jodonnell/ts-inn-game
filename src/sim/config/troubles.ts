@@ -36,6 +36,14 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The toilet that erupts. */
+    geyser: {
+      /** It does on so many days of a hundred, on none of which there is any of the above, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // So that it is over by 8 PM, before anybody goes to bed
+      comes: { from: 9 * 60, to: 16 * 60 },
+    },
   },
   /** The toilets that erupt one after the other: see geyser.ts. */
   geyser: {

@@ -496,6 +496,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.geyserAt: number",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -900,6 +901,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const erupts: GameState = {
     ...known,
+    troubles: { ...known.troubles, geyserAt: DAY },
     guests: known.guests.map((each) => ({ ...each, wetSlippers: true })),
     geyser: {
       ...{ since: step, spreadsFrom: step },

@@ -259,7 +259,8 @@ describe("a mouse on a later day", () => {
       expect(comes).toBeLessThan(rules.comes.to)
     }
     const calm = days.filter(
-      ({ troubles }) => !troubles.rain && troubles.mouseAt === undefined,
+      ({ troubles: { rain, mouseAt, geyserAt } }) =>
+        !rain && mouseAt === undefined && geyserAt === undefined,
     )
     expect(calm.length).toBeGreaterThan(days.length / 4)
   })
@@ -296,6 +297,55 @@ describe("a mouse on a later day", () => {
     expect(stateOf(state, world)).toBe(state)
     const rain = { from: mouseAt - 60, until: mouseAt + 60 }
     for (const wrong of [{ mouseAt: mouseAt + DAY }, { rain }]) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})
+
+describe("a geyser on a later day", () => {
+  const { geyser: rules } = CONFIG.troubles
+  const day = 2
+  const geyserAt = day * DAY + 12 * HOUR
+  const before = (): GameState => {
+    const night = at(fridayNight(world), geyserAt - 1)
+    return { ...night, troubles: { random: 1, day, geyserAt } }
+  }
+
+  it("comes on some days without rain or a mouse, about as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.geyserAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+      const comes = troubles.geyserAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+  })
+
+  it("begins then, and once", () => {
+    const states = played(before(), 4)
+    const began = states.findIndex(({ geyser }) => geyser)
+    expect(minutesOf(states[began])).toBeGreaterThanOrEqual(geyserAt)
+    expect(minutesOf(states[began - 1])).toBeLessThan(geyserAt)
+    expect(stateOf(states[began], world)).toBe(states[began])
+    const later = at(before(), geyserAt + 1)
+    expect(played(later, 3).some(({ geyser }) => geyser)).toBe(false)
+  })
+
+  it("must be to come on the day it is drawn for, and never with rain or a mouse", () => {
+    const state = before()
+    expect(stateOf(state, world)).toBe(state)
+    const rain = { from: geyserAt - 60, until: geyserAt + 60 }
+    for (const wrong of [
+      { geyserAt: geyserAt + DAY },
+      { rain },
+      { mouseAt: geyserAt },
+    ]) {
       const troubles = { ...state.troubles, ...wrong }
       expect(stateOf({ ...state, troubles }, world)).toBeNull()
     }
