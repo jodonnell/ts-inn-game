@@ -259,7 +259,8 @@ describe("a mouse on a later day", () => {
       expect(comes).toBeLessThan(rules.comes.to)
     }
     const calm = days.filter(
-      ({ troubles }) => !troubles.rain && troubles.mouseAt === undefined,
+      ({ troubles: { rain, mouseAt, skunkAt } }) =>
+        !rain && mouseAt === undefined && skunkAt === undefined,
     )
     expect(calm.length).toBeGreaterThan(days.length / 4)
   })
@@ -296,6 +297,51 @@ describe("a mouse on a later day", () => {
     expect(stateOf(state, world)).toBe(state)
     const rain = { from: mouseAt - 60, until: mouseAt + 60 }
     for (const wrong of [{ mouseAt: mouseAt + DAY }, { rain }]) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})
+
+describe("a skunk on a later day", () => {
+  const { skunk: rules } = CONFIG.troubles
+  const day = 2
+  const skunkAt = day * DAY + 12 * HOUR
+  const before = (): GameState => {
+    const night = at(fridayNight(world), skunkAt - 1)
+    const troubles = { random: 1, day, skunkAt }
+    return { ...night, guests: [], keys: allOnRack(night), troubles }
+  }
+
+  it("comes on some days without any other trouble, and by day", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.skunkAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.5)
+    expect(share).toBeLessThan(rules.percent * 1.5)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+      const comes = troubles.skunkAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+  })
+
+  it("comes up the street then, and once", () => {
+    const states = played(before(), 4)
+    const came = states.find(({ skunk }) => skunk)!
+    expect(minutesOf(came)).toBeGreaterThanOrEqual(skunkAt)
+    expect(minutesOf(came)).toBeLessThan(skunkAt + 1)
+    expect(stateOf(came, world)).toBe(came)
+    const later = at(before(), skunkAt + 1)
+    expect(played(later, 3).some(({ skunk }) => skunk)).toBe(false)
+  })
+
+  it("must be to come on the day it is drawn for, and never with a mouse", () => {
+    const state = before()
+    expect(stateOf(state, world)).toBe(state)
+    for (const wrong of [{ skunkAt: skunkAt + DAY }, { mouseAt: skunkAt }]) {
       const troubles = { ...state.troubles, ...wrong }
       expect(stateOf({ ...state, troubles }, world)).toBeNull()
     }

@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The skunk that sits down by the front door: see skunk.ts. */
+    skunk: {
+      /** It does on so many days of a hundred, on none of which it rains or a mouse comes, */
+      percent: 12,
+      /** at one of these times, in minutes after midnight. */
+      // While people come and go by that door, and hours before it has had enough
+      comes: { from: 8 * 60, to: 15 * 60 },
+    },
   },
 }

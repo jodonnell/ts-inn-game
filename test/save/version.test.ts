@@ -508,6 +508,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.skunkAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -909,6 +910,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const skunk = sendSkunk(innWorld, known).skunk!
   const skunkComes: GameState = {
     ...known,
+    troubles: { ...known.troubles, skunkAt: DAY },
     skunk: { ...skunk, way: [skunk.place], sprayed: known.step },
     fumes: { room: "lobby", left: 1 },
     guests: known.guests.map((guest) => ({ ...guest, smelledSkunk: true })),
