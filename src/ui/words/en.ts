@@ -441,6 +441,8 @@ export const en: Language = {
   },
   stars: "{{stars}} out of 5 stars",
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
+  shoeWaitedFor: "Somebody is out front, on one leg, for their shoe",
+  tips: "And {{amount}} for a lost shoe.",
   newAtDesk: "A new guest is at the front desk",
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
   stormGotInto:

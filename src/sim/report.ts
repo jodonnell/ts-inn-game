@@ -29,6 +29,8 @@ export type DayReport = Readonly<{
   /** The money that guests paid on it, and on all days until then. */
   taken: number
   takenInAll: number
+  /** What anybody paid on it for something else. */
+  tips: number
   /** Who checked out on it, in the order they did. */
   checkedOut: readonly Omit<Payment, "guest" | "paidAt">[]
   /** The guest rooms that aren't made up, by their names. */
@@ -49,6 +51,9 @@ export const dayReportOf = (
     taken: sumOf(onDay),
     takenInAll: sumOf(
       state.payments.filter((each) => dayPaid(state, each, config) <= day),
+    ),
+    tips: sumOf(
+      (state.tips ?? []).filter((tip) => dayPaid(state, tip, config) === day),
     ),
     checkedOut: onDay.map(({ room, amount, fullPrice, stars, reasons }) => ({
       ...{ room, amount, fullPrice, stars, reasons },

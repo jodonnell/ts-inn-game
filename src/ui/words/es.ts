@@ -442,6 +442,8 @@ export const es: Language = {
   stars: "{{stars}} de 5 estrellas",
   checkingOut:
     "El huésped de la habitación {{room}} espera en recepción para irse",
+  shoeWaitedFor: "Hay alguien fuera, a la pata coja, que espera su zapato",
+  tips: "Y {{amount}} por un zapato perdido.",
   newAtDesk: "Hay un huésped nuevo en recepción",
   checkedOut:
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",

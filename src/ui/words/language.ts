@@ -290,6 +290,9 @@ export type Language = Readonly<{
   stars: string
   checkingOut: string
   newAtDesk: string
+  shoeWaitedFor: string
+  /** What was paid for something other than a stay, in the report on the day. */
+  tips: string
   checkedOut: string
   stormGotInto: string
   /** In the morning after it was paid for. */

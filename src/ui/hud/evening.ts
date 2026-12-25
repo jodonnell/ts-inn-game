@@ -43,6 +43,8 @@ export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
       Pick<DayReport["checkedOut"][number], "fullPrice" | "reasons">)[]
     undone: readonly Undone[]
     binsLeft: readonly RoomName[]
+    /** What was paid for something else. It is missing if nothing was. */
+    tips?: number
     /** What of it is revealed so far. */
     revealed: Revealed
   }>
@@ -56,9 +58,10 @@ export const reportFor = (
   const { reads, inBed } = player
   if (reads === undefined || inBed === undefined) return null
   if (pageOf(player) !== "report") return null
-  const report = dayReportOf(world, state, inBed, config)
+  const { tips, ...report } = dayReportOf(world, state, inBed, config)
   return {
     ...{ ...report, ...namedIn(world, report, config) },
+    ...(tips > 0 && { tips }),
     revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
       ...{ ...each, room: numberOf(world, each.room) },

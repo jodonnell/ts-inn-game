@@ -69,7 +69,7 @@ const Paid = ({
 
 /** Who checked out, and what is left undone. */
 const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
-  const { checkedOut, undone, binsLeft, revealed } = report
+  const { checkedOut, tips, undone, binsLeft, revealed } = report
   const left = [...undone.map(words.notMadeUp), ...binsLeft.map(words.binLeft)]
   return (
     <div className="paper">
@@ -111,6 +111,12 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           </Fragment>
         )
       })}
+      {tips !== undefined && (
+        <Line
+          {...{ text: words.tips(tips), className: "change" }}
+          {...{ size: 34, height: HIGH.left, isShown: revealed.isAllShown }}
+        />
+      )}
       {left.length > 0 && (
         <Heading isShown={revealed.isAllShown}>
           {words.report("undone")}
@@ -128,7 +134,7 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
 }
 
 /** How high all that is on the paper is. */
-const listHeight = ({ checkedOut, undone, binsLeft }: ReportHud) => {
+const listHeight = ({ checkedOut, tips, undone, binsLeft }: ReportHud) => {
   const left = undone.length + binsLeft.length
   const reasons = checkedOut.flatMap(({ reasons }) => reasons).length
   const changes = checkedOut.filter(
@@ -138,6 +144,7 @@ const listHeight = ({ checkedOut, undone, binsLeft }: ReportHud) => {
     HIGH.heading +
     HIGH.guest * Math.max(1, checkedOut.length) +
     HIGH.reason * (reasons + changes) +
+    (tips === undefined ? 0 : HIGH.left) +
     (left > 0 ? HIGH.heading + HIGH.left * left : 0)
   )
 }

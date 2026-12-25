@@ -10,6 +10,7 @@ import {
   type PlaceTap,
   type TidiedInto,
 } from "./litter"
+import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
@@ -177,6 +178,23 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** The way out to whose shoe it is, who is there or still to come: see shoe.ts. */
+const toOwner = (
+  world: World,
+  state: GameState,
+  here: string,
+  config: Config,
+): WhereTo => {
+  if (!world.wayOut) return NOWHERE
+  const street = roomAt(world, world.wayOut)
+  const isInView = roomsInView(world, state.doors, here).includes(street)
+  const isThere = ownerAt(world, state, config) !== null
+  return {
+    goals: isInView && isThere ? [{ kind: "guest", id: OWNER }] : [],
+    door: here === street ? null : doorTowards(world, here, [street]),
+  }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -189,6 +207,7 @@ export const whereItGoes = (
   const here = roomAt(world, player.place)
   if (all.length === 0)
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+  if (hasWantedShoe(state, player)) return toOwner(world, state, here, config)
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.

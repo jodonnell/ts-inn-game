@@ -58,8 +58,8 @@ export const wardrobeToOpenIn = (
   { shoe, litter }: Pick<GameState, "shoe" | "litter">,
   room: string,
 ): (Rect & Readonly<{ tap: TakeShoeTap }>)[] => {
-  if (shoe?.told === undefined || litter[shoe.id].kind !== "putAway") return []
-  if (roomOfShoe(world, shoe.id) !== room) return []
+  if (!shoe || litter[shoe.id].kind !== "putAway") return []
+  if (!isShoeWantedIn(world, { shoe, litter }, room)) return []
   const tap = { kind: "takeShoe", id: shoe.id, room } as const
   return world.rooms[room].furniture
     .filter(({ kind }) => kind === "wardrobe")
@@ -203,6 +203,28 @@ export const tapShoe = <T extends Pick<GameState, "litter">>(
   state.litter[id].kind === "putAway"
     ? { ...state, litter: { ...state.litter, [id]: { kind: "carried", by } } }
     : state
+
+/** Whether the shoe that somebody is to fetch is in a room, in its wardrobe or on the floor. */
+export const isShoeWantedIn = (
+  world: World,
+  { shoe, litter }: Pick<GameState, "shoe" | "litter">,
+  room: string,
+): boolean => {
+  if (!shoe || shoe.told === undefined || shoe.left !== undefined) return false
+  const at = litter[shoe.id]
+  return at.kind === "floor"
+    ? roomAt(world, at) === room
+    : at.kind === "putAway" && roomOfShoe(world, shoe.id) === room
+}
+
+/** Whether a player has it in hand, and whose it is still comes or waits for it. */
+export const hasWantedShoe = (
+  { shoe, litter }: Pick<GameState, "shoe" | "litter">,
+  { id }: Pick<Player, "id">,
+): boolean =>
+  shoe?.told !== undefined &&
+  shoe.left === undefined &&
+  isHeldBy(litter[shoe.id], id)
 
 /** The shoes in the wardrobes of these rooms. */
 const shoesIn = (
