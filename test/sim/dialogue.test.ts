@@ -1,3 +1,4 @@
+import { ABOUT_SHOWER } from "@/src/sim/hotWater"
 import { describe, expect, it } from "vitest"
 import {
   ASKS_DOWN,
@@ -51,6 +52,8 @@ describe("the dialogue", () => {
       ...RING_LINES,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",
+      // While the hot water is short: see hotWater.test.ts
+      ...["asksToShower", ...ABOUT_SHOWER],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

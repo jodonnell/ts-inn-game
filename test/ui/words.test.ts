@@ -350,6 +350,28 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
+it("has a player know how far the hot water goes, and tell who may shower", () => {
+  const said = LOCALES.map((each) =>
+    (["hotWaterForTwo", "mayShower", "notYet"] as const).map((id) =>
+      createWords(each).choice(id, null),
+    ),
+  )
+  expect(said).toEqual([
+    [
+      "Hot water for two showers at a time!",
+      "Go ahead, it's your turn!",
+      "Not yet. Wait a little, please.",
+    ],
+    [
+      "¡Solo hay agua caliente para dos duchas!",
+      "¡Adelante, le toca a usted!",
+      "Todavía no. Espere un poco, por favor.",
+    ],
+  ])
+  for (const text of said.flat())
+    expect(text.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+})
+
 it("has a player know what they think of children", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
@@ -1149,6 +1171,7 @@ describe.each([
       "They saw a mouse running about the inn.",
       "A goose bit them.",
       "There was water up to their door.",
+      "The hot water ran out on them in the shower.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1197,6 +1220,7 @@ describe.each([
       "Vio un ratón suelto por la posada.",
       "Le mordió un ganso.",
       "El agua le llegaba hasta la puerta.",
+      "Se quedó sin agua caliente en plena ducha.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1252,6 +1276,7 @@ describe.each([
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
         "wetSlippers",
+        "coldShower",
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

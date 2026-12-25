@@ -51,6 +51,7 @@ import type { Quality } from "./quality"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { createRingView } from "./ring"
+import { createShowerViews } from "./showers"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
@@ -156,6 +157,8 @@ export const createInnScene = (
   )
 
   const showDrips = createDripsView(stage, crowd.standingAt)
+  const showShowers = createShowerViews(stage)
+
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
@@ -309,6 +312,7 @@ export const createInnScene = (
       showBeds(drawn)
       glint.show(frame, shown, reducedMotion)
       showFixtures(drawn)
+      showShowers(current, seconds, reducedMotion)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       ring.show(frame, shown, reducedMotion)

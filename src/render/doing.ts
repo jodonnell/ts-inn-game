@@ -395,6 +395,11 @@ const doneByGuest = (
     const pose = doing === "trembles" ? "shiver" : "panic"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
+  if (plan === "toGripe" || plan === "gripes") {
+    const isLoud = says && !isSaidBy(says, state.step, config)
+    const pose = isLoud ? "scold" : "shiver"
+    return { ...STANDING, pose, towards: nearestTo(place, players) }
+  }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }
   return STANDING
 }

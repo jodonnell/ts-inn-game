@@ -11,6 +11,7 @@ import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { wrongIn } from "./faults"
 import { hasLuggageInHand } from "./luggage"
+import { asksAt, showerSpotOf } from "./hotWater"
 import { isInScene } from "./mice"
 import { trackMud } from "./mud"
 import { restingAt } from "./meters"
@@ -19,6 +20,7 @@ import { seatWith } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
+import { isAboutShower } from "./stays"
 import { isStoppedShort } from "./surprise"
 import type { Place, World } from "./world"
 import { walkToGoal } from "./strolling"
@@ -70,6 +72,9 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "getCoffee" ||
     plan === "goSit" ||
     plan === "goUp" ||
+    plan === "toAsk" ||
+    plan === "toShower" ||
+    plan === "toGripe" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -148,6 +153,10 @@ const goalOf = (
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
+  if (room !== null && (plan === "toAsk" || plan === "toGripe"))
+    return asksAt(world, room, config)
+  if (room !== null && plan === "toShower")
+    return showerSpotOf(world, room, config)
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (plan === "comeIn" || plan === "return" || plan === "bringKey")
     return spotAtDesk(world, state, config)
@@ -207,6 +216,9 @@ const ARRIVED = {
   getCoffee: "atMachine",
   goSit: "sit",
   goUp: "stay",
+  toAsk: "asks",
+  toShower: "showers",
+  toGripe: "gripes",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */
@@ -267,6 +279,9 @@ const stepGuest = (
         place: seatWith(world, guest.seat)!.down,
         doing: "sitting" as const,
       }),
+    ...(guest.shower &&
+      isAboutShower(guest) &&
+      place === goal && { shower: { ...guest.shower, since: state.step + 1 } }),
     ...(way &&
       place === goal && {
         place: way.down,

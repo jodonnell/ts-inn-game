@@ -8,6 +8,7 @@ import type { World } from "@/src/sim/world"
 /** The cards that can hang on the door of a guest room. */
 export const DOOR_CARDS = [
   "do not disturb",
+  "in the shower",
   "wants a towel",
   "toilet is blocked",
   "wants a coffee",
@@ -28,7 +29,7 @@ const WANTED = {
 
 /**
  * The one card on the door of a guest room, if any: what its guest wants goes
- * first. Once all who stay there have gone out, or nobody has it, it asks to make up
+ * first, and then that one is in the shower. Once all who stay there have gone out, or nobody has it, it asks to make up
  * the room, until it is fully clean.
  */
 export const doorCardOf = (
@@ -39,6 +40,7 @@ export const doorCardOf = (
   const guests = state.guests.filter((guest) => guest.room === room)
   const [wish] = guests.flatMap(({ wants }) => wants ?? [])
   if (wish) return WANTED[wish.what]
+  if (guests.some(({ plan }) => plan === "showers")) return "in the shower"
   // It shows a plunger, which is what they need for a ring in a drain too.
   if (roomWithRing(state) === room) return WANTED.toilet
   const isForLuggage = guests.some(

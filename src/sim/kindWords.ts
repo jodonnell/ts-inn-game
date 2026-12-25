@@ -40,6 +40,8 @@ export const greetTapOf = (
   const near = guests.flatMap((guest) => {
     const { id, place, doing } = guest
     if (canTalk(guest) || isInTalk(players, id)) return []
+    // Nobody is seen behind their curtain.
+    if (guest.plan === "showers") return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)

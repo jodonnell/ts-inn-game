@@ -60,6 +60,8 @@ export const HAPPINESS = {
     gooseBit: -1,
     /** The water of a geyser stood at their door, or at their feet. It counts once. */
     wetSlippers: -1,
+    /** The hot water ran out on them in the shower: see hotWater.ts. */
+    coldShower: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */

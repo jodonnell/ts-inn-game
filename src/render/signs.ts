@@ -201,6 +201,19 @@ export const suitcaseSign = (place: SignPlace): BufferGeometry[] =>
     [[0.15, 0.14, 0.07, 0.46], 0.025, SUITCASE.strap],
   ])
 
+/** A sign with a shower on it, that runs. */
+export const showerSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.38, 0.16, 0.05, 0.58], 0.015, INK],
+    [[-0.38, 0.7, 0.4, 0.05], 0.015, INK],
+    [[-0.04, 0.62, 0.06, 0.1], 0.015, INK],
+    [[-0.2, 0.56, 0.38, 0.07], 0.02, INK],
+    ...[-0.19, -0.03, 0.13].flatMap((left): Shape[] => [
+      [[left, 0.38, 0.05, 0.11], 0.015, TOWEL.cloth],
+      [[left, 0.18, 0.05, 0.11], 0.015, TOWEL.cloth],
+    ]),
+  ])
+
 /** A sign with a bin on it that is too full. */
 export const binSign = (place: SignPlace): BufferGeometry[] =>
   pictureSign(place, [

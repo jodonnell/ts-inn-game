@@ -136,7 +136,7 @@ export const toldTo = (
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
  * there are to it: not on the phone or as they check out, and the first guest is only
- * told that their room is to be cleaned.
+ * told that their room is to be cleaned. Who asks for a shower can be told to wait as it is.
  */
 export const canPutOff = ({ line, choices }: Told) => {
   const { isByPhone, answersItself } = DIALOGUE[line]
@@ -144,6 +144,7 @@ export const canPutOff = ({ line, choices }: Told) => {
     !isByPhone &&
     !answersItself &&
     choices.length > 0 &&
+    !choices.includes("notYet") &&
     !choices.includes("cleanFirst")
   )
 }
@@ -161,7 +162,7 @@ export const turnsAway = ({ line }: Talk) =>
 /** On which plans guests have something to talk about. */
 const TALKS: readonly Guest["plan"][] = [
   ...(["wait", "walk", "inspect", "stay"] as const),
-  ...(["return", "complain", "checkOut"] as const),
+  ...(["return", "complain", "checkOut", "asks"] as const),
 ]
 
 /**
@@ -213,6 +214,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
+  if (plan === "asks") return "asksToShower"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
@@ -447,14 +449,18 @@ export const callOut = <
 
 /**
  * A guest who has been answered at the desk, told that someone will be right
- * with them, or left with no answer. The same state if that is already so.
+ * with them, or left with no answer. The same state if that is already so, or they ask for
+ * something elsewhere, which is not kept.
  */
 export const answer = <T extends Pick<GameState, "guests">>(
   state: T,
   guestId: string,
   given: NonNullable<Guest["answer"]>,
 ): T =>
-  state.guests.some(({ id, answer }) => id === guestId && answer !== given)
+  state.guests.some(
+    (guest) =>
+      guest.id === guestId && guest.plan !== "asks" && guest.answer !== given,
+  )
     ? {
         ...state,
         guests: withChanged(state.guests, guestId, (guest) => ({

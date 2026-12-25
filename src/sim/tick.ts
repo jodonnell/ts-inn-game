@@ -14,6 +14,7 @@ import { stepDoorClosers } from "./doorClosers"
 import { stepGeyser } from "./geyser"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
+import { stepShowers } from "./hotWater"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
@@ -146,6 +147,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepShowers,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,

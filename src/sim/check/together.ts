@@ -154,6 +154,8 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (guest.awaitsLuggage ?? 0) <= step &&
       (guest.asksDown ?? 0) <= step &&
       calledAt <= now &&
+      (!guest.shower ||
+        (guest.shower.on <= today && guest.shower.since <= step)) &&
       // It has cost them by the step on which it is late.
       (!wants || guest.lateWish === true || !isLate(wants, step, config)) &&
       // A toilet works once it has had all of its work: more, if it has run over.

@@ -1,4 +1,5 @@
 import { startGeyser } from "./geyser"
+import { startHotWater, stayForShowers } from "./hotWater"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { startRing } from "./stepRing"
@@ -37,5 +38,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Both have somebody plunge in a bathroom.
     notWith: ["geyser"],
     start: startRing,
+  },
+  {
+    id: "hot-water",
+    ...{ weight: 1, fromDay: 2 },
+    // Once work is over, and before players can go to bed
+    comes: { from: 18 * 60, to: 18 * 60 + 45 },
+    // Nobody showers in a flooded bathroom.
+    notWith: ["geyser"],
+    start: startHotWater,
+    tryOut: { prepare: stayForShowers },
   },
 ]

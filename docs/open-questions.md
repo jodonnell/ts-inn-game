@@ -1310,6 +1310,19 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
 - Nobody may be in their room as it is time, and then it waits until 6 PM for somebody to be. Should it? Default: yes.
 
+### Hot water for two
+
+- It runs short from between 6 and 6:45 PM on for three hours. In the evening, as more guests are in then than in the
+  morning, when some sleep till 10. Default: so.
+- One guest of each room asks, once, at their door in the hallway, so that nobody has to walk into a room.
+  Who sits in the lobby comes up for it. Default: so.
+- Being told to wait costs nothing, however often, and nobody is happier for a warm shower. Only a cold one
+  costs a star, for all who were in it. Default: so.
+- Who hears nothing for 45 minutes of the clock (28 seconds) goes anyway. So with two guests or fewer
+  nothing can go wrong. Default: so.
+- If players go to bed meanwhile, it goes on without them, and may turn cold. Default: so.
+- Players can't soothe who complains: they go back by themselves after 10 seconds. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list. The
-  others have a part of their own below: see "A geyser" and "The ring in the drain".
+  others have a part of their own below: see "A geyser", "The ring in the drain" and
+  "Hot water for two".
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -354,6 +355,14 @@ done from up to two tiles away, as there is little room by a basin. After three 
 gone for good. The guest keeps what became of it (`ring`), which moves their stars, and who got it back leaves a tip as
 they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
 card with a plunger hangs on their door.
+
+### Hot water for two
+
+On some evenings the hot water runs short for a while (`hotWater.ts`, by when `due` says that it began). One guest of each
+room comes to their door to ask for a shower, and players answer in a talk. Who is told to wait does so anew, and who hears
+nothing goes anyway. With more than `atOnce` in the shower all of them come out to the hallway in towels, a star the less.
+`shower` of a guest has on which day they asked, and since when they do what they are at. A card on their door shows who is
+in the shower.
 
 ### When all goes wrong at once
 

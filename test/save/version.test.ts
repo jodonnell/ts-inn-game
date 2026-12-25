@@ -273,6 +273,7 @@ const SHAPE = [
   "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
   "guests[][12].checkOutAt: number",
+  "guests[][12].coldShower: boolean",
   "guests[][12].cookies: boolean",
   "guests[][12].cup: number",
   "guests[][12].decided: number",
@@ -326,6 +327,9 @@ const SHAPE = [
   "guests[][12].seesLitter: number",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
+  "guests[][12].shower.inTowel: boolean",
+  "guests[][12].shower.on: number",
+  "guests[][12].shower.since: number",
   "guests[][12].sinceMud: number",
   "guests[][12].snack.day: number",
   "guests[][12].snack.dropsAt: number",
@@ -1020,8 +1024,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     ring: { by: known.guests[0].id, since: 1, work: 1, up: 2 },
     guests: known.guests.map((each) => ({ ...each, ring: "back" })),
   }
+  // The hot water is short, and one asks for a shower, has it, and complains of it.
+  const showers = (
+    ["toAsk", "asks", "toShower", "showers", "toGripe", "gripes"] as const
+  ).map((plan): GameState => {
+    const [guest, ...others] = known.guests
+    const shower = { on: 1, since: step, inTowel: true as const }
+    return {
+      ...known,
+      guests: [{ ...guest, plan, shower, coldShower: true }, ...others],
+    }
+  })
   const states = [
     ...[mouseComes, erupts, ringComes, { ...known, ring: "toLose" as const }],
+    ...showers,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1091,6 +1107,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksLuggageDownAgain",
       "asksTheTime",
       "asksToPass",
+      "asksToShower",
       "asksToShutDoor",
       "assigned",
       "assignedToday",
@@ -1146,6 +1163,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsTowelLate",
       "givesUp",
       "goesAsFastAsSheCan",
+      "goesToShower",
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
@@ -1161,8 +1179,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "helpsHimself",
       "hums",
       "humsAgain",
+      "humsInShower",
       "isBetter",
       "isBetterToday",
+      "isIceCold",
+      "isItMyTurn",
       "isMiserable",
       "isNoBother",
       "isOnHerBreak",
@@ -1237,6 +1258,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "sleptWell",
       "slippersSwim",
       "smellsGood",
+      "soapInMyEars",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
@@ -1259,6 +1281,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waitsForShower",
+      "waitsNoLonger",
       "wantsLuggage",
       "wantsLuggageNow",
       "wantsLuggageStill",
@@ -1275,6 +1299,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatWasThat",
       "whoIsBreathingOnMe",
       "whoTurnedOffTheLights",
+      "whoUsedItAll",
       "whoseAreThese",
       "whoseHandIsThis",
       "whyStillHere",
@@ -1369,6 +1394,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       unitsPerTile: 3200,
     },
     plans: [
+      "asks",
       "atMachine",
       "bringKey",
       "checkOut",
@@ -1379,12 +1405,17 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goOut",
       "goSit",
       "goUp",
+      "gripes",
       "inspect",
       "leave",
       "out",
       "return",
+      "showers",
       "sit",
       "stay",
+      "toAsk",
+      "toGripe",
+      "toShower",
       "wait",
       "walk",
     ],
