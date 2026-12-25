@@ -1,6 +1,7 @@
 import { isUpset } from "./beds"
 import { dayOf, minutesAt, timeOf } from "./clock"
 import type { Config } from "./config"
+import { headOut } from "./days"
 import type { LineId, SaidId } from "./dialogue"
 import { powerBack } from "./outage"
 import { isOut } from "./outings"
@@ -512,9 +513,14 @@ const stepBirthday = (
     !isFree(state, guest, now, config)
   )
     return { ...state, party }
-  // They are on their way as soon as they have one: see sitting.ts.
+  // They get up for it, and once they stand it is seen what they do: see sitting.ts.
   const [seat] = seatsFrom(world, { guests, party }, guest, now, config)
-  return seat ? withGuest({ seat: seat.id }) : { ...state, party }
+  if (!seat) return { ...state, party }
+  const goes: Guest = { ...headOut(guest, "goSit"), seat: seat.id }
+  return {
+    ...{ ...state, party },
+    guests: guests.map((each) => (each === guest ? goes : each)),
+  }
 }
 
 /** The state at the end of a step of it, if there is one. */

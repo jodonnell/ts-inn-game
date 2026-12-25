@@ -206,6 +206,20 @@ describe("a surprise party", () => {
     expect(hintAt(state, guestOf(state, guest).place)?.kind).not.toBe("stall")
   })
 
+  it("is right in a save in each step in which the guest gets up for it", () => {
+    const { guest } = partyOf(came)
+    const isUp = (state: GameState) =>
+      guestOf(state, guest).doing !== "reading" && state.step > came.step
+    const before = run(came, ({ step }) => {
+      return step >= partyOf(came).since + rules.prepSteps - 2
+    })
+    expect(isUp(before)).toBe(false)
+    run(before, (state) => {
+      expect(stateOf(state, world)).toBe(state)
+      return isUp(state) && partyOf(state).comes === true
+    })
+  })
+
   /** All is ready, until it has been seen. */
   const surprised = run(tapAt(hideAll(came), byFuses), isOver)
 
