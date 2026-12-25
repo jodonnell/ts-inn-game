@@ -568,6 +568,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     id: "toddler",
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 18 * 60, to: 19 * 60 + 30 },
+    // Each has players run all over the inn in the same evening.
+    notWith: ["priscilla"],
     start: startToddler,
     tryOut: { prepare: stayOn },
   },

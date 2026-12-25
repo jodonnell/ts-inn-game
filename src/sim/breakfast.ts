@@ -133,8 +133,10 @@ export const stepBreakfast = (
     state.guests.map((each) => {
       const guest = withoutSaid(each, SAID, state.step, config)
       const { id, breakfast, plan } = guest
+      // Who has the manager's bed is home again by then: see brokenBed.ts.
+      const isIn = plan === "stay" || plan === "takesBed"
       if (breakfast)
-        return plan !== "stay" || hasGivenUpOn(breakfast, now, config)
+        return !isIn || hasGivenUpOn(breakfast, now, config)
           ? givesUp(guest, state.step, config)
           : guest
       const was = before.find((one) => one.id === id)

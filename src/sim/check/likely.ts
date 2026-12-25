@@ -33,7 +33,7 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * A plumber gets no room.
  * Only who has no room yet, and may still get one, says that they booked it.
  * Who has asked for something has called, and stays on in their room.
- * Who has ordered breakfast waits for it in their room.
+ * Who has ordered breakfast waits for it in their room, or has the manager's bed until then.
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
@@ -57,7 +57,7 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
-  if (guest.breakfast && plan !== "stay") return false
+  if (guest.breakfast && !["stay", "takesBed"].includes(plan)) return false
   if ((plan === "goAsk" || plan === "ask") && (!guest.asks || guest.wants))
     return false
   if (guest.wontLeave && (room === null || guest.checkOutAt === undefined))
