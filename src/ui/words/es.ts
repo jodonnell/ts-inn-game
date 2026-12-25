@@ -190,6 +190,7 @@ export const es: Language = {
     fiveMoreMinutes: ["Cinco minutitos más."],
     hasBusToCatch: ["Se me va el autobús."],
     willBeDirtyTomorrow: ["Mañana seguirá sucio, cielo."],
+    isGarbageDay: ["Hoy pasa la basura, cielo.", "Unos minutos más."],
     worksFullDays: [
       "Así que ahora jornada completa.",
       "No voy a ir más rápido, cielo.",
@@ -385,6 +386,7 @@ export const es: Language = {
     safeTravels: "¡Que tenga un buen viaje!",
     keepItDown: "¡Chis! Hay gente durmiendo.",
     andStayOut: "¡Y no vuelvas!",
+    waitOneMore: "¡Espere! ¡Queda una más!",
     theLights: "¡La luz! …¡Los fusibles!",
     neverAgain: "Nunca. Más.",
     theDoor: "¡LA PUERTA!",
@@ -535,6 +537,7 @@ export const es: Language = {
     "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
   binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
   masterBinLeft: "Falta vaciar la papelera de la habitación principal.",
+  truckComes: "El camión de la basura pasa mañana a las {{time}}.",
   tap: {
     talk: "Hablar",
     giveKey: "Dar la llave de la habitación {{room}}",
@@ -557,6 +560,7 @@ export const es: Language = {
     canFull: "El cubo de basura está lleno",
     emptyCan: "Sacar la bolsa grande",
     dump: "Tirar la bolsa al contenedor",
+    bigBinFull: "El contenedor está lleno",
     hangBack: "Colgar las toallas en el toallero",
     takeTowel: "Tomar una toalla",
     returnTowel: "Devolver la toalla a su sitio",

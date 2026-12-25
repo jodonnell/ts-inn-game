@@ -193,6 +193,7 @@ export const en: Language = {
     fiveMoreMinutes: ["Five more minutes."],
     hasBusToCatch: ["I've got a bus to catch."],
     willBeDirtyTomorrow: ["It'll still be dirty tomorrow, hon."],
+    isGarbageDay: ["It's garbage day, hon.", "For a few more minutes."],
     worksFullDays: [
       "Full days now, is it?",
       "I won't be any faster, hon.",
@@ -388,6 +389,7 @@ export const en: Language = {
     safeTravels: "Safe travels!",
     keepItDown: "Shh! People are sleeping.",
     andStayOut: "And stay out!",
+    waitOneMore: "Wait! There's one more!",
     theLights: "The lights! …The fuse box!",
     neverAgain: "Never. Again.",
     theDoor: "THE DOOR!",
@@ -535,6 +537,7 @@ export const en: Language = {
   masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
   binLeft: "Room {{room}}'s bin wasn't emptied.",
   masterBinLeft: "The master bedroom's bin wasn't emptied.",
+  truckComes: "The garbage truck comes tomorrow at {{time}}.",
   tap: {
     talk: "Talk",
     giveKey: "Give the Room {{room}} key",
@@ -557,6 +560,7 @@ export const en: Language = {
     canFull: "The trash can is full",
     emptyCan: "Take out the big bag",
     dump: "Throw the bag in the big bin",
+    bigBinFull: "The big bin is full",
     hangBack: "Hang the towels back",
     takeTowel: "Take a towel",
     returnTowel: "Put the towel back",

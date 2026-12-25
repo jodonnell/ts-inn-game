@@ -94,6 +94,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
+- **The garbage truck** (`garbage.ts`, `config/garbage.ts`) isn't drawn, and isn't in that list: it comes at 8 AM on
+  Mondays and Thursdays (`truckOn`), besides whatever else does, so the state needs nothing for that. From Sunday on each bag stays in the big bin in the street (`dumpsters`), which
+  takes no more once it is full, and only the truck empties it. On the days before, a bag thrown in is simply gone. The
+  truck is only heard, 8 seconds before it empties the bin (`src/session/sounds/truck.ts`), and the report of the evening
+  before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
+  the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
+  of the list.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -170,9 +177,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   floor, and in which of the places for it, is drawn (`strewing.ts`): small things share theirs, one in each at a time.
   A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
-  gets rid of it. On the way it can wait in the big can in the supply closet, of which the state keeps how many bags are
-  in it. E there with empty hands takes them all out as one big bag, which is one of the state's bags too: only its id
-  says that it is big. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
+  gets rid of it until that fills up on later days (see the garbage truck above). On the way it can wait in the big can in the supply closet, of which the state keeps how many bags are
+  in it. E there with empty hands takes them all out as one big bag, which is one of the state's bags too: its id
+  says that it is big, and its `count` how many are in it. What of it doesn't fit in the big bin stays in hand. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.

@@ -11,6 +11,7 @@ import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
+import { stepTruck } from "./garbage"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -201,6 +202,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
+  stepTruck,
   stepTrouble,
 ]
 

@@ -42,6 +42,7 @@ export type TapHint =
         | "canFull"
         | "emptyCan"
         | "dump"
+        | "bigBinFull"
         | "hangBack"
         | "answerPhone"
         | "greet"
@@ -330,6 +331,8 @@ export type Language = Readonly<{
   masterNotMadeUp: string
   binLeft: string
   masterBinLeft: string
+  /** On the evening before the garbage truck does. */
+  truckComes: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>

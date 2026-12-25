@@ -1708,3 +1708,23 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+## The garbage truck
+
+Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a week.
+
+- It comes on Mondays and Thursdays at 8 AM, first on the fourth day of a game. Once a week, few would ever meet it. The
+  days, the hour and all else are in `src/sim/config/garbage.ts`. Default: so.
+- The big bin holds 10 bags, two more than the big can, so that a full can goes into an empty bin in one go. A big bag
+  counts for as many as were in the can, and what doesn't fit stays in hand. How many bags a day brings isn't measured.
+  Default: so, to be seen in play.
+- The big bin fills up only from Sunday on. Until then a bag thrown in is gone, as before. Default: so.
+- Its lid is folded back now, on the first day too, for one to see how full it is. Default: so.
+- The truck takes only what is in the bin. Bags that lie beside it in the street stay, and nobody minds them there. So
+  with everything full there is always somewhere to put a bag. Default: so.
+- Guests don't wake from the truck, and nobody minds a full big bin. Default: so.
+- It comes on days with rain, a mouse or a power failure too, and doesn't count as what goes wrong on them. Default: so.
+- The report of the evening before says when it comes. Sally says it is garbage day to who speaks to her before it has
+  been, which can only be on her full days. Default: so.
+- Who still has a bag in hand as it goes calls after it, and only the nearest to the bin of several. Default: so.
+- All events of later days share one SAVE_VERSION, no upgrade. Default: so.

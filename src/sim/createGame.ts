@@ -84,6 +84,11 @@ export const createGame = (
         can ? [[name, 0]] : [],
       ),
     ),
+    dumpsters: Object.fromEntries(
+      Object.entries(world.rooms).flatMap(([name, { dumpster }]) =>
+        dumpster ? [[name, 0]] : [],
+      ),
+    ),
     bags: {},
     towels: {},
     cups: {},

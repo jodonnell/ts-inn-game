@@ -104,13 +104,14 @@ it("says which version of saves it is, and where everybody is by their room", ()
     earned: ___________________,
     parrot: ____________________,
     cat: _____________________,
+    dumpsters: ______________________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
   void [__________, ___________, ____________, _____________, ______________]
   void [_______________, ________________, _________________]
   void [__________________, ___________________]
-  void [____________________, _____________________]
+  void [____________________, _____________________, ______________________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -581,6 +582,22 @@ it("says how full the big can is, and nothing of it while it is empty", () => {
     expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+it("says how full the big bin is, and how many bags a big one has in it", () => {
+  const lying = {
+    kind: "floor",
+    ...innWorld.rooms.street.markers["front-door"],
+  }
+  const state = {
+    ...{ ...game, step: 90, dumpsters: { street: 3 } },
+    bags: { "big-bag-supply-closet-40": { ...lying, count: 4 } },
+  } as GameState
+  const saved = (JSON.parse(writeSave(state)) as { state: object }).state
+  expect(saved).toHaveProperty("dumpsters", state.dumpsters)
+  const empty = (JSON.parse(writeSave(game)) as { state: object }).state
+  expect(empty).not.toHaveProperty("dumpsters")
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
 describe("a game read back into an inn whose rooms have all moved", () => {
   const moved = innMovedBy({ x: 1, y: 1 })
   const alone = playAlone().history.find((state) => state.mud.length > 0)!
@@ -905,6 +922,7 @@ it.each<[string, object]>([
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
+    dumpsters: [null, [], 5, { street: null }, { "room-1": 1 }],
     keys: [undefined, null, [], 5, { "room-1": null }, { cellar: "rack" }],
     payments: [
       ...[undefined, null, {}, [null], [5], [{}], [[]]],

@@ -176,6 +176,7 @@ const SHAPE = [
   "arrivals.came: number",
   "arrivals.day: number",
   "arrivals.due[]: number",
+  "bags.big-bag-supply-closet-0.count: number",
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
@@ -208,6 +209,7 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "dumpsters.street: number",
   "earned.day: number",
   "earned.inAll: number",
   "earned.onDay: number",
@@ -764,10 +766,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const withBags: GameState = {
     ...first,
     cans: { "supply-closet": 3 },
+    dumpsters: { street: 3 },
     bags: {
       [bigBagIdOf("supply-closet", 0)]: {
         ...{
-          kind: "floor",
+          ...{ kind: "floor", count: 3 },
           ...innWorld.rooms["supply-closet"].markers.entrance,
         },
       },
@@ -1132,6 +1135,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "humsAgain",
       "isBetter",
       "isBetterToday",
+      "isGarbageDay",
       "isMiserable",
       "isNoBother",
       "isOnHerBreak",

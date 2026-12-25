@@ -228,6 +228,12 @@ export type Cart =
       ahead: Readonly<{ x: number; y: number }>
     }>
 
+/**
+ * A bag of rubbish. A big one has the bags of a big can in it, and says how many, if it
+ * is more than one.
+ */
+export type Bag = Loose & Readonly<{ count?: number }>
+
 /** The sheets of one bed: see linen.ts and laundry.ts. */
 export type Linen = Loose & Readonly<{ is: "used" | "wet" | "clean" }>
 /** So many towels, carried as one: see towels.ts. */
@@ -520,10 +526,15 @@ export type GameState = Readonly<{
    */
   cans: Readonly<Record<string, number>>
   /**
+   * How many bags are in the big bin of each room that has one, by the room's name: from
+   * none, as on the first days, to `binHolds` of the garbage. See garbage.ts.
+   */
+  dumpsters: Readonly<Record<string, number>>
+  /**
    * Every bag taken out of a bin, and every big one out of a can, by its id: see
    * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first.
    */
-  bags: Readonly<Record<string, Loose>>
+  bags: Readonly<Record<string, Bag>>
   /**
    * Every towel that is out of the supply closet, by its id: see towels.ts. There
    * are none at first.

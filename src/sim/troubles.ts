@@ -10,7 +10,8 @@ import type { World } from "./world"
  * so has the morning after it. From then on it is drawn as each day begins what it brings,
  * out of the list in laterEvents.ts and as pickEvents.ts has it, by random numbers of its
  * own, so that nothing else that is drawn changes with it. Each event begins here at its
- * time, and what it does from then on is up to its own rules.
+ * time, and what it does from then on is up to its own rules. The garbage truck isn't
+ * drawn: it comes on set days, whatever else does, see garbage.ts.
  */
 
 type Around = Pick<GameState, "step" | "playFrom" | "troubles">

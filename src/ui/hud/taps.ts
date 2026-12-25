@@ -115,6 +115,7 @@ export const tapMarkOf = (
     case "emptyCan":
       return { kind: "can", id: room, area: areaOf(here.can!) }
     case "dump":
+    case "bigBinFull":
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)

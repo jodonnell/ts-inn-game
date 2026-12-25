@@ -6,7 +6,7 @@ import type { GameState, Laundry, Whereabouts } from "@/src/sim/state"
 import type { Fixture } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
-import { bagsIn, rubbishIn } from "./bins"
+import { bagsIn, bagsInBigBin, rubbishIn } from "./bins"
 import { coffeeMachine } from "./coffee"
 import type { conditionOf } from "./condition"
 import type { Crowd } from "./crowd"
@@ -19,7 +19,7 @@ import { aged, seedOf } from "./wear"
 
 /*
  * What stands in rooms and looks different by how it is used: coffee machines, laptops on
- * desks, bins, cans, towel rails and the shelves of the supply closet.
+ * desks, bins, cans, the big bin, towel rails and the shelves of the supply closet.
  */
 
 /** How far the middle of a laptop is ahead of the hips of who works at it. */
@@ -88,7 +88,7 @@ export const createFixtureViews = (
     map: string,
     most: number,
     shapeOf: (count: number) => BufferGeometry,
-    kind: "bin" | "bigger bin" | "can",
+    kind: "bin" | "bigger bin" | "can" | "dumpster",
     countIn: (state: GameState) => number,
   ) => {
     const levels = Array.from({ length: most }, (_, index) =>
@@ -106,7 +106,7 @@ export const createFixtureViews = (
       })
     })
   }
-  for (const [map, { bin, can }] of Object.entries(world.rooms)) {
+  for (const [map, { bin, can, dumpster }] of Object.entries(world.rooms)) {
     const { binHolds, canHolds, innShop } = config
     if (bin) {
       // As much fills a bigger one less.
@@ -127,6 +127,15 @@ export const createFixtureViews = (
       const shapeOf = (count: number) =>
         bagsIn(areaOf(can, config), count, canHolds)
       addLevels(map, canHolds, shapeOf, "can", ({ cans }) => cans[map])
+    }
+    if (dumpster) {
+      const { binHolds: most } = config.garbage
+      const shapeOf = (count: number) =>
+        bagsInBigBin(areaOf(dumpster, config), count, most)
+      addLevels(
+        ...([map, most, shapeOf, "dumpster"] as const),
+        ({ dumpsters }) => dumpsters[map],
+      )
     }
   }
 

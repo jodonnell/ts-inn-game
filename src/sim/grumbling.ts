@@ -2,6 +2,7 @@ import { timeOf } from "./clock"
 import type { ExtraId, Config } from "./config"
 import type { LineId } from "./dialogue"
 import { hasExtraOn } from "./extras"
+import { isTruckToCome } from "./garbage"
 import { isAtCoffee } from "./pot"
 import type { GameState, Maid, Player } from "./state"
 import { roomAt, type Rect, type World } from "./world"
@@ -25,6 +26,7 @@ export const GRUMBLES = {
   working: ["ohMyBack", "goesAsFastAsSheCan", "youShouldSeeWhatTheyLeave"],
   smoking: ["isOnHerBreak", "fiveMoreMinutes"],
   leaving: ["hasBusToCatch", "willBeDirtyTomorrow"],
+  garbageDay: ["isGarbageDay"],
 } as const satisfies Record<string, readonly LineId[]>
 
 /** What she thinks of each such thing once she has it, and once she has it no more. */
@@ -90,6 +92,10 @@ const grumblesNow = (
 ): readonly LineId[] => {
   if (typeof smokes === "number") return GRUMBLES.smoking
   const { shift } = state.maid
+  const { says } = state.maid.here ?? {}
+  // Once in a while, as there is only one way to say so
+  if (isTruckToCome(state, config) && says?.line !== GRUMBLES.garbageDay[0])
+    return GRUMBLES.garbageDay
   const isLate = shift !== undefined && timeOf(state, config) >= shift.until
   return isLate && room === undefined ? GRUMBLES.leaving : GRUMBLES.working
 }

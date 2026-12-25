@@ -82,6 +82,8 @@ const isFixedOffer = (id: SaidId): id is keyof typeof FIXED_OFFERS =>
   Object.hasOwn(FIXED_OFFERS, id)
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
+const timeOf = ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
+  `${twoDigits(hour)}:${twoDigits(minute)}`
 
 /** The words for what is in the game's state, in one language. */
 export const createWords = (locale: Locale) => {
@@ -183,6 +185,8 @@ export const createWords = (locale: Locale) => {
       }),
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
+    truckComes: (at: Pick<Clock, "hour" | "minute">) =>
+      i18n.t("truckComes", { time: timeOf(at) }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
@@ -208,8 +212,7 @@ export const createWords = (locale: Locale) => {
       `${weekday(clock)}, ${dayOfSeason(clock)}`,
     money,
     /** Like 05:32, in every language. */
-    time: ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
-      `${twoDigits(hour)}:${twoDigits(minute)}`,
+    time: timeOf,
     guest: () => i18n.t("guest"),
     /** Goes before the key that is held. */
     hold: () => i18n.t("hold"),

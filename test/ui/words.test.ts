@@ -344,6 +344,13 @@ it("has a player see off a mouse that they got out of the inn", () => {
   ).toEqual(["And stay out!", "¡Y no vuelvas!"])
 })
 
+it("has a player call after the garbage truck, and Sally remind them of it", () => {
+  const all = LOCALES.map(createWords)
+  expect(all.map((each) => each.choice("waitOneMore", null))).toEqual([
+    ...["Wait! There's one more!", "¡Espere! ¡Queda una más!"],
+  ])
+})
+
 it("has a player know what to do when the lights go out", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("theLights", null)),
@@ -832,17 +839,20 @@ describe("the words of hints", () => {
     const hints = (words: typeof en) => [
       words.tap({ kind: "putInCan" }),
       words.tap({ kind: "canFull" }),
+      words.tap({ kind: "bigBinFull" }),
       words.tap({ kind: "emptyCan" }),
       words.tap({ kind: "putDown", thing: "bigBag" }),
       words.tap({ kind: "pickUp", thing: "bigBag" }),
     ]
     expect(hints(en)).toEqual([
       ...["Put the bag in the trash can", "The trash can is full"],
+      "The big bin is full",
       ...["Take out the big bag", "Put down the big bag"],
       "Pick up the big bag",
     ])
     expect(hints(es)).toEqual([
       ...["Echar la bolsa al cubo de basura", "El cubo de basura está lleno"],
+      "El contenedor está lleno",
       ...["Sacar la bolsa grande", "Dejar la bolsa grande"],
       "Recoger la bolsa grande",
     ])

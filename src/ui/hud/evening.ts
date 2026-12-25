@@ -19,7 +19,7 @@ import {
 } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
-import { stepsIn } from "@/src/sim/clock"
+import { clockAt, stepsIn, type Clock } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
@@ -48,6 +48,8 @@ export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
       Pick<DayReport["checkedOut"][number], "fullPrice" | "reasons">)[]
     undone: readonly Undone[]
     binsLeft: readonly RoomName[]
+    /** When the garbage truck comes tomorrow. It is missing if it doesn't. */
+    truckAt?: Pick<Clock, "hour" | "minute">
     /** What of it is revealed so far. */
     revealed: Revealed
   }>
@@ -61,9 +63,12 @@ export const reportFor = (
   const { reads, inBed } = player
   if (reads === undefined || inBed === undefined) return null
   if (pageOf(player) !== "report") return null
-  const report = dayReportOf(world, state, inBed, config)
+  const { truckAt, ...report } = dayReportOf(world, state, inBed, config)
   return {
     ...{ ...report, ...namedIn(world, state, report, config) },
+    ...(truckAt !== undefined && {
+      truckAt: clockAt(stepsIn(truckAt - config.startMinute, config), config),
+    }),
     revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
       ...{ ...each, room: numberOf(world, each.room) },
