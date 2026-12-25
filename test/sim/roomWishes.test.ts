@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { bedOf } from "@/src/sim/beds"
+import { bedOf, wayToBed } from "@/src/sim/beds"
+import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { webOverBed } from "@/src/sim/cobwebs"
 import { CONFIG } from "@/src/sim/config"
@@ -8,8 +9,14 @@ import { type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Want } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Linen,
+  type Want,
+} from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
+import { whereItGoes } from "@/src/sim/whereTo"
 import {
   distance,
   findRoom,
@@ -21,7 +28,7 @@ import { dusted } from "../dusted"
 import { frozenTick } from "./frozen"
 import { askedAt } from "./heard"
 import { at, DAY, HOUR, until } from "./saturday"
-import { awakeSince, onlyResting, outOfBed } from "./tired"
+import { asleepSince, awakeSince, onlyResting, outOfBed } from "./tired"
 import { HOLD, PRESS, guestOf, playerOf, withGuest } from "./states"
 
 const { playerHalfSize: half } = CONFIG
@@ -201,5 +208,96 @@ describe("a call about a cobweb over the bed", () => {
       state = step(state, { ann: HOLD })
     expect(guestOf(state, CALLER).wants).toBeUndefined()
     expect(guestOf(state, CALLER).says?.line).toBe(thanks)
+  })
+})
+
+describe("a call for clean sheets", () => {
+  const { spares } = CONFIG.linen
+  const bed = bedOf(world, ROOM)!
+  const BY_BED = wayToBed(
+    ...([world, inn(hallwayEntrance).doors, ROOM] as const),
+    ...([world.guestRooms[ROOM].interiorEntrance, CONFIG] as const),
+  )!.beside
+  const inHand = (state: GameState, is: Linen["is"]): GameState => ({
+    ...state,
+    linen: { "linen-1": { kind: "carried", by: "ann", is } },
+    laundry: { ...state.laundry, sheets: spares - 1 },
+  })
+  const asleep = (state: GameState) =>
+    withGuest(state, CALLER, asleepSince(8 * HOUR))
+
+  it("comes only while there are any on the shelf that nobody else wants", () => {
+    const start = inn(hallwayEntrance)
+    const withSheets = (sheets: number) => ({
+      ...start,
+      laundry: { ...start.laundry, sheets },
+    })
+    expect(mayAsk(withSheets(1))).toContain("sheets")
+    expect(mayAsk(withSheets(0))).not.toContain("sheets")
+    const other = start.guests.find(({ id }) => id !== CALLER)!.id
+    const wants = { what: "sheets", since: start.step } as const
+    expect(
+      mayAsk(withGuest(withSheets(1), other, { wants, calledAt: 0 })),
+    ).not.toContain("sheets")
+    const state = askedFor("sheets")
+    expect(guestOf(state, CALLER).wants?.what).toBe("sheets")
+    expect(saved(state)).toEqual(state)
+  })
+
+  it("is over as they are handed over, for the used ones", () => {
+    const start = inHand(wanting("sheets", BY_BED), "clean")
+    expect(canOf(start)).toEqual({
+      ...{ tap: { kind: "giveSheets", guest: CALLER }, hold: null },
+    })
+    const given = step(start, { ann: PRESS })
+    expect(guestOf(given, CALLER).wants).toBeUndefined()
+    expect(guestOf(given, CALLER).says?.line).toBe("getsSheets")
+    expect(given.linen).toEqual(inHand(start, "used").linen)
+    expect(given.fixtures).toEqual(start.fixtures)
+    expect(stateOf(given, world)).toBe(given)
+    const late = inHand(wanting("sheets", BY_BED, LATE), "clean")
+    const thanked = guestOf(step(late, { ann: PRESS }), CALLER)
+    expect(thanked.says?.line).toBe("getsSheetsLate")
+  })
+
+  it("can be left by the bed of who sleeps, who has the used ones ready", () => {
+    const start = asleep(inHand(wanting("sheets", BY_BED), "clean"))
+    expect(canOf(start).tap).toEqual({
+      ...{ kind: "leaveSheets", guest: CALLER, bed: bed.id },
+    })
+    const left = step(start, { ann: PRESS })
+    expect(guestOf(left, CALLER)).toMatchObject({ doing: "sleeping" })
+    expect(guestOf(left, CALLER).wants).toBeUndefined()
+    expect(left.linen).toEqual(inHand(start, "used").linen)
+  })
+
+  it("isn't helped by used sheets, or by clean ones for who wants none", () => {
+    const used = inHand(wanting("sheets", BY_BED), "used")
+    expect(canOf(used).tap?.kind).toBe("putDown")
+    expect(canOf(inHand(inn(BY_BED), "clean")).tap?.kind).toBe("putDown")
+  })
+
+  it("is only for the first of two who bring some at once", () => {
+    const start = inHand(wanting("sheets", BY_BED), "clean")
+    const both: GameState = {
+      ...start,
+      players: ["ann", "bob"].map((id) => ({ id, place: BY_BED })),
+      linen: {
+        ...start.linen,
+        "linen-2": { kind: "carried", by: "bob", is: "clean" },
+      },
+    }
+    const { linen } = step(both, { ann: PRESS, bob: PRESS })
+    expect(linen).toMatchObject({
+      ...{ "linen-1": { is: "used" }, "linen-2": { is: "clean", by: "bob" } },
+    })
+  })
+
+  it("has the sheets show the way to who wants them", () => {
+    const start = inHand(wanting("sheets", BY_BED), "clean")
+    const goalsOf = (state: GameState) =>
+      whereItGoes(world, state, playerOf(state), CONFIG).goals
+    expect(goalsOf(start)).toEqual([{ kind: "bed", id: bed.id }])
+    expect(goalsOf(inHand(inn(BY_BED), "clean"))).toEqual([])
   })
 })

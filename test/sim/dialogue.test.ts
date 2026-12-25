@@ -45,6 +45,7 @@ describe("the dialogue", () => {
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
+      ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],

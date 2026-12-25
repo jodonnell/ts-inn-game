@@ -1253,6 +1253,10 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - Any bag that is taken out of it does, whoever does it, and they thank from wherever they are in the room. Default: so.
 - The cobweb over a bed is the one that hangs nearest to it, and nobody calls about it while it is swept, which is for a
   day or two. Sally doesn't sweep any, as before. Default: so.
+- Who is brought clean sheets gives the used ones for them, which are to be washed. Who sleeps or is out has them ready by
+  the bed, which stays made. So there are as many sheets about as before. Default: so.
+- Nobody asks for sheets while there are none on the shelf that nobody else wants. Default: so.
+- A neighbor who is too loud? It would take a new rule for who is loud, and when. Default: later.
 - Each thing to ask for is as likely as another, but never the same twice in a row, and there are as many calls a day as
   before. So there are fewer calls for towels, coffee and toilets. Default: so.
 - SAVE_VERSION 86, no upgrade. Default: so.

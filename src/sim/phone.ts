@@ -31,7 +31,7 @@ import { heardFar } from "./hearing"
 const ASKS = {
   ...{ towel: "asksForTowel", toilet: "saysToiletBlocked" },
   ...{ coffee: "asksForCoffee", bin: "saysBinIsFull" },
-  cobweb: "saysCobweb",
+  ...{ cobweb: "saysCobweb", sheets: "asksForSheets" },
 } as const satisfies Record<Want, LineId>
 const WANTS = Object.keys(ASKS) as readonly Want[]
 
@@ -150,12 +150,14 @@ export const stepPhone = (
     const towels = Object.values(after.towels)
       .filter(({ is }) => is === "clean")
       .reduce((sum, { count }) => sum + count, after.laundry.towels)
-    const wanted = guests.filter(({ wants }) => wants?.what === "towel").length
+    const wanted = (what: Want) =>
+      guests.filter(({ wants }) => wants?.what === what).length
     const hasToilet = room !== null && toiletOf(world, room) !== undefined
     return WANTS.filter(
       (what) =>
         what !== last &&
-        (what !== "towel" || towels > wanted) &&
+        (what !== "towel" || towels > wanted(what)) &&
+        (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
         (what !== "cobweb" ||
           (room !== null && isWebOverBed(world, after, room))) &&

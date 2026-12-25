@@ -11,6 +11,7 @@ import {
   frontDoorSign,
   makeUpRoomSign,
   wantsCoffeeSign,
+  wantsSheetsSign,
   wantsTowelSign,
 } from "./doorSigns"
 import type { Hooks } from "./keyViews"
@@ -59,6 +60,7 @@ export const createDoorSignViews = (
       "wants a coffee": wantsCoffeeSign(door),
       "bin is full": fullBinSign(door),
       "cobweb over the bed": cobwebSign(door),
+      "wants clean sheets": wantsSheetsSign(door),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
     for (const card of DOOR_CARDS) {

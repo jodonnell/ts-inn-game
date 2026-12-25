@@ -9,7 +9,7 @@ import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
 import type { LaundryTap } from "@/src/sim/laundry"
-import type { NeedsTap, StripTap } from "@/src/sim/linen"
+import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -41,6 +41,7 @@ export type TapHint =
         | TowelTap["kind"]
         | CupTap["kind"]
         | StripTap["kind"]
+        | SwapSheetsTap["kind"]
         | LaundryTap["kind"]
         | NeedsTap["kind"]
         | NeedsTowelsTap["kind"]

@@ -286,6 +286,7 @@ their door for as long as they want it, in place of the one not to disturb. Anot
 they are out, or while nobody has it, until that is done.
 Others call about something that is wrong with their room (`roomWishes.ts`), such as their bin, which is full from the
 moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`). Whoever puts it right by the usual rules, that is what they wanted, and nothing more is kept of it.
+Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
 
 ### Sally

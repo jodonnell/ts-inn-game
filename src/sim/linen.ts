@@ -2,8 +2,10 @@ import type { Config } from "./config"
 import { bedOf } from "./beds"
 import { heldOf, without, firstFree } from "./loose"
 import { nearestInReach } from "./reach"
+import { withChanged } from "./shared"
 import { withTowelsUsed } from "./towels"
 import type { FixtureState, GameState, Linen } from "./state"
+import { bringTo, withWishGranted } from "./wishes"
 import type { Fixture, Place, Rect, World } from "./world"
 
 /*
@@ -12,6 +14,10 @@ import type { Fixture, Place, Rect, World } from "./world"
  * wash: see laundry.ts. Any stripped bed can be made with any clean sheets. So there are
  * always at least as many about as there are stripped beds, and nobody can run out of
  * them for good. A bed that was only slept in is made as it is.
+ *
+ * Guests ask for clean sheets on the phone, too. Whoever brings them some gets the used
+ * ones for them, so that there are still as many about. Who sleeps or is out has those
+ * ready by their bed, which stays as it is.
  *
  * The towels of the room are replaced too, in its bathroom: see towels.ts.
  *
@@ -132,6 +138,58 @@ export const stripBed = <T extends Fixtures & Linens>(
     ...state,
     fixtures: { ...fixtures, [bed]: STRIPPED },
     linen: { ...linen, [id]: { kind: "carried", by: playerId, is: "used" } },
+  }
+}
+
+/** What a tap with clean sheets in hand does by the guest who wants them, */
+export type GiveSheetsTap = Readonly<{ kind: "giveSheets"; guest: string }>
+/** or at the bed in their room, by its id, while they sleep or are out. */
+export type LeaveSheetsTap = Readonly<{
+  kind: "leaveSheets"
+  guest: string
+  bed: string
+}>
+export type SwapSheetsTap = GiveSheetsTap | LeaveSheetsTap
+
+/** What a tap with clean sheets in hand would do for a guest: see `bringTo`. */
+export const swapSheetsTapOf = (
+  world: World,
+  state: Pick<GameState, "guests">,
+  place: Place,
+  config: Config,
+): SwapSheetsTap | null => {
+  const to = bringTo(world, state, place, "sheets", config)
+  if (!to) return null
+  const { guest, bed } = to
+  return bed === undefined
+    ? { kind: "giveSheets", guest }
+    : { kind: "leaveSheets", guest, bed }
+}
+
+/**
+ * The state after such a tap, in the step after `step`: the used sheets are in hand. It
+ * changes nothing if someone settled before them has brought some.
+ */
+export const swapSheets = <T extends Linens & Pick<GameState, "guests">>(
+  world: World,
+  state: T,
+  { guest: wanting }: SwapSheetsTap,
+  playerId: string,
+  step: number,
+  config: Config,
+): T => {
+  const { linen, guests } = state
+  const [id, held] = linenOf(state, playerId) ?? []
+  const isWanted = guests.some(
+    (guest) => guest.id === wanting && guest.wants?.what === "sheets",
+  )
+  if (id === undefined || held?.is !== "clean" || !isWanted) return state
+  return {
+    ...state,
+    linen: { ...linen, [id]: { kind: "carried", by: playerId, is: "used" } },
+    guests: withChanged(guests, wanting, (guest) =>
+      withWishGranted(world, guest, step, config),
+    ),
   }
 }
 

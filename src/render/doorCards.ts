@@ -12,6 +12,7 @@ export const DOOR_CARDS = [
   "wants a coffee",
   "bin is full",
   "cobweb over the bed",
+  "wants clean sheets",
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
@@ -20,7 +21,7 @@ export type DoorCard = (typeof DOOR_CARDS)[number]
 const WANTED = {
   ...{ towel: "wants a towel", toilet: "toilet is blocked" },
   ...{ coffee: "wants a coffee", bin: "bin is full" },
-  cobweb: "cobweb over the bed",
+  ...{ cobweb: "cobweb over the bed", sheets: "wants clean sheets" },
 } as const satisfies Record<Want, DoorCard>
 
 /**

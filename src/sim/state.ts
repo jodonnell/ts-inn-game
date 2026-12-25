@@ -322,9 +322,9 @@ export type Power =
 
 /**
  * What guests call about: a towel or a coffee to be brought, a blocked toilet, a full
- * bin, or a cobweb over their bed.
+ * bin, a cobweb over their bed, or clean sheets for it.
  */
-export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb"
+export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb" | "sheets"
 
 /**
  * What a guest wants, and since when: the step they said so. `work` is how many

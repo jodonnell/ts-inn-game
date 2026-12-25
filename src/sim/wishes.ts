@@ -11,8 +11,8 @@ import { withoutSaid } from "./speech"
 import { bodyOf } from "./standing"
 
 /*
- * What guests have asked for on the phone, from then until it is done: a towel or a
- * coffee is brought to them (see towels.ts and cups.ts), a blocked toilet is worked on (see
+ * What guests have asked for on the phone, from then until it is done: a towel, a
+ * coffee or clean sheets are brought to them (see towels.ts, cups.ts and linen.ts), a blocked toilet is worked on (see
  * toilets.ts), and a bin is emptied or a cobweb swept (see
  * roomWishes.ts). Either way they thank whoever did it, and mind if it took too long.
  */
@@ -24,6 +24,7 @@ const THANKS = {
   coffee: { inTime: "getsCoffee", late: "getsCoffeeLate" },
   bin: { inTime: "getsBinEmptied", late: "getsBinEmptiedLate" },
   cobweb: { inTime: "getsCobwebSwept", late: "getsCobwebSweptLate" },
+  sheets: { inTime: "getsSheets", late: "getsSheetsLate" },
 } as const satisfies Record<Want, Record<"inTime" | "late", LineId>>
 const ALL_THANKS: readonly LineId[] = Object.values(THANKS).flatMap(
   ({ inTime, late }) => [inTime, late],

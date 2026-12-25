@@ -1,7 +1,13 @@
 import type { Config } from "./config"
 import { tapCup, type CupTap } from "./cups"
 import { tapLaundry, type LaundryTap } from "./laundry"
-import { stripBed, type NeedsTap, type StripTap } from "./linen"
+import {
+  stripBed,
+  swapSheets,
+  type NeedsTap,
+  type StripTap,
+  type SwapSheetsTap,
+} from "./linen"
 import {
   dumpBag,
   emptyCan,
@@ -27,6 +33,7 @@ export type HandlingTap =
   | NeedsTowelsTap
   | CupTap
   | StripTap
+  | SwapSheetsTap
   | NeedsTap
   | LaundryTap
 
@@ -68,6 +75,9 @@ export const handle = <T extends Handled>(
       return { ...state, ...emptyCan(state, tap, by.id, step) }
     case "stripBed":
       return stripBed(world, state, tap, by.id, config)
+    case "giveSheets":
+    case "leaveSheets":
+      return swapSheets(world, state, tap, by.id, step, config)
     // A full one takes nothing, nor does a stripped bed or a rail take what isn't clean.
     case "canFull":
     case "binFull":

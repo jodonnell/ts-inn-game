@@ -27,12 +27,14 @@ import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
+  swapSheetsTapOf,
   isToMake,
   linenOf,
   strippedIn,
   toStripIn,
   type NeedsTap,
   type StripTap,
+  type SwapSheetsTap,
 } from "./linen"
 import { placesForLaundry, stockIn, type LaundryTap } from "./laundry"
 import {
@@ -57,6 +59,7 @@ export type TapTarget =
   | TowelTap
   | CupTap
   | StripTap
+  | SwapSheetsTap
   | LaundryTap
   | NeedsTap
   | NeedsTowelsTap
@@ -152,7 +155,7 @@ const isByTheirGuest = (
  * for the pillow, a rail for the towels, a wardrobe or desk for what a
  * guest forgot, a bin for rubbish, the big bin in the
  * street or the big can in the closet for a bag, the washer or the dryer
- * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet or a coffee. A full bin does
+ * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee or clean sheets. A full bin does
  * too, and a stripped bed, such a rail or the shelves with what isn't clean in hand, though they take nothing, so that
  * nothing is put down beside them by
  * mistake.
@@ -186,6 +189,10 @@ const tapTarget = (
   if (hasTowel(state, player.id)) {
     const bring = bringTapOf(world, state, place, config)
     if (bring) return bring
+  }
+  if (hasSheets(state, player.id)) {
+    const swap = swapSheetsTapOf(world, state, place, config)
+    if (swap) return swap
   }
   if (isLaundry) {
     const lying = litterIn(world, state, room, config).filter(({ id }) =>

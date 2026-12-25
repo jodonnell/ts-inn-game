@@ -63,6 +63,7 @@ export const tapMarkOf = (
     case "putBack":
     case "leaveCoffee":
     case "leaveTowel":
+    case "leaveSheets":
     case "stripBed":
     case "needsLinen": {
       const bed = here.fixtures.find(({ id }) => id === tap.bed)!
@@ -98,6 +99,7 @@ export const tapMarkOf = (
     }
     case "hush":
     case "giveTowel":
+    case "giveSheets":
     case "giveCoffee":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
