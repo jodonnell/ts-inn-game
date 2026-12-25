@@ -243,6 +243,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      startsFrom,
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {
