@@ -187,6 +187,7 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   settledInToday: "relief",
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
+  runsToTrain: "cross",
 }
 
 /** Where the nearest of some people is, but for players whose window is gone. */

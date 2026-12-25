@@ -42,6 +42,15 @@ export const TROUBLES = {
       percent: 30,
       /** of those on which at least so many leave. */
       atLeast: 2,
+      /** By when all of them are in line at the desk, in minutes after midnight, */
+      linesUp: 8 * 60 + 50,
+      /** each so many minutes before it, less what doors and others on the way take, */
+      early: { from: 5, to: 10 },
+      /** and until when they wait. */
+      // 25 minutes are 16 seconds
+      leaves: 9 * 60 + 15,
+      /** How far they run in a step, in place of `guestSpeed`. */
+      speed: 700,
     },
   },
 }

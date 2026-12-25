@@ -115,6 +115,11 @@ export type LineId =
   | "goodbyeUnhappy"
   /** Said as they go, by one whom nobody served as they checked out. */
   | "leavesKey"
+  /** The same by one with a train to catch, from first to last: see train.ts. */
+  | "callsTrain"
+  | "needsTrain"
+  | "offToTrain"
+  | "runsToTrain"
   /** Said in passing, by how they feel: see passingBy.ts. */
   | "isMiserable"
   | "regretsComing"
@@ -507,6 +512,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goodbye: plain(10, 8),
   goodbyeUnhappy: plain(25, 6),
   leavesKey: plain(21, 42),
+  callsTrain: plain(25),
+  needsTrain: { ...CHECKS_OUT, sentences: [25] },
+  offToTrain: plain(7),
+  runsToTrain: plain(13, 20),
   isMiserable: plain(25),
   regretsComing: plain(37),
   longsToLeave: plain(32),

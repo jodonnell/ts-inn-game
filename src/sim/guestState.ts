@@ -210,6 +210,11 @@ export type Schedule = Readonly<{
    */
   checkOutAt?: number
   /**
+   * When the train leaves that they want to be on then, in the same minutes: see
+   * train.ts. It is missing if they take none, and once they have missed it on their way.
+   */
+  trainAt?: number
+  /**
    * The last day for which they have decided whether they go out, or slept through
    * their alarm, counted as `cameOn` is. They do so once a day. It is missing until
    * the first time.

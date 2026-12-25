@@ -1,8 +1,15 @@
-import { dayOf, minutesIntoDay, timeAfter, timeOf } from "./clock"
+import {
+  dayOf,
+  MINUTES_PER_DAY,
+  minutesIntoDay,
+  timeAfter,
+  timeOf,
+} from "./clock"
 import type { Config } from "./config"
-import { randomBelow } from "./random"
+import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
+import { minutesToWalk } from "./ways"
 import type { World } from "./world"
 
 /*
@@ -38,4 +45,39 @@ export const stepTrain = (
   return {
     troubles: { ...troubles, random, ...(isThere && { trainOn: tomorrow }) },
   }
+}
+
+/**
+ * When somebody goes down for the train of a day, and when it leaves. It goes by how far
+ * they have to the desk, so that all are there at nearly the same time.
+ */
+export const drawTrain = (
+  { desk }: World,
+  { place }: Guest,
+  day: number,
+  config: Config,
+  drawnBefore: number,
+): Readonly<{
+  goes: Required<Pick<Guest, "checkOutAt" | "trainAt">>
+  random: number
+}> => {
+  const { train } = config.troubles
+  const midnight = day * MINUTES_PER_DAY
+  const { value, random } = numberIn(train.early, drawnBefore)
+  const walk = minutesToWalk(place, desk, config, train.speed)
+  const goes = {
+    checkOutAt: midnight + train.linesUp - value - walk,
+    trainAt: midnight + train.leaves,
+  }
+  return { goes, random }
+}
+
+/** Whether a guest who takes a train has to go for it now, or has missed it. */
+export const isTrainDue = ({ trainAt }: Guest, now: number): boolean =>
+  trainAt !== undefined && now >= trainAt
+
+/** A guest who has missed it before they were at the desk, and has time from then on. */
+export const withoutTrain = ({ trainAt: _, ...guest }: Guest): Guest => {
+  void _
+  return guest
 }

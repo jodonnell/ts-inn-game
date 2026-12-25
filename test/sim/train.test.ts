@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import type { Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { stepTrain } from "@/src/sim/train"
 import { stepTroubles } from "@/src/sim/troubles"
-import { at, DAY, fridayNight, minutesOf } from "./saturday"
+import { starsOf } from "@/src/sim/stays"
+import { tick } from "@/src/sim/tick"
+import { BY_GUEST } from "../ui/inn"
+import { at, DAY, fridayNight, minutesOf, NOBODY_COMES } from "./saturday"
+import { guestOf } from "./states"
 import { withoutSally } from "./withoutSally"
 
 const { troubles: rules, bedtime } = CONFIG
@@ -96,5 +101,127 @@ describe("the train that all who leave on a day take", () => {
       { trainOn: 1, mouseAt },
     ])
       expect(stateOf(of(wrong), world)).toBeNull()
+  })
+})
+
+describe("the line for the train", () => {
+  /** The morning of a day on which so many take it, with nobody else there. */
+  const morning = (leaving: number): GameState => {
+    const guests = night.guests
+      .slice(0, leaving)
+      .map((guest) => ({ ...guest, checksOut: 1, alarm: DAY + 7 * 60 }))
+    const start = at(night, DAY + CONFIG.wakeToCheckOut.from - 5)
+    return {
+      ...{ ...start, ...NOBODY_COMES, guests },
+      troubles: { random: 1, day: 1, trainOn: 1 },
+    }
+  }
+  const leaves = DAY + train.leaves
+  const linesUp = DAY + train.linesUp
+  const played = (start: GameState, to: number, inputs: Inputs = {}) => {
+    const states = [start]
+    while (minutesOf(states.at(-1)!) < to)
+      states.push(tick(world, states.at(-1)!, inputs))
+    return states
+  }
+  const away = (state: GameState): GameState => ({
+    ...state,
+    players: state.players.map((each) => ({
+      ...each,
+      place: world.guestRooms["room-1"].guestDestination,
+    })),
+  })
+  const atDesk = (state: GameState, ids = ["ann"]): GameState => ({
+    ...state,
+    players: ids.map((id) => ({ id, place: BY_GUEST })),
+  })
+  const all = morning(5)
+  const alone = played(away(all), leaves + 40)
+  const plansAt = (minutes: number, states = alone) =>
+    states
+      .find((state) => minutesOf(state) >= minutes)!
+      .guests.map(({ plan }) => plan)
+
+  it("has all of them at the desk by the time that they line up, and not long before", () => {
+    for (const random of [1, 2, 3]) {
+      const states = played(away({ ...all, random }), linesUp + 1)
+      const down = all.guests.map(() => "checkOut")
+      expect(plansAt(linesUp, states)).toEqual(down)
+    }
+    expect(plansAt(linesUp - 20)).not.toContain("checkOut")
+  })
+
+  it("has who wasn't served in time leave the key and the money, angry, all at once", () => {
+    const before = alone.findLast((state) => minutesOf(state) < leaves - 1)!
+    expect(before.payments).toEqual([])
+    const after = alone.find((state) => minutesOf(state) >= leaves)!
+    expect(after.payments).toHaveLength(all.guests.length)
+    for (const guest of after.guests) {
+      expect(guest).toMatchObject({ plan: "leave" })
+      expect(guest.says?.line).toBe("runsToTrain")
+      const { stars, reasons } = after.payments.find(
+        (each) => each.guest === guest.id,
+      )!
+      expect(reasons).toContain("longWait")
+      expect(stars).toBeLessThan(starsOf(guestOf(before, guest.id), CONFIG))
+    }
+    expect(Object.values(after.keys).every((key) => key === "rack")).toBe(true)
+    // And nobody is left.
+    expect(alone.at(-1)!.guests).toEqual([])
+  })
+
+  it("makes states that others take", () => {
+    for (const state of alone.filter((_, i) => i % 25 === 0)) {
+      expect(stateOf(state, world)).toBe(state)
+    }
+  })
+
+  const unhappyOf = (start: GameState) =>
+    played(start, leaves + 1)
+      .at(-1)!
+      .payments.filter(({ reasons }) => reasons.includes("longWait")).length
+
+  it("can be cleared in time by one who is there, and by two with ease", () => {
+    expect(unhappyOf(atDesk(morning(4)))).toBe(0)
+    expect(unhappyOf(atDesk(all, ["ann", "bob"]))).toBe(0)
+    expect(unhappyOf(away(all))).toBe(all.guests.length)
+  })
+
+  it("has them call out for it to who is near, and say it at the desk", () => {
+    const lines = played(atDesk(all), leaves)
+    const talks = lines.flatMap(({ players }) => players[0].talk?.line ?? [])
+    expect(new Set(talks)).toEqual(new Set(["needsTrain", "offToTrain"]))
+    const calls = lines.flatMap(({ guests }) =>
+      guests.flatMap(({ says }) => says?.line ?? []),
+    )
+    expect(calls).toContain("callsTrain")
+    expect(calls).not.toContain("callsOut")
+  })
+
+  it("isn't left before by one who was walked away from", () => {
+    const start = alone.find((state) => minutesOf(state) >= linesUp)!
+    const [first, ...others] = start.guests
+    const snubbed = { ...first, answer: "none" as const, unanswered: 10_000 }
+    const then = tick(world, { ...start, guests: [snubbed, ...others] }, {})
+    expect(guestOf(then, first.id).plan).toBe("checkOut")
+  })
+
+  it("is no matter to one who comes down after it has gone", () => {
+    const start = at(alone[0], leaves + 5)
+    const late = {
+      ...start,
+      guests: all.guests.slice(0, 1).map((guest) => {
+        const { abed: _, alarm: __, ...up } = guest
+        void [_, __]
+        return {
+          ...{ ...up, doing: "reading" as const, trainAt: leaves },
+          checkOutAt: linesUp - 20,
+        }
+      }),
+    }
+    const states = played(away(late), leaves + 60)
+    const down = states.find(({ guests }) => guests[0].plan === "checkOut")!
+    expect(down.guests[0].trainAt).toBeUndefined()
+    expect(tick(world, down, {}).guests[0].plan).toBe("checkOut")
   })
 })

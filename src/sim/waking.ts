@@ -18,6 +18,7 @@ import { isShoutedAtSong } from "./singing"
 import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
 import { roomAt, type World } from "./world"
+import { drawTrain } from "./train"
 
 /*
  * Guests sleep once they are tired enough, and wake by themselves once they are
@@ -165,6 +166,7 @@ const getUp = (
   now: number,
   config: Config,
   drawnBefore: number,
+  { trainOn }: GameState["troubles"],
 ): Drawn => {
   const { abed, alarm, ...rest } = guest
   const today = dayOf(now, config)
@@ -188,6 +190,10 @@ const getUp = (
   }
   if (today < guest.checksOut) {
     return withOuting(world, up, now, config, left.random)
+  }
+  if (trainOn === today) {
+    const { goes, random } = drawTrain(world, up, today, config, left.random)
+    return { guest: { ...up, ...goes }, random }
   }
   const goes = drawCheckOutAt(guests, today, config, left.random)
   return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }
@@ -217,7 +223,7 @@ export const stepSleepers = (
       isUpForTheDay(each, minutes, config)
     const up = isNewDay
       ? withOuting(world, each, minutes, config, random)
-      : getUp(world, each, known, minutes, config, random)
+      : getUp(world, each, known, minutes, config, random, before.troubles)
     random = up.random
     const { guest } = up
     if (guest !== each) known = known.with(index, guest)
