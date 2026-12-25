@@ -61,7 +61,16 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others a guest comes in far too early (`earlyAt`). No more
+  than that goes wrong on a day.
+- **Who comes far too early** (`earlyGuest.ts`), at 7:30 AM, is a new guest like others, and one of those that the day has
+  room for. If no room will be free by the evening they stay away. They ring at the desk, and sit down in the lobby if
+  nobody has a key for them (`early`, with `sit` and no room). A player can give them one there. Meanwhile they look
+  round, and say what is wrong: litter, no coffee, cobwebs, and broken boards near their seat. They mind each only if it is
+  still so an hour later, and like the place if nothing is. After three hours that counts as a long wait, and they are at
+  the desk like others.
+- **To try such a day out**, a development build begins just before it with `?trouble=early-guest` (`rehearsal.ts`). Nothing
+  of that game is saved.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

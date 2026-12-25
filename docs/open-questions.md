@@ -1397,3 +1397,17 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## The guest who comes too early (event 11)
+
+- They come on 12 of 100 later days, on none with rain or a mouse, always at 7:30 AM. Default: so, until there is a
+  picker of events.
+- They speak of what is wrong first, and mind it only an hour later (37 seconds). Each of the four things costs a star.
+  Default: so.
+- Of the boards only those within 4 tiles of their seat count, as mending all of the lobby takes one player 36 seconds.
+  Cobwebs and litter count in all of it. Mud doesn't, as nobody minds it elsewhere either. Default: so.
+- A lobby with nothing wrong gets a star more. Default: so.
+- After three hours they don't leave, but ask at the desk again, with a long wait on their mind. Default: so.
+- If no room will be free by the evening they don't come. If one is free at 7:30, they can have it at once. Default: so.
+- With all seats taken they stay at the desk, and lose patience there as others do. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
