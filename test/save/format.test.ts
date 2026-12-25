@@ -100,12 +100,13 @@ it("says which version of saves it is, and where everybody is by their room", ()
     ajar: ________________,
     earned: _________________,
     parrot: __________________,
+    cat: ___________________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
   void [__________, ___________, ____________, _____________, ______________]
   void [_______________, ________________, _________________]
-  void __________________
+  void [__________________, ___________________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(

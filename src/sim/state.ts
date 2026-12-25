@@ -557,6 +557,16 @@ export type GameState = Readonly<{
    */
   parrot?: Readonly<{ heard?: LineId; says?: NonNullable<Guest["says"]> }>
   /**
+   * The cat: the bed that it sleeps on, by its id, if it does, and until when by the clock,
+   * or until when it does something else. It is missing until the inn has one: see cat.ts.
+   */
+  cat?: Readonly<{
+    /** The state of its own random number generator. */
+    random: number
+    on?: string
+    until: number
+  }>
+  /**
    * Since which step nobody has been by each door that is open, by its id. It is missing
    * until doors shut themselves: see doorClosers.ts.
    */

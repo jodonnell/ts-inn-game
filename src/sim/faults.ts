@@ -1,3 +1,4 @@
+import { isCatOn } from "./cat"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import type { GameState, Wrong } from "./state"
 import { isStayingOn } from "./stays"
@@ -5,11 +6,14 @@ import type { Rect, World } from "./world"
 
 type Around = Pick<
   GameState,
-  "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
+  "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen" | "cat"
 >
 
-const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>
-  rooms[room].fixtures.filter(({ id }) => !fixtures[id].done)
+/** Its beds that aren't made, or have the cat on them. */
+const undoneIn = ({ rooms }: World, state: Around, room: string) =>
+  rooms[room].fixtures.filter(
+    ({ id }) => !state.fixtures[id].done || isCatOn(state, id),
+  )
 
 /**
  * What is wrong with a room, as a guest sees it: an unmade bed, and then whatever

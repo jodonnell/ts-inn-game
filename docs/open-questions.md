@@ -1410,4 +1410,10 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   the next guest or player who comes into the lobby, and it costs nobody a star. Default: so.
 - (Parrot) It keeps to complaints with no room or bill in them. That a bed wasn't made it doesn't repeat, as that has
   other words by what was wrong. Sally coming in doesn't set it off. Default: so.
+- (Cat) It lies down on any guest's bed that is made, in a room with nobody in it and that no player sees into, for 2.5 to
+  5 hours of the clock, and also at night. It is never seen on its way: closed doors don't stop it. Default: so.
+- (Cat) A room with it on the bed counts as one whose bed isn't made: for guests, for the report, and for Sally, who doesn't
+  touch it. A press beside the bed shoos it off, with the bed still made. Default: so.
+- (Cat) Its other side is to be mice. They only come on the first day, before anything can be bought, so for now the cat
+  only costs. Once later days have mice, it should keep them out: `mice` in the state, and `panic.ts`. Default: later.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

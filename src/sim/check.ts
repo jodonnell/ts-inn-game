@@ -1,3 +1,4 @@
+import { bedOf } from "./beds"
 import { bedIdOf } from "./betterBeds"
 import { eventsIn } from "./check/events"
 import { guestIn, isReason } from "./check/guests"
@@ -50,6 +51,15 @@ const CHECKS = new WeakMap<World, WeakMap<Config, Is<GameState>>>()
 const doorsIn = ({ rooms }: World): ReadonlySet<string> =>
   new Set(
     Object.values(rooms).flatMap(({ doors }) => doors.map(({ id }) => id)),
+  )
+
+/** The beds of guests, by their ids. */
+const bedsOf = (world: World) =>
+  Object.fromEntries(
+    Object.keys(world.guestRooms).flatMap((room) => {
+      const bed = bedOf(world, room)
+      return bed ? [[bed.id, 0]] : []
+    }),
   )
 
 /** Whether it is something that the parrot repeats. */
@@ -119,6 +129,13 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
             since: isStep,
           }),
         ),
+      }),
+    ),
+    cat: maybe(
+      recordOf<NonNullable<GameState["cat"]>>({
+        random: isRandom,
+        on: maybe(keyOf(bedsOf(world))),
+        until: isMinute,
       }),
     ),
     ajar: maybe(areOf(doorsIn(world), isStep)),

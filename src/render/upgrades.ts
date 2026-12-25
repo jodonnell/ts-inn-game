@@ -1,10 +1,11 @@
 import type { BufferGeometry } from "three"
 import { bedOf } from "@/src/sim/beds"
 import { bedIdOf } from "@/src/sim/betterBeds"
+import { isCatOn } from "@/src/sim/cat"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { spotOf, STANDING, type Standing } from "@/src/sim/upgradeSpots"
-import type { Point, World } from "@/src/sim/world"
+import { middleOf, type Point, type World } from "@/src/sim/world"
 import { TOPS } from "./furniture"
 import { OF_MANAGER, picture } from "./paintings"
 import {
@@ -140,6 +141,71 @@ const parrot = (): BufferGeometry[] => {
   ]
 }
 
+/** The colours of the cat in the picture on the wall, as it is the same one. */
+const [GINGER, CREAM] = [0xd98a3c, 0xfbeedb]
+
+/** The cat, curled up around its middle, with its head to the south. */
+const curledCat = (): BufferGeometry[] => {
+  const matt = (shape: BufferGeometry) => cover(shape, "plain", 0)
+  const head = { x: 0.08, z: 0.13 }
+  return [
+    matt(ball(HERE, 0.09, 0.19, GINGER, 0.62)),
+    matt(
+      ball({ x: -0.05, z: 0.06 }, 0.09, 0.13, mixed(GINGER, CREAM, 0.25), 0.6),
+    ),
+    matt(ball(head, 0.11, 0.095, GINGER, 0.9)),
+    matt(ball({ x: head.x, z: head.z + 0.065 }, 0.09, 0.045, CREAM, 0.8)),
+    ...[-1, 1].map((side) =>
+      matt(
+        spindle(
+          { x: head.x + side * 0.055, z: head.z },
+          [
+            [0.035, 0.16],
+            [0, 0.24],
+          ],
+          GINGER,
+          8,
+        ),
+      ),
+    ),
+    // Shut eyes, and its tail around it
+    ...[-1, 1].map((side) =>
+      matt(
+        block(
+          {
+            x: head.x + side * 0.04 - 0.018,
+            z: head.z + 0.082,
+            width: 0.036,
+            depth: 0.012,
+          },
+          ...([0.125, 0.01, 0x3a2418, 0] as const),
+        ),
+      ),
+    ),
+    matt(
+      rod(
+        [
+          [0.17, 0.05, -0.04],
+          [0.1, 0.045, -0.18],
+          [-0.1, 0.045, -0.18],
+          [-0.2, 0.045, -0.02],
+          [-0.15, 0.045, 0.14],
+        ],
+        0.034,
+        GINGER,
+      ),
+    ),
+  ]
+}
+
+const cushion = (width: number, depth: number): BufferGeometry[] => [
+  cover(
+    block({ x: 0, z: 0, width, depth }, 0, 0.1, 0x3f86ad, 0.05),
+    "plain",
+    0,
+  ),
+]
+
 const DRAPE = 0x8b2f3a
 /** How high the drapes over a better bed hang from, clear of its headboard. */
 const CROWN = 1.6
@@ -265,6 +331,8 @@ type Seen = Readonly<{
   /** How high over the floor it stands or hangs. */
   height: number
   shapes: () => BufferGeometry[]
+  /** Whether it is there in an inn that has it, if it isn't always. */
+  isThere?: (state: GameState) => boolean
 }>
 
 /** How each of those looks that stand somewhere, from the corner of their area. */
@@ -278,6 +346,7 @@ const LOOKS: Readonly<
     }>
   >
 > = {
+  cat: { ...{ name: "cat's cushion", height: 0, shapes: cushion } },
   tipJar: {
     ...{ name: "tip jar", height: TOPS.desk },
     shapes: (width, depth) =>
@@ -319,6 +388,9 @@ const standing = (world: World, config: Config): readonly Seen[] =>
     ]
   })
 
+/** How high the quilt of a made bed is. */
+const ON_BED = 0.62
+
 /** The same over the bed of each guest room, for once that is a better one. */
 const overBeds = (world: World, { unitsPerTile }: Config): readonly Seen[] =>
   Object.keys(world.guestRooms).flatMap((room) => {
@@ -332,6 +404,33 @@ const overBeds = (world: World, { unitsPerTile }: Config): readonly Seen[] =>
       },
     ]
   })
+
+/** The cat, on its cushion or on a guest's bed. */
+const cats = (world: World, config: Config): readonly Seen[] => {
+  const home = spotOf(world, "cat", config)
+  const lying = { id: "cat", shapes: curledCat } as const
+  const onBeds = Object.keys(world.guestRooms).flatMap((room) => {
+    const bed = bedOf(world, room)
+    if (!bed) return []
+    const { x, y, width, height } = bed
+    return [
+      {
+        ...{ ...lying, name: `${room}: the inn's cat`, room, height: ON_BED },
+        at: { x: x + 0.52 * width, y: y + 0.72 * height },
+        isThere: (state: GameState) => isCatOn(state, bed.id),
+      },
+    ]
+  })
+  if (!home) return onBeds
+  return [
+    ...onBeds,
+    {
+      ...{ ...lying, name: "the inn's cat", room: home.room, height: 0.09 },
+      at: middleOf(home.area),
+      isThere: ({ cat }: GameState) => cat?.on === undefined,
+    },
+  ]
+}
 
 /** On a nightstand of each guest room, at the front of it, clear of its lamp */
 const byBeds = (world: World): readonly Seen[] =>
@@ -370,15 +469,17 @@ export const createUpgradeViews = ({
     ...standing(world, config),
     ...overBeds(world, config),
     ...byBeds(world),
+    ...cats(world, config),
   ]
-  const views = all.map(({ id, name, room, at, height, shapes }) => {
+  const views = all.map(({ id, name, room, at, height, shapes, isThere }) => {
     const mesh = meshOf(join(shapes()), name, materialOf(room))
     mesh.position.copy(toSpace(at, height, config))
     mesh.visible = false
     roomOf(room).group.add(mesh)
-    return { id, mesh }
+    return { id, mesh, isThere }
   })
-  return ({ innOwns }: Pick<GameState, "innOwns">) => {
-    for (const { id, mesh } of views) mesh.visible = innOwns.includes(id)
+  return (state: GameState) => {
+    for (const { id, mesh, isThere = () => true } of views)
+      mesh.visible = state.innOwns.includes(id) && isThere(state)
   }
 }

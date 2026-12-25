@@ -12,6 +12,7 @@ export type InnItemId =
   | "earplugs"
   | "portrait"
   | "parrot"
+  | "cat"
 
 /** Or a better bed for one of its rooms, by the room's name: see betterBeds.ts. */
 export type BedId = `bed:${string}`
@@ -68,6 +69,13 @@ const INN_SHOP = {
   portrait: { price: 500 },
   /** From how many tiles it hears what guests complain of: see parrot.ts */
   parrot: { price: 80, hearsWithin: 8 },
+  /** For how many minutes it sleeps on a bed, and is up in between: see cat.ts */
+  // A minute and a half to three, and one to two
+  cat: {
+    price: 90,
+    naps: { from: 150, to: 300 },
+    prowls: { from: 100, to: 200 },
+  },
 } satisfies Record<
   InnItemId,
   Readonly<{ price: number; [more: string]: unknown }>

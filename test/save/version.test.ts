@@ -171,6 +171,9 @@ const SHAPE = [
   "boards[].work: number",
   "boards[]: string",
   "cans.supply-closet: number",
+  "cat.on: string",
+  "cat.random: number",
+  "cat.until: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -908,11 +911,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     parrot: { heard: repeats.line, says: repeats },
   }
+  const purring = { ...known, cat: { random: 1, on: "bed-1", until: DAY } }
   const gumDay = { ...sally, extras: { ...sally.extras, gum: [1] } }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
-    ...[closing, bothering, snacked, gumDay, parroting],
+    ...[closing, bothering, snacked, gumDay, parroting, purring],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],

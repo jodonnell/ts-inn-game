@@ -1,4 +1,5 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
+import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
@@ -67,6 +68,7 @@ export type TapTarget =
   | CalmTap
   | ChatTap
   | BedtimeTap
+  | ShooTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -159,8 +161,8 @@ const isByTheirGuest = (
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
- * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
- * nearest of them. What is in hand is put down when there is nothing else to tap.
+ * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
+ * empty hands: the nearest of them. What is in hand is put down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -236,7 +238,11 @@ const tapTarget = (
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
-  const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
+  const cats = catsIn(world, state, room)
+  const near = [
+    ...[...doors, ...stock, ...can, ...machine, ...beds, ...sally],
+    ...cats,
+  ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
   // Beside the guest who talks to them, a press is to answer.

@@ -1,4 +1,5 @@
 import { payBill } from "./checkingOut"
+import { shooCat } from "./cat"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
@@ -62,6 +63,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "cat"
 >
 
 /**
@@ -80,7 +82,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, earned } = state
+  const { extras, earned, cat } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -162,6 +164,8 @@ export const settle = (
           return handle(world, current, did, player, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
+        case "shoo":
+          return shooCat(current, did, state, config)
         case "payMortgage":
           return payEvening(current, did.day, config)
         case "buy":
@@ -182,6 +186,7 @@ export const settle = (
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras },
       ...(earned && { earned }),
+      ...(cat && { cat }),
       players: stepped.map(({ player }) => player),
     },
   )

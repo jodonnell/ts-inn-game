@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, type Scene } from "three"
+import { bedOf } from "@/src/sim/beds"
+import { isWithin } from "@/src/sim/reach"
 import { isStuckIn } from "@/src/sim/walking"
 import { bedIdOf } from "@/src/sim/betterBeds"
 import { CONFIG } from "@/src/sim/config"
@@ -19,6 +21,7 @@ type Thing = GameState["innOwns"][number]
 /** What each is called in the picture, and where somebody is who sees it. */
 const SEEN: readonly (readonly [Thing, string, Place])[] = [
   ["tipJar", "tip jar", lobby],
+  ["cat", "cat's cushion", lobby],
   ["parrot", "parrot", lobby],
   ["portrait", "portrait of the manager", lobby],
   ["vendingMachine", "vending machine", hall],
@@ -79,4 +82,31 @@ describe.each(SEEN)("%s, %s", (id, name, place) => {
           true,
         )
   })
+})
+
+it("shows the cat on its cushion, or on the bed that it sleeps on", () => {
+  const [room] = Object.keys(world.guestRooms)
+  const bed = bedOf(world, room)!
+  const places = {
+    ann: lobby,
+    bob: world.guestRooms[room].guestDestination,
+  }
+  const { scene, show } = builtInn()
+  const catsSeenBy = (id: string, on?: string) => {
+    const cat = { random: 1, until: 0, ...(on && { on }) }
+    show(still(game(places, { innOwns: ["cat"], cat })), id)
+    return shownIn(scene).filter((name) => name.endsWith("the inn's cat"))
+  }
+  expect(catsSeenBy("ann")).toEqual(["the inn's cat"])
+  expect(catsSeenBy("bob")).toEqual([])
+  expect(catsSeenBy("ann", bed.id)).toEqual([])
+  expect(catsSeenBy("bob", bed.id)).toEqual([`${room}: the inn's cat`])
+  scene.updateMatrixWorld()
+  const { min, max } = new Box3().setFromObject(
+    find(scene, `${room}: the inn's cat`),
+  )
+  const [x, y] = [(min.x + max.x) / 2, (min.z + max.z) / 2].map(
+    (each) => each * CONFIG.unitsPerTile,
+  )
+  expect(isWithin({ x, y }, bed)).toBe(true)
 })

@@ -1,6 +1,7 @@
 import { stepArrivals } from "./arrivals"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
+import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
@@ -180,6 +181,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   (world, state, config, { before }) =>
     stepParrot(world, before, state, config),
+  stepCat,
   stepMaid,
   stepMorning,
   (_, state, config) => wakeUp(state, config),

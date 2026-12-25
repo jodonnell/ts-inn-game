@@ -10,6 +10,8 @@ import type { Rect, World } from "./world"
 
 /** The room of each, and what it covers there, in tiles from the corner of that. */
 const SPOTS = {
+  /** Its cushion, on the floor beside the stove */
+  cat: { room: "lobby", x: 8.3, y: 4, width: 0.62, height: 0.4 },
   /** On the desk, between the bell and the post */
   tipJar: { room: "lobby", x: 5.5, y: 7.55, width: 0.2, height: 0.2 },
   /** On the desk too, between the post and the lamp */

@@ -158,6 +158,10 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
 const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
   Object.entries(ajar).every(([id, since]) => doors[id] && since <= step)
 
+/** The cat only lies on a bed that is made. */
+const isCatRight: Rule = (_, { cat, fixtures }) =>
+  cat?.on === undefined || fixtures[cat.on].done
+
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
   const { step, players, guests } = state
@@ -407,6 +411,7 @@ const RULES: readonly Rule[] = [
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
+  isCatRight,
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */
