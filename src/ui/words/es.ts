@@ -320,6 +320,7 @@ export const es: Language = {
     offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
     offerMaster: "Tengo la habitación principal para usted. 90.",
     letThemChoose: "Puede elegir usted.",
+    haveASeat: "Todavía no. Siéntese, por favor.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
     getItReady: "Voy a prepararla.",
     roomIsReady: "Su habitación ya está lista.",

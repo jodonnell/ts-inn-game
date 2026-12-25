@@ -3,13 +3,14 @@ import { readSave, writeSave } from "@/src/save/format"
 import { isBellRung } from "@/src/session/bell"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { biteGuest } from "@/src/sim/bitten"
 import { REMARKED } from "@/src/sim/earlyGuest"
 import { bagIdOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
+import { toldTo } from "@/src/sim/talking"
 import { roomAt } from "@/src/sim/world"
 import {
   beforeEarly,
@@ -277,4 +278,29 @@ it("sits down again if the goose has bitten them, as they have no room to run to
   const states = playedUntil(bitten, isSeated)
   areAllSound(states)
   expect(theEarly(states.at(-1)!).early).toBeDefined()
+})
+
+it("can be asked to have a seat in a full inn, before being turned away, and does so at once", () => {
+  const start = beforeEarly({
+    others: FULL,
+    checksOut: beforeEarly().troubles.day,
+  })
+  const [ann] = start.players
+  const place = { ...world.desk, y: world.desk.y + CONFIG.unitsPerTile }
+  const near = { ...start, players: [{ ...ann, place }] }
+  const choicesIn = (state: GameState) =>
+    toldTo(world, state, ann.id)?.choices ?? []
+  const asked = playedUntil(near, (state) => choicesIn(state).length > 0)
+  expect(asked.at(-1)!.players[0].talk?.line).toBe("needsRoomEarly")
+  expect(choicesIn(asked.at(-1)!)).toEqual(["haveASeat", "noRoomTonight"])
+  const isAnswered = ({ players: [{ talk }] }: GameState) => !talk
+  const states = playedUntil(asked.at(-1)!, isAnswered, {
+    inputs: () => ({ ann: { ...NO_INPUT, choice: "haveASeat" } }),
+  })
+  areAllSound(states)
+  const [, , next] = playedUntil(
+    states.at(-1)!,
+    ({ step }) => step > states.at(-1)!.step + 1,
+  )
+  expect(theEarly(next).plan).toBe("goSit")
 })

@@ -1409,5 +1409,6 @@ The plan is `docs/outer-loop-plan.md`.
 - A lobby with nothing wrong gets a star more. Default: so.
 - After three hours they don't leave, but ask at the desk again, with a long wait on their mind. Default: so.
 - If no room will be free by the evening they don't come. If one is free at 7:30, they can have it at once. Default: so.
+- "Not yet. Please have a seat." is an answer only to them, and comes before turning them away. Default: so.
 - With all seats taken they stay at the desk, and lose patience there as others do. Default: so.
 - SAVE_VERSION 90, no upgrade. Default: so.

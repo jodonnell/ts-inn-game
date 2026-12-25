@@ -483,6 +483,8 @@ export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
       guests.map((guest) =>
         guest.plan === "wait" &&
         guest.answer === from &&
+        // Who came far too early sits down to wait for one: see earlyGuest.ts.
+        !guest.early &&
         !isTalkedTo(players, guest.id)
           ? { ...guest, answer: to }
           : guest,

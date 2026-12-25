@@ -84,20 +84,22 @@ type Around = Pick<
   | ("litter" | "bags" | "towels" | "cups" | "linen" | "webs" | "boards")
 >
 
-/** Somebody at the desk, who sits down once they have stood there for long enough. */
+/** Somebody at the desk, who sits down once they were answered, or have stood there for long enough. */
 const stand = (
   world: World,
   { guests, step }: Around,
   guest: Guest,
   { earlyGuest }: Config,
 ): Guest => {
-  const { answer, kept = 0, ...others } = guest
-  const isAnswered = answer === "given" || answer === "told"
-  const stood = isAnswered ? kept : guest.unanswered
+  const { answer, kept: _, ...others } = guest
+  void _
+  // Whatever they were told, it isn't the key of a room.
+  const isAnswered = answer !== undefined && answer !== "none"
+  const hasStood = guest.unanswered >= earlyGuest.standsSteps
   const seat = world.seats.find(
     ({ id }) => !guests.some((each) => each.seat === id),
   )
-  if (stood < earlyGuest.standsSteps || !seat) return guest
+  if (!(isAnswered || hasStood) || !seat) return guest
   const says = { line: "dontMindMe", since: step + 1 } as const
   return { ...others, says, plan: "goSit", seat: seat.id }
 }

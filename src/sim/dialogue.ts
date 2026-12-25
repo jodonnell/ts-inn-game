@@ -267,6 +267,7 @@ export type ChoiceId =
   | "offerRoom"
   | "offerMaster"
   | "letThemChoose"
+  | "haveASeat"
   | "noRoomTonight"
   | "getItReady"
   | "roomIsReady"
@@ -398,6 +399,15 @@ const NEEDS_ROOM: Answered = {
   ],
 }
 
+/** Who comes far too early can sit down first, so that isn't the last answer. */
+const COMES_EARLY: Answered = {
+  choices: [
+    ...NEEDS_ROOM.choices.slice(0, -1),
+    { id: "haveASeat", next: "dontMindMe" },
+    ...NEEDS_ROOM.choices.slice(-1),
+  ],
+}
+
 const COMPLAINT: Answered = {
   choices: [
     { id: "roomIsReady", next: "willLookAgain", when: "isReady" },
@@ -466,7 +476,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isBetter: plain(19, 27, 23),
   settledIn: plain(43, 25),
   needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
-  needsRoomEarly: { ...NEEDS_ROOM, sentences: [20, 21, 23] },
+  needsRoomEarly: { ...COMES_EARLY, sentences: [20, 21, 23] },
   dontMindMe: plain(22, 13),
   waitsSeated: plain(25, 25),
   isThatDecor: plain(31, 18),
