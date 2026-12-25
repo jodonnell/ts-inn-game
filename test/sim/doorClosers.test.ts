@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
 import type { Inputs } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
+import { stepDoorClosers } from "@/src/sim/doorClosers"
 import type { GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
@@ -94,6 +95,20 @@ describe("a door with a closer", () => {
     }
     const stuck = { ...by, players: [ann, { ...bob, ...away, place: inIt }] }
     expect(isOpen(run(stuck, 2 * shutsAfter, inputs))).toBe(true)
+  })
+
+  it("never shuts on the handyman", () => {
+    const place = {
+      x: hallwayEntrance.x,
+      y: Math.round((hallwayEntrance.y + interiorEntrance.y) / 2),
+    }
+    const due = run(morning({ ann: FAR }), shutsAfter)
+    const handyman = { hired: [], random: 1, day: 0, here: { place } }
+    const isShut = (state: GameState) =>
+      !stepDoorClosers(world, state, CONFIG).doors[DOOR]
+    const now = { ...due, step: due.step + 1 }
+    expect(isShut(now)).toBe(true)
+    expect(isShut({ ...now, handyman })).toBe(false)
   })
 
   it.each(["street", "manager-room"])("is also that to the %s", (room) => {
