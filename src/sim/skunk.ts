@@ -4,6 +4,7 @@ import { CONFIG, type Config } from "./config"
 import { isBoardedUp } from "./doors"
 import { isRubbish, kindOf } from "./litter"
 import { nearestSays } from "./mouseOut"
+import { hasRun } from "./running"
 import {
   FAR_PER_TILE,
   floorOf,
@@ -15,7 +16,7 @@ import {
 } from "./scurrying"
 import type { GameState, Skunk, Whereabouts } from "./state"
 import { frontDoorOf } from "./visitor"
-import { distance, isInStreet, type Place, type World } from "./world"
+import { distance, isInStreet, middleOf, type Place, type World } from "./world"
 
 /*
  * On some later day a skunk comes up the street and sits down by the front door. It does
@@ -23,6 +24,10 @@ import { distance, isInStreet, type Place, type World } from "./world"
  * bag of that in hand, or something else that somebody has left to eat, is followed, at
  * its own pace, and so it can be led off to the end of the street. There it is gone for
  * good. If nobody does, it leaves by itself in the evening.
+ *
+ * Who runs near it, or shuts a door there, gives it a fright. It stamps its feet and lifts
+ * its tail, as a warning. At the next fright soon after, or if they run on, it sprays all
+ * the players near it: see reek.ts for what comes of that. Guests shut doors softly.
  */
 
 /** Whether it is so late that it would only leave again. */
@@ -73,11 +78,13 @@ type Around = Readonly<{
 
 /** The skunk as it begins to do something else. */
 const begin = (
-  { place }: Skunk,
+  { place, sprayed }: Skunk,
   does: Skunk["does"],
   since: number,
-  more: Partial<Skunk> = {},
-): Skunk => ({ place, does, since, ...more })
+): Skunk => ({
+  ...{ place, does, since },
+  ...(sprayed !== undefined && { sprayed }),
+})
 
 const waysFrom = (
   floor: Floor,
@@ -155,6 +162,11 @@ const act = (around: Around, skunk: Skunk): Skunk => {
   const { step } = state
   const { speed, followSpeed, looksSteps } = config.skunk
   const { does, since, way } = skunk
+  if (does === "warns" || does === "sprays") {
+    const { warnSteps, spraySteps } = config.skunk
+    const lasts = does === "warns" ? warnSteps : spraySteps
+    return step - since < lasts ? skunk : begin(skunk, "sits", step)
+  }
   const pace = does === "follows" ? followSpeed : speed
   if ((step - since) % looksSteps !== 0 && (way || does === "sits"))
     return walkOn(around, skunk, pace)
@@ -174,6 +186,90 @@ const act = (around: Around, skunk: Skunk): Skunk => {
     return does === "sits" ? stands : begin(skunk, "sits", step)
   const comes = does === "comes" ? stands : begin(skunk, "comes", step)
   return walkOn(around, { ...comes, way: home }, speed)
+}
+
+/** The players near it, by open doors. */
+const playersNear = (
+  floor: Floor,
+  doors: GameState["doors"],
+  { place }: Skunk,
+  players: GameState["players"],
+  { skunk: { frightTiles } }: Config,
+) => {
+  const cells = new Set(
+    waysFrom(floor, doors, place, frightTiles * FAR_PER_TILE).map(
+      ({ cell }) => cell,
+    ),
+  )
+  return players.filter(
+    ({ place, away, inBed }) =>
+      !away && inBed === undefined && cells.has(floor.cellAt(place)),
+  )
+}
+
+/** The state in which it has got a fright. */
+const frighten = (
+  { state, floor, config }: Around,
+  skunk: Skunk,
+  /** As it was before the door was shut that frightened it, if one was. */
+  doors: GameState["doors"],
+): GameState => {
+  const { step, players } = state
+  const { graceSteps, refillSteps } = config.skunk
+  const { does, since, place, sprayed = -Infinity } = skunk
+  if (does === "sprays") return state
+  if (does !== "warns")
+    return {
+      ...state,
+      skunk: begin(skunk, "warns", step),
+      players: nearestSays(players, place, "easyNow", step),
+    }
+  if (step - since < graceSteps || step - sprayed < refillSteps) return state
+  const hit = playersNear(floor, doors, skunk, players, config)
+  return {
+    ...state,
+    skunk: { ...begin(skunk, "sprays", step), sprayed: step },
+    players: players.map((player) =>
+      hit.includes(player)
+        ? {
+            ...player,
+            reeks: { left: config.skunk.reekSteps, work: 0 },
+            ...(!player.talk && {
+              said: { choice: "needABath" as const, since: step },
+            }),
+          }
+        : player,
+    ),
+  }
+}
+
+/** Whether a player has shut a door near it in this step, or runs there. */
+const getsFright = (
+  { world, state, floor, config }: Around,
+  skunk: Skunk,
+  before: GameState,
+  pressed: GameState["doors"],
+): boolean => {
+  const near = config.skunk.frightTiles * config.unitsPerTile
+  const isSlammed = Object.values(world.rooms)
+    .flatMap(({ doors }) => doors)
+    .some(
+      ({ id, doorway }) =>
+        doorway !== undefined &&
+        before.doors[id] &&
+        !pressed[id] &&
+        distance(middleOf(doorway), skunk.place) <= near,
+    )
+  if (isSlammed) return true
+  const { doors, players } = state
+  const running = players.filter((player) => {
+    const last = before.players.find(({ id }) => id === player.id)
+    return last !== undefined && hasRun(last, player)
+  })
+  return (
+    running.length > 0 &&
+    playersNear(floor, doors, skunk, running, config).length > 0
+  )
 }
 
 /** All doors open that it can open as it leaves: all but those that are boarded up. */
@@ -218,9 +314,14 @@ const withoutSkunk = ({ skunk: _, ...state }: GameState): GameState => {
   return state
 }
 
-/** The state at the end of a step, with what the skunk does in it. */
+/**
+ * The state at the end of a step, with what the skunk does in it, given the state as the
+ * step began, and the doors once players had used them, and guests hadn't.
+ */
 export const stepSkunk = (
   world: World,
+  before: GameState,
+  pressed: GameState["doors"],
   state: GameState,
   config: Config,
 ): GameState => {
@@ -237,6 +338,8 @@ export const stepSkunk = (
     return { ...state, skunk: begin(skunk, "leaves", step) }
   if (isShut(floor, doors, skunk.place))
     return { ...state, skunk: shove(floor, skunk) }
+  if (getsFright(around, skunk, before, pressed))
+    return frighten(around, skunk, before.doors)
   const next = act(around, skunk)
   const isOff =
     next.does === "follows" &&

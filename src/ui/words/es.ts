@@ -344,6 +344,8 @@ export const es: Language = {
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    easyNow: "Tranquila. Que nadie corra.",
+    needABath: "Ay, Dios. Necesito un baño. Ya.",
     goodSkunk: "Buena mofeta. Hala, a casa.",
   },
   report: {
@@ -567,6 +569,7 @@ export const es: Language = {
     fuses: "Volver a dar la luz",
     web: "Quitar la telaraña",
     board: "Reparar la tabla",
+    wash: "Quitarse el olor a mofeta",
   },
   working: {
     mud: "Limpiando",
@@ -577,6 +580,7 @@ export const es: Language = {
     fuses: "Arreglando los fusibles",
     web: "Quitando la telaraña",
     board: "Reparando la tabla",
+    wash: "Frotando",
   },
   weekday: {
     friday: "Viernes",

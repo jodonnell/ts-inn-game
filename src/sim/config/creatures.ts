@@ -149,5 +149,20 @@ export const CREATURES = {
     offTiles: 3,
     /** At which minute of the day it has had enough */
     leavesAt: 19 * 60 + 15,
+    /** How near somebody who runs frightens it, or a door that is shut on it, and who
+     * is sprayed */
+    frightTiles: 4,
+    /** For how many steps it warns, and for how many of them it does no more than that */
+    // 6 seconds, and one
+    warnSteps: 120,
+    graceSteps: 20,
+    /** For how many steps it sprays, and after how many it can again */
+    // 1.5 seconds, and half a minute
+    spraySteps: 30,
+    refillSteps: 600,
+    /** For how many steps somebody reeks, and how many it takes to wash that off */
+    // 2 minutes, which is a bit more than 3 hours of the clock, and 4 seconds
+    reekSteps: 2400,
+    washSteps: 80,
   },
 }

@@ -3,6 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
 import { sendSkunk } from "@/src/sim/skunk"
 import {
   createGame,
@@ -16,6 +17,7 @@ import { distance, isInStreet, type Place, type World } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
+import { HOLD, PRESS } from "./states"
 
 const { unitsPerTile: TILE, stepsPerSecond: SECOND, skunk: rules } = CONFIG
 const DOOR = frontDoorOf(inn)!
@@ -232,5 +234,151 @@ describe("a skunk", () => {
     }
     const nowhere = { ...skunkOf(start), place: { x: -1, y: -1 } }
     expect(stateOf({ ...start, skunk: nowhere }, inn)).toBeNull()
+  })
+})
+
+/** Runs back and forth beside it for so many steps, and then stands still. */
+const runsFor =
+  (steps: number, start: GameState) =>
+  (state: GameState): Inputs => {
+    const ran = state.step - start.step
+    const moveX = ran % 20 < 10 ? 1 : -1
+    return ran < steps ? { ann: { ...NO_INPUT, moveX, runs: true } } : {}
+  }
+const reeks = ({ players }: GameState) => players.map((each) => !!each.reeks)
+
+describe("a skunk that is frightened", () => {
+  const beside = () => sitting(past(sitting(MAT), 1.5))
+
+  it("only warns whoever stops running at once, and calms down", () => {
+    const start = beside()
+    const states = after(start, 10, runsFor(rules.graceSteps - 4, start))
+    const warned = states.find(does("warns"))!
+    expect(warned.players[0].said?.choice).toBe("easyNow")
+    expect(states.some(does("sprays"))).toBe(false)
+    expect(does("sits")(states.at(-1)!)).toBe(true)
+    expect(spotOf(states.at(-1)!)).toEqual(spotOf(start))
+  })
+
+  it("sprays whoever runs on, and all beside them, but nobody far off", () => {
+    const start = beside()
+    const who = [{}, { place: past(start, 1) }]
+    const two = { ...sitting(start.players[0].place, false, { who }) }
+    const states = until(two, does("sprays"), runsFor(200, two), 3)
+    expect(reeks(states.at(-1)!)).toEqual([true, true])
+    expect(states.at(-1)!.players[0].said?.choice).toBe("needABath")
+    const far = [{}, { place: inn.desk }]
+    const other = { ...sitting(start.players[0].place, false, { who: far }) }
+    const alone = until(other, does("sprays"), runsFor(200, other), 3)
+    expect(reeks(alone.at(-1)!)).toEqual([true, false])
+  })
+
+  it("minds nobody who walks, or who runs behind the shut door", () => {
+    const start = beside()
+    const walks = after(start, 4, ({ step }): Inputs => {
+      const moveX = (step - start.step) % 40 < 20 ? 1 : -1
+      return { ann: { ...NO_INPUT, moveX } }
+    })
+    const indoors = sitting(INSIDE)
+    const runs = after(indoors, 4, runsFor(200, indoors))
+    for (const states of [walks, runs])
+      expect(states.every(does("sits"))).toBe(true)
+  })
+
+  it("is frightened by a door that a player shuts, and sprays at the second", () => {
+    const start = sitting(INSIDE, false, OPEN)
+    const slam = frozenTick(inn, start, { ann: PRESS })
+    expect(slam.doors[DOOR.id]).toBe(false)
+    expect(does("warns")(slam)).toBe(true)
+    expect(reeks(slam)).toEqual([false])
+    const open = after(slam, 2, ({ step }): Inputs =>
+      step === slam.step + SECOND ? { ann: PRESS } : {},
+    ).at(-1)!
+    expect(open.doors[DOOR.id]).toBe(true)
+    expect(does("warns")(open)).toBe(true)
+    const again = frozenTick(inn, open, { ann: PRESS })
+    expect(does("sprays")(again)).toBe(true)
+    expect(reeks(again)).toEqual([true])
+  })
+
+  it("has nothing left for a while once it has sprayed", () => {
+    const start = beside()
+    const spray = until(start, does("sprays"), runsFor(200, start), 3).at(-1)!
+    const clean = {
+      ...spray,
+      players: spray.players.map(({ reeks: _, ...player }) => {
+        void _
+        return player
+      }),
+    }
+    const seconds = rules.refillSteps / SECOND - 2
+    const states = after(clean, seconds, runsFor(1000, clean))
+    expect(states.some((state) => reeks(state)[0])).toBe(false)
+    expect(states.some(does("warns"))).toBe(true)
+  })
+})
+
+describe("who has been sprayed", () => {
+  const BATHROOM = inn.guestRooms[ROOM].bathroom!
+  const BATH = inn.rooms[BATHROOM].furniture.find(
+    ({ kind }) => kind === "bath",
+  )!
+  const byBath = {
+    x: BATH.x + BATH.width + CONFIG.playerHalfSize + 1,
+    y: BATH.y + BATH.height / 2,
+  }
+  const reeking = (who: readonly Partial<Player>[]) =>
+    morning({
+      who: who.map((each) => ({
+        ...{ place: byBath, reeks: { left: rules.reekSteps, work: 0 } },
+        ...each,
+      })),
+    })
+  const wash = (start: GameState, ids = ["ann"]) => {
+    const [first, held] = [PRESS, HOLD].map((input) =>
+      Object.fromEntries(ids.map((id) => [id, input])),
+    )
+    return until(
+      start,
+      (state) => !state.players[0].reeks,
+      ({ step }) => (step === start.step ? first : held),
+      20,
+    ).length
+  }
+
+  it("can wash it off in any bath, sooner with help", () => {
+    const start = reeking([{}])
+    const { hold } = interactionsOf(inn, start, start.players[0], CONFIG)
+    expect(hold?.type).toBe("wash")
+    const alone = wash(start)
+    expect(alone).toBeGreaterThanOrEqual(rules.washSteps)
+    const helped = reeking([{}, { reeks: undefined }])
+    const { reeks: _, ...bob } = helped.players[1]
+    void _
+    const two = { ...helped, players: [helped.players[0], bob] }
+    expect(wash(two, ["ann", "bob"])).toBeLessThan(alone * 0.7)
+  })
+
+  it("has nothing to wash off otherwise", () => {
+    const start = morning({ who: [{ place: byBath }] })
+    const { hold } = interactionsOf(inn, start, start.players[0], CONFIG)
+    expect(hold?.type).not.toBe("wash")
+  })
+
+  it("reeks no more after a few hours, washed or not", () => {
+    const start = reeking([{ reeks: { left: 3, work: 0 } }])
+    const [now, , , over] = after(start, 1)
+    expect(now.players[0].reeks).toBeDefined()
+    expect(over.players[0].reeks).toBeUndefined()
+  })
+
+  it("is kept by a save", () => {
+    const state = reeking([{ reeks: { left: 50, work: 4 } }])
+    expect(stateOf(state, inn)).toBe(state)
+    for (const wrong of [
+      { left: 0, work: 0 },
+      { left: 5, work: 5000 },
+    ])
+      expect(stateOf(reeking([{ reeks: wrong }]), inn)).toBeNull()
   })
 })

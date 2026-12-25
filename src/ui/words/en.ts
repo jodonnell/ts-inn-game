@@ -350,6 +350,8 @@ export const en: Language = {
     ouch: "OWWW! My behind!",
     itFollowsMe: "It follows me! To the front door!",
     shutTheDoor: "It's out! Quick, shut the door!",
+    easyNow: "Easy. Easy. Nobody runs.",
+    needABath: "Oh god. I need a bath. Now.",
     goodSkunk: "Good skunk. Off you go.",
   },
   report: {
@@ -569,6 +571,7 @@ export const en: Language = {
     fuses: "Put the power back on",
     web: "Sweep away the cobweb",
     board: "Repair the floorboard",
+    wash: "Wash off the skunk",
   },
   working: {
     mud: "Cleaning up",
@@ -579,6 +582,7 @@ export const en: Language = {
     fuses: "Seeing to the fuses",
     web: "Sweeping",
     board: "Repairing",
+    wash: "Scrubbing",
   },
   weekday: {
     friday: "Friday",

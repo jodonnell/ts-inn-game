@@ -101,9 +101,12 @@ export const eventsIn = (
   const isSkunk = where(
     recordOf<Skunk>({
       place: isPlace,
-      does: keyOf<Skunk["does"]>({ comes: 0, sits: 0, follows: 0, leaves: 0 }),
+      does: keyOf<Skunk["does"]>({
+        ...{ comes: 0, sits: 0, follows: 0, warns: 0, sprays: 0, leaves: 0 },
+      }),
       since: isStep,
       way: maybe(isWay),
+      sprayed: maybe(isStep),
     }),
     () => frontDoorOf(world) !== undefined,
   )

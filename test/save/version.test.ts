@@ -117,6 +117,7 @@ const numbers = () => {
     patience: Object.fromEntries(patience) as unknown,
     ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
     yelpSteps: CONFIG.goose.yelpSteps,
+    ...{ reekSteps: CONFIG.skunk.reekSteps, washSteps: CONFIG.skunk.washSteps },
     mouseCostsMore: panic.costsMoreAfter,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
@@ -459,6 +460,8 @@ const SHAPE = [
   "players[].place.x: number",
   "players[].place.y: number",
   "players[].reads: number",
+  "players[].reeks.left: number",
+  "players[].reeks.work: number",
   "players[].said.choice: string",
   "players[].said.room: string",
   "players[].said.since: number",
@@ -478,6 +481,7 @@ const SHAPE = [
   "skunk.place.x: number",
   "skunk.place.y: number",
   "skunk.since: number",
+  "skunk.sprayed: number",
   "skunk.way[].room: string",
   "skunk.way[].x: number",
   "skunk.way[].y: number",
@@ -901,7 +905,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const skunk = sendSkunk(innWorld, known).skunk!
   const skunkComes: GameState = {
     ...known,
-    skunk: { ...skunk, way: [skunk.place] },
+    skunk: { ...skunk, way: [skunk.place], sprayed: known.step },
+    players: known.players.map((player) => ({
+      ...player,
+      reeks: { left: 1, work: 0 },
+    })),
   }
   const states = [
     ...[rainy, mouseComes, skunkComes],
@@ -1159,7 +1167,13 @@ it("has a new version whenever older saves may not fit any more", () => {
         { from: 10, to: 40 },
         { from: 6, to: 14 },
       ],
-      ...{ dashSteps: 140, mouseCostsMore: 150, yelpSteps: 24 },
+      ...{
+        dashSteps: 140,
+        mouseCostsMore: 150,
+        reekSteps: 2400,
+        washSteps: 80,
+        yelpSteps: 24,
+      },
       longWaitSteps: 2400,
       keptWaitingMinutes: 240,
       singsAgainAfter: { from: 80, to: 160 },

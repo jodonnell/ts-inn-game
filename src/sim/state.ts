@@ -62,6 +62,11 @@ export type Player = Readonly<{
    */
   bitten?: Readonly<{ left: number; moveX: -1 | 0 | 1; moveY: -1 | 0 | 1 }>
   /**
+   * The skunk has sprayed them: for how many steps they still reek, and how many steps of
+   * work it has had to wash that off: see reek.ts. It is missing otherwise.
+   */
+  reeks?: Readonly<{ left: number; work: number }>
+  /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
    */
@@ -170,13 +175,16 @@ export type Skunk = Readonly<{
   place: Place
   /**
    * It comes, and sits down. It follows something to eat, and goes back once there is
-   * none. At last it leaves.
+   * none. From who runs near it, or shuts a door, it gets a fright: it warns them, and
+   * then it sprays. At last it leaves.
    */
-  does: "comes" | "sits" | "follows" | "leaves"
+  does: "comes" | "sits" | "follows" | "warns" | "sprays" | "leaves"
   /** The step of the first state in which it does. */
   since: number
   /** The corners of its way, the next one first. It is missing while it has none. */
   way?: readonly Place[]
+  /** The step of the first state in which it last sprayed. It is missing until it has. */
+  sprayed?: number
 }>
 
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */

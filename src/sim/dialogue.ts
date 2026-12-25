@@ -309,8 +309,11 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
-/** What a player says of the skunk: as it is led off. See skunk.ts. */
-export type SkunkWordId = "goodSkunk"
+/**
+ * What a player says of the skunk: as it warns them, as it sprays them, and as it is led
+ * off. See skunk.ts.
+ */
+export type SkunkWordId = "easyNow" | "needABath" | "goodSkunk"
 
 /** All that a player can have over their head. */
 export type SaidId =
