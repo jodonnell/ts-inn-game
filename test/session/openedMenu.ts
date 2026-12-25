@@ -3,6 +3,7 @@ import { createMemory } from "@/src/session/memory"
 import { createMenu, type MenuView } from "@/src/session/menu"
 import { hostRoom, type RoomView, type SavedGame } from "@/src/session/room"
 import { NO_INPUT } from "@/src/sim/input"
+import type { GameState } from "@/src/sim/state"
 import { createFakeNetwork } from "../net/fakeNetwork"
 
 /*
@@ -39,11 +40,14 @@ export const shared = {
   openTransport: (code: string) => net.openTransport(code),
 }
 
-export const openMenu = (address = "/?new") => {
+export const openMenu = (
+  address = "/?new",
+  startFrom?: (seed: number) => GameState | undefined,
+) => {
   window.history.replaceState(null, "", address)
   const views: MenuView[] = []
   const menu = createMenu({
-    ...{ ...shared, memory: createMemory(), reload },
+    ...{ ...shared, memory: createMemory(), reload, startFrom },
     onChange: (view) => views.push(view),
   })
   stops.push(menu.dispose)

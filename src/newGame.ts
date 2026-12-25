@@ -15,6 +15,8 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { CONFIG } from "./sim/config"
+import { eventOnDemand } from "./sim/onDemand"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -39,6 +41,15 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** The start of the event that `?event=` names, but never in the game that players get. */
+const startOfEvent = (seed: number) =>
+  import.meta.env.MODE === "production"
+    ? undefined
+    : eventOnDemand(
+        ...([innWorld, searchParams().get("event")] as const),
+        ...([{ seed, players: [PLAYERS[1]] }, CONFIG] as const),
+      )
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -208,6 +219,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    startFrom: startOfEvent,
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
