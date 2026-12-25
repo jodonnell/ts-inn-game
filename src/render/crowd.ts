@@ -35,6 +35,7 @@ import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
 import { visitorAt } from "@/src/sim/visitor"
+import { hookWith } from "@/src/sim/wrongHook"
 import { VISITOR } from "@/src/sim/ending"
 
 /*
@@ -246,7 +247,7 @@ export const createCrowd = (
     const { from, to, since } = handing
     const other = isWho(from) ? to : from
     if (other === "rack") {
-      const { keySlot } = world.guestRooms[handing.room]
+      const { keySlot } = world.guestRooms[hookWith(state, handing.room)]
       if (keySlot.room !== room) return null
       return { since, isHook: true, at: hookOf(keySlot, config) }
     }

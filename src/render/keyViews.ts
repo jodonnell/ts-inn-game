@@ -1,6 +1,7 @@
 import type { Object3D } from "three"
 import { isReserved } from "@/src/sim/reserved"
 import type { GameState, KeyHolder } from "@/src/sim/state"
+import { hookWith } from "@/src/sim/wrongHook"
 import type { Crowd } from "./crowd"
 import { secondsOf, type Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
@@ -94,10 +95,13 @@ export const createKeyViews = (
     const { current } = frame
     const seconds = secondsOf(frame, config)
     for (const { hook, mesh, flight } of keys) {
+      /** Where it hangs if it does, which may be on the hook of another room. */
+      const hungOn = hookWith(current, hook.room)
+      const { x, y, z } = hooks.find(({ room }) => room === hungOn)!
       /** Where it is with them, if that can be seen, and which way it faces. */
       const heldBy = (holder: KeyHolder) => {
         if (holder === "rack") {
-          const at = { x: hook.x, y: hook.y, z: hook.z + 0.1 }
+          const at = { x, y, z: z + 0.1 }
           return isRackSeen(hook.room) ? { at, turn: 0 } : null
         }
         const at = crowd.keyOf(holder)
