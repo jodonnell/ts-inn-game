@@ -261,7 +261,7 @@ at, until it is opened or he has got it open himself after a while, so he is nev
 earshot minds it, once a stay (`heardDog`), and may wake. He doesn't push past a player in a doorway, and gives up on a nap
 for that. A bed that he has been on is used, or rumpled if somebody has the room, and his paws leave mud as he comes in
 from the street. A walk out there makes his owner happier (`dogWalked`), and him sleep for hours. Owners shut no door
-behind them while he is there, and don't mind that theirs is open.
+behind them while he is there, and mind neither that theirs is open nor who comes in for him.
 
 ### When all goes wrong at once
 

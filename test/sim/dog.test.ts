@@ -435,3 +435,17 @@ it("sleeps through the night once it is late, and has a look round again by day"
   const morning = (DAY_OF + 1) * DAY + rules.sleeps.until
   expect(rests.dog!.until).toBe(morning)
 })
+
+it("is no disturbance to his owner that somebody comes in for him", () => {
+  const { hallwayEntrance, interiorEntrance } = world.guestRooms[HOME]
+  const start = withPlayers(withDog(), hallwayEntrance)
+  const moveY = Math.sign(interiorEntrance.y - hallwayEntrance.y) as -1 | 1
+  const enters = (state: GameState) =>
+    until(state, ({ players }) => roomAt(world, players[0].place) === HOME, {
+      inputs: () => ({ ann: { ...NO_INPUT, moveY } }),
+    }).at(-1)!.guests[0]
+  expect(enters(start).disturbed).toBeUndefined()
+  const { dog: _, ...without } = start
+  void _
+  expect(enters(without).disturbed).toBe(true)
+})

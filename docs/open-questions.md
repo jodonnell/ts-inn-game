@@ -1296,6 +1296,7 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - Other doors can't be shut to keep him out for good, only for as long as he barks at them. What keeps him in is a player in
   the doorway, a walk, or the open door of his owner, without which he barks. Default: so.
 - He sleeps from 9 PM to 7 AM, but still barks if somebody shuts the door of his owner. Default: so.
+- His owner doesn't mind who comes into their room, for whatever they come, as he is mostly in there. Default: so.
 - E at him calls him also with something in hand, and lets him go only with empty hands and nothing else to use.
   Default: so.
 - He walks through people and the maid, and neither the goose nor a mouse takes notice of him. Default: so.
