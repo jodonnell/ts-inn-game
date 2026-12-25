@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The washer that walks: see walkingWasher.ts. */
+    washer: {
+      /** It does on so many days of a hundred, with neither rain nor a mouse, */
+      percent: 12,
+      /** from one of these times on, in minutes after midnight. */
+      // Players are up by then, and many guests still sleep.
+      sets: { from: 6 * 60 + 30, to: 8 * 60 + 30 },
+    },
   },
 }

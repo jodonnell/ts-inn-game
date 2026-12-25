@@ -8,6 +8,7 @@ import { PLAYERS } from "./config/players"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { TROUBLES } from "./config/troubles"
+import { WASHER } from "./config/washer"
 import { WISHES } from "./config/wishes"
 
 export type {
@@ -40,6 +41,7 @@ const NUMBERS = {
   ...CREATURES,
   ...STORY,
   ...TROUBLES,
+  ...WASHER,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

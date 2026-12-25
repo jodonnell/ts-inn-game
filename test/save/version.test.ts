@@ -10,6 +10,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
+import { setWasherOff } from "@/src/sim/walkingWasher"
 import {
   createGame,
   type GameState,
@@ -181,6 +182,7 @@ const SHAPE = [
   "doors.hallway/room-2: boolean",
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
+  "doors.hallway/supply-closet: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
   "extras.coffeeBreaks[]: number",
@@ -491,10 +493,22 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.washerAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
   "visit: null",
+  "walker.began: number",
+  "walker.does: string",
+  "walker.door: string",
+  "walker.place.room: string",
+  "walker.place.x: number",
+  "walker.place.y: number",
+  "walker.random: number",
+  "walker.since: number",
+  "walker.way[].room: string",
+  "walker.way[].x: number",
+  "walker.way[].y: number",
   "webs[].backAt: number",
   "webs[].work: number",
   "wind.again: number",
@@ -889,8 +903,19 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const washerSets: GameState = {
+    ...known,
+    troubles: { ...known.troubles, washerAt: DAY },
+  }
+  const walks = until(
+    innWorld,
+    setWasherOff(innWorld, known),
+    ({ walker }) => walker?.does === "bangs",
+    { latest: Infinity },
+  )
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, washerSets, ...walks.filter((_, i) => i % 10 === 0)],
+    walks.at(-1)!,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +948,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

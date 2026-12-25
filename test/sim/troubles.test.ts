@@ -301,3 +301,39 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("the washer on a later day", () => {
+  const { washer: rules } = CONFIG.troubles
+
+  it("walks off on some days with nothing else, about as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.washerAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.5)
+    expect(share).toBeLessThan(rules.percent * 1.5)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+      const at = troubles.washerAt! - troubles.day * DAY
+      expect(at).toBeGreaterThanOrEqual(rules.sets.from)
+      expect(at).toBeLessThan(rules.sets.to)
+    }
+  })
+
+  it("does so on the day it is drawn for, and never with rain or a mouse", () => {
+    const state = at(fridayNight(world), 2 * DAY + 5 * HOUR)
+    const washerAt = 2 * DAY + 7 * HOUR
+    const of = (more: Partial<GameState["troubles"]>) => ({
+      ...state,
+      troubles: { random: 1, day: 2, washerAt, ...more },
+    })
+    const fine = of({})
+    expect(stateOf(fine, world)).toBe(fine)
+    for (const wrong of [
+      { washerAt: washerAt + DAY },
+      { mouseAt: washerAt },
+      { rain: { from: washerAt, until: washerAt + 60 } },
+    ])
+      expect(stateOf(of(wrong), world)).toBeNull()
+  })
+})

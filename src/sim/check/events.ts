@@ -13,8 +13,10 @@ import type {
   Phone,
   Troubles,
   Visit,
+  Walker,
 } from "../state"
 import { frontDoorOf } from "../visitor"
+import { isWhereWasherGoes } from "../walkingWasher"
 import type { World } from "../world"
 import {
   type Is,
@@ -58,7 +60,7 @@ export const eventsIn = (
       | "phone"
       | "maid"
     )
-  | "troubles"
+  | ("troubles" | "walker")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,14 +170,30 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      washerAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, washerAt }) =>
+      [rain, mouseAt, washerAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, washerAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
+  )
+
+  const isWalker = where(
+    recordOf<Walker>({
+      place: isPlace,
+      random: isRandom,
+      began: isStep,
+      does: keyOf<Walker["does"]>({ shakes: 0, walks: 0, bangs: 0 }),
+      since: isStep,
+      way: maybe(isWay),
+      door: maybe(keyOf(world.guestRooms)),
+    }),
+    // It never gets into any other room.
+    ({ place }) => isWhereWasherGoes(world, place),
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -223,6 +241,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    walker: maybe(isWalker),
     phone: isPhone,
     maid: isMaid,
   }

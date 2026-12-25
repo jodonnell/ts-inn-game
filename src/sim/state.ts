@@ -460,6 +460,26 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When the washer walks off, on a day with neither. It is missing if it doesn't. */
+  washerAt?: number
+}>
+
+/** The washer, while it isn't in its place: see walkingWasher.ts. */
+export type Walker = Readonly<{
+  /** The middle of it. */
+  place: Place
+  /** The state of its own random number generator. */
+  random: number
+  /** The step in which it began to shake. */
+  began: number
+  /** It shakes in its place, walks along the hallway, and bangs at a door. */
+  does: "shakes" | "walks" | "bangs"
+  /** The step of the first state in which it does. */
+  since: number
+  /** The corners of its way, the next one first. It is missing while it has none. */
+  way?: readonly Place[]
+  /** The guest room whose door it goes to, bangs at, or was at last. */
+  door?: string
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -558,6 +578,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** The washer while it is about. It is missing while it stands in its place. */
+  walker?: Walker
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
