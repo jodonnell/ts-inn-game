@@ -6,6 +6,7 @@ import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
 import { stepsIn } from "@/src/sim/clock"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { amountFor } from "@/src/sim/money"
+import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { MASTER_BEDROOM, type ChoiceId, type LineId } from "@/src/sim/dialogue"
@@ -1568,6 +1569,28 @@ describe("the phone at the front desk", () => {
     expect(hudFor(called)?.saying).toMatchObject([said])
     expect(hudFor(called, "bob")?.saying).toMatchObject([said])
     expect(hudFor(called, "cat")?.saying).toEqual([])
+  })
+
+  it("has who phones from outside say what they pay, and names the room they'd get", () => {
+    const kept = "room-3"
+    const talk = { guest: CALLER, line: "plannerAsks", since: 5 } as const
+    const players = { ann: { place: AT_PHONE, talk }, ...others }
+    const call = { at: DAY, who: "planner", room: kept } as const
+    const { bookings } = quiet
+    const asks = {
+      ...gameWith(players, { guests: [], step: 500 }),
+      bookings: { ...bookings, call },
+    }
+    const pays = CONFIG.bookings.callers.planner.pays
+    const bill = (CONFIG.roomPrices[kept] * pays) / 100
+    const said = { line: "plannerAsks", about: { bill, room: "3" } }
+    expect(hudFor(asks)?.told).toMatchObject({
+      ...{ ...said, phone: area, other: { room: "3" } },
+      choices: ["keepRoom", "noRoomTomorrow"],
+    })
+    const begun = { ...asks, step: 6 }
+    expect(hudFor(begun)?.saying).toMatchObject([{ ...said, phone: area }])
+    expect(hudFor(begun, "bob")?.saying).toMatchObject([said])
   })
 })
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CLUES } from "@/src/sim/clues"
+import { ASKS_TO_BOOK } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
@@ -45,6 +46,8 @@ describe("the dialogue", () => {
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
+      // By who phones from outside: see bookings.test.ts
+      ...Object.values(ASKS_TO_BOOK),
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
       ...SHOUTS,

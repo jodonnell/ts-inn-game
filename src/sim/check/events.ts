@@ -1,6 +1,7 @@
 import { MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Bookings,
   Goose,
   GooseState,
   Arrivals,
@@ -47,9 +48,17 @@ export const eventsIn = (
   config: Config,
 ): Pick<
   Fields<GameState>,
-  "mice" | "goose" | "power" | "wind" | "visit" | "arrivals" | "phone" | "maid"
+  | "mice"
+  | "goose"
+  | "power"
+  | "wind"
+  | "visit"
+  | "arrivals"
+  | "phone"
+  | "maid"
+  | "bookings"
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
   const isMouse = recordOf<Mouse>({
     place: isPlace,
@@ -149,6 +158,22 @@ export const eventsIn = (
     )
   }
 
+  const isCaller = keyOf(config.bookings.callers)
+  const isBookings = recordOf<Bookings>({
+    random: isRandom,
+    day: whole(-1, MOST_DAYS),
+    call: maybe(
+      recordOf<NonNullable<Bookings["call"]>>({
+        ...{ at: isMinute, who: isCaller, room: maybe(isGuestRoom) },
+      }),
+    ),
+    kept: maybe(
+      recordOf<NonNullable<Bookings["kept"]>>({
+        ...{ at: isMinute, who: isCaller, room: isGuestRoom },
+      }),
+    ),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -194,6 +219,7 @@ export const eventsIn = (
       isArrivals,
     ),
     phone: isPhone,
+    bookings: isBookings,
     maid: isMaid,
   }
 }

@@ -29,10 +29,11 @@ export const at = (state: GameState, minutes: number): GameState => ({
   step: state.playFrom! + stepsIn(minutes - CONFIG.startMinute, CONFIG),
 })
 
-/** Nobody new comes in on any day: for tests of those who are there. */
+/** Nobody new comes in on any day, or phones to: for tests of those who are there. */
 export const NOBODY_COMES = {
   // As if it had been drawn already who does, for longer than any test goes on
   arrivals: { day: 1000, came: 0, due: [] },
+  bookings: { random: 1, day: 1000 },
 } as const satisfies Partial<GameState>
 
 /** All that goes wrong late on the first day is long over: see pileUp.ts. */

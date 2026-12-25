@@ -1,3 +1,4 @@
+import { roomAskedFor } from "./booked"
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
@@ -25,6 +26,7 @@ import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
 import { canBeGiven } from "./openRooms"
 import {
+  canBeKept,
   isTaken,
   otherRoomFor,
   roomToOffer,
@@ -41,16 +43,20 @@ export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
 /**
  * What ending a conversation can do to its guest, and what answering them
  * does: they have been answered, told that the player will be right with them,
- * or were left with no answer.
+ * or were left with no answer. On the phone, a room is kept for who asks for one.
  */
 export type Outcome = Readonly<{
-  kind: NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered"
+  kind:
+    NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered" | "keeps"
   guest: string
 }>
 
 /** The answers that name a room, and which that is as they are given. */
-export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
+export const OFFERS: Partial<
+  Record<SaidId, (world: World, state: GameState) => string | null>
+> = {
   ...{ offerOther: otherRoomFor, offerRoom: roomToOffer },
+  keepRoom: (_, state) => roomAskedFor(state),
 }
 
 /**
@@ -64,6 +70,10 @@ const isSo = (
   guestId: string,
   condition: Condition,
 ): boolean => {
+  if (condition === "canKeep") {
+    const room = roomAskedFor(state)
+    return room !== null && canBeKept(world, state, room)
+  }
   // The first guest waits for whichever room is made ready, while there is any.
   const mustStay =
     state.guests.some((each) => each.id === guestId && isFirstWaiting(each)) &&
@@ -619,7 +629,8 @@ const isOffCord = (
  *
  * On the phone it goes by how far they are from that. The guest isn't at the desk,
  * so nothing comes of it for them there, and they can't be told to wait: what they
- * have asked for is seen to in phone.ts.
+ * have asked for is seen to in phone.ts. Only a room that is promised is kept: see
+ * bookings.ts.
  *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
@@ -675,9 +686,11 @@ export const stepTalk = (
     const room = OFFERS[picked.id]?.(world, state)
     const said = { choice: picked.id, since, ...(room && { room }) }
     const answered = { kind: "answered", guest: talk.guest } as const
+    const keeps = { kind: "keeps", guest: talk.guest } as const
+    const byPhone = picked.id === "keepRoom" ? keeps : null
     return {
       player: { ...player, talk: next, said },
-      outcome: isByPhone ? null : answered,
+      outcome: isByPhone ? byPhone : answered,
     }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {

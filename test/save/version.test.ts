@@ -168,6 +168,14 @@ const SHAPE = [
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: string",
+  "bookings.call.at: number",
+  "bookings.call.room: string",
+  "bookings.call.who: string",
+  "bookings.day: number",
+  "bookings.kept.at: number",
+  "bookings.kept.room: string",
+  "bookings.kept.who: string",
+  "bookings.random: number",
   "cans.supply-closet: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
@@ -870,7 +878,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{ ...sally, extras: { fullDays: [], coffeeBreaks: [1] } },
     maid: { ...sally.maid, here },
   }
+  // Somebody phones for a room for tomorrow, and one is kept for somebody.
+  const asks = { who: "planner", room: "room-1", at: DAY } as const
+  const booked: GameState = {
+    ...{ ...known, bookings: { random: 1, day: 1, call: asks, kept: asks } },
+  }
   const states = [
+    booked,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -903,7 +917,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 85,
+    version: 86,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -921,6 +935,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     lines: [
       "anybodyCouldWalkIn",
       "askedForQuiet",
+      "asksElsewhere",
       "asksForCoffee",
       "asksForPromised",
       "asksForTowel",
@@ -940,6 +955,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "choosesMaster",
       "coldAndTired",
       "comeBackLater",
+      "comesTomorrow",
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
@@ -1029,6 +1045,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
+      "plannerAsks",
       "putsFeetUp",
       "reassigned",
       "reassignedToday",

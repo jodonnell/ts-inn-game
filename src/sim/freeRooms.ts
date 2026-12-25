@@ -1,8 +1,11 @@
 import { MASTER_BEDROOM, ROOM_5 } from "./dialogue"
+import { todayOf } from "./clock"
+import { CONFIG, type Config } from "./config"
 import { wrongIn } from "./faults"
 import { canBeGiven, isClosing, roomsToGiveIn, type Givable } from "./openRooms"
 import { isReserved, type When } from "./reserved"
 import type { GameState, Guest } from "./state"
+import { isStayingOn } from "./stays"
 import type { World } from "./world"
 
 /*
@@ -74,3 +77,42 @@ export const keptRoomsOf = (world: World, when: WhenOpen): readonly string[] =>
   Object.keys(world.guestRooms).filter(
     (room) => isReserved(world, when, room) || isClosing(world, when, room),
   )
+
+/** Whether somebody has moved into their room, and is out of it for good by a day. */
+const isGoneBy = (guest: Guest, day: number) =>
+  guest.checksOut <= day &&
+  (isStayingOn(guest) || guest.plan === "bringKey" || guest.plan === "checkOut")
+
+/** What tells whether a room can be kept for the next day. */
+type Keeping = WhenOpen & Pick<GameState, "guests">
+
+/** Whether an open room can be kept for somebody who comes tomorrow. */
+export const canBeKept = (
+  world: World,
+  state: Keeping,
+  room: string,
+  config: Config = CONFIG,
+): boolean =>
+  canBeGiven(world, state, room, config) &&
+  !isReserved(world, state, room, config) &&
+  state.guests.every(
+    (guest) =>
+      guest.room !== room ||
+      guest.plan === "leave" ||
+      isGoneBy(guest, todayOf(state, config) + 1),
+  )
+
+/**
+ * The room to keep for somebody who comes tomorrow: one that nobody has now, or else one
+ * whose guest leaves by then.
+ */
+export const roomToKeep = (
+  world: World,
+  state: Keeping,
+  config: Config = CONFIG,
+): string | null => {
+  const all = Object.keys(world.guestRooms).filter((room) =>
+    canBeKept(world, state, room, config),
+  )
+  return all.find((room) => !isTaken(state.guests, room)) ?? all[0] ?? null
+}

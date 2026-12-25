@@ -1,4 +1,5 @@
 import { stepArrivals } from "./arrivals"
+import { stepBookings } from "./bookings"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepCheckOuts } from "./checkingOut"
@@ -155,6 +156,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
+  stepBookings,
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   (_, state, config, { before }) => ({

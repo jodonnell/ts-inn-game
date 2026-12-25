@@ -216,6 +216,13 @@ export const en: Language = {
       "Could I get an extra towel?",
     ],
     thanksOnPhone: ["Thank you!", "Bye."],
+    plannerAsks: [
+      "Hello, I'll be passing through tomorrow.",
+      "I'm in bed by ten, and I'd pay {{bill}}.",
+      "Could you keep a room for me?",
+    ],
+    comesTomorrow: ["Wonderful.", "See you tomorrow, then."],
+    asksElsewhere: ["A pity.", "I'll ask somewhere else."],
     getsTowel: ["Oh, the towel!", "Thank you so much."],
     getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
     asksForCoffee: [
@@ -301,6 +308,8 @@ export const en: Language = {
     bringCoffee: "Of course, one coffee coming up.",
     seeToIt: "Oh dear. I'll see to it.",
     onMyWay: "I'm on my way!",
+    keepRoom: "I'll keep Room {{room}} for you.",
+    noRoomTomorrow: "I'm sorry, we're full tomorrow.",
     rightWithYou: "I'll be right with you.",
     goOn: "Continue",
     payMortgage: "Pay {{amount}}",
