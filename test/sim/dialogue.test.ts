@@ -14,6 +14,7 @@ import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MESSAGES } from "@/src/sim/messages"
+import { BUS_LINES } from "@/src/sim/bus"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
@@ -47,6 +48,7 @@ describe("the dialogue", () => {
       ...["getOut", "getOutAgain", "stillThere"],
       ...OUTBURSTS,
       ...shoutsWhileThere(),
+      ...Object.values(BUS_LINES),
       ...MOUSE_SCREAMS,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",

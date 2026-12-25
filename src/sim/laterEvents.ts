@@ -1,5 +1,6 @@
 import { startFeud } from "./notSpeaking"
 import { withAllIn, withLongerStays } from "./notSpeakingDay"
+import { stopBus } from "./bus"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { hasUpgrade } from "./upgrades"
@@ -28,5 +29,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 10 * 60, to: 13 * 60 },
     start: startFeud,
     tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
+  },
+  {
+    // Everybody on it needs a toilet: see bus.ts.
+    id: "tour-bus",
+    ...{ weight: 1, fromDay: 2 },
+    // While most guests are out, and long before bedtime
+    comes: { from: 11 * 60, to: 14 * 60 },
+    start: stopBus,
   },
 ]

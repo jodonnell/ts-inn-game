@@ -1152,6 +1152,39 @@ describe("an answer that a player gives", () => {
   })
 })
 
+describe("somebody from the bus", () => {
+  const start = gameWith(
+    { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+    { guests: [], step: 5 },
+  )
+  const by = { kind: "rider", id: "rider-1" } as const
+  const saying = (line: LineId): GameState => {
+    const says = { line, since: 5 }
+    const rider = {
+      ...{ id: by.id, look: 1, place: IN_LOBBY, since: 5, says },
+      does: "waits" as const,
+    }
+    return {
+      ...start,
+      bus: { random: 1, came: 0, blocked: {}, riders: [rider] },
+    }
+  }
+
+  it("is heard by who is in the room, over their head", () => {
+    const state = saying("busAsks")
+    expect(hudFor(state, "bob")?.saying).toMatchObject([
+      { by, line: "busAsks" },
+    ])
+    expect(hudFor(start, "bob")?.saying).toEqual([])
+  })
+
+  it("is heard all over the inn as the bus stops", () => {
+    const [said] = hudFor(saying("busComesIn"))!.saying
+    expect(said).toMatchObject({ by, line: "busComesIn" })
+    expect(said.door).toBeDefined()
+  })
+})
+
 describe("Sally, beside a player", () => {
   const start = gameWith(
     { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },

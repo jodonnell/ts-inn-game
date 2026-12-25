@@ -2,6 +2,8 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Bus,
+  Rider,
   Feud,
   Goose,
   GooseState,
@@ -26,6 +28,7 @@ import {
   MOST_DAYS,
   recordOf,
   perId,
+  areOf,
   listOf,
   setOf,
   maybe,
@@ -63,6 +66,7 @@ export const eventsIn = (
   | "troubles"
   | "feud"
   | "feudWaits"
+  | "bus"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -199,6 +203,39 @@ export const eventsIn = (
     carried: maybe(isTrue),
   })
 
+  const isRider = where(
+    recordOf<Rider>({
+      id: isId,
+      look: whole(1, config.arrivals.looks - 1),
+      place: isPlace,
+      through: maybe(isThrough),
+      does: keyOf<Rider["does"]>({
+        ...{ waits: 0, goes: 0, inside: 0, strays: 0, leaves: 0 },
+      }),
+      since: isStep,
+      room: maybe(keyOf(world.guestRooms)),
+      says: maybe(isSaid),
+    }),
+    // Who goes to a room, or is in it, knows which.
+    ({ does, room }) =>
+      (room === undefined) === (does === "waits" || does === "leaves"),
+  )
+  const isBus = where(
+    recordOf<Bus>({
+      random: isRandom,
+      came: isMinute,
+      riders: where(
+        listOf(isRider),
+        (riders) => idsOf(riders).size === riders.length,
+      ),
+      blocked: areOf(
+        new Set(Object.keys(world.guestRooms)),
+        whole(0, config.toilet.workSteps - 1),
+      ),
+    }),
+    () => world.wayOut !== undefined,
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -246,6 +283,7 @@ export const eventsIn = (
     troubles: isTroubles,
     feud: orNull(isFeud),
     feudWaits: orNull(isMinute),
+    bus: orNull(isBus),
     phone: isPhone,
     maid: isMaid,
   }

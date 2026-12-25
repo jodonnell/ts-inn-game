@@ -789,12 +789,15 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
-  it.each(["not-speaking"])("begins shortly before %s too", async (event) => {
-    const address = `/?new&e2e=1&event=${event}`
-    window.history.replaceState(null, "", address)
-    await start()
-    expect(stateNow()!.troubles.due).toMatchObject([{ id: event }])
-  })
+  it.each(["not-speaking", "tour-bus"])(
+    "begins shortly before %s too",
+    async (event) => {
+      const address = `/?new&e2e=1&event=${event}`
+      window.history.replaceState(null, "", address)
+      await start()
+      expect(stateNow()!.troubles.due).toMatchObject([{ id: event }])
+    },
+  )
 
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")

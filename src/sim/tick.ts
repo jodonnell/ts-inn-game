@@ -2,6 +2,7 @@ import { stepArrivals } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
+import { stepBus } from "./bus"
 import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
@@ -199,6 +200,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepParrot(world, before, state, config),
   stepCat,
   stepMaid,
+  // Before the next one can stop, so that nobody walks in the step in which it does
+  (world, state, config, { worked }) => stepBus(world, state, worked, config),
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),

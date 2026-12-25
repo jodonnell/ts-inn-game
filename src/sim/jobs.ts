@@ -71,6 +71,23 @@ const toiletsIn = (
     ]
   })
 
+/** The toilet in a bathroom, if who came by bus has left it blocked: see bus.ts. */
+const leftBlockedIn = (
+  world: World,
+  { bus, guests }: GameState,
+  bathroom: string,
+  { toilet: { workSteps } }: Config,
+): Job[] =>
+  Object.entries(bus?.blocked ?? {}).flatMap(([room, work]): Job[] => {
+    const toilet = toiletOf(world, room)
+    if (!toilet || world.guestRooms[room].bathroom !== bathroom) return []
+    // Whoever plunges it for its guest does so for all.
+    if (isToiletBlocked(guests, room)) return []
+    const { x, y, width, height } = toilet
+    const id = toiletIdOf(room)
+    return [{ x, y, width, height, id, type: "toilet", workSteps, work }]
+  })
+
 /** The fire of a room, if it has burned down. */
 const firesIn = (
   { rooms }: World,
@@ -170,6 +187,7 @@ export const jobsIn = (
     )
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...toiletsIn(world, state, room, config),
+  ...leftBlockedIn(world, state, room, config),
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
   ...state.mud
@@ -193,9 +211,11 @@ export const workOn = (
     mud,
     webs,
     boards,
+    bus,
   }: Pick<
     GameState,
-    "fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards"
+    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
+    | "bus"
   >,
   id: string,
 ): number => {
@@ -212,7 +232,11 @@ export const workOn = (
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,
   )
-  return blocked?.wants?.work ?? 0
+  if (blocked) return blocked.wants?.work ?? 0
+  const left = Object.entries(bus?.blocked ?? {}).find(
+    ([room]) => toiletIdOf(room) === id,
+  )
+  return left?.[1] ?? 0
 }
 
 type Jobs = Pick<GameState, "fixtures" | "mud">

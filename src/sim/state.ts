@@ -496,6 +496,35 @@ export type Feud = Readonly<{
   carried?: true
 }>
 
+/** Somebody from the bus, who is no guest: see bus.ts. */
+export type Rider = Readonly<{
+  id: string
+  /** What they look like, as for a guest. */
+  look: number
+  place: Place
+  through?: Guest["through"]
+  /**
+   * They wait in line, go to a bathroom or are inside it, have strayed into a guest's
+   * room, or go back to the bus.
+   */
+  does: "waits" | "goes" | "inside" | "strays" | "leaves"
+  /** Since which step. Who still gets off begins with it later. */
+  since: number
+  /** The guest room whose bathroom it is, or that they stray into. */
+  room?: string
+  says?: Guest["says"]
+}>
+
+/** The bus that stops in front of the inn, and whoever of it is about. */
+export type Bus = Readonly<{
+  random: number
+  /** When it came, in minutes since the game's first midnight. */
+  came: number
+  riders: readonly Rider[]
+  /** The guest rooms whose toilet they have blocked, each with the work it has had. */
+  blocked: Readonly<Record<string, number>>
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -612,6 +641,8 @@ export type GameState = Readonly<{
    * soon as two can. It is null unless they are to, and once they have.
    */
   feudWaits: number | null
+  /** The bus that has stopped, or null while there is none. */
+  bus: Bus | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

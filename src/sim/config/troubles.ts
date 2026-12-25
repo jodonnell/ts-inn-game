@@ -35,5 +35,32 @@ export const TROUBLES = {
       // 6 seconds
       staysAfter: 10,
     },
+    /** The bus whose riders all need a toilet: see bus.ts. */
+    bus: {
+      /** It stops for so many minutes. Then all go back to it, */
+      // Two minutes and a half of play
+      stops: 240,
+      /** and it is gone after so many more at the latest. */
+      boards: 90,
+      /** So many get off, */
+      riders: 6,
+      /** one so many steps after the other, */
+      gapSteps: 16,
+      /** and walk so far in a step, as they are in a hurry. */
+      // 112 px a second
+      speed: 560,
+      /** How far they stand from each other in line. */
+      // Three quarters of a tile
+      apart: 2400,
+      /** So many minutes they wait before they stray into any room. */
+      // A bit more than a minute
+      patience: 110,
+      /** Every so many steps the first in line asks for an open door. */
+      asksEvery: 200,
+      /** How many steps they are in the bathroom, */
+      insideSteps: 100,
+      /** and of how many of a hundred the toilet is blocked after that. */
+      blocksPercent: 40,
+    },
   },
 }

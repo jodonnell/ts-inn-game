@@ -99,6 +99,14 @@ export type LineId =
   | "mouseOnMyFoot"
   /** The same to a player who presses at them, */
   | "getItOut"
+  /** By who has come by bus and needs a toilet, in turn as it goes on: see bus.ts. */
+  | "busComesIn"
+  | "busAsks"
+  | "busFindsOne"
+  | "busThanks"
+  | "busBlocked"
+  | "busStrays"
+  | "busMissed"
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
@@ -583,6 +591,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseLookedAtMe: screamed(16),
   mouseOnMyFoot: screamed(21),
   getItOut: screamed(23),
+  busComesIn: criedOut(29, 24),
+  busAsks: shouted(33),
+  busFindsOne: shouted(32),
+  busThanks: plain(26),
+  busBlocked: plain(34),
+  busStrays: shouted(21),
+  busMissed: shouted(24),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },

@@ -108,6 +108,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the message word for word, and `warmth` counts those against the others. They make up at `closeAt`, or have had
   enough at `coldAt` or once it is `until`. If one is called away it ends with nothing lost or won. Until two can
   come down, `feudWaits` in the state says until when that may still be.
+- **Who comes by bus** (`bus.ts`) is no guest: `bus` in the state has them all, until it is gone, with random numbers of its
+  own. They line up in the lobby. The first in line goes to any guest room whose door stands open, if nobody is in there
+  and its toilet works, and shuts the door on the way out. Some leave the toilet blocked, which is a job as if its guest
+  had called about it. Who waits for too long strays into a room, and a guest there is `disturbed`. They all leave with
+  the bus, and nobody of them is there for long after. In `src/render/` they wear the clothes of guests.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

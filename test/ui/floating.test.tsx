@@ -150,6 +150,19 @@ describe("what things are put over", () => {
     expect(overPerson(sally)(pictureOf(state))).toBeNull()
   })
 
+  it("is the head of somebody from the bus, for what they say", () => {
+    const state = gameWith({ ann: { place: IN_HALLWAY } })
+    const rider = {
+      ...{ id: "rider-1", look: 1, place: IN_HALLWAY, since: 0 },
+      does: "waits" as const,
+    }
+    const bus = { random: 1, came: 0, blocked: {}, riders: [rider] }
+    const there = pictureOf({ ...state, bus })
+    expect(overPerson({ kind: "rider", id: "rider-1" })(there)).toEqual(
+      toScreen(there.view, toSpace(IN_HALLWAY, HEAD_HEIGHT)),
+    )
+  })
+
   it("is over a place as over the head of who stands there", () => {
     const still = pictureOf(now)
     const bob = overPerson({ kind: "player", id: "bob" })(still)
