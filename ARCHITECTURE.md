@@ -62,6 +62,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
   front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+- **Two who have booked the same room** come in together on some of the other dry days (`doubleBooked.ts`, from `bookedAt`
+  in `troubles`, or as soon after it as a room is free). They are guests like all others who come by day, but for
+  `claims`: the room, which nobody else can have meanwhile, and what they have to show for it (`PROOFS` in `claims.ts`
+  says which of it holds, and to players only its words do). A player who says whose the room is, or gives one of them its
+  key, has decided. Who is wrong and isn't given it leaves. Who is right sits in at the desk (`sitIn.ts`), and so do both if
+  nobody decides in time: until they get a room, that one or another, or until the evening. Whoever waits beside them
+  loses patience twice as fast.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -455,5 +462,6 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+  `?event=double-booked` begins new games shortly before two claim one room (`doubleBookedDay.ts`), also with `?seat=1`.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

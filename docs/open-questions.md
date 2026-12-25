@@ -1277,9 +1277,29 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 45 days of a hundred, or 33 with those below who have booked the same room. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## Two who have booked the same room
+
+Event 39 of the briefs for later days.
+
+- They come on 12 days of a hundred, on which nothing else goes wrong, between 10 AM and 1 PM. That leaves 33 days of a
+  hundred with nothing. If no room is free they wait for one until 4 PM, and then don't come that day. Default: so.
+- They come in place of the last new guest of that day, so that one more than usual asks for a room. Default: so.
+- They never claim the master bedroom, as it goes by another name. Default: so.
+- Who is right has something that looks odd and says this inn, that room and today. What the other shows looks fine, and
+  is for another inn or last year, or its ink is still wet. There are three of each. Players find out by reading, and
+  nothing in the inn has to be looked up. More of them, or some that need a look at a book on the desk? Default: later.
+- The game doesn't say whether a choice was right, but the wrong guest gives up at once, and the right one sits down on the
+  floor. Default: so.
+- The wrong one, once given the room, is a guest like any other, and pays. Default: so.
+- With nobody to decide, both sit in after 2 hours, or 75 seconds. A sit-in ends as they get any room, and costs a star
+  then. At 7 PM they give up and leave, and nothing is paid. Default: so.
+- Others who wait at the desk lose patience twice as fast during it. It wakes nobody and bothers nobody in the lobby.
+  Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
