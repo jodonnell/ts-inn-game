@@ -3,6 +3,7 @@ import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
+import { isInFoam } from "./foam"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
@@ -99,7 +100,10 @@ export const stepPlayer = (
       did: outcome ? [outcome] : [],
     }
   }
-  const walked = go(world, state.doors, player, input, config)
+  // Nobody runs where they can't see their feet.
+  const { runs, ...walks } = input
+  const wades = runs && isInFoam(world, state, player.place)
+  const walked = go(world, state.doors, player, wades ? walks : input, config)
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)

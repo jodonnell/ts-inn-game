@@ -2,6 +2,7 @@ import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
+import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
@@ -47,7 +48,7 @@ import {
 } from "./towels"
 import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
-import { roomAt, type World } from "./world"
+import { middleOf, roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { isBehindCounter, isInTalkingReach } from "./standing"
 
@@ -195,8 +196,10 @@ const tapTarget = (
     if (swap) return swap
   }
   if (isLaundry) {
-    const lying = litterIn(world, state, room, config).filter(({ id }) =>
-      canPickUp(state, id, player.id),
+    const lying = litterIn(world, state, room, config).filter(
+      (each) =>
+        canPickUp(state, each.id, player.id) &&
+        !isInFoam(world, state, middleOf(each)),
     )
     const thing = nearestInReach(place, lying, config)
     if (thing) return { kind: "pickUp", id: thing.id }

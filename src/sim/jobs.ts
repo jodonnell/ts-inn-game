@@ -2,7 +2,7 @@ import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken } from "./disrepair"
-import { foamJobsIn, SOAPY_WASHER } from "./foam"
+import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { freshPot } from "./pot"
@@ -177,6 +177,8 @@ export const jobsIn = (
   ...foamJobsIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
+    // Nobody sees any under foam.
+    .filter((mud) => !isInFoam(world, state, middleOf(mud)))
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
       type: "mud" as const,

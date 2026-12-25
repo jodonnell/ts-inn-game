@@ -52,10 +52,10 @@ export const handle = <T extends Handled>(
   state: T,
   tap: HandlingTap,
   by: Pick<Player, "id" | "place">,
-  before: Pick<GameState, "step" | "playFrom" | "power">,
+  before: Pick<GameState, "step" | "playFrom" | "power" | "foam">,
   config: Config,
 ): T => {
-  const { step, playFrom, power } = before
+  const { step, playFrom, power, foam } = before
   switch (tap.kind) {
     case "pickUp":
     case "putDown":
@@ -97,7 +97,7 @@ export const handle = <T extends Handled>(
     case "leaveCoffee":
       return tapCup(world, state, tap, by.id, before, config)
     default: {
-      const now = { ...state, step, playFrom, power }
+      const now = { ...state, step, playFrom, power, foam }
       const after = tapLaundry(world, now, tap, by.id, config)
       const { linen, towels, laundry } = after
       return { ...state, linen, towels, laundry }

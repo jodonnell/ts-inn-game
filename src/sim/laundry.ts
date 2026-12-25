@@ -1,5 +1,6 @@
 import { timeOf } from "./clock"
 import type { Config } from "./config"
+import { isFoaming } from "./foam"
 import { linenOf, nextLinenId, strippedIn, type NeedsTap } from "./linen"
 import { without } from "./loose"
 import { cutSince } from "./power"
@@ -73,7 +74,7 @@ export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
 type Stocked = Pick<
   GameState,
-  "step" | "playFrom" | "power" | "linen" | "towels" | "laundry"
+  "step" | "playFrom" | "power" | "linen" | "towels" | "laundry" | "foam"
 >
 type Around = Stocked & Pick<GameState, "fixtures" | "litter">
 
@@ -83,12 +84,13 @@ const nowIn = (
   config: Config,
 ) => timeOf({ step: cutSince(power) ?? step, playFrom }, config)
 
-/** Whether a machine has something in it that isn't done yet. */
+/** Whether a machine has something in it that isn't done yet, or foams. */
 export const isRunning = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "foam">,
   machine: Machine,
   config: Config,
 ): boolean => {
+  if (machine === "washer" && isFoaming(state)) return true
   const load = state.laundry[machine]
   return load !== null && nowIn(state, config) < load.until
 }
@@ -98,7 +100,7 @@ export const isRunning = (
  * long as it had to go then.
  */
 export const goesOn = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "foam">,
   config: Config,
 ): Laundry => {
   const { laundry, step, playFrom } = state

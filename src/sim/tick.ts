@@ -7,6 +7,7 @@ import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepFoamMinded } from "./foamMinded"
 import { stepFoam } from "./foamSpreads"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
@@ -176,6 +177,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { worked }) => ({
     foam: stepFoam(world, state, worked, config),
   }),
+  (world, state, config) => ({ guests: stepFoamMinded(world, state, config) }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),

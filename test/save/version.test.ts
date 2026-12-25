@@ -258,6 +258,7 @@ const SHAPE = [
   "guests[][12].heardSinging: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
+  "guests[][12].inFoam: boolean",
   "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
@@ -687,7 +688,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const shrieks: GameState = {
     ...screamed,
     guests: screamed.guests.map((guest) =>
-      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+      guest.plan === "wait"
+        ? { ...guest, sawMouse: true, inFoam: true }
+        : guest,
     ),
   }
   const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
@@ -935,7 +938,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 91,
+    version: 92,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -967,6 +970,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",
+      "cannotSeeMyShoes",
       "charmingPlace",
       "checksOut",
       "checksOutAgain",
@@ -1100,6 +1104,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "toiletWorks",
       "toiletWorksLate",
       "triesToSleep",
+      "trodOnSomething",
       "tryTheFuseBox",
       "turnedAway",
       "turnedAwayFull",
@@ -1119,6 +1124,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whoIsBreathingOnMe",
       "whoTurnedOffTheLights",
       "whoseAreThese",
+      "whoseBathIsThis",
       "whoseHandIsThis",
       "whyStillHere",
       "willBeDirtyTomorrow",

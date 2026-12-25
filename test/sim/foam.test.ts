@@ -4,7 +4,13 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { foamSpotsOf, isInFoam, SOAPY_WASHER, startFoam } from "@/src/sim/foam"
-import { workOn } from "@/src/sim/jobs"
+import { IN_FOAM } from "@/src/sim/foamMinded"
+import { NO_INPUT } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { isRunning } from "@/src/sim/laundry"
+import { stayOf } from "@/src/sim/stays"
+import { awakeSince, outOfBed } from "./tired"
+import { jobsIn, workOn } from "@/src/sim/jobs"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stepTroubles } from "@/src/sim/troubles"
@@ -49,6 +55,8 @@ const goOn = (from: GameState, steps: number) => {
   for (let i = 0; i < steps; i += 1) state = frozenTick(world, state)
   return state
 }
+const allPutAway = ({ litter }: GameState): GameState["litter"] =>
+  Object.fromEntries(Object.keys(litter).map((id) => [id, { kind: "putAway" }]))
 const idsIn = ({ foam }: GameState) => Object.keys(foam?.spots ?? {})
 /** Holds E until something is so. */
 const holds = (from: GameState, isSo: (state: GameState) => boolean) => {
@@ -180,5 +188,87 @@ describe("the foam of later days", () => {
     expect(begun.foam).toMatchObject({ spots: {} })
     const over = goOn({ ...begun, foam: null }, stepsIn(3, CONFIG))
     expect(over.foam).toBeNull()
+  })
+})
+
+describe("what is under the foam", () => {
+  const [first] = spots
+  const inIt = middleOf(first)
+  const foamy: GameState = {
+    ...quiet,
+    foam: { since: quiet.step, stopped: quiet.step, spots: { [first.id]: 0 } },
+  }
+  const [thing] = Object.keys(quiet.litter)
+  const tapOf = (state: GameState) =>
+    interactionsOf(world, state, state.players[0], CONFIG).tap
+
+  it("can't be picked up until it is mopped", () => {
+    const litter = {
+      ...allPutAway(quiet),
+      [thing]: { kind: "floor", ...inIt } as const,
+    }
+    const picksUp = { kind: "pickUp", id: thing }
+    expect(tapOf(withAnn({ ...quiet, litter }, inIt))).toEqual(picksUp)
+    expect(tapOf(withAnn({ ...foamy, litter }, inIt))).not.toEqual(picksUp)
+  })
+
+  it("is mud that is mopped only after it", () => {
+    const patch = { ...first, ...CONFIG.mudPatch, ...inIt, id: "mud", work: 0 }
+    const { id, x, y, width, height, work } = patch
+    const mud = [{ id, x, y, width, height, work }]
+    const jobs = (state: GameState) =>
+      jobsIn(world, { ...state, mud }, CLOSET, CONFIG).map(({ type }) => type)
+    expect(jobs(quiet)).toContain("mud")
+    expect(jobs(foamy)).toContain("foam")
+    expect(jobs(foamy)).not.toContain("mud")
+  })
+
+  it("is a floor that nobody can run on", () => {
+    const runs = { ...NO_INPUT, moveX: 1, runs: true } as const
+    const farBy = (state: GameState) => {
+      const [ann] = frozenTick(world, state, { ann: runs }).players
+      return ann.place.x - inIt.x
+    }
+    expect(farBy(withAnn(quiet, inIt))).toBeGreaterThan(CONFIG.playerSpeed)
+    expect(farBy(withAnn(foamy, inIt))).toBe(CONFIG.playerSpeed)
+  })
+
+  it("has the washer do no laundry until it is stopped", () => {
+    expect(isRunning(quiet, "washer", CONFIG)).toBe(false)
+    expect(isRunning(foaming, "washer", CONFIG)).toBe(true)
+    expect(isRunning(foaming, "dryer", CONFIG)).toBe(false)
+    expect(isRunning(foamy, "washer", CONFIG)).toBe(false)
+  })
+})
+
+describe("a guest in the foam", () => {
+  const spot = spots.find(({ room }) => room === "hallway")!
+  const any = game.guests.find(({ room }) => room !== null)!
+  const {
+    doing: _,
+    busyUntil: __,
+    ...comes
+  } = {
+    ...{ ...outOfBed(any), ...awakeSince(2 * DAY + 11 * HOUR) },
+    ...{ plan: "comeBack" as const, checksOut: 5, place: middleOf(spot) },
+  }
+  void [_, __]
+  const seenIn = (spots: Record<string, number>) => {
+    const foam = { since: quiet.step, stopped: quiet.step, spots }
+    return frozenTick(world, { ...quiet, foam, guests: [comes] })
+  }
+
+  it("minds it once a stay, and says so", () => {
+    const next = seenIn({ [spot.id]: 0 })
+    const [guest] = next.guests
+    expect(guest).toMatchObject({ inFoam: true, says: { since: next.step } })
+    expect(IN_FOAM).toContain(guest.says!.line)
+    expect(stayOf(guest)?.reasons).toContain("inFoam")
+    const [later] = frozenTick(world, next).guests
+    expect(later.says).toEqual(guest.says)
+  })
+
+  it("minds none that is elsewhere", () => {
+    expect(seenIn({ [spots.at(-1)!.id]: 0 }).guests[0].inFoam).toBeUndefined()
   })
 })

@@ -16,7 +16,10 @@ import { isInTalk } from "./standing"
  * box.
  */
 
-type Electric = Pick<GameState, "step" | "playFrom" | "power" | "laundry">
+type Electric = Pick<
+  GameState,
+  "step" | "playFrom" | "power" | "laundry" | "foam"
+>
 
 /**
  * The power at the end of a step, given the ids of the jobs worked on, and what runs on
