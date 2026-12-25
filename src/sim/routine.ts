@@ -16,9 +16,11 @@ import { restlessnessAt } from "./restless"
 import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
+import { isStormedIn } from "./storm"
 import { minutesToWalk } from "./ways"
 import { distance, middleOf, roomAt, type World } from "./world"
 import { isInTalk } from "./standing"
+import { ringIn } from "./ring"
 
 /*
  * What comes next in the day of a guest who is up in their room. First of all that is
@@ -49,6 +51,7 @@ export type Around = Pick<
   | "guests"
   | "mice"
   | "bees"
+  | "ring"
   | "phone"
   | "random"
   | "troubles"
@@ -56,6 +59,7 @@ export type Around = Pick<
   | "fumes"
   | "party"
   | "wedding"
+  | "stormIn"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -146,7 +150,7 @@ export const hasTimeFor = (
  * and neither wait for something there nor talk to anybody, also on the phone.
  */
 export const isFree = (
-  { players, mice, phone, guests }: Around,
+  { players, mice, phone, guests, ring }: Around,
   guest: Guest,
   now: number,
   config: Config,
@@ -163,19 +167,43 @@ export const isFree = (
     !abed &&
     !wants &&
     !breakfast &&
+    ringIn({ ring })?.by !== id &&
     !isCalling &&
     !isKeptByMouse(mice, guest)
   )
 }
 
+type Taken = Pick<GameState, "guests">
+
+/** The seats that nobody sits or sleeps in, or is on the way to. */
+export const freeSeats = (
+  world: World,
+  around: Pick<Around, "step" | "playFrom" | "visit" | "guests">,
+  config: Config,
+): readonly Seat[] =>
+  world.seats.filter(
+    ({ id, down }) =>
+      !around.guests.some(({ seat }) => seat === id) &&
+      !isSleptIn(world, around, down, config),
+  )
+
+/** And the spots to stand about at that are nobody's. */
+export const freeSpots = (
+  { spots = [] }: World,
+  guests: Taken["guests"],
+): readonly Seat[] =>
+  spots.filter(({ id }) => !guests.some(({ seat }) => seat === id))
+
 /**
  * The seats for somebody that nobody sits or sleeps in, or is on the way to. Those who work
- * need room for a laptop, which a chess table hasn't, and leave seats for others.
+ * need room for a laptop, which a chess table hasn't, and leave seats for others. On a day
+ * on which nobody goes out, the others stand about if there is none: see stormIn.ts.
  */
 export const seatsFor = (
   world: World,
   around: Around,
   { shift }: Guest,
+  now: number,
   config: Config,
 ): readonly Seat[] => {
   const { guests, wedding } = around
@@ -185,12 +213,11 @@ export const seatsFor = (
     timeOf(around, config) >= wedding.hour - config.wedding.keepsFree
   if (isKept) return []
   const { worksHere } = config
-  const free = world.seats.filter(
-    ({ id, down }) =>
-      !guests.some(({ seat }) => seat === id) &&
-      !isSleptIn(world, around, down, config),
-  )
-  if (!shift) return free
+  const free = freeSeats(world, around, config)
+  if (!shift)
+    return free.length === 0 && isStormedIn(around, now)
+      ? freeSpots(world, guests)
+      : free
   const others = guests.filter((each) => each.shift && each.seat !== undefined)
   return others.length < worksHere.atOnce
     ? free.filter(({ kind }) => kind !== "games")
@@ -235,7 +262,7 @@ export const nextFor = (
   if (restingAt(guest, now, config) === "sleeping") return { does: "sleeps" }
 
   if (isCozy(around, config) && !shift && !guest.hungover) {
-    const seats = seatsFor(world, around, guest, config).filter((seat) =>
+    const seats = seatsFor(world, around, guest, now, config).filter((seat) =>
       hasTimeByFire(world, around, guest, seat, now, config),
     )
     const nearest = nearestToFire(world, seats)
@@ -246,7 +273,10 @@ export const nextFor = (
   // With no fire to sit by they stay under their blankets.
   if (isCold(around, config) && !shift) return { does: "staysIn" }
 
-  const { full, goFrom } = config.restless
+  const { full, goFrom: usual } = config.restless
+  const goFrom = isStormedIn(around, now)
+    ? Math.min(usual, config.stormIn.goFrom)
+    : usual
   const isDone = now >= busyUntil
   const urge = restlessnessAt(guest, now, config)
   const wantsOut = !guest.hungover && urge >= goFrom && (isDone || urge >= full)
@@ -258,7 +288,7 @@ export const nextFor = (
   const isBeset =
     bees !== undefined &&
     roomAt(world, bees.place) === roomAt(world, world.desk)
-  const free = isBeset ? [] : seatsFor(world, around, guest, config)
+  const free = isBeset ? [] : seatsFor(world, around, guest, now, config)
   const seatsWithTime = (isForCoffee: boolean) =>
     free.filter((seat) =>
       hasTimeFor(world, guest, seat, now, config, isForCoffee),
@@ -275,7 +305,7 @@ export const nextFor = (
     forCoffee.length > 0 && cravingAt(guest, now, config) >= urge
   if (shift || !wantsOut || isForCoffee)
     return canFetch ? comeDown(forCoffee) : { does: "staysIn" }
-  return canStroll(world, guest, now, config)
+  return !isStormedIn(around, now) && canStroll(world, guest, now, config)
     ? { does: "goesOut" }
     : comeDown(seatsWithTime(false))
 }

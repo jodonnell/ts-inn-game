@@ -19,7 +19,7 @@ const TURNS = 2.4
 /** How high it is over whoever has it, in tiles. */
 const HELD_UP = 1.75
 
-export const createRingView = (world: World, config: Config) => {
+export const createWeddingRingView = (world: World, config: Config) => {
   const group = new Group()
   const ring = readyMesh(
     new TorusGeometry(RING.radius, RING.tube, 10, 28),

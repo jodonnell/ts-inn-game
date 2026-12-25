@@ -1,4 +1,4 @@
-/* The mouse, the goose and the skunk, and what guests do about a mouse. */
+/* The mouse, the goose, the skunk and a toddler on the run, and what guests do about a mouse. */
 
 export const CREATURES = {
   /** What a guest does about a mouse in their room: see panic.ts. */
@@ -331,5 +331,44 @@ export const CREATURES = {
     entersTiles: 3,
     /** How near to it guests see what it is */
     seenTiles: 3,
+  },
+  /**
+   * How a toddler on the run gets about: see toddler.ts. Distances are in tiles, and
+   * they go so far in a step.
+   */
+  toddler: {
+    // 160 px a second: faster than players walk, and slower than they run
+    speed: 800,
+    /** By the hand of a player, who may run, and tired, on the way to bed */
+    ledSpeed: 1000,
+    homeSpeed: 500,
+    /** How near a player has them run off, and how near one they would rather not pass */
+    frightTiles: 4,
+    dodgeTiles: 1.5,
+    /** How far they run in one go, for fun and from a player at most */
+    runs: { from: 4, to: 10 },
+    fleesTiles: 8,
+    /** For how many steps they stop to giggle */
+    // 0.7 to 1.5 seconds
+    rests: { from: 14, to: 30 },
+    /** How near one has to be to catch them */
+    catchTiles: 1.5,
+    /** How far behind a player they walk, and from how far on they have got loose */
+    besideTiles: 0.8,
+    letsGoTiles: 3,
+    /** How near the door of their room they go in by themselves */
+    homeTiles: 1.5,
+    /** After how many minutes of the clock they have had enough, and also if held */
+    // 75 seconds
+    lasts: 120,
+    mostHeld: 240,
+    /** For so many minutes at most they wait for a guest to be up in their room */
+    waits: 60,
+    /** How many muddy prints they leave, and how far apart */
+    prints: 8,
+    printEvery: 6,
+    /** After how many steps their guest shouts for them again */
+    // 12 seconds
+    shoutEvery: 240,
   },
 }

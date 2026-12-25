@@ -1,7 +1,8 @@
 import { isKevin, isShoutedAtClock } from "./alarmClocks"
-import { isAsleep, isInBed, isRising, isUpset } from "./beds"
+import { isAsleep, isInBed, isRising, isSleepwalking, isUpset } from "./beds"
 import { isUpForBreakfast } from "./breakfast"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
+import { aheadBy } from "./clocksBack"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { hearsAtNight, missesAlarm } from "./earplugs"
@@ -19,10 +20,12 @@ import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
 import { isShoutedAtNoise } from "./singing"
+import { draggingIn, hasBrokenBed, isJustGivenBed } from "./spareBed"
 import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
 import { hasUpgrade, type Equipped } from "./upgrades"
 import { roomAt, type World } from "./world"
+import { drawTrain } from "./train"
 
 /*
  * Guests sleep once they are tired enough, and wake by themselves once they are
@@ -36,7 +39,7 @@ import { roomAt, type World } from "./world"
  */
 
 /** What makes noise, or keeps someone awake. */
-type Around = Pick<GameState, "players" | "doors">
+type Around = Pick<GameState, "players" | "doors" | "brokenBed">
 
 /** How likely a door that is used in a room is to wake somebody there, in percent. */
 const doorNoise = (state: Equipped, { noise, innShop }: Config): number =>
@@ -72,14 +75,14 @@ const shout = (line: LineId, since: number): Pick<Guest, "says"> => ({
   says: { line, since },
 })
 
-const wake = (guest: Guest, now: number): Guest => {
+const wake = (guest: Guest, now: number, line: LineId): Guest => {
   const { woken = 0 } = guest
   return {
     ...guest,
     doing: { upset: 0 },
     woken: woken + 1,
     ...(guest.hungover && { wantedQuiet: true }),
-    ...shout(toldToGetOut(guest), now),
+    ...shout(line, now),
   }
 }
 
@@ -97,10 +100,13 @@ const calmDown = (
   const { upset, then } = doing
   if (isSomebodyThere) {
     const isDue = !says || now >= says.since + config.shoutEvery
-    // Who was woken by a song or a clock has told nobody to get out yet.
+    // Who was woken by a song, or the washer, or a clock has told nobody to get out yet.
     const line = then
       ? stillThereAfter(says?.line)
-      : says && (isShoutedAtNoise(says.line) || isShoutedAtClock(says.line))
+      : says &&
+          (isShoutedAtNoise(says.line) ||
+            isShoutedAtClock(says.line) ||
+            says.line === "washerWakes")
         ? toldToGetOut(guest)
         : "stillThere"
     if (isDue)
@@ -151,16 +157,18 @@ const goesOutAtOnce = (guest: Guest): boolean =>
 
 /**
  * When somebody goes down to check out on a day, drawn from the times that are far
- * enough from when others do: from all of them if there is no such time left.
+ * enough from when others do: from all of them if there is no such time left. Who is
+ * `early` goes by so many minutes sooner.
  */
 const drawCheckOutAt = (
   guests: readonly Guest[],
   today: number,
+  early: number,
   { checkOut }: Config,
   drawnBefore: number,
 ): Readonly<{ at: number; random: number }> => {
   const { from, to, apart } = checkOut
-  const midnight = today * MINUTES_PER_DAY
+  const midnight = today * MINUTES_PER_DAY - early
   const all = Array.from(
     { length: to - from },
     (_, minute) => midnight + from + minute,
@@ -196,12 +204,14 @@ const getUp = (
   const { abed, alarm, ...rest } = guest
   const today = dayOf(now, config)
   const tiredness = tirednessAt(guest, now, config)
+  const early = aheadBy(guest, config)
   const isForWork = hasToGetUp(world, guest, now, config)
   if (isForWork && tiredness >= config.tiredness.sleepsThrough)
     return { guest: stayingIn(guest, today), random: drawnBefore }
   const isRinging =
-    (alarm !== undefined && isStayingOn(guest) && now >= alarm) || isForWork
-  const hasSlept = abed && isRested(guest, now, config)
+    (alarm !== undefined && isStayingOn(guest) && now >= alarm - early) ||
+    isForWork
+  const hasSlept = abed && isRested(guest, now + early, config)
   const isUpToEat = abed && isUpForBreakfast(guest, now, config)
   if (!isRinging && !hasSlept && !isUpToEat)
     return { guest, random: drawnBefore }
@@ -229,7 +239,11 @@ const getUp = (
   if (today < guest.checksOut) {
     return withOuting(world, up, now, config, left.random)
   }
-  const goes = drawCheckOutAt(guests, today, config, left.random)
+  if (guest.trainAt !== undefined) {
+    const goes = drawTrain(world, up, today, config, left.random)
+    return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }
+  }
+  const goes = drawCheckOutAt(guests, today, early, config, left.random)
   return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }
 }
 
@@ -242,7 +256,7 @@ const getUp = (
 export const stepSleepers = (
   world: World,
   before: GameState,
-  after: Around & Pick<GameState, "guests">,
+  after: Around & Pick<GameState, "guests" | "ring">,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const now = before.step + 1
@@ -253,6 +267,7 @@ export const stepSleepers = (
   /** When two get up in the same step, the second knows when the first goes down. */
   let known = after.guests
   const guests = after.guests.map((each, index) => {
+    if (hasBrokenBed(after, each)) return each
     const isNewDay =
       (dayOf(minutes, config) > dayOf(minutesBefore, config) ||
         goesOutAtOnce(each)) &&
@@ -274,15 +289,21 @@ export const stepSleepers = (
         !isExpected && isSomebodyIn(world, after.players, room)
       return calmDown(guest, doing, isSomebodyThere, now, resting, config)
     }
-    if (!isInBed(guest) || isRising(doing)) return guest
+    if (!isInBed(guest) || isRising(doing) || isSleepwalking(doing))
+      return guest
     if (doing !== resting) return { ...guest, doing: resting }
     if (doing === "reading") return guest
-    const noise = noiseIn(world, before, after, room, config)
+    if (isJustGivenBed(guest, now, config)) return guest
+    const near = noiseIn(world, before, after, room, config)
+    const dragged = draggingIn(world, before, after, room, config)
+    const noise = Math.max(near, dragged)
     if (noise === 0 || isKevin(guest)) return guest
     const percent = hearsAtNight(before, noise, minutes, config)
     const drawn = randomBelow(random, 100)
     random = drawn.random
-    return drawn.value < percent ? wake(guest, now) : guest
+    if (drawn.value >= percent) return guest
+    const line = near > 0 ? toldToGetOut(guest) : "whatIsThatNoise"
+    return wake(guest, now, line)
   })
   return { guests: shared(after.guests, guests), random }
 }

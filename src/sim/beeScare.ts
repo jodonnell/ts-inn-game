@@ -32,7 +32,7 @@ const runDown = (
   if (isRising(guest.doing) && guest.doing.then !== "toBed") return guest
   if (!isFree(around, guest, now, config)) return guest
   if (guest.hungover && !guest.craving) return guest
-  const seat = guest.seat ?? seatsFor(world, around, guest, config)[0]?.id
+  const seat = guest.seat ?? seatsFor(world, around, guest, now, config)[0]?.id
   if (seat === undefined) return guest
   const says = { line: "beesInMyRoom", since: around.step + 1 } as const
   return {

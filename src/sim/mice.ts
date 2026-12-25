@@ -1,5 +1,5 @@
 import { isPercy } from "./named"
-import { isRising, isUpset } from "./beds"
+import { isRising, isSleepwalking, isUpset } from "./beds"
 import type { Config } from "./config"
 import { fearOf } from "./fears"
 import { nearestInReach } from "./reach"
@@ -37,9 +37,12 @@ export const isFleeing = (doing: Doing | undefined): doing is Fleeing =>
 export const isUpForMouse = (doing: Doing | undefined): boolean =>
   isRising(doing) ? doing.then === "toDoor" : isInScene(doing)
 
-/** Whether a guest is in trouble: somebody upset them, or there is a mouse in their room. */
+/**
+ * Whether a guest is in trouble: somebody upset them, or there is a mouse in their room, or
+ * they walk in their sleep.
+ */
 export const isBothered = (doing: Guest["doing"]): boolean =>
-  isUpset(doing) || isUpForMouse(doing)
+  isUpset(doing) || isUpForMouse(doing) || isSleepwalking(doing)
 
 /** Whether they are on their feet for it, and seen to by panic.ts alone. */
 export const isInScene = (doing: Doing | undefined): boolean =>

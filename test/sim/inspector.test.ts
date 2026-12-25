@@ -15,7 +15,7 @@ const comesAt = day * DAY + 11 * HOUR
 const latest = day * DAY + 19 * HOUR
 /** When they come at the latest, as laterEvents.ts says. */
 const { comes } = LATER_EVENTS.find(({ id }) => id === "inspector")!
-const COMES_BY = "in" in comes ? NaN : comes.to
+const COMES_BY = "to" in comes ? comes.to : NaN
 
 const LOBBY = roomAt(world, world.desk)
 const CLOSET = Object.keys(world.rooms).find((room) => world.rooms[room].can)!

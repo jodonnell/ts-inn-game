@@ -15,6 +15,7 @@ import type { World } from "./world"
 import { withFilth } from "./reopening"
 import { isTalkedTo } from "./standing"
 import { withParting } from "./wontLeave"
+import { isTrainDue, withoutTrain } from "./train"
 
 /*
  * On their last morning guests go down to the desk, each at a time of their own,
@@ -47,10 +48,13 @@ const fullPriceOf = (
 /** What they would pay for all of it now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
   amountFor(
-    fullPriceOf(guest, config),
-    starsOf(guest, config),
-    config,
-    guest.reviews,
+    ...([
+      fullPriceOf(guest, config),
+      starsOf(guest, config),
+      config,
+      guest.reviews,
+    ] as const),
+    reasonsOf(guest, config),
   )
 
 /**
@@ -186,6 +190,7 @@ type Around = Pick<
   | "linen"
   | "mud"
   | "trays"
+  | "keepsakes"
 >
 type Left = Pick<
   GameState,
@@ -212,6 +217,26 @@ const stepGuest = (
     ...state,
     guests: replaced(state.guests, guest, changed),
   })
+  /** Has them leave the key and the money there. */
+  const leaveUnserved = (
+    line: "leavesKey" | "runsToTrain",
+    unanswered: number,
+  ): Around => {
+    // However long it was, it was too long.
+    const waited = config.longWaitSteps
+    const says = { line, since: step }
+    const leaving = { ...guest, unanswered, waited, says }
+    return payBill(withGuest(leaving), guest.id, null, step, config)
+  }
+  if (guest.trainAt !== undefined) {
+    const isDue = isTrainDue(guest, now)
+    if (isDue && guest.plan === "bringKey")
+      return withGuest(withoutTrain(guest))
+    if (guest.plan === "checkOut")
+      return isDue && !isTalkedTo(state.players, guest.id)
+        ? leaveUnserved("runsToTrain", guest.unanswered)
+        : state
+  }
   if (guest.plan === "checkOut") {
     const patience = patienceOf(guest, config)
     const gone = unansweredAfter(guest, state, now, config)
@@ -220,11 +245,7 @@ const stepGuest = (
       return unanswered === guest.unanswered
         ? state
         : withGuest({ ...guest, unanswered })
-    // However long it was, it was too long.
-    const waited = config.longWaitSteps
-    const says = { line: "leavesKey", since: step } as const
-    const leaving = { ...guest, unanswered, waited, says }
-    return payBill(withGuest(leaving), guest.id, null, step, config)
+    return leaveUnserved("leavesKey", unanswered)
   }
   const going = goDown(guest, now, step, config)
   if (going === guest) return state

@@ -234,7 +234,7 @@ describe("the days on which somebody is locked in", () => {
   })
   it("begin with it by their entry in the list, by day", () => {
     const { comes } = LATER_EVENTS.find(({ id }) => id === "locked-in")!
-    if ("in" in comes) throw new Error("It comes by itself")
+    if (!("to" in comes)) throw new Error("It comes by itself")
     expect(comes.to).toBeLessThan(atLatest)
     const asked = withAsked(quiet(), "locked-in", day, CONFIG)
     const [{ at: begins }] = asked.troubles.due

@@ -14,7 +14,14 @@ import type { InnDoor, World } from "./world"
 
 type Around = Pick<
   GameState,
-  "step" | "players" | "guests" | "maid" | "handyman" | "valuer" | "inspector"
+  | "step"
+  | "players"
+  | "guests"
+  | "maid"
+  | "handyman"
+  | "valuer"
+  | "inspector"
+  | "walker"
 >
 
 /** Each door as it is seen from either side, by its id. */

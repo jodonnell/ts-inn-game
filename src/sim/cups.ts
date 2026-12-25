@@ -3,10 +3,13 @@ import type { Config } from "./config"
 import { heldOf, without, firstFree } from "./loose"
 import { withCupBack, withCupTaken } from "./pot"
 import { seatWith } from "./seats"
-import { withChanged } from "./shared"
+import { replaced, withChanged } from "./shared"
 import type { FixtureState, GameState } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
-import type { Fixture, Place, World } from "./world"
+import { roomAt, type Fixture, type Place, type World } from "./world"
+import { cheerUp, isGladOfCoffee } from "./fedUp"
+import { nearestInReach } from "./reach"
+import { bodyOf } from "./standing"
 
 /*
  * The coffee that guests ask for on the phone. A player pours a cup at the machine in
@@ -106,12 +109,19 @@ export const machineIn = (
 /** What a tap with a cup in hand would do for a guest: see `bringTo`. */
 export const serveTapOf = (
   world: World,
-  state: Pick<GameState, "guests">,
+  state: Pick<GameState, "guests" | "step" | "playFrom" | "stormIn">,
   place: Place,
   config: Config,
 ): CupTap | null => {
   const to = bringTo(world, state, place, "coffee", config)
-  if (!to) return null
+  if (!to) {
+    const glad = state.guests
+      .filter((guest) => isGladOfCoffee(guest, state, config))
+      .filter((guest) => roomAt(world, guest.place) === roomAt(world, place))
+      .map((guest) => ({ ...bodyOf(guest, config), id: guest.id }))
+    const near = nearestInReach(place, glad, config)
+    return near ? { kind: "giveCoffee", guest: near.id } : null
+  }
   const { guest, bed } = to
   return bed === undefined
     ? { kind: "giveCoffee", guest }
@@ -145,9 +155,10 @@ export const tapCup = <T extends Tapped>(
   state: T,
   tap: CupTap,
   playerId: string,
-  { step, playFrom }: Pick<GameState, "step" | "playFrom">,
+  before: Pick<GameState, "step" | "playFrom" | "stormIn">,
   config: Config,
 ): T => {
+  const { step } = before
   const { cups, guests } = state
   if (tap.kind === "pourCoffee") {
     const id = nextCup(cups, config)
@@ -166,11 +177,21 @@ export const tapCup = <T extends Tapped>(
         )
       : back
   }
+  const now = timeAfter(before, config)
+  const cheered = guests.find(
+    (guest) => guest.id === tap.guest && isGladOfCoffee(guest, before, config),
+  )
+  if (cheered)
+    return {
+      ...state,
+      cups: withoutCupOf(cups, playerId),
+      guests: replaced(guests, cheered, cheerUp(cheered, before, now, config)),
+    }
   const isWanted = guests.some(
     ({ id, wants }) => id === tap.guest && wants?.what === "coffee",
   )
   if (!isWanted) return state
-  const at = Math.floor(timeAfter({ step, playFrom }, config))
+  const at = Math.floor(now)
   return {
     ...state,
     cups: withoutCupOf(cups, playerId),

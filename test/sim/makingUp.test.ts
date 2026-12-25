@@ -198,9 +198,10 @@ describe("what a guest who goes out leaves on the floor", () => {
 
   it("is more from the second day on, as there is more time for it", () => {
     const { firstDay, later } = CONFIG.makingUp.othersLeft
+    // Nobody goes out in a storm: see stormIn.ts.
     const countsOn = (day: number) =>
       Array.from({ length: 20 }, (_, seed) => {
-        const start = beforeOuting({ seed, day })
+        const start = { ...beforeOuting({ seed, day }), ...NO_TROUBLE }
         const latest = day * DAY + 13 * HOUR
         const left = until(world, start, isOut(FRONT), { latest }).at(-1)!
         // Besides the towels
@@ -928,6 +929,8 @@ describe.each([1, 2, 3])(
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
       ...{ ...game, ...NO_TROUBLE, mud: [], mice: { "room-3": "gone" } },
+      // No roof leaks on their beds.
+      ...NO_TROUBLE,
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({
@@ -989,9 +992,10 @@ describe.each([1, 2, 3])(
     })
 
     it("makes states that others take", () => {
-      const some = states.filter((_, i) => i % 500 === 0)
-      for (const state of some.map(drawnToday))
+      for (const each of states.filter((_, i) => i % 500 === 0)) {
+        const state = drawnToday(each)
         expect(stateOf(state, world)).toBe(state)
+      }
     })
   },
 )

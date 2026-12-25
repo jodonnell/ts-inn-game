@@ -6,13 +6,17 @@ import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import { coax } from "./choir"
 import { ruleAgainst, ruleFor } from "./claims"
+import { tellTime } from "./clocksBack"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
+import { accuse } from "./confronting"
 import { pressDoor } from "./doors"
 import { tapEgg } from "./eggs"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
+import { soothe } from "./fedUp"
 import { handle } from "./handling"
+import { tellOfShower } from "./hotWater"
 import { withoutKeysOf } from "./keys"
 import { helpHiccups } from "./hiccups"
 import { withoutLitterOf } from "./litter"
@@ -23,9 +27,15 @@ import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
+import { meetOwner } from "./shoe"
+import { apologize } from "./shoeSorry"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
+import { tapTeeth } from "./teeth"
+import { hushFight, throwBack } from "./snowTaps"
+import { takeHold } from "./spareBed"
 import type { GameState } from "./state"
+import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
 import { tapParty } from "./surpriseParty"
 import {
@@ -46,6 +56,7 @@ import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
+import { catchToddler } from "./toddler"
 import type { World } from "./world"
 import { acceptSorry, tapHook, tellOfRoom } from "./wrongHook"
 
@@ -71,11 +82,14 @@ type Shared = Pick<
   | "towels"
   | "cups"
   | "trays"
+  | "keepsakes"
   | "linen"
   | "luggage"
   | "cart"
   | "numbers"
   | "wrongNumbers"
+  | "buckets"
+  | "leaks"
   | "laundry"
   | "doors"
   | "guests"
@@ -89,6 +103,8 @@ type Shared = Pick<
   | "hen"
   | "eggMoney"
   | "tips"
+  | "rewards"
+  | "shoe"
   | "spent"
   | "party"
   | "power"
@@ -110,6 +126,11 @@ type Shared = Pick<
   | "oldKeys"
   | "feud"
   | "wedding"
+  | "ring"
+  | "seance"
+  | "snowFight"
+  | "toddler"
+  | "brokenBed"
 >
 
 /**
@@ -140,10 +161,12 @@ export const settle = (
     clocks,
     choir,
   } = state
-  const { hen, eggMoney, inspector, inspections, bat } = state
+  const { hen, eggMoney, inspector, inspections, bat, ring } = state
   const { handyman, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, feud, wedding } = state
+  const { buckets, leaks, snowFight, toddler } = state
+  const { brokenBed, rewards, shoe, keepsakes } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -207,6 +230,17 @@ export const settle = (
           return sendBack(current, did.guest)
         case "payOff":
           return { ...current, guests: payOff(current.guests, did.guest) }
+        case "mayShower":
+        case "mustWait":
+          return {
+            ...current,
+            guests: tellOfShower(
+              ...([current.guests, did.guest] as const),
+              ...([did.kind === "mayShower", step + 1] as const),
+            ),
+          }
+        case "accuse":
+          return accuse(current, did.guest)
         case "hush":
           return {
             ...current,
@@ -233,12 +267,39 @@ export const settle = (
         case "pullFuses":
         case "keepTalking":
           return tapParty(world, current, did, step + 1)
+        case "tellTime":
+          return {
+            ...current,
+            guests: tellTime(state, current.guests, did, config),
+          }
+        case "hushFight":
+          return { ...current, ...hushFight(current, did) }
+        case "throwSnow":
+          return {
+            ...current,
+            ...throwBack(current, did, player, step + 1, config),
+          }
+        case "soothe":
+          return {
+            ...current,
+            guests: soothe(current.guests, did, step + 1, config),
+          }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "callDog":
           return callDog(state, current, player.id, config)
         case "letDogGo":
           return letDogGo(current, player.id)
+        case "catchRing":
+          return catchRing(world, current, step + 1, config)
+        case "takeTeeth":
+        case "showTeeth":
+          return tapTeeth(current, did, player.id)
+        case "catch":
+          return {
+            ...current,
+            toddler: catchToddler(current.toddler, player.id),
+          }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "showRound": {
@@ -249,6 +310,11 @@ export const settle = (
           return stall(current, did, player.id, step, config)
         case "lamp":
           return { ...current, bat: seeToLamps(current.bat, did) }
+        case "apologizeForShoe":
+          return apologize(current, did, player.id, step + 1)
+        case "giveShoe":
+        case "askToWait":
+          return meetOwner(current, did, player.id, step + 1, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -278,12 +344,16 @@ export const settle = (
         case "binFull":
         case "needsLinen":
         case "needsTowels":
+        case "takeShoe":
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
         case "leaveTowel":
         case "takeUsedTowels":
         case "hangTowels":
+        case "setBucket":
+        case "emptyBucket":
+        case "giveKeepsake":
         case "pourCoffee":
         case "returnCup":
         case "giveCoffee":
@@ -315,6 +385,12 @@ export const settle = (
         case "takeRing":
         case "giveRing":
           return passRing(current, did, player.id, step + 1, config)
+        case "holdBed":
+        case "letGoOfBed":
+          return {
+            ...current,
+            brokenBed: takeHold(current.brokenBed, did, player.id),
+          }
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -368,7 +444,18 @@ export const settle = (
         oldKeys,
       },
       ...(handyman && { handyman }),
-      ...{ numbers, wrongNumbers, dumpsters, feud, wedding },
+      ...{
+        numbers,
+        wrongNumbers,
+        dumpsters,
+        feud,
+        wedding,
+        ring,
+        brokenBed,
+        shoe,
+        keepsakes,
+      },
+      ...(rewards && { rewards }),
       ...(earned && { earned }),
       ...{ tips, party, power },
       ...(cat && { cat }),
@@ -376,6 +463,10 @@ export const settle = (
       ...(choir && { choir }),
       ...(state.valuer && { valuer: state.valuer }),
       ...(state.dog && { dog: state.dog }),
+      ...{ buckets, leaks },
+      ...(state.seance && { seance: state.seance }),
+      ...(snowFight && { snowFight }),
+      ...(toddler && { toddler }),
       players: stepped.map(({ player }) => player),
     },
   )

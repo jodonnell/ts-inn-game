@@ -1,4 +1,4 @@
-import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
+import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf, todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
@@ -111,15 +111,17 @@ export const laterDay = (
   const asked = eventCalled(LATER_EVENTS, name)
   const event = asked?.id ?? name
   const from = day ?? firstDayOf(LATER_EVENTS, event, config)
-  const { before = BEFORE, prepare, ways, keep } = asked?.tryOut ?? {}
+  const { before = BEFORE, prepare, ways, keep, inBed } = asked?.tryOut ?? {}
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
     createGame(world, options),
     ...([event, from, config] as const),
   )
   const { at } = drawn.troubles.due.find(({ id }) => id === event)!
-  const state = gameFrom(
-    ...([world, options, at - before] as const),
+  const begins = at - before
+  const begun = gameFrom(
+    // The event has to begin in it too.
+    ...([world, options, Math.min(begins, at - 1)] as const),
     (morning) => {
       const state = { ...morning, troubles: drawn.troubles }
       return prepare?.(world, state, config) ?? state
@@ -127,5 +129,12 @@ export const laterDay = (
     config,
     keep,
   )
-  return ways?.[name]?.(state) ?? state
+  let played = begun
+  while (timeOf(played, config) < begins)
+    played = tick(world, played, {}, config)
+  const state = ways?.[name]?.(played) ?? played
+  if (!inBed) return state
+  const today = todayOf(state, config)
+  const players = state.players.map((each) => ({ ...each, inBed: today }))
+  return { ...state, players }
 }

@@ -79,6 +79,7 @@ it("has jobs go on with the hands, talk with a gesture, and shivers", () => {
   for (const pose of [
     "scrub",
     "plunge",
+    "plungeBasin",
     "feedFire",
     "makeBed",
     "refill",
@@ -325,6 +326,7 @@ describe("the tools of a job", () => {
     expect(tools).toEqual([
       ["scrub", "mop"],
       ["plunge", "plunger"],
+      ["plungeBasin", "plunger"],
       ["feedFire", "log"],
       ["sweep", "duster"],
       ["repair", "hammer"],
@@ -643,7 +645,7 @@ describe("someone who walks", () => {
   })
 
   const DROPPED = POSE_NAMES.filter(
-    (pose) => !["panic", "yowch", "aghast"].includes(pose),
+    (pose) => !["panic", "yowch", "aghast", "sleepwalk"].includes(pose),
   )
   it.each(DROPPED)("drops the pose %s at once", (pose) => {
     const [posed, stood] = [createActor(), createActor()]

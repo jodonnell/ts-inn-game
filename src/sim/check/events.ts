@@ -3,10 +3,13 @@ import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type { TellId } from "../hiring"
+import { foamSpotsOf } from "../foam"
 import { LATER_EVENTS } from "../laterEvents"
 import { inRowBy } from "../envy"
 import { stepsToFree } from "../stuckBell"
 import { GOODS } from "../goods"
+import { roomOfShoe } from "../shoe"
+import { KEEPSAKES } from "../keepsakes"
 import type {
   Bookings,
   Bees,
@@ -17,6 +20,9 @@ import type {
   Bus,
   Rider,
   Feud,
+  BrokenBed,
+  Fighter,
+  Foam,
   Goose,
   GooseReturns,
   StuckBell,
@@ -34,11 +40,20 @@ import type {
   Maid,
   Nap,
   Power,
+  Smoke,
+  StormIn,
+  Snowball,
+  SnowFight,
   Phone,
   Fumes,
   Skunk,
   Friend,
   Party,
+  Ring,
+  Seance,
+  Toddler,
+  Shoe,
+  Priscilla,
   Troubles,
   AlarmClock,
   Clocks,
@@ -48,12 +63,16 @@ import type {
   Inspector,
   Visit,
   Wedding,
+  Walker,
 } from "../state"
 import type { Mark } from "../oldKeys"
 import { matsIn } from "../naps"
+import { smokingStove } from "../smoke"
 import { frontDoorOf } from "../visitor"
 import { canWed } from "../weddingParty"
-import type { World } from "../world"
+import { rainOn } from "../weather"
+import { isWhereWasherGoes } from "../washer"
+import { isInStreet, type World } from "../world"
 import {
   type Is,
   type Fields,
@@ -61,8 +80,8 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
-  isWhole,
   areOf,
+  isWhole,
   listOf,
   setOf,
   maybe,
@@ -100,28 +119,38 @@ export const eventsIn = (
       | "skunk"
       | "fumes"
       | "power"
+      | "smoke"
       | "wind"
       | "visit"
       | "arrivals"
       | "phone"
       | "maid"
     )
-  | ("handyman" | "troubles" | "bookings")
-  | "clocks"
-  | "bell"
-  | "choir"
-  | ("valuer" | "valued")
-  | "inspector"
-  | "inspections"
-  | "lockedIn"
-  | ("singersGo" | "batComesBy" | "dogComesOn")
-  | "feud"
-  | "feudWaits"
-  | "bus"
-  | "nap"
-  | "party"
-  | "partyWaits"
-  | "wedding"
+  | (
+      | "handyman"
+      | ("troubles" | "bookings")
+      | "clocks"
+      | "bell"
+      | "choir"
+      | ("valuer" | "valued")
+      | "inspector"
+      | "inspections"
+      | "lockedIn"
+      | ("singersGo" | "batComesBy" | "dogComesOn")
+      | "feud"
+      | "feudWaits"
+      | "bus"
+      | "nap"
+      | "party"
+      | "partyWaits"
+      | "wedding"
+      | "ring"
+      | "foam"
+      | "walker"
+    )
+  | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
+  | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
+  | ("thiefWaits" | "shoe" | "priscilla" | "priscillaWaits")
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const isMouseOf = ({
@@ -270,6 +299,42 @@ export const eventsIn = (
     () => frontDoorOf(world) !== undefined,
   )
 
+  const { enough, pockets, fighters } = config.snow
+  const isFighter = recordOf<Fighter>({
+    id: isId,
+    look: whole(1, config.arrivals.looks - 1),
+    place: isPlace,
+    way: maybe(isWay),
+    next: isStep,
+    left: whole(0, pockets),
+    hits: whole(0, enough),
+    goesHome: maybe(isTrue),
+    opened: maybe(isTrue),
+  })
+  const isSnowball = where(
+    recordOf<Snowball>({
+      by: isId,
+      at: maybe(isId),
+      from: isPlace,
+      to: isPlace,
+      since: isStep,
+      lands: isStep,
+    }),
+    ({ since, lands }) => lands > since,
+  )
+  const isSnowFight = where(
+    recordOf<SnowFight>({
+      since: isStep,
+      random: isRandom,
+      fighters: listOf(isFighter),
+      balls: listOf(isSnowball),
+    }),
+    (fight) =>
+      fight.fighters.length <= fighters &&
+      idsOf(fight.fighters).size === fight.fighters.length &&
+      frontDoorOf(world) !== undefined,
+  )
+
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
     out: isStep,
     work: whole(0, config.power.workSteps - 1),
@@ -280,6 +345,16 @@ export const eventsIn = (
   })
   const isPower: Is<Power> = (data): data is Power =>
     isPowerCut(data) || isPowerBack(data)
+  const { most: mostSmoke, clears } = config.smoke
+  /** It comes from the lobby's stove, so not to an inn without one. */
+  const isSmoke = where(
+    recordOf<Smoke>({
+      since: isStep,
+      thick: whole(0, mostSmoke),
+      work: maybe(whole(0, clears - 1)),
+    }),
+    () => smokingStove(world) !== undefined,
+  )
   const isWind = recordOf<NonNullable<GameState["wind"]>>({
     blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
     again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
@@ -316,6 +391,33 @@ export const eventsIn = (
       rings: maybe(recordOf({ by: isId, since: isStep })),
     }),
     ({ calls }) => world.phone !== undefined || calls.length === 0,
+  )
+
+  const { prints, printEvery, rests } = config.toddler
+  /** They never get out on the street, and somebody has their hand only if they are held. */
+  const isToddler = where(
+    recordOf<Toddler>({
+      place: isPlace,
+      home: keyOf(world.guestRooms),
+      does: keyOf<Toddler["does"]>({
+        runs: 0,
+        giggles: 0,
+        held: 0,
+        goesHome: 0,
+      }),
+      random: isRandom,
+      since: isStep,
+      rests: whole(0, rests.to),
+      prints: whole(0, prints),
+      far: whole(0, printEvery * config.unitsPerTile),
+      way: maybe(isWay),
+      by: maybe(isId),
+      brought: maybe(isTrue),
+    }),
+    ({ place, does, by, brought }) =>
+      !isInStreet(world, place) &&
+      (does === "held") === (by !== undefined) &&
+      (brought === undefined || does === "goesHome"),
   )
 
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
@@ -430,6 +532,10 @@ export const eventsIn = (
         idsOf(due).size === due.length &&
         due.every(({ id, at }) => {
           const { comes } = LATER_EVENTS.find((each) => each.id === id)!
+          if ("inRain" in comes) {
+            const rain = rainOn(day, config)
+            return rain !== undefined && at >= rain.from && at < rain.over
+          }
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
         due.every(({ at }) => dayOf(at, config) === day) &&
@@ -629,6 +735,116 @@ export const eventsIn = (
     ({ seats }) => seats.length === config.wedding.guests && canWed(world),
   )
 
+  const isRing = recordOf<Ring>({
+    by: isId,
+    since: isStep,
+    work: whole(0, config.ring.workSteps - 1),
+    up: maybe(isStep),
+  })
+
+  const isFoam = where(
+    recordOf<Foam>({
+      since: isStep,
+      stopped: maybe(isStep),
+      work: maybe(whole(1, config.foam.stopSteps - 1)),
+      spots: areOf(
+        idsOf(foamSpotsOf(world)),
+        whole(0, config.foam.mopSteps - 1),
+      ),
+    }),
+    ({ since, stopped, work }) =>
+      stopped === undefined || (stopped >= since && work === undefined),
+  )
+
+  const isWalker = where(
+    recordOf<Walker>({
+      place: isPlace,
+      random: isRandom,
+      began: isStep,
+      does: keyOf<Walker["does"]>({
+        ...{ shakes: 0, walks: 0, bangs: 0, shies: 0 },
+        ...{ held: 0, slips: 0, off: 0 },
+      }),
+      since: isStep,
+      way: maybe(isWay),
+      door: maybe(keyOf(world.guestRooms)),
+      until: maybe(whole(0, MOST_STEPS + config.washer.holds.to)),
+      work: maybe(whole(1, config.washer.plugSteps - 1)),
+      by: maybe(isId),
+    }),
+    // It never gets into any other room.
+    ({ place }) => isWhereWasherGoes(world, place),
+  )
+
+  const isStormIn = where(
+    recordOf<StormIn>({
+      ...{ random: isRandom, from: isMinute, until: isMinute },
+      due: listOf(isMinute),
+    }),
+    ({ from, until, due }) =>
+      from < until &&
+      due.length < config.stormIn.shelter.to &&
+      [until, ...due].every((at) => dayOf(at, config) === dayOf(from, config)),
+  )
+
+  /** The fuses work loose in it, so it isn't held in an inn without any. */
+  const isSeance = where(
+    recordOf<Seance>({
+      random: isRandom,
+      since: isStep,
+      until: isMinute,
+      circle: listOf(recordOf({ guest: isId, seat: isId })),
+      next: whole(0, MOST_STEPS + config.troubles.seance.fuses.first),
+      loose: maybe(
+        recordOf({
+          since: isStep,
+          work: whole(0, config.troubles.seance.fuses.workSteps - 1),
+        }),
+      ),
+      teeth: recordOf<Seance["teeth"]>({ at: isPlace, by: maybe(isId) }),
+      shownTo: maybe(isId),
+    }),
+    ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
+  )
+
+  const isBrokenBed = where(
+    recordOf<BrokenBed>({
+      ...{ guest: isId, room: keyOf(world.guestRooms), since: isStep },
+      ...{ spare: isPlace, heldBy: setOf(isId) },
+      ...{ takes: maybe(isTrue), goesHome: maybe(isTrue) },
+    }),
+    ({ heldBy, takes, goesHome }) =>
+      heldBy.length <= (takes ? 0 : 2) && (takes || !goesHome) === true,
+  )
+
+  /** It is still to be told of, or has been. */
+  const isShoe = where(
+    recordOf<Shoe>({
+      id: isId,
+      look: whole(0, config.arrivals.looks - 1),
+      ringsAt: maybe(isMinute),
+      missed: maybe(whole(1, config.shoe.tries - 1)),
+      told: maybe(isStep),
+      asked: maybe(isTrue),
+      left: maybe(isStep),
+      says: maybe(isSaid),
+    }),
+    ({ id, ringsAt, missed, told, asked, left, says }) =>
+      roomOfShoe(world, id) !== undefined &&
+      (told === undefined
+        ? ringsAt !== undefined && !(asked ?? left ?? says)
+        : ringsAt === undefined && missed === undefined),
+  )
+
+  const isPriscilla = recordOf<Priscilla>({
+    guest: isId,
+    since: isMinute,
+    lays: maybe(whole(0, KEEPSAKES.length - 1)),
+    took: where(setOf(isId), ({ length }) => length <= config.keepsakes.takers),
+    wants: maybe(isTrue),
+    asked: maybe(isTrue),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -731,7 +947,11 @@ export const eventsIn = (
         left: whole(1, config.skunk.fumesSteps),
       }),
     ),
+    snowFight: maybe(isSnowFight),
+    toddler: maybe(isToddler),
+    toddlerWaits: maybe(isMinute),
     power: orNull(isPower),
+    smoke: orNull(isSmoke),
     wind: orNull(isWind),
     visit: orNull(isVisit),
     arrivals: where(
@@ -768,6 +988,20 @@ export const eventsIn = (
     party: orNull(isParty),
     partyWaits: orNull(isMinute),
     wedding: orNull(isWedding),
+    ring: orNull(
+      (data): data is Ring | "toLose" => data === "toLose" || isRing(data),
+    ),
+    foam: orNull(isFoam),
+    walker: maybe(isWalker),
+    stormIn: orNull(isStormIn),
+    ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
+    lightsBackAt: maybe(isMinute),
+    brokenBed: orNull(isBrokenBed),
+    bedWaits: maybe(isMinute),
+    thiefWaits: maybe(isMinute),
+    shoe: orNull(isShoe),
+    priscilla: maybe(isPriscilla),
+    priscillaWaits: maybe(isMinute),
     phone: isPhone,
     bookings: isBookings,
     maid: isMaid,

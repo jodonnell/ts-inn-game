@@ -1,5 +1,6 @@
 import { PORTERS_LINES } from "@/src/sim/porter"
 import { BELL_SHOUTS } from "@/src/sim/stuckBellHeard"
+import { ABOUT_SHOWER } from "@/src/sim/hotWater"
 import { describe, expect, it } from "vitest"
 import {
   ASKS_DOWN,
@@ -12,13 +13,17 @@ import { PROOF_LINES } from "@/src/sim/claims"
 import { CLUES } from "@/src/sim/clues"
 import { ASKS_TO_BOOK, COMES_FOR_ROOM } from "@/src/sim/booked"
 import { CHOIR_LINES } from "@/src/sim/choir"
+import { CLAIMS, WHEN_TOLD } from "@/src/sim/clocksBack"
+import { BED_SHOUTS } from "@/src/sim/brokenBed"
 import { CONFIG } from "@/src/sim/config"
 import { ANSWERS } from "@/src/sim/plumberTalk"
+import { OF_STORM } from "@/src/sim/fedUp"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { SAID_AT_NAP } from "@/src/sim/naps"
 import { CRIES } from "@/src/sim/uproar"
 import { REMARKED } from "@/src/sim/earlyGuest"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { IN_FOAM } from "@/src/sim/foamMinded"
 import { DOG_LINES } from "@/src/sim/dog"
 import { QUARREL_LINES } from "@/src/sim/feud"
 import {
@@ -42,14 +47,24 @@ import { COZY, FREEZING } from "@/src/sim/cold"
 import { COLD_ASKS } from "@/src/sim/phone"
 import { SHOUTS } from "@/src/sim/outage"
 import { SMELLS } from "@/src/sim/stench"
+import { IN_STREET, LEAVING } from "@/src/sim/smokedOut"
+import { SEANCE_LINES } from "@/src/sim/seance"
 import { SURPRISES } from "@/src/sim/surprise"
 import { PARTY_LINES } from "@/src/sim/surpriseParty"
 import { QUARREL } from "@/src/sim/quarrel"
-import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
-import { MUMBLES } from "@/src/sim/vanished"
+import {
+  DOOR_REMARKS,
+  EXCUSES,
+  PORTRAIT_REMARKS,
+  REMARKS,
+} from "@/src/sim/passingBy"
+import { OF_KEEPSAKES } from "@/src/sim/priscilla"
+import { MUMBLES as SNORES } from "@/src/sim/vanished"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { TREVOR_CRIES } from "@/src/sim/trevor"
 import { CHANTS } from "@/src/sim/sitIn"
+import { RING_LINES } from "@/src/sim/stepRing"
+import { MUMBLES } from "@/src/sim/sleepwalking"
 
 /** All that is shouted at somebody who stays, one after another. */
 const shoutsWhileThere = () => {
@@ -67,6 +82,7 @@ describe("the dialogue", () => {
       ...["waitsForKey", "asksForPromised", "asksIfReady"],
       // In place of those, by who comes in by day
       "needsRoomByDay",
+      "comesToDie",
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
       ...["needsRoomEarly", "dontMindMe", "waitsSeated"],
       ...[...Object.values(REMARKED), "writesItDown", "notOneCobweb"],
@@ -81,20 +97,30 @@ describe("the dialogue", () => {
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
       ...OUTBURSTS,
+      ...MUMBLES,
+      ...["wokeInHallway", "whoIsInMyBed"],
       ...shoutsWhileThere(),
       ...[...Object.values(BUS_LINES), ...RUBBISH_SCREAMS, "binRustles"],
       ...[...MOUSE.screams, ...BAT.screams],
       ...["putOutTheLight", "batComes", "sawBat", "batOut", "batOutAtOnce"],
+      ...RING_LINES,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       ...[...SMELLS, "notSoClose", "isThatASkunk"],
       ...["moonOnLock", "starOnLock", "heartOnLock", "cloverOnLock"],
       ...["wrongKey", "stuckHello", "stuckWashing", "stuckHearsYou"],
       ...["stuckSoap", "stuckLivesHere", "stuckMeeting", "stuckTowels"],
       ...["outSoon", "outAtLast", "doorGaveWay"],
+      ...IN_FOAM,
+      ...["gooseBitMe", "rainsOnMyBed", "snowballHitMe"],
+      // While the hot water is short: see hotWater.test.ts
+      ...["asksToShower", ...ABOUT_SHOWER],
+      ...["washerWakes", "washerKnocks", "washerPasses"],
+      ...["toddlerRanOff", "toddlerIsBack", "toddlerWoreOut"],
+      ...[...BED_SHOUTS, "bedIsHere", "bedIsHereLate", "takesYourBed"],
       "sawRaccoon",
       ...[...TREVOR_CRIES, "trevorFollows"],
       ...["trevorIsHome", "trevorWasChased", "trevorIsGone"],
-      ...["gooseBitMe", "slippedOnEgg", "beesInMyRoom", "beesStungMe"],
+      ...["whatIsThatNoise", "slippedOnEgg", "beesInMyRoom", "beesStungMe"],
       ...[...HICS, "sawYouCreep", "drinksWater", "scaredOutOfThem"],
       ...BELL_SHOUTS,
       ...[
@@ -120,22 +146,30 @@ describe("the dialogue", () => {
       ...[...Object.values(COMES_FOR_ROOM), "turnedAwayBooked"],
       ...["lovesBreakfast", "breakfastIsBurnt", "breakfastIsLate"],
       ...["breakfastIsCold", "givesUpOnBreakfast"],
+      ...["leftShoe", "cameForShoe", "waitsForShoe"],
+      ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...DOG_LINES,
       ...[...MINDS, "notMyLuggage"],
+      ...OF_KEEPSAKES,
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
       ...Object.values(THANKS_FOR_LUGGAGE),
       "buysSnack",
       ...SHOUTS,
       ...[...COLD_ASKS, ...FREEZING, ...COZY],
       ...FLOOD_SHOUTS,
+      ...["toiletErupts", "toiletGurgles", "slippersSwim"],
       ...SURPRISES,
       ...PARTY_LINES,
+      ...[...LEAVING, ...IN_STREET],
+      ...SEANCE_LINES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // By who won't leave: see wontLeave.test.ts
       ...["wontLeave", "holdsOutForCoffee", "holdsOutForTowel"],
       ...["goesHappily", "sheetsAreGone", "givesIn"],
+      // Of who has a train to catch: see train.test.ts
+      ...["callsTrain", "needsTrain", "offToTrain", "runsToTrain"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
@@ -151,11 +185,12 @@ describe("the dialogue", () => {
       ...[...WOKEN_BY_CLOCK, ...PRAISES_OF_CLOCKS],
       ...["needsRoomForClocks", "settledInWithClocks", "leavesOneClock"],
       // By who has vanished, asleep, and once they are up
-      ...[...Object.values(MUMBLES), "taxiNow", "taxiGone"],
+      ...[...Object.values(SNORES), "taxiNow", "taxiGone"],
+      // By who is an hour early
+      ...[...CLAIMS, ...WHEN_TOLD, "foundOutTheTime"],
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
-      ...DOOR_REMARKS,
-      ...PORTRAIT_REMARKS,
+      ...[...DOOR_REMARKS, ...PORTRAIT_REMARKS, ...EXCUSES],
       // By the night porter who is a guest
       ...PORTERS_LINES,
       // By a plumber
@@ -212,6 +247,9 @@ describe("the dialogue", () => {
       ...MESSAGES.flatMap(({ says, asks }) => [says, asks]),
       ...["wontSpeakFirst", "wantsMessenger", "wantsToHear"],
       ...["makesUp", "makesUpToo", "hadEnough", "hadEnoughToo"],
+      ...OF_STORM,
+      // By a guest who is stopped: see confronting.test.ts
+      ...["whatIsIt", "isCaught", "goodbyeWithLoot"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

@@ -110,8 +110,8 @@ describe("the snow of a freezing evening", () => {
     expect(snowAfter(rules.lasts)).toBe(0)
 
     const late = playStepAt(at(state, FROM + rules.lasts / 2 + 3 * HOUR))
-    expect(outdoorsAt(late, CONFIG, 0).crickets).toBeGreaterThan(0)
-    expect(outdoorsAt(late, CONFIG, 1).crickets).toBe(0)
+    expect(outdoorsAt(state, late, CONFIG, 0).crickets).toBeGreaterThan(0)
+    expect(outdoorsAt(state, late, CONFIG, 1).crickets).toBe(0)
   })
 })
 

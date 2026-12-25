@@ -69,7 +69,8 @@ const Paid = ({
 
 /** Who checked out, and what is left undone. */
 const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
-  const { checkedOut, undone, binsLeft, truckAt, revealed } = report
+  const { checkedOut, tips, undone, binsLeft, forTrain, truckAt, revealed } =
+    report
   const left = [...undone.map(words.notMadeUp), ...binsLeft.map(words.binLeft)]
   return (
     <div className="paper">
@@ -119,6 +120,12 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           </Fragment>
         )
       })}
+      {tips !== undefined && (
+        <Line
+          {...{ text: words.tips(tips), className: "change" }}
+          {...{ size: 34, height: HIGH.left, isShown: revealed.isAllShown }}
+        />
+      )}
       {left.length > 0 && (
         <Heading isShown={revealed.isAllShown}>
           {words.report("undone")}
@@ -137,12 +144,35 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           {...{ size: 34, height: HIGH.truck, isShown: revealed.isAllShown }}
         />
       )}
+      {forTrain > 0 && (
+        <>
+          <Heading isShown={revealed.isAllShown}>
+            {words.report("tomorrow")}
+          </Heading>
+          {[words.forTrain(forTrain), words.report("lineForTrain")].map(
+            (text) => (
+              <Line
+                key={text}
+                {...{ text, className: "train", size: 34, height: HIGH.left }}
+                isShown={revealed.isAllShown}
+              />
+            ),
+          )}
+        </>
+      )}
     </div>
   )
 }
 
 /** How high all that is on the paper is. */
-const listHeight = ({ checkedOut, undone, binsLeft, truckAt }: ReportHud) => {
+const listHeight = ({
+  checkedOut,
+  tips,
+  undone,
+  binsLeft,
+  truckAt,
+  forTrain,
+}: ReportHud) => {
   const left = undone.length + binsLeft.length
   const reasons = checkedOut.flatMap(({ reasons }) => reasons).length
   const changes = checkedOut.filter(
@@ -153,8 +183,10 @@ const listHeight = ({ checkedOut, undone, binsLeft, truckAt }: ReportHud) => {
     HIGH.heading +
     HIGH.guest * Math.max(1, checkedOut.length) +
     HIGH.reason * (reasons + changes + 2 * reviews) +
+    (tips === undefined ? 0 : HIGH.left) +
     (left > 0 ? HIGH.heading + HIGH.left * left : 0) +
-    (truckAt ? HIGH.truck : 0)
+    (truckAt ? HIGH.truck : 0) +
+    (forTrain > 0 ? HIGH.heading + HIGH.left * 2 : 0)
   )
 }
 

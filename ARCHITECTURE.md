@@ -87,17 +87,20 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
       prepare: fillRooms, // (world, state, config) => state, as they begin
       ways: { "big-geyser": withBig }, // more names to ask for it by, each for one way it can go by chance
       keep: keepIn, // (state) => state, in each step from then on until play begins
+      inBed: true, // players are in bed by then, for what comes in the night
     },
   }
   ```
 
   At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes in the course of another event has
-  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. `start` is called once, at the end of the step in which it
+  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. What only comes on a day with planned rain or thunder, so
+  many minutes after that has begun, has `comes: { inRain: { from: 45, to: 90 } }`. `start` is called once, at the end of the step in which it
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
-  `test/sim/troubles.test.ts` checks every entry by itself.
+  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
+  saves of players to keep, new ones go to its end.
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
@@ -243,13 +246,54 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
   ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
   or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
+- **The 9:15 train** (`train.ts`) is such an event. It begins in the night, as the day does, if at least two leave on that
+  day: each of them has a train to catch (`trainAt`). The report of the evening before warns of it, by `comingTomorrow`.
+  As they get up they draw when to set off, by how far they have to the desk, for all to be in line by 8:50, and run. At
+  9:15 all who are there and aren't being served leave the key and the money, as after a long wait. Who comes down later
+  has missed it and has time.
+- **Smoke** (`smoke.ts`), another one, gets thicker while the fire burns, and goes out by the front door while that is
+  open. At the stove the fire is put out first, and then the flue is cleared, both by the job `flue`. If nobody does, the
+  soot falls down by itself after `smoke.lasts`. `GameState.smoke` is null while there is none. Once it is thick enough all
+  guests who stay go out to the street (`smokedOut.ts`), by the plans `getOut`, `outside` and `goIn`, until most of it has
+  gone. Who is at the desk keeps their place. What they had on is in `smokedOut`, for them to be drawn in their pajamas.
+- **On some later evenings guests hold a séance** in the lobby (`seance.ts`), `seance` in the state while it lasts. A few of
+  them get a seat each and stay in it. If too few are free they try for an hour, until `seanceBy`. Meanwhile the fuses work
+  loose now and then: a job at the fuse box of its own, to be done in time, or the power fails and frightens who is there.
+  It is dry, so `weather.ts` has the power back at `lightsBackAt`. The noises come from wind-up teeth (`teeth.ts`), which a
+  player can take and show them. It takes itself out of the state as it ends, so it is apart from the other rules of a step.
+- **A snowball fight** (`snowballs.ts`, `snowFight` in the state while there is one) is four neighbors, who are no guests.
+  They throw open the front door, run about the lobby, and throw at whoever is there. Whom a ball hits drops what they
+  carry, and a guest minds it once a stay (`snowed`). Where a ball lands there can be slush, which is mud by another look
+  (`isSlush`). What players do about it is in `snowTaps.ts`: with the front door open they throw back, and two hits send
+  one home. With it shut nobody gets more snow, and each goes home once told to. All go by themselves after two hours of the clock.
+- **A bed breaks** at midnight on some later days (`brokenBed.ts`), under a guest who then sits in it and shouts. While it is,
+  `brokenBed` in the state has whose it is, where the spare bed is and who has hold of that (`spareBed.ts`). The spare one starts at the marker
+  `spare-bed` in the supply closet. It follows its holders through open doors in the step in which they walk (`haul`), and holds
+  back who gets too far from it. It is put up once it is near the broken one. If none comes, the guest's plan is
+  `takesBed`: they sleep in the manager's bed and go home in the morning, and `sleepElsewhere` alone moves them.
+  If nobody is in bed at midnight, `bedWaits` says until when it still may break.
+- **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
+  coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
+  `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else
+  that is about. Once anybody has something, E stops any guest who is out of their room (`confronting.ts`), and players
+  wish them well or ask whether it was them. Who has any gives all of it back, and never does it again. All others are
+  insulted. A thief who isn't caught leaves for good with it, and the inn buys as much anew (`spent.stolen`).
+  If no guest can be one as it is time, `thiefWaits` says until when one still may.
+- **Priscilla Oake** (`priscilla.ts`) is the first who comes in on such a day, with a look that nobody else has
+  (`keepsakes.look`). If nobody does, another guest does the same. In the evening she lays five things in the hallway, and
+  others come out one at a time and carry one home each. From 7 AM she stands by her door and wants all of it back by 10,
+  handed over in person: a star more, or one less. Whoever has one of them in their room minds nobody who comes for it
+  then. `priscilla` in the state is there until it is over, and `keepsakes` has each thing that she is without, on a floor
+  or in hand, of a player or a guest. They are no litter, and no room is unclean for them. Who is about this has the
+  plan to `potter`: they walk to `pottersTo` and see to it there.
+  If nobody is up for it as it is time, `priscillaWaits` says until when somebody still may begin.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
 - **The weather** follows from the step alone (`storm.ts`): the storm of the first day (`CONFIG.storm`), and after it the
   spells of rain in `CONFIG.weather`, each from when to when, how strong, with lightning or not, and when that puts the
   power out. So far it rains on Sunday, and there is a thunderstorm on Tuesday. All that is wet, drawn or heard goes by
-  `stormStrengthAt` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
+  `rainIn` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
   as the rain is over if nobody has seen to it. The bill of the evening before says what is to come (`forecastFor`).
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
@@ -482,6 +526,17 @@ of the room the guest runs home, away from it for as long as they dare, shuts th
 with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
+
+### The toddler
+
+On some later evenings a toddler whom a guest looks after bursts out of that guest's room (`toddler.ts`), once one is up
+in theirs. `toddler` in the state is missing while there is none. They run about on the mouse's floor (`scurrying.ts`), by
+open doors and never through the front door, leave a few muddy prints, and run from players who come near: faster than
+those walk, but not than they run. E beside them (`catch`) has them go by the hand of that player, until they are near the
+door of their room, where they go in by themselves. They get loose from who leaves or is too far away. If nobody brings them
+they trot home once they are worn out, or as everybody is asleep. Their guest shouts after them, and is happier for one
+brought back (`toddlerBack`), or minds it (`toddlerLate`).
+If no guest is up in their room as they are to, `toddlerWaits` in the state says until when one still may.
 Until then no noise wakes them and nobody disturbs them.
 On some later nights another comes for rubbish (`rubbishMouse.ts`): unseen, to the guest with the most of it in their bin,
 on their floors and in bags there, and to nobody if there is none. It is `nesting` in `mice`, by the name of any guest
@@ -566,6 +621,90 @@ mind (`notReserved`), or goes. It is over once they have a room, or are gone.
 The room is drawn shortly before players get up (`reserveRoom`), and one fewer comes in on that day. `?event=reservation`
 begins an hour before the first of the two comes, in an inn without guests.
 
+### A geyser
+
+On some later days a toilet erupts (`geyser.ts`), of somebody who can shout about it if there is anybody. `GameState.geyser`
+is there for as long as any does, with the toilets that have gone (an `Eruption`, or "clear" once plunged) and the one that
+goes `next`. What it is like at a moment is in `erupting.ts`, which other rules ask. Its bathroom is flooded as in the
+pile-up (`floodIn`), and it is the job of a blocked toilet, worked on from anywhere in there and never undone by itself.
+Unless it is plunged in time (`spreadSteps`), the nearest other toilet gurgles and then goes too. One that gurgles can be plunged
+before that, for less work. Meanwhile water runs into the hallway: each puddle is one of the state's `mud`, which only its id
+tells apart (`isGeyserPuddle`), so players and Sally mop it like any other. Who has enough of them at their door or feet minds once a
+stay (`wetSlippers`). Nobody minds who comes in to help. It is over once nothing erupts, or by itself (`lastsSteps`), and what
+nobody has mopped then dries.
+
+### The ring in the drain
+
+On some later days the wedding ring of a guest who is in their room goes down the drain of their basin, as soon as
+there is such a guest (`stepRing.ts`, and `ring.ts` for what others ask about it). Until then, and up to 6 PM, `GameState.ring`
+says that one is `toLose`. Then it has whose it is, since when, how far the basin has been plunged, and since when it is `up`. It is up for a moment once the basin
+has had all of its work. A press catches it then, ahead of all else that E could do: that of another player, or of who
+plunged, if they let go and press again in time. Otherwise it slips back, with some of the work still done. Both are
+done from up to two tiles away, as there is little room by a basin. After three hours, or once its guest leaves, it is
+gone for good. The guest keeps what became of it (`ring`), which moves their stars, and who got it back leaves a tip as
+they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
+card with a plunger hangs on their door.
+
+### Hot water for two
+
+On some evenings the hot water runs short for a while (`hotWater.ts`, by when `due` says that it began). One guest of each
+room comes to their door to ask for a shower, and players answer in a talk. Who is told to wait does so anew, and who hears
+nothing goes anyway. With more than `atOnce` in the shower all of them come out to the hallway in towels, a star the less.
+`shower` of a guest has on which day they asked, and since when they do what they are at. A card on their door shows who is
+in the shower.
+
+### Foam out of the washer
+
+On some later days the washer has too much soap in it. Its foam comes over the closet, under its door and along the hallway.
+It lies in patches on spots that follow from the world (`foam.ts`), and `foam` in the state has which there are. While the
+washer runs each new one is as near to it as there is room, so it is to be stopped first. After that they spread for a while
+at any of their ends, slower, and then go by themselves, the furthest first (`foamSpreads.ts`). What lies under foam can't be
+picked up or mopped, nobody runs in it, and a guest who walks into it minds it once a stay (`foamMinded.ts`).
+
+### The washer that walks
+
+On some later days the washer shakes itself out of the supply closet (`walkingWasher.ts`; what others ask about it is in
+`washer.ts`). `walker` in the state is there only while it is out of its place. It throws the closet's door open and hops
+along the hallway, and into no other room, from one guest's door to another, to bang at each. Who sleeps behind that may
+wake, which costs a star once a stay (`washerBanged`; `heardWasher` is for the loud one from the shop); who is up or passes only has something to say (`washerNoise.ts`).
+It shies straight away from a player who comes near. With a wall in the way it is `held`, by one player for a moment before
+it slips off to a side, and by two for as long as they stay. While it is, its plug is a job like any other. With that out it
+is `off`, and follows who has it by the cord (`by`) into the closet, where it goes into its place by itself. Until then
+nothing can be washed (`isRunning` in `laundry.ts`). Left alone it stops after a few hours, and is back by the next day.
+In `src/render/` it is a thing of its own, also while it stands in the closet, and no part of the furniture there.
+
+### The roof that leaks
+
+On some days with planned rain or thunder the roof leaks (`leaks.ts`, and `CONFIG.leaks`) in five of the `leakSpots`, which are worked out from the world, over
+guests' beds and open floor of the hallway and the lobby, one after another until the rain is over. `leaks` in the state has
+for each how many steps it has dripped past any bucket. That makes puddles, which are kept among the `mud` and only told
+from it by their ids (`isRoofPuddle`), so players and Sally mop them up alike. Or it soaks the bed: one that nobody has needs
+clean sheets, and a guest's is to be made again. Who is in their room then minds it once a stay (`wetBed`), and who comes
+near a puddle minds that like litter.
+There are fewer `buckets`, which stand ready in front of the supply closet. They are carried by the rules of `litter.ts`, but are
+no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
+anywhere in the street. All of them are gone the next day.
+
+### The morning after the clocks went back
+
+On some later days half of the guests don't know that the clocks went back (`clocksBack.ts`). The clock of the game goes on
+as ever, and no hour is played twice: only what those guests go by is an hour ahead (`aheadBy`), for when they get up, have
+a coffee, go out and check out. `hourOff` of a guest is "unseen" until they are out of their room, and then "about", in which
+they wonder aloud. E beside one tells them the time. At 10 AM all others notice by themselves, so nobody is off for longer.
+It is the event `clocks` of `laterEvents.ts`, which begins at 4 AM. A game to try it out begins as players get up.
+
+### The sleepwalker
+
+At about 2 AM on some later nights a guest who sleeps gets up without waking (`sleepwalking.ts`): `sleepwalks` in what
+they are `doing` says how far that has come. They go off along the hallway to a room where somebody sleeps: one whose
+door is open, or else the furthest, whose door takes them a while. They get into the bed there. Whoever has it finds
+them and makes a scene, which costs both of them happiness, and the sleepwalker goes home awake.
+They follow a player who is beside them, and once that has brought them near their own door, and it is open, they go back
+to bed and shut it. A player who runs near them, or shuts a door there, wakes them.
+While they are about, the night goes by no faster than the day (`isNight` in `bedtime.ts`), so who is in bed is told of it
+and can get up. With empty hands the doors on the way to them glow, and in the hallway that of their room (`whereTo.ts`).
+It is never in the same night as a bed that breaks, which gets players up too (`notWith`).
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
@@ -585,6 +724,21 @@ It has had enough after some hours.
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.
+
+### A day on which nobody goes out
+
+On some later days it storms all day: the event `storm-in`, on days without planned weather, and `stormIn` in the state until it
+is over. How hard it rains then is that and the planned weather together (`rainIn` in `storm.ts`), without lightning. Whoever has no work to go to calls off their outing or
+walk, and soon wants to get out of their room. People from the street come in for shelter besides (`stormIn.ts`): guests
+like others, but with `shelters`, who never have a room, pay nothing, and are drawn from random numbers of the storm's
+own. They bring mud and take the seats, and leave once it is over. With no seat free one stands about, at one of the
+`spots` that `seats.ts` works out from the lobby.
+Everybody in the lobby gets fed up (`fedUp.ts`), faster on their feet, and says so on the way there. A coffee ends that for
+as long as it lasts: any player can hand one to anybody there, asked for or not. Once one has had enough, all who nearly
+have go to the desk with them and shout (`toProtest`, `protest`), with a ring of the bell. Each keeps their seat meanwhile, and
+goes back to it with a coffee, or once a player has talked them down, which doesn't last as long. If nobody listens they give up:
+who stays here is less happy, once a stay (`coopedUp`), and the others go out in the rain. As they are many, a save has a
+short row for each who shelters, without what is the same for all of them (`alikeIn`).
 
 ### Doors left open, and what they say in passing
 
@@ -642,6 +796,18 @@ As he hangs up, who called has what they asked for as `wants`, and something els
 `withWishGranted` makes that their next wish. The card on their door has one after the other. He keeps in `tells` what he promised
 until a player is near enough to hear it, at the desk for a while and then anywhere. If who called can't talk on, the call
 comes again as any other does.
+
+### The shoe
+
+Somebody who has left can miss a shoe (`shoe.ts`), one that is in the wardrobe of a room, if there is one that a guest
+has now. They are no guest: `shoe` in the state says which shoe it is, and how far it has come, and is null again once it
+is over. They ring the desk between the calls of guests (`stepShoe.ts`), up to three times, until somebody has heard
+which room it is. A card with a shoe then hangs on its door, until somebody has it in hand. With empty hands E takes it
+out of the wardrobe, and from then on it is a thing like others (`litter.ts`), but whoever carries it is shown out.
+A guest who is startled by who comes in for it can be told so (`shoeSorry.ts`), and then it costs them nothing. After two
+hours and a half whose it is comes by. Where they are follows from the step (`ownerAt`), and `asSeen` adds them to the
+guests that are drawn and heard. They wait out front, longer if asked to, and pay for the shoe, or leave without.
+What they pay is one of the `tips` in the state, apart from what guests pay for their stay.
 
 ### Sally
 

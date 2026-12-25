@@ -8,8 +8,10 @@ import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
+import { strayOf } from "@/src/sim/sleepwalking"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { takingTrain } from "@/src/sim/train"
 import { isTrevorOut } from "@/src/sim/trevor"
 import { isSearchedFor } from "@/src/sim/vanished"
 import { forecastFor } from "@/src/sim/weather"
@@ -62,6 +64,27 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "nap-convention": ({ nap }) => nap !== null,
   "surprise-party": ({ party }) => party !== null,
   wedding: ({ wedding }) => wedding !== null,
+  geyser: ({ geyser }) => geyser !== undefined,
+  ring: ({ ring }) => ring !== null,
+  "hot-water": ({ players }) =>
+    players.some(({ said }) => said?.choice === "hotWaterForTwo"),
+  foam: ({ foam }) => foam !== null,
+  "walking-washer": ({ walker }) => walker !== undefined,
+  "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
+  // The report of the evening before warns of it.
+  train: (state) =>
+    takingTrain(state, todayOf(state, CONFIG) + 1, CONFIG).length > 0,
+  clocks: ({ guests }) => guests.some(({ hourOff }) => hourOff),
+  smoke: ({ smoke }) => smoke !== null,
+  seance: ({ seance }) => seance !== undefined,
+  "snowball-fight": ({ snowFight }) => snowFight !== undefined,
+  "storm-in": ({ stormIn }) => stormIn !== null,
+  sleepwalker: (state) => strayOf(state) !== undefined,
+  toddler: ({ toddler }) => toddler !== undefined,
+  "broken-bed": ({ brokenBed }) => brokenBed !== null,
+  thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),
+  shoe: ({ shoe }) => shoe !== null,
+  priscilla: ({ priscilla }) => priscilla !== undefined,
 }
 
 describe("a game that begins on a later day", () => {

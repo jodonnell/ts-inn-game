@@ -1,6 +1,8 @@
+import { tapBucket, type BucketTap } from "./bucketTaps"
 import type { Config } from "./config"
 import { hasKey, tapKitchen, type KitchenTap } from "./cooking"
 import { tapCup, type CupTap } from "./cups"
+import { giveKeepsake, type GiveKeepsakeTap } from "./keepsakes"
 import { tapLaundry, type LaundryTap } from "./laundry"
 import {
   stripBed,
@@ -21,6 +23,7 @@ import { dumpBag, isFillingUp } from "./garbage"
 import type { Carriables, Carrier } from "./loose"
 import { serveBreakfast, type ServeTap } from "./serving"
 import { hangNumber } from "./numbers"
+import { tapShoe, type TakeShoeTap } from "./shoe"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
@@ -41,12 +44,16 @@ export type HandlingTap =
   | LaundryTap
   | KitchenTap
   | ServeTap
+  | BucketTap
+  | TakeShoeTap
+  | GiveKeepsakeTap
 
 type Handled = Carriables &
   Pick<
     GameState,
     | ("bins" | "cans" | "dumpsters" | "guests" | "fixtures" | "laundry")
     | ("innOwns" | "kitchen" | "keys" | "wrongNumbers")
+    | ("leaks" | "closedRooms")
   >
 
 /**
@@ -58,10 +65,10 @@ export const handle = <T extends Handled>(
   state: T,
   tap: HandlingTap,
   by: Carrier & Pick<Player, "place">,
-  before: Pick<GameState, "step" | "playFrom" | "power">,
+  before: Pick<GameState, "step" | "playFrom" | "power" | "foam" | "stormIn">,
   config: Config,
 ): T => {
-  const { step, playFrom, power } = before
+  const { step, playFrom, power, foam } = before
   switch (tap.kind) {
     case "serveBreakfast":
     case "notOrdered":
@@ -94,6 +101,18 @@ export const handle = <T extends Handled>(
       return { ...state, ...emptyCan(state, tap, by.id, step) }
     case "hangNumber":
       return hangNumber(world, state, tap, by.id, config)
+    case "setBucket":
+    case "emptyBucket":
+      return {
+        ...state,
+        buckets: tapBucket(
+          world,
+          { ...state, step, playFrom },
+          tap,
+          by.id,
+          config,
+        ),
+      }
     case "stripBed":
       return stripBed(world, state, tap, by.id, config)
     case "giveSheets":
@@ -106,6 +125,8 @@ export const handle = <T extends Handled>(
     case "needsLinen":
     case "needsTowels":
       return state
+    case "takeShoe":
+      return tapShoe(state, tap, by.id)
     case "takeTowel":
     case "returnTowel":
     case "giveTowel":
@@ -113,6 +134,8 @@ export const handle = <T extends Handled>(
     case "takeUsedTowels":
     case "hangTowels":
       return tapTowel(world, state, tap, by, step, config)
+    case "giveKeepsake":
+      return giveKeepsake(state, tap, by.id, step + 1)
     case "pourCoffee":
     case "returnCup":
     case "giveCoffee":
@@ -127,7 +150,7 @@ export const handle = <T extends Handled>(
     case "notWashed":
       return tapKitchen(state, tap, by.id, step, config)
     default: {
-      const now = { ...state, step, playFrom, power }
+      const now = { ...state, step, playFrom, power, foam }
       const after = tapLaundry(world, now, tap, by, config)
       const { linen, towels, laundry } = after
       return { ...state, linen, towels, laundry }

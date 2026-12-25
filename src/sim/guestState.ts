@@ -13,6 +13,7 @@ import type { Place } from "./world"
 import type {
   Breakfast,
   Doing,
+  Loot,
   Meal,
   Outing,
   Shift,
@@ -168,6 +169,11 @@ export type Booking = Readonly<{
    * missing for all others, and once they have a room or leave.
    */
   claims?: Claims
+  /**
+   * They only came in for shelter from a storm that lasts all day: see stormIn.ts. They
+   * never have a room. It is missing for all others.
+   */
+  shelters?: true
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** It had a better bed as they were given it: see betterBeds.ts. It is missing if not. */
@@ -202,12 +208,19 @@ export type Doings = Readonly<{
    * the desk and complain there, until they are given another room or told that
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
-   * seat in the lobby, to sit there, and up again: see sitting.ts. Or one of them to the
+   * seat in the lobby, to sit there, and up again: see sitting.ts. On a day of storms
+   * they stand about there if none is free: see stormIn.ts. Or they go to the desk to
+   * complain of it all together: see fedUp.ts. Or one of them to the
    * phone at the desk, and up again: see porter.ts. On the way to a seat
-   * they may fetch a coffee from the machine: see coffee.ts. On their last
+   * they may fetch a coffee from the machine: see coffee.ts. A thief goes for something
+   * of the inn, and up again with it: see thief.ts. While the hot water is
+   * short they go to their door to ask whether they may shower, do so, and may come out
+   * again to complain that it is cold: see hotWater.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room. Who comes in from the street to ask for one walks to the desk first: see
+   * a room. The smoke in the lobby has them get out to the street, stand outside, and go
+   * back in to their room: see smokedOut.ts. Or they potter about the hallway for a moment,
+   * to a place of their own: see priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts. While the bell of the desk is stuck they may go down to ask for
    * something, and up again: see stuckBellAsks.ts. A plumber goes round the toilets to
    * plumb: see plumber.ts. Who is locked in their bathroom is stuck there: see lockedIn.ts.
@@ -224,10 +237,24 @@ export type Doings = Readonly<{
     | "getCoffee"
     | "atMachine"
     | "goSit"
+    | "goSteal"
     | "sit"
+    | "stand"
+    | "toProtest"
+    | "protest"
+    | "potter"
     | "goUp"
     | "toPhone"
     | "onPhone"
+    | "toAsk"
+    | "asks"
+    | "toShower"
+    | "showers"
+    | "toGripe"
+    | "gripes"
+    | "getOut"
+    | "outside"
+    | "goIn"
     | "return"
     | "complain"
     | "goAsk"
@@ -237,6 +264,13 @@ export type Doings = Readonly<{
     | "plumb"
     | "leave"
     | "stuck"
+    /** Their bed is broken, and they have the manager's: see brokenBed.ts. */
+    | "takesBed"
+  /**
+   * Where they are to walk in the hallway, from when they are about to: see priscilla.ts.
+   * It is missing otherwise.
+   */
+  pottersTo?: Place
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
@@ -291,6 +325,15 @@ export type Doings = Readonly<{
   }>
 }>
 
+/** What becomes of a guest who is an hour early: see clocksBack.ts. */
+export type HourOff =
+  | "unseen"
+  | "about"
+  /** They have noticed by themselves, which they mind for the rest of their stay. */
+  | "foundOut"
+  /** A player has told them, in this step, and they are still to say something to it. */
+  | Readonly<{ told: number }>
+
 /** What they are still to do on a day, or have done. */
 export type Schedule = Readonly<{
   /**
@@ -298,6 +341,12 @@ export type Schedule = Readonly<{
    * is missing if nothing gets them up, and once it has.
    */
   alarm?: number
+  /**
+   * They don't know that the clocks went back, and so are an hour early: "unseen" as long
+   * as they have kept to their room, and "about" once they are out of it. Missing on
+   * other days, and for who was told.
+   */
+  hourOff?: HourOff
   /**
    * When they go down to check out, in minutes since the game's first midnight.
    * It is missing until they wake on their last day.
@@ -310,6 +359,11 @@ export type Schedule = Readonly<{
    */
   wontLeave?:
     ("digsIn" | "holdsOut") | ("coaxed" | "paid" | "carriedOut" | "gaveIn")
+  /**
+   * When the train leaves that they want to be on then, in the same minutes: see
+   * train.ts. It is missing if they take none, and once they have missed it on their way.
+   */
+  trainAt?: number
   /**
    * The last day for which they have decided whether they go out, or slept through
    * their alarm, counted as `cameOn` is. They do so once a day. It is missing until
@@ -334,6 +388,13 @@ export type Schedule = Readonly<{
    * until they have decided on it, and once they are back in their room after it.
    */
   shift?: Shift
+  /**
+   * The last day on which they have asked whether they may shower: see hotWater.ts. And
+   * since which step they wait for that, shower or complain, as they are doing now. It is
+   * missing until they have. It turned cold on who is `inTowel`, until they are back in
+   * their room.
+   */
+  shower?: Readonly<{ on: number; since: number; inTowel?: true }>
   /**
    * They have gone out while a player was in their room, which is left to be made
    * up only once nobody is there to see it. Or they are to go down to work, and
@@ -479,6 +540,11 @@ export type Bothers = Readonly<{
    */
   seesLitter?: number
   /**
+   * How fed up they are with a storm that keeps them indoors, in steps of sitting there:
+   * see fedUp.ts. It is missing while they aren't at all.
+   */
+  fedUp?: number
+  /**
    * How many times they have looked around with a cobweb near them, and with a broken
    * floorboard: see shabbiness.ts. Each is missing until they have, and once they mind.
    */
@@ -532,6 +598,23 @@ export type Hiccups = Readonly<{
   seen: readonly Readonly<{ player: string; at: number }>[]
 }>
 
+/** What they take of the inn. */
+export type Thieving = Readonly<{
+  /**
+   * They are a thief: what they have in their room, and from when on they go for more,
+   * in minutes since the game's first midnight. It is missing for all others.
+   */
+  thief?: Readonly<{
+    took: Readonly<Record<Loot, number>>
+    nextAt: number
+    /** What they are on their way to take, and then what they have in hand. */
+    goes?: Loot
+    carries?: Loot
+    /** A player has caught them, and they take nothing any more. */
+    caught?: true
+  }>
+}>
+
 /** What has moved their happiness for good: see stays.ts. */
 export type Memories = Readonly<{
   /** There were cookies at the desk as they came. It is missing if there were none. */
@@ -540,6 +623,13 @@ export type Memories = Readonly<{
    * They came for a coffee, and there was none. It is missing until then, and stays.
    */
   noCoffee?: true
+  /** The hot water ran out on them in the shower. It is missing until then, and stays. */
+  coldShower?: true
+  /**
+   * They have complained of a day indoors, and nobody listened. It is missing until then,
+   * and stays.
+   */
+  coopedUp?: true
   /**
    * What they asked for took too long, or never came. It is missing until then,
    * and stays, also once they have got it.
@@ -621,6 +711,8 @@ export type Memories = Readonly<{
   keptApart?: true
   /** That quarrel has woken them. It is missing until then, and stays. */
   heardQuarrel?: true
+  /** The washer that walks has woken them: see washerNoise.ts. It is missing until then, and stays. */
+  washerBanged?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.
@@ -649,6 +741,17 @@ export type Memories = Readonly<{
   wasCold?: true
   /** They have smelled the skunk: see stench.ts. */
   smelledSkunk?: true
+  /** They have walked into foam. It is missing until they have, and stays. */
+  inFoam?: true
+  /** The roof has leaked onto their bed while they were in their room: see leaks.ts. */
+  wetBed?: true
+  /** A séance of theirs ended in the dark, or well. Each is missing until one has. */
+  sawGhost?: true
+  goodSeance?: true
+  /** A snowball has hit them: see snowballs.ts. It is missing until one has, and stays. */
+  snowed?: true
+  /** The toddler they look after ran off, and was brought back, or came back late. */
+  toddler?: "back" | "late"
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
@@ -660,6 +763,16 @@ export type Memories = Readonly<{
   heardDog?: true
   /** A player has taken their dog for a walk. It is missing until then, and stays. */
   dogWalked?: true
+  /**
+   * What became of their ring that went down the drain: see ring.ts. It is missing until
+   * that is over, and stays.
+   */
+  ring?: "back" | "lost"
+  /**
+   * Smoke has driven them out of the inn, and what they had on as it last did. It is
+   * missing until it has.
+   */
+  smokedOut?: "inPajamas" | "dressed"
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.
@@ -679,8 +792,28 @@ export type Memories = Readonly<{
    */
   stuckLong?: true
   letOutSoon?: true
+  /**
+   * They have found somebody who walks in their sleep in their bed. It is missing until
+   * they have, and stays.
+   */
+  foundInBed?: true
+  /** A player has asked whether they are a thief, and they aren't. It is missing otherwise. */
+  accused?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
   /** They have found nothing wrong with the lobby. It is missing until then, and stays. */
   likedLobby?: true
+  /** The water of a geyser stood at their door, or at their feet: see geyser.ts. */
+  wetSlippers?: true
+  /**
+   * Their bed broke, and how soon another came: see brokenBed.ts. `at` is the step of the
+   * first state in which it was there, or in which they gave up on it. It is missing
+   * until then, and stays.
+   */
+  newBed?: Readonly<{ at: number; came: "soon" | "late" | "never" }>
+  /**
+   * They gave their belongings away, and had all of them back in time, or not: see
+   * priscilla.ts. It is missing until then, and stays.
+   */
+  keepsakes?: "back" | "lost"
 }>

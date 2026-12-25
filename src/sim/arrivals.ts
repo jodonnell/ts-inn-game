@@ -84,6 +84,7 @@ export const arrivalsFor = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
+  | ("stormIn" | "troubles")
   | ("luggage" | "bookings" | "troubles")
 > &
   Givable
@@ -152,6 +153,17 @@ const lookFor = (
   return inTurn.find(isFree) ?? inTurn[0]
 }
 
+/** Whether who comes in next is to give her belongings away in the evening. */
+const isPriscillaToCome = (
+  { guests, troubles }: Pick<GameState, "guests" | "troubles">,
+  now: number,
+  today: number,
+  { keepsakes }: Config,
+): boolean =>
+  troubles.day === today &&
+  troubles.due.some(({ id, at }) => id === "priscilla" && now < at) &&
+  !guests.some(({ look }) => look === keepsakes.look)
+
 /** What none of the others who came in like this has, or all if there is nothing left. */
 const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
   const left = all.filter((each) => !others.includes(each))
@@ -197,7 +209,7 @@ export const newcomer = (
   config: Config,
   booked?: NonNullable<Bookings["kept"]>["who"],
 ): Readonly<{ guest: Guest; random: number }> => {
-  const { step, playFrom, guests, arrivals, innOwns } = state
+  const { step, playFrom, guests, arrivals, innOwns, stormIn } = state
   const { random: drawnBefore } = state
   const { tired, later } = config.arrivals
   const playStep = playStepAt({ step: step + 1, playFrom })
@@ -215,7 +227,9 @@ export const newcomer = (
   // Who has phoned is who they said they are.
   const named = booked ? undefined : namedNext(state, today)
   const known = named && config.named[named]
-  const others = guests.filter(({ cameLater }) => cameLater)
+  const others = guests.filter(
+    ({ cameLater, shelters }) => cameLater && !shelters,
+  )
   const {
     nights: books,
     nature = {},
@@ -244,18 +258,27 @@ export const newcomer = (
   random = afterRates
   const drawnNights = draw(nights)
   const isReviewer = arrivals.reviewer && !named && !booked
+  const isPriscilla =
+    !(named || booked || isReviewer) &&
+    isPriscillaToCome(state, now, today, config)
   // For what they write to be in the next day's report
-  const checksOut =
+  const planned =
     today + (isReviewer ? 1 : (known?.nights ?? books ?? drawnNights))
+  // She wants to be there in the morning: see priscilla.ts.
+  const checksOut = isPriscilla ? Math.max(planned, today + 2) : planned
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
     cameLater: true,
     ...(booked && { booked }),
     ...(named && { named }),
-    look: known?.look ?? lookFor(guests, came, config),
-    ...{ personality, trait, purpose },
+    look: isPriscilla
+      ? config.keepsakes.look
+      : (known?.look ?? lookFor(guests, came, config)),
+    ...{ personality, trait },
     ...(isReviewer && AS_REVIEWER),
+    // Nothing takes her out in the evening.
+    purpose: isPriscilla ? "rest" : purpose,
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },
@@ -264,7 +287,9 @@ export const newcomer = (
     ...{ place, plan: "comeIn" },
     ...(hasUpgrade(state, "deskCookies") && { cookies: true }),
   }
-  const outside = comingIn({ innOwns }, guest, playStep, config, random)
+  const outside = comingIn(
+    ...([{ innOwns, stormIn }, guest, playStep, config, random] as const),
+  )
   const settled = settleWork([outside.guest], outside.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config, at)
   const { full, rises } = config.coffee

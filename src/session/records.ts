@@ -83,7 +83,7 @@ const recordsOn = (day: number) => {
 
 /** What is played, or null for silence: while players sleep, too. */
 export const recordAt = (
-  state: Pick<GameState, "step" | "playFrom" | "players" | "power">,
+  state: Pick<GameState, "step" | "playFrom" | "players" | "guests" | "power">,
   config: Config = CONFIG,
 ): Playing | null => {
   if (state.playFrom === null || isNight(state)) return null

@@ -16,6 +16,11 @@ const madeUp = vi.hoisted(() => {
   })
   return [
     event("early", 4.5 * 60),
+    {
+      ...event("atNight", 4 * 60 + 1),
+      tryOut: { before: -60 },
+      start: (_, state) => ({ ...state, guests: [] }),
+    },
     { ...event("evening", 8 * 60), tryOut: { before: 12 * 60 } },
     {
       ...event("prepared", 12 * 60),
@@ -57,4 +62,12 @@ it("has all prepared that an event needs", () => {
   expect(begun("prepared").guests).toEqual([])
   expect(CONFIG.troubles.fromDay).toBeLessThan(3)
   expect(begun("kept").pileUp).toBe(5)
+})
+
+it("begins after an event that comes while all sleep, if that says so", () => {
+  const state = begun("atNight")
+  expect(minutesOf(state)).toBeGreaterThanOrEqual(DUE + 5 * HOUR)
+  expect(minutesOf(state)).toBeLessThan(DUE + 5.1 * HOUR)
+  // It has begun by then.
+  expect(state.guests).toEqual([])
 })

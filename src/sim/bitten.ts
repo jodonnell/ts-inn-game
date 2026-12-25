@@ -6,6 +6,7 @@ import { NO_INPUT } from "./input"
 import { withoutLitterOf } from "./litter"
 import { isUpForMouse } from "./mice"
 import { floorOf, goAlong, reachedFrom, wayTo, type Floor } from "./scurrying"
+import { isAboutShower } from "./stays"
 import { seatWith } from "./seats"
 import { shared, withChanged } from "./shared"
 import type { GameState, Guest, Player } from "./state"
@@ -185,11 +186,17 @@ const refugeFrom = (
 const goUp = (world: World, guest: Guest): Guest => {
   const isDown =
     guest.plan === "goSit" ||
+    guest.plan === "goSteal" ||
     guest.plan === "sit" ||
+    guest.plan === "stand" ||
+    guest.plan === "toProtest" ||
+    guest.plan === "protest" ||
     guest.plan === "getCoffee" ||
     guest.plan === "atMachine" ||
     guest.plan === "toPhone" ||
-    guest.plan === "onPhone"
+    guest.plan === "onPhone" ||
+    guest.plan === "potter" ||
+    isAboutShower(guest)
   // Who is in a doorway gets through it first.
   if (!isDown || guest.through) return guest
   const { seat, busyUntil: _, cup: __, onCall: ___, ...up } = guest
@@ -203,6 +210,12 @@ const goUp = (world: World, guest: Guest): Guest => {
     const { doing: ___, ...sits } = up
     void ___
     return { ...sits, seat, place, plan: "goSit" }
+  }
+  // Who only came in for shelter has no room to go up to.
+  if (guest.shelters) {
+    const { doing: ___, ...outside } = up
+    void ___
+    return { ...outside, place, plan: "leave" }
   }
   return { ...up, place, plan: "goUp", doing: "toBed" }
 }

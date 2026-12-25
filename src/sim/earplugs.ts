@@ -6,7 +6,7 @@ import type { GameState } from "./state"
  * Once the inn has bought earplugs, there are some by each bed, and guests sleep with them
  * in at night. What would wake them does so half as often. But some don't hear their own
  * alarm either: who works stays in then, and who checks out does so once they have slept
- * enough. See waking.ts, singing.ts, racket.ts, hiccups.ts, choir.ts and alarms.ts,
+ * enough. See waking.ts, singing.ts, racket.ts, washerNoise.ts, hiccups.ts, choir.ts and alarms.ts,
  * which ask here.
  */
 

@@ -578,4 +578,56 @@ export const LODGERS: readonly Lodger[] = [
     night: 0xc9a0a8,
     day: longCoat(0xc42f2f, 0x2f2a33, 0x2d292d),
   },
+  {
+    // Priscilla Oake, magnificent, with white curls, a lily and excellent color: only for
+    // her, see `look` in config/keepsakes.ts
+    head: {
+      ...{ skin: 0xf0a08c, size: [0.355, 0.335, 0.33], pear: 0.06 },
+      lumps: [
+        [1, -0.4, 0.3, 0.05, 0.06],
+        [-1, -0.4, 0.3, 0.05, 0.06],
+        [0.2, 0.2, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.16, pupil: 0.21 },
+      mouth: { wide: 0.146, open: 0.13, hang: 0.03 },
+      teeth: [[-0.02, 0.07, 0.062, 0.03]],
+    },
+    top: (head) => {
+      const [x, y, z] = head.on([0.8, 0.62, 0.35], 0.03)
+      const white = 0xf4efe6
+      return [
+        ...brows(head, softBrow(0.215, 0.03), ...([0.009, 0xb9aa9c] as const)),
+        // Piled high, and none out of place
+        ...(
+          [
+            [-0.72, 0.72, 0, 0.075],
+            [-0.42, 0.93, 0.12, 0.085],
+            [0, 1, 0.16, 0.095],
+            [0.42, 0.93, 0.12, 0.085],
+            [0.72, 0.72, 0, 0.075],
+            [-0.3, 1, -0.3, 0.1],
+            [0.3, 1, -0.3, 0.1],
+          ] as const
+        ).map(([aside, up, out, size]) =>
+          lump(
+            head.on([aside, up, out], 0.012),
+            ...([[size, 0.85 * size, size], white] as const),
+            { sides: 8, rings: 6 },
+          ),
+        ),
+        // The lily
+        ...Array.from({ length: 6 }, (_, i) => {
+          const turn = (i / 6) * 2 * Math.PI
+          return lump(
+            [x + 0.045 * Math.cos(turn), y + 0.045 * Math.sin(turn), z + 0.02],
+            ...([[0.05, 0.02, 0.014], 0xfffdf6] as const),
+            { tilt: turn, sides: 6, rings: 4 },
+          )
+        }),
+        lump([x, y, z + 0.034], [0.016, 0.016, 0.03], 0xe8b23c),
+      ]
+    },
+    night: 0xe9dcc8,
+    day: spottedDress,
+  },
 ]

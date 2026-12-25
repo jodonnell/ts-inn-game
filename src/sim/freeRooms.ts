@@ -48,6 +48,7 @@ type Rooms = WhenOpen &
     | "towels"
     | "cups"
     | "trays"
+    | "keepsakes"
     | "linen"
     | "numbers"
   >

@@ -23,6 +23,10 @@ type NewsProps = Readonly<{
   isNewAtDesk: boolean
   /** Where there is a skunk that this player can't see. */
   skunkIn: "street" | "inn" | null
+  /** Some complain there of a day indoors. */
+  isFedUpAtDesk: boolean
+  /** Somebody waits out front for the shoe that they left. */
+  isShoeWaitedFor: boolean
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
@@ -39,6 +43,8 @@ type NewsProps = Readonly<{
   lyle?: LyleNews | null
   /** A wedding in the lobby: see hud/news.ts. */
   wedding: WeddingNews | null
+  /** The clocks went back last night. */
+  haveClocksGoneBack: boolean
   /** It is late enough to go to bed. */
   isLate: boolean
   words: Words
@@ -47,8 +53,8 @@ type NewsProps = Readonly<{
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, that the storm has got into a room or one is repaired, what the handyman has to say, what the health inspector finds, that somebody new is
- * at the desk or something fell down in the hallway, that there is a skunk, what a wedding needs, and that they can go to bed. It is there without any news too, or the
+ * done so, that the storm has got into a room or one is repaired, what the handyman has to say, what the health inspector finds, that the clocks
+ * went back, that somebody new is at the desk or something fell down in the hallway, that there is a skunk, what a wedding needs, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
 export const News = ({
@@ -59,6 +65,8 @@ export const News = ({
   taxiWaits,
   isNewAtDesk,
   skunkIn,
+  isFedUpAtDesk,
+  isShoeWaitedFor,
   checkedOut,
   stormGotInto,
   inspecting,
@@ -68,6 +76,7 @@ export const News = ({
   lyle,
   isKitchenNew,
   wedding,
+  haveClocksGoneBack,
   isLate,
   words,
 }: NewsProps) => (
@@ -95,6 +104,16 @@ export const News = ({
     {skunkIn && (
       <div className="note">
         <p>{words.skunkIn(skunkIn)}</p>
+      </div>
+    )}
+    {isFedUpAtDesk && (
+      <div className="note">
+        <p>{words.fedUpAtDesk()}</p>
+      </div>
+    )}
+    {isShoeWaitedFor && (
+      <div className="note">
+        <p>{words.shoeWaitedFor()}</p>
       </div>
     )}
     {checkedOut.map((each) => (
@@ -140,6 +159,11 @@ export const News = ({
     {wedding && (
       <div className="note">
         <p>{words.wedding(wedding)}</p>
+      </div>
+    )}
+    {haveClocksGoneBack && (
+      <div className="note">
+        <p>{words.clocksBack()}</p>
       </div>
     )}
     {isLate && (

@@ -88,7 +88,7 @@ const timesOf = (
     .filter((state, i) => i > 0 && isSo(state) && !isSo(states[i - 1]))
     .map(minutesOf)
 
-// From Friday to Tuesday morning, with nothing that would keep somebody in, on which nobody goes out to sing either
+// From Friday to Tuesday morning, with nothing that would keep somebody in, on which nobody goes out to sing either, with nothing that goes wrong by chance
 const start: GameState = { ...longStay(2), ...NO_TROUBLE }
 const states = until(
   world,
@@ -262,9 +262,10 @@ describe("who is here to party", () => {
   })
 
   it("makes states that others take", () => {
-    const some = states.filter((_, i) => i % 200 === 0)
-    for (const state of some.map(drawnToday))
+    for (const each of states.filter((_, i) => i % 200 === 0)) {
+      const state = drawnToday(each)
       expect(stateOf(state, world)).toBe(state)
+    }
   })
 
   it("walks slowly until then, as fast as others in the evening", () => {

@@ -21,6 +21,7 @@ import type { Forecast } from "@/src/sim/weather"
 import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
 import type { LockTap } from "@/src/sim/lockedIn"
+import type { BucketTap } from "@/src/sim/bucketTaps"
 import type { CupTap } from "@/src/sim/cups"
 import type { EggTap } from "@/src/sim/eggs"
 import type { LaundryTap } from "@/src/sim/laundry"
@@ -63,6 +64,10 @@ export type TapHint =
         | "answerPhone"
         | "greet"
         | "calm"
+        | "catchRing"
+        | "takeTeeth"
+        | "showTeeth"
+        | "catch"
         | "chat"
         | "showRound"
         | "stallInspector"
@@ -75,20 +80,32 @@ export type TapHint =
         | "search"
         | "callDog"
         | "letDogGo"
+        | "tellTime"
+        | "throwSnow"
+        | "hushFight"
+        | "soothe"
         | "goToBed"
         | "shoo"
         | "lightLamps"
         | "putOutLamps"
-        | "apologize"
+        | "apologizeForShoe"
         | LockTap["kind"]
         | PartyTap["kind"]
         | "showToSeat"
         | "takeRing"
         | "giveRing"
+        | "holdBed"
+        | "letGoOfBed"
+        | "takeShoe"
+        | "apologize"
+        | "giveShoe"
+        | "askToWait"
+        | "giveKeepsake"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
         | EggTap["kind"]
+        | BucketTap["kind"]
         | StripTap["kind"]
         | SwapSheetsTap["kind"]
         | LaundryTap["kind"]
@@ -172,7 +189,14 @@ export type Undone = RoomName & Readonly<{ price: number }>
 
 /** What the report says besides numbers and reasons: its headings come first. */
 export type ReportId =
-  "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
+  | "title"
+  | "taken"
+  | "takenInAll"
+  | "checkedOut"
+  | "nobody"
+  | "undone"
+  | "tomorrow"
+  | "lineForTrain"
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
@@ -404,6 +428,10 @@ export type Language = Readonly<{
   /** Where a skunk is that one can't see. */
   skunkIn: Texts<"street" | "inn">
   newAtDesk: string
+  fedUpAtDesk: string
+  shoeWaitedFor: string
+  /** What was paid for something other than a stay, in the report on the day. */
+  tips: string
   checkedOut: string
   stormGotInto: string
   /** The list of the health inspector, with nothing on it yet and with something. */
@@ -431,6 +459,8 @@ export type Language = Readonly<{
   weddingRingLost: string
   weddingTip: string
   weddingOff: string
+  /** In the morning after they did. */
+  clocksBack: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string
@@ -442,6 +472,8 @@ export type Language = Readonly<{
   masterBinLeft: string
   /** On the evening before the garbage truck does. */
   truckComes: string
+  /** How many want to be on the train of the next day. */
+  forTrain: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
@@ -481,6 +513,8 @@ export type Language = Readonly<{
   bedtime: string
   bedWaiting: string
   bedWaitingFor: string
+  /** That somebody is up who walks in their sleep. */
+  bedDisturbed: string
   getUp: string
   needsWebGL: string
   waitingFor: string

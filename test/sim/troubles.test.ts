@@ -3,12 +3,13 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { laterDay } from "@/src/sim/laterDay"
 import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import type { LaterEvent } from "@/src/sim/pickEvents"
+import { firstDayOf, needsRainOn, type LaterEvent } from "@/src/sim/pickEvents"
 import {
   comingTomorrow,
   stepTrouble,
@@ -28,7 +29,8 @@ const eventOf = (id: string): LaterEvent =>
 /** When one that comes by itself may, in minutes after midnight. */
 const timesOf = (id: string) => {
   const { comes } = eventOf(id)
-  if ("in" in comes) throw new Error(`${id} never comes by itself`)
+  if ("in" in comes || "inRain" in comes)
+    throw new Error(`${id} never comes by itself`)
   return comes
 }
 /** When something begins on the day of a state, if it does. */
@@ -233,22 +235,36 @@ describe("the list of what may go wrong", () => {
       )
   })
 
+  it("never has a bed break on the night of a sleepwalker", () => {
+    const both = ["sleepwalker", "broken-bed"]
+    const nights = [1, 2, 3, 4, 5]
+      .flatMap((seed) => drawnOn(seed))
+      .map((state) => both.filter((id) => dueIn(state, id) !== undefined))
+    for (const id of both)
+      expect(nights.some((ids) => ids.includes(id))).toBe(true)
+    expect(nights.filter((ids) => ids.length > 1)).toEqual([])
+  })
+
   it.each(LATER_EVENTS)(
     "has $id come within a day, on none of the first ones",
     (event) => {
       const { weight, fromDay, comes } = event
       expect(Number.isInteger(weight) && weight > 0).toBe(true)
       expect(fromDay).toBeGreaterThanOrEqual(rules.fromDay)
-      const { from, to } = "in" in comes ? comes.after : comes
+      const { from, to } =
+        "in" in comes ? comes.after : "inRain" in comes ? comes.inRain : comes
       expect(from).toBeLessThan(to)
-      if ("in" in comes) return
+      if ("in" in comes || "inRain" in comes) return
       expect(from).toBeGreaterThan(CONFIG.newDay)
       expect(to).toBeLessThanOrEqual(DAY + CONFIG.newDay)
     },
   )
 
   it.each(ids)("begins with %s on a day for which it is asked", (id) => {
-    const day = rules.fromDay + 1
+    const next = rules.fromDay + 1
+    const day = needsRainOn(LATER_EVENTS, id, next, CONFIG)
+      ? firstDayOf(LATER_EVENTS, id, CONFIG)
+      : next
     const night = at(fridayNight(world), day * DAY + CONFIG.newDay + 1)
     const asked = withAsked(night, id, day, CONFIG)
     expect(asked.troubles.day).toBe(day)
@@ -296,6 +312,33 @@ describe("the list of what may go wrong", () => {
     )
     expect(Math.max(...came.map(({ length }) => length))).toBe(1)
     expect(new Set(came.flat().map(({ id }) => id)).size).toBe(crowds.length)
+  })
+
+  it.each(ids)("leaves a right state in each step as %s begins", (id) => {
+    const begun = laterDay(world, { seed: 1, players: ["ann"], event: id })
+    const until = dueIn(begun, id)! + 2
+    let state = begun
+    while (minutesOf(state) < until) {
+      state = tick(world, state, {})
+      expect(stateOf(state, world)).toBe(state)
+    }
+  })
+
+  it.each(ids)("leaves a right state if nobody is there as %s begins", (id) => {
+    const day = rules.fromDay + 1
+    const night = at(fridayNight(world), day * DAY + CONFIG.newDay + 1)
+    const empty = { ...night, guests: [], keys: allOnRack(night) }
+    const asked = withAsked(empty, id, day, CONFIG)
+    // Every other minute begins between two steps.
+    for (const comes of [0, 1].map((later) => dueIn(asked, id)! + later)) {
+      const before: GameState = {
+        ...at(asked, comes - 1),
+        troubles: { ...asked.troubles, due: [{ id, at: comes }] },
+      }
+      expect(stateOf(before, world)).toBe(before)
+      for (const state of played(before, 2))
+        expect(stateOf(state, world)).toBe(state)
+    }
   })
 
   it("can't be asked for anything on the first days", () => {

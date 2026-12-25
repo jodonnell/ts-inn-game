@@ -22,6 +22,7 @@ import { garbageMorning } from "./sim/garbageMorning"
 import { laterDay } from "./sim/laterDay"
 import { LATER_EVENTS } from "./sim/laterEvents"
 import { namesOf } from "./sim/pickEvents"
+import { needsRainOn } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -84,7 +85,10 @@ const beginLater = () => {
   }
   const asked = searchParams().get("day")
   const day = Number(asked)
-  const isDay = Number.isInteger(day) && day >= CONFIG.troubles.fromDay
+  const isDay =
+    Number.isInteger(day) &&
+    day >= CONFIG.troubles.fromDay &&
+    !needsRainOn(LATER_EVENTS, event, day, CONFIG)
   if (asked && !isDay)
     console.warn(
       `No ${event} can come on day ${asked}, so it has its first day`,

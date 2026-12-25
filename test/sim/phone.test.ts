@@ -694,7 +694,11 @@ describe.each([
           (rings(state) && (takes || i % 20 === 0)) ||
           (state.players[0].talk && i % 20 === 0),
       )
-      for (const state of some.map(drawnToday)) {
+      for (const each of some.map(drawnToday)) {
+        // As if only that day had been drawn, as in a game
+        const day = dayOf(minutesOf(each), CONFIG)
+        const troubles = { ...each.troubles, day }
+        const state = { ...each, troubles }
         expect(stateOf(state, world)).toBe(state)
         const read = readSave(writeSave(state), { world })
         if (!read.ok) throw new Error("It can't be read")

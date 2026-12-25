@@ -13,6 +13,7 @@ import {
   type SaidId,
 } from "./dialogue"
 import { upFromSeat } from "./days"
+import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
 import { isHoldingOut } from "./holdingOut"
 import { isFirstWaiting } from "./firstGuest"
@@ -20,6 +21,7 @@ import type { PlayerInput } from "./input"
 import { keysCarriedBy } from "./keys"
 import { answerOf } from "./plumberTalk"
 import { hasMessages, messageLineOf } from "./messages"
+import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { ownLineOf } from "./named"
 import { turnedAwayFor } from "./ostranders"
@@ -212,15 +214,17 @@ export const toldTo = (
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
  * there are to it: not on the phone or as they check out, and the first guest is only
- * told that their room is to be cleaned.
+ * told that their room is to be cleaned. Who asks for a shower can be told to wait as it is.
  */
 export const canPutOff = ({ line, choices }: Told) => {
-  const { isByPhone, answersItself, isMessage } = DIALOGUE[line]
+  const { isByPhone, isStopped, answersItself, isMessage } = DIALOGUE[line]
   return (
     !isByPhone &&
     !isMessage &&
+    !isStopped &&
     !answersItself &&
     choices.length > 0 &&
+    !choices.includes("notYet") &&
     !choices.includes("cleanFirst")
   )
 }
@@ -238,7 +242,7 @@ export const turnsAway = ({ line }: Talk) =>
 /** On which plans guests have something to talk about. */
 const TALKS: readonly Guest["plan"][] = [
   ...(["wait", "walk", "inspect", "stay"] as const),
-  ...(["return", "complain", "checkOut", "ask", "plumb"] as const),
+  ...(["return", "complain", "checkOut", "ask", "plumb", "asks"] as const),
 ]
 
 /**
@@ -313,6 +317,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   const { sentTo } = guest
   if (sentTo && plan !== "walk") return "talksAtDesk"
   if (plan === "wait" && guest.wrongRoom && !answer) return "wasInWrongRoom"
+  if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (plan === "ask" && guest.asks) return ASKS_AT_DESK[guest.asks]
@@ -322,6 +327,8 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (guest.early && plan === "wait" && !answer) return "needsRoomEarly"
   if (guest.claims && answer !== "given")
     return guest.claims.sitsIn ? "sitsIn" : "bookedRoom"
+  if (plan === "asks") return "asksToShower"
+  if (plan === "checkOut" && guest.trainAt !== undefined) return "needsTrain"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (plan === "wait" && reserves !== undefined)
@@ -331,7 +338,8 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
   if (plan === "wait" && mood === "angry") return "needsRoomAngry"
   // Who hears it for the first time still hears why they came.
-  if (plan === "wait" && !isAgain) return "needsRoom"
+  if (plan === "wait" && !isAgain)
+    return guest.look === config.keepsakes.look ? "comesToDie" : "needsRoom"
   if (plan === "wait")
     return mood === "impatient" ? "needsRoomImpatient" : "needsRoomAgain"
   if (plan === "complain" && answer === "given") return "asksIfReady"
@@ -576,7 +584,8 @@ export const callOut = <
     if (isTalkedTo(players, guest.id)) return quiet
     if (!isImpatient(guest)) return guest
     if (says && since < says.since + config.callEvery) return guest
-    const line = CALLS[moodOf(guest, config)]
+    const line =
+      guest.trainAt === undefined ? CALLS[moodOf(guest, config)] : "callsTrain"
     const isHeard = players.some(
       (player) =>
         !player.away &&
@@ -590,7 +599,8 @@ export const callOut = <
 /**
  * A guest who has been answered at the desk, told that someone will be right
  * with them, or left with no answer. The same state if that is already so, or if they
- * aren't there.
+ * aren't there, or they ask for
+ * something elsewhere, which is not kept.
  */
 export const answer = <T extends Pick<GameState, "guests">>(
   state: T,
@@ -601,6 +611,7 @@ export const answer = <T extends Pick<GameState, "guests">>(
   state.guests.some(
     (guest) =>
       guest.id === guestId &&
+      guest.plan !== "asks" &&
       guest.answer !== given &&
       guest.plan !== "leave" &&
       isAtFrontDesk(guest),
@@ -784,6 +795,9 @@ const replyOf = (
   if (claims && next === SHOWN) return PROOF_LINES[claims.proof]
   if (claims && next === "concedes" && isTrueProof(claims.proof))
     return "sitsDown"
+  if (next === "goodbye" && guest.trainAt !== undefined) return "offToTrain"
+  if (next === "isInsulted" && hasLoot(guest)) return "isCaught"
+  if (next === "goodbye" && hasLoot(guest)) return "goodbyeWithLoot"
   if (next === "goodbye")
     return asSaidBy(guest, GOODBYES[feelingOf(guest, config)])
   return asSaidBy(guest, next)
@@ -835,7 +849,8 @@ const isOffCord = (
  * On the phone it goes by how far they are from that. The guest isn't at the desk,
  * so nothing comes of it for them there, and they can't be told to wait: what they
  * have asked for is seen to in phone.ts. Only a room that is promised is kept: see
- * bookings.ts.
+ * bookings.ts. Nor does anything for one who was only stopped on
+ * their way, and has no answer coming: see confronting.ts.
  *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
@@ -848,14 +863,14 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { isByPhone, answersItself, isMessage } = DIALOGUE[talk.line]
+  const { isByPhone, isStopped, answersItself, isMessage } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
     outcome: outcomeOf(talk),
   }
   const guest = state.guests.find(({ id }) => id === talk.guest)
-  if (guest?.plan === "leave" && choices.length > 0) return ended
+  if (guest?.plan === "leave" && choices.length > 0 && !isStopped) return ended
   if (isByPhone && isOffCord(world, state, player.place, config)) return ended
   const told = { line: talk.line, choices: choices.map(({ id }) => id) }
   if (choice === "rightWithYou" && canPutOff(told)) {
@@ -870,7 +885,7 @@ export const stepTalk = (
     heardAt(world, state.doors, player.place, their, config) === 0
   if (isGone) {
     // An answer was given: what comes of it does, as at a press.
-    if (choices.length === 0 || isMessage) return ended
+    if (choices.length === 0 || isMessage || isStopped) return ended
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
@@ -896,14 +911,15 @@ export const stepTalk = (
     const byPhone = picked.id === "keepRoom" ? keeps : null
     return {
       player: { ...player, talk: next, said },
-      outcome: isByPhone
-        ? byPhone
-        : !isMessage && kind
-          ? {
-              ...{ kind, guest: talk.guest },
-              ...(named && { room: named }),
-            }
-          : null,
+      outcome:
+        isByPhone || isStopped
+          ? byPhone
+          : !isMessage && kind
+            ? {
+                ...{ kind, guest: talk.guest },
+                ...(named && { room: named }),
+              }
+            : null,
     }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {

@@ -1,0 +1,250 @@
+import type { BufferGeometry } from "three"
+import type { Keepsake } from "@/src/sim/keepsakes"
+import {
+  ball,
+  block,
+  BRASS,
+  glazed,
+  join,
+  MAHOGANY,
+  polished,
+  rod,
+  spindle,
+  surface,
+  turnedSouth,
+  varnished,
+  WALNUT,
+} from "./shapes"
+
+/*
+ * What Priscilla Oake gives away, and wants back: see keepsakes.ts in src/sim. Each stands
+ * on the floor with its middle at the origin, neatly, as nothing that was lost does.
+ */
+
+const MIDDLE = { x: 0, z: 0 }
+const CREAM = 0xfdf3dc
+const ROSE = 0xd9647e
+const LILAC = 0x9a7fc4
+const DARK = 0x2b2320
+
+/** Round-bellied, with a spout, a handle and a rose on it. */
+const teapot = () => [
+  glazed(
+    spindle(
+      MIDDLE,
+      [
+        ...([
+          [0, 0],
+          [0.1, 0],
+          [0.17, 0.06],
+          [0.2, 0.14],
+        ] as const),
+        ...([
+          [0.17, 0.23],
+          [0.09, 0.28],
+          [0, 0.3],
+        ] as const),
+      ],
+      ...([CREAM, 20] as const),
+    ),
+  ),
+  glazed(ball(MIDDLE, 0.32, 0.035, ROSE)),
+  glazed(ball({ x: 0.02, z: 0.17 }, 0.15, 0.055, ROSE)),
+  glazed(
+    rod(
+      [
+        [0.16, 0.1, 0],
+        [0.27, 0.15, 0],
+        [0.32, 0.26, 0],
+      ],
+      ...([0.028, CREAM] as const),
+    ),
+  ),
+  glazed(
+    rod(
+      [
+        [-0.16, 0.22, 0],
+        [-0.29, 0.21, 0],
+        [-0.28, 0.09, 0],
+        [-0.17, 0.08, 0],
+      ],
+      ...([0.02, ROSE] as const),
+    ),
+  ),
+]
+
+/** Striped, with a ribbon round its lid. */
+const hatbox = () => [
+  ...[0, 1, 2].map((i) =>
+    spindle(
+      MIDDLE,
+      [
+        [0.21, i * 0.07],
+        [0.21, (i + 1) * 0.07],
+      ],
+      ...([i === 1 ? CREAM : LILAC, 24] as const),
+    ),
+  ),
+  spindle(
+    MIDDLE,
+    [
+      [0.225, 0.19],
+      [0.225, 0.26],
+      [0, 0.262],
+    ],
+    ...([ROSE, 24] as const),
+  ),
+  ball({ x: -0.05, z: 0 }, 0.285, 0.05, CREAM, 0.6),
+  ball({ x: 0.05, z: 0 }, 0.285, 0.05, CREAM, 0.6),
+]
+
+/** For a mantelpiece: it has stood still for years. */
+const clock = () => [
+  varnished(
+    block(
+      { x: -0.24, z: -0.1, width: 0.48, depth: 0.2 },
+      ...([0, 0.06, MAHOGANY.dark, 0.01] as const),
+    ),
+  ),
+  varnished(
+    block(
+      { x: -0.18, z: -0.08, width: 0.36, depth: 0.16 },
+      ...([0.06, 0.34, MAHOGANY.front, 0.04] as const),
+    ),
+  ),
+  polished(
+    turnedSouth(
+      [0, 0.24, 0.08],
+      [
+        [0.135, 0],
+        [0.135, 0.02],
+        [0.115, 0.022],
+      ],
+      ...([BRASS, 24] as const),
+    ),
+  ),
+  turnedSouth(
+    [0, 0.24, 0.08],
+    [
+      [0.118, 0.012],
+      [0, 0.013],
+    ],
+    ...([CREAM, 24] as const),
+  ),
+  block(
+    { x: -0.008, z: 0.094, width: 0.016, depth: 0.006 },
+    ...([0.24, 0.09, DARK, 0] as const),
+  ),
+  block(
+    { x: 0, z: 0.094, width: 0.065, depth: 0.006 },
+    ...([0.232, 0.016, DARK, 0] as const),
+  ),
+  polished(ball(MIDDLE, 0.43, 0.04, BRASS)),
+]
+
+/** Of herself, much younger, in a gold frame. */
+const portrait = () => {
+  const [width, height, back] = [0.42, 0.52, -0.05]
+  const face = (
+    x: number,
+    y: number,
+    [wide, high]: readonly [number, number],
+    color: number,
+    out: number,
+  ) =>
+    surface(
+      ...([14, 1] as const),
+      (u, v) => {
+        const [turn, far] = [2 * Math.PI * u, 1 - v]
+        return [
+          x + wide * Math.cos(turn) * far,
+          y + high * Math.sin(turn) * far,
+          back + 0.03 + out,
+        ]
+      },
+      color,
+    )
+  return [
+    polished(
+      block(
+        { x: -width / 2, z: back, width, depth: 0.05 },
+        ...([0, height, BRASS, 0.02] as const),
+      ),
+    ),
+    block(
+      {
+        x: -width / 2 + 0.05,
+        z: back + 0.03,
+        width: width - 0.1,
+        depth: 0.025,
+      },
+      ...([0.05, height - 0.1, 0x4f6f64, 0] as const),
+    ),
+    face(0, 0.29, [0.1, 0.12], WALNUT.front, 0.028),
+    face(0, 0.12, [0.12, 0.07], LILAC, 0.03),
+    face(0, 0.28, [0.065, 0.085], 0xf3c9a5, 0.032),
+  ]
+}
+
+/** With three arms, and candles that were never lit. */
+const candlestick = () => {
+  const candle = (x: number, foot: number) => [
+    polished(
+      spindle(
+        { x, z: 0 },
+        [
+          [0.012, foot - 0.03],
+          [0.045, foot],
+          [0.03, foot + 0.01],
+        ],
+        ...([BRASS, 14] as const),
+      ),
+    ),
+    spindle(
+      { x, z: 0 },
+      [
+        [0.02, foot],
+        [0.02, foot + 0.16],
+        [0, foot + 0.17],
+      ],
+      ...([CREAM, 10] as const),
+    ),
+  ]
+  return [
+    polished(
+      spindle(
+        MIDDLE,
+        [
+          [0.13, 0],
+          [0.12, 0.03],
+          [0.03, 0.06],
+          [0.022, 0.16],
+          [0.035, 0.2],
+          [0.018, 0.24],
+          [0.018, 0.36],
+        ],
+        ...([BRASS, 18] as const),
+      ),
+    ),
+    polished(
+      rod(
+        [
+          [-0.17, 0.32, 0],
+          [-0.12, 0.23, 0],
+          [0, 0.21, 0],
+          [0.12, 0.23, 0],
+          [0.17, 0.32, 0],
+        ],
+        ...([0.016, BRASS] as const),
+      ),
+    ),
+    ...[candle(-0.17, 0.33), candle(0, 0.37), candle(0.17, 0.33)].flat(),
+  ]
+}
+
+const SHAPES: Readonly<Record<Keepsake, () => BufferGeometry[]>> = {
+  ...{ teapot, hatbox, clock, portrait, silverCandlestick: candlestick },
+}
+
+export const keepsakeShape = (kind: Keepsake): BufferGeometry =>
+  join(SHAPES[kind]())

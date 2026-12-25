@@ -89,7 +89,7 @@ export const visitorAt = (
   return { place, isAtDoor: far < lengthOf(way[0], way[1]) }
 }
 
-/** Somebody who is no guest as one, for who draws them. */
+/** Somebody who is no guest as one, for who draws them, as others are who are none. */
 export const AS_GUEST = {
   ...{ look: 0, plan: "stay" },
   ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },

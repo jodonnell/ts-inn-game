@@ -12,10 +12,12 @@ import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isToiletBlocked, toiletOf } from "./jobs"
+import { plungingIn } from "./erupting"
 import { isBothered } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared, withChanged } from "./shared"
+import { OWNER } from "./shoe"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
 import { isAsked, withoutTalk } from "./talking"
@@ -116,7 +118,9 @@ export const takeCall = <
   const caller = state.guests.find(({ id }) => id === rings?.by)
   const asked =
     rings && call?.what && asksOnPhone(call, call.what, caller, rings, isChilly)
-  const line: LineId | undefined = who ? ASKS_TO_BOOK[who] : asked
+  const booking = who && ASKS_TO_BOOK[who]
+  const line: LineId | undefined =
+    rings?.by === OWNER ? "leftShoe" : (booking ?? asked)
   if (!rings || !line) return state
   const talk = { guest: rings.by, line, since }
   return {
@@ -187,7 +191,7 @@ export const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "innOwns" | "bins" | "webs" | "troubles")
+  | ("towels" | "laundry" | "innOwns" | "bins" | "webs" | "troubles" | "geyser")
   | "fire"
 >
 
@@ -197,7 +201,7 @@ export const mayWantOf = (
   state: Pick<
     GameState,
     | ("guests" | "towels" | "laundry" | "bins" | "webs")
-    | ("step" | "playFrom" | "troubles")
+    | ("step" | "playFrom" | "troubles" | "geyser")
   >,
   { room, craving }: Guest,
   config: Config,
@@ -206,7 +210,9 @@ export const mayWantOf = (
   const { clogged = {}, soundUntil = 0 } = state.troubles
   const isBlocked =
     isToiletBlocked(guests, room) ||
-    (room !== null && Object.hasOwn(clogged, room))
+    (room !== null &&
+      (Object.hasOwn(clogged, room) ||
+        plungingIn(state, room, config) !== undefined))
   /** A real plumber has been there: see plumber.ts. */
   const isSound = todayOf(state, config) < soundUntil
   // Nobody asks for a towel that players have no way to bring.
@@ -319,7 +325,8 @@ export const stepPhone = (
   }
 
   if (before.rings && !rings) miss(before.rings.by)
-  if (rings) {
+  // That one is up to stepShoe.ts, as is who talks to them.
+  if (rings && rings.by !== OWNER) {
     const caller = guestWith(rings.by)
     const isOver = step >= rings.since + stepsIn(ringMinutes, config)
     // Who phones from outside can do so for as long as it rings.
@@ -333,7 +340,7 @@ export const stepPhone = (
 
   players = players.map((player) => {
     const { talk } = player
-    if (!talk || !isOnPhone(player)) return player
+    if (!talk || !isOnPhone(player) || talk.guest === OWNER) return player
     // With no answer they hang up.
     const waits = stepsIn(config.phone.answerWithin, config)
     const isLeft =

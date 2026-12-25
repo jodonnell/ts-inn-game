@@ -141,7 +141,7 @@ describe("two guests who have booked the same room", () => {
 
 it("has a time by day at which they come, early enough to sit until evening", () => {
   const { comes } = LATER_EVENTS.find(({ id }) => id === "double-booked")!
-  if ("in" in comes) throw new Error("They come by themselves")
+  if (!("to" in comes)) throw new Error("They come by themselves")
   expect(comes.to).toBeLessThan(rules.latest)
   expect(rules.latest).toBeLessThan(rules.sitsUntil)
   expect(rules.sitsUntil).toBeLessThan(CONFIG.bedtime.from)

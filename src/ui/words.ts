@@ -201,7 +201,10 @@ export const createWords = (locale: Locale) => {
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
     skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),
+    shoeWaitedFor: () => i18n.t("shoeWaitedFor"),
+    tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
+    fedUpAtDesk: () => i18n.t("fedUpAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     inspecting: (list: Inspecting) => {
       const { next } = list
@@ -247,6 +250,7 @@ export const createWords = (locale: Locale) => {
           return i18n.t("weddingOff", { amount: money(news.amount) })
       }
     },
+    clocksBack: () => i18n.t("clocksBack"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {
@@ -261,6 +265,7 @@ export const createWords = (locale: Locale) => {
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
     truckComes: (at: Pick<Clock, "hour" | "minute">) =>
       i18n.t("truckComes", { time: timeOf(at) }),
+    forTrain: (guests: number) => i18n.t("forTrain", { guests }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
@@ -305,6 +310,7 @@ export const createWords = (locale: Locale) => {
     /** Said to who is in bed, while the other player is still up. */
     bedWaiting: (name: string) =>
       i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),
+    bedDisturbed: () => i18n.t("bedDisturbed"),
     getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */

@@ -12,9 +12,11 @@ import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
 import chomp from "@/assets/sfx/chomp.wav"
+import clunk from "@/assets/sfx/clunk.wav"
 import goose from "@/assets/sfx/goose.wav"
 import clatter from "@/assets/sfx/clatter.wav"
 import drain from "@/assets/sfx/drain.wav"
+import drip from "@/assets/sfx/drip.wav"
 import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
 import horn from "@/assets/sfx/horn.wav"
@@ -26,6 +28,7 @@ import powerOn from "@/assets/sfx/power-on.wav"
 import powerOut from "@/assets/sfx/power-out.wav"
 import rain from "@/assets/sfx/rain.wav"
 import register from "@/assets/sfx/register.wav"
+import chatter from "@/assets/sfx/chatter.wav"
 import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
@@ -122,6 +125,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   splat: { src: splat, volume: 0.7, patience: 150 },
   // A big dog, made by scripts/make-bark.mjs
   bark: { src: bark, volume: 0.6, patience: 200 },
+  // The washer that walks, made by scripts/make-clunk.mjs: it comes often
+  clunk: { src: clunk, volume: 0.45, patience: 100 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -153,6 +158,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
   // The last water of a flood, made by scripts/make-flood.mjs
   drain: { src: drain, volume: 0.6, patience: 250 },
+  // A drop through the roof, made by scripts/make-drip.mjs: often, so softly
+  drip: { src: drip, volume: 0.22, patience: 100 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
   bus: { src: bus, volume: 0.5, patience: 500 },
   // The garbage truck out in the street, made by scripts/make-truck.mjs. It is to be
@@ -232,6 +239,8 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   flood: { src: flood, volume: 0.25, fadeMs: 250 },
   // Bees, made by scripts/make-bees.mjs: soft, as they may be about for hours.
   bees: { src: bees, volume: 0.22, fadeMs: 250 },
+  // The teeth of a séance, made by scripts/make-chatter.mjs: louder as one comes near
+  chatter: { src: chatter, volume: 0.3, fadeMs: 150 },
   // Outdoors when it is dry: made by scripts/make-air.mjs, and always there,
   air: { src: air, volume: 0.25, fadeMs: 800 },
   // and by scripts/make-crickets.mjs, at night. They are high, so softer.

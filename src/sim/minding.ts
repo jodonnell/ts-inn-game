@@ -1,4 +1,4 @@
-import { isAsleep, isUpset } from "./beds"
+import { isAsleep, isSleepwalking, isUpset } from "./beds"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
@@ -6,28 +6,34 @@ import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
 import { goesTo } from "./bringing"
 import { isGood } from "./goods"
+import { keepsakeOf } from "./keepsakes"
 import { litterIn, luggageIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
+import { isRoofPuddle } from "./mud"
 import { isNear } from "./reach"
 import { shared } from "./shared"
-import type { GameState, Guest } from "./state"
-import { isInStreet, roomAt, type World } from "./world"
+import type { GameState, Guest, Mud } from "./state"
+import { isInStreet, middleOf, roomAt, type World } from "./world"
 import { isSaidBy, withoutSaid } from "./speech"
 import { isTalkedTo, isInTalk } from "./standing"
 
 /*
  * A guest who sees something lying on the floor, whatever it is, is less happy for
  * it, once a stay, and says so. It has to lie near them for a little while first,
- * so that players can put something down for a moment.
+ * so that players can put something down for a moment. So does a puddle under a leak in
+ * the roof: see leaks.ts.
  */
 
-/** What they say of it. */
+/** What they say or shout of what they mind here, or of a leak over their bed. */
 export const MINDS = [
   ...(["isThatToLieThere", "somebodyCouldTrip", "doesNobodyTidy"] as const),
 ] as const satisfies readonly LineId[]
 /** The same of luggage that isn't theirs. */
 const MINDS_LUGGAGE = "notMyLuggage" satisfies LineId
+const OVER_SOON: readonly LineId[] = [
+  ...([...MINDS, MINDS_LUGGAGE, "rainsOnMyBed"] as const),
+]
 
 type Around = Pick<
   GameState,
@@ -41,9 +47,11 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "trays"
+  | "keepsakes"
   | "linen"
   | "luggage"
   | "numbers"
+  | "mud"
 >
 
 /** Whether a guest has a room, but hasn't settled in there yet. */
@@ -82,6 +90,8 @@ const isMinded = (
   const { room, place } = guest
   // It was in their own hands a moment ago.
   if (lying.id === guest.snack?.left) return false
+  // They might like to have it.
+  if (keepsakeOf(lying.id)) return false
   if (!isLitter(world, around, lying, config)) return false
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (room === null || !isInSuite(world, room, place)) return true
@@ -106,6 +116,16 @@ const isLuggageMinded = (
   )
 }
 
+/** Whether a guest minds water from the roof: none of it lies in a guest room. */
+const isByPuddle = (
+  world: World,
+  { place }: Guest,
+  puddle: Mud,
+  { minds, unitsPerTile }: Config,
+) =>
+  isNear(place, puddle, minds.tiles * unitsPerTile) &&
+  roomAt(world, middleOf(puddle)) === roomAt(world, place)
+
 /** Whether a guest is up in the inn, and sober, with nobody talking to them. */
 export const isLooking = (
   world: World,
@@ -113,6 +133,7 @@ export const isLooking = (
   guest: Guest,
 ) =>
   !isAsleep(guest) &&
+  !isSleepwalking(guest.doing) &&
   !isOut(guest) &&
   !guest.tipsy &&
   !isInStreet(world, guest.place) &&
@@ -144,12 +165,11 @@ export const stepMinding = (
   config: Config,
 ): GameState["guests"] => {
   const { step, guests } = after
+  const puddles = after.mud.filter(isRoofPuddle)
   return shared(
     guests,
     guests.map((each): Guest => {
-      const guest = withoutSaid(
-        ...([each, [...MINDS, MINDS_LUGGAGE], step, config] as const),
-      )
+      const guest = withoutSaid(each, OVER_SOON, step, config)
       // Who waits for a room in the lobby takes longer over it: see earlyGuest.ts.
       if (guest.sawLitter || guest.early) return guest
       const { seesLitter = 0, ...others } = guest
@@ -158,10 +178,11 @@ export const stepMinding = (
       const isSeen =
         seesLuggage ||
         (looks &&
-          litterIn(world, after, roomAt(world, guest.place), config).some(
+          (litterIn(world, after, roomAt(world, guest.place), config).some(
             (lying) =>
               !isGood(lying.id) && isMinded(world, after, guest, lying, config),
-          ))
+          ) ||
+            puddles.some((puddle) => isByPuddle(world, guest, puddle, config))))
       if (!isSeen) return seesLitter > 0 ? others : guest
       if (seesLitter + 1 < config.minds.steps)
         return { ...guest, seesLitter: seesLitter + 1 }

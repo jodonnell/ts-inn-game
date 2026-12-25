@@ -2,7 +2,7 @@ import type { Config } from "./config"
 import { passageTowards } from "./doors"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest, Mud } from "./state"
-import { stormStrengthAt } from "./storm"
+import { rainIn } from "./storm"
 import {
   isOverlapping,
   roomAt,
@@ -18,6 +18,15 @@ import {
  * a doorway, and nobody leaves any on their way out. Nor does any lie over other
  * mud: what would is not left at all, and not made up for further on.
  */
+
+/** Who water under a leak is by, as what a guest leaves is by them: see leaks.ts. */
+export const LEAK = "leak-"
+export const roofPuddleId = (step: number, leak: string) =>
+  `mud-${step}-${leak}`
+
+/** Whether some of what lies on the floors is water from the roof, and no mud. */
+export const isRoofPuddle = ({ id }: Pick<Mud, "id">): boolean =>
+  /^mud-\d+-leak-/.test(id)
 
 /** A step of walking in one room: where it ended, and how far that was. */
 export type Walked = Readonly<{ end: Place; distance: number }>
@@ -52,14 +61,13 @@ export const soaked = (
 
 /** Somebody who comes in from the street at a step of play: in the rain they get wet. */
 export const comingIn = (
-  inn: Owned,
+  inn: Owned & Pick<GameState, "stormIn">,
   guest: Guest,
   playStep: number,
   config: Config,
   drawnBefore: number,
 ): Readonly<{ guest: Guest; random: number }> => {
-  if (stormStrengthAt(playStep, config) <= 0)
-    return { guest, random: drawnBefore }
+  if (rainIn(inn, playStep, config) <= 0) return { guest, random: drawnBefore }
   const rained = soaked(inn, config, drawnBefore)
   return { guest: { ...guest, ...rained.soaked }, random: rained.random }
 }
@@ -117,10 +125,13 @@ export const trackMud = (
   step: number,
   config: Config,
 ): Readonly<{ guest: Guest; mud: GameState["mud"] }> => {
-  const { plan, place, room, through } = before
+  const { plan, place, room, through, shelters } = before
   const { mudLeft, hallMud, ...clean } = guest
   const isOnTheWayIn =
-    plan === "comeIn" || plan === "walk" || plan === "comeBack"
+    plan === "comeIn" ||
+    plan === "walk" ||
+    plan === "comeBack" ||
+    (shelters === true && plan === "goSit")
   // Through a door they leave none.
   if (!isOnTheWayIn || through) return { guest, mud }
   const here = roomAt(world, place)

@@ -126,6 +126,8 @@ export type Crowd = Readonly<{
   keyOf: (who: Who) => Vector3 | null
   /** Where a tray is that a player holds who can be seen, and which way they face. */
   trayOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
+  /** The same for whatever they carry, also if they have put their key away. */
+  handOf: (who: Who) => Vector3 | null
   /** Where a player who is on the phone has its handset, and which way they face. */
   handsetOf: (who: Person) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player is drawn who can be seen, and which way they face. */
@@ -422,7 +424,8 @@ export const createCrowd = (
       stand: upright({ x, z }, heading, stance),
       isAppalled: pose === "aghast",
     })
-    const { phone, cigarette, tools } = figure
+    const { phone, cigarette, tools, towel } = figure
+    if (towel) towel.visible = guest?.shower?.inTowel === true
     if (phone) phone.visible = isPhoneSeen(offFeet)
     const { isSeated, reads } = offFeet
     showCarried(member.carrying, figure, guest, {
@@ -465,7 +468,7 @@ export const createCrowd = (
     return mesh
   }
 
-  /** All but guests who are out, of whom nothing is to be seen. */
+  /** All but guests who are out, or behind the curtain of their shower, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
     const { players, guests, maid, handyman, valuer, inspector, bus } = state
     const visitor = visitorAt(world, state, config)
@@ -505,12 +508,16 @@ export const createCrowd = (
         : []),
       ...players.map((person) => ({ kind: "player" as const, person })),
       ...guests
-        .filter((guest) => !isOut(guest))
+        .filter((guest) => !isOut(guest) && guest.plan !== "showers")
         .map((person) => ({ kind: "guest" as const, person })),
       // In the clothes of a guest, but nothing else about them is one's
       ...(bus?.riders ?? []).map(({ id, look, place }) => ({
         kind: "rider" as const,
         person: { id, look, place, wet: false },
+      })),
+      ...(state.snowFight?.fighters ?? []).map((person) => ({
+        kind: "fighter" as const,
+        person,
       })),
       // And so is who has reserved a room.
       ...(visitor
@@ -525,6 +532,18 @@ export const createCrowd = (
   }
 
   const inHand = { left: new Vector3(), right: new Vector3() }
+
+  /** Where a key is in the hand of someone who can be seen on their feet, or would be. */
+  const handOf = (who: Who) => {
+    const member = members.get(nameOf(who))
+    if (!member?.figure.mesh.visible || member.offFeet.isLying) return null
+    const { figure, inRight } = member
+    figure.mesh.updateWorldMatrix(true, true)
+    const at = (side: Side) => keyIn(figure, side, inHand[side])
+    return at("left")
+      .clone()
+      .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
+  }
 
   return {
     ...{ group, spares: pool.spares },
@@ -573,6 +592,7 @@ export const createCrowd = (
         })
         if ("wet" in person && person.id !== VISITOR)
           mesh.geometry = pool.clothesOf(person)
+        if ("hits" in person) mesh.geometry = pool.dressedAs(person.look)
       }
     },
     passingOf(room) {
@@ -584,21 +604,8 @@ export const createCrowd = (
       )
       return { ...handing, walking }
     },
-    keyOf(who) {
-      const member = members.get(nameOf(who))
-      if (
-        !member?.figure.mesh.visible ||
-        member.offFeet.isLying ||
-        !member.isKeyOut
-      )
-        return null
-      const { figure, inRight } = member
-      figure.mesh.updateWorldMatrix(true, true)
-      const at = (side: Side) => keyIn(figure, side, inHand[side])
-      return at("left")
-        .clone()
-        .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
-    },
+    keyOf: (who) => (members.get(nameOf(who))?.isKeyOut ? handOf(who) : null),
+    handOf,
     trayOf(id) {
       const member = members.get(nameOf({ kind: "player", id }))
       if (!member?.figure.mesh.visible) return null

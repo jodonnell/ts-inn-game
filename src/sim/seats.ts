@@ -1,6 +1,14 @@
 import type { Config } from "./config"
 import { isStuck } from "./walking"
-import type { Furniture, Place, RoomMap, World } from "./world"
+import { isNear, isWithin } from "./reach"
+import {
+  distance,
+  type Furniture,
+  type Place,
+  type Rect,
+  type RoomMap,
+  type World,
+} from "./world"
 
 /*
  * Where guests can sit down in the lobby, and fetch a coffee: worked out from the
@@ -12,7 +20,8 @@ type Facing = "south" | "east" | "north"
 export type Seat = Readonly<{
   /** Its kind, and which of that kind it is. */
   id: string
-  kind: "settee" | "armchair" | "games"
+  /** A spot is none to sit on: one stands there while all others are taken. */
+  kind: "settee" | "armchair" | "games" | "spot"
   /** Where who sits there is, and which way they look. */
   down: Place
   facing: Facing
@@ -66,9 +75,58 @@ const seatsOf = (
 
 /** The seat with this id, if there is one. */
 export const seatWith = (
-  { seats }: World,
+  { seats, spots = [] }: World,
   id: string | undefined,
-): Seat | undefined => seats.find((seat) => seat.id === id)
+): Seat | undefined =>
+  id === undefined
+    ? undefined
+    : [...seats, ...spots].find((seat) => seat.id === id)
+
+/** How far, in tiles, a spot to stand at is from the next, */
+const APART = 1
+/** and from doors, from ways through the room, and from where others stand for something. */
+const CLEAR = { doors: 1, ways: 0.5, others: 1 }
+
+/**
+ * Where people can stand about in a room, clear of what stands there and of each other,
+ * and in nobody's way: not in front of its doors, or on one of these ways or in these
+ * areas, or right where one gets up from a seat or uses something.
+ */
+export const spotsIn = (
+  room: RoomMap,
+  areas: readonly Rect[],
+  taken: readonly Place[],
+  config: Config,
+): readonly Seat[] => {
+  const { unitsPerTile: tile } = config
+  const isClear = (spot: Place) =>
+    !isStuck(spot, room, config) &&
+    !room.doors.some((door) => isNear(spot, door, CLEAR.doors * tile)) &&
+    !areas.some((area) => isNear(spot, area, CLEAR.ways * tile)) &&
+    !taken.some((other) => distance(spot, other) < CLEAR.others * tile)
+  const all = Array.from({ length: Math.floor(room.height / tile) }, (_, row) =>
+    Array.from({ length: Math.floor(room.width / tile) }, (_, column) => ({
+      x: room.x + (column + 0.5) * tile,
+      y: room.y + (row + 0.5) * tile,
+    })),
+  ).flat()
+  const inside = all.filter((spot) =>
+    room.floors.some((floor) => isWithin(spot, floor)),
+  )
+  return inside
+    .reduce<readonly Place[]>(
+      (spots, spot) =>
+        isClear(spot) &&
+        !spots.some((other) => distance(spot, other) < APART * tile)
+          ? [...spots, spot]
+          : spots,
+      [],
+    )
+    .map((spot, i) => ({
+      ...{ id: `spot-${i + 1}`, kind: "spot", facing: "south" },
+      ...{ down: spot, beside: spot },
+    }))
+}
 
 /** All seats of a room that one can stand beside. */
 export const seatsIn = (room: RoomMap, config: Config): readonly Seat[] => {

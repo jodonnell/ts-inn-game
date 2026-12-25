@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY, stepsIn } from "./clock"
 import type { Config } from "./config"
+import { eruptionIn } from "./erupting"
 import type { GameState, Guest } from "./state"
 
 /*
@@ -7,6 +8,8 @@ import type { GameState, Guest } from "./state"
  * All of its floor is under water. Holding interact anywhere in it plunges the toilet
  * and has the water go down, and once it is gone the toilet works. How deep it is
  * follows from how far that job is, so the state keeps nothing else of it.
+ *
+ * One that erupts on a later day floods it as well: see geyser.ts.
  */
 
 /**
@@ -39,10 +42,12 @@ export const stepsToUnblock = (
 
 /** How deep the water in the bathroom of a guest room is, from 1 down to 0 for none. */
 export const floodIn = (
-  state: Pick<GameState, "playFrom" | "guests">,
+  state: Pick<GameState, "playFrom" | "guests" | "geyser">,
   room: string,
   config: Config,
 ): number => {
+  const eruption = eruptionIn(state, room)
+  if (eruption) return 1 - eruption.work / config.geyser.plungeSteps
   const guest = state.guests.find(
     (each) => each.room === room && isFlooded(state, each, config),
   )

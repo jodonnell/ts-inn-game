@@ -1,3 +1,4 @@
+import { ownerAt, ownerDoes } from "@/src/sim/shoe"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
@@ -86,8 +87,8 @@ export const checkedOutFor = (
     }))
 
 /**
- * How long the news stays that the storm has got into a room, or that one is repaired, as
- * it is a lot to take in.
+ * How long the news stays that the storm has got into a room, that one is repaired, or
+ * that the clocks went back, as it is a lot to take in.
  */
 const ROOM_SECONDS = 12
 
@@ -168,6 +169,14 @@ export const isClatteringFor = (
     )
   )
 }
+
+/** Whether to tell that the clocks went back in the night: see clocksBack.ts. */
+export const haveClocksGoneBackFor = (
+  state: GameState,
+  config: Config,
+): boolean =>
+  state.troubles.due.some(({ id }) => id === "clocks") &&
+  isMorningOf(state.troubles.day, state, config)
 
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (
@@ -271,4 +280,15 @@ export const weddingNewsFor = (
       (each) => needs[each] && (each !== "seats" || isThere),
     ),
   }
+}
+/** Whether whose shoe it is waits out front for it, but for who sees them there. */
+export const isShoeWaitedFor = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  const at = ownerAt(world, state, config)
+  const isWaiting = ownerDoes(world, state, config) === "waits"
+  return at !== null && isWaiting && !isSeen(at)
 }

@@ -27,9 +27,8 @@ const ANY_START = /^INN([1-9]\d*)-/
 
 /**
  * The names of fields that most lengthen a code, as measured in long games. A code has
- * one character for each: those that JSON never has as they are, of which there are 32.
- * Any other name is packed as it is, so a new field needn't be here. To change this list
- * is another way to make a code.
+ * one character for each: those that JSON never has as they are, of which there are 32,
+ * and take a byte.
  */
 const NAMES: readonly string[] = [
   "alarm",

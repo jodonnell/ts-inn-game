@@ -4,7 +4,9 @@ import { spotInBed } from "@/src/sim/beds"
 import { SERVED, startOf } from "../ending"
 import { asSeen } from "@/src/sim/uproar"
 import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
+import { bucketIdsOf, standingAt } from "@/src/sim/buckets"
 import { stepsIn } from "@/src/sim/clock"
+import { leakSpots } from "@/src/sim/leaks"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { spotOf } from "@/src/sim/upgradeSpots"
 import { bedIdOf } from "@/src/sim/betterBeds"
@@ -468,6 +470,36 @@ describe("the hints", () => {
       tap: { kind: "pickUp", thing: "bag" },
       marks: [{ kind: "litter", id: "bag-a" }],
     })
+  })
+
+  it("offer to put a bucket under a leak, and to mop up what is beside it", () => {
+    const spot = leakSpots(innWorld, CONFIG).find(
+      ({ room }) => room === "hallway",
+    )!
+    const place = { x: spot.x, y: spot.y }
+    const [bucket] = bucketIdsOf(CONFIG)
+    const { width, height, x, y } = CONFIG.mudPatch
+    const puddle = {
+      ...{ id: `mud-1-${spot.id}`, work: 0, width, height },
+      ...{ x: place.x + x, y: place.y + y },
+    }
+    const state = gameWith(
+      { ann: { place } },
+      {
+        ...{ leaks: { [spot.id]: 0 }, mud: [puddle] },
+        buckets: { [bucket]: { kind: "carried", by: "ann", water: 0 } },
+      },
+    )
+    expect(hudFor(state)).toMatchObject({
+      ...{ tap: { kind: "setBucket" }, hold: "puddle" },
+    })
+    const standing = standingAt(place, 0, CONFIG)
+    expect(hudFor({ ...state, buckets: { [bucket]: standing } })).toMatchObject(
+      {
+        tap: { kind: "pickUp", thing: "bucket" },
+        marks: [{ kind: "litter", id: bucket }, { kind: "puddle" }],
+      },
+    )
   })
 
   it("offer a towel over the shelves of the closet, and then to who wants it or on their bed", () => {
@@ -1968,6 +2000,29 @@ describe("the news of the numbers that have fallen off", () => {
   })
 })
 
+describe("the news that the clocks went back", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const day = 2
+  const after = (seconds: number, id?: string) => {
+    const due = id ? [{ id, at: day * DAY + CONFIG.newDay + 1 }] : []
+    const all = { troubles: { random: 1, day, due, seen: [] } }
+    const up = at(gameWith(places, all), day * DAY + CONFIG.bedtime.wakeAt)
+    const step = up.step + seconds * CONFIG.stepsPerSecond
+    return ["ann", "bob"].map(
+      (id) => hudFor({ ...up, step }, id)?.haveClocksGoneBack,
+    )
+  }
+
+  it("is told to everybody as they get up, for long enough to read", () => {
+    const back = "clocks"
+    expect(after(-1, back)).toEqual([false, false])
+    expect(after(0, back)).toEqual([true, true])
+    expect(after(9, back)).toEqual([true, true])
+    expect(after(60, back)).toEqual([false, false])
+    expect(after(0)).toEqual([false, false])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>
@@ -2193,5 +2248,34 @@ describe("the news of a skunk", () => {
     expect(newsWith(street, street)).toBeNull()
     const calm = gameWith({ ann: { place: upstairs } })
     expect(hudFor(calm)?.skunkIn).toBeNull()
+  })
+})
+
+describe("the news of people who complain of a day indoors", () => {
+  const isNews = (plan: Guest["plan"], playerId: string) =>
+    hudFor(
+      gameWith(
+        { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+        { guests: [{ ...guest, plan, place: innWorld.desk }] },
+      ),
+      playerId,
+    )?.isFedUpAtDesk
+
+  it("tells whoever can't see them at the desk", () => {
+    expect(isNews("protest", "ann")).toBe(true)
+    expect(isNews("protest", "bob")).toBe(false)
+    expect(isNews("toProtest", "ann")).toBe(false)
+  })
+
+  it("marks who can be talked down from where one stands", () => {
+    const hud = hudFor(
+      gameWith(
+        { ann: { place: innWorld.desk } },
+        { guests: [{ ...guest, plan: "protest", place: innWorld.desk }] },
+      ),
+    )
+    expect(hud).toMatchObject({
+      ...{ tap: { kind: "soothe" }, marks: [{ kind: "guest", id: guest.id }] },
+    })
   })
 })

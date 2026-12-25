@@ -13,21 +13,25 @@ import type { Job } from "@/src/sim/jobs"
 import type { Machine, Shelf } from "@/src/sim/laundry"
 import {
   forgottenOf,
-  litterIn,
   luggageIn,
   oldKeysIn,
   rubbishOf,
+  toPickUpIn,
   type TidiedInto,
 } from "@/src/sim/litter"
 import { roomOfNumber } from "@/src/sim/numbers"
+import { basinWithRing, RING_JOB } from "@/src/sim/ring"
+import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hidingPlaces } from "@/src/sim/vanished"
 import { hasTheirKey } from "@/src/sim/visit"
 import { goesToWith } from "@/src/sim/wrongHook"
+import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
+import { spareAreaOf } from "@/src/sim/spareBed"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
 import {
@@ -43,7 +47,10 @@ import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
-  | Readonly<{ kind: "guest" | "maid" | "valuer" | "inspector"; id: string }>
+  | Readonly<{
+      kind: "guest" | "maid" | "valuer" | "inspector" | "fighter"
+      id: string
+    }>
   /** Who has reserved a room, and where they stand. */
   | Readonly<{ kind: "visitor"; id: string; at: Place }>
   /** The dog, who comes along if he is called. */
@@ -73,7 +80,7 @@ export type Mark =
 
 /** What lies on the floor of a room, with this id. */
 const lyingIn = (world: World, state: GameState, room: string, id: string) =>
-  [litterIn, luggageIn, oldKeysIn]
+  [toPickUpIn, luggageIn, oldKeysIn]
     .flatMap((lies) => lies(world, state, room))
     .find((thing) => thing.id === id)
 
@@ -119,6 +126,10 @@ export const tapMarkOf = (
     case "leaveCart":
     case "unload":
     case "letDogGo":
+    case "setBucket":
+    case "emptyBucket":
+    case "catch":
+    case "letGoOfBed":
       return null
     case "takeCart":
       return cartMark(state, config)
@@ -131,6 +142,11 @@ export const tapMarkOf = (
     }
     case "callDog":
       return { kind: "dog", id: "dog", at: state.dog!.place }
+    case "holdBed":
+      return {
+        ...{ kind: "bed", id: "spare-bed" },
+        area: spareAreaOf(state.brokenBed!, config),
+      }
     case "putBack":
     case "leaveCoffee":
     case "leaveTowel":
@@ -157,6 +173,8 @@ export const tapMarkOf = (
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)
+    case "takeShoe":
+      return pieceMark("wardrobe")
     case "hangBack":
     case "takeUsedTowels":
     case "hangTowels":
@@ -190,15 +208,31 @@ export const tapMarkOf = (
       return { kind: "guest", id }
     }
     case "keepTalking":
+    case "askToWait":
+    case "giveShoe":
+      return { kind: "guest", id: OWNER }
+    case "takeTeeth":
+      return {
+        ...{ kind: "litter", id: "teeth" },
+        area: areaOf(teethIn(world, state, config)!),
+      }
+    case "hushFight":
+    case "throwSnow":
+      return { kind: "fighter", id: tap.fighter }
+    case "showTeeth":
+    case "apologizeForShoe":
     case "hush":
     case "scare":
     case "water":
     case "apologize":
+    case "tellTime":
+    case "soothe":
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":
     case "serveBreakfast":
     case "notOrdered":
+    case "giveKeepsake":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":
@@ -240,6 +274,10 @@ export const tapMarkOf = (
     case "goToBed": {
       const bed = freeBedIn(world, state, room)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }
+    }
+    case "catchRing": {
+      const { basin } = basinWithRing(world, state)!
+      return { kind: "ring", id: RING_JOB, area: areaOf(basin) }
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }

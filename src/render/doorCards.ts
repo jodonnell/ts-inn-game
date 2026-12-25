@@ -1,6 +1,8 @@
 import { isUpForMouse } from "@/src/sim/mice"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isKept } from "@/src/sim/reserved"
+import { roomWithRing } from "@/src/sim/ring"
+import { isShoeWantedIn } from "@/src/sim/shoe"
 import type { GameState, Want } from "@/src/sim/state"
 import { isStayingOn } from "@/src/sim/stays"
 import type { World } from "@/src/sim/world"
@@ -8,6 +10,7 @@ import type { World } from "@/src/sim/world"
 /** The cards that can hang on the door of a guest room. */
 export const DOOR_CARDS = [
   "do not disturb",
+  "in the shower",
   "wants a towel",
   "toilet is blocked",
   "wants a coffee",
@@ -16,6 +19,7 @@ export const DOOR_CARDS = [
   "cobweb over the bed",
   "wants clean sheets",
   "reserved",
+  "shoe is wanted",
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
@@ -29,7 +33,7 @@ const WANTED = {
 
 /**
  * The one card on the door of a guest room, if any: what its guest wants goes
- * first. Once all who stay there have gone out, or nobody has it, it asks to make up
+ * first, and then that one is in the shower, then their luggage, and then a shoe in there that somebody who left wants back. Once all who stay there have gone out, or nobody has it, it asks to make up
  * the room, until it is fully clean. One that is kept for somebody on a later day says so
  * instead.
  */
@@ -41,11 +45,15 @@ export const doorCardOf = (
   const guests = state.guests.filter((guest) => guest.room === room)
   const [wish] = guests.flatMap(({ wants }) => wants ?? [])
   if (wish) return WANTED[wish.what]
+  if (guests.some(({ plan }) => plan === "showers")) return "in the shower"
+  // It shows a plunger, which is what they need for a ring in a drain too.
+  if (roomWithRing(state) === room) return WANTED.toilet
   const isForLuggage = guests.some(
     ({ awaitsLuggage, asksDown, luggageDown }) =>
       awaitsLuggage !== undefined || (asksDown !== undefined && !luggageDown),
   )
   if (isForLuggage) return "waits for luggage"
+  if (isShoeWantedIn(world, state, room)) return "shoe is wanted"
   const staying = guests.filter(isStayingOn)
   const inside = staying.filter(({ plan }) => plan === "stay")
   if (inside.length > 0)

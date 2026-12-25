@@ -55,6 +55,8 @@ import {
   inspectedFor,
   inspectingFor,
   isClatteringFor,
+  haveClocksGoneBackFor,
+  isShoeWaitedFor,
   repairedFor,
   skunkInFor,
   stormGotIntoFor,
@@ -121,6 +123,10 @@ export type Hud = Readonly<{
   isNewAtDesk: boolean
   /** Where there is a skunk that this player can't see, if there is one. */
   skunkIn: "street" | "inn" | null
+  /** People complain there of a day indoors, where this player can't see them. */
+  isFedUpAtDesk: boolean
+  /** Whose shoe it is waits out front, where this player can't see them. */
+  isShoeWaitedFor: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -149,6 +155,8 @@ export type Hud = Readonly<{
   lyle: LyleNews | null
   /** What there is to know of a wedding in the lobby, for everybody. */
   wedding: WeddingNews | null
+  /** The clocks went back in the night, for as long too. */
+  haveClocksGoneBack: boolean
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What the day cost, which comes after it. */
@@ -237,6 +245,10 @@ export const hudOf = (
         isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
     ),
     skunkIn: skunkInFor(world, current, isSeen),
+    isFedUpAtDesk: current.guests.some(
+      ({ plan, place }) => plan === "protest" && !isSeen(place),
+    ),
+    isShoeWaitedFor: isShoeWaitedFor(world, current, isSeen, config),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     inspecting: inspectingFor(world, current, config),
@@ -251,6 +263,7 @@ export const hudOf = (
     needsBothHands: needsBothHands(world, current, player),
     hasNoTrays: hasNoTrays(world, current, player, config),
     wedding: weddingNewsFor(world, current, config),
+    haveClocksGoneBack: haveClocksGoneBackFor(current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(world, current, player, config),

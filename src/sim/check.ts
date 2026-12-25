@@ -1,6 +1,7 @@
 import { bedOf } from "./beds"
 import { bedIdOf } from "./betterBeds"
 import { eventsIn } from "./check/events"
+import { geyserIn } from "./check/geyser"
 import { guestIn, isReason } from "./check/guests"
 import {
   type Is,
@@ -31,7 +32,7 @@ import { CONFIG, type Config } from "./config"
 import { trayIdsOf } from "./cooking"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type { Fire, GameState, Kitchen, Payment, WrongHook } from "./state"
+import type { Fire, GameState, Kitchen, Payment, WrongHook, Tip } from "./state"
 import type { World } from "./world"
 
 /*
@@ -80,6 +81,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     players: listOf(playerIn(world, config)),
     guests: listOf(guestIn(world, config)),
     pileUp: maybe(isWhole),
+    geyser: maybe(geyserIn(world, config)),
     fire: recordOf<Fire>({
       fed: isMinute,
       work: whole(0, config.fire.workSteps - 1),
@@ -99,11 +101,15 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     takenBefore: whole(0, MOST_MONEY),
     eggMoney: maybe(whole(1, MOST_MONEY)),
     tips: whole(0, MOST_MONEY),
+    rewards: maybe(
+      listOf(recordOf<Tip>({ amount: whole(0, MOST_MONEY), paidAt: isStep })),
+    ),
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
       fines: maybe(whole(1, MOST_MONEY)),
+      stolen: maybe(whole(1, MOST_MONEY)),
     }),
     earned: maybe(
       where(

@@ -14,6 +14,7 @@ const madeUp = (litter: GameState["litter"]) => ({
   towels: game.towels,
   cups: game.cups,
   trays: game.trays,
+  keepsakes: game.keepsakes,
   linen: game.linen,
   numbers: game.numbers,
 })
@@ -33,6 +34,7 @@ it("names what is wrong with a room: its bed, its floor, or both", () => {
         towels: game.towels,
         cups: game.cups,
         trays: game.trays,
+        keepsakes: game.keepsakes,
         linen: game.linen,
         numbers: game.numbers,
       },

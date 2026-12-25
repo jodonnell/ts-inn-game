@@ -16,7 +16,10 @@ import { isInTalk } from "./standing"
  * box.
  */
 
-type Electric = Pick<GameState, "step" | "playFrom" | "power" | "laundry">
+type Electric = Pick<
+  GameState,
+  "step" | "playFrom" | "power" | "laundry" | "foam"
+>
 
 /** The power as it comes back now, and what goes on with it. */
 export const powerBack = (

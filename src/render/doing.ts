@@ -1,4 +1,5 @@
-import { isInSeat, isUpset } from "@/src/sim/beds"
+import { isInSeat, isSleepwalking, isUpset } from "@/src/sim/beds"
+import { lootInHand, type Loot } from "@/src/sim/loot"
 import { childrenAt } from "@/src/sim/children"
 import { playStepAt, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
@@ -42,7 +43,9 @@ import type { PoseName } from "./poses"
 import { distance } from "./smoothing"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
+import { bowlOf } from "./ring"
 import {
+  AT_BASIN,
   FEEDING,
   jobOf,
   PLUNGING,
@@ -69,6 +72,7 @@ export type Who = Readonly<{
     | "inspector"
     | "visitor"
     | "rider"
+    | "fighter"
   id: string
 }>
 
@@ -111,6 +115,9 @@ const doorOf = (stove: Rect, { unitsPerTile }: Config): Point => {
   const door = stoveDoorOf({ x: west, z: north, width: wide, depth: deep })
   return { x: door.x * unitsPerTile, y: door.z * unitsPerTile }
 }
+
+/** How many tiles up the pipe of a stove one gets at its flue. */
+const FLUE_HEIGHT = 1.45
 
 type Doing = Omit<Deed, "holdsKey" | "holds">
 const STANDING: Doing = { pose: "stand", towards: null, job: null }
@@ -161,7 +168,8 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  if (["coffee", "fuses", "dishes", "bell"].includes(job.type)) {
+  const toRefill = ["coffee", "fuses", "looseFuses", "washer", "dishes", "bell"]
+  if (toRefill.includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }
   if (job.type === "toilet") {
@@ -171,13 +179,29 @@ const doneByPlayer = (
     )
     return { pose: "plunge", towards: middle, job: middle, ...at }
   }
-  if (job.type === "fire") {
+  if (job.type === "ring") {
+    const bowl = bowlOf(job, config)
+    const at = stepsUpTo(
+      standsRound(bowl, PLUNGES_FROM, AT_BASIN, config),
+      ...([world, state, player, job, config] as const),
+    )
+    return { pose: "plungeBasin", towards: bowl, job: bowl, ...at }
+  }
+  if (job.type === "fire" || job.type === "douse") {
     const door = doorOf(job, config)
     const at = stepsUpTo(
       standsRound(door, FEEDS_FROM, FEEDING, config),
       ...([world, state, player, job, config] as const),
     )
     return { pose: "feedFire", towards: door, job: door, ...at }
+  }
+  if (job.type === "flue") {
+    // Up the pipe over it, with the duster for cobwebs
+    const at = { ...middle, up: FLUE_HEIGHT }
+    const from = stepsNearTo(
+      ...([at, SWEEPS_FROM, world, state, player, config] as const),
+    )
+    return { pose: "sweep", towards: at, job: at, from }
   }
   if (job.type === "web") {
     const sweeps = sweeping(world, state, place, job.id, config)
@@ -217,6 +241,8 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   goodbyeUnhappy: "cross",
   ...{ getsClaim: "relief", concedes: "slump" },
   ...{ sitsDown: "sitIn", sitsIn: "sitIn" },
+  runsToTrain: "cross",
+  ...{ isInsulted: "cross", isCaught: "slump" },
 }
 
 /** Where the nearest of some people is, but for players whose window is gone. */
@@ -422,6 +448,14 @@ const doneByGuest = (
       towards: nearestTo(place, rivals),
     }
   }
+  if (plan === "protest") {
+    const isLoud = says && !isSaidBy(says, state.step, config)
+    const { counter } = world
+    return {
+      ...{ ...STANDING, pose: isLoud ? "scold" : "cross" },
+      towards: counter ? edgeOf(counter.behind, place) : null,
+    }
+  }
   if (isAtFrontDesk(guest)) {
     const isCross = plan === "complain" || moodOf(guest, config) !== "calm"
     const pose = isCross ? "cross" : wet ? "shiver" : "stand"
@@ -438,6 +472,17 @@ const doneByGuest = (
   }
   if (doing === "panics" || doing === "trembles" || isFleeing(doing)) {
     const pose = doing === "trembles" ? "shiver" : "panic"
+    return { ...STANDING, pose, towards: nearestTo(place, players) }
+  }
+  if (plan === "toGripe" || plan === "gripes") {
+    const isLoud = says && !isSaidBy(says, state.step, config)
+    const pose = isLoud ? "scold" : "shiver"
+    return { ...STANDING, pose, towards: nearestTo(place, players) }
+  }
+  if (isSleepwalking(doing)) {
+    if (doing.sleepwalks !== "wakes") return { ...STANDING, pose: "sleepwalk" }
+    const isJumping = doing.steps < STARTLED_SECONDS * config.stepsPerSecond
+    const pose = isJumping ? "jolt" : "aghast"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }
@@ -566,6 +611,16 @@ const appalledBy = (
   }
 }
 
+const STOLEN = {
+  ...{ towel: "towel", sheets: "cleanLinen", mug: "cup" },
+} as const satisfies Record<Loot, Carried>
+
+/** What a guest who is a thief has in hand. */
+const stolenBy = (guest: Guest): Carried | null => {
+  const loot = lootInHand(guest)
+  return loot ? STOLEN[loot] : null
+}
+
 /** What someone has in hand besides a key, if anything. */
 const heldBy = (world: World, state: GameState, id: string) => {
   const held = carriedBy(state, id)
@@ -576,6 +631,17 @@ const holdsKeyOf = ({ keys }: GameState, kind: Who["kind"], id: string) =>
   Object.values(keys).some(
     (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
   )
+
+/** For how many steps one who has thrown a snowball is seen to. */
+const THROWS_FOR = 8
+
+/** One of those in a snowball fight, who swing at whom they throw at. */
+const doneByFighter = ({ snowFight, step }: GameState, id: string): Doing => {
+  const ball = snowFight?.balls.find(({ by }) => by === id)
+  return ball && step - ball.since < THROWS_FOR
+    ? { ...STANDING, pose: "scold", towards: ball.to }
+    : STANDING
+}
 
 export const deedOf = (
   world: World,
@@ -605,6 +671,8 @@ export const deedOf = (
       ...{ holdsKey: holdsKeyOf(state, "guest", id), holds: null },
     }
   }
+  if (kind === "fighter")
+    return { ...doneByFighter(state, id), holdsKey: false, holds: null }
   const isInUproar = isAghast(world, state, { kind, id }, config)
   const holdsKey = holdsKeyOf(state, kind, id)
   if (kind === "inspector")
@@ -639,8 +707,9 @@ export const deedOf = (
           config,
         )
       : STANDING
-    // Their own luggage, on their way in or out
-    return { ...doing, holdsKey, holds: heldBy(world, state, id) }
+    // Their own luggage, on their way in or out, or what a thief has
+    const holds = heldBy(world, state, id) ?? (guest ? stolenBy(guest) : null)
+    return { ...doing, holdsKey, holds }
   }
   const player = state.players.find((each) => each.id === id)
   if (player && isInUproar) {

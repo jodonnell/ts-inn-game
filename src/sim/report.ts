@@ -21,6 +21,9 @@ import {
   type WareId,
 } from "./shop"
 import { toldTo } from "./talking"
+import { takingTrain } from "./train"
+import { comingTomorrow } from "./troubles"
+import { todayOf } from "./clock"
 import type { World } from "./world"
 
 /** The guest rooms that can be given, with this left undone in them, on this day. */
@@ -39,6 +42,8 @@ export type DayReport = Readonly<{
   /** The money that guests paid, and machines and tips earned, on it, and on all days until then. */
   taken: number
   takenInAll: number
+  /** What anybody paid on it for something else. */
+  tips: number
   /** Who checked out on it, in the order they did. */
   checkedOut: readonly Omit<Payment, "guest" | "paidAt">[]
   /** The guest rooms that aren't made up, by their names. */
@@ -50,6 +55,8 @@ export type DayReport = Readonly<{
    * midnight. It is missing if it doesn't.
    */
   truckAt?: number
+  /** How many take the train of the next day: see train.ts. None if there is no train. */
+  forTrain: number
 }>
 
 /** It is worked out from what the state keeps, and never kept itself. */
@@ -62,6 +69,9 @@ export const dayReportOf = (
   const onDay = paidOn(state, day, config)
   const { earned } = state
   const truckAt = truckOn(day + 1, config)
+  const isTrainNext =
+    day === todayOf(state, config) &&
+    comingTomorrow(state, config).some(({ id }) => id === "train")
   return {
     taken: sumOf(onDay) + (earned?.day === day ? earned.onDay : 0),
     takenInAll:
@@ -70,6 +80,11 @@ export const dayReportOf = (
         state.payments.filter((each) => dayPaid(state, each, config) <= day),
       ) +
       (earned?.inAll ?? 0),
+    tips: sumOf(
+      (state.rewards ?? []).filter(
+        (tip) => dayPaid(state, tip, config) === day,
+      ),
+    ),
     checkedOut: onDay.map(
       ({ room, amount, fullPrice, stars, reasons, review }) => ({
         ...{ room, amount, fullPrice, stars, reasons },
@@ -79,6 +94,7 @@ export const dayReportOf = (
     undone: roomsLeftWith(world, state, "room", day),
     binsLeft: roomsLeftWith(world, state, "bin", day),
     ...(truckAt !== undefined && { truckAt }),
+    forTrain: isTrainNext ? takingTrain(state, day + 1, config).length : 0,
   }
 }
 

@@ -15,6 +15,7 @@ import {
 } from "three"
 import type { Config } from "@/src/sim/config"
 import { GOODS, type GoodKind } from "@/src/sim/goods"
+import { KEEPSAKES, type Keepsake } from "@/src/sim/keepsakes"
 import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
 import type { LuggageKind } from "@/src/sim/luggage"
 import type { GameState } from "@/src/sim/state"
@@ -38,6 +39,7 @@ import { lyingNumber } from "./doorSigns"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
 import { trayShape } from "./kitchen"
+import { bucketShape } from "./buckets"
 import { bagShape, bigBagShape } from "./bins"
 import {
   cleanLinen,
@@ -47,6 +49,7 @@ import {
   wetLinen,
   wetTowels,
 } from "./linen"
+import { keepsakeShape } from "./keepsakes"
 import { LITTER_KINDS, litterShape } from "./litter"
 import { OUTLINE_REACH, outlineOf } from "./outline"
 import { readyMesh } from "./readyMesh"
@@ -237,15 +240,20 @@ const lyingShapes = (
   const ofInn = Object.fromEntries(
     GOODS.map(({ kind }) => [kind, () => goodShape(kind)]),
   ) as Record<GoodKind, () => BufferGeometry>
+  const ofPriscilla = Object.fromEntries(
+    KEEPSAKES.map((kind) => [kind, () => keepsakeShape(kind)]),
+  ) as Record<Keepsake, () => BufferGeometry>
   return {
     ...{ ...ofGuests, ...ofInn },
     bag: () => bagShape(areaRound(config.bagSize, config)),
     bigBag: () => bigBagShape(areaRound(config.bigBagSize, config)),
     cup: () => cupInHand(),
+    bucket: () => bucketShape(0, areaRound(config.leaks.bucketSize, config)),
     emptyCup: () => cupInHand(true),
     ...{ breakfastTray: trayShape, emptyTray: trayShape },
     usedTray: trayShape,
     number: () => lyingNumber({ color: 0, label: "" }),
+    ...ofPriscilla,
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
     moonKey: () => oldKeyShape("moonKey"),

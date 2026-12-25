@@ -42,6 +42,8 @@ const IN_SEAT = {
   settee: { ahead: 0.12, inwards: 0.115, clear: 0.6 },
   armchair: { ahead: 0.12, inwards: 0, clear: 0.6 },
   games: { ahead: 0.17, inwards: 0, clear: 0.55 },
+  // Nobody sits there: they stand.
+  spot: { ahead: 0, inwards: 0, clear: 0 },
 } as const
 
 /**

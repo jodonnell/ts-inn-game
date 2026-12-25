@@ -11,10 +11,13 @@ import { isNewAtDesk, isTalkedTo } from "./standing"
  * How often a guest who checks out, or is new and asks for a room, has rung the
  * bell so far: as they come to the desk, and again as they are impatient, and then angry.
  */
-const ringsOf = (guest: Guest | undefined, config: Config) =>
-  guest && (guest.plan === "checkOut" || isNewAtDesk(guest))
+const ringsOf = (guest: Guest | undefined, config: Config) => {
+  // Of a day indoors: see fedUp.ts.
+  if (guest?.plan === "protest") return 1
+  return guest && (guest.plan === "checkOut" || isNewAtDesk(guest))
     ? { calm: 1, impatient: 2, angry: 3 }[moodOf(guest, config)]
     : 0
+}
 
 /** Whether the first guest has lost patience, with nobody seeing to them. */
 const isFirstRinging = ({ guests, players }: GameState, config: Config) =>

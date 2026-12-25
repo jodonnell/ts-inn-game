@@ -2,28 +2,42 @@ import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken, stepsToMend } from "./disrepair"
+import { plungingIn } from "./erupting"
+import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { DISHES } from "./kitchen"
+import { isRoofPuddle } from "./mud"
 import { freshPot } from "./pot"
+import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
 import { bellAreaOf, STUCK_BELL, stepsToFree } from "./stuckBell"
 import { washesIn, workOnWash } from "./reek"
+import { FLUE, flueJob, isFlueBlocked } from "./smoke"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
+import { areaOfWasher, WASHER, washerJobOf } from "./washer"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
- * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
- * box, a cobweb, a floorboard, what is in the sink, or the bell of the desk that is stuck, or somebody whom the skunk has sprayed.
+ * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
+ * which is also to be put out, or its flue, the fuse box, a drain with a ring in it, a
+ * cobweb, a floorboard, foam, the washer that it comes from, what is in the sink, or the bell of the desk that is stuck, or somebody whom the skunk has sprayed.
  */
 export type Job = Rect &
   Readonly<{
     id: string
     type:
       | Fixture["type"]
-      | ("mud" | "toilet" | "fire" | "fuses" | "web")
-      | ("board" | "dishes" | "wash" | "bell")
+      | (
+          | "mud"
+          | ("puddle" | "toilet" | "fire" | "douse" | "flue" | "fuses")
+          | ("looseFuses" | "ring" | "web")
+          | ("board" | "dishes" | "wash" | "bell")
+          | "foam"
+          | "washer"
+        )
+      | ("plug" | "cord")
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How much it has had. */
@@ -31,6 +45,9 @@ export type Job = Rect &
     /** Its room is under water, and it is worked on from anywhere in there. */
     floods?: true
   }>
+
+/** The id of the job that fuses are which work loose in a séance: see seance.ts. */
+export const LOOSE_FUSES = "loose-fuses"
 
 /** The id of the job that the blocked toilet of a guest room is. */
 export const toiletIdOf = (room: string) => `toilet-${room}`
@@ -72,14 +89,28 @@ const cloggedIn = (
     ]
   })
 
-/** The toilet in a bathroom, if a guest has called about it. */
+/** The toilet in a bathroom, if it erupts or a guest has called about it. */
 const toiletsIn = (
   world: World,
   state: GameState,
   bathroom: string,
   config: Config,
-): Job[] =>
-  state.guests.flatMap((guest): Job[] => {
+): Job[] => {
+  const erupting = Object.keys(world.guestRooms).flatMap((room): Job[] => {
+    if (world.guestRooms[room].bathroom !== bathroom) return []
+    const toilet = toiletOf(world, room)
+    const plunging = plungingIn(state, room, config)
+    if (!toilet || !plunging) return []
+    const { x, y, width, height } = toilet
+    return [
+      {
+        ...{ x, y, width, height, id: toiletIdOf(room), type: "toilet" },
+        ...plunging,
+      },
+    ]
+  })
+  if (erupting.length > 0) return erupting
+  return state.guests.flatMap((guest): Job[] => {
     const { room, wants } = guest
     if (wants?.what !== "toilet" || room === null) return []
     const toilet = toiletOf(world, room)
@@ -94,6 +125,7 @@ const toiletsIn = (
       },
     ]
   })
+}
 
 /** The toilet in a bathroom, if who came by bus has left it blocked: see bus.ts. */
 const leftBlockedIn = (
@@ -112,7 +144,7 @@ const leftBlockedIn = (
     return [{ x, y, width, height, id, type: "toilet", workSteps, work }]
   })
 
-/** The fire of a room, if it has burned down. */
+/** The fire of a room, if it has burned down, or its chimney is blocked. */
 const firesIn = (
   { rooms }: World,
   state: GameState,
@@ -120,8 +152,15 @@ const firesIn = (
   config: Config,
 ): Job[] => {
   const stove = stoveIn(rooms[room])
-  if (!stove || !isFireLow(state, config)) return []
+  if (!stove) return []
   const { x, y, width, height } = stove
+  if (isFlueBlocked(state)) {
+    const work = workOn(state, FLUE)
+    return [
+      { ...{ x, y, width, height, id: FLUE, work }, ...flueJob(state, config) },
+    ]
+  }
+  if (!isFireLow(state, config)) return []
   const { workSteps } = config.fire
   return [
     {
@@ -131,16 +170,24 @@ const firesIn = (
   ]
 }
 
-/** The fuse box, if it is in this room and the power is out. */
+/** The fuse box, if it is in this room and the power is out, or the fuses are loose. */
 const fusesIn = (
   world: World,
   state: GameState,
   room: string,
-  { power: { workSteps } }: Config,
+  { power: { workSteps }, troubles: { seance } }: Config,
 ): Job[] => {
   const { fuseBox } = world
-  if (!fuseBox || !isPowerOut(state)) return []
+  const loose = state.seance?.loose
+  if (!fuseBox || (!isPowerOut(state) && !loose)) return []
   if (roomAt(world, middleOf(fuseBox)) !== room) return []
+  if (loose && !isPowerOut(state))
+    return [
+      {
+        ...{ ...fuseBox, id: LOOSE_FUSES, type: "looseFuses" },
+        ...{ workSteps: seance.fuses.workSteps, work: loose.work },
+      },
+    ]
   const work = workOnFuses(state)
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
@@ -173,6 +220,38 @@ const bellsIn = (
   const workSteps = stepsToFree(config)
   const { work = 0 } = bell
   return [{ ...area, id: STUCK_BELL, type: "bell", workSteps, work }]
+}
+
+/** The basin that a ring is down the drain of, if it is in this room. It isn't one while that is up. */
+const drainsIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  { ring: { workSteps } }: Config,
+): Job[] => {
+  const at = basinWithRing(world, state)
+  const ring = ringIn(state)
+  if (!ring || ring.up !== undefined) return []
+  if (at?.bathroom !== room) return []
+  const { x, y, width, height } = at.basin
+  const { work } = ring
+  return [{ x, y, width, height, id: RING_JOB, type: "ring", workSteps, work }]
+}
+
+/** The plug of the washer that walks, or its cord, while there is that to do. */
+const washersIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): Job[] => {
+  const { walker } = state
+  const type = washerJobOf(state)
+  if (!walker || !type || roomAt(world, walker.place) !== room) return []
+  const { place, work = 0 } = walker
+  const { plugSteps, cordSteps } = config.washer
+  const workSteps = type === "plug" ? plugSteps : cordSteps
+  return [{ ...areaOfWasher(place, config), id: WASHER, type, workSteps, work }]
 }
 
 /** The cobwebs that hang in a room. */
@@ -223,7 +302,8 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its bell, who is to wash, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, its sink, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its cobwebs, and
+ * its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -248,11 +328,16 @@ export const jobsIn = (
   ...dishesIn(world, state, room, config),
   ...bellsIn(world, state, room, config),
   ...washesIn(world, state, room, config),
+  ...drainsIn(world, state, room, config),
+  ...foamJobsIn(world, state, room, config),
+  ...washersIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
+    // Nobody sees any under foam.
+    .filter((mud) => !isInFoam(world, state, middleOf(mud)))
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
-      type: "mud" as const,
+      type: isRoofPuddle({ id }) ? ("puddle" as const) : ("mud" as const),
       workSteps: config.mudWorkSteps,
     })),
   ...websIn(world, state, room, config),
@@ -266,6 +351,7 @@ export const workOn = (
     guests,
     fire,
     power,
+    smoke,
     mud,
     webs,
     boards,
@@ -274,19 +360,31 @@ export const workOn = (
     troubles: { clogged = {} },
     players,
     bus,
+    geyser,
+    ring,
+    foam,
+    walker,
+    seance,
   }: Pick<
     GameState,
     | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
     | ("kitchen" | "bell" | "troubles" | "players" | "bus")
+    | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
+  if (id === FLUE) return smoke?.work ?? 0
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0
   if (id === STUCK_BELL) return bell?.work ?? 0
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
+  if (id === RING_JOB) return ringIn({ ring })?.work ?? 0
+  if (id === SOAPY_WASHER) return foam?.work ?? 0
+  if (foam && Object.hasOwn(foam.spots, id)) return foam.spots[id]
+  if (id === WASHER) return walker?.work ?? 0
+  if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0
@@ -298,6 +396,12 @@ export const workOn = (
     ([room]) => toiletIdOf(room) === id,
   )
   if (stopped) return stopped[1]
+  const eruption = Object.entries(geyser?.toilets ?? {}).find(
+    ([room]) => toiletIdOf(room) === id,
+  )?.[1]
+  if (eruption && eruption !== "clear") return eruption.work
+  const next = geyser?.next
+  if (next && toiletIdOf(next.room) === id) return next.work
   const blocked = guests.find(
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,

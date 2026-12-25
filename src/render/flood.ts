@@ -327,7 +327,7 @@ const spillShape = () => {
 }
 
 /** The middle of the bowl of a toilet, from the north of its tile. */
-const BOWL = 0.54
+export const BOWL = 0.54
 
 /**
  * What lies on the sill of an open door, as of a seep right at that, and how far it goes
@@ -411,51 +411,9 @@ export const streamThrough = (
   return [from, floor.cells[first].at, ...(way ? wayTo(floor, way) : []), to]
 }
 
-/** The water of the one bathroom that can be flooded, wherever that is. */
-export const createFloodView = (
-  world: World,
-  light: (material: Material) => void,
-  config: Config,
-) => {
-  const listOf = (count: number) =>
-    Array.from({ length: count }, () => new Vector3())
-  const uniforms: Uniforms = {
-    ...{ uSeconds: { value: 0 }, uLevel: { value: 1 } },
-    uFloor: { value: new Vector4() },
-    uFeet: { value: listOf(MOST.feet) },
-    uThings: { value: listOf(MOST.things) },
-    uWay: {
-      value: Array.from({ length: MOST.corners }, () => new Vector2()),
-    },
-    uRuns: { value: 1 },
-  }
-  const material = createWater(uniforms)
-  light(material)
-  const group = new Group()
-  const meshOf = (shape: BufferGeometry, kind: keyof typeof KIND) => {
-    const name = kind === "sheet" ? "flood" : kind
-    const water = ofKind(shape, KIND[kind])
-    const mesh = readyMesh(water, material, name, { receives: true })
-    // What is in it is what one sees.
-    mesh.raycast = () => {}
-    group.add(mesh)
-    return mesh
-  }
-  const flat = () => flatOf(new Vector2(0, 0), new Vector2(1, 1))
-  const sheet = meshOf(flat(), "sheet")
-  const stream = meshOf(flat(), "stream")
-  const spill = meshOf(spillShape(), "spill")
-  // In the hallway: in the room, it runs on.
-  const seep = meshOf(flatOf(new Vector2(-1, 0), new Vector2(1, 1)), "seep")
-  const sillShape = flatOf(
-    new Vector2(-SILL.half, -SILL.deep),
-    new Vector2(SILL.half, 0),
-  )
-  const sills = [0, 1].map(() => meshOf(sillShape, "seep"))
-  // It runs over in the sheet.
-  spill.renderOrder = 1
-
-  const suites = Object.entries(world.guestRooms).flatMap(
+/** Every bathroom of a guest room that can be flooded, and where its water goes. */
+const suitesOf = (world: World, config: Config) =>
+  Object.entries(world.guestRooms).flatMap(
     ([room, { bathroom, interiorEntrance, hallwayEntrance }]) => {
       const toilet = toiletOf(world, room)
       if (bathroom === undefined || !toilet) return []
@@ -504,6 +462,53 @@ export const createFloodView = (
     },
   )
 
+type Suite = ReturnType<typeof suitesOf>[number]
+
+/** The water of one of them, for as long as it is flooded. */
+const createWaterOf = (
+  world: World,
+  flooded: Suite,
+  light: (material: Material) => void,
+  config: Config,
+) => {
+  const listOf = (count: number) =>
+    Array.from({ length: count }, () => new Vector3())
+  const uniforms: Uniforms = {
+    ...{ uSeconds: { value: 0 }, uLevel: { value: 1 } },
+    uFloor: { value: new Vector4() },
+    uFeet: { value: listOf(MOST.feet) },
+    uThings: { value: listOf(MOST.things) },
+    uWay: {
+      value: Array.from({ length: MOST.corners }, () => new Vector2()),
+    },
+    uRuns: { value: 1 },
+  }
+  const material = createWater(uniforms)
+  light(material)
+  const group = new Group()
+  const meshOf = (shape: BufferGeometry, kind: keyof typeof KIND) => {
+    const name = kind === "sheet" ? "flood" : kind
+    const water = ofKind(shape, KIND[kind])
+    const mesh = readyMesh(water, material, name, { receives: true })
+    // What is in it is what one sees.
+    mesh.raycast = () => {}
+    group.add(mesh)
+    return mesh
+  }
+  const flat = () => flatOf(new Vector2(0, 0), new Vector2(1, 1))
+  const sheet = meshOf(flat(), "sheet")
+  const stream = meshOf(flat(), "stream")
+  const spill = meshOf(spillShape(), "spill")
+  // In the hallway: in the room, it runs on.
+  const seep = meshOf(flatOf(new Vector2(-1, 0), new Vector2(1, 1)), "seep")
+  const sillShape = flatOf(
+    new Vector2(-SILL.half, -SILL.deep),
+    new Vector2(SILL.half, 0),
+  )
+  const sills = [0, 1].map(() => meshOf(sillShape, "seep"))
+  // It runs over in the sheet.
+  spill.renderOrder = 1
+
   /** All of the floor of a room. */
   const rectOf = (room: string) =>
     new Box2().setFromPoints(
@@ -531,11 +536,10 @@ export const createFloodView = (
       isCalm: boolean,
     ) {
       const { previous, current, alpha } = frame
-      const flooded = suites.find(({ room }) => levelIn(current, room) > 0)
-      group.visible = flooded !== undefined
-      if (!flooded) return
       const { room, bathroom, start, end, bowl, things, way } = flooded
       const now = levelIn(current, room)
+      group.visible = now > 0
+      if (now === 0) return
       const before = levelIn(previous, room) || now
       const level = MathUtils.lerp(before, now, alpha)
       const seconds = secondsOf(frame, config)
@@ -608,5 +612,27 @@ export const createFloodView = (
       seep.scale.set((size * SEEPS.wide) / 2, 1, size * SEEPS.far)
     },
     dispose: () => material.dispose(),
+  }
+}
+
+/** The water of all bathrooms that are flooded. Mostly it is one, but see geyser.ts. */
+export const createFloodView = (
+  world: World,
+  light: (material: Material) => void,
+  config: Config,
+) => {
+  const waters = suitesOf(world, config).map((suite) =>
+    createWaterOf(world, suite, light, config),
+  )
+  const group = new Group()
+  group.add(...waters.map((water) => water.group))
+  return {
+    group,
+    show(...now: Parameters<(typeof waters)[number]["show"]>) {
+      for (const water of waters) water.show(...now)
+    },
+    dispose() {
+      for (const water of waters) water.dispose()
+    },
   }
 }

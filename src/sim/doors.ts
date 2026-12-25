@@ -16,9 +16,10 @@ type Doors = Pick<
   GameState,
   | ("doors" | "players" | "guests" | "maid")
   | ("handyman" | "valuer" | "inspector")
-  | ("closedRooms" | "kitchen" | "step" | "playFrom")
+  | ("walker" | "closedRooms" | "kitchen" | "step" | "playFrom")
   | "lockedIn"
->
+> &
+  Partial<Pick<GameState, "brokenBed">>
 
 /** What a press on a door does: open it, or close it. */
 export type DoorTap = Readonly<{
@@ -47,7 +48,8 @@ export const isTouching = (
 
 /**
  * Whether anyone's body is in the doorway: then the door can't be closed. Touching it
- * counts, as it does for walls: they couldn't walk away from the closed door.
+ * counts, as it does for walls: they couldn't walk away from the closed door. So do
+ * the washer, where that walks about, and the spare bed.
  */
 export const isInDoorway = (
   door: InnDoor,
@@ -58,15 +60,25 @@ export const isInDoorway = (
     handyman,
     valuer,
     inspector,
+    walker,
+    brokenBed,
   }: Pick<
     GameState,
-    "players" | "guests" | "maid" | "handyman" | "valuer" | "inspector"
-  >,
+    | "players"
+    | "guests"
+    | "maid"
+    | "handyman"
+    | "valuer"
+    | "inspector"
+    | "walker"
+  > &
+    Partial<Pick<GameState, "brokenBed">>,
   config: Config,
 ) =>
   [
     ...[...players, ...guests],
-    ...[maid.here, handyman?.here, valuer?.here, inspector],
+    ...[maid.here, handyman?.here, valuer?.here, inspector, walker],
+    ...(brokenBed && !brokenBed.takes ? [{ place: brokenBed.spare }] : []),
   ].some((each) => each && isTouching(door, each.place, config))
 
 /** Whether a door is boarded up, as it leads into a closed guest room or the shut kitchen. */
@@ -134,7 +146,8 @@ export const pressDoor = (
     | "handyman"
     | "valuer"
     | "inspector"
-  >,
+  > &
+    Partial<Pick<GameState, "brokenBed">>,
   { door, opens }: DoorTap,
   config: Config,
 ): GameState["doors"] => {

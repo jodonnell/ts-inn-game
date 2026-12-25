@@ -14,7 +14,8 @@ import {
 } from "./shapes"
 
 /*
- * The mud that guests bring in, with the prints of their shoes in it.
+ * The mud that guests bring in, with the prints of their shoes in it, and the water of a
+ * leaking roof.
  */
 
 /**
@@ -106,13 +107,56 @@ const HEEL: readonly Corner[] = [
   [-0.68, -0.58],
 ]
 
-const MUD = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
+/** How far a puddle of a geyser spreads, in tiles: further than it has to be mopped from. */
+const GEYSER = { width: 1.75, depth: 1 }
+const WATER = { deep: 0x78b7d6, edge: 0xb4dbea, light: 0xeefaff }
+
+/** A puddle that a geyser has left, around its middle, on top of any rug. */
+export const geyserPuddle = () => {
+  const { width, depth } = GEYSER
+  const area = { x: -width / 2, z: -depth / 2, width, depth }
+  const bottom = RUG_HEIGHT + 0.004
+  const glint = (x: number, z: number, long: number) =>
+    flat(
+      [
+        [x - long, z],
+        [x, z - 0.02],
+        [x + long, z],
+        [x, z + 0.02],
+      ],
+      ...([bottom + 0.012, WATER.light] as const),
+    )
+  return join(
+    [
+      ...pool(
+        laidOver(splash(5, 0.2), area),
+        ...([[bottom, bottom + 0.005], 0.02, WATER.edge] as const),
+      ),
+      ...pool(
+        laidOver(splash(5, 0.2), area, 0.88),
+        ...([[bottom + 0.005, bottom + 0.009], 0.02, WATER.deep] as const),
+      ),
+      ...[glint(-0.28, -0.16, 0.16), glint(0.2, 0.12, 0.12)],
+    ].map((shape) => cover(shape, "plain", 2)),
+  )
+}
+
+type Colors = Readonly<{ print: number; smear: number; wet: number }>
+const MUD: Colors = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
+/** What snowballs leave: see snowballs.ts in src/sim. */
+export const SLUSH: Colors = {
+  ...{ print: 0x9fb4c6, smear: 0xdbe7f0, wet: 0xffffff },
+}
 
 /**
  * Two muddy footprints in a patch of mud, around its middle, smeared and
  * still wet. They lie on top of any rug.
  */
-export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
+export const mudPatch = (
+  { width, height }: Rect,
+  unitsPerTile: number,
+  colors = MUD,
+) => {
   const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
   const area = { x: -size.width / 2, z: -size.depth / 2, ...size }
   const bottom = RUG_HEIGHT + 0.004
@@ -137,7 +181,7 @@ export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
             z + long * Math.sin(turn) + wide * Math.cos(turn),
           ]
         }),
-        ...([[bottom + 0.006, bottom + 0.018], 0.012, MUD.print] as const),
+        ...([[bottom + 0.006, bottom + 0.018], 0.012, colors.print] as const),
       ).map((shape) => wet(shape, 0.5)),
     )
   const drops: readonly Corner3[] = [
@@ -151,7 +195,7 @@ export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
     // All of it is mud, pressed out from under the shoes.
     ...pool(
       laidOver(splash(12, 0.24), area),
-      ...([[bottom, bottom + 0.006], 0.02, MUD.smear] as const),
+      ...([[bottom, bottom + 0.006], 0.02, colors.smear] as const),
     ).map((shape) => wet(shape, 0.1)),
     ...foot(-0.17, -0.088, 0.05),
     ...foot(0.17, 0.088, -0.04),
@@ -170,7 +214,7 @@ export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
               spot.z + reach * Math.sin(way),
             ]
           }),
-          ...([bottom + 0.008, MUD.print] as const),
+          ...([bottom + 0.008, colors.print] as const),
         ),
         1.5,
       )
@@ -191,10 +235,41 @@ export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
             [x + long, z],
             [x, z + 0.006],
           ],
-          ...([bottom + 0.0195, MUD.wet] as const),
+          ...([bottom + 0.0195, colors.wet] as const),
         ),
         2,
       ),
+    ),
+  ])
+}
+
+const PUDDLE = { edge: 0x6db3dd, water: 0x8fcdf0, light: 0xf2fbff }
+
+/** A puddle under a leak in the roof, around its middle, on top of any rug, with light on it. */
+export const roofPuddle = ({ width, height }: Rect, unitsPerTile: number) => {
+  const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
+  const area = { x: -size.width / 2, z: -size.depth / 2, ...size }
+  const bottom = RUG_HEIGHT + 0.004
+  const layers = [
+    [31, 1, PUDDLE.edge, 0],
+    [31, 0.82, PUDDLE.water, 0.006],
+  ] as const
+  return join([
+    ...layers.flatMap(([seed, by, color, up]) =>
+      pool(
+        laidOver(splash(seed, 0.16), area, by),
+        ...([[bottom + up, bottom + up + 0.005], 0.02, color] as const),
+      ).map((shape) => cover(shape, "plain", 2)),
+    ),
+    cover(
+      flat(
+        laidOver(splash(5, 0.2, 16), {
+          ...{ x: area.x + 0.3 * size.width, z: area.z + 0.22 * size.depth },
+          ...{ width: 0.28 * size.width, depth: 0.12 * size.depth },
+        }),
+        ...([bottom + 0.0125, PUDDLE.light] as const),
+      ),
+      ...(["plain", 2] as const),
     ),
   ])
 }

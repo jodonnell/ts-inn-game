@@ -21,6 +21,7 @@ import { seatWith, type Seat } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isReeking } from "./stench"
+import { isStormedIn } from "./storm"
 import { minutesToWalk } from "./ways"
 import { roomAt, type World } from "./world"
 
@@ -120,7 +121,8 @@ const sitsUntil = (
   const { cup = guest.hungover && Math.floor(now) } = guest
   if (cup !== undefined && !guest.shift)
     return { until: Math.max(0, Math.min(cup, latest)), random }
-  const lasts = guest.shift ? worksHere.works : lobby.lasts
+  const usual = isStormedIn(around, now) ? config.stormIn.lasts : lobby.lasts
+  const lasts = guest.shift ? worksHere.works : usual
   const drawn = numberIn(lasts, random)
   const until = Math.min(Math.floor(now) + drawn.value, latest)
   if (!guest.shift || guest.room === null)
@@ -155,6 +157,10 @@ const sitOn = (
   const isBusy = now < busyUntil && !isTooCold
   if (isBusy || guest.hiccups || hasBeesAtHome(world, around, guest))
     return { guest, random }
+  if (guest.plan === "stand") {
+    const up = withoutCup(withoutSeat(others))
+    return { guest: { ...up, plan: "goUp", doing: "toBed" }, random }
+  }
   // To go on with their day from there, once they are back
   return {
     guest: withoutCup({
@@ -187,7 +193,9 @@ export const stepSitting = (
     const seat = seatWith(world, guest.seat)
     // Who waits for a room has rules of their own: see earlyGuest.ts.
     if (guest.room === null || isRising(guest.doing)) return { guest, random }
-    if (guest.plan === "sit" && seat)
+    // Who has no room to go up to stays: see stormIn.ts.
+    if (guest.shelters) return { guest, random }
+    if ((guest.plan === "sit" || guest.plan === "stand") && seat)
       return sitOn(world, around, guest, seat, now, config, random)
     if (guest.plan !== "stay") return { guest, random }
     if (isOnBreak(guest, now)) {

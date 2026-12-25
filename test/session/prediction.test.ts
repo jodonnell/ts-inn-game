@@ -531,12 +531,12 @@ it("leaves the night to the window that runs the game", () => {
     ...stateWith(bed, { step }),
     players: players.map((each) => ({ ...each, inBed: 0 })),
   }
-  const guests = new Proxy(asleep.guests, {
+  const fixtures = new Proxy(asleep.fixtures, {
     get() {
       throw new Error("It ran the rules")
     },
   })
-  const me = createPrediction(innWorld, answerOf({ ...asleep, guests }), "me")
+  const me = createPrediction(innWorld, answerOf({ ...asleep, fixtures }), "me")
   me.step({ input: right, number: 1 })
   expect(me.shown().current).toEqual(bed)
   expect(tick(innWorld, asleep, {}).step).toBe(step + nightSteps)

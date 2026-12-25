@@ -54,6 +54,8 @@ export const HAPPINESS = {
     keptApart: 1,
     /** or, for others, that they were woken by it. */
     heardQuarrel: -1,
+    /** The washer that walks woke them, as it banged at their door. It counts once. */
+    washerBanged: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -68,6 +70,8 @@ export const HAPPINESS = {
     wrongRoom: -1,
     /** Somebody who was came into theirs, and nobody has said sorry. */
     strangerCameIn: -2,
+    /** They found somebody in their bed who walks in their sleep. It counts once. */
+    foundInBed: -1,
     /** A mouse in their room, once for each time in `panic` that it was there. */
     mouse: -1,
     /** It was out again in no time. */
@@ -82,6 +86,10 @@ export const HAPPINESS = {
     /** A bat in their room, once for each time in `bat.fear`, and out again at once. */
     bat: -1,
     batOutAtOnce: 1,
+    /** They walked into foam out of the washer. It counts once. */
+    inFoam: -1,
+    /** The roof has leaked onto their bed. It counts once. */
+    wetBed: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
     /** They have slipped on an egg: see slipping.ts. It counts once. */
@@ -102,6 +110,23 @@ export const HAPPINESS = {
     /** They were locked in their bathroom for long, or not: see lockedIn.ts. */
     stuckLong: -1,
     letOutSoon: 1,
+    /** The water of a geyser stood at their door, or at their feet. It counts once. */
+    wetSlippers: -1,
+    /** The hot water ran out on them in the shower: see hotWater.ts. */
+    coldShower: -1,
+    /** Smoke drove them out to the street: see smokedOut.ts. It counts once. */
+    smokedOut: -1,
+    /** The lights went out in the middle of their séance: see seance.ts. */
+    sawGhost: -1,
+    /** Their séance went well, or they have seen what haunted them. */
+    goodSeance: 1,
+    /** A snowball has hit them, in the inn. It counts once. */
+    snowed: -1,
+    /** A player brought back the toddler they look after, or nobody did. */
+    toddlerBack: 1,
+    toddlerLate: -1,
+    /** A player took them for a thief. It counts once. */
+    accused: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** The room next door got a coffee, and nobody took their call. It counts once. */
@@ -114,6 +139,10 @@ export const HAPPINESS = {
     missedTaxi: -1,
     /** They had reserved a room, and got another: see reservation.ts. */
     notReserved: -2,
+    /** They were up and about an hour early, and nobody told them: see clocksBack.ts. */
+    hourEarly: -1,
+    /** They complained of a storm that kept them indoors, and nobody listened. Once. */
+    coopedUp: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,
@@ -145,6 +174,15 @@ export const HAPPINESS = {
     /** There was a surprise party around them, or their own was ruined. */
     goodParty: 1,
     partySpoiled: -1,
+    /** Their ring was got out of the drain, or is gone for good: see ring.ts. */
+    ringBack: 1,
+    ringLost: -1,
+    /** Their bed broke, and there was another soon, or none all night. */
+    newBedSoon: 1,
+    noNewBed: -2,
+    /** They had all back that they gave away, or not all of it: see priscilla.ts. */
+    keepsakesBack: 1,
+    keepsakesLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

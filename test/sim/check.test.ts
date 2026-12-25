@@ -255,7 +255,7 @@ describe("stateOf", () => {
     expect(read(both)).toBeNull()
   })
 
-  it.each(["sawLitter", "sawMouse", "wasCold"])(
+  it.each(["sawLitter", "sawMouse", "wasCold", "snowed"])(
     "takes a guest who saw something there, but no other word of it: %s",
     (sight) => {
       const saw = { ...state, guests: [{ ...guest, [sight]: true }] }
@@ -583,13 +583,23 @@ describe("stateOf", () => {
     expect(read({ ...state, [field]: "x" })).toBeNull()
     // No bag has been taken out of a bin yet, and no towel out of the
     // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired,
-    // nor has the storm got in anywhere, or a room been repaired, or anybody come with
+    // nor has the storm got in anywhere, or the roof leaked, or a room been repaired, or anybody
+    // come with
     // luggage, nor is a tray in use,
     // nor is anybody locked in, or a number fallen off its door.
     const isNoneYet = [
       ...["bags", "towels", "cups", "linen", "webs", "boards"],
-      ...["stormHit", "reopensOn", "luggage", "trays", "oldKeys"],
+      ...[
+        "stormHit",
+        "reopensOn",
+        "luggage",
+        "trays",
+        "oldKeys",
+        "leaks",
+        "buckets",
+      ],
       ...["numbers", "wrongNumbers"],
+      "keepsakes",
     ].includes(field)
     if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })

@@ -6,10 +6,14 @@ import {
   type DogWordId,
   type GooseWordId,
   type RaccoonWordId,
+  type SnowWordId,
   type HushId,
   type HiccupWordId,
   type SearchWordId,
+  TimeId,
+  type SootheId,
   type KindWordId,
+  type ShoeWordId,
   type OwnWordId,
   type SkunkWordId,
   type LineId,
@@ -50,8 +54,9 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
 const SEARCH: Readonly<Record<SearchWordId, 0>> = {
   ...{ thereYouAre: 0, nobodyHere: 0 },
 }
-const HUSH: Readonly<Record<HushId | DogWordId, 0>> = {
-  ...{ keepItDown: 0, comeHereDog: 0 },
+const TIME: Readonly<Record<TimeId, 0>> = { clocksWentBack: 0 }
+const HUSH: Readonly<Record<HushId | DogWordId | SootheId, 0>> = {
+  ...{ keepItDown: 0, comeHereDog: 0, willTellTheWeather: 0 },
 }
 const HICCUP_WORDS: Readonly<Record<HiccupWordId, 0>> = {
   ...{ boo: 0, haveSomeWater: 0 },
@@ -69,12 +74,19 @@ const RACCOON_WORDS: Readonly<Record<RaccoonWordId, 0>> = {
 const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
   ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
 }
+const SNOW_WORDS: Readonly<Record<SnowWordId, 0>> = {
+  ...{ brr: 0, takeThat: 0, takeItOutside: 0 },
+}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
-  ...{ neverAgain: 0, anEgg: 0, waitOneMore: 0 },
+  ...{ theChimney: 0, theFuses: 0, neverAgain: 0, anEgg: 0, waitOneMore: 0 },
+  hotWaterForTwo: 0,
 }
 const STALLS: Readonly<Record<StallId, 0>> = {
   ...{ seenTheCarpet: 0, seenTheCabinets: 0, seenTheWall: 0 },
+}
+const SHOE_WORDS: Readonly<Record<ShoeWordId, 0>> = {
+  ...{ hereIsShoe: 0, shoeIsComing: 0, sorryForShoe: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
@@ -83,14 +95,15 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...KIND_WORDS,
     ...HUSH,
     ...SEARCH,
+    ...TIME,
     ...OWN_WORDS,
-    ...GOOSE_WORDS,
     ...BEE_WORDS,
     ...RACCOON_WORDS,
     ...HICCUP_WORDS,
   },
   ...SKUNK_WORDS,
   ...STALLS,
+  ...{ ...GOOSE_WORDS, ...SNOW_WORDS, ...SHOE_WORDS },
 }
 
 /** Whether data is a player in this inn. */

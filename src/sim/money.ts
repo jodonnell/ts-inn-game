@@ -7,22 +7,29 @@ import type { GameState, Payment } from "./state"
 import { valuedOn, valuedUntil } from "./valued"
 
 /*
- * What the inn has: all that guests and others have paid, that machines earned, and a little for eggs, less what has been spent. The mortgage
+ * What the inn has: all that guests and others have paid, with tips, that machines earned, and a little for eggs, less what
+ * has been spent. The mortgage
  * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired, and
  * what the health inspector has fined the inn: see inspector.ts.
- * What there isn't enough for is added to the next day's.
+ * What a thief has left with is bought anew at once: see thief.ts. What there isn't enough for
+ * is added to the next day's.
  */
 
-/** What a guest pays who gives so many stars, in whole numbers: more or less than the price. */
+/**
+ * What a guest pays who gives so many stars, in whole numbers: more or less than the price,
+ * and a tip on top for a ring that they got back.
+ */
 export const amountFor = (
   fullPrice: number,
   stars: number,
-  { paysPercent, reviewPaysPercent }: Config,
+  { paysPercent, reviewPaysPercent, ring }: Config,
   /** They are a secret reviewer. */
   review = false,
+  reasons: Payment["reasons"] = [],
 ): number => {
   const percent = review ? reviewPaysPercent : paysPercent
-  return Math.round((fullPrice * percent[stars]) / 100)
+  const tip = reasons.includes("ringBack") ? ring.tip : 0
+  return Math.round((fullPrice * percent[stars]) / 100) + tip
 }
 
 /** What a guest leaves in the tip jar who gives so many stars, if the inn has one. */
@@ -34,7 +41,7 @@ export const tipFor = (
   innOwns.includes("tipJar") && given === stars.most ? innShop.tipJar.tip : 0
 
 /** The money in some payments. */
-export const sumOf = (payments: readonly Payment[]): number =>
+export const sumOf = (payments: readonly Pick<Payment, "amount">[]): number =>
   payments.reduce((sum, { amount }) => sum + amount, 0)
 
 /** What machines and tips have earned by a day, once there is more on it. */
@@ -55,17 +62,29 @@ export const moneyOf = ({
   earned,
   eggMoney = 0,
   tips,
+  rewards = [],
   spent,
 }: Pick<
   GameState,
-  "payments" | "takenBefore" | "earned" | "eggMoney" | "tips" | "spent"
+  | "payments"
+  | "takenBefore"
+  | "earned"
+  | "eggMoney"
+  | "tips"
+  | "rewards"
+  | "spent"
 >): number =>
   takenBefore +
   sumOf(payments) +
+  sumOf(rewards) +
   (earned?.inAll ?? 0) +
   eggMoney +
   tips -
-  (spent.mortgage + spent.shop + spent.wages + (spent.fines ?? 0))
+  (spent.mortgage +
+    spent.shop +
+    spent.wages +
+    (spent.fines ?? 0) +
+    (spent.stolen ?? 0))
 
 type Takings = Pick<GameState, "step" | "playFrom" | "payments" | "takenBefore">
 
@@ -109,6 +128,7 @@ type Money = Pick<
       | "earned"
       | "eggMoney"
       | "tips"
+      | "rewards"
       | "spent"
       | "extras"
       | "handyman"

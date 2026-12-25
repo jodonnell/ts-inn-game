@@ -10,15 +10,20 @@ import { HAPPINESS } from "./config/happiness"
 import { INSPECTOR } from "./config/inspector"
 import { LUGGAGE } from "./config/luggage"
 import { HEN } from "./config/hen"
+import { KEEPSAKES } from "./config/keepsakes"
 import { MONEY } from "./config/money"
 import { NAMED } from "./config/named"
 import { OSTRANDERS } from "./config/ostranders"
 import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
 import { BELL_STICKS } from "./config/stuckBell"
+import { RING } from "./config/ring"
+import { SNOW } from "./config/snow"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { TROUBLES } from "./config/troubles"
+import { FOAM } from "./config/foam"
+import { WASHER } from "./config/washer"
 import { WISHES } from "./config/wishes"
 
 export type {
@@ -64,6 +69,11 @@ const NUMBERS = {
   ...OSTRANDERS,
   ...GARBAGE,
   ...NAPS,
+  ...RING,
+  ...FOAM,
+  ...WASHER,
+  ...SNOW,
+  ...KEEPSAKES,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

@@ -30,6 +30,8 @@ import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
+import { createFoamView } from "./foam"
+import { createGeyserView } from "./geyser"
 import { secondsOf, type Frame } from "./frame"
 import { createGlintView } from "./glint"
 import { createGoalMarks } from "./goals"
@@ -43,8 +45,10 @@ import {
 } from "./keyViews"
 import { createKitchenView } from "./kitchen"
 import { createLeavesView } from "./leaves"
+import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
+import { createSnowballView } from "./snowballs"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
@@ -52,13 +56,16 @@ import { createLights } from "./lights"
 import { createChildrenView } from "./children"
 import { withNappers } from "@/src/sim/naps"
 import { createMats } from "./mats"
-import { createRingView } from "./weddingRing"
+import { createWeddingRingView } from "./weddingRing"
 import { createVeilView } from "./weddingVeil"
+import { createToddler } from "./toddler"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
+import { createRingView } from "./ring"
+import { createShowerViews } from "./showers"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
@@ -69,6 +76,9 @@ import { createSkunkView } from "./skunkView"
 import { createMice } from "./mice"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
+import { createSmokeView } from "./smoke"
+import { createTeethView } from "./teeth"
+import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -162,6 +172,8 @@ export const createInnScene = (
   inn.add(crowd.group, crowd.spares)
   const children = createChildrenView(world, personMaterial, config)
   inn.add(children.group)
+  const toddler = createToddler(world, config, personMaterial)
+  inn.add(toddler.group)
 
   const showBeds = createBedViews(stage, crowd, conditionIn)
   const showFixtures = createFixtureViews(
@@ -169,16 +181,21 @@ export const createInnScene = (
   )
 
   const showDrips = createDripsView(stage, crowd.standingAt)
+  const showShowers = createShowerViews(stage)
+
   const mice = createMice(world, config, personMaterial)
   const raccoons = createRaccoons(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const bat = createBatView(world, config, material)
   const dogs = createDogs(world, config, personMaterial)
   const skunk = createSkunkView(world, config, personMaterial)
+  const spareBed = createSpareBedView(world, config, material)
   const flood = createFloodView(world, (water) => lights.light(water), config)
   const mats = createMats(world, config, personMaterial())
-  const ring = createRingView(world, config)
+  const weddingRing = createWeddingRingView(world, config)
   const veil = createVeilView(crowd.headOf)
+  const ring = createRingView(world, personMaterial(), config)
+  const smoke = createSmokeView(world, config)
   inn.add(
     mice.group,
     raccoons.group,
@@ -186,11 +203,13 @@ export const createInnScene = (
     bat.group,
     dogs.group,
     skunk.group,
+    spareBed.mesh,
     flood.group,
     mats.group,
-    ring.group,
+    weddingRing.group,
     veil.group,
   )
+  inn.add(ring.mesh, smoke.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -198,6 +217,8 @@ export const createInnScene = (
   const showStuckBell = createStuckBellView(stage)
   const showMachines = createMachineViews(stage)
   const showKitchen = createKitchenView(stage)
+
+  const showTeeth = createTeethView(stage, crowd.keyOf)
 
   const showTime = createClockViews(stage)
   const showAlarmClocks = createAlarmClockViews(stage)
@@ -235,7 +256,8 @@ export const createInnScene = (
     ...[
       ...state.players,
       ...state.guests,
-      ...(state.maid.here ? [state.maid.here] : []),
+      ...[state.maid.here, state.walker].filter((each) => each !== undefined),
+      ...(state.snowFight?.fighters ?? []),
       ...(state.handyman?.here ? [state.handyman.here] : []),
       ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),
@@ -254,11 +276,20 @@ export const createInnScene = (
   const mud = createMudView(stage)
   const glint = createGlintView(stage)
   const hen = createHenView(stage)
+  const foam = createFoamView(stage)
+  const leaks = createLeaksView(stage)
+  inn.add(leaks.group)
+  const snowballs = createSnowballView(stage)
   const leaves = createLeavesView(stage)
   const swarm = createSwarmView(stage)
+  const showGeysers = createGeyserView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [...mud.shapes, ...hen.spares, ...looseThings.spares])
+  for (const shape of [
+    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes],
+    ...[snowballs.shape, ...hen.spares],
+    ...looseThings.spares,
+  ])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -331,6 +362,9 @@ export const createInnScene = (
       )
       crowd.spares.visible = false
       mud.show(current, shown)
+      foam.show(frame, shown, reducedMotion)
+      leaks.show(frame, shown, reducedMotion)
+      snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       stirring.follow(frame, reducedMotion)
@@ -346,11 +380,15 @@ export const createInnScene = (
       showDrips(frame, reducedMotion)
       mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
+      toddler.show(frame, shown, seconds, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
+      showGeysers(frame, shown, reducedMotion)
+      smoke.show(frame, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
       glint.show(frame, shown, reducedMotion)
       showFixtures(drawn)
+      showShowers(current, seconds, reducedMotion)
       mice.show(frame, shown, seconds, reducedMotion)
       raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
@@ -360,8 +398,10 @@ export const createInnScene = (
       dogs.show(frame, shown, seconds, reducedMotion)
       skunk.show(frame, shown, seconds, reducedMotion)
       veil.show()
-      ring.show(current, alpha, shown, reducedMotion)
-      showMachines(frame, reducedMotion)
+      weddingRing.show(current, alpha, shown, reducedMotion)
+      ring.show(frame, shown, reducedMotion)
+      spareBed.show(frame, shown, seconds)
+      showMachines(frame, shown, reducedMotion)
       showKitchen(current)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -370,6 +410,7 @@ export const createInnScene = (
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
+      showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showReserved(current)
@@ -411,6 +452,7 @@ export const createInnScene = (
         ...[
           crowd,
           children,
+          toddler,
           mice,
           raccoons,
           geese,
@@ -420,7 +462,8 @@ export const createInnScene = (
           leaves,
           swarm,
         ],
-        ...[flood, glint, mats, ring, veil],
+        ...[flood],
+        ...[smoke, glint, mats, weddingRing, veil, ring],
       ]
       for (const each of all) {
         each.dispose()
