@@ -63,13 +63,18 @@ const isFreeIn = (
   canBeGiven(world, state, room) &&
   !isReserved(world, state, room)
 
+/** Whether a room could be given to anybody at once, with nothing left to do in it. */
+export const isReadyToGive = (
+  world: World,
+  state: Rooms,
+  room: string,
+): boolean =>
+  isFreeIn(world, state, room) && wrongIn(world, state, room) === null
+
 /** A room that a guest could have instead of theirs, at once, if there is one. */
 export const otherRoomFor = (world: World, state: Rooms): string | null =>
-  roomsToGiveIn(world, state).find(
-    (room) =>
-      !isTaken(state.guests, room) &&
-      !isReserved(world, state, room) &&
-      wrongIn(world, state, room) === null,
+  roomsToGiveIn(world, state).find((room) =>
+    isReadyToGive(world, state, room),
   ) ?? null
 
 /**

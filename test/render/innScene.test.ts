@@ -282,6 +282,40 @@ describe("the inn's scene", () => {
     expect(seenWith(both, "room-3")).not.toContain("planks at a key")
   })
 
+  it("lights a lamp over the key of each room that is ready to be given, once the inn has them", () => {
+    const { scene, show } = builtInn()
+    const from = game({ ann: lobby })
+    const done = Object.fromEntries(
+      Object.keys(from.fixtures).map((id) => [id, { done: true, work: 0 }]),
+    )
+    const litter = Object.fromEntries(
+      Object.keys(from.litter).map((id) => [id, { kind: "putAway" as const }]),
+    )
+    const lampsWith = (change: Partial<GameState>) => {
+      show(
+        still({
+          ...{ ...from, guests: [], fixtures: done, litter, closedRooms: [] },
+          ...change,
+        }),
+        "ann",
+      )
+      const names = shownIn(scene)
+      const countOf = (name: string) =>
+        names.filter((each) => each === name).length
+      return [countOf("lit lamp at a key"), countOf("dark lamp at a key")]
+    }
+    const all = Object.keys(innWorld.guestRooms).length
+    expect(lampsWith({})).toEqual([0, 0])
+    const innOwns = ["readyLights"] as const
+    expect(lampsWith({ innOwns })).toEqual([all, 0])
+    // Not one that is closed, that somebody has, or that has to be cleaned
+    const closedRooms = ["room-4"]
+    expect(lampsWith({ innOwns, closedRooms })).toEqual([all - 1, 1])
+    const guests = [{ ...guestAt(room3), room: "room-3" }]
+    expect(lampsWith({ innOwns, guests })).toEqual([all - 1, 1])
+    expect(lampsWith({ innOwns, fixtures: from.fixtures })[0]).toBeLessThan(all)
+  })
+
   it("has a sign for any room that is reserved on a later day", () => {
     const { x, width } = innWorld.guestRooms["room-3"].keySlot
     const middle = (x + width / 2) / CONFIG.unitsPerTile

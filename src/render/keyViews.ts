@@ -1,7 +1,9 @@
 import type { BufferGeometry, Object3D } from "three"
+import { isReadyToGive } from "@/src/sim/freeRooms"
 import { isClosed } from "@/src/sim/openRooms"
 import { isReserved } from "@/src/sim/reserved"
 import type { GameState, KeyHolder } from "@/src/sim/state"
+import { hasUpgrade } from "@/src/sim/upgrades"
 import { hookWith } from "@/src/sim/wrongHook"
 import type { Crowd } from "./crowd"
 import { secondsOf, type Frame } from "./frame"
@@ -11,6 +13,7 @@ import {
   keyRack,
   keyShape,
   planksAtKey,
+  readyLamp,
   reservedSign,
 } from "./keys"
 import type { Stage } from "./stage"
@@ -82,15 +85,27 @@ export const createKeyRacks = (
     "reserved sign",
   )
   const planks = hangAll(planksAtKey, "planks at a key")
+  const [lit, dark] = [true, false].map((isLit) =>
+    hangAll(
+      (hook) => readyLamp(hook, isLit),
+      `${isLit ? "lit" : "dark"} lamp at a key`,
+    ),
+  )
   return {
     /** Whether the rack is drawn that the key of a room hangs on. */
     isSeen: (room: string) => isDrawn(racks.get(room)!),
-    /** Shows which rooms are kept for somebody, and which are closed. */
+    /** Shows which rooms are kept for somebody, which are closed, and which are ready. */
     showSigns(state: GameState) {
       for (const { room, mesh } of reservedSigns)
         mesh.visible = isReserved(world, state, room, config)
       for (const { room, mesh } of planks)
         mesh.visible = isClosed(world, state, room, config)
+      const hasLamps = hasUpgrade(state, "readyLights")
+      lit.forEach(({ room, mesh }, i) => {
+        const isReady = hasLamps && isReadyToGive(world, state, room)
+        mesh.visible = isReady
+        dark[i].mesh.visible = hasLamps && !isReady
+      })
     },
   }
 }

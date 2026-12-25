@@ -1,5 +1,6 @@
 import { TorusGeometry, type BufferGeometry } from "three"
 import {
+  ball,
   block,
   cover,
   join,
@@ -200,6 +201,9 @@ const SIGN_WIDTH = 1.5
 type Hook = Readonly<{ x: number; y: number; z: number }>
 /** How far the board of the keys goes below their hooks. */
 const BELOW_HOOKS = 0.62
+/** And how far above them. */
+const BOARD_ABOVE = 0.45
+const LAMP = { lit: 0x3dff6e, dark: 0x26332b }
 
 /** A sign that hangs from the board of the keys, below one of their hooks. */
 const hungSign = ({ x, y, z }: Hook, words: string, rim: number) => {
@@ -228,6 +232,33 @@ export const reservedSign = (hook: Hook, words: string) =>
   join(hungSign(hook, words, 0xa8322a))
 
 /**
+ * A little lamp on top of the board of the keys, over the hook of a room: its glass is
+ * bright green while it is lit, and dark while it isn't.
+ */
+export const readyLamp = ({ x, y, z }: Hook, isLit: boolean) => {
+  const foot = { x, z: z + 0.02 }
+  const bottom = y + BOARD_ABOVE + 0.04
+  return join([
+    polished(
+      spindle(
+        foot,
+        [
+          [0.15, bottom],
+          [0.15, bottom + 0.03],
+          [0.12, bottom + 0.045],
+          [0, bottom + 0.045],
+        ],
+        ...([KEY_BRASS, 16] as const),
+      ),
+    ),
+    cover(
+      ball(foot, bottom + 0.14, 0.13, isLit ? LAMP.lit : LAMP.dark),
+      ...(["plain", 0.9] as const),
+    ),
+  ])
+}
+
+/**
  * Two boards nailed across a key and its hook, as on the door of its room: nobody can be
  * given that one. The number over it can still be read.
  */
@@ -250,7 +281,7 @@ export const keyRack = (hooks: readonly (Signed & Hook)[]) => {
   const left = Math.min(...hooks.map(({ x }) => x)) - 0.43
   const right = Math.max(...hooks.map(({ x }) => x)) + 0.43
   const [{ y, z }] = hooks
-  const [bottom, top] = [y - BELOW_HOOKS, y + 0.45]
+  const [bottom, top] = [y - BELOW_HOOKS, y + BOARD_ABOVE]
   const wide = right - left
   const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
   return join([

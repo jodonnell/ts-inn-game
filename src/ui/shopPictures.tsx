@@ -861,6 +861,36 @@ const Gum = () => (
   </svg>
 )
 
+/** A green lamp that is lit, over a key. */
+const KeyLamp = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M22 34L36 36M30 10L42 18M75 2V4M120 10L108 18M128 34L114 36"
+        stroke="#5f9a63"
+        strokeWidth="6"
+      />
+      <path d="M52 44A23 23 0 0 1 98 44Z" fill="#7fe08a" strokeWidth="5" />
+      <path d="M44 44H106V56H44Z" fill="#b98a4a" strokeWidth="5" />
+      <circle cx="44" cy="84" r="14" fill="none" strokeWidth="14" />
+      <circle
+        cx="44"
+        cy="84"
+        r="14"
+        fill="none"
+        stroke="#f0be57"
+        strokeWidth="6"
+      />
+      <path d="M58 84H112M94 84V98M108 84V98" strokeWidth="13" />
+      <path
+        d="M58 84H112M94 84V98M108 84V98"
+        stroke="#f0be57"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
 type Picture = () => ReactElement
 
 /** Of all that is for sale but repairs and better beds. */
@@ -913,6 +943,7 @@ export const WARE_PICTURES: Readonly<
   cat: Cat,
   karaoke: Microphone,
   kitchen: Pan,
+  readyLights: KeyLamp,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,
   gum: Gum,

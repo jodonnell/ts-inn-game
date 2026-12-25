@@ -2387,7 +2387,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...["broken-bed", "thief", "shoe", "priscilla"],
     ],
     minded: "2918996c644d",
-    sold: "53615b46779f",
+    sold: "d5d531d03428",
     runDown: ["55, 078c59cef510", "61, d1db3da53dfb"],
     shape: SHAPE,
     counter: {
