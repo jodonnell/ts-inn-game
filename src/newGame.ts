@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { isEvent, startOfEvent } from "./sim/eventStart"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -39,6 +40,14 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** Only in a development build: `?event=broken-bed` begins a new game right before that. */
+const eventAskedFor = (players: readonly string[]) => {
+  const event = searchParams().get("event")
+  return import.meta.env.MODE !== "production" && isEvent(event)
+    ? startOfEvent(innWorld, event, { seed: newSeed(), players })
+    : undefined
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -208,6 +217,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    firstState: () => eventAskedFor([PLAYERS[1]]),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -235,6 +245,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      firstState: eventAskedFor,
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {

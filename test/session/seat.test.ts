@@ -52,11 +52,13 @@ const openWindow = async (
     isFree = true,
     transport,
     scene = false,
+    firstState,
   }: {
     seed?: number
     isFree?: boolean
     transport?: Transport
     scene?: boolean
+    firstState?: (players: readonly string[]) => GameState
   } = {},
 ) => {
   const frames = fakeFrames()
@@ -88,6 +90,7 @@ const openWindow = async (
     seat,
     seed: () => seed,
     scene,
+    firstState,
     controls,
     claim: async () => (isFree ? release : null),
     openTransport: () =>
@@ -204,6 +207,20 @@ describe("two windows", () => {
       expect(late.heard).toEqual(["bell"])
     },
   )
+
+  it("begin a game as window 1 is told to, if it is", async () => {
+    const firstState = (players: readonly string[]) => ({
+      ...createGame(innWorld, { seed: 3, players }),
+      step: 40,
+    })
+    const one = await openWindow(1, { firstState })
+    const two = await openWindow(2)
+    channels.deliver()
+    for (const each of [one, two]) {
+      expect(each.state().step).toBe(40)
+      expect(each.state().players.map(({ id }) => id)).toEqual(["p1", "p2"])
+    }
+  })
 
   it("each walk their own player, and see the other's", async () => {
     const { one, two } = await openBoth()

@@ -1,5 +1,6 @@
 import type { Connection, Transport } from "@/src/net/connection"
 import { greet } from "@/src/net/hello"
+import type { GameState } from "@/src/sim/state"
 import { claimSeat, type Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
@@ -37,6 +38,8 @@ type SeatOptions = LoopTime &
     seed: () => number
     /** A new game starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** Makes the state that a new game begins in, if not the usual one. */
+    firstState?: (players: readonly string[]) => GameState | undefined
     controls: InputSource
     openTransport: () => Transport
     claim?: typeof claimSeat
@@ -48,7 +51,7 @@ type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
 /** Runs the rules, from when the other window first comes. */
 const host = (
   transport: Transport,
-  { seed, scene, controls, onChange, ...time }: Playing,
+  { seed, scene, firstState, controls, onChange, ...time }: Playing,
 ) => {
   let hosted: HostGame | null = null
   let guest: Connection | null = null
@@ -68,7 +71,10 @@ const host = (
     guest = connection
     // One that crashed never says that it has gone.
     strangers.clear()
-    hosted ??= createHostGame({ seed: seed(), scene, controls, ...time })
+    hosted ??= createHostGame({
+      ...{ seed: seed(), scene, controls, ...time },
+      from: firstState?.(Object.values(PLAYERS)),
+    })
     const take = hosted.admit(connection)
     connection.onClose(() => {
       guest = null
@@ -98,7 +104,11 @@ const host = (
 /** Shows each game that the other window runs. */
 const join = (
   transport: Transport,
-  { controls, onChange, ...time }: Omit<Playing, "seed" | "scene">,
+  {
+    controls,
+    onChange,
+    ...time
+  }: Omit<Playing, "seed" | "scene" | "firstState">,
 ) =>
   transport.connect((connection) => {
     greet(connection, {
