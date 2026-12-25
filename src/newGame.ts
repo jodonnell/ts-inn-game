@@ -15,8 +15,10 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { CONFIG } from "./sim/config"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
+import { startTrouble } from "./sim/troubles"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -39,6 +41,14 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** With `?trouble=shoe` a development build begins it in a game alone: see troubles.ts. */
+const withTrouble = (state: GameState): GameState => {
+  const id = searchParams().get("trouble")
+  return import.meta.env.MODE !== "production" && id !== null
+    ? startTrouble(innWorld, state, id, CONFIG)
+    : state
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -208,6 +218,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    prepare: withTrouble,
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

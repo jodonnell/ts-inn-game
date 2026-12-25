@@ -115,6 +115,8 @@ type MenuOptions = Readonly<{
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
+  /** What is changed of a game alone before it begins or goes on, for trying things out. */
+  prepare?: (state: GameState) => GameState
   onChange: (view: MenuView) => void
 }>
 
@@ -140,6 +142,7 @@ export const createMenu = ({
   memory,
   openTransport,
   reload,
+  prepare,
   onChange,
 }: MenuOptions) => {
   const alone = createSaves("alone", [PLAYERS[1]])
@@ -276,7 +279,13 @@ export const createMenu = ({
 
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
-    const game = createLocalGame({ seed: seed(), scene: true, from, players })
+    const game = createLocalGame({
+      seed: seed(),
+      scene: true,
+      from,
+      players,
+      prepare,
+    })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
     isSaved = from !== undefined && alone.keep(from)

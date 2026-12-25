@@ -10,7 +10,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stormStrengthAt } from "@/src/sim/storm"
 import { tick } from "@/src/sim/tick"
-import { stepTroubles } from "@/src/sim/troubles"
+import { startTrouble, stepTroubles, TROUBLE_IDS } from "@/src/sim/troubles"
 import { weatherIn } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
@@ -299,5 +299,20 @@ describe("a mouse on a later day", () => {
       const troubles = { ...state.troubles, ...wrong }
       expect(stateOf({ ...state, troubles }, world)).toBeNull()
     }
+  })
+})
+
+describe("a trouble that is asked for", () => {
+  const noon = at(fridayNight(world), 2 * DAY + 12 * HOUR)
+  const [HOME] = Object.keys(noon.mice)
+
+  it("begins at once, on any day, and is none that there isn't", () => {
+    const begun = (id: string) => startTrouble(world, noon, id, CONFIG)
+    expect(isPowerOut(begun("power"))).toBe(true)
+    expect(isLoose(begun("mouse").mice[HOME])).toBe(true)
+    expect(begun("shoe").shoe).toMatchObject({ ringsAt: 2 * DAY + 12 * HOUR })
+    for (const id of TROUBLE_IDS)
+      expect(stateOf(begun(id), world)).not.toBeNull()
+    expect(begun("toString")).toBe(noon)
   })
 })

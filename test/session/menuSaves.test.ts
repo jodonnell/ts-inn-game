@@ -52,6 +52,17 @@ describe("a game alone that was saved", () => {
     expect(await play(menu)).toEqual(saved)
   })
 
+  it("begins with what is asked for while the game is made", async () => {
+    keep()
+    const [HOME] = Object.keys(saved.mice)
+    const menu = openMenu("/?new", (state) => ({
+      ...state,
+      mice: { [HOME]: "gone" },
+    }))
+    menu.continueGame()
+    expect((await play(menu)).mice).toEqual({ [HOME]: "gone" })
+  })
+
   it("is saved while it runs, and is offered as it is left", async () => {
     const menu = openMenu()
     menu.playAlone()

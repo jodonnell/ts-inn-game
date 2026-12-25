@@ -17,6 +17,30 @@ import type { World } from "./world"
  * on without power to outage.ts, and what the mouse does to scurrying.ts.
  */
 
+/** What begins each trouble that can be asked for by its id, whatever day it is. */
+const STARTS = {
+  power: (_, state) => cutPower(state),
+  mouse: bringMouse,
+  shoe: (world, state, config) =>
+    missShoe(world, state, timeOf(state, config), config),
+} as const satisfies Record<
+  string,
+  (world: World, state: GameState, config: Config) => GameState
+>
+export type TroubleId = keyof typeof STARTS
+export const TROUBLE_IDS = Object.keys(STARTS) as readonly TroubleId[]
+
+/** The state as a trouble begins in it at once, for trying it out, if there is such a one. */
+export const startTrouble = (
+  world: World,
+  state: GameState,
+  id: string,
+  config: Config,
+): GameState => {
+  const known = TROUBLE_IDS.find((each) => each === id)
+  return known ? STARTS[known](world, state, config) : state
+}
+
 /** What goes wrong on a day, given the random numbers for it. */
 const drawFor = (
   day: number,
