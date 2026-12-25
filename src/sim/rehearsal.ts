@@ -2,7 +2,7 @@ import { stepArrivals } from "./arrivals"
 import { MINUTES_PER_DAY, stepsIn } from "./clock"
 import { CONFIG } from "./config"
 import { createGame, type GameState, type Guest } from "./state"
-import type { World } from "./world"
+import { placeOf, type World } from "./world"
 
 /*
  * Games that begin just before something goes wrong that seldom does, to try it out:
@@ -76,8 +76,16 @@ const rehearseThief: Rehearsal = (world, players) => {
       place: world.guestRooms[room].guestDestination,
     }
   })
+  // In the hallway, in front of the supply closet
+  const closet = Object.values(world.rooms).find(({ furniture }) =>
+    furniture.some(({ kind }) => kind === "towels"),
+  )
+  const place = closet && placeOf(world.rooms, closet.doors[0].to)
   return {
     ...{ ...quiet, ...come, guests },
+    ...(place && {
+      players: quiet.players.map((player) => ({ ...player, place })),
+    }),
     keys: {
       ...quiet.keys,
       ...Object.fromEntries(
