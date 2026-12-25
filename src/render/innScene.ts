@@ -48,6 +48,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
+import { createSwarmView } from "./swarm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createMachineViews } from "./washing"
@@ -194,6 +195,7 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const leaves = createLeavesView(stage)
+  const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [mud.shape, ...looseThings.spares])
@@ -284,6 +286,7 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      swarm.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -323,7 +326,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
+        ...[crowd, children, mice, geese, goalMarks, leaves, swarm, flood],
       ]
       for (const each of all) {
         each.dispose()
