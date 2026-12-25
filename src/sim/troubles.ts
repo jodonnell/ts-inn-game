@@ -1,5 +1,5 @@
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
-import type { Config } from "./config"
+import type { Config, NamedId } from "./config"
 import { goesOn } from "./laundry"
 import { bringMouse } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
@@ -10,8 +10,8 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
- * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
+ * on it, and whether the power fails in that, or whether a mouse or somebody with a name
+ * comes in, by random numbers of its own, so that nothing else that is drawn changes with it. What the rain does is up to weather.ts, what goes
  * on without power to outage.ts, and what the mouse does to scurrying.ts.
  */
 
@@ -19,11 +19,18 @@ import type { World } from "./world"
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, mouse, named } }: Config,
+  /** Who with a name could come. */
+  comers: readonly NamedId[],
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
-    return { random: chance.random, day }
+  const quiet = chance.value - rain.percent - mouse.percent
+  if (quiet >= 0) {
+    // As good as by chance too
+    const who = comers[quiet % comers.length]
+    const isDue = quiet < named.percent && who !== undefined
+    return { random: chance.random, day, ...(isDue && { named: who }) }
+  }
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value
@@ -46,13 +53,17 @@ export const stepTroubles = (
     step,
     playFrom,
     troubles,
-  }: Pick<GameState, "step" | "playFrom" | "troubles">,
+    guests,
+  }: Pick<GameState, "step" | "playFrom" | "troubles" | "guests">,
   config: Config,
 ): Pick<GameState, "troubles"> => {
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
   if (today < config.troubles.fromDay || today <= troubles.day)
     return { troubles }
-  return { troubles: drawFor(today, troubles.random, config) }
+  const comers = (Object.keys(config.named) as NamedId[]).filter(
+    (id) => !guests.some(({ named }) => named === id),
+  )
+  return { troubles: drawFor(today, troubles.random, config, comers) }
 }
 
 /**

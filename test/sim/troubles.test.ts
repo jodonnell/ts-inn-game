@@ -301,3 +301,32 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("a guest with a name on a later day", () => {
+  const { named: rules } = CONFIG.troubles
+
+  it("is to come on some days on which nothing else goes wrong", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.named)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.5)
+    expect(share).toBeLessThan(rules.percent * 1.5)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+    }
+  })
+
+  it("doesn't come while they are there already", () => {
+    const [guest] = fridayNight(world).guests
+    const guests = [{ ...guest, named: "percy" as const }]
+    for (const state of drawnOn(1)) {
+      const morning = { ...state, guests, troubles: { random: 1, day: 1 } }
+      for (let random = 0; random < 5; random += 1) {
+        const troubles = { ...morning.troubles, random }
+        const drawn = stepTroubles(world, { ...morning, troubles }, CONFIG)
+        expect(drawn.troubles.named).toBeUndefined()
+      }
+    }
+  })
+})

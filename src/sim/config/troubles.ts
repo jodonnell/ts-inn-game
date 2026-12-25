@@ -36,5 +36,10 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /**
+     * On so many days of a hundred, on which none of that happens, somebody with a name
+     * is to come: see named.ts.
+     */
+    named: { percent: 12 },
   },
 }

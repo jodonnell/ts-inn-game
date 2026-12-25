@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { ExtraId, InnItemId, ItemId } from "./config"
+import type { ExtraId, InnItemId, ItemId, NamedId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -460,6 +460,11 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * Who with a name is to come on that day: the first who comes in on it. It is missing
+   * if nobody is, and once they have.
+   */
+  named?: NamedId
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

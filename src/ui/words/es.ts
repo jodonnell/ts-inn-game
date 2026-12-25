@@ -84,6 +84,18 @@ export const es: Language = {
     ],
     isBetterToday: ["Así está mucho mejor.", "Gracias por prepararla."],
     settledInToday: ["Aquí estaré muy a gusto.", "Primero desharé la maleta."],
+    percyArrives: [
+      "¡Percy Vale, mago!",
+      "¿Es esta su carta?",
+      "¿No? Pues una habitación.",
+    ],
+    percyGetsKey: [
+      "¿Y es ESTA su llave?",
+      "…Es la mía.",
+      "Pagaré al desaparecer.",
+    ],
+    percySettlesIn: ["He serrado el escritorio.", "Solo ha vuelto la mitad."],
+    percyLeaves: ["Cuente sus toallas.", "Ande.", "Cuéntelas."],
     turnedAwayFull: ["¿Todo ocupado?", "Qué lástima."],
     getOut: ["¡Fuera de mi habitación!"],
     getOutAgain: ["¿Otra vez? ¡Fuera!"],

@@ -133,9 +133,10 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
 
 /**
  * Somebody who comes in now, with all drawn that they are like: another personality
- * and another reason than others who came in during play and are still there.
+ * and another reason than others who came in during play and are still there. If somebody
+ * with a name is to come, it is them.
  */
-const newcomer = (
+export const newcomer = (
   place: Place,
   around: Around,
   config: Config,
@@ -169,7 +170,9 @@ const newcomer = (
       others.map((each) => each.purpose),
     ),
   )
-  const [trait] = traits
+  const named = around.troubles.named
+  const own = named && config.named[named]
+  const trait = own?.trait ?? traits[0]
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
   const checksOut = today + draw(nights)
@@ -179,6 +182,7 @@ const newcomer = (
     cameLater: true,
     look: lookFor(guests, came, config),
     ...{ personality, trait, purpose },
+    ...(named && { named, ...own }),
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },
@@ -199,25 +203,28 @@ export const stepArrivals = (
   world: World,
   state: Around,
   config: Config,
-): Pick<GameState, "guests" | "arrivals" | "random"> => {
-  const { step, playFrom, guests } = state
+): Pick<GameState, "guests" | "arrivals" | "random" | "troubles"> => {
+  const { step, playFrom, guests, troubles } = state
   const now = timeAfter({ step, playFrom }, config)
   const planned = planDay(world, state, now, config)
   const { arrivals } = planned
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
-    return { guests, ...planned }
+    return { guests, troubles, ...planned }
   const { guest, random } = newcomer(
     world.wayOut,
     { ...state, ...planned },
     config,
   )
   const came = arrivals.came + 1
+  const { named: _, ...others } = troubles
+  void _
   return stepArrivals(
     world,
     {
       ...{ ...state, random, guests: [...guests, guest] },
       arrivals: { ...arrivals, came, due },
+      troubles: troubles.named ? others : troubles,
     },
     config,
   )

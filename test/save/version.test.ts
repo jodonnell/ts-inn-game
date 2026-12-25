@@ -262,6 +262,7 @@ const SHAPE = [
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
   "guests[][12].mudLeft: number",
+  "guests[][12].named: string",
   "guests[][12].nearBoards: number",
   "guests[][12].nearWebs: number",
   "guests[][12].noCoffee: boolean",
@@ -488,6 +489,7 @@ const SHAPE = [
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
+  "troubles.named: string",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
@@ -889,8 +891,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const percyComes: GameState = {
+    ...known,
+    guests: known.guests.map((guest) => ({ ...guest, named: "percy" })),
+    troubles: { ...known.troubles, named: "percy" },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, percyComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +930,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1056,6 +1063,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
+      "percyArrives",
+      "percyGetsKey",
+      "percyLeaves",
+      "percySettlesIn",
       "putsFeetUp",
       "reassigned",
       "reassignedToday",

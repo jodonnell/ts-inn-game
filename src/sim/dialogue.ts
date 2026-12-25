@@ -46,6 +46,11 @@ export type LineId =
   | "reassignedToday"
   | "isBetterToday"
   | "settledInToday"
+  /** Said in place of others by Percy Vale, the magician: see named.ts. */
+  | "percyArrives"
+  | "percyGetsKey"
+  | "percySettlesIn"
+  | "percyLeaves"
   /** The same for "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -459,6 +464,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   reassignedToday: plain(31, 28, 16),
   isBetterToday: plain(19, 27),
   settledInToday: plain(24, 26),
+  percyArrives: { ...NEEDS_ROOM, sentences: [21, 18, 24] },
+  percyGetsKey: plain(21, 11, 21),
+  percySettlesIn: plain(25, 24),
+  percyLeaves: plain(18, 6, 11),
   turnedAwayFull: { ...plain(14, 12), outcome: "turnAway" },
   getOut: shouted(24),
   getOutAgain: shouted(19),

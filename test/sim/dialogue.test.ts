@@ -34,6 +34,8 @@ describe("the dialogue", () => {
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",
+      // And of Percy Vale, the magician
+      ...["percyArrives", "percyGetsKey", "percySettlesIn", "percyLeaves"],
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],

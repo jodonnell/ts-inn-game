@@ -29,6 +29,8 @@ export const GLOVE = 0xf3e6d6
 export const LEGS = 0x45434c
 export const SHOE = 0x2d292d
 export const GOLD = 0xe0a52c
+/** Of the bow ties of a magician and his mouse, for one to see whose he is. */
+export const STAGE_RED = 0xd8283c
 
 /** The flap over a pocket, so far round to their left and so high. */
 export const pocket = (cut: Cut, round: number, top: number, color: number) =>
