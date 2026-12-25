@@ -51,10 +51,10 @@ export const TROUBLES = {
   /** What a day is like on which nobody goes out: see stormIn.ts. */
   stormIn: {
     /** How many people without a room come in for shelter, */
-    // Four or five, for the six seats of the lobby
-    shelter: { from: 4, to: 6 },
+    // Five or six, for the six seats of the lobby, which those who stay here want too
+    shelter: { from: 5, to: 7 },
     /** between which times, in minutes after midnight, */
-    comes: { from: 8 * 60 + 30, to: 13 * 60 },
+    comes: { from: 8 * 60 + 30, to: 12 * 60 },
     /** and at least so many minutes from one to the next. */
     apart: 20,
     /** From when on who stays here wants to get out of their room, as `restless` has it, */
