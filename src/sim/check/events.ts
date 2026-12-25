@@ -57,7 +57,7 @@ export const eventsIn = (
   | (
       | "mice"
       | ("goose" | "grudge" | "gooseReturns")
-      | "goose"
+      | ("trevor" | "expects")
       | "hen"
       | "bees"
       | "raccoon"
@@ -124,6 +124,11 @@ export const eventsIn = (
     does: maybe(keyOf({ digs: 0, opens: 0 })),
     leaves: maybe(isTrue),
   })
+
+  const isTrevor: Is<NonNullable<GameState["trevor"]>> = (
+    data,
+  ): data is NonNullable<GameState["trevor"]> =>
+    data === "home" || data === "gone" || isMouse(data)
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -272,6 +277,8 @@ export const eventsIn = (
           ([room, { mouse }]) => !mouse || Object.hasOwn(mice, room),
         ),
     ),
+    trevor: maybe(isTrevor),
+    expects: orNull(keyOf(config.named)),
     goose: isGoose,
     grudge: orNull(isPerson),
     gooseReturns: orNull(

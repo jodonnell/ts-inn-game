@@ -1779,3 +1779,21 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - It costs and pays what the first mouse did, and the report has the same words for it. Default: so.
 - A mouse that comes in by day is there beside it. Players can't tell them apart. Default: so.
 - SAVE_VERSION 90, no upgrade. Default: so.
+
+## Trevor escapes
+
+- Percy Vale is to come on some day for which no rain is planned. He takes the place of the first new guest of that day,
+  and if nobody comes in on it, he doesn't either until his next turn. Default: so.
+- He may be there beside any other animal, and so may Trevor beside any other mouse. The one that comes for rubbish passes
+  by Percy's room, and a cat of the inn doesn't mind Trevor. Default: so.
+- He comes back on another day only if Trevor hasn't been out yet, as when he got no room. Default: once in a game.
+- Trevor follows whoever stands or walks near him, and runs from who runs. So he is led, and not driven, but driving him
+  into the room works too: Percy is only less gracious. Default: so.
+- His tell is a small red bow tie, as Percy has one. Percy cries that he wears one, and says to who presses at him that
+  they are to walk. Default: so.
+- Back with Percy: a star more. Out of the front door: three less. Nobody sees to him: nothing, and he is back by the next
+  day. Is that too kind? Default: so.
+- Other guests who see him lose a star as with any mouse, whoever's he is. Default: so.
+- Percy's name is in his first words and in the report's reasons, and nowhere else. Default: so.
+- His sleeve that moves, and his lines for a complaint and at night, but "Not the lady!", aren't in. Default: left out.
+- SAVE_VERSION 91, no upgrade. Default: so.

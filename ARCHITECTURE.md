@@ -100,6 +100,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   pocket (`eggs.ts`), and at the front desk becomes `eggMoney`, which `moneyOf` counts. Who steps on one breaks it
   (`slipping.ts`): any guest who walks, and a player who runs, who is down as after a bite. What is left of it is one of the
   patches of `mud`, and only its id says that it is an egg.
+- **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
+  their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
+  their event begins (`expects` in the state, `percy.ts`), and not if nobody comes in on it.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -361,6 +364,15 @@ itself until the evening, when shut doors don't hold it. Players in its middle a
 Who is up in a room with bees runs down to a seat in the lobby, by the rules of `sitting.ts`, and stays there until they are
 out of it. Who sits in the lobby goes up instead (`beeScare.ts`). Who is close to them is stung once a stay (`stung`).
 `swarm.ts` in `src/render/` draws all the bees as one mesh, which it writes anew for each picture.
+
+### Trevor
+
+Percy Vale, a magician, has a mouse, Trevor, who gets out once in a game (`trevor.ts`): by day, while Percy is up in his
+room. Percy runs about in the hallway and cries for him, by the rules of `panic.ts`. Trevor is `trevor` in the state, not
+one of the `mice`. He gets about as they do, but is tame (`stepTame` in `scurrying.ts`): he comes to who stands or walks,
+and runs only from who runs, for the front door as any mouse. Back in Percy's room he sits until Percy is there too. Out in
+the street he is gone for good, which costs Percy three stars. If nobody sees to him he is back by the next day. Others
+who see him mind him as a mouse. Only his bow tie tells him apart, of the red of Percy's own.
 
 ### When all goes wrong at once
 

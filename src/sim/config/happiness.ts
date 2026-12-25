@@ -58,6 +58,9 @@ export const HAPPINESS = {
     sawMouse: -1,
     /** They saw a raccoon about. It counts once. */
     sawRaccoon: -1,
+    /** Percy Vale has his mouse back, or never will: see trevor.ts. */
+    trevorHome: 1,
+    trevorGone: -3,
     /** The goose has bitten them. */
     gooseBit: -1,
     /** They have slipped on an egg: see slipping.ts. It counts once. */

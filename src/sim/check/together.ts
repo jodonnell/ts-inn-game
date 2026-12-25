@@ -93,8 +93,10 @@ const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
 /** Nobody is up for a mouse that never was, out for one still to come, or sits while one is. */
 const areOnesWithMouseRight: Rule = (_, { mice, guests }) =>
   !guests.some(
-    ({ doing, room }) =>
+    ({ doing, room, named }) =>
       room !== null &&
+      // Who has a name is up for a mouse of their own: see trevor.ts.
+      !named &&
       ((isUpForMouse(doing) && !Object.hasOwn(mice, room)) ||
         (isOutForMouse(doing) && isToCome(mice[room]))),
   ) &&

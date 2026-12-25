@@ -21,6 +21,7 @@ import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
+import { TREVOR_CRIES } from "@/src/sim/trevor"
 
 /** All that is shouted at somebody who stays, one after another. */
 const shoutsWhileThere = () => {
@@ -41,6 +42,8 @@ describe("the dialogue", () => {
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",
+      // And of Percy Vale, the magician
+      ...["percyArrives", "percyGetsKey", "percySettlesIn", "percyLeaves"],
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
@@ -49,6 +52,8 @@ describe("the dialogue", () => {
       ...[...MOUSE_SCREAMS, ...RUBBISH_SCREAMS, "binRustles"],
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "sawRaccoon",
+      ...[...TREVOR_CRIES, "trevorFollows"],
+      ...["trevorIsHome", "trevorWasChased", "trevorIsGone"],
       ...["gooseBitMe", "slippedOnEgg", "beesInMyRoom", "beesStungMe"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],

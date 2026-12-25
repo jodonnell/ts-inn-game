@@ -2,6 +2,7 @@ import { releaseBees } from "./bees"
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
+import { awaitPercy, settlePercy } from "./percy"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { bringRaccoon } from "./raccoon"
@@ -72,5 +73,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: nestInRubbish,
     // From before the evening, in which a guest hears something in their rubbish
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
+  },
+  {
+    id: "trevor",
+    ...{ weight: 1, fromDay: 2 },
+    // Before anybody comes in on that day
+    comes: { from: 8 * 60 + 30, to: 9 * 60 + 30 },
+    dry: true,
+    start: awaitPercy,
+    // He is in his room already, and his mouse gets out from 9 AM on.
+    tryOut: { before: 35, prepare: settlePercy },
   },
 ]

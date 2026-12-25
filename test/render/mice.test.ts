@@ -188,3 +188,35 @@ it("hangs no sign not to disturb on the door while its guest is up for it", () =
   expect(isSigned({ doing: "panics", place: hallwayEntrance })).toBe(false)
   expect(isSigned({ doing: "trembles", place: hallwayEntrance })).toBe(false)
 })
+
+describe("Trevor, the magician's mouse", () => {
+  const TREVOR = "Trevor"
+  const him = { place: guestDestination, random: 1, sits: 1 }
+
+  it("is there only while he is out", () => {
+    const out = withMouse("gone", { trevor: him, step: 100 })
+    expect(show(out)).toContain(TREVOR)
+    expect(shownIn(inn.scene)).not.toContain(MOUSE)
+    for (const trevor of [undefined, "home", "gone"] as const)
+      expect(show(withMouse("gone", trevor && { trevor }))).not.toContain(
+        TREVOR,
+      )
+  })
+
+  it("looks like any mouse, but for the bow tie", () => {
+    const colors = (name: string) => {
+      const { geometry } = inn.scene.getObjectByName(name) as SkinnedMesh
+      const color = geometry.getAttribute("color")
+      return new Set(
+        Array.from({ length: color.count }, (_, i) =>
+          [color.getX(i), color.getY(i), color.getZ(i)]
+            .map((n) => n.toFixed(3))
+            .join(),
+        ),
+      )
+    }
+    const [his, others] = [colors(TREVOR), colors(MOUSE)]
+    expect([...others].every((color) => his.has(color))).toBe(true)
+    expect(his.size).toBeGreaterThan(others.size)
+  })
+})

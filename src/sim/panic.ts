@@ -69,7 +69,7 @@ type Around = Pick<
 type Changed = Pick<GameState, "guests" | "doors" | "mice">
 
 /** A guest who gets up to go to their door, from whatever they do. */
-const called = ({ says: _, busyUntil: __, ...guest }: Guest): Guest => {
+export const called = ({ says: _, busyUntil: __, ...guest }: Guest): Guest => {
   void [_, __]
   const doing = beforeUpset(guest.doing)
   if (isRising(doing)) return { ...guest, doing: { ...doing, then: "toDoor" } }
@@ -90,7 +90,7 @@ const sentBack = (guest: Guest): Guest => {
 }
 
 /** Where they wait: nearly at their door, for them to be out of it in no time. */
-const behindDoor = (world: World, room: string): Place => {
+export const behindDoor = (world: World, room: string): Place => {
   const { interiorEntrance: inside, hallwayEntrance } = world.guestRooms[room]
   const doorway = doorOf(world, room)?.doorway
   if (!doorway) return inside
@@ -203,7 +203,7 @@ const awayFrom = (
 type Moved = Pick<Around, "doors"> & Readonly<{ guest: Guest }>
 
 /** Runs a step to somewhere in the hallway, round what stands there. */
-const runTo = (
+export const runTo = (
   world: World,
   { doors }: Around,
   guest: Guest,
@@ -266,7 +266,7 @@ const scream = (
 }
 
 /** One who is in the hallway, or out of their door in a moment, a step further. */
-const stepOut = (
+export const stepOut = (
   world: World,
   around: Around,
   guest: Guest,
@@ -291,7 +291,7 @@ const stepOut = (
 const fleesOf = ({ doing }: Guest) => (isFleeing(doing) ? doing.flees : 0)
 
 /** One who runs home from the mouse, a step further. */
-const stepHome = (
+export const stepHome = (
   world: World,
   around: Around,
   guest: Guest,
@@ -330,7 +330,7 @@ const stepHome = (
 }
 
 /** Whether it is the time of the evening at which they go to bed. */
-const isLate = (
+export const isLate = (
   { trait }: Guest,
   { step, playFrom }: Around,
   config: Config,
@@ -542,7 +542,8 @@ export const stepMice = (
 ): Changed =>
   Object.keys(around.mice).reduce<Around>((now, room) => {
     const guest = now.guests.find(
-      (each) => each.plan === "stay" && each.room === room,
+      // Who has a name is up for a mouse of their own: see trevor.ts.
+      (each) => each.plan === "stay" && each.room === room && !each.named,
     )
     const withGuest = (changed: Guest) =>
       shared(

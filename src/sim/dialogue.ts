@@ -48,6 +48,11 @@ export type LineId =
   | "reassignedToday"
   | "isBetterToday"
   | "settledInToday"
+  /** Said in place of others by Percy Vale, the magician: see named.ts. */
+  | "percyArrives"
+  | "percyGetsKey"
+  | "percySettlesIn"
+  | "percyLeaves"
   /** The same for "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -112,6 +117,16 @@ export type LineId =
   | "beesInMyRoom"
   | "beesStungMe"
   | "sawRaccoon"
+  /** Cried by Percy Vale after his mouse, who is out: see trevor.ts. */
+  | "trevorIsOut"
+  | "notTheLady"
+  | "wearsABowTie"
+  /** The same to a player who presses at him, */
+  | "trevorFollows"
+  /** and once he has him back, unharmed or chased in, or never will. */
+  | "trevorIsHome"
+  | "trevorWasChased"
+  | "trevorIsGone"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** By one who has slipped on an egg: see slipping.ts. */
@@ -514,6 +529,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   reassignedToday: plain(31, 28, 16),
   isBetterToday: plain(19, 27),
   settledInToday: plain(24, 26),
+  percyArrives: { ...NEEDS_ROOM, sentences: [21, 18, 24] },
+  percyGetsKey: plain(21, 11, 21),
+  percySettlesIn: plain(25, 24),
+  percyLeaves: plain(18, 6, 11),
   turnedAwayFull: { ...plain(14, 12), outcome: "turnAway" },
   getOut: shouted(24),
   getOutAgain: shouted(19),
@@ -560,6 +579,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   beesInMyRoom: screamed(29),
   beesStungMe: { ...plain(16, 39), isShouted: true, isPanicked: true },
   sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
+  trevorIsOut: screamed(17),
+  notTheLady: screamed(25),
+  wearsABowTie: screamed(28),
+  trevorFollows: screamed(30),
+  trevorIsHome: shouted(22, 30),
+  trevorWasChased: shouted(37),
+  trevorIsGone: shouted(36, 27, 19),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   slippedOnEgg: shouted(15, 35),
   mouseOut: shouted(11, 19),

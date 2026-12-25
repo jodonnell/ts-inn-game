@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, ExtraId, InnItemId, ItemId, NamedId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -587,6 +587,16 @@ export type GameState = Readonly<{
   bees?: Bees
   /** The raccoon that is about. It is missing if none is. */
   raccoon?: Raccoon
+  /**
+   * The mouse of Percy Vale while he is out: see trevor.ts. It is missing until he is,
+   * once in a game, and then says whether he is with Percy again or gone for good.
+   */
+  trevor?: Mouse | "home" | "gone"
+  /**
+   * Who with a name is to come on this day: the first who comes in on it. It is null if
+   * nobody is, and once they have: see percy.ts.
+   */
+  expects: NamedId | null
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

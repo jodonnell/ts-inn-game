@@ -14,6 +14,7 @@ import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keysCarriedBy } from "./keys"
+import { ownLineOf } from "./named"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
 import { isReserved } from "./reserved"
@@ -201,8 +202,10 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
-const asSaidBy = ({ cameLater, wet }: Guest, line: LineId): LineId => {
-  if (!cameLater) return line
+const asSaidBy = (guest: Guest, line: LineId): LineId => {
+  const { cameLater, wet } = guest
+  const own = ownLineOf(guest, line)
+  if (own || !cameLater) return own ?? line
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
   return TODAY[line] ?? line
@@ -596,7 +599,8 @@ const replyOf = (
     isFull(world, state.guests, state)
   )
     return "turnedAwayFull"
-  if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
+  if (next === "goodbye")
+    return asSaidBy(guest, GOODBYES[feelingOf(guest, config)])
   return asSaidBy(guest, next)
 }
 

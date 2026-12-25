@@ -96,6 +96,8 @@ export const isReason = keyOf<Reason>({
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     sawRaccoon: 0,
+    trevorHome: 0,
+    trevorGone: 0,
     gooseBit: 0,
     slipped: 0,
     stung: 0,
@@ -165,7 +167,8 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
   return recordOf<Guest>({
     id: isId,
-    look: whole(0, config.arrivals.looks - 1),
+    named: maybe(keyOf(config.named)),
+    look: isWhole,
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
@@ -281,6 +284,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     slipped: maybe(isStep),
     stung: maybe(isTrue),
     sawRaccoon: maybe(isTrue),
+    trevor: maybe(keyOf({ home: 0, gone: 0 })),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
@@ -343,8 +347,16 @@ const isLikelyIn = (world: World, config: Config) => {
     )
   }
   /** Nobody is out for a mouse, or calms down, before it has frightened them. */
-  const isFrightenedRight = ({ doing, mouseSteps }: Guest) =>
-    mouseSteps !== undefined || !isInScene(doing) || doing === "toDoor"
+  const isFrightenedRight = ({ doing, mouseSteps, named }: Guest) =>
+    named !== undefined ||
+    mouseSteps !== undefined ||
+    !isInScene(doing) ||
+    doing === "toDoor"
+  /** Nobody looks like somebody with a name, and they like nobody else. */
+  const looksRight = ({ look, named }: Guest) =>
+    named === undefined
+      ? look < config.arrivals.looks
+      : look === config.named[named].look
   /** Only who is drunk sings, and that ends as they come into their room. */
   const isSungRight = ({ says, tipsy, place, room }: Guest) => {
     if (tipsy && findRoom(world, place) === room) return false
@@ -366,6 +378,7 @@ const isLikelyIn = (world: World, config: Config) => {
     restsAsleep(guest) &&
     hasOwnRates(guest) &&
     isFrightenedRight(guest) &&
+    looksRight(guest) &&
     isSungRight(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
     guest.cameOn < guest.checksOut &&

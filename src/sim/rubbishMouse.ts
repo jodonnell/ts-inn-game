@@ -53,8 +53,10 @@ const withRubbish = (
 ): readonly Guest[] =>
   state.guests
     .filter(
-      ({ room, mouseSteps }) =>
+      ({ room, mouseSteps, named }) =>
         room !== null &&
+        // Who has a name has a mouse of their own: see trevor.ts.
+        !named &&
         mouseSteps === undefined &&
         !isClosed(world, state, room),
     )

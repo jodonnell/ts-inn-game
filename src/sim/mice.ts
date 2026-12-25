@@ -4,7 +4,14 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { nearestInReach } from "./reach"
 import { shared, withChanged } from "./shared"
-import type { Doing, Fleeing, GameState, Guest, MouseState } from "./state"
+import type {
+  Doing,
+  Fleeing,
+  GameState,
+  Guest,
+  Mouse,
+  MouseState,
+} from "./state"
 import { roomAt, type Place, type World } from "./world"
 import { bodyOf } from "./standing"
 
@@ -26,8 +33,8 @@ export const RUBBISH_SCREAMS = [
 
 /** Whether a mouse is about in the inn now, wherever it is. */
 export const isLoose = (
-  mouse: MouseState | undefined,
-): mouse is Exclude<MouseState, string> => typeof mouse === "object"
+  mouse: MouseState | GameState["trevor"],
+): mouse is Mouse => typeof mouse === "object"
 
 /** Whether a mouse is still to frighten the guest of its room. */
 export const isToCome = (mouse: MouseState | undefined): boolean =>
@@ -89,10 +96,15 @@ export const plead = (
 ): GameState["guests"] =>
   shared(
     guests,
-    withChanged(guests, id, (guest) => ({
-      ...guest,
-      says: { line: "getItOut", since },
-    })),
+    withChanged(guests, id, (guest) =>
+      // There is nothing more to be done for him.
+      guest.trevor === "gone"
+        ? guest
+        : {
+            ...guest,
+            says: { line: guest.named ? "trevorFollows" : "getItOut", since },
+          },
+    ),
   )
 
 type Frightened = Pick<Guest, "mouseSteps" | "helpedAt">
@@ -112,8 +124,9 @@ export const mostMouseSteps = (config: Config): number =>
 
 /** Whether it was out of their room so soon that they are pleased. */
 export const isGoneAtOnce = (
-  { mouseSteps = 0, helpedAt }: Frightened,
+  { mouseSteps, helpedAt }: Frightened,
   config: Config,
 ): boolean =>
   helpedAt !== undefined &&
+  mouseSteps !== undefined &&
   mouseSteps <= stepsIn(config.panic.atOnceMinutes, config)

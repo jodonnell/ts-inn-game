@@ -1182,6 +1182,19 @@ describe("a mouse", () => {
     expect(new Set(heardBy("ann", about).flat())).toEqual(new Set(["patter"]))
   })
 
+  it("is heard as well if it is the magician's", () => {
+    const trevor = { place: IN_THERE, random: 1, sits: 1 }
+    const states = [
+      mousy(0, "gone", { trevor }),
+      ...steps.map((step) =>
+        mousy(step, "gone", { trevor: { ...trevor, way, flees: true } }),
+      ),
+    ]
+    const heard = heardBy("ann", states).flat()
+    expect(heard).toContain("squeak")
+    expect(heard).toContain("patter")
+  })
+
   it("is silent while it sits, and once it is gone", () => {
     for (const mouse of [{}, "gone"] as const)
       expect(

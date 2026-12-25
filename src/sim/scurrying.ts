@@ -393,6 +393,35 @@ const slipOut = ({ cells }: Floor, { way, ...mouse }: Mouse): Mouse => {
   return { ...mouse, place: nearest.at, sits: 1 }
 }
 
+/** To beside somebody, where it sits up, by the best way. It never goes outside for them. */
+const follow = (
+  world: World,
+  floor: Floor,
+  doors: GameState["doors"],
+  mouse: Mouse,
+  to: Place,
+  config: Config,
+): Mouse => {
+  const { trevor, unitsPerTile } = config
+  if (distance(mouse.place, to) <= trevor.besideTiles * unitsPerTile)
+    return setOff(mouse, [])
+  const end = mouse.way?.at(-1)
+  if (end && distance(end, to) <= unitsPerTile)
+    return run(floor, doors, mouse, config)
+  const most = 2 * trevor.followsTiles * FAR_PER_TILE
+  const start = floor.cellAt(mouse.place)
+  const farFrom = ({ cell }: Reached) => distance(floor.cells[cell].at, to)
+  const [nearest] = reachedFrom(floor, doors, start, [], 0, most)
+    .filter(({ cell }) => {
+      const { at, door } = floor.cells[cell]
+      return !door && !isInStreet(world, at)
+    })
+    .toSorted((one, other) => farFrom(one) - farFrom(other))
+  const way = nearest ? wayTo(floor, nearest) : []
+  const next = setOff(mouse, way)
+  return way.length > 0 ? run(floor, doors, next, config) : next
+}
+
 /** Where the players are who frighten it, with no wall or shut door between. */
 export const nearTo = (
   world: World,
@@ -429,7 +458,58 @@ export const stepMouse = (
   if (flees && mouse.sits > 1) return { ...mouse, sits: mouse.sits - 1 }
   const near = nearTo(world, { players, doors }, place, config)
   if (near.length > 0) return flee(world, floor, doors, mouse, near, config)
-  if (way) return run(floor, doors, mouse, config)
+  return goOn(floor, doors, mouse, config)
+}
+
+/** What it does with nobody to mind: it runs on, sits on, or runs a bit along the walls. */
+const goOn = (
+  floor: Floor,
+  doors: GameState["doors"],
+  mouse: Mouse,
+  config: Config,
+): Mouse => {
+  if (mouse.way) return run(floor, doors, mouse, config)
   if (mouse.sits > 1) return { ...mouse, sits: mouse.sits - 1 }
   return scurry(floor, doors, mouse, config)
+}
+
+/**
+ * The same for one that is tame. It runs only from who runs near it, as any mouse does
+ * from everybody, and else comes to the nearest player that it sees. `before` are the
+ * players as the step began.
+ */
+export const stepTame = (
+  world: World,
+  before: GameState["players"],
+  { players, doors }: Pick<GameState, "players" | "doors">,
+  mouse: Mouse,
+  config: Config,
+): Mouse | null => {
+  const { way, flees, place, sits } = mouse
+  const isBusy = flees && (way !== undefined || sits > 1)
+  const floor = floorOf(world, config)
+  if (isBusy || isShut(floor, doors, place) || isInStreet(world, place))
+    return stepMouse(world, { players, doors }, mouse, config)
+  const runners = players.filter((player) => {
+    const was = before.find(({ id }) => id === player.id)?.place ?? player.place
+    // A bit more than who walks, for what is rounded
+    return distance(was, player.place) > 1.1 * config.playerSpeed
+  })
+  const near = nearTo(world, { players: runners, doors }, place, config)
+  if (near.length > 0) return flee(world, floor, doors, mouse, near, config)
+  const { flees: _, ...calm } = mouse
+  void _
+  const seen = roomsInView(world, doors, roomAt(world, place))
+  const within = config.trevor.followsTiles * config.unitsPerTile
+  const [leader] = players
+    .filter(isAbout)
+    .map((player) => player.place)
+    .filter(
+      (each) =>
+        distance(each, place) <= within && seen.includes(roomAt(world, each)),
+    )
+    .toSorted((one, other) => distance(one, place) - distance(other, place))
+  return leader
+    ? follow(world, floor, doors, calm, leader, config)
+    : goOn(floor, doors, calm, config)
 }

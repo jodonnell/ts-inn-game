@@ -1,18 +1,22 @@
-import { Group, type Material } from "three"
+import { Group, type BufferGeometry, type Material } from "three"
 import type { Config } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { isLoose } from "@/src/sim/mice"
-import type { GameState, Mouse as LooseMouse } from "@/src/sim/state"
+import type {
+  GameState,
+  Mouse as LooseMouse,
+  MouseState,
+} from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
-import { createMouse, makeMouseShape } from "./mouse"
+import { createMouse, makeMouseShape, makeTrevorShape } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
 import { makeReady, SHADED } from "./readyMesh"
 import { distance } from "./smoothing"
 
 /*
- * The mice that are about, each where it is and facing the way it runs.
+ * The mice that are about, and Trevor, each where it is and facing the way it runs.
  */
 
 /** From this near it looks at a player, in tiles. */
@@ -30,21 +34,32 @@ export const createMice = (
   /** For one mouse each. */
   makeMaterial: () => Material,
 ) => {
-  const shape = makeMouseShape()
+  const shapes = { any: makeMouseShape(), trevor: makeTrevorShape() }
   const group = new Group()
-  // One may come to any guest room, for the rubbish there.
-  const mice = Object.keys(world.guestRooms).map((room, i) => {
+  /** One that is drawn, and where the state has it. */
+  const create = (
+    name: string,
+    shape: BufferGeometry,
+    seed: number,
+    stateOf: (state: GameState) => MouseState | GameState["trevor"],
+  ) => {
     const body = createMouse(shape, makeMaterial())
-    const { mesh } = body
-    makeReady(mesh, `${room}: mouse`, SHADED)
-    group.add(mesh)
+    makeReady(body.mesh, name, SHADED)
+    group.add(body.mesh)
+    const mouseIn = (state: GameState) => {
+      const mouse = stateOf(state)
+      return isLoose(mouse) ? mouse : undefined
+    }
     const follow = createTrack(config)
-    return { ...{ room, body, follow }, act: createMouseActor(i + 1) }
-  })
-  const mouseIn = ({ mice }: GameState, room: string) => {
-    const mouse = mice[room]
-    return isLoose(mouse) ? mouse : undefined
+    return { ...{ mouseIn, body, follow }, act: createMouseActor(seed) }
   }
+  const mice = [
+    // One may come to any guest room, for the rubbish there.
+    ...Object.keys(world.guestRooms).map((room, i) =>
+      create(`${room}: mouse`, shapes.any, i + 1, ({ mice }) => mice[room]),
+    ),
+    create("Trevor", shapes.trevor, 0, ({ trevor }) => trevor),
+  ]
   /** How far to its left the nearest player that it can see is, if one is near. */
   const towardsPlayer = (
     { players, doors }: GameState,
@@ -74,14 +89,14 @@ export const createMice = (
       isCalm: boolean,
     ) {
       const { previous, current } = frame
-      for (const { room, body, follow, act } of mice) {
+      for (const { mouseIn, body, follow, act } of mice) {
         const { mesh, hold } = body
-        const mouse = mouseIn(current, room)
+        const mouse = mouseIn(current)
         mesh.visible =
           mouse !== undefined && shown.includes(roomAt(world, mouse.place))
         if (!mouse) continue
         const { place } = mouse
-        const from = mouseIn(previous, room)?.place ?? place
+        const from = mouseIn(previous)?.place ?? place
         const { x, z, heading, walked, pace } = follow(
           ...([frame, from, place, seconds] as const),
         )
@@ -94,7 +109,7 @@ export const createMice = (
     },
     dispose() {
       for (const { body } of mice) body.dispose()
-      shape.dispose()
+      for (const shape of Object.values(shapes)) shape.dispose()
     },
   }
 }
