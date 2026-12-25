@@ -7,7 +7,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type Dog, type GameState } from "@/src/sim/state"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { shownIn } from "./looking"
+import { isSeeThrough, shownIn } from "./looking"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())
@@ -98,4 +98,27 @@ describe("the dog", () => {
     })
     expect(new Set(poses).size).toBeGreaterThan(5)
   })
+})
+
+it("is seen through a shut door that he barks at from behind it", () => {
+  const door = innWorld.rooms.hallway.doors.find(
+    ({ to }) => to.room === "lobby",
+  )!
+  const place = innWorld.rooms.hallway.markers["lobby-door"]
+  const near = { x: place.x - 8 * TILE, y: place.y }
+  const players = [{ id: "ann", place: near }]
+  /** How many meshes of the scene are seen through. */
+  const faintWith = (dog: Partial<Dog> | null) => {
+    for (let i = 0; i <= CONFIG.stepsPerSecond; i += 1)
+      show(withDog(dog, { players, step: 100 + i }))
+    let count = 0
+    inn.scene.traverse((each) => {
+      const { material } = each as SkinnedMesh
+      if (material && isSeeThrough(each)) count += 1
+    })
+    return count
+  }
+  const without = faintWith(null)
+  const barks = { door: door.id, since: 100 }
+  expect(faintWith({ place, barks })).toBeGreaterThan(without)
 })
