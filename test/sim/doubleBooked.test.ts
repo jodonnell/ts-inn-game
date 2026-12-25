@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { stepClaimants } from "@/src/sim/doubleBooked"
 import { pieceOf } from "@/src/sim/luggage"
 import { stepsIn } from "@/src/sim/clock"
 import { claimantsOf, isTrueProof, PROOF_LINES } from "@/src/sim/claims"
@@ -75,6 +76,22 @@ describe("two guests who have booked the same room", () => {
     })
     const [one, other] = came.at(-1)!.guests
     expect(one.place).not.toEqual(other.place)
+  })
+
+  it("can be saved in the very step in which they come, whatever the time", () => {
+    const steps = stepsIn(1, CONFIG) + 1
+    for (let i = 0; i < steps; i += 1) {
+      const now = { ...before(), step: before().step + i }
+      const { due: _, ...troubles } = now.troubles
+      void _
+      const state = {
+        ...now,
+        troubles: { ...troubles, due: DUE.due, bookedAt: 0 },
+      }
+      const come = stepClaimants(world, state, CONFIG)
+      expect(come.guests).toHaveLength(2)
+      expect(stateOf(come, world)).toBe(come)
+    }
   })
 
   it("aren't always told apart by who comes first, or by the same proof", () => {

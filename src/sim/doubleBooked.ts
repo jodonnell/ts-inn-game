@@ -72,7 +72,9 @@ export const stepClaimants = (
   const ahead = { ...wayOut, x: wayOut.x + towards * 2 * config.unitsPerTile }
   const both = proofs.reduce<GameState>((so, proof, index) => {
     const at = index === 0 ? ahead : wayOut
-    const { guest, random } = newcomer(at, so, config)
+    // As those are drawn who come during a step
+    const during = { ...so, step: so.step - 1 }
+    const { guest, random } = newcomer(at, during, config)
     const claims = { room, proof }
     return {
       ...{ ...so, random, guests: [...so.guests, { ...guest, claims }] },
