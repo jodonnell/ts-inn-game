@@ -7,7 +7,7 @@ import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
 import { distance, placeOf, roomAt, type Place, type World } from "./world"
 
 /*
- * How whoever goes by themselves gets anywhere in the inn: guests, and Sally too.
+ * How whoever goes by themselves gets anywhere in the inn: guests, and the staff too.
  */
 
 /** Walks a step straight to another place in the same room. */
@@ -131,7 +131,10 @@ export const lengthOfWay = (
  */
 export const walkToGoal = (
   world: World,
-  around: Pick<Around, "doors" | "players" | "guests" | "maid" | "closedRooms">,
+  around: Pick<
+    Around,
+    "doors" | "players" | "guests" | "maid" | "handyman" | "closedRooms"
+  >,
   { place: from, through }: Pick<Guest, "place" | "through">,
   goal: Place,
   config: Config,

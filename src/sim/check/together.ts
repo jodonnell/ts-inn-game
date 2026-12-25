@@ -331,8 +331,12 @@ const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
 
 /** Nobody has or is to get a closed room, cleans it or is shut in, and its door is shut. */
 const areClosedRoomsRight: Rule = (world, state, config) => {
-  const { players, guests, maid } = state
-  const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const { players, guests, maid, handyman } = state
+  const everybody = [
+    ...[...players, ...guests],
+    ...(maid.here ? [maid.here] : []),
+    ...(handyman?.here ? [handyman.here] : []),
+  ]
   return state.closedRooms.every(
     (room) =>
       !everybody.some(({ place }) => isInSuite(world, room, place)) &&

@@ -318,8 +318,18 @@ const SHAPE = [
   "guests[][8]: string",
   "guests[][9]: string",
   "handyman.day: number",
+  "handyman.here.busy.id: string",
+  "handyman.here.busy.steps: number",
+  "handyman.here.place.room: string",
+  "handyman.here.place.x: number",
+  "handyman.here.place.y: number",
+  "handyman.here.through.from: string",
+  "handyman.here.through.shut: boolean",
+  "handyman.here.through.to: string",
   "handyman.hired[]: number",
   "handyman.random: number",
+  "handyman.shift.from: number",
+  "handyman.shift.until: number",
   "innOwns[]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
@@ -873,7 +883,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{ ...sally, extras: { fullDays: [], coffeeBreaks: [1] } },
     maid: { ...sally.maid, here },
   }
-  const hired = { ...sally, handyman: { hired: [2], random: 1, day: 1 } }
+  const hired: GameState = {
+    ...sally,
+    handyman: {
+      ...{ hired: [2], random: 1, day: 1, shift: sally.maid.shift! },
+      here: { ...sally.maid.here!, through, busy: { id: "web", steps: 0 } },
+    },
+  }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay, hired],

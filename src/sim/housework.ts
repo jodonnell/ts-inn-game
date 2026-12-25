@@ -467,11 +467,11 @@ export const taskOf = (
   }
 }
 
-/** Whether she can do a task from here. */
+/** Whether she can do a task from here, or anybody else. */
 export const isAtTask = (
   world: World,
   place: Place,
-  { at, room }: Task,
+  { at, room }: Pick<Task, "at" | "room">,
   config: Config,
 ): boolean => findRoom(world, place) === room && isInReach(place, at, config)
 
@@ -479,7 +479,11 @@ export const isAtTask = (
  * Where she stands for a task: the spot nearest to the middle of what it is about
  * where anybody can, in reach of it and in its room.
  */
-export const spotFor = (world: World, task: Task, config: Config): Place => {
+export const spotFor = (
+  world: World,
+  task: Pick<Task, "at" | "room">,
+  config: Config,
+): Place => {
   const { walls, furniture, fixtures } = world.rooms[task.room]
   const solid = [...walls, ...furniture, ...fixtures].map((thing) =>
     widerBy(offOf(config), thing),

@@ -80,6 +80,15 @@ export const movedInto = (
         here: { ...state.maid.here, place: moved(state.maid.here.place) },
       }),
     },
+    ...(state.handyman?.here && {
+      handyman: {
+        ...state.handyman,
+        here: {
+          ...state.handyman.here,
+          place: moved(state.handyman.here.place),
+        },
+      },
+    }),
     mud: state.mud.map((mud) => moved(mud, middleOf(mud))),
     litter: Object.fromEntries(
       Object.entries(state.litter).map(([id, at]) => {

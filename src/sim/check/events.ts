@@ -189,6 +189,14 @@ export const eventsIn = (
     hired: listOf(isDay),
     random: isRandom,
     day: isDay,
+    shift: maybe(where(isShift, ({ from, until }) => from < until)),
+    here: maybe(
+      recordOf<NonNullable<Handyman["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
+      }),
+    ),
   })
 
   return {
@@ -211,6 +219,11 @@ export const eventsIn = (
     ),
     phone: isPhone,
     maid: isMaid,
-    handyman: maybe(isHandyman),
+    handyman: maybe(
+      where(
+        isHandyman,
+        ({ here, shift }) => here === undefined || shift !== undefined,
+      ),
+    ),
   }
 }

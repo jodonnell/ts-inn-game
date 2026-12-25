@@ -450,6 +450,16 @@ export type Handyman = Readonly<{
   random: number
   /** The last day for which it was drawn when he comes: at first that on which he was hired. */
   day: number
+  /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */
+  shift?: Shift
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** The cobweb or board he goes to or is at, and for how many steps he has been at it. */
+    busy?: Readonly<{ id: string; steps: number }>
+  }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
