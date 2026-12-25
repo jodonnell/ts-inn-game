@@ -19,7 +19,7 @@ export type ReadCode =
   | Readonly<{ ok: false; problem: CodeProblem }>
 
 /** Which way to make a code this is. Raise it with any change of that. */
-const WAY = 2
+const WAY = 3
 /** What every code starts with. */
 const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */
@@ -27,11 +27,10 @@ const ANY_START = /^INN([1-9]\d*)-/
 
 /**
  * The names of fields that most lengthen a code, as measured in long games. A code has
- * one character for each: those that JSON never has as they are, of which there are 32.
- * Any other name is packed as it is, so a new field needn't be here. To change this list
- * is another way to make a code.
+ * one character for each: those that JSON never has as they are, of which there are 32,
+ * and take a byte.
  */
-const NAMES = [
+const SHORTEST = [
   "alarm",
   "arrivals",
   "back",
@@ -64,7 +63,146 @@ const NAMES = [
   "visit",
   "wages",
   "waited",
-].map((name, i) => ({ long: `"${name}":`, short: String.fromCharCode(i) }))
+]
+/**
+ * And those that do so next, with those of the events of later days. Theirs take two bytes,
+ * from U+0080 on: no id or anything else in a save of ours has any of these.
+ */
+const SHORT = [
+  "asked",
+  "awaitsLuggage",
+  "began",
+  "bins",
+  "boards",
+  "busy",
+  "calls",
+  "came",
+  "checkOutAt",
+  "cups",
+  "does",
+  "doing",
+  "done",
+  "door",
+  "doors",
+  "due",
+  "earned",
+  "fedUp",
+  "fire",
+  "foam",
+  "from",
+  "geyser",
+  "goose",
+  "guest",
+  "guests",
+  "here",
+  "hourOff",
+  "keepsakes",
+  "kept",
+  "keys",
+  "kind",
+  "laundry",
+  "leaks",
+  "left",
+  "line",
+  "linen",
+  "luggage",
+  "luggageCame",
+  "mice",
+  "nearBoards",
+  "place",
+  "pottersTo",
+  "power",
+  "priscilla",
+  "reopensOn",
+  "ring",
+  "rings",
+  "room",
+  "says",
+  "seance",
+  "seat",
+  "seen",
+  "sheets",
+  "shift",
+  "shoe",
+  "since",
+  "smoke",
+  "snowFight",
+  "spots",
+  "state",
+  "step",
+  "steps",
+  "stolen",
+  "stormHit",
+  "stormIn",
+  "thief",
+  "toddler",
+  "took",
+  "towels",
+  "trainAt",
+  "troubles",
+  "until",
+  "version",
+  "walker",
+  "wants",
+  "washer",
+  "webs",
+  "what",
+  "wind",
+  "wrong",
+]
+/** What is said most in fields, after those: plans, rooms and what guests are like. */
+const WORDS = [
+  "bringKey",
+  "checkOut",
+  "complain",
+  "earlyBird",
+  "easygoing",
+  "first",
+  "getCoffee",
+  "getOut",
+  "goOut",
+  "goSit",
+  "gone",
+  "hallway",
+  "hurried",
+  "inWash",
+  "late",
+  "later",
+  "leave",
+  "lobby",
+  "manager-room",
+  "nightOwl",
+  "ordinary",
+  "out",
+  "outside",
+  "party",
+  "partyAnimal",
+  "potter",
+  "reading",
+  "rest",
+  "sitting",
+  "sleeping",
+  "soaked-guest",
+  "stay",
+  "street",
+  "supply-closet",
+  "toBed",
+  "used",
+  "vacation",
+  "wait",
+  "work",
+  "working",
+]
+
+/**
+ * Any other name or word is packed as it is, so a new one needn't be here. To change these
+ * lists is another way to make a code.
+ */
+const NAMES = [
+  ...SHORTEST.map((name, i) => [`"${name}":`, i] as const),
+  ...SHORT.map((name, i) => [`"${name}":`, 0x80 + i] as const),
+  ...WORDS.map((word, i) => [`"${word}"`, 0x80 + SHORT.length + i] as const),
+].map(([long, at]) => ({ long, short: String.fromCharCode(at) }))
 
 const shortened = (save: string) =>
   NAMES.reduce((text, { long, short }) => text.replaceAll(long, short), save)

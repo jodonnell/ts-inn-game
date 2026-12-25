@@ -1722,7 +1722,8 @@ The plan is `docs/outer-loop-plan.md`.
   that is made in an inn with other cobwebs has them mixed up, unless SAVE_VERSION rises with those. Default: so, as a test
   asks for that whenever there are others, and it would do no harm.
 - Codes start with INN2 now, as they have one character in place of each of 32 names of fields. A code from before is
-  called older, and one of these is newer to a game from before. Default: so.
+  called older, and one of these is newer to a game from before. Default: so. With the events of later days they start with
+  INN3, as more names and words have a character of their own.
 - Measured on days 1, 2, 3, 5 and 10, in four games in which players see to everything and three of a full inn that nobody
   cleans: the longest code went from 2525 characters to 1545 in the first, and from 2028 to 1856 in the others. Neither
   grows from day to day any more. More could still be saved in guests, who take some 100 characters each. Default: enough.

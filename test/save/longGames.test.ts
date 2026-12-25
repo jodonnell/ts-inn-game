@@ -9,7 +9,7 @@ import { neglectedGame } from "./neglected"
 import { wellPlayedGame } from "./wellPlayed"
 
 /** The days on which codes are made, counted from 0 as `todayOf` does. */
-const DAYS = [0, 1, 2, 4, 9]
+const DAYS = [0, 1, 2, 4, 6, 9]
 /** What some chat apps take in one message. */
 const MESSAGE = 2000
 
