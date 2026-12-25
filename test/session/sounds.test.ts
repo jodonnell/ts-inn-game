@@ -30,6 +30,7 @@ import {
   type Mouse,
   type Player,
 } from "@/src/sim/state"
+import { dropNumbers, numberIdOf } from "@/src/sim/numbers"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { tick } from "@/src/sim/tick"
@@ -1471,5 +1472,43 @@ describe("a toilet that has run over", () => {
       wants: wants as Guest["wants"],
     })
     expect(floodFor("ann", [blocked])).toEqual([0])
+  })
+})
+
+describe("the numbers of rooms", () => {
+  const players = [
+    { id: "ann", place: IN_HALLWAY },
+    { id: "bob", place: BEHIND_DESK },
+  ]
+  const before = { ...newGame, players, guests: [] }
+  const fallen = dropNumbers(innWorld, at(1, before), CONFIG)
+  // The one that lies nearest to ann, who hears it click
+  const id = numberIdOf("room-1")
+  const { [id]: lies, ...others } = fallen.numbers
+  const numbers = { ...others, [id]: { kind: "carried", by: "ann" } } as const
+  const inHand = at(2, { ...fallen, numbers })
+  const hung = at(3, { ...fallen, numbers: others })
+  const byDoor = innWorld.guestRooms["room-1"].hallwayEntrance
+  const near = (state: GameState): GameState => ({
+    ...state,
+    players: [{ id: "ann", place: byDoor }, players[1]],
+  })
+
+  it("clatter once as they all fall, all over the inn", () => {
+    const states = [before, fallen, at(2, fallen)]
+    expect(heardBy("ann", states)).toEqual([[], ["clatter"], []])
+    expect(heardBy("bob", states)).toEqual([[], ["clatter"], []])
+  })
+
+  it("clatter again as one falls off a wrong door, but not as it is put down", () => {
+    expect(lies.kind).toBe("floor")
+    expect(heardBy("ann", [hung, at(4, fallen)]).flat()).toEqual(["clatter"])
+    expect(heardBy("ann", [inHand, at(4, fallen)]).flat()).toEqual([])
+  })
+
+  it("click as one is hung up, for who is near", () => {
+    const states = [near(inHand), near(hung)]
+    expect(heardBy("ann", states).flat()).toEqual(["latch"])
+    expect(heardBy("bob", states).flat()).toEqual([])
   })
 })

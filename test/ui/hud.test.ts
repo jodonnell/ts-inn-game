@@ -13,6 +13,7 @@ import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
+import { dropNumbers } from "@/src/sim/numbers"
 import type { GameState, Guest, Linen } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
@@ -1506,6 +1507,24 @@ describe("the news of a room that is repaired", () => {
     expect(after(9)).toEqual(both(["4"]))
     expect(after(60)).toEqual(both([]))
     expect(after(0, day + 1)).toEqual(both(["5"]))
+  })
+})
+
+describe("the news of the numbers that have fallen off", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const numbersAt = 2 * DAY + 12 * 60
+  const after = (minutes: number) => {
+    const troubles = { random: 1, day: 2, numbersAt }
+    const state = at(gameWith(places, { troubles }), numbersAt + minutes)
+    const { numbers } = dropNumbers(innWorld, state, CONFIG)
+    const now = minutes < 0 ? state : { ...state, numbers }
+    return ["ann", "bob"].map((id) => hudFor(now, id)?.isClattering)
+  }
+
+  it("tells who can't see it of the noise, for a little while", () => {
+    expect(after(-1)).toEqual([false, false])
+    expect(after(1)).toEqual([false, true])
+    expect(after(60)).toEqual([false, false])
   })
 })
 

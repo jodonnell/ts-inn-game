@@ -299,6 +299,7 @@ export type Language = Readonly<{
   stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
+  clatter: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string

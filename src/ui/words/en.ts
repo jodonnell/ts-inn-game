@@ -435,6 +435,7 @@ export const en: Language = {
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
   stormGotInto:
     "The storm got into Room {{room}}. It's closed until it's repaired.",
+  clatter: "Something clattered in the hallway.",
   repaired: "Room {{room}} is repaired. It's filthy.",
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",

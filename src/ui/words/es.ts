@@ -432,6 +432,7 @@ export const es: Language = {
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
   stormGotInto:
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
+  clatter: "Algo cayó con estrépito en el pasillo.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",

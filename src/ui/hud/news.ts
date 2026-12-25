@@ -71,6 +71,29 @@ export const stormGotIntoFor = (
     .filter(([, hit]) => step < hit + ROOM_SECONDS * stepsPerSecond)
     .map(([room]) => numberOf(world, room))
 
+/** How long the news stays that something has fallen down in the hallway. */
+const CLATTER_SECONDS = 8
+
+/** Whether the numbers have just fallen off the doors where they aren't seen: see numbers.ts. */
+export const isClatteringFor = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  const { numbers, troubles } = state
+  if (troubles.numbersAt === undefined || Object.keys(numbers).length === 0)
+    return false
+  const steps = stepsIn(timeOf(state, config) - troubles.numbersAt, config)
+  return (
+    steps >= 0 &&
+    steps < CLATTER_SECONDS * config.stepsPerSecond &&
+    !Object.values(world.guestRooms).some(({ hallwayEntrance }) =>
+      isSeen(hallwayEntrance),
+    )
+  )
+}
+
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (
   world: World,
