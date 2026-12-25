@@ -2521,7 +2521,7 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
   cobwebs. Default: so.
 - With all 54 events codes got up to 2203 characters long. So a code has one character for some 1200 pieces of a save now:
   names of fields, words, starts of places, and all that guests say or mind and that is sold (`src/save/pieces.ts`). It starts
-  with INN4, and codes of before aren't read any more. The longest of 17 games of ten days is 1807 characters now, looked at
+  with INN4. Codes with INN3 are still read, as what they are short for hasn't changed. The longest of 17 games of ten days is 1807 characters now, looked at
   every 30 seconds, and 1923 of 5 in an inn that has bought all there is from the start. Default: so.
 
 ## The guest who comes too early (event 11)

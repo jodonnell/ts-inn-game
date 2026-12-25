@@ -168,6 +168,10 @@ const OF_GAME = [
   ]).map((id) => `"${id}":`),
 ]
 
+/**
+ * Codes that players have go by the place of a piece in these lists. So add new ones at the
+ * end, or raise FIRST_READ in code.ts.
+ */
 /** Each piece with its character, the longest first, as others may be part of it. */
 const PIECES = [
   ...SHORTEST.map((long, i) => ({ long, short: String.fromCharCode(i) })),
