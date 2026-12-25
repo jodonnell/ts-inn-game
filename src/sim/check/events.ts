@@ -5,6 +5,7 @@ import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import { inRowBy } from "../envy"
 import { stepsToFree } from "../stuckBell"
+import { GOODS } from "../goods"
 import type {
   Bees,
   Choir,
@@ -27,6 +28,10 @@ import type {
   Troubles,
   AlarmClock,
   Clocks,
+  Valuer,
+  Finding,
+  Inspection,
+  Inspector,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
@@ -39,6 +44,7 @@ import {
   MOST_DAYS,
   recordOf,
   areOf,
+  isWhole,
   listOf,
   setOf,
   maybe,
@@ -81,6 +87,9 @@ export const eventsIn = (
   | "clocks"
   | "bell"
   | "choir"
+  | ("valuer" | "valued")
+  | "inspector"
+  | "inspections"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -295,6 +304,15 @@ export const eventsIn = (
       named: maybe(
         where(setOf(keyOf(config.named)), ({ length }) => length > 0),
       ),
+      wontLeave: maybe(isTrue),
+      taxiAt: maybe(isMinute),
+      soundUntil: maybe(isWhole),
+      clogged: maybe(
+        areOf(
+          new Set(Object.keys(world.guestRooms)),
+          whole(0, config.toilet.workSteps - 1),
+        ),
+      ),
     }),
     ({ day, due, hiccupsAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
@@ -333,6 +351,41 @@ export const eventsIn = (
       all.length === clockSpots(world, room, config).length,
   )
 
+  const { fines, looksSteps, writesSteps, mostFine, stalls } = config.inspector
+  const isInspector = recordOf<Inspector>({
+    place: isPlace,
+    through: maybe(isThrough),
+    seen: setOf(keyOf(world.rooms)),
+    looks: maybe(whole(1, looksSteps - 1)),
+    noted: setOf(isId),
+    writes: maybe(whole(1, writesSteps)),
+    stalled: maybe(
+      where(
+        recordOf<NonNullable<Inspector["stalled"]>>({
+          by: keyOf(stalls),
+          left: whole(1, MOST_STEPS),
+        }),
+        ({ by, left }) => left <= stalls[by].steps,
+      ),
+    ),
+    stalls: maybe(
+      recordOf<NonNullable<Inspector["stalls"]>>({
+        chat: maybe(whole(1, stalls.chat.times)),
+        coffee: maybe(whole(1, stalls.coffee.times)),
+      }),
+    ),
+    says: maybe(isSaid),
+  })
+  const isInspection = recordOf<Inspection>({
+    day: whole(0, MOST_DAYS),
+    at: isStep,
+    found: areOf<number>(
+      new Set(Object.keys(fines) as Finding[]),
+      whole(1, MOST_IN_LIST),
+    ),
+    fine: whole(0, mostFine),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -359,6 +412,40 @@ export const eventsIn = (
     ({ here, shift }) => here === undefined || shift !== undefined,
   )
 
+  const isValuer = recordOf<Valuer>({
+    day: whole(0, MOST_DAYS),
+    left: maybe(isTrue),
+    here: maybe(
+      recordOf<NonNullable<Valuer["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        stop: whole(0, GOODS.length),
+        began: maybe(isStep),
+        looks: maybe(whole(1, config.valuer.stopSteps)),
+        shown: maybe(
+          recordOf({
+            by: isId,
+            left: whole(0, config.valuer.shownSteps),
+          }),
+        ),
+        toured: maybe(isTrue),
+        leaves: maybe(isTrue),
+        says: maybe(isSaid),
+      }),
+    ),
+  })
+  /** By the day, each once. */
+  const isValued: Is<NonNullable<GameState["valued"]>> = (
+    data,
+  ): data is NonNullable<GameState["valued"]> =>
+    typeof data === "object" &&
+    data !== null &&
+    Object.entries(data).every(
+      ([day, ids]) =>
+        /^(0|[1-9]\d{0,8})$/.test(day) &&
+        setOf(keyOf(Object.fromEntries(GOODS.map(({ id }) => [id, 0]))))(ids),
+    )
+
   return {
     mice: where(
       areOf(new Set(Object.keys(world.guestRooms)), isMouseState),
@@ -383,6 +470,7 @@ export const eventsIn = (
         day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
+        reviewer: maybe(isTrue),
       }),
       isArrivals,
     ),
@@ -395,7 +483,11 @@ export const eventsIn = (
       }),
     ),
     choir: maybe(isChoir),
+    valuer: maybe(isValuer),
+    valued: maybe(isValued),
     phone: isPhone,
     maid: isMaid,
+    inspector: orNull(isInspector),
+    inspections: listOf(isInspection),
   }
 }

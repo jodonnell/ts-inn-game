@@ -94,6 +94,20 @@ describe("where the clocks stand", () => {
       })
     },
   )
+
+  it.each(Object.keys(world.guestRooms))(
+    "leaves the places of the good things free, with him in %s",
+    (home) => {
+      const { width, height } = CONFIG.goodSize
+      const goods = world.goods!.map(({ x, y }) => ({
+        ...{ x: x - width / 2, y: y - height / 2 },
+        ...{ width, height },
+      }))
+      expect(goods.length).toBeGreaterThan(0)
+      for (const spot of clockSpots(world, home, CONFIG))
+        for (const good of goods) expect(isOverlapping(spot, good)).toBe(false)
+    },
+  )
 })
 
 describe("the clocks of Kevin Strand", () => {

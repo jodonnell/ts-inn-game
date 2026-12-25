@@ -6,6 +6,7 @@ import {
   moneyOf,
   mortgageOf,
   mortgageOn,
+  fineOf,
   wagesOf,
 } from "@/src/sim/money"
 import {
@@ -23,6 +24,7 @@ import { stepsIn } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
+import { valuedOn } from "@/src/sim/valued"
 import type { World } from "@/src/sim/world"
 import type { CheckedOut, RoomName, Undone } from "../words"
 import { nameOf, numberOf } from "./places"
@@ -45,7 +47,10 @@ const namedIn = (
 export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
   Readonly<{
     checkedOut: readonly (CheckedOut &
-      Pick<DayReport["checkedOut"][number], "fullPrice" | "reasons">)[]
+      Pick<
+        DayReport["checkedOut"][number],
+        "fullPrice" | "reasons" | "review"
+      >)[]
     undone: readonly Undone[]
     binsLeft: readonly RoomName[]
     /** What of it is revealed so far. */
@@ -75,7 +80,11 @@ export const reportFor = (
 export type MortgageHud = Readonly<{
   /** For that day, for the inn and for Sally, and what is left from those before it. */
   mortgage: number
+  /** What the bank's valuer has added to that. */
+  valued: number
   wages: number
+  /** What the health inspector has fined the inn on that day. */
+  fine: number
   before: number
   /** All of that, how much of it is paid now, and what is left then. */
   due: number
@@ -99,9 +108,12 @@ export const mortgageFor = (
   if (pageOf(player) !== "mortgage") return null
   const day = player.inBed ?? 0
   const { before, due, pays, left } = eveningBill(state, day, config)
+  const { today } = mortgageOf(state, day, config)
+  const valued = Math.min(valuedOn(state, day, config), today)
   return {
-    mortgage: mortgageOf(state, day, config).today,
+    ...{ mortgage: today - valued, valued },
     wages: wagesOf(state, day, config).today,
+    fine: fineOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },
     forecast: forecastFor(day + 1, config),

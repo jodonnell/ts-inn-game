@@ -90,6 +90,11 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(said.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
   })
 
+  it("name what it costs to have a guest leave who won't", () => {
+    const { pays } = CONFIG.wontLeave
+    expect(words.choice("payToGo", null)).toContain(` ${pays} `)
+  })
+
   it("have a player say something kind to a guest, on one line, that can still be read", () => {
     const kind = {
       goodMorning: ["Good morning!", "¡Buenos días!"],
@@ -1094,7 +1099,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush", "scare", "water"] as const),
+          ...(["greet", "calm", "hush", "scare", "water", "search"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1217,6 +1222,7 @@ describe.each([
       "What they asked for came late, or not at all.",
       "Next door got a coffee, and nobody answered their call.",
       "They came for a coffee, and the machine was empty.",
+      "Nobody found them in time for their taxi.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
       "They expected more for what they paid.",
@@ -1225,6 +1231,8 @@ describe.each([
       "They had to carry their luggage down themselves.",
       "But there were cookies at the desk.",
       "There were bathrobes in it, too.",
+      "They wouldn't leave, and you brought them what they love.",
+      "Their sheets and towels were carried off from under them.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1274,6 +1282,7 @@ describe.each([
       "Lo que pidió llegó tarde o no llegó.",
       "La habitación de al lado tuvo café, y nadie cogió su llamada.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
+      "Nadie lo encontró a tiempo para su taxi.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
       "Esperaba más por lo que pagó.",
@@ -1282,6 +1291,8 @@ describe.each([
       "Tuvo que bajar su equipaje sin ayuda.",
       "Pero había galletas en recepción.",
       "Y además había albornoces.",
+      "No quería irse, y le trajeron lo que más le gusta.",
+      "Le quitaron las sábanas y las toallas antes de irse.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1340,10 +1351,11 @@ describe.each([
           "slipped",
           "stung",
         ],
-        ...["lateWish", "leftOut", "noCoffee"],
+        ...["lateWish", "leftOut", "noCoffee", "missedTaxi"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],
+        ...["coaxed", "carriedOut"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

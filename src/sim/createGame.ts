@@ -97,6 +97,7 @@ export const createGame = (
     power: null,
     wind: null,
     visit: null,
+    inspector: null,
     webs: {},
     boards: {},
     keys: Object.fromEntries(
@@ -123,6 +124,7 @@ export const createGame = (
     troubles: { random: seedRandom(~seed - 2), day: -1, due: [], seen: [] },
     clocks: null,
     bell: null,
+    inspections: [],
     payments: [],
     takenBefore: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },

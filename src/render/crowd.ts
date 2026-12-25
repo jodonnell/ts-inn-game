@@ -43,8 +43,10 @@ import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
+import { VALUER } from "@/src/sim/valuer"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
+import { INSPECTOR } from "@/src/sim/inspector"
 
 /*
  * Everyone in the inn, as they are drawn: where they are, which way they face,
@@ -224,9 +226,14 @@ export const createCrowd = (
   const pool = createFigurePool(make)
   const members = new Map<string, Member>()
 
-  const join = (who: Who, seen: Moving["seen"]): Member => {
+  const join = (
+    who: Who,
+    person: Player | Guest | Readonly<{ place: Place }>,
+    seen: Moving["seen"],
+  ): Member => {
     const taken = [...members.values()].map(({ look }) => look)
-    const look = pool.lookFor(who, taken)
+    const isPlumber = "plumber" in person && person.plumber !== undefined
+    const look = pool.lookFor(who, taken, isPlumber)
     const figure = pool.take(look, who.id)
     group.add(figure.mesh)
     const member: Member = {
@@ -291,7 +298,7 @@ export const createCrowd = (
     const here = roomAt(world, place)
     const reached = { ...walks.current, room: here }
     const first = { ...walks.previous, room: roomAt(world, before ?? place) }
-    const member = members.get(nameOf(who)) ?? join(who, first)
+    const member = members.get(nameOf(who)) ?? join(who, person, first)
     const { moving: way, figure, offFeet } = member
     // Who has reserved a room lies in bed as a guest, and gets up as themselves.
     const isUp =
@@ -442,7 +449,7 @@ export const createCrowd = (
 
   /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
-    const { players, guests, maid } = state
+    const { players, guests, maid, valuer, inspector } = state
     const visitor = visitorAt(world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
@@ -451,6 +458,22 @@ export const createCrowd = (
             {
               kind: "maid" as const,
               person: { id: SALLY, place: maid.here.place },
+            },
+          ]
+        : []),
+      ...(valuer?.here
+        ? [
+            {
+              kind: "valuer" as const,
+              person: { id: VALUER, place: valuer.here.place },
+            },
+          ]
+        : []),
+      ...(inspector
+        ? [
+            {
+              kind: "inspector" as const,
+              person: { id: INSPECTOR, place: inspector.place },
             },
           ]
         : []),

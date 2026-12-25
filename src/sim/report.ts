@@ -62,9 +62,12 @@ export const dayReportOf = (
         state.payments.filter((each) => dayPaid(state, each, config) <= day),
       ) +
       (earned?.inAll ?? 0),
-    checkedOut: onDay.map(({ room, amount, fullPrice, stars, reasons }) => ({
-      ...{ room, amount, fullPrice, stars, reasons },
-    })),
+    checkedOut: onDay.map(
+      ({ room, amount, fullPrice, stars, reasons, review }) => ({
+        ...{ room, amount, fullPrice, stars, reasons },
+        ...(review && { review }),
+      }),
+    ),
     undone: roomsLeftWith(world, state, "room", day),
     binsLeft: roomsLeftWith(world, state, "bin", day),
   }

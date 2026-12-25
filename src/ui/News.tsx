@@ -1,6 +1,6 @@
 import type { FriendNews } from "@/src/session/room"
 import { Code, CopyLink } from "./Invite"
-import type { CheckedOut, Words } from "./words"
+import type { CheckedOut, Inspected, Inspecting, Words } from "./words"
 
 type NewsProps = Readonly<{
   news: FriendNews | null
@@ -10,11 +10,16 @@ type NewsProps = Readonly<{
   checkingOut: readonly string[]
   /** The rooms of those who ask for their luggage to be brought down. */
   luggageDown: readonly string[]
+  /** The room whose guest has vanished, while their taxi waits. */
+  taxiWaits: string | null
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
+  /** The list of the health inspector while they are there, and what came of it. */
+  inspecting: Inspecting | null
+  inspected: Inspected | null
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
   /** It is late enough to go to bed. */
@@ -25,7 +30,7 @@ type NewsProps = Readonly<{
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, that the storm has got into a room or one is repaired, that somebody new is
+ * done so, that the storm has got into a room or one is repaired, what the health inspector finds, that somebody new is
  * at the desk, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
@@ -34,9 +39,12 @@ export const News = ({
   friend,
   checkingOut,
   luggageDown,
+  taxiWaits,
   isNewAtDesk,
   checkedOut,
   stormGotInto,
+  inspecting,
+  inspected,
   repaired,
   isLate,
   words,
@@ -52,6 +60,11 @@ export const News = ({
         <p>{words.luggageDown(room)}</p>
       </div>
     ))}
+    {taxiWaits !== null && (
+      <div className="note">
+        <p>{words.taxiWaits(taxiWaits)}</p>
+      </div>
+    )}
     {isNewAtDesk && (
       <div className="note">
         <p>{words.newAtDesk()}</p>
@@ -67,6 +80,16 @@ export const News = ({
         <p>{words.stormGotInto(room)}</p>
       </div>
     ))}
+    {inspecting && (
+      <div className="note">
+        <p>{words.inspecting(inspecting)}</p>
+      </div>
+    )}
+    {inspected && (
+      <div className="note">
+        <p>{words.inspected(inspected)}</p>
+      </div>
+    )}
     {repaired.map((room) => (
       <div key={`repaired: ${room}`} className="note">
         <p>{words.repaired(room)}</p>

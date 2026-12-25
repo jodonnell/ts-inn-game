@@ -19,6 +19,7 @@ import { showPoses } from "./showPoses"
 import { CONFIG } from "./sim/config"
 import { laterDay } from "./sim/laterDay"
 import { LATER_EVENTS } from "./sim/laterEvents"
+import { namesOf } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -71,9 +72,11 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 const beginLater = () => {
   const event = searchParams().get("event")
   if (import.meta.env.MODE === "production" || !event) return undefined
-  const ids = LATER_EVENTS.map(({ id }) => id)
-  if (!ids.includes(event)) {
-    console.warn(`There is no event ${event}, but there are: ${ids.join(", ")}`)
+  const names = namesOf(LATER_EVENTS)
+  if (!names.includes(event)) {
+    console.warn(
+      `There is no event ${event}, but there are: ${names.join(", ")}`,
+    )
     return undefined
   }
   const asked = searchParams().get("day")

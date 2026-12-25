@@ -24,7 +24,7 @@ const GIVES_UP: LineId = "neverMind"
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "bell" | "players" | "guests")
-  | ("towels" | "laundry" | "bins" | "webs")
+  | ("towels" | "laundry" | "bins" | "webs" | "troubles")
 >
 
 /** Somebody who is done at the desk, and goes back to their room. */
@@ -56,7 +56,9 @@ const waitForAnswer = (
   const since = around.step + 1
   if (isTalkedTo(around.players, id)) return guest
   if (answer === "given") {
-    const isToBeHad = mayWantOf(world, around, guest).some((w) => w === asks)
+    const isToBeHad = mayWantOf(world, around, guest, config).some(
+      (w) => w === asks,
+    )
     if (!asks || !isToBeHad) return goUp(guest)
     const calledAt = Math.floor(now)
     return { ...goUp(guest), wants: { what: asks, since }, calledAt }
@@ -116,7 +118,7 @@ const nextToAsk = (
       ((canCall(guest, { at: now }, now, config) && guest.seat === undefined) ||
         canGetUp(guest, now, config)) &&
       !guest.hungover &&
-      mayWantOf(world, around, guest).length > 0,
+      mayWantOf(world, around, guest, config).length > 0,
   )
   return able[turn % Math.max(1, able.length)]
 }
@@ -137,7 +139,7 @@ export const stepBellAsks = (
   const guests = around.guests.map((each): Guest => {
     const guest = withoutSaid(each, [GIVES_UP], around.step, config)
     if (each === asker) {
-      const wishes = mayWantOf(world, around, guest)
+      const wishes = mayWantOf(world, around, guest, config)
       // As good as by chance, as it sticks at no set step
       const asks = wishes[around.step % wishes.length]
       return setOff(guest, asks)

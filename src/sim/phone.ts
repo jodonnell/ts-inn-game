@@ -4,6 +4,7 @@ import {
   dayOf,
   stepsIn,
   timeOf,
+  todayOf,
 } from "./clock"
 import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
@@ -144,17 +145,27 @@ export const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "innOwns" | "bins" | "webs")
+  | ("towels" | "laundry" | "innOwns" | "bins" | "webs" | "troubles")
 >
 
 /** What a guest may ask for now: only what players have a way to do. */
 export const mayWantOf = (
   world: World,
-  state: Pick<GameState, "guests" | "towels" | "laundry" | "bins" | "webs">,
+  state: Pick<
+    GameState,
+    | ("guests" | "towels" | "laundry" | "bins" | "webs")
+    | ("step" | "playFrom" | "troubles")
+  >,
   { room, craving }: Guest,
+  config: Config,
 ): readonly Want[] => {
   const { guests, bins, laundry } = state
-  const isBlocked = isToiletBlocked(guests, room)
+  const { clogged = {}, soundUntil = 0 } = state.troubles
+  const isBlocked =
+    isToiletBlocked(guests, room) ||
+    (room !== null && Object.hasOwn(clogged, room))
+  /** A real plumber has been there: see plumber.ts. */
+  const isSound = todayOf(state, config) < soundUntil
   // Nobody asks for a towel that players have no way to bring.
   const towels = Object.values(state.towels)
     .filter(({ is }) => is === "clean")
@@ -166,7 +177,7 @@ export const mayWantOf = (
     (what) =>
       (what !== "towel" || towels > wanted(what)) &&
       (what !== "sheets" || laundry.sheets > wanted(what)) &&
-      (what !== "toilet" || (hasToilet && !isBlocked)) &&
+      (what !== "toilet" || (hasToilet && !isBlocked && !isSound)) &&
       (what !== "cobweb" ||
         (room !== null && isWebOverBed(world, state, room))) &&
       (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
@@ -213,7 +224,7 @@ export const stepPhone = (
   const mayWant = (guest: Guest, { envies }: Call): readonly Want[] =>
     envies !== undefined
       ? ["coffee"]
-      : mayWantOf(world, { ...after, guests, bins }, guest).filter(
+      : mayWantOf(world, { ...after, guests, bins }, guest, config).filter(
           (what) => what !== last,
         )
   const change = (id: string, changed: Partial<Guest>) => {

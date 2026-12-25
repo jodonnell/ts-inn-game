@@ -1,5 +1,6 @@
 import type { NamedId, PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
+import type { Plumber } from "./plumberTalk"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
@@ -33,6 +34,13 @@ export type Nature = Readonly<{
    * missing for all others.
    */
   worksHere?: true
+  /**
+   * They are a secret reviewer: see reviewer.ts. It is as secret, and missing for
+   * all others.
+   */
+  reviews?: true
+  /** They want no room, but say that they are a plumber. It is missing for all others. */
+  plumber?: Plumber
 }>
 
 /** How they are: tired, or in want of something, or wet. */
@@ -145,7 +153,8 @@ export type Doings = Readonly<{
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts. While the bell of the desk is stuck they may go down to ask for
-   * something, and up again: see stuckBellAsks.ts.
+   * something, and up again: see stuckBellAsks.ts. A plumber goes round the toilets to
+   * plumb: see plumber.ts.
    */
   plan:
     | "comeIn"
@@ -169,6 +178,7 @@ export type Doings = Readonly<{
     | "ask"
     | "bringKey"
     | "checkOut"
+    | "plumb"
     | "leave"
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
@@ -188,6 +198,16 @@ export type Doings = Readonly<{
    * missing while they sleep, and until they have been awake in bed.
    */
   busyUntil?: number
+  /**
+   * They sleep in a hiding place, by its id, until their taxi leaves, in minutes since
+   * the game's first midnight, and players have `searched` those places in vain: see
+   * vanished.ts. Their plan is `out` then. It is missing otherwise.
+   */
+  hides?: Readonly<{
+    at: string
+    until: number
+    searched?: readonly string[]
+  }>
   /**
    * The door they are going through, from one room to the next: from in front
    * of it on one side to in front of it on the other. `shut` is whether they
@@ -219,6 +239,13 @@ export type Schedule = Readonly<{
    * It is missing until they wake on their last day.
    */
   checkOutAt?: number
+  /**
+   * They are to check out and won't, from when they get to their desk (`digsIn`), on and
+   * at it (`holdsOut`), or what has made them go after all: see wontLeave.ts. It is
+   * missing for all others.
+   */
+  wontLeave?:
+    ("digsIn" | "holdsOut") | ("coaxed" | "paid" | "carriedOut" | "gaveIn")
   /**
    * The last day for which they have decided whether they go out, or slept through
    * their alarm, counted as `cameOn` is. They do so once a day. It is missing until
@@ -419,6 +446,8 @@ export type Memories = Readonly<{
    * and stays, also once they have got it.
    */
   lateWish?: true
+  /** Nobody found them before their taxi left. It is missing until then, and stays. */
+  missedTaxi?: true
   /**
    * They envied somebody a coffee, and nobody ever took their call: see envy.ts. It is
    * missing until they have given up, and stays.

@@ -48,6 +48,7 @@ import {
 import { LODGERS, type Lodger } from "./lodgers"
 import {
   ball,
+  block,
   cover,
   join,
   polished,
@@ -571,6 +572,163 @@ const visitor = () => {
   ])
 }
 
+/** A plumber, real or not: in a cap and blue dungarees, with a moustache to be trusted. */
+const plumber = () => {
+  const [skin, blue, hair] = [0xd99a72, 0x3f6489, 0x4a3226]
+  return join([
+    ...plainClothes(0xd8c49a, blue, 0xf4ead8)(skin),
+    ...withBody([
+      // The bib, and its straps
+      lump([0, 0.55, 0.1], [0.078, 0.085, 0.03], blue, {
+        ...{ sides: 10, rings: 7 },
+      }),
+      ...[-1, 1].map((sign) =>
+        rod(
+          [
+            [sign * 0.055, 0.6, 0.118],
+            [sign * 0.062, 0.69, 0.092],
+            [sign * 0.06, 0.745, 0.03],
+          ],
+          ...([0.013, shade(blue, 0.8), 6] as const),
+        ),
+      ),
+    ]),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.365, 0.33, 0.335], pear: 0.09 },
+        lumps: [
+          [1, -0.4, 0.3, 0.05, 0.07],
+          [-1, -0.5, 0.3, 0.05, 0.07],
+          [0, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.155, pupil: 0.22 },
+        mouth: { wide: 0.14, open: 0.12, hang: 0.03 },
+        teeth: [[0.02, 0.07, 0.06, 0.03]],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, -0.05])
+        return [
+          ...brows(head, softBrow(0.2, 0.02), ...([0.014, hair] as const)),
+          ...[-1, 1].map((sign) =>
+            lump(
+              head.before(sign * 0.05, -0.132, 0.01),
+              ...([[0.07, 0.026, 0.028], hair] as const),
+              { tilt: sign * -0.2, sides: 10, rings: 7 },
+            ),
+          ),
+          // His cap, and its peak
+          lump([x, y - 0.01, z], [0.21, 0.085, 0.2], blue, {
+            ...{ sides: 16, rings: 8 },
+          }),
+          lump([x, y - 0.035, z + 0.2], [0.13, 0.016, 0.1], shade(blue, 0.8), {
+            ...{ sides: 12, rings: 6 },
+          }),
+        ]
+      },
+    }),
+  ])
+}
+
+/** The bank's valuer: all in black, with a bowler hat and a thin moustache. */
+const valuer = () => {
+  const [skin, felt, hair] = [0xe8c3a4, 0x24262c, 0x3a3230]
+  return join([
+    ...plainClothes(0x33363f, 0x24262c, 0xf4f1ea)(skin),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.32, 0.37, 0.32], pear: 0.02 },
+        lumps: [
+          [0, -1, 0.5, 0.05, 0.05],
+          [0, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.14, pupil: 0.17 },
+        mouth: { wide: 0.1, open: 0.06, hang: 0.03 },
+        teeth: [],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, 0])
+        return [
+          ...brows(head, softBrow(0.2, -0.01), ...([0.012, hair] as const)),
+          rod(
+            [
+              head.on([-0.32, -0.3, 1], 0.004),
+              head.on([0, -0.24, 1], 0.008),
+              head.on([0.32, -0.3, 1], 0.004),
+            ],
+            ...([0.011, hair, 6] as const),
+          ),
+          // The brim, and what is over it
+          lump([x, y - 0.045, z], [0.235, 0.018, 0.235], felt, {
+            ...{ sides: 20, rings: 5 },
+          }),
+          lump([x, y + 0.02, z], [0.165, 0.125, 0.165], felt, {
+            ...{ sides: 18, rings: 9 },
+          }),
+          lump([x, y - 0.018, z], [0.169, 0.024, 0.169], 0x6d2430, {
+            ...{ sides: 18, rings: 5 },
+          }),
+        ]
+      },
+    }),
+  ])
+}
+
+/** The health inspector: gray all over, with a flat hat, and a clipboard held to the chest. */
+const inspector = () => {
+  const [cloth, skin, hat] = [0x77808a, 0xe6b594, 0x4b535c]
+  const [board, paper] = [0x9a6a3c, 0xfbf6e6]
+  return join([
+    ...plainClothes(cloth, 0x3c4148, 0xf1efe8)(skin),
+    ...withBody([
+      ...bowTie(0x2f6d63),
+      block(
+        { x: -0.12, z: 0.135, width: 0.21, depth: 0.014 },
+        ...([0.4, 0.28, board] as const),
+      ),
+      block(
+        { x: -0.105, z: 0.147, width: 0.18, depth: 0.006 },
+        ...([0.415, 0.235, paper, 0] as const),
+      ),
+      polished(
+        block(
+          { x: -0.05, z: 0.147, width: 0.07, depth: 0.014 },
+          ...([0.65, 0.03, 0xb9bdc2] as const),
+        ),
+      ),
+    ]),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.3, 0.36, 0.31], pear: -0.02 },
+        lumps: [
+          [0, -1, 0.45, 0.05, 0.05],
+          [0, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.13, pupil: 0.16 },
+        mouth: { wide: 0.09, open: 0.03, hang: 0.03 },
+        teeth: [],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, 0])
+        return [
+          ...brows(head, softBrow(0.2, -0.02), 0.0125, 0x57504a),
+          spindle(
+            { x, z },
+            [
+              [0.31, y - 0.06],
+              [0.32, y - 0.045],
+              [0.235, y - 0.03],
+              [0.225, y + 0.1],
+              [0.17, y + 0.125],
+              [0, y + 0.115],
+            ],
+            ...([hat, 22] as const),
+          ),
+        ]
+      },
+    }),
+  ])
+}
+
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
@@ -588,6 +746,12 @@ export type PeopleShapes = Readonly<{
   maid: BufferGeometry
   /** Who has reserved a room, in the ending of the first day. */
   visitor: BufferGeometry
+  /** A plumber, real or not. */
+  plumber: BufferGeometry
+  /** The bank's valuer. */
+  valuer: BufferGeometry
+  /** The health inspector. */
+  inspector: BufferGeometry
 }>
 
 /** The one from the storm, once they are in bed. */
@@ -607,6 +771,9 @@ export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
   maid: sally(),
   visitor: visitor(),
+  plumber: plumber(),
+  valuer: valuer(),
+  inspector: inspector(),
   guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
   sleepers: LODGERS.map((each) =>
     join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),

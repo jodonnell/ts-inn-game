@@ -83,6 +83,8 @@ export const HAPPINESS = {
     leftOut: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
+    /** Nobody found them before their taxi left: see vanished.ts. */
+    missedTaxi: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,
@@ -93,6 +95,10 @@ export const HAPPINESS = {
     carriedLuggage: -1,
     /** On top of all else that bothered them, for who pays for a better bed. Once. */
     expectedMore: -1,
+    /** They wouldn't leave, and went for what they love: see wontLeave.ts. */
+    coaxed: 1,
+    /** Or because their sheets and towels were carried off. */
+    carriedOut: -2,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

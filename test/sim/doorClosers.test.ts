@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { stepDoorClosers } from "@/src/sim/doorClosers"
 import { doorOf } from "@/src/sim/doors"
 import type { Inputs } from "@/src/sim/input"
+import { NEW_INSPECTOR } from "@/src/sim/inspector"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
-import type { Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
@@ -52,6 +54,21 @@ const moved = (state: GameState, place: Place): GameState => ({
 })
 
 describe("a door with a closer", () => {
+  it("isn't shut on who has come in from outside to walk about the inn", () => {
+    const start = morning({ ann: FAR })
+    const { step } = start
+    const due = { ...start, ajar: { [DOOR]: step - shutsAfter } }
+    const isOpenWith = (somebody: Partial<GameState>) =>
+      stepDoorClosers(world, { ...due, ...somebody }, CONFIG).doors[DOOR]
+    const place = middleOf(doorOf(world, ROOM)!)
+    expect(isOpenWith({})).toBe(false)
+    const inspector = { ...NEW_INSPECTOR, place }
+    expect(isOpenWith({ inspector })).toBe(true)
+    expect(isOpenWith({ valuer: { day: 2, here: { place, stop: 0 } } })).toBe(
+      true,
+    )
+  })
+
   it("shuts itself a while after everybody has gone from it, and stays shut", () => {
     const start = morning({ ann: FAR })
     expect(isOpen(run(start, shutsAfter))).toBe(true)

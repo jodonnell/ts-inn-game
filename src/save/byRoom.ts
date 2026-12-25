@@ -17,6 +17,7 @@ import type {
   GameState,
   Guest,
   Hen,
+  Inspection,
   Loose,
   Luggage,
   Mud,
@@ -139,6 +140,11 @@ const troublesOfLetters = (data: unknown) => {
   }
 }
 
+/** The fields of an inspection, in the order a save has them in. */
+const INSPECTION_ROW = Object.keys({
+  ...{ day: 0, at: 0, fine: 0, found: 0 },
+} satisfies Record<keyof Inspection, 0>) as (keyof Inspection)[]
+
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
 
@@ -201,7 +207,12 @@ const PAYMENT_ROW = Object.keys({
   stars: 0,
   reasons: 0,
   paidAt: 0,
+  // Last, as a row ends before it for all who were none
+  review: 0,
 } satisfies Record<keyof Payment, 0>) as (keyof Payment)[]
+
+const lengthOf = ({ review }: Payment) =>
+  review ? PAYMENT_ROW.length : PAYMENT_ROW.length - 1
 
 /** The fields of these names, from the values of a row in the same order. */
 const named = (fields: readonly string[], row: readonly unknown[]) =>
@@ -283,7 +294,7 @@ const CAN_BE_SO = [
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed", "stung", "sawRaccoon"] as const),
   ...(["leftOut", "heardChoir", "heardHiccups", "hiccupsCured"] as const),
-  ...(["heardAlarm"] as const),
+  ...(["heardAlarm", "reviews", "missedTaxi"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -712,6 +723,22 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     }),
   },
+  ...(state.valuer?.here && {
+    valuer: {
+      ...state.valuer,
+      here: {
+        ...state.valuer.here,
+        place: byRoom(world, state.valuer.here.place),
+      },
+    },
+  }),
+  // Mostly there is none, nor has there been one.
+  inspector: state.inspector
+    ? withPlaces(state.inspector, (place) => byRoom(world, place))
+    : undefined,
+  inspections: orNothing(
+    state.inspections.map((each) => INSPECTION_ROW.map((field) => each[field])),
+  ),
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -742,7 +769,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
-    PAYMENT_ROW.map((field) => paid[field]),
+    PAYMENT_ROW.map((field) => paid[field]).slice(0, lengthOf(paid)),
   ),
   keys: unusualKeys(world, state),
   bins: butUsual(state.bins, emptyIn(world, "bin")),
@@ -964,18 +991,31 @@ export const placedInInn =
         : withPlace(each)
     })
     const { here, ...maid } = asRecord(state.maid)
+    const valuerInInn = (valuer: Readonly<Record<string, unknown>>) =>
+      valuer.here === undefined
+        ? valuer
+        : { ...valuer, here: withPlace(valuer.here as Placed) }
     return {
       ...state,
       maid: {
         ...maid,
         ...(here !== undefined && { here: withPlace(here as Placed) }),
       },
+      ...(state.valuer !== undefined && {
+        valuer: valuerInInn(asRecord(state.valuer)),
+      }),
+      inspector: state.inspector ? withPlace(state.inspector as Placed) : null,
+      inspections: asList(state.inspections ?? []).map((each) =>
+        named(INSPECTION_ROW, asList(each, INSPECTION_ROW.length)),
+      ),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
-      payments: asList(state.payments).map((paid) =>
-        named(PAYMENT_ROW, asList(paid, PAYMENT_ROW.length)),
-      ),
+      payments: asList(state.payments).map((paid) => {
+        const all = PAYMENT_ROW.length
+        const row = asList(paid, all - 1, all)
+        return named(PAYMENT_ROW.slice(0, row.length), row)
+      }),
       // Those of this inn: a new one is shut, and one there is no more is gone.
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),

@@ -3,10 +3,12 @@ import { minutesIntoDay, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { wageOn, wagesUntil } from "./extras"
 import type { GameState, Payment } from "./state"
+import { valuedOn, valuedUntil } from "./valued"
 
 /*
  * What the inn has: all that guests have paid, that machines earned, and a little for eggs, less what has been spent. The mortgage
- * is due each evening, and before it what Sally is paid for each day from her first on.
+ * is due each evening, and before it what Sally is paid for each day from her first on, and
+ * what the health inspector has fined the inn: see inspector.ts.
  * What there isn't enough for is added to the next day's.
  */
 
@@ -14,8 +16,13 @@ import type { GameState, Payment } from "./state"
 export const amountFor = (
   fullPrice: number,
   stars: number,
-  { paysPercent }: Config,
-): number => Math.round((fullPrice * paysPercent[stars]) / 100)
+  { paysPercent, reviewPaysPercent }: Config,
+  /** They are a secret reviewer. */
+  review = false,
+): number => {
+  const percent = review ? reviewPaysPercent : paysPercent
+  return Math.round((fullPrice * percent[stars]) / 100)
+}
 
 /** What a guest leaves in the tip jar who gives so many stars, if the inn has one. */
 export const tipFor = (
@@ -55,7 +62,7 @@ export const moneyOf = ({
   sumOf(payments) +
   (earned?.inAll ?? 0) +
   eggMoney -
-  (spent.mortgage + spent.shop + spent.wages)
+  (spent.mortgage + spent.shop + spent.wages + (spent.fines ?? 0))
 
 type Takings = Pick<GameState, "step" | "playFrom" | "payments" | "takenBefore">
 
@@ -93,7 +100,8 @@ export type Bill = Readonly<{
 
 type Money = Pick<
   GameState,
-  "payments" | "takenBefore" | "earned" | "eggMoney" | "spent" | "extras"
+  | ("payments" | "takenBefore" | "earned" | "eggMoney" | "spent" | "extras")
+  | ("valued" | "inspections")
 >
 
 /**
@@ -120,11 +128,26 @@ export const wagesOf = (state: Money, day: number, config: Config): Bill =>
     ...([state.spent.wages, moneyOf(state)] as const),
   )
 
+/** The fine of a day, and those before it, for which there is what she leaves. */
+export const fineOf = (state: Money, day: number, config: Config): Bill => {
+  const sum = (isDue: (on: number) => boolean) =>
+    state.inspections.reduce(
+      (all, { day, fine }) => (isDue(day) ? all + fine : all),
+      0,
+    )
+  return billOf(
+    sum((on) => on === day),
+    sum((on) => on <= day),
+    state.spent.fines ?? 0,
+    moneyOf(state) - wagesOf(state, day, config).pays,
+  )
+}
+
 /** On how many days until this one, and with it, the mortgage has climbed. */
 const climbsUntil = (day: number, { mortgage: { climbsFrom } }: Config) =>
   Math.max(0, day + 1 - climbsFrom)
 
-/** The mortgage for one day alone. */
+/** The mortgage for one day alone, without what the bank's valuer adds to it. */
 export const mortgageOn = (day: number, config: Config): number => {
   const { perDay, climbs } = config.mortgage
   return perDay + climbs * climbsUntil(day, config)
@@ -138,33 +161,36 @@ const mortgageUntil = (day: number, config: Config): number => {
   return perDay * (day + 1) + (climbs * times * (times + 1)) / 2
 }
 
-/** The mortgage on that evening, for which there is what she leaves. */
+/** The mortgage on that evening, for which there is what those two leave. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    mortgageOn(day, config),
-    mortgageUntil(day, config),
+    mortgageOn(day, config) + valuedOn(state, day, config),
+    mortgageUntil(day, config) + valuedUntil(state, day, config),
     state.spent.mortgage,
-    moneyOf(state) - wagesOf(state, day, config).pays,
+    moneyOf(state) -
+      wagesOf(state, day, config).pays -
+      fineOf(state, day, config).pays,
   )
 
-/** What Sally is owed and the mortgage, as one bill. */
+/** What Sally is owed, any fine and the mortgage, as one bill. */
 export const eveningBill = (
   state: Money,
   day: number,
   config: Config,
 ): Bill => {
   const wages = wagesOf(state, day, config)
+  const fine = fineOf(state, day, config)
   const mortgage = mortgageOf(state, day, config)
   return {
-    today: wages.today + mortgage.today,
-    before: wages.before + mortgage.before,
-    due: wages.due + mortgage.due,
-    pays: wages.pays + mortgage.pays,
-    left: wages.left + mortgage.left,
+    today: wages.today + fine.today + mortgage.today,
+    before: wages.before + fine.before + mortgage.before,
+    due: wages.due + fine.due + mortgage.due,
+    pays: wages.pays + fine.pays + mortgage.pays,
+    left: wages.left + fine.left + mortgage.left,
   }
 }
 
-/** The same once both are paid, as far as there is money. */
+/** The same once all are paid, as far as there is money. */
 export const payEvening = <T extends Money & Pick<GameState, "paidUp">>(
   state: T,
   day: number,
@@ -173,10 +199,15 @@ export const payEvening = <T extends Money & Pick<GameState, "paidUp">>(
   const { spent } = state
   const { pays, left } = mortgageOf(state, day, config)
   const wages = spent.wages + wagesOf(state, day, config).pays
+  const fines = (spent.fines ?? 0) + fineOf(state, day, config).pays
   const mortgage = spent.mortgage + pays
   // If not, it stays as it was, for the letter to be the same for who closes it second.
   const paidUp = left === 0 ? day : state.paidUp
-  return { ...state, spent: { ...spent, wages, mortgage }, paidUp }
+  return {
+    ...state,
+    spent: { ...spent, wages, mortgage, ...(fines > 0 && { fines }) },
+    paidUp,
+  }
 }
 
 /**

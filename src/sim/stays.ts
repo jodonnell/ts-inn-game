@@ -41,6 +41,7 @@ export type Reason =
   | "lateWish"
   | "leftOut"
   | "noCoffee"
+  | "missedTaxi"
   | "madeUp"
   | "bathrobes"
   | "notMadeUp"
@@ -49,6 +50,8 @@ export type Reason =
   | "carriedLuggage"
   | "cookies"
   | "expectedMore"
+  | "coaxed"
+  | "carriedOut"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -62,7 +65,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardChoir, heardWasher, heardKaraoke, noCoffee } =
     guest
-  const { doorLeftOpen, luggageCame, leftOut } = guest
+  const { doorLeftOpen, luggageCame, leftOut, wontLeave, missedTaxi } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung, trevor } = guest
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
@@ -104,12 +107,15 @@ const causesOf = (guest: Guest, config: Config) => {
     [lateWish === true && "lateWish", stars.lateWish],
     [leftOut === true && "leftOut", stars.leftOut],
     [noCoffee === true && "noCoffee", stars.noCoffee],
+    [missedTaxi === true && "missedTaxi", stars.missedTaxi],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
     [luggageCame === "soon" && "luggageSoon", stars.luggageSoon],
     [luggageCame === "late" && "luggageLate", stars.luggageLate],
     [guest.luggageDown === "carried" && "carriedLuggage", stars.carriedLuggage],
+    [wontLeave === "coaxed" && "coaxed", stars.coaxed],
+    [wontLeave === "carriedOut" && "carriedOut", stars.carriedOut],
   ]
   const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],

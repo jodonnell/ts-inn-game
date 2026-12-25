@@ -10,7 +10,7 @@ import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG } from "@/src/sim/config"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Payment } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
@@ -185,6 +185,25 @@ describe("the reveal of the report", () => {
       expect(change().previousElementSibling!.className).toBe("reason")
       await show(at(last))
       expect(change().dataset.isShown).toBe("true")
+    },
+  )
+
+  it.each<[Locale, number, RegExp]>([
+    ["en", 5, /reviewer/],
+    ["en", 1, /reviewer/],
+    ["es", 3, /reseña/],
+  ])(
+    "gives away in %s who was a secret reviewer, with a review for %i stars",
+    async (locale, stars, told) => {
+      const review = { ...paid("pat", "room-1", 90, stars), review: true }
+      const payments = [review as Payment, paid("kim", "room-3", 100, 2)]
+      await mount({ ...game(0), payments }, locale)
+      const reviews = [...dialog()!.querySelectorAll(".review")]
+      expect(reviews).toHaveLength(2)
+      expect(reviews[0].textContent).toMatch(told)
+      expect(reviews[1].textContent).toBe(createWords(locale).review(stars))
+      expect(reviews[0].previousElementSibling!.className).toBe("paid")
+      expect(reviews[1].nextElementSibling!.className).toBe("reason")
     },
   )
 

@@ -27,6 +27,7 @@ export const isQuarrel = (line: LineId): boolean =>
 const isAfterRoom = (world: World, guest: Guest) =>
   isNewWithoutRoom(guest) &&
   guest.answer !== "given" &&
+  !guest.plumber &&
   !isInStreet(world, guest.place)
 
 /** The others whom a guest quarrels with, if they do. */

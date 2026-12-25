@@ -56,6 +56,7 @@ type Around = Pick<
   | "players"
   | "guests"
   | "maid"
+  | "inspector"
   | "doors"
   | "mice"
   | "fixtures"

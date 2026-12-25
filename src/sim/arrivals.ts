@@ -21,6 +21,7 @@ import { roomsToGiveIn, type Givable } from "./openRooms"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
 import { settleRestless } from "./restless"
+import { AS_REVIEWER } from "./reviewer"
 import type { Arrivals, GameState, Guest, Troubles } from "./state"
 import { insideFrontDoor } from "./ways"
 import { hasUpgrade } from "./upgrades"
@@ -209,7 +210,9 @@ export const newcomer = (
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
   const drawnNights = draw(nights)
-  const checksOut = today + (known?.nights ?? drawnNights)
+  const isReviewer = arrivals.reviewer && !named
+  // For what they write to be in the next day's report
+  const checksOut = today + (isReviewer ? 1 : (known?.nights ?? drawnNights))
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
@@ -217,6 +220,7 @@ export const newcomer = (
     ...(named && { named }),
     look: known?.look ?? lookFor(guests, came, config),
     ...{ personality, trait, purpose },
+    ...(isReviewer && AS_REVIEWER),
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },
@@ -253,6 +257,9 @@ export const stepArrivals = (
     { ...state, ...planned },
     config,
   )
+  // Who has a name is no reviewer, so that is the next one then.
+  const { reviewer: _, ...others } = arrivals
+  void _
   const came = arrivals.came + 1
   const hasLuggage =
     world.luggage !== undefined && dayOf(now, config) >= config.luggage.fromDay
@@ -265,7 +272,7 @@ export const stepArrivals = (
       ...{ ...state, random, guests: [...guests, guest] },
       luggage: { ...luggage, ...brought },
       troubles: withoutNamed(troubles, guest.named),
-      arrivals: { ...arrivals, came, due },
+      arrivals: { ...(guest.named ? arrivals : others), came, due },
     },
     config,
   )

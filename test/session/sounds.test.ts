@@ -1676,3 +1676,49 @@ describe("the bell that is stuck", () => {
     expect(dingsIn(held.slice(5))).toEqual([])
   })
 })
+
+describe("a taxi whose guest has vanished", () => {
+  const { waits } = CONFIG.vanished
+  const DAY_2 = 2 * 24 * 60 + 8 * 60
+  const [pat] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
+  /** So many steps after it has come. */
+  const after = (steps: number, says?: Guest["says"], isHidden = true) => {
+    const step = stepsIn(DAY_2 - CONFIG.startMinute, CONFIG) + steps
+    const hides = { at: "room-3/wardrobe", until: DAY_2 + waits }
+    const guest: Guest = {
+      ...{ ...pat, plan: "out", place: IN_ROOM_3 },
+      ...(isHidden && { hides }),
+      ...(says && { says }),
+    }
+    return gameWith(
+      { ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_3 } },
+      { step, playFrom: 0, guests: [guest] },
+    )
+  }
+  const count = (id: string, states: readonly GameState[], sound: Sound) =>
+    heardBy(id, states)
+      .flat()
+      .filter((each) => each === sound).length
+
+  it("honks as it comes, and again until they are found, all over the inn", () => {
+    const some = Array.from({ length: 60 }, (_, i) => after(10 * i))
+    const states = [after(-1, undefined, false), ...some]
+    for (const id of ["ann", "bob"]) {
+      expect(count(id, states.slice(0, 2), "horn")).toBe(1)
+      expect(count(id, states, "horn")).toBeGreaterThan(1)
+      expect(count(id, states, "horn")).toBeLessThan(6)
+    }
+    const found = [after(0), ...some.map(() => after(600, undefined, false))]
+    expect(count("ann", found, "horn")).toBe(0)
+  })
+
+  it("has them snore each time they mumble, for who is near", () => {
+    const { step } = after(20)
+    const states = [
+      after(1),
+      after(20, { line: "snoresInWardrobe", since: step }),
+    ]
+    expect(count("bob", states, "snore")).toBe(1)
+    expect(count("bob", [...states, states[1]], "snore")).toBe(1)
+  })
+})

@@ -22,6 +22,7 @@ import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createBoughtMatView } from "./boughtMat"
 import { createStuckBellView } from "./stuckBell"
+import { createCertificateView } from "./certificate"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
@@ -185,6 +186,7 @@ export const createInnScene = (
   const showDoorBoards = createDoorBoardViews(stage)
   const showBoughtMat = createBoughtMatView(stage)
   const showUpgrades = createUpgradeViews(stage)
+  const showCertificate = createCertificateView(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -206,6 +208,8 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...(state.maid.here ? [state.maid.here] : []),
+      ...(state.valuer?.here ? [state.valuer.here] : []),
+      ...(state.inspector ? [state.inspector] : []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,
@@ -335,6 +339,7 @@ export const createInnScene = (
       showDoorBoards(current)
       showBoughtMat?.(current)
       showUpgrades(current)
+      showCertificate(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)

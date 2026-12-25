@@ -3,6 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG, type NamedId } from "@/src/sim/config"
 import { awaitPercy } from "@/src/sim/percy"
+import { bringPlumber } from "@/src/sim/plumber"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { startTalk } from "@/src/sim/talking"
@@ -42,6 +43,23 @@ describe("a guest with a name", () => {
   it("comes one after another if more than one is to come that day", () => {
     const { guests } = comeTo(before(["kevin", "percy"]))
     expect(guests.map(({ named }) => named)).toEqual(["kevin", "percy"])
+  })
+
+  it("is no reviewer, who comes in next then", () => {
+    const start = before()
+    const arrivals = { ...start.arrivals, reviewer: true as const }
+    const { guests, arrivals: left } = comeTo({ ...start, arrivals })
+    expect(guests.map(({ named }) => named)).toEqual(["percy", undefined])
+    expect(guests.map(({ reviews }) => reviews)).toEqual([undefined, true])
+    expect(left.reviewer).toBeUndefined()
+  })
+
+  it("is no plumber, but still comes after one", () => {
+    const came = bringPlumber(world, before(), CONFIG)
+    expect(came.guests).toHaveLength(1)
+    expect(came.guests[0].plumber).toBeDefined()
+    expect(came.guests[0].named).toBeUndefined()
+    expect(came.troubles.named).toEqual(["percy"])
   })
 
   it("is nobody on another day", () => {

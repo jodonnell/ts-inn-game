@@ -59,13 +59,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
+  begins (`due`), and what has been `seen`. One of them is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
-  On other days guests envy each other their coffee (`envy.ts`). Edgar and Kevin Strand, see below, are among those with a name whom an
-  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
+  The others are below, each with a file of its own. Edgar and Kevin Strand are among those with a name whom an
+  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`). On some days guests envy each
+  other their coffee (`envy.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
-- **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
+- **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
+  place in there:
 
   ```ts
   {
@@ -76,10 +78,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     dry: true, // may be left out; it then comes on days with planned weather too
     notWith: ["mouse"], // may be left out; either of two may say it
     start: startGeyser, // (world, state, config) => state
-    // Only for games begun to try it out, and may be left out, as each of the two may
+    // Only for games begun to try it out, and may be left out, as each of the three may
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30. Below 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
+      ways: { "big-geyser": withBig }, // more names to ask for it by, each for one way it can go by chance
     },
   }
   ```
@@ -95,7 +98,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
-  never saved, and leaves the saved one as it is.
+  never saved, and leaves the saved one as it is. An event about somebody who checks out has its `tryOut` see to that
+  there is one (`leavingToday.ts`).
 - **The hen** (`hen.ts`) gets about by the rules of the mouse, with numbers of her own (`config/hen.ts`), but strolls through
   the lobby and the hallway by herself. `hen` in the state has where she is and the eggs that lie about, and is missing while
   there is neither. Players drive her out of the front door, or she goes home in the evening. An egg goes in a player's
@@ -127,6 +131,40 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After
   a while all go out by themselves. If it has woken hardly anybody it leaves a tip, which counts as `earned`. Its singers
   aren't guests: `asSeen` only adds them to the guests of the state that is drawn and heard.
+- **A guest who won't leave** (`wontLeave.ts`) is the first who is to check out once that event has begun, and alone in their room.
+  Their `wontLeave` says how far that is. They sit down at the desk there, shout now and then that they stay, and can be
+  talked to there. Their bed and towels are used by then, so anybody can carry those off by the usual rules. They want a
+  coffee, or a towel if they drink none, as if they had called for it (`wants`), but it is never late. They go once they
+  have it, once they were paid to, which is off their bill, once neither sheets nor towels are left, or in the
+  evening. Then they check out as ever. Meanwhile the room is theirs, and who comes for it may find the inn full.
+- **A secret reviewer** (`reviewer.ts`) is one of the new guests on some days: the first to come in once that event
+  has begun. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
+  under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
+  report to show it.
+- **A guest who has vanished** (`vanished.ts`) checks out on the day of that event (`taxiAt` is when the
+  taxi came), and has fallen asleep somewhere silly, by the furniture of a room that is open and no other guest's (`hidingPlaces`). They hide there (`hides`) until their taxi leaves. Their
+  plan is `out` meanwhile, for all other rules to leave them alone, but their `place` is where they are. They mumble about
+  it, which is heard through a shut door, and E looks into each such place once, for all players. Found, they hurry down
+  to check out. Else they wake as the taxi leaves, mind it (`missedTaxi`), and go back up for an hour. They vanish only where
+  no player sees it. The luggage cart counts as such a place while it is at home, and nobody pushes it before it was looked into.
+- **On some days a plumber comes whom nobody has called** (`plumber.ts`). He is one of the guests, with a
+  `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
+  each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets
+  (`plumb`), and can be sent off there too. A fake leaves each blocked: it is kept in `troubles.clogged` until somebody who has
+  the room can want it seen to, and is the same job as any blocked toilet. A real one mends them, and none is blocked by
+  itself until `soundUntil`. He is one
+  event, and a fake or a real one by chance: `?event=fake-plumber` and `?event=real-plumber` begin a game as each comes in.
+- **The valuer** (`valuer.ts`) goes round the places of the inn's good things (`goods.ts`, and `goods` of the world), which
+  are set out as his day begins and gone as it is over. The state keeps them among the bags, and only their ids tell them
+  from those. What he sees near him, on a floor or in hand, goes on his list: `valued` in the state, by the day. The mortgage of
+  that day is higher by it (`valued.ts`). He looks only in the lobby and the hallway, unless a player shows him round
+  (`showRound`), whom he follows for a while.
+- **The health inspector** (`inspector.ts`) is no player and no guest, as Sally isn't, and is in the state only while they
+  are there. They go by the state alone, with nothing drawn: the lobby, the supply closet, and a few guest rooms that nobody
+  is in. What is wrong near them they write down (`noted`), each thing once, and stand still for it. A press beside them,
+  or one with a coffee in hand, holds them up for a while, only so often (`stalling.ts`). At the end what they found and the
+  fine go into `inspections`, from which the evening's bill follows (`fineOf` in `money.ts`), and whether the certificate
+  hangs in the lobby (`certificate.ts` in `src/render/`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

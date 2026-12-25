@@ -22,6 +22,7 @@ import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
 import type { Place, World } from "./world"
+import { nextToilet } from "./plumbing"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
 import { isTalkedTo } from "./standing"
@@ -46,6 +47,7 @@ export type Around = Pick<
   | "keys"
   | "guests"
   | "maid"
+  | "inspector"
   | "mud"
   | "wind"
   | "goose"
@@ -70,6 +72,7 @@ const isWalking = (guest: Guest, { players, step }: Around, config: Config) => {
     plan === "bringKey" ||
     plan === "goAsk" ||
     plan === "leave" ||
+    plan === "plumb" ||
     plan === "goOut" ||
     plan === "comeBack" ||
     plan === "getCoffee" ||
@@ -150,11 +153,13 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat } = guest
+  const { plan, room, seat, place, plumber } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "toPhone") return besidePhone(world, config)
+  // Where he is until he knows where to go
+  if (plan === "plumb") return nextToilet(world, plumber, config) ?? place
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (plan === "comeIn" || plan === "return")
     return spotAtDesk(world, state, config)

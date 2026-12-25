@@ -1287,6 +1287,94 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
 
+## The guest who won't leave
+
+- It is one of the events of later days, from Sunday on: the first who is to check out once it has begun, between 7 and
+  8 AM, if they are alone in their room. If nobody checks out that day, nothing comes of it. Default: so.
+- What they love is a coffee, or a fresh towel for who drinks none. The card on their door shows it, as if they had
+  called. Default: so.
+- Coaxed, they give a star more. Paid, they give what they would have, and 25 is off their bill. With sheets and towels
+  carried off, they give two stars less, but the room is half done by then. In the evening they go as they are. Default: so.
+- They give in at 6 PM, shortly before the last new guests can come in. Default: so.
+- Only sheets and towels can be carried out from under them, not the furniture. Should there be more? Default: no.
+- Nobody new is sent for the room: as many come as on any day, for all rooms that are to be free. Who finds the inn
+  full waits or leaves as ever. Default: so.
+- The report tells of who was coaxed, or lost their sheets, and not of who was paid or gave in. Default: so.
+- They sit and look as anybody who works at their desk. Should they look more settled in? Default: later.
+
+## The secret reviewer
+
+- One of the events of later days, from Sunday on: the first new guest after it has begun, between 8 and 10 AM, is a
+  secret reviewer, for one night. If nobody new comes that day, nor does the reviewer. Default: so.
+- They carry a red notebook, say one of two lines in passing, and "I'll write that down" as something bothers them. The
+  first two are clues like those to other secrets, so somebody unhappy gives none. Nobody announces that reviewers exist:
+  the first review does. Default: so.
+- They mind just what others do. For one to five stars they pay 0, 25, 100, 250 and 500% of the price, where others pay 25
+  to 120%. They say so as they check out, before the report does. Default: so.
+- Their review is in the report of the evening of the day they leave, as there is no report in the morning. Default: so.
+- A reviewer who leaves without ever having had a room writes nothing. Should they? Default: no.
+
+## The guest who has vanished
+
+- One of the events of later days, from Sunday on, but never with a guest who won't leave: a taxi comes between 7:30 and
+  8:30 AM for a guest who has vanished. If nobody checks out on that day, nothing happens. Default: so.
+- That taxi waits for two hours, which is 77 seconds. To be seen in play. Default: so.
+- It is only heard, and told of in the corner. It isn't drawn. Default: so.
+- Who has vanished isn't drawn either until they are found: only what they mumble is there to see, over where they are.
+  Default: so, until somebody draws feet that stick out.
+- They hide in wardrobes, baths, the luggage cart, the coat stand, behind the settee, or in the players' own bed. Never in
+  a room that another guest has, as nobody should have to walk in on others. Default: so.
+- A place that was searched in vain can't be searched again. Default: so.
+- Found in time, they just check out, with no tip. Missing it costs a star. Default: so.
+- The luggage cart is only a place to hide while it stands where it does at first. While somebody is missing, E looks into
+  it before anybody can push it. Default: so.
+
+## The plumber whom nobody has called
+
+- One of the events of later days, from Sunday on: between 10 AM and 3 PM a plumber whom nobody has called comes to the
+  desk. `?event=fake-plumber` and `?event=real-plumber` begin a game as he comes in. Default: so.
+- He is real 25 times of a hundred. A fake has a good answer to one of the three questions, so one alone doesn't
+  tell. Default: so.
+- If nobody answers him for as long as a guest would wait, he helps himself, real or not. Default: so.
+- He takes no money. Should a fake send a bill, or a real one cost something? Default: no.
+- A real one mends all blocked toilets among the three he goes to, and no guest calls about one for 7 days. To send him off
+  costs nothing but that. Default: so.
+- A toilet that a fake has blocked in an empty room stays so until a player sees to it, or a new guest wants it to work. No
+  card hangs on that door until then. Default: so.
+
+## The valuer whom the bank sends
+
+- One of the events of later days, from Sunday on, but never with the plumber: he comes between 10 AM and 3 PM. Default:
+  so.
+- Five good things stand in the lobby and the hallway from the morning of that day, and are gone the next. Nobody says
+  where they come from. Should they be there on all days, or be bought in the shop? Default: later.
+- Nothing warns of him the evening before, only the good things and what he says all over the inn as he comes. Default: so.
+- Each thing on his list adds 10 to the mortgage of that day alone, so 50 at most. Default: so.
+- He goes into no guest room, nor the closet or the manager's room, unless a player who shows him round does. Default: so.
+- He sees what is carried past him within three tiles. Default: so.
+- Guests don't mind a good thing on the floor near them, but a guest room with one in it isn't ready. Default: so.
+- Whoever shows him round has him for 20 seconds, and then he has to look at one more place by himself. Default: so.
+
+## The health inspector
+
+- One of the events of later days, from Sunday on, but never with the plumber or the valuer: they come between 10 AM and
+  2 PM. Default: so.
+- They look at the lobby, the supply closet and the two nearest guest rooms with nobody in them, and at all of the hallway
+  on the way. They leave out bathrooms, the manager's room and any room with a guest in it. Default: so.
+- The list is on everybody's screen all the while, with where they go next, so that players know where to clean. Default:
+  so.
+- Cobwebs count once for each room, and so do broken floorboards, as there are so many. All else counts by the piece. What
+  somebody has in hand doesn't count: so one can hide a thing by holding it. Default: so.
+- Laundry in the supply closet doesn't count, nor does a bed that isn't made. Default: so.
+- They can be talked to twice and given one coffee, for 12 and 18 seconds. After that they see through it, and go on. Both
+  work anywhere but in a doorway, and once for all players together. Default: so.
+- A mouse costs 25, a full bin 15, mud and what lies about 10 each, and cobwebs and floorboards 5 for each room. Up to 15
+  in all they let go, and it is never more than 150. Tuned on paper, and to be seen in play. Default: so.
+- The fine is on that evening's bill, before the mortgage, and what there isn't enough for is due the next day. Default: so.
+- An inn that passes gets a certificate in the lobby, and no money. It hangs until an inspection is failed. Should a
+  passed one bring more guests, or better ones? Default: later.
+- The inspector has nothing against guests, and guests take no notice of them. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

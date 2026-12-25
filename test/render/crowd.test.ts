@@ -36,6 +36,7 @@ const makeCrowd = () => {
       }),
       phone: part,
       laptop: () => ({ open: part(), shut: part() }),
+      notebook: part,
       cup: part,
       cigarette: () => createCigarette(part(), [part()]),
     },

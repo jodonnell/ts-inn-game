@@ -10,6 +10,7 @@ import {
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
+import { ANSWERS, type Plumber } from "../plumberTalk"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import type { Hiccups } from "../guestState"
@@ -33,16 +34,18 @@ import type {
   Wrong,
 } from "../state"
 import { isDownstairs, type Reason } from "../stays"
+import { hidingPlaces } from "../vanished"
 import { findRoom, roomAt, type Place, type World } from "../world"
 import {
   type Is,
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
-  listOf,
   maybe,
+  setOf,
   orNull,
   isWhole,
+  listOf,
   where,
   whole,
   keyOf,
@@ -71,7 +74,7 @@ const isPlan = keyOf<Guest["plan"]>({
     return: 0,
     complain: 0,
   },
-  ...{ bringKey: 0, checkOut: 0, leave: 0 },
+  ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
   ...{ goAsk: 0, ask: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
@@ -122,6 +125,9 @@ export const isReason = keyOf<Reason>({
     cookies: 0,
     bathrobes: 0,
     expectedMore: 0,
+    coaxed: 0,
+    carriedOut: 0,
+    missedTaxi: 0,
   },
 })
 
@@ -192,7 +198,19 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
+    reviews: maybe(isTrue),
     named: maybe(keyOf(config.named)),
+    plumber: maybe(
+      recordOf<Plumber>({
+        ...{ isReal: isBoolean, knows: keyOf(ANSWERS) },
+        jobs: maybe(
+          recordOf<NonNullable<Plumber["jobs"]>>({
+            rooms: listOf(isGuestRoom),
+            steps: whole(0, config.plumber.workSteps - 1),
+          }),
+        ),
+      }),
+    ),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,
@@ -226,6 +244,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seat: maybe(isId),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
+    wontLeave: maybe(
+      keyOf<NonNullable<Guest["wontLeave"]>>({
+        ...{ digsIn: 0, holdsOut: 0 },
+        ...{ coaxed: 0, paid: 0, carriedOut: 0, gaveIn: 0 },
+      }),
+    ),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
     outing: maybe(
       recordOf<Outing>({
@@ -251,6 +275,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tells: maybe(recordOf({ by: isId, also: maybe(isWant) })),
     lateWish: maybe(isTrue),
     leftOut: maybe(isTrue),
+    missedTaxi: maybe(isTrue),
+    hides: maybe(
+      recordOf<NonNullable<Guest["hides"]>>({
+        at: isId,
+        until: isMinute,
+        searched: maybe(setOf(isId)),
+      }),
+    ),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
@@ -357,6 +389,18 @@ const isLikelyIn = (world: World, config: Config) => {
     const down = seatWith(world, guest.seat)?.down
     return guest.place.x === down?.x && guest.place.y === down.y
   }
+  /** Who has vanished is where that place is: see vanished.ts. */
+  const isInHiding = ({ plan, room, place }: Guest, at: string) => {
+    const beside = hidingPlaces(world, config).find(
+      ({ id }) => id === at,
+    )?.beside
+    return (
+      plan === "out" &&
+      room !== null &&
+      place.x === beside?.x &&
+      place.y === beside.y
+    )
+  }
   const isAtMachine = ({ x, y }: Place) =>
     x === world.coffee?.beside.x && y === world.coffee.beside.y
   /** Nobody is at a desk that there isn't, or on their way to it, or out but in the inn. */
@@ -364,6 +408,7 @@ const isLikelyIn = (world: World, config: Config) => {
     const { room, doing, place } = guest
     // Where they come back from
     const { wayOut } = world
+    if (guest.hides) return isInHiding(guest, guest.hides.at)
     if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
       return false
     if (guest.plan === "atMachine") return isAtMachine(place)

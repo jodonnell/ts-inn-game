@@ -11,10 +11,13 @@ import { PRAISES_OF_CLOCKS, WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { CLUES } from "@/src/sim/clues"
 import { CHOIR_LINES } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
+import { ANSWERS } from "@/src/sim/plumberTalk"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
+import { VALUER_LINES } from "@/src/sim/valuer"
+import { NOTES, VERDICTS } from "@/src/sim/inspector"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { HICS } from "@/src/sim/hiccups"
@@ -25,6 +28,7 @@ import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import { MUMBLES } from "@/src/sim/vanished"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { TREVOR_CRIES } from "@/src/sim/trevor"
 
@@ -88,6 +92,9 @@ describe("the dialogue", () => {
       ...SURPRISES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
+      // By who won't leave: see wontLeave.test.ts
+      ...["wontLeave", "holdsOutForCoffee", "holdsOutForTowel"],
+      ...["goesHappily", "sheetsAreGone", "givesIn"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
@@ -96,23 +103,38 @@ describe("the dialogue", () => {
       // Of Kevin Strand, and of whom his clocks wake
       ...[...WOKEN_BY_CLOCK, ...PRAISES_OF_CLOCKS],
       ...["needsRoomForClocks", "settledInWithClocks", "leavesOneClock"],
+      // By who has vanished, asleep, and once they are up
+      ...[...Object.values(MUMBLES), "taxiNow", "taxiGone"],
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
       ...DOOR_REMARKS,
       ...PORTRAIT_REMARKS,
       // By the night porter who is a guest
       ...PORTERS_LINES,
+      // By a plumber
+      ...["plumberOffers", "plumberHelpsHimself", "plumberAtWork"],
+      ...["plumberDone", "plumberDoneWell", "madeItWorse"],
+      ...Object.values(ANSWERS).map(({ fumbled }) => fumbled),
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
       ...NOBODY_MADE_ANY,
       ...GUM,
+      // By the bank's valuer
+      ...Object.values(VALUER_LINES).flat(),
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
+      // By a secret reviewer
+      "notesIt",
+      // By the health inspector
+      ...["inspectorComes", ...Object.values(NOTES)],
+      ...["inspectorChats", "inspectorChatsOn", "inspectorDrinks"],
+      ...["inspectorSeesThrough", "inspectorHadCoffee"],
+      ...Object.values(VERDICTS),
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

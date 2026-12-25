@@ -1,5 +1,6 @@
 import { saysBoo, type ScareTap } from "./hiccups"
 import type { SilenceTap } from "./alarmClocks"
+import type { ShowRoundTap } from "./valuer"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
@@ -25,6 +26,7 @@ import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
+import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
@@ -39,6 +41,7 @@ import {
 } from "./talking"
 import { workInStep } from "./tools"
 import { STUCK_BELL } from "./stuckBell"
+import { saysWhoIsThere, type SearchTap } from "./vanished"
 import type { World } from "./world"
 
 /*
@@ -92,9 +95,12 @@ export type Did =
   | SilenceTap
   | CoaxTap
   | CalmTap
+  | SearchTap
   | ChatTap
   | CartTap
   | ShooTap
+  | ShowRoundTap
+  | StallTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -187,6 +193,10 @@ export const stepPlayer = (
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: [...said, tap] }
   }
+  if (tap?.kind === "stall") {
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: [...said, tap] }
+  }
   const isBedtime = tap?.kind === "goToBed"
   // These cut short what a guest is saying, and what comes of that still does.
   const isCut = isBedtime || tap?.kind === "answerPhone" || tap?.kind === "talk"
@@ -208,6 +218,8 @@ export const stepPlayer = (
       ? saysHush(pressed, state.step)
       : tap.kind === "scare" || tap.kind === "water"
         ? saysBoo(pressed, tap, state.step)
-        : pressed
+        : tap.kind === "search"
+          ? saysWhoIsThere(pressed, state, tap)
+          : pressed
   return { player: acts, worked, did: [...did, tap] }
 }
