@@ -1473,3 +1473,32 @@ describe("a toilet that has run over", () => {
     expect(floodFor("ann", [blocked])).toEqual([0])
   })
 })
+
+describe("a snowball fight", () => {
+  const { place } = gameWith({ ann: { place: BEHIND_DESK } }).players[0]
+  const fight = (balls: number, step = 1): GameState => ({
+    ...{ ...gameWith({ ann: { place: BEHIND_DESK } }), step },
+    snowFight: {
+      ...{ since: 0, random: 1, fighters: [] },
+      balls: Array.from({ length: balls }, (_, i) => ({
+        ...{ by: `neighbor-${i}`, from: place, to: place },
+        ...{ since: 0, lands: 2 },
+      })),
+    },
+  })
+
+  it("is heard as each ball lands, and not as it flies", () => {
+    const heard = heardBy("ann", [fight(1), fight(1, 2), fight(0, 3)])
+    expect(heard.map((all) => all.filter((each) => each === "rustle"))).toEqual(
+      [...[[], [], ["rustle"]]],
+    )
+  })
+
+  it("is not heard in another room", () => {
+    const upstairs = [fight(1), fight(0, 3)].map((state) => ({
+      ...state,
+      players: gameWith({ ann: { place: IN_ROOM_1 } }).players,
+    }))
+    expect(heardBy("ann", upstairs).flat()).not.toContain("rustle")
+  })
+})
