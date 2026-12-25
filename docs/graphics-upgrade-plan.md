@@ -197,10 +197,13 @@ what the storm brings in.
       The clothes, the hair and beads on the coat came with 1.7 and 4.3 (`people.ts`). The drops that fall off it are in
       `dripping.ts`.
 
-- [ ] 3.5 **After the storm.** Wet windows and dripping eaves that clear through the first morning. Weather
+- [x] 3.5 **After the storm.** Wet windows and dripping eaves that clear through the first morning. Weather
       on other days waits for the world seed, which `ARCHITECTURE.md` leaves open.
 
       The storm itself, with rain on the windows, is item 1 of `docs/done/opening-scene-plan.md`. Dripping eaves are left.
+
+      The eaves drip past the windows, and the glass dries through the first morning after it: `drying.ts`, and the
+      panes in `shine.ts`.
 
 ## Stage 4: people who act
 

@@ -1385,3 +1385,7 @@ the Mac.
   on the first day. The plainest graphics go without. Default: so.
 - (3.4) Whoever comes in wet from the storm drips from their hem and cuffs until they are dry: about two drops a second. They
   are gone at the floor, as water there would look like a job. None with reduced motion. Default: so.
+- (3.5) Since the storm lasts the whole first day, the morning on which all dries is Saturday's. Windows are all wet until the storm
+  is over at 4:30 AM, and dry by 11:30 AM. Default: so.
+- (3.5) No roof is drawn anywhere, so the eaves are only seen dripping past the windows, and not in the street. Default: so.
+- (3.5) With reduced motion the beads stay on the glass, and nothing falls past it. Default: so.
