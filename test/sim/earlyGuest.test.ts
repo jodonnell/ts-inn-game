@@ -147,6 +147,21 @@ describe("a guest who comes far too early", () => {
     expect(reasonsOf(last, CONFIG)).not.toContain("longWait")
   })
 
+  it("walks in on somebody only once they are up there, with a key off a wrong hook", () => {
+    const given = withKeyBeside(states.at(-1)!)
+    const start = { ...given, wrongHook: { key: FREE, hook: TAKEN } }
+    const wasInWrongRoom = (state: GameState) =>
+      theEarly(state).wrongRoom === true
+    const all = playedUntil(start, wasInWrongRoom, {
+      inputs: ({ step }): Inputs => (step === start.step ? { ann: PRESS } : {}),
+    })
+    areAllSound(all)
+    const last = all.at(-1)!
+    expect(theEarly(last).sentTo).toBe(TAKEN)
+    expect(roomAt(world, theEarly(last).place)).toBe(TAKEN)
+    expect(last.guests.some(({ strangerCameIn }) => strangerCameIn)).toBe(true)
+  })
+
   it("can't have a key that somebody else has a room of", () => {
     const start = withKeyBeside(states.at(-1)!, TAKEN)
     const [, next] = playedUntil(start, ({ step }) => step > start.step, {

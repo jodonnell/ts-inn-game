@@ -159,7 +159,9 @@ const isSentLikely = (guest: Guest) => {
   if (strangerCameIn && room === null) return false
   if (sentTo === undefined) return true
   const isGoing = plan === "walk" || plan === "inspect" || plan === "return"
-  return isGoing && room !== null && sentTo !== room
+  // Who got the key in their seat gets up from it first: see earlyGuest.ts.
+  const getsUpToGo = plan === "sit" && getsUp(guest.doing)
+  return (isGoing || getsUpToGo) && room !== null && sentTo !== room
 }
 
 /** Whether only who has a name has slept near or far from somebody, and not both. */

@@ -26,6 +26,7 @@ import type {
   Mud,
   Payment,
   Singer,
+  Rider,
   Whereabouts,
 } from "@/src/sim/state"
 import { firstLaundry } from "@/src/sim/state"
@@ -529,6 +530,27 @@ const clockOfSave = (saved: unknown) => {
   return rings === undefined ? { at, off: true } : { at, rings }
 }
 
+/** What is said of who came by bus in a row, where they are aside: all else is at its end. */
+const riderToRow = (world: World, rider: Rider) => {
+  const { id, look, place, does, since, ...others } = rider
+  const { room, x, y } = byRoom(world, place)
+  return [
+    ...[id, look, room, x, y, does, since],
+    ...(Object.keys(others).length > 0 ? [others] : []),
+  ]
+}
+
+/** The same one again, still by their room. It throws for a row of another length. */
+const riderOfRow = (saved: unknown) => {
+  const row = asList(saved, 7, 8)
+  const [id, look, room, x, y, does, since, others = {}] = row
+  const elsewhere = ["id", "look", "place", "does", "since"]
+  return {
+    ...othersIn(others, elsewhere),
+    ...{ id, look, place: { room, x, y } as RoomPlace, does, since },
+  }
+}
+
 /** The step and the guest in the id of a patch that one has left: see mud.ts. */
 const LEFT_BY = /^mud-(0|-?[1-9]\d{0,14})-(.+)$/s
 
@@ -835,10 +857,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   bus: state.bus
     ? {
         ...state.bus,
-        riders: state.bus.riders.map((rider) => ({
-          ...rider,
-          place: byRoom(world, rider.place),
-        })),
+        riders: state.bus.riders.map((rider) => riderToRow(world, rider)),
       }
     : undefined,
   mice: Object.fromEntries(
@@ -1165,7 +1184,7 @@ export const placedInInn =
         : { ...valuer, here: withPlace(valuer.here as Placed) }
     const busInInn = (saved: unknown) => {
       const bus = asRecord(saved)
-      const riders = asList(bus.riders) as readonly Placed[]
+      const riders = asList(bus.riders).map(riderOfRow)
       return { ...bus, riders: riders.map(withPlace) }
     }
     return {

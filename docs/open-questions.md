@@ -1461,7 +1461,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 Event 39 of the briefs for later days.
 
-- They come between 10 AM and 1 PM, from Sunday on. If no room is free they wait for one until 4 PM, and then don't come
+- They come between 10 AM and 1 PM, on Saturday from noon on. If no room is free they wait for one until 4 PM, and then don't come
   that day. Default: so.
 - They come in place of the last new guest of that day, so that one more than usual asks for a room. Default: so.
 - They never claim the master bedroom, as it goes by another name. Default: so.
@@ -1479,7 +1479,7 @@ Event 39 of the briefs for later days.
 
 ## A guest who is locked in
 
-- It comes from Sunday on, and begins between 9 AM and 3 PM with one who is up in their room alone, stays the night and has nothing else on. A player
+- It begins between 9 AM and 3 PM, on Saturday from noon on, with one who is up in their room alone, stays the night and has nothing else on. A player
   who is in that room, or looks in, holds it up, as they would see the guest jump into the bathroom. If it can happen to
   nobody by 5 PM, nobody gets locked in that day. Default: so.
 - The mark is on the lock, on the side of the bedroom, and on one of four old keys: a moon, a star, a heart or a clover, each
@@ -1495,7 +1495,7 @@ Event 39 of the briefs for later days.
 
 ## The numbers of the rooms
 
-- From Sunday on, all numbers fall off the doors between 10 AM and 2 PM, also those of closed rooms. Not on a day with
+- All numbers fall off the doors between 10 AM and 2 PM, on Saturday from noon on, also those of closed rooms. Not on a day with
   another event about who gets which room, or goes there. Default: so.
 - Players aren't told where a number goes, as they know, or can look it up: the door that a key fits glows for whoever
   has that key while its number is off. The keys of rooms with a guest are with the guest. Default: so.
