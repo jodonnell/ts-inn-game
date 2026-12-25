@@ -22,8 +22,8 @@ import {
   roomAt,
   type Place,
 } from "@/src/sim/world"
-import { at } from "./saturday"
-import { TAP, guestOf, playerOf } from "./states"
+import { at, DAY } from "./saturday"
+import { TAP, guestOf, playerOf, withGuest } from "./states"
 
 const { brokenBed: rules } = CONFIG
 const SPARE = world.rooms["supply-closet"].markers["spare-bed"]
@@ -363,6 +363,23 @@ describe("with no new bed", () => {
     expect(reasonsOf(guest, CONFIG)).toContain("noNewBed")
     expect(happinessOf(guest)).toBeLessThan(happinessOf(owner(start, start)))
     for (const state of [...there, ...states].filter((_, i) => i % 50 === 0))
+      expect(stateOf(state, world)).toBe(state)
+  })
+
+  it("has its guest wait for the breakfast that they ordered all the same", () => {
+    const start = broken()
+    const { id } = owner(start, start)
+    const by = (CONFIG.troubles.fromDay + 1) * DAY + CONFIG.breakfast.by.to
+    const ordered: GameState = {
+      ...withGuest(start, id, { breakfast: { what: "toast", by } }),
+      ...{ innOwns: ["kitchen"], kitchen: { opensOn: 0 } },
+    }
+    const isBack = (state: GameState) =>
+      state.brokenBed === null && owner(start, state).plan === "stay"
+    const states = play(ordered, () => ({}), isBack, 20 * 60 * 20)
+    expect(states.some(({ brokenBed }) => brokenBed?.takes)).toBe(true)
+    expect(owner(start, states.at(-1)!).breakfast).toBeDefined()
+    for (const state of states.filter((_, i) => i % 50 === 0))
       expect(stateOf(state, world)).toBe(state)
   })
 
