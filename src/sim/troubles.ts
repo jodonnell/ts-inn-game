@@ -18,7 +18,7 @@ import type { World } from "./world"
  */
 
 /** A storm all day, in which nobody goes out, and some come in: see stormIn.ts. */
-const drawStorm = (
+export const drawStorm = (
   day: number,
   drawnBefore: number,
   { troubles: { stormIn }, stormIn: { shelter, comes, apart } }: Config,
