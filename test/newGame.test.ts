@@ -651,6 +651,22 @@ describe("startGame", () => {
     )
   })
 
+  it("begins at a trouble that the address asks for, and saves none of it", async () => {
+    window.history.replaceState(null, "", "/?trouble=thief&e2e=1")
+    await open()
+    expect(playButton()).toBeNull()
+    expect(stateNow()!.troubles.thiefAt).toBeDefined()
+    await stop()
+    expect(localStorage.getItem("inn-game/save/alone")).toBeNull()
+  })
+
+  it("knows nothing of that in the game as it is built", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?trouble=thief")
+    await open()
+    expect(playButton()).not.toBeNull()
+  })
+
   it("starts with the opening scene, where the keys do nothing but skip it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
