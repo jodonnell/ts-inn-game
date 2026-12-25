@@ -18,6 +18,7 @@ import { amountFor, moneyOf } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
+import { isWithOwner, OWNER } from "../shoe"
 import type { GameState, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
@@ -64,6 +65,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.phone.day <= today &&
     state.maid.day <= today &&
     state.troubles.day <= today &&
+    (state.shoe?.told ?? 0) <= step &&
     state.paidUp <= today &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
@@ -152,6 +154,10 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
         (doorLeft === "noticed" || doorLeft <= step)),
   )
 
+/** Whether it may ring for who has left a shoe: until somebody has heard them out. */
+const isShoeCall = ({ phone, shoe }: GameState) =>
+  phone.rings?.by === OWNER && shoe !== undefined && shoe.told === undefined
+
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
   const { step, players, guests } = state
@@ -166,7 +172,7 @@ const isPhoneRight: Rule = (world, state, config) => {
     callers.every((id) => guestIds.has(id)) &&
     areAllDifferent(callers) &&
     (rings === undefined ||
-      (callers.includes(rings.by) &&
+      ((callers.includes(rings.by) || isShoeCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
     onPhone.length <= (world.phone ? 1 : 0) &&
@@ -182,8 +188,13 @@ const isTalkRight: Rule = (_, state, config) => {
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
   return (
     talkedTo.every(
-      (id) => guestIds.has(id) || (id === VISITOR && isWaiting(state, config)),
+      (id) =>
+        guestIds.has(id) ||
+        (id === VISITOR && isWaiting(state, config)) ||
+        (id === OWNER && state.shoe !== undefined),
     ) &&
+    // Who has left a shoe is only ever on the phone.
+    players.filter(isWithOwner).every(isOnPhone) &&
     areAllDifferent(talkedTo) &&
     players.every(
       ({ talk, said }) =>

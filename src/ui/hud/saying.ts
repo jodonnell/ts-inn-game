@@ -7,6 +7,7 @@ import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
+import { OWNER, roomOfShoe } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
 import {
@@ -48,6 +49,16 @@ const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
   wrong: guest.wrong,
   room: guest.room === null ? "" : numberOf(world, guest.room),
 })
+
+/** Who a player talks to who is no guest: they left a shoe in a room. */
+const aboutOwner = (
+  world: World,
+  { shoe }: GameState,
+  id: string | undefined,
+): AboutGuest | undefined => {
+  const room = shoe && id === OWNER && roomOfShoe(world, shoe.id)
+  return room ? { ...ABOUT_NOBODY, room: numberOf(world, room) } : undefined
+}
 
 /** The phone at the front desk, if a line comes out of it. */
 const phoneOf = ({ phone }: World, line: LineId) =>
@@ -93,6 +104,9 @@ export const toldFor = (
     const at = visitorAt(world, state, config)?.place
     return at ? { ...told, about: ABOUT_NOBODY, other: null, at } : null
   }
+  const owner = aboutOwner(world, state, viewer.talk?.guest)
+  if (told && owner)
+    return { ...told, ...phoneOf(world, told.line), about: owner, other: null }
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
@@ -125,7 +139,11 @@ export const saidBy = (
   const isVisitor = talk?.guest === VISITOR
   const at = isVisitor ? visitorAt(world, state, config)?.place : undefined
   const guest = state.guests.find((each) => each.id === talk?.guest)
-  const about = at ? ABOUT_NOBODY : guest && aboutOf(world, guest, config)
+  const about = at
+    ? ABOUT_NOBODY
+    : guest
+      ? aboutOf(world, guest, config)
+      : aboutOwner(world, state, talk?.guest)
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =

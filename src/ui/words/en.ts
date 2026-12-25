@@ -216,6 +216,13 @@ export const en: Language = {
       "Could I get an extra towel?",
     ],
     thanksOnPhone: ["Thank you!", "Bye."],
+    leftShoe: [
+      "Hello, I used to be in Room {{room}}.",
+      "I left a shoe in the wardrobe.",
+      "I have the right one here.",
+      "We both miss it.",
+    ],
+    comesForShoe: ["You're very kind.", "I'll hop by in two hours or so."],
     getsTowel: ["Oh, the towel!", "Thank you so much."],
     getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
     asksForCoffee: [
@@ -322,6 +329,7 @@ export const en: Language = {
     welcomeIn: "Welcome! What a night, eh?",
     bringTowel: "Of course, I'll bring you one.",
     bringSheets: "Clean sheets. I won't ask.",
+    lookForShoe: "I'll go and look for it.",
     bringCoffee: "Of course, one coffee coming up.",
     seeToIt: "Oh dear. I'll see to it.",
     onMyWay: "I'm on my way!",

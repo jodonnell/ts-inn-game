@@ -460,6 +460,24 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When somebody misses a shoe, on a day without either. It is missing if nobody does. */
+  shoeAt?: number
+}>
+
+/** The shoe that somebody who left has forgotten, and whose it is: see shoe.ts. */
+export type Shoe = Readonly<{
+  /** Its id, among what lay on a floor at first: see `litter`. */
+  id: string
+  /** What whose it is looks like, as a guest's `look`. */
+  look: number
+  /**
+   * When they ring next, in minutes since the game's first midnight, and how often
+   * nobody heard them out. Both are missing once somebody has, and the second before that.
+   */
+  ringsAt?: number
+  missed?: number
+  /** The step in which somebody was told. It is missing until then. */
+  told?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -558,6 +576,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is missing while nobody misses any. */
+  shoe?: Shoe
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

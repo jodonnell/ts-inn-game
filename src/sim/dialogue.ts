@@ -182,6 +182,9 @@ export type LineId =
   | "saysCobweb"
   | "asksForSheets"
   | "thanksOnPhone"
+  /** The same by somebody who has left, and as somebody will look for it: see shoe.ts. */
+  | "leftShoe"
+  | "comesForShoe"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -267,6 +270,7 @@ export type ChoiceId =
   | "seeToIt"
   | "bringCoffee"
   | "bringSheets"
+  | "lookForShoe"
   | "onMyWay"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
@@ -608,6 +612,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isByPhone: true,
   },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
+  leftShoe: {
+    sentences: [32, 32, 22, 28],
+    choices: [
+      { id: "lookForShoe", next: "comesForShoe" },
+      { id: "seeToIt", next: "comesForShoe" },
+    ],
+    isByPhone: true,
+  },
+  comesForShoe: { ...plain(14, 40), isByPhone: true },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { roomOfShoe } from "../shoe"
 import type {
   Goose,
   GooseState,
@@ -11,6 +12,7 @@ import type {
   Maid,
   Power,
   Phone,
+  Shoe,
   Troubles,
   Visit,
 } from "../state"
@@ -59,6 +61,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "shoe"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,14 +171,32 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      shoeAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, shoeAt }) =>
+      [rain, mouseAt, shoeAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, shoeAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
+  )
+
+  /** It is still to be told of, or has been. */
+  const isShoe = where(
+    recordOf<Shoe>({
+      id: isId,
+      look: whole(0, config.arrivals.looks - 1),
+      ringsAt: maybe(isMinute),
+      missed: maybe(whole(1, config.troubles.shoe.tries - 1)),
+      told: maybe(isStep),
+    }),
+    ({ id, ringsAt, missed, told }) =>
+      roomOfShoe(world, id) !== undefined &&
+      (told === undefined
+        ? ringsAt !== undefined
+        : ringsAt === undefined && missed === undefined),
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -223,6 +244,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    shoe: maybe(isShoe),
     phone: isPhone,
     maid: isMaid,
   }

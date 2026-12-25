@@ -36,5 +36,17 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The shoe that somebody has left, who rings about it: see shoe.ts. */
+    shoe: {
+      /** They do on so many days of a hundred, on which nothing else goes wrong, */
+      percent: 15,
+      /** for the first time at one of these times, in minutes after midnight, */
+      comes: { from: 10 * 60, to: 13 * 60 },
+      /** up to so often, so many minutes after nobody heard them out, */
+      tries: 3,
+      again: 20,
+      /** and never from then on. */
+      until: 16 * 60,
+    },
   },
 }
