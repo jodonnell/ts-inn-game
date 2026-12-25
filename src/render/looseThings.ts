@@ -15,7 +15,7 @@ import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { bagShape, bigBagShape } from "./bins"
 import type { Crowd } from "./crowd"
-import { onTray, steamShape, trayShape } from "./kitchen"
+import { leftOnTray, onTray, steamShape, trayShape } from "./kitchen"
 import {
   cleanLinen,
   foldedTowel,
@@ -200,6 +200,7 @@ export const createLooseThings = (
   })
   const trayParts = [
     ofTray(trayShape(), () => true),
+    ofTray(leftOnTray(), ({ used }) => used === true),
     ofTray(steamShape(), (tray, step) => isHot(tray, step, config)),
     ...(["toast", "eggs"] as const).flatMap((course) =>
       (["good", "burnt"] as const).map((how) =>

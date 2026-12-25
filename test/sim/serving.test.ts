@@ -269,7 +269,7 @@ describe("where a tray goes", () => {
 
   it("is to what is ready in the kitchen, or else to its shelf", () => {
     const inside = {
-      ...serving("both", TOAST),
+      ...serving("both", {}),
       players: inKitchen({ ann: by("trays") }).players,
     }
     const shelf = { kind: "trays", id: KITCHEN }
@@ -277,5 +277,13 @@ describe("where a tray goes", () => {
     const eggs = inside.step - stepsIn(breakfast.cooks.eggs.takes, CONFIG)
     const ready = { ...inside, kitchen: { opensOn: 1, eggs } }
     expect(goals(ready).goals).toEqual([{ kind: "cooker", id: KITCHEN }])
+  })
+
+  it("is to where the rest is made of what somebody waits for", () => {
+    const half = {
+      ...serving("both", TOAST),
+      players: inKitchen({ ann: by("trays") }).players,
+    }
+    expect(goals(half).goals).toEqual([{ kind: "cooker", id: KITCHEN }])
   })
 })

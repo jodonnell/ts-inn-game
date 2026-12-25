@@ -1532,7 +1532,7 @@ describe("the note with who wants what for breakfast", () => {
 })
 
 describe("what is being made in the kitchen", () => {
-  const { toaster, cooker, trays } = Object.fromEntries(
+  const { toaster, cooker, trays, sink } = Object.fromEntries(
     innWorld.rooms[innWorld.kitchen!].furniture.map((piece) => [
       piece.kind,
       piece,
@@ -1582,6 +1582,14 @@ describe("what is being made in the kitchen", () => {
     expect(shown(IN_HALLWAY, { keys })?.needsBothHands).toBe(false)
   })
 
+  it("tells in there that there is no clean tray left", () => {
+    const { trays: most } = CONFIG.breakfast
+    const toWash = (sink: number) => ({ kitchen: { opensOn: 0, sink } })
+    expect(shown(before(trays), toWash(most))?.hasNoTrays).toBe(true)
+    expect(shown(before(trays), toWash(most - 1))?.hasNoTrays).toBe(false)
+    expect(shown(IN_HALLWAY, toWash(most))?.hasNoTrays).toBe(false)
+  })
+
   it("has its places marked, and a hint of what E does there", () => {
     const kind = "carried" as const
     const tray = { "breakfast-tray-1": { kind, by: "ann" } }
@@ -1600,6 +1608,17 @@ describe("what is being made in the kitchen", () => {
     expect(at(trays, { ...idle, trays: tray })).toEqual([
       ...[{ kind: "returnTray" }, ["trays"]],
     ])
+    const used = {
+      "breakfast-tray-1": { kind, by: "ann", used: true },
+    } as const
+    expect(at(trays, { ...idle, trays: used })).toEqual([
+      ...[{ kind: "notWashed" }, ["trays"]],
+    ])
+    expect(at(sink, { ...idle, trays: used })).toEqual([
+      ...[{ kind: "toWash" }, ["sink"]],
+    ])
+    const hud = shown(before(sink), { kitchen: { opensOn: 0, sink: 1 } })
+    expect(hud?.hold).toBe("dishes")
   })
 })
 

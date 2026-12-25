@@ -63,7 +63,7 @@ const isMinded = (
   const { minds, unitsPerTile } = config
   const { room, place } = guest
   // One of them had it.
-  if (lying.kind === "emptyCup") return false
+  if (lying.kind === "emptyCup" || lying.kind === "usedTray") return false
   if (isTheirs(world, around, lying.id, config)) return false
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (room === null || !isInSuite(world, room, place)) return true

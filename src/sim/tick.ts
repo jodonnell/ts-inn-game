@@ -47,6 +47,7 @@ import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
+import { stepWashingUp } from "./washingUp"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -171,6 +172,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     boards: stepBoards(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
+  (world, state, config, { worked }) =>
+    stepWashingUp(world, state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),

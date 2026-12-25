@@ -115,6 +115,12 @@ export const WISHES = {
     coldAfter: 45,
     /** What each costs, on the bill of who gets it. */
     prices: { toast: 15, eggs: 20 },
+    /** For how many minutes a guest eats, before they put the tray out of their room. */
+    // 19 seconds
+    eats: 30,
+    /** How many steps one person takes to wash up one tray. */
+    // 2.5 seconds
+    washing: { workSteps: 50 },
     /** How many trays there are, each with a plate, and how wide and deep one is. */
     // 30 by 20 px
     trays: 3,

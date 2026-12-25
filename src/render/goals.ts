@@ -211,6 +211,7 @@ const SHAPES: Readonly<
   trays: (area) => join(FURNITURE.trays(area)),
   toaster: (area) => join(FURNITURE.toaster(area)),
   cooker: (area) => join(FURNITURE.cooker(area)),
+  sink: (area) => join(FURNITURE.sink(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
   // From the foot of the wall it hangs on
@@ -234,6 +235,7 @@ const lyingShapes = (
     cup: () => cupInHand(),
     emptyCup: () => cupInHand(true),
     ...{ breakfastTray: trayShape, emptyTray: trayShape },
+    usedTray: trayShape,
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
   }
@@ -251,7 +253,7 @@ const goalsIn = (world: World) =>
       ...{ linens: pieceOf("linens"), towels: pieceOf("towels") },
       ...{ washer: pieceOf("washer"), dryer: pieceOf("dryer") },
       ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
-      trays: pieceOf("trays"),
+      ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       "writing-desk": pieceOf("writing-desk"),

@@ -2,7 +2,7 @@ import { newGuestId } from "../arrivals"
 import { hasGivenUpOn } from "../breakfast"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
-import { hasKey, trayIdsOf } from "../cooking"
+import { hasKey, trayIdsOf, traysLeft } from "../cooking"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf, kitchenDoorOf } from "../doors"
@@ -361,6 +361,20 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
   )
 }
 
+/** Each tray is in one place, and nobody eats for longer than they do. */
+const areTraysRight: Rule = (_, state, config) => {
+  const { kitchen, trays } = state
+  if (!kitchen) return true
+  const { eaten = {}, sink, work } = kitchen
+  const latest = timeOf(state, config) + config.breakfast.eats
+  return (
+    traysLeft(state, config) >= 0 &&
+    !Object.keys(eaten).some((id) => Object.hasOwn(trays, id)) &&
+    Object.values(eaten).every(({ until }) => until <= latest) &&
+    !(work && !sink)
+  )
+}
+
 /**
  * Nobody is in the kitchen while it is shut, nor its door open. It is there once the inn
  * has bought it, and opens tomorrow at the latest. Nothing is made there before that, nor
@@ -440,7 +454,7 @@ const RULES: readonly Rule[] = [
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, isKitchenRight],
-  areOrdersRight,
+  ...[areOrdersRight, areTraysRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

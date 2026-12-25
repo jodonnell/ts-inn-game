@@ -18,7 +18,7 @@ import type { Stage } from "./stage"
 
 /*
  * The kitchen: its cupboards along the back wall, with a toaster and a cooker, what is
- * being made on them, and the trays for it. Each has a lamp that says how far that is:
+ * being made on them, the trays for it, and a sink to wash those up. Each of the two has a lamp that says how far that is:
  * amber while it is on, green once it is done, and red once it burns.
  */
 
@@ -187,6 +187,48 @@ export const cooker = (area: Area): BufferGeometry[] => {
   ]
 }
 
+const SINK = { width: 0.72, depth: 0.42 }
+
+/** A basin let into the worktop, with a tap behind it. */
+export const sink = (area: Area): BufferGeometry[] => {
+  const { x, z } = middleOn(area)
+  const { width, depth } = SINK
+  const rim = { x: x - width / 2, z: z - depth / 2, width, depth }
+  const spout = { x, z: area.z + 0.12 }
+  return [
+    ...cupboard(area),
+    glazed(block(rim, ...([COUNTER, 0.05, ENAMEL, 0.02] as const))),
+    // The water in it
+    glazed(
+      block(
+        {
+          ...{ x: rim.x + 0.05, z: rim.z + 0.05 },
+          ...{ width: width - 0.1, depth: depth - 0.1 },
+        },
+        ...([COUNTER + 0.045, 0.01, 0x8fb8c8, 0] as const),
+      ),
+    ),
+    polished(
+      spindle(
+        spout,
+        [
+          [0.03, COUNTER],
+          [0.02, COUNTER + 0.03],
+          [0.02, COUNTER + 0.26],
+          [0, COUNTER + 0.27],
+        ],
+        ...([CHROME, 12] as const),
+      ),
+    ),
+    polished(
+      block(
+        { x: x - 0.02, z: spout.z, width: 0.04, depth: 0.22 },
+        ...([COUNTER + 0.24, 0.035, CHROME, 0.012] as const),
+      ),
+    ),
+  ]
+}
+
 /** Two slices, each on a side of its own, lying or standing. */
 const slice = (color: number) =>
   block(
@@ -306,6 +348,26 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
 
+/** What is left on a plate that somebody has eaten from: crumbs, and yolk. */
+export const leftOnTray = (): BufferGeometry =>
+  join([
+    spindle(
+      { x: -0.02, z: 0.02 },
+      [
+        [0.07, PLATE + 0.013],
+        [0.05, PLATE + 0.018],
+        [0, PLATE + 0.018],
+      ],
+      ...([YOLK.good, 7] as const),
+    ),
+    ...[
+      [-0.16, 0.05],
+      [-0.12, -0.08],
+      [-0.02, -0.11],
+      [0.05, 0.1],
+    ].map(([x, z]) => ball({ x, z }, PLATE + 0.022, 0.014, 0x8a5a2a)),
+  ])
+
 /** Over what is hot: a few pale wisps. */
 export const steamShape = (): BufferGeometry =>
   join(
@@ -363,12 +425,28 @@ export const createKitchenView = ({
     mesh.position.set(x, COUNTER + 0.07 * i, z)
     return [mesh]
   }).flat()
+  const basin = furniture.find(({ kind }) => kind === "sink")
+  const inSink = Array.from({ length: config.breakfast.trays }, (_, i) => {
+    if (!basin) return []
+    const { x, z } = middleOn(areaOf(basin, config))
+    const name = `tray ${i + 1} in the sink`
+    const mesh = add([trayShape(), leftOnTray()], name)
+    // Each leans in it on one side
+    mesh.position.set(x - 0.1 + 0.1 * i, COUNTER + 0.2, z + 0.02)
+    mesh.rotation.set(0, 0, 1.1)
+    mesh.scale.setScalar(0.7)
+    return [mesh]
+  }).flat()
   return (state) => {
     for (const { course, how, mesh } of appliances)
       mesh.visible = cookedOn(state, course, config) === how
     const left = traysLeft(state, config)
     trays.forEach((mesh, i) => {
       mesh.visible = i < left
+    })
+    const toWash = state.kitchen?.sink ?? 0
+    inSink.forEach((mesh, i) => {
+      mesh.visible = i < toWash
     })
   }
 }

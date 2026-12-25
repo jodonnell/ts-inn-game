@@ -84,7 +84,7 @@ export const eaterIn = (state: GameState) => guestOf(state, EATER)
 export const KITCHEN = world.kitchen!
 
 /** Where somebody stands right in front of a piece of the kitchen. */
-export const by = (kind: "toaster" | "cooker" | "trays"): Place => {
+export const by = (kind: "toaster" | "cooker" | "trays" | "sink"): Place => {
   const piece = world.rooms[KITCHEN].furniture.find(
     (each) => each.kind === kind,
   )!

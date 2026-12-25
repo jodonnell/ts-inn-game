@@ -87,6 +87,8 @@ export type Furniture = Rect &
       | "trays"
       | "toaster"
       | "cooker"
+      // Where trays are washed up
+      | "sink"
   }>
 
 /**

@@ -1409,3 +1409,12 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
   so good and bad ones cancel each other out. They pay for what they got, however it was. Default: so.
 - (6.4) Early is as good as in time, as long as they are up. Default: so.
 - (6.4) SAVE_VERSION 89, no upgrade. Default: so.
+- (6.5) A guest eats for 19 seconds, and then the tray stands in the hallway beside their door, not in their room: nobody has
+  to go in there for it, and minds being walked in on. While they eat it is nowhere to be seen. Default: so.
+- (6.5) A used tray in the hallway bothers no guest, as an empty cup doesn't. One with food on it that lies about does, and
+  so does any in a guest's room. Default: so.
+- (6.5) Used trays go in the sink with E, one at a time, and there E is held to wash them up, 2.5 seconds for each. So does a
+  tray with something on it that nobody wants any more. Default: so.
+- (6.5) Sally leaves trays to the players, and washes nothing up. Default: so.
+- (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so.
+- (6.5) SAVE_VERSION 90, no upgrade. Default: so.

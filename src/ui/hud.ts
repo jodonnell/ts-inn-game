@@ -54,6 +54,7 @@ import {
 } from "./hud/evening"
 import {
   cookingFor,
+  hasNoTrays,
   needsBothHands,
   ordersFor,
   trayFor,
@@ -109,6 +110,8 @@ export type Hud = Readonly<{
   tray: "hot" | "cold" | null
   /** They can take no tray there, as they have a key in hand. */
   needsBothHands: boolean
+  /** There is no clean one left there. */
+  hasNoTrays: boolean
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What the day cost, which comes after it. */
@@ -200,6 +203,7 @@ export const hudOf = (
     cooking: cookingFor(world, current, player, config),
     tray: trayFor(current, player, config),
     needsBothHands: needsBothHands(world, current, player),
+    hasNoTrays: hasNoTrays(world, current, player, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(world, current, player, config),

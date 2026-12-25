@@ -1,7 +1,13 @@
 import { bedOf, isInBed } from "./beds"
 import { isToBeMended } from "./blackout"
 import type { Config } from "./config"
-import { cookedOn, coursesOf, MADE_ON, type KitchenPiece } from "./cooking"
+import {
+  cookedOn,
+  coursesOf,
+  isClean,
+  MADE_ON,
+  type KitchenPiece,
+} from "./cooking"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
 import {
@@ -12,7 +18,7 @@ import {
   type TidiedInto,
 } from "./litter"
 import { isOrderOn, waitingIn } from "./serving"
-import type { GameState, Player, Tray, Want } from "./state"
+import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { strippedIn } from "./linen"
@@ -125,7 +131,21 @@ const eatersIn = (
   ]
 }
 
-/** Where a tray goes for who waits for nothing on it: to what is ready, or else its shelf. */
+/** Whether anybody who still waits for breakfast could have what is on a tray as a part of it. */
+const isWanted = ({ guests }: GameState, tray: Tray): boolean =>
+  guests.some(
+    ({ breakfast }) =>
+      breakfast &&
+      coursesOf("both").every(
+        (course) => !tray[course] || coursesOf(breakfast.what).includes(course),
+      ),
+  )
+
+/**
+ * Where in the kitchen a tray goes that nobody can be handed now: one that is clean to what
+ * is ready, or else back on its shelf. One with a part of a breakfast on it goes where the
+ * rest is made. All others go into the sink.
+ */
 const inKitchen = (
   world: World,
   state: GameState,
@@ -134,13 +154,21 @@ const inKitchen = (
   config: Config,
 ): Goal[] => {
   if (room !== world.kitchen) return []
-  const ready = coursesOf("both").filter((course) => {
-    const how = cookedOn(state, course, config)
-    return !tray[course] && (how === "good" || how === "burnt")
-  })
-  return ready.length > 0
-    ? ready.flatMap((course) => pieceIn(world, room, MADE_ON[course]))
-    : pieceIn(world, room, "trays")
+  const lacks = coursesOf("both").filter((course) => !tray[course])
+  const to = (courses: readonly Course[]) =>
+    courses.flatMap((course) => pieceIn(world, room, MADE_ON[course]))
+  if (isClean(tray)) {
+    const ready = to(
+      lacks.filter((course) => {
+        const how = cookedOn(state, course, config)
+        return how === "good" || how === "burnt"
+      }),
+    )
+    return ready.length > 0 ? ready : pieceIn(world, room, "trays")
+  }
+  return !tray.used && isWanted(state, tray)
+    ? to(lacks)
+    : pieceIn(world, room, "sink")
 }
 
 /**

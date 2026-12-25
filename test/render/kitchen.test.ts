@@ -49,6 +49,14 @@ describe("the kitchen", () => {
     expect(onShelf({ [first]: held })).toBe(others.length + 1)
   })
 
+  it("has those in the sink that are to be washed up", () => {
+    const inSink = (sink?: number) =>
+      seen({ kitchen: { opensOn: 0, ...(sink && { sink }) } }).filter((name) =>
+        name.endsWith("in the sink"),
+      ).length
+    expect([inSink(), inSink(1), inSink(2)]).toEqual([0, 1, 2])
+  })
+
   it("shows a tray in hand or on the floor with all that is on it", () => {
     const partsOf = (trays: GameState["trays"], id: string) =>
       seen({ trays }).filter((name) => name === id).length
@@ -62,6 +70,7 @@ describe("the kitchen", () => {
       ).toBe(2)
       const both = { ...at, toast: "burnt", eggs: "good", since: 0 } as const
       expect(partsOf({ [second]: both }, second)).toBe(3)
+      expect(partsOf({ [first]: { ...at, used: true } }, first)).toBe(2)
       // It steams while it is hot.
       expect(partsOf({ [second]: { ...both, since: 4990 } }, second)).toBe(4)
     }

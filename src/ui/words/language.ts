@@ -47,6 +47,8 @@ export type TapHint =
         | NeedsTowelsTap["kind"]
         | "takeTray"
         | "returnTray"
+        | "toWash"
+        | "notWashed"
         | ServeTap["kind"]
     }>
   | Readonly<{ kind: "cook" | "scrape" | "plate"; course: Course }>
@@ -112,7 +114,7 @@ export type MortgageId =
 /** What is said on the note about breakfast. */
 export type KitchenId =
   | ("breakfast" | "late" | Cooked | "raw")
-  | ("onTray" | "hot" | "cold" | "needsBothHands")
+  | ("onTray" | "hot" | "cold" | "needsBothHands" | "noTrays")
 
 /** What is said in the shop besides its things. */
 export type ShopId = "title" | "have" | "yours" | "takeBack"

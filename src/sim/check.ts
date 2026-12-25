@@ -10,6 +10,7 @@ import {
   setOf,
   maybe,
   orNull,
+  where,
   isWhole,
   whole,
   keyOf,
@@ -24,6 +25,7 @@ import { playerIn } from "./check/players"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
+import { trayIdsOf } from "./cooking"
 import type { Fire, GameState, Kitchen, Payment } from "./state"
 import type { World } from "./world"
 
@@ -84,6 +86,17 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         opensOn: isDay,
         toast: maybe(isStep),
         eggs: maybe(isStep),
+        eaten: maybe(
+          where(
+            areOf(
+              new Set(trayIdsOf(config)),
+              recordOf({ room: isGuestRoom, until: isMinute }),
+            ),
+            (eaten) => Object.keys(eaten).length > 0,
+          ),
+        ),
+        sink: maybe(whole(1, config.breakfast.trays)),
+        work: maybe(whole(1, config.breakfast.washing.workSteps - 1)),
       }),
     ),
     extras: recordOf<GameState["extras"]>({

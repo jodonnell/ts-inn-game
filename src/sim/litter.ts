@@ -25,8 +25,8 @@ import {
 /**
  * What is carried: everything that lay on a floor at first, `towels` of a room
  * among it, bags, a `bigBag` of them, the clean `towel` that is from the closet or others that aren't, a `cup` of
- * coffee, an `emptyCup`, a `breakfastTray` with anything on it or an `emptyTray`, and the
- * linen of a bed.
+ * coffee, an `emptyCup`, a `breakfastTray` with anything on it, an `emptyTray` or a
+ * `usedTray`, and the linen of a bed.
  */
 export type Carried =
   | Litter["kind"]
@@ -39,6 +39,7 @@ export type Carried =
   | "emptyCup"
   | "breakfastTray"
   | "emptyTray"
+  | "usedTray"
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
@@ -172,8 +173,11 @@ const LOOSE = {
     sizeOf: (_, { coffee }) => coffee.cupSize,
   },
   trays: {
-    kindOf: ({ trays }, id) =>
-      trays[id].toast || trays[id].eggs ? "breakfastTray" : "emptyTray",
+    kindOf: ({ trays }, id) => {
+      const { used, toast, eggs } = trays[id]
+      if (used) return "usedTray"
+      return toast || eggs ? "breakfastTray" : "emptyTray"
+    },
     sizeOf: (_, { breakfast }) => breakfast.traySize,
   },
   linen: {
@@ -646,4 +650,4 @@ export const withoutLitterOf = (
 
 /** Whether it is one of the kitchen's trays, with anything on it or not. */
 export const isTray = (kind: Carried): boolean =>
-  kind === "breakfastTray" || kind === "emptyTray"
+  kind === "breakfastTray" || kind === "emptyTray" || kind === "usedTray"

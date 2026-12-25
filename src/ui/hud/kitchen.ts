@@ -1,7 +1,7 @@
 import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { cookedOn, hasKey, isHot, trayOf } from "@/src/sim/cooking"
+import { cookedOn, hasKey, isHot, trayOf, traysLeft } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState, Player } from "@/src/sim/state"
 import { roomAt, type World } from "@/src/sim/world"
 import { numberOf } from "./places"
@@ -82,3 +82,14 @@ export const needsBothHands = (
   inBed === undefined &&
   roomAt(world, place) === world.kitchen &&
   hasKey(state, id)
+
+/** Whether they are in the kitchen, and all trays are somewhere else, or are to be washed up. */
+export const hasNoTrays = (
+  world: World,
+  state: GameState,
+  { place, inBed }: Player,
+  config: Config,
+): boolean =>
+  inBed === undefined &&
+  roomAt(world, place) === world.kitchen &&
+  traysLeft(state, config) === 0

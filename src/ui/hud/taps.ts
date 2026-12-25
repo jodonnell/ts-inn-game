@@ -135,7 +135,10 @@ export const tapMarkOf = (
       return pieceMark(MADE_ON[tap.course])
     case "takeTray":
     case "returnTray":
+    case "notWashed":
       return pieceMark("trays")
+    case "toWash":
+      return pieceMark("sink")
     case "goToBed": {
       const bed = freeBedIn(world, state, room)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }

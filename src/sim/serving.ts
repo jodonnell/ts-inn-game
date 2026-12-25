@@ -10,12 +10,14 @@ import { isInReach, nearest } from "./reach"
 import { withChanged } from "./shared"
 import { bodyOf } from "./standing"
 import type { Breakfast, GameState, Guest, Meal, Tray } from "./state"
+import { withEater } from "./kitchen"
 import { roomAt, type Place, type World } from "./world"
 
 /*
  * Breakfast that is brought to who has ordered it. They have to be awake in their room, and
  * all that they want has to be on the tray. What was wrong with it, if anything, is the
- * worst of it: burnt, late or cold. They eat and pay for it anyway.
+ * worst of it: burnt, late or cold. They eat and pay for it anyway. What becomes of the tray
+ * is in washingUp.ts.
  */
 
 type Around = Pick<GameState, "guests" | "trays" | "step" | "playFrom">
@@ -115,22 +117,26 @@ const eats = (
  * The state after a player's tap by who waits, in the step after `before`. It changes
  * nothing if someone settled before them has brought it.
  */
-export const serveBreakfast = <T extends Pick<GameState, "guests" | "trays">>(
+export const serveBreakfast = <
+  T extends Pick<GameState, "guests" | "trays" | "kitchen">,
+>(
   state: T,
   tap: ServeTap,
   playerId: string,
   before: Pick<GameState, "step" | "playFrom">,
   config: Config,
 ): T => {
-  const { guests, trays } = state
+  const { guests, trays, kitchen } = state
   const [id, tray] = trayOf(state, playerId) ?? []
-  const breakfast = guests.find((each) => each.id === tap.guest)?.breakfast
+  const { breakfast, room } = guests.find((each) => each.id === tap.guest) ?? {}
   if (tap.kind === "notOrdered" || !tray || !breakfast) return state
+  if (!kitchen || !room) return state
   if (!isOrderOn(breakfast, tray)) return state
   const meal = mealOn(tray, breakfast, before, config)
   return {
     ...state,
     trays: without(trays, id),
+    kitchen: withEater(kitchen, id!, room, timeOf(before, config), config),
     guests: withChanged(guests, tap.guest, (guest) =>
       eats(guest, meal, before.step + 1, config),
     ),

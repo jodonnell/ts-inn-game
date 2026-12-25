@@ -323,6 +323,19 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "There is no clean tray left: wash up."],
+    ["es", "No queda ninguna bandeja limpia: hay que fregar."],
+  ] as const)(
+    "says in the kitchen that all trays are to be washed up: %s",
+    async (locale, text) => {
+      const place = innWorld.rooms[innWorld.kitchen!].markers.entrance
+      const kitchen = { opensOn: 0, sink: CONFIG.breakfast.trays }
+      await mount(gameWith({ ann: { place } }, { kitchen }), locale)
+      expect(document.querySelector(".breakfast p")?.textContent).toBe(text)
+    },
+  )
+
+  it.each([
     ["en", "Hang up the key first: a tray takes both hands."],
     ["es", "Primero cuelga la llave: la bandeja ocupa las dos manos."],
   ] as const)(

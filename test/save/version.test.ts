@@ -326,9 +326,13 @@ const SHAPE = [
   "keys.room-1.kind: string",
   "keys.room-3.id: string",
   "keys.room-3.kind: string",
+  "kitchen.eaten.breakfast-tray-3.room: string",
+  "kitchen.eaten.breakfast-tray-3.until: number",
   "kitchen.eggs: number",
   "kitchen.opensOn: number",
+  "kitchen.sink: number",
   "kitchen.toast: number",
+  "kitchen.work: number",
   "laundry.dryer.sheets: number",
   "laundry.dryer.towels: number",
   "laundry.dryer.until: number",
@@ -500,6 +504,10 @@ const SHAPE = [
   "trays.breakfast-tray-2.since: number",
   "trays.breakfast-tray-2.x: number",
   "trays.breakfast-tray-2.y: number",
+  "trays.breakfast-tray-4.room: string",
+  "trays.breakfast-tray-4.used: boolean",
+  "trays.breakfast-tray-4.x: number",
+  "trays.breakfast-tray-4.y: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -878,7 +886,13 @@ it("has a new version whenever older saves may not fit any more", () => {
   const paidFor = { ...boardedUp, reopensOn }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const cooking: GameState = {
-    ...{ ...known, kitchen: { opensOn: 1, toast: 1, eggs: 1 } },
+    ...{
+      ...known,
+      kitchen: {
+        ...{ opensOn: 1, toast: 1, eggs: 1, sink: 1, work: 1 },
+        eaten: { "breakfast-tray-3": { room: "room-1", until: 1 } },
+      },
+    },
     trays: {
       "breakfast-tray-1": {
         kind: "carried",
@@ -886,6 +900,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         toast: "good",
         since: 1,
       },
+      "breakfast-tray-4": { ...lying, used: true },
       "breakfast-tray-2": { ...lying, eggs: "burnt", since: 1 },
     },
     guests: known.guests.map((each) => ({
@@ -935,7 +950,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1220,7 +1235,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
-      kitchen: "38400 x 19200 at 179200, 73600, 88da4b457dde",
+      kitchen: "38400 x 19200 at 179200, 73600, c89c38c795a7",
       lobby: "51200 x 48000 at 163200, 28800, 5fe88580af26",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",

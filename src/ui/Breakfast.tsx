@@ -2,7 +2,10 @@ import type { Hud } from "./hud"
 import type { Words } from "./words"
 
 type BreakfastProps = Readonly<{
-  hud: Pick<Hud, "orders" | "cooking" | "tray" | "needsBothHands">
+  hud: Pick<
+    Hud,
+    "orders" | "cooking" | "tray" | "needsBothHands" | "hasNoTrays"
+  >
   words: Words
 }>
 
@@ -11,10 +14,13 @@ type BreakfastProps = Readonly<{
  * in the kitchen how far that is. It says as well whether what one carries is still hot.
  */
 export const Breakfast = ({
-  hud: { orders, cooking, tray, needsBothHands },
+  hud: { orders, cooking, tray, needsBothHands, hasNoTrays },
   words,
 }: BreakfastProps) =>
-  (orders.length + cooking.length > 0 || tray || needsBothHands) && (
+  (orders.length + cooking.length > 0 ||
+    tray ||
+    needsBothHands ||
+    hasNoTrays) && (
     <section className="breakfast note" aria-label={words.kitchen("breakfast")}>
       <h2>{words.kitchen("breakfast")}</h2>
       <ul>
@@ -38,5 +44,6 @@ export const Breakfast = ({
         )}
       </ul>
       {needsBothHands && <p>{words.kitchen("needsBothHands")}</p>}
+      {hasNoTrays && <p>{words.kitchen("noTrays")}</p>}
     </section>
   )

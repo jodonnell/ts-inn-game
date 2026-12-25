@@ -1,6 +1,6 @@
 import { todayOf } from "./clock"
 import type { Config } from "./config"
-import type { GameState } from "./state"
+import type { GameState, Kitchen } from "./state"
 
 /*
  * The kitchen, off the lobby. It is shut with boards until the inn has bought it, and
@@ -13,3 +13,27 @@ export type WhenBought = Pick<GameState, "kitchen" | "step" | "playFrom">
 /** Whether it is open, which it is from the day on that it was bought for. */
 export const isKitchenOpen = (state: WhenBought, config: Config): boolean =>
   state.kitchen !== null && todayOf(state, config) >= state.kitchen.opensOn
+
+/** The id of the job that washing up is. */
+export const DISHES = "dishes"
+
+/** The kitchen with one more tray that somebody in a room eats from. */
+export const withEater = (
+  kitchen: Kitchen,
+  tray: string,
+  room: string,
+  now: number,
+  { breakfast }: Config,
+): Kitchen => ({
+  ...kitchen,
+  eaten: {
+    ...kitchen.eaten,
+    [tray]: { room, until: Math.floor(now) + breakfast.eats },
+  },
+})
+
+/** With one more to be washed up. */
+export const withToWash = (kitchen: Kitchen): Kitchen => ({
+  ...kitchen,
+  sink: (kitchen.sink ?? 0) + 1,
+})

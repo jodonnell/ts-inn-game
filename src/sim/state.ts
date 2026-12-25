@@ -355,6 +355,8 @@ export type Tray = Loose &
      * It is missing while nothing is.
      */
     since?: number
+    /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
+    used?: true
   }>
 
 /** How a breakfast was: at its best hot and in time, or it never came. */
@@ -483,6 +485,14 @@ export type Kitchen = Readonly<{
    */
   toast?: number
   eggs?: number
+  /**
+   * The trays that somebody eats from, by their ids: in which room, and until when, in
+   * minutes since the game's first midnight. It is missing while there are none.
+   */
+  eaten?: Readonly<Record<string, Readonly<{ room: string; until: number }>>>
+  /** How many trays are in the sink, and how many steps of work the next has had. */
+  sink?: number
+  work?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
