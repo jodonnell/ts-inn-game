@@ -382,7 +382,8 @@ is, from `assets/music/snores.json`, which the script of the music writes down: 
 one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
 whistler open their eyes at the notes that nearly wake them.
 Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
-how far it is, or that it is hushed while all is black, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
+how far it is, or that it is hushed while all is black, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game`
+makes the pieces, out of `scripts/riffs`: what those over a slow break have in common is in `scripts/dust.mjs`.
 Once they are gone players sigh (`sighOf`), and only then is the visit over.
 
 ### Bedtime and the report
@@ -490,5 +491,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+- `scripts/count/run.mjs` has a bot play whole games by the rules and prints the money of each evening, to balance the
+  numbers in `CONFIG`. How to ask it is in `scripts/count/count.ts`. Asked for `saturday`, it prints a save code from the
+  second morning, to try the days after the first.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

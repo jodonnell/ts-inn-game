@@ -84,7 +84,7 @@ describe("the mortgage", () => {
   })
 
   it("takes what there is, and adds what is left to the next day's", () => {
-    const money = perDay / 4
+    const money = Math.floor(perDay / 4)
     const start = toMortgage(evening(money))
     expect(mortgageOf(start, 0, CONFIG)).toEqual({
       ...{ today: perDay, before: 0, due: perDay },

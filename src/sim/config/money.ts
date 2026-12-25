@@ -12,17 +12,17 @@ const INN_SHOP = {
   /** How far from the phone someone can go who is on it, in place of `cordTiles` in wishes.ts */
   longCord: { price: 20, tiles: 8 },
   /** How much work anybody does in a step then, instead of 1: at toilets, see tools.ts, */
-  properPlunger: { price: 30, work: 2 },
+  properPlunger: { price: 10, work: 2 },
   /** and at the fuse box. */
-  fuseLabels: { price: 30, work: 2 },
+  fuseLabels: { price: 10, work: 2 },
   /** How many things a bin holds, in place of `binHolds` in chores.ts */
-  biggerBins: { price: 40, holds: 5 },
+  biggerBins: { price: 10, holds: 5 },
   /** How many patches of mud who comes in from the rain leaves, in place of `mudPatches` in chores.ts */
-  doormat: { price: 40, patches: 2 },
+  doormat: { price: 20, patches: 2 },
   /** How many sheets and towels there are besides those in the rooms, in place of `spares` in chores.ts */
-  spareLinen: { price: 50, spares: 4 },
+  spareLinen: { price: 30, spares: 4 },
   /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
-  bigCoffeeMachine: { price: 80, holds: 8 },
+  bigCoffeeMachine: { price: 30, holds: 8 },
   /** By how much less time it takes to repair a floorboard, in percent: see disrepair.ts */
   goodHammer: { price: 30, percentLess: 50 },
   /** By how much less likely a door is to wake who sleeps, in percent: see waking.ts */
@@ -44,11 +44,11 @@ export type InnItemId = keyof typeof INN_SHOP
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
   ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
-  ...{ "room-4": 50, "room-5": 50 },
+  ...{ "room-4": 80, "room-5": 80 },
 }
 
 const PAYS_PERCENT: Readonly<Record<number, number>> = {
-  ...{ 1: 25, 2: 50, 3: 80, 4: 100, 5: 120 },
+  ...{ 1: 40, 2: 60, 3: 80, 4: 100, 5: 120 },
 }
 
 export const MONEY = {
@@ -71,17 +71,17 @@ export const MONEY = {
    * on each day from one of them on, counted from 0: see money.ts.
    */
   // From Sunday
-  mortgage: { perDay: 100, climbs: 25, climbsFrom: 2 },
+  mortgage: { perDay: 90, climbs: 30, climbsFrom: 2 },
   /** What each thing costs that the shop sells to a player, and does. */
   shop: {
     /** How much work one does with it in a step, instead of 1: at cobwebs, see tools.ts, */
     goodBroom: { price: 20, work: 2 },
     /** and at mud. */
-    betterMop: { price: 60, work: 2 },
+    betterMop: { price: 20, work: 2 },
     /** For walking and running */
-    runningShoes: { price: 200, percentFaster: 15 },
+    runningShoes: { price: 100, percentFaster: 15 },
     /** How many small things one can carry in it at once: see `hasRoomFor` in loose.ts */
-    basket: { price: 120, holds: 3 },
+    basket: { price: 60, holds: 3 },
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: INN_SHOP,
@@ -95,7 +95,7 @@ export const MONEY = {
    */
   // More than any guest leaves
   repair: {
-    prices: [150, 250],
+    prices: [60, 100],
     strewn: { from: 4, to: 6 },
     mud: { from: 2, to: 4 },
   },

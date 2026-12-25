@@ -117,8 +117,11 @@ describe("the repair of a room in the shop", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
     expect(choicesOf(open)).toEqual([...["goodNight", ...OWN, ...SALLYS]])
     const poor = shopping(cheap - 1)
+    const tooDear = itemsIn(CONFIG).filter(
+      (id) => CONFIG.shop[id].price >= cheap,
+    )
     expect(choicesOf(poor)).toEqual(
-      choicesOf(open)?.filter((id) => id !== "runningShoes"),
+      choicesOf(open)?.filter((id) => !tooDear.some((each) => each === id)),
     )
     expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
   })

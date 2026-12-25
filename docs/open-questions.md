@@ -1228,8 +1228,10 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 
 ## The music of later days
 
-- From the second day on three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. They
-  come in turns, so each day begins with another one. A fourth plays at 11 PM for who is still up. Default: so.
+- From the second day on three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. A
+  fourth plays at 11 PM for who is still up. Default: so.
+- There are sixteen for the day and four quieter ones for the night, always in the same order. One by day comes again
+  after five days or so, and one at night after four. Default: so.
 - They go by the clock and not by what goes on in the inn. Default: so.
 - The first morning after has none before 12:50 PM, for the children and the silence after them. Default: so.
 - They stop as all players are in bed. Default: so.
@@ -1576,3 +1578,33 @@ the Mac.
   plunger of 3.5 changes. Default: so.
 - (Upgrades) The shop's page shows the six new things already, each with the picture of the coffee machine, and has far too
   many entries for its paper. Default: left to 3.4, which gives it shelves.
+- (4.1) The mortgage starts at 90 and climbs by 30, not 100 and 25, so that three rooms are enough until Wednesday and not
+  after it. Default: so.
+- (4.1) It climbs without end, so in the second week everybody owes more each day, whatever they do: some 450 to 700 by the second
+  Sunday even with good service. Should it stop at some point, once the game goes on for longer? That needs a new rule.
+  Default: no, as the days until Wednesday are what is to be tried now.
+- (4.1) A night in Rooms 4 and 5 costs 80, not 50, so that growing pays. The master bedroom stays the dearest, with 90. That is
+  also so on Friday, before the storm shuts them, and leaves some 50 to 70 more on Saturday evening. Default: so.
+- (4.1) The repairs cost 60 and 100, not 150 and 250. The first is less than one night there, but as service gets worse in all rooms,
+  a room only earns the bot some 15 a day more. Whoever keeps up better earns far more with it. Default: so.
+- (4.1) Two stars pay 60% and one 40%, not 50% and 25%, so that it is a fifth for each star, and bad service is behind without
+  being lost at once. Default: so.
+- (4.1) Shoes cost 100 (200 before), the basket 60 (120), the bigger coffee machine and the spare linen 30 (80 and 50), the mop and the
+  doormat 20 (60 and 40), the plunger, the labels and the bigger trash cans 10 (30, 30 and 40). Sally's full days cost 30 more (50)
+  and her coffee 10 more (20). The broom and the cord stay at 20. Default: so.
+- (4.1) Small things don't pay for themselves in money, not even in eight days, and a room with a broom, a mop and linen isn't better
+  than the room alone. An earlier version of the bot earned 20 a day more with a room, shoes, a basket and a broom, but only as
+  they were had for nothing: at their prices they don't pay back by Wednesday. Is it enough that they save a person
+  time and trouble? Or should they do more, such as a mop three times as quick? Default: left, until somebody has played it.
+- (4.1) Sally's full days cost the bot more than they bring in: a room with them is behind the room alone. Default: left at 30.
+- (4.1) Bigger trash cans save the bot nothing at any price: whoever makes up a room empties its can anyway. They would need a rule
+  of their own, such as that a can need not be empty for a room to be fully clean while it is less than half full. Default: only cheap.
+- (4.1) Who owes the bank can buy nothing, so with bad service the shop is of no use from Tuesday on at the latest. Should the bank leave one a
+  little to spend? That needs a new rule. Default: no.
+- (4.1) The bot knows the rules and all that happens in the inn, 1.5 seconds later, and never loses its way: the good one is likely
+  better than somebody who plays it for the first time. The bad one notices after 8 seconds, stops to think, never runs,
+  never mends a board and leaves doors open. Neither works while on the phone, so the cord is not measured, nor plans its walks for
+  the basket. They always work in the same order, with cobwebs late, and the stars that a fourth and fifth room cost go by
+  that. Sheets and towels are moved on as soon as rooms need more than there are on the shelves, but with four and five rooms
+  a load still waits for some 90 to 170 seconds a day while a free room lacks it, as something else comes first.
+  Default: to be compared with a real game after 4.2.

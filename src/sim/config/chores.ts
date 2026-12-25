@@ -11,13 +11,13 @@ const EXTRAS = {
   /** What it costs more for each day, and when she comes and goes then */
   // She is due at 7 AM, and to stay until 7 PM.
   fullDays: {
-    perDay: 50,
+    perDay: 30,
     comes: { from: 7 * 60 + 20, to: 8 * 60 },
     goes: { from: 17 * 60 + 45, to: 18 * 60 + 30 },
   },
   /** The coffee that she helps herself to in the lobby: see pickMeUp.ts. */
   coffeeBreaks: {
-    perDay: 20,
+    perDay: 10,
     /** By how much more she gets done in a step with a cup, walking and working, */
     percentFaster: 50,
     /** and for how many minutes. */

@@ -1,6 +1,7 @@
 import { writeSave } from "@/src/save/format"
 import { quietInn as innWorld } from "../test/quietInn"
 import { CONFIG } from "@/src/sim/config"
+import { amountFor } from "@/src/sim/money"
 import { createGame, type GameState } from "@/src/sim/state"
 import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
@@ -23,17 +24,22 @@ const SAVED: GameState = {
   ),
   payments: [
     {
-      ...{ guest: "pat", room: "room-3", amount: 50, fullPrice: 200 },
+      ...{ guest: "pat", room: "room-3", fullPrice: 200 },
+      amount: amountFor(200, 1, CONFIG),
       ...{ stars: 1, paidAt: 10 },
       reasons: ["both", "longWait"],
     },
     {
-      ...{ guest: "kim", room: "room-2", amount: 100, fullPrice: 100 },
+      ...{ guest: "kim", room: "room-2", fullPrice: 100 },
+      amount: amountFor(100, 4, CONFIG),
       ...{ stars: 4, paidAt: 20 },
       reasons: [],
     },
   ],
 }
+
+/** All that they have paid. */
+const TAKEN = SAVED.payments.reduce((sum, { amount }) => sum + amount, 0)
 
 const goOn = async (page: Page, search = "") => {
   await page.goto(`/?new&e2e=1${search}`)
@@ -61,7 +67,7 @@ const canClose = async (page: Page) => {
 test("comes back after a reload until it is closed", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await openSaved(page)
-  await expect(report(page)).toContainText("Taken in today$150")
+  await expect(report(page)).toContainText(`Taken in today$${TAKEN}`)
   await expect(report(page).getByRole("button")).toBeFocused()
 
   await goOn(page)
@@ -70,7 +76,8 @@ test("comes back after a reload until it is closed", async ({ page }) => {
   await report(page).getByRole("button", { name: "Continue" }).click()
   await expect(report(page)).toContainText("Mortgage")
   await canClose(page)
-  await report(page).getByRole("button", { name: "Pay $100" }).click()
+  const pay = `Pay $${CONFIG.mortgage.perDay}`
+  await report(page).getByRole("button", { name: pay }).click()
   await expect(report(page)).toContainText("The shop")
   await canClose(page)
   await report(page).getByRole("button", { name: "Goodnight" }).click()
@@ -98,7 +105,7 @@ const LARGEST_BILL: GameState = {
   })),
 }
 
-/** The shop with all that it can have, and too little money for all but Sally. */
+/** The shop with all that it can have, and no money, which is too little for all but Sally. */
 const FULLEST_SHOP: GameState = {
   ...SAVED,
   step: stepAt(24 + 22),
@@ -107,7 +114,7 @@ const FULLEST_SHOP: GameState = {
     closedRooms: ["room-4", "room-5"],
     stormHit: { "room-4": 0, "room-5": 0 },
   },
-  spent: { ...SAVED.spent, mortgage: 100 },
+  spent: { ...SAVED.spent, mortgage: TAKEN },
 }
 
 /** It is all in the window, and its paper doesn't scroll, as the keys can't do that. */
