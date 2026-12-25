@@ -219,6 +219,7 @@ export const stepEarly = (
   state: Around,
   config: Config,
 ): GameState["guests"] => {
+  if (!state.guests.some(({ early }) => early)) return state.guests
   const now = timeAfter(state, config)
   const stepOne = (around: Around, each: Guest): Guest => {
     const { step, players } = around

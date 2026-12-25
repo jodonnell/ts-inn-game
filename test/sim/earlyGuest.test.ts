@@ -4,6 +4,7 @@ import { isBellRung } from "@/src/session/bell"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
+import { biteGuest } from "@/src/sim/bitten"
 import { REMARKED } from "@/src/sim/earlyGuest"
 import { bagIdOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -267,4 +268,13 @@ describe("what they think of the lobby", () => {
     expect(plans.indexOf("sit", poured)).toBeGreaterThan(poured)
     expect(theEarly(states[plans.indexOf("sit", poured)]).cup).toBeDefined()
   })
+})
+
+it("sits down again if the goose has bitten them, as they have no room to run to", () => {
+  const start = playedUntil(beforeEarly(), isSeated).at(-1)!
+  const { id, place } = theEarly(start)
+  const bitten = biteGuest(world, start, id, place, CONFIG)
+  const states = playedUntil(bitten, isSeated)
+  areAllSound(states)
+  expect(theEarly(states.at(-1)!).early).toBeDefined()
 })
