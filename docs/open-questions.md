@@ -1397,3 +1397,15 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (stuck bell) It sticks on 15 days of a hundred, from Sunday on, between 10 AM and 5 PM, with no other trouble on that day.
+  Default: so, until the event picker decides.
+- (stuck bell) Freeing it takes 15 seconds alone, in five goes of three, and half of that for two. It comes loose by itself
+  after three hours, nearly two minutes. Default: so, to be seen in play.
+- (stuck bell) It costs a guest a star after 25 seconds of hearing it and another after 75, held still or behind two shut
+  doors not counted. Who sleeps isn't woken by it. Default: so.
+- (stuck bell) It rings once every 3 seconds, at a third of its loudness after the first time, and not while it is held.
+  Default: so, not listened to yet.
+- (stuck bell) Few guests are in by day. In two of five games tried, nobody asked for anything in the first minute, and a
+  quick player isn't interrupted. Should it stick in the evening, or new guests come just then? Default: left as it is.
+- (stuck bell) Who has asked and got no answer for an hour goes back up, and minds only the wait. Default: so.
+- (stuck bell) SAVE_VERSION 90, no upgrade. Other branches of the day use that number too. Default: so.
