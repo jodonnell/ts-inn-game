@@ -1301,7 +1301,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## A ring in the drain
 
-- How often should it happen? Default: as often as any other event, from Sunday on, but never on the day of a geyser.
+- How often should it happen? Default: as often as any other event, from noon on Saturday on, but never on the day of a geyser.
 - Is the ring up for long enough to be caught alone? Default: 1.2 seconds, in which one has to let go of E and press it again. Whoever misses it plunges for 2 seconds more instead of 5.
 - Should the ring have to be carried to its guest? Default: no, whoever catches it has given it back, for there to be no way to lose it again.
 - What is it worth? Default: a star and $25 on top of the bill, paid as they check out. A ring that is gone for good costs a star.
@@ -1324,7 +1324,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ### Foam out of the washer
 
-- It comes between 9:30 AM and 1 PM, on any day from Sunday on. Default: so.
+- It comes between 9:30 AM and 1 PM, on any day from noon on Saturday on. Default: so.
 - Who put in too much soap is never said. Default: a line for Sally could own up to it, later.
 - Nothing announces it but the guests who walk into it, and the foam that comes out under the closet's door.
   Default: so, as it does no harm in the closet.
@@ -1404,6 +1404,8 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - It is one of the events of later days, and never on one with planned rain or thunder. Two to four guests hold a séance in
   the lobby, from between 6:30 and 7:15 PM on, for two and a half hours of the clock. If too few are free they try for an
   hour, and else there is none. Default: so.
+- It is never on the day of the hot water that runs short, or of Priscilla Oake, as each of them wants the same few guests
+  upstairs at that hour. Default: so.
 - What makes the noises is a set of wind-up teeth on a broken floorboard, in a room that is nobody's. They turn out to
   belong to whoever is shown them. It is never a ghost. Default: so.
 - The fuses first work loose 25 seconds after guests set out, and then 12 to 20 seconds after somebody has pushed them back
@@ -1955,7 +1957,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 
 ## Thief (event 46)
 
-- One of the guests is a thief on some days, from Sunday on, whatever the weather. It
+- One of the guests is a thief on some days, from noon on Saturday on, whatever the weather. It
   is settled between 9 AM and 1 PM who, by chance, among those who are awake in their rooms. Never is it somebody who works
   from the lobby, or is here to party. If nobody can be one by the end of that day, none is. Default: so.
 - They take towels, sheets and mugs from the coffee machine, at most 3, 1 and 2 of them, between 8 AM and 10 PM, half an hour to
@@ -1975,7 +1977,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 
 ## The shoe (docs/day-events.md, event 13)
 
-- On some days from Sunday on, whatever the weather, somebody rings about a shoe between 10 AM and 1 PM. Default: so.
+- On some days from noon on Saturday on, whatever the weather, somebody rings about a shoe between 10 AM and 1 PM. Default: so.
 - `?event=shoe` begins a game half an hour before it: one guest has left that morning, the others stay on, and the shoes
   of their rooms are in the wardrobes. Default: so.
 - It is any shoe that is in its wardrobe, of an occupied room if there is one. Whether whoever rings has really stayed there
