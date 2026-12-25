@@ -1397,3 +1397,13 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (43) A surprise party comes on 20 of 100 later days, on none with rain, a power failure or a mouse, from 2 to 4 PM on, as
+  soon as a guest is up and free in their room. If none is for three hours, there is none that day. Default: so.
+- (43) The lights are put out at the fuse box in the hallway, for the whole inn, and not with a switch in the lobby. What runs
+  in the laundry waits, and others shout about the dark. Default: so.
+- (43) The guest sets off 40 seconds after the friends do, and can be stalled three times, for 6 seconds each. In the light the
+  friends get up again after 14 seconds or a bit more. Is that too hard alone? Default: so, to be seen in play.
+- (43) The tip is 30, and is paid at once. The evening's report doesn't list it: it is only seen in the money. Default: so.
+- (43) A ruined party costs its guest one star, and one that works gives everybody in the lobby one more. Default: so.
+- (43) The friends look like guests who aren't at the inn. Default: so.
+- (43) SAVE_VERSION 90, no upgrade. Other events raise it too: whoever merges them picks the next. Default: so.
