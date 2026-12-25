@@ -1277,9 +1277,20 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 30 days of a hundred, since rings go down drains too (see below). Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## A ring in the drain
+
+- How often should it happen? Default: on 15 days of a hundred, on which nothing else goes wrong, from Sunday on.
+- Is the ring up for long enough to be caught alone? Default: 1.2 seconds, in which one has to let go of E and press it again. Whoever misses it plunges for 2 seconds more instead of 5.
+- Should the ring have to be carried to its guest? Default: no, whoever catches it has given it back, for there to be no way to lose it again.
+- What is it worth? Default: a star and $25 on top of the bill, paid as they check out. A ring that is gone for good costs a star.
+- Is three hours of the clock, not quite two minutes of play, a fair time? Default: yes. It ends sooner if its guest checks out.
+- Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
+- With the list that picks events (`claude/day-event-picker`), `ringAt` becomes an entry there. Nobody may be in their room at that time, and so far it waits until 6 PM for somebody to be. Should it still? Default: yes, so `start` there should only note that a ring is to be lost.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

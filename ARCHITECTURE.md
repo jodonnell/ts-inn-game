@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others a guest's ring goes down a drain (`ringAt`, see below). No more than
+  that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +250,19 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The ring in the drain
+
+On some later days the wedding ring of a guest who is in their room goes down the drain of their basin, from `ringAt` on
+and as soon as there is such a guest (`stepRing.ts`, and `ring.ts` for what others ask about it). `GameState.ring` has whose
+it is, since when, how far the basin has been plunged, and since when it is `up`. It is up for a moment once the basin
+has had all of its work. A press catches it then, ahead of all else that E could do: that of another player, or of who
+plunged, if they let go and press again in time. Otherwise it slips back, with some of the work still done. Both are
+done from up to two tiles away, as there is little room by a basin. After three hours, or once its guest leaves, it is
+gone for good. The guest keeps what became of it (`ring`), which moves their stars, and who got it back leaves a tip as
+they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
+card with a plunger hangs on their door. In a development build `?event=ring` begins a new game shortly before it
+(`ringDay.ts`), also with `&seat=1` and `&seat=2`.
 
 ### When all goes wrong at once
 
