@@ -107,17 +107,18 @@ const wayToHallway = (world: World): readonly Place[] => {
   ]
 }
 
-/** The players who are up and near enough to it to have hold of it. */
+/** The players who are up, and within so many tiles of it in the hallway. */
 const nearTo = (
   world: World,
   { players }: GameState,
   { place }: Walker,
-  { washer, unitsPerTile }: Config,
+  within: number,
+  { unitsPerTile }: Config,
 ): readonly Place[] =>
   players
     .filter(({ away, inBed }) => !away && inBed === undefined)
     .map((player) => player.place)
-    .filter((each) => distance(each, place) <= washer.nearTiles * unitsPerTile)
+    .filter((each) => distance(each, place) <= within * unitsPerTile)
     .filter((each) => roomAt(world, each) === hallwayOf(world))
 
 /** One tile to the right, the left, the front or the back. */
@@ -278,6 +279,7 @@ const act = (
 ): Did => {
   const { step } = state
   const { shakesSteps, bangsSteps, speed, slipSpeed } = config.washer
+  const { nearTiles, waryTiles, shySpeed } = config.washer
   const { does } = walker
   const spent = step - walker.since
   if (does === "off") return { walker: follow(world, state, walker, config) }
@@ -302,10 +304,22 @@ const act = (
   const isOut = roomAt(world, walker.place) === hallwayOf(world)
   const near =
     isOut && fits(world, walker.place, config)
-      ? nearTo(world, state, walker, config)
+      ? nearTo(world, state, walker, nearTiles, config)
       : []
   if (near.length > 0)
     return { walker: besidePlayers(world, state, walker, near, config) }
+  if (does === "shies") {
+    // It runs on until they are some way off.
+    const [behind] = nearTo(world, state, walker, waryTiles, config)
+    const place =
+      behind &&
+      straightOn(
+        ...([world, walker.place, awayFrom(behind, walker.place)] as const),
+        ...([shySpeed, config] as const),
+      )
+    if (place && distance(place, walker.place) > 0)
+      return { walker: { ...walker, place } }
+  }
   if (does === "bangs")
     return {
       walker: spent < bangsSteps ? walker : goOn(world, walker, step, config),

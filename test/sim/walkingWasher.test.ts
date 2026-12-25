@@ -172,6 +172,16 @@ describe("who gets hold of the washer", () => {
     expect(jobIn(next)).toBeNull()
   })
 
+  it("has it run on for a bit, straight ahead, once it is out of their reach", () => {
+    const start = loose(MIDDLE, off(MIDDLE, -1, 0))
+    const states = play(start, ({ walker }) => walker!.does === "walks")
+    const { place } = states.at(-1)!.walker!
+    expect(distance(place, start.players[0].place)).toBeGreaterThan(
+      rules.nearTiles * TILE + TILE / 2,
+    )
+    expect(place.y).toBe(MIDDLE.y)
+  })
+
   it("holds it against a wall alone, until it slips away along that", () => {
     const wall = byWall()
     const states = play(
