@@ -20,6 +20,9 @@ import { hasUpgrade } from "./upgrades"
  * picked. What the event does then has a file of its own, and its other numbers are in
  * config/. Saves go by the place of an event in this list, so add new ones at its end, and
  * raise SAVE_VERSION if any other moves.
+ *
+ * Saturday, which is day 1, has only those that few guests are enough for and that players
+ * can cope with so early. The thief and whatever comes at night wait for Sunday.
  */
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
@@ -44,7 +47,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   },
   {
     id: "toddler",
-    ...{ weight: 1, fromDay: 2 },
+    ...{ weight: 1, fromDay: 1 },
     comes: { from: 18 * 60, to: 19 * 60 + 30 },
     // Each has players run all over the inn in the same evening.
     notWith: ["priscilla"],
@@ -69,14 +72,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   },
   {
     id: "shoe",
-    ...{ weight: 1, fromDay: 2 },
+    ...{ weight: 1, fromDay: 1 },
     comes: { from: 10 * 60, to: 13 * 60 },
     start: missShoe,
     tryOut: { prepare: afterFormerGuest },
   },
   {
     id: "priscilla",
-    ...{ weight: 1, fromDay: 2 },
+    ...{ weight: 1, fromDay: 1 },
     // Before players can go to bed
     comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
     notWith: ["toddler"],

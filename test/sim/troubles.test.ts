@@ -77,6 +77,18 @@ describe("what goes wrong on later days", () => {
     expect(Math.min(...times)).toBeGreaterThanOrEqual(DAY + 12 * HOUR)
   })
 
+  it("is two things on Saturday, but not the hardest, and one in the evening at most", () => {
+    const saturdays = Array.from({ length: 100 }, (_, seed) =>
+      drawnOn(seed, [1])[0].troubles.due.map(({ id }) => id),
+    )
+    for (const ids of saturdays) expect(ids).toHaveLength(2)
+    const come = new Set(saturdays.flat())
+    expect(come).toEqual(new Set(["mouse", "shoe", "toddler", "priscilla"]))
+    const evening = ["toddler", "priscilla"]
+    for (const ids of saturdays)
+      expect(ids.filter((id) => evening.includes(id)).length).toBeLessThan(2)
+  })
+
   it("is drawn once a day, and the same in the same game", () => {
     const [first, ...others] = drawnOn(1)
     expect(first.troubles.day).toBe(DAYS[0])

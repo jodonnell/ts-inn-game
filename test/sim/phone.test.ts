@@ -9,13 +9,20 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isOnPhone, ringHeardAt } from "@/src/sim/phone"
 import { seedRandom } from "@/src/sim/random"
 import { innWorld as world } from "@/src/sim/rooms"
-import { OWNER } from "@/src/sim/shoe"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
-import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
+import {
+  at,
+  DAY,
+  fridayNight,
+  HOUR,
+  minutesOf,
+  NO_TROUBLE,
+  until,
+} from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
 import { heardAt } from "@/src/sim/hearing"
@@ -607,7 +614,7 @@ describe.each([
   ({ seed, takes }) => {
     const night = fridayNight(world, { seed, players: ["ann", "bob"] })
     const start: GameState = {
-      ...night,
+      ...{ ...night, ...NO_TROUBLE },
       // Those who would leave on Saturday stay a night more.
       guests: night.guests.map(stayingOver),
       players: [
@@ -632,13 +639,8 @@ describe.each([
         latest: 4 * DAY,
       },
     )
-    // But who has left a shoe, and rings from outside: see shoe.test.ts.
     const starts = states.filter(
-      (state, i) =>
-        i > 0 &&
-        rings(state) &&
-        !rings(states[i - 1]) &&
-        state.phone.rings!.by !== OWNER,
+      (state, i) => i > 0 && rings(state) && !rings(states[i - 1]),
     )
 
     it("have several calls, by day, from who can call", () => {
@@ -690,7 +692,10 @@ describe.each([
           (rings(state) && (takes || i % 20 === 0)) ||
           (state.players[0].talk && i % 20 === 0),
       )
-      for (const state of some) {
+      // As in a game, where nothing is drawn yet for a day that is far off
+      const { troubles } = night
+      for (const each of some) {
+        const state = { ...each, troubles }
         expect(stateOf(state, world)).toBe(state)
         const read = readSave(writeSave(state), { world })
         if (!read.ok) throw new Error("It can't be read")
