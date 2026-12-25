@@ -143,6 +143,17 @@ export const eventsIn = (
     way: maybe(isWay),
     door: maybe(isId),
   })
+  const isBackSince = where(
+    recordOf<Exclude<GooseReturns, string>>({
+      openSince: maybe(isStep),
+      inSince: maybe(isStep),
+    }),
+    // One of the two, or else it only waits
+    ({ openSince, inSince }) =>
+      (openSince === undefined) !== (inSince === undefined),
+  )
+  const isGooseReturns: Is<GooseReturns> = (data): data is GooseReturns =>
+    data === "waits" || isBackSince(data)
   /** It comes by the front door, so not to an inn without one. */
   const isGoose: Is<GooseState> = (data): data is GooseState =>
     data === "notYet" ||
@@ -281,16 +292,7 @@ export const eventsIn = (
     expects: orNull(keyOf(config.named)),
     goose: isGoose,
     grudge: orNull(isPerson),
-    gooseReturns: orNull(
-      where(
-        recordOf<GooseReturns>({
-          openSince: maybe(isStep),
-          inSince: maybe(isStep),
-        }),
-        ({ openSince, inSince }) =>
-          openSince === undefined || inSince === undefined,
-      ),
-    ),
+    gooseReturns: orNull(isGooseReturns),
     hen: maybe(isHen),
     bees: maybe(isBees),
     raccoon: maybe(isRaccoon),

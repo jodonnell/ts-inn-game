@@ -1059,7 +1059,7 @@ describe("the goose", () => {
   it("honks in the street on a later day while the front door is open", () => {
     const waits = (step: number, openSince?: number) =>
       about(step, "gone", {
-        gooseReturns: { ...(openSince !== undefined && { openSince }) },
+        gooseReturns: openSince === undefined ? "waits" : { openSince },
       })
     const heard = heardBy("ann", [
       waits(0),

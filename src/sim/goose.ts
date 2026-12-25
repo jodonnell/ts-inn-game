@@ -15,7 +15,13 @@ import {
   type Floor,
   type Reached,
 } from "./scurrying"
-import type { GameState, Goose, GooseState, Person } from "./state"
+import type {
+  GameState,
+  Goose,
+  GooseReturns,
+  GooseState,
+  Person,
+} from "./state"
 import { frontDoorOf } from "./visitor"
 import { insideFrontDoor } from "./ways"
 import {
@@ -53,11 +59,17 @@ export const isGooseAbout = ({ goose }: Pick<GameState, "goose">): boolean =>
 const isLate = (state: GameState, config: Config) =>
   timeOf(state, config) % MINUTES_PER_DAY >= config.goose.leavesAt
 
+/** Since when the door is open for it, or it is in, on a day on which it is back. */
+export const timesOf = ({
+  gooseReturns,
+}: Pick<GameState, "gooseReturns">): Exclude<GooseReturns, string> =>
+  gooseReturns === null || gooseReturns === "waits" ? {} : gooseReturns
+
 /** Whether it has been in the inn for as long as it stays on a later day. */
-const isBored = ({ step, gooseReturns }: GameState, config: Config) => {
-  const { inSince } = gooseReturns ?? {}
+const isBored = (state: GameState, config: Config) => {
+  const { inSince } = timesOf(state)
   const { stays } = config.troubles.goose
-  return inSince !== undefined && step - inSince >= stepsIn(stays, config)
+  return inSince !== undefined && state.step - inSince >= stepsIn(stays, config)
 }
 
 /**

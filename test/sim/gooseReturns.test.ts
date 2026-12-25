@@ -4,7 +4,7 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
-import { bringBackGoose, isLooseGoose } from "@/src/sim/goose"
+import { bringBackGoose, isLooseGoose, timesOf } from "@/src/sim/goose"
 import { laterDay } from "@/src/sim/laterDay"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest, Player } from "@/src/sim/state"
@@ -196,7 +196,7 @@ describe("a day on which it is out there", () => {
       ...start,
       doors: { ...start.doors, [FRONT_DOOR]: isOpen },
       arrivals: { day: SUNDAY, came: 0, due: [] },
-      ...{ gooseReturns: {}, troubles: DRAWN },
+      ...{ gooseReturns: "waits", troubles: DRAWN },
     }
   }
   const played = (start: GameState, steps: number) => {
@@ -216,9 +216,10 @@ describe("a day on which it is out there", () => {
     const after = played(before, 4)
     expect(isLooseGoose(after.goose)).toBe(true)
     // It is over with that for the day.
-    const { gooseReturns } = after
-    expect(gooseReturns).toEqual({ inSince: expect.any(Number) as number })
-    expect(gooseReturns!.inSince).toBeGreaterThan(before.step)
+    expect(after.gooseReturns).toEqual({
+      inSince: expect.any(Number) as number,
+    })
+    expect(timesOf(after).inSince).toBeGreaterThan(before.step)
     expect(stateOf(after, world)).toBe(after)
     const over = { ...after, goose: "gone" } as const
     const evening = played(over, HOUR_OPEN + 5)
@@ -307,7 +308,7 @@ describe("a day on which it is out there", () => {
 
   it("must have been seen in or out by now, and not both", () => {
     const state = played(waiting(true), 5)
-    expect(state.gooseReturns!.openSince).toBeLessThan(state.step)
+    expect(timesOf(state).openSince).toBeLessThan(state.step)
     expect(stateOf(state, world)).toBe(state)
     for (const gooseReturns of [
       { openSince: state.step + 1 },
@@ -325,7 +326,7 @@ describe("a day on which it is out there", () => {
     expect(start.gooseReturns).toBeNull()
     const open = until(
       start,
-      ({ gooseReturns }) => gooseReturns?.openSince !== undefined,
+      (state) => timesOf(state).openSince !== undefined,
       6 * 60,
     )
     expect(open.doors[FRONT_DOOR]).toBe(true)

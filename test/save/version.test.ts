@@ -258,6 +258,7 @@ const SHAPE = [
   "goose: string",
   "gooseReturns.inSince: number",
   "gooseReturns.openSince: number",
+  "gooseReturns: string",
   "grudge.id: string",
   "grudge.kind: string",
   "guests[][0]: string",
@@ -1058,6 +1059,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
   }
   const gooseWaits: GameState = { ...known, gooseReturns: { openSince: 1 } }
+  const gooseIsOut: GameState = { ...known, gooseReturns: "waits" }
   const gooseIsBack: GameState = { ...known, gooseReturns: { inSince: 1 } }
   const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   const henned: GameState = {
@@ -1138,7 +1140,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     guests: percyComes.guests.map((guest) => ({ ...guest, trevor: "home" })),
   }
   const states = [
-    ...[mouseComes, gooseWaits, gooseIsBack, henned, homeward],
+    ...[mouseComes, gooseIsOut, gooseWaits, gooseIsBack, henned, homeward],
     ...[...swarming, raccoonComes, rubbishMouse, percyComes],
     ...[trevorOut, { ...known, trevor: "home" as const }],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],

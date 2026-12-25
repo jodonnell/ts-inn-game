@@ -16,6 +16,7 @@ import { canHold, kindsHeldBy, type Carrier, type LooseKind } from "../loose"
 import { pieceOf } from "../luggage"
 import { isKeptByMouse, isToCome, isUpForMouse } from "../mice"
 import { isTaken } from "../freeRooms"
+import { timesOf } from "../goose"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf, tipFor } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
@@ -54,6 +55,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
+  const gooseTimes = timesOf(state)
   const { step, playFrom, power, pileUp, visit, stormHit } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
@@ -68,8 +70,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.maid.day <= today &&
     // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.
     state.troubles.day <= today + 1 &&
-    (state.gooseReturns?.openSince ?? 0) <= step &&
-    (state.gooseReturns?.inSince ?? 0) <= step &&
+    (gooseTimes.openSince ?? 0) <= step &&
+    (gooseTimes.inSince ?? 0) <= step &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&

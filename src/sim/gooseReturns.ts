@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
-import { bringBackGoose, isLooseGoose } from "./goose"
+import { bringBackGoose, isLooseGoose, timesOf } from "./goose"
 import { nearestSays } from "./mouseOut"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
@@ -24,13 +24,13 @@ const isEvening = (state: Around, config: Config): boolean =>
 /** Whether it is out there, and may still come in today. */
 export const isGooseWaiting = (state: Around, config: Config): boolean =>
   state.gooseReturns !== null &&
-  state.gooseReturns.inSince === undefined &&
+  timesOf(state).inSince === undefined &&
   !isLooseGoose(state.goose) &&
   !isEvening(state, config)
 
 /** From now on it is out there, if there is a door for it to come in by. */
 export const awaitGoose = (world: World, state: GameState): GameState =>
-  frontDoorOf(world) ? { ...state, gooseReturns: {} } : state
+  frontDoorOf(world) ? { ...state, gooseReturns: "waits" } : state
 
 /** The guests, of whom those on their way through the front door leave it open. */
 const leavingItOpen = (
@@ -51,7 +51,7 @@ const leavingItOpen = (
  * what comes of that. It is 0 while the door is shut.
  */
 export const honksOutside = (state: Around, config: Config): number => {
-  const { openSince } = state.gooseReturns ?? {}
+  const { openSince } = timesOf(state)
   if (openSince === undefined || !isGooseWaiting(state, config)) return 0
   const every = stepsIn(config.troubles.goose.honksEvery, config)
   return 1 + Math.floor((state.step - openSince) / every)
@@ -89,9 +89,9 @@ export const stepGooseReturns = (
     // Once it has gone again, or in the evening, that is it for the day.
     return isLooseGoose(state.goose) ? state : { ...state, gooseReturns: null }
   const waits = { ...state, guests: leavingItOpen(world, state) }
-  const { openSince } = gooseReturns
+  const { openSince } = timesOf(state)
   if (!doors[door])
-    return openSince === undefined ? waits : { ...waits, gooseReturns: {} }
+    return openSince === undefined ? waits : { ...waits, gooseReturns: "waits" }
   if (openSince === undefined)
     return { ...waits, gooseReturns: { openSince: step } }
   const { comesAfter, warnsAfter } = config.troubles.goose

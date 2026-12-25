@@ -185,10 +185,11 @@ export type Goose = Readonly<{
 
 /**
  * The goose on a later day on which it is out there in the street: see gooseReturns.ts.
- * It has the step since which the front door has stood open then, if it does. Once it has
+ * It waits, or has the step since which the front door has stood open then. Once it has
  * come in, there is the step in which it did instead.
  */
-export type GooseReturns = Readonly<{ openSince?: number; inSince?: number }>
+export type GooseReturns =
+  "waits" | Readonly<{ openSince?: number; inSince?: number }>
 
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
