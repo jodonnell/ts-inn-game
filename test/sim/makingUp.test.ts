@@ -470,6 +470,20 @@ describe("a guest who comes back to their room", () => {
     expect(stateOf(back, world)).toBe(back)
   })
 
+  it("is pleased even more if it has bathrobes, but only once it is all done", () => {
+    const innOwns = ["bathrobes"] as const
+    const back = backFrom({ ...madeUp(away, FRONT), innOwns })
+    const guest = guestIn(back, FRONT)
+    const { stars } = CONFIG.innShop.bathrobes
+    expect(stars).toBeGreaterThan(0)
+    expect(happinessOf(guest)).toBe(before + pleases + stars)
+    expect(stayOf(guest)?.reasons).toEqual(["madeUp", "bathrobes"])
+    expect(stateOf(back, world)).toBe(back)
+    const unmade = guestIn(backFrom({ ...away, innOwns }), FRONT)
+    expect(happinessOf(unmade)).toBe(before + bothers)
+    expect(stayOf(unmade)?.reasons).toEqual(["notMadeUp"])
+  })
+
   it("is bothered if their bed isn't made, whatever else is done", () => {
     const { litter } = madeUp(away, FRONT)
     for (const state of [away, { ...away, litter }]) {

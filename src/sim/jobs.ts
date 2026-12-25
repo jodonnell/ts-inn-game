@@ -1,7 +1,7 @@
 import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
-import { isBroken } from "./disrepair"
+import { isBroken, stepsToMend } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { freshPot } from "./pot"
@@ -121,15 +121,16 @@ const websIn = (
 /** The broken floorboards of a room. */
 const boardsIn = (
   { rooms }: World,
-  { boards }: GameState,
+  state: GameState,
   room: string,
-  { board: { workSteps } }: Config,
+  config: Config,
 ): Job[] =>
   (rooms[room].boards ?? []).filter(isBroken).flatMap((each): Job[] => {
     const { id, x, y, width, height } = each
-    const board = boards[id] ?? { work: 0 }
+    const board = state.boards[id] ?? { work: 0 }
     if (board === "mended") return []
     const { work } = board
+    const workSteps = stepsToMend(state, config)
     return [{ id, x, y, width, height, type: "board", workSteps, work }]
   })
 

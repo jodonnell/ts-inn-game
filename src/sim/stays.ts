@@ -28,10 +28,12 @@ export type Reason =
   | "lateWish"
   | "noCoffee"
   | "madeUp"
+  | "bathrobes"
   | "notMadeUp"
   | "luggageSoon"
   | "luggageLate"
   | "carriedLuggage"
+  | "cookies"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -45,7 +47,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, noCoffee, doorLeftOpen, luggageCame } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
-  const { longWaitSteps, stars } = config
+  const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
@@ -70,14 +72,21 @@ const causesOf = (guest: Guest, config: Config) => {
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
+    [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
     [luggageCame === "soon" && "luggageSoon", stars.luggageSoon],
     [luggageCame === "late" && "luggageLate", stars.luggageLate],
     [guest.luggageDown === "carried" && "carriedLuggage", stars.carriedLuggage],
   ]
-  return causes.flatMap(([reason, change]) =>
+  const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],
   )
+  // They make up for what was wrong, and nobody is happier only for them.
+  const lost = counted.reduce((sum, { change }) => sum - Math.min(0, change), 0)
+  const madeGood = guest.cookies ? Math.min(innShop.deskCookies.stars, lost) : 0
+  return madeGood > 0
+    ? [...counted, { reason: "cookies" as const, change: madeGood }]
+    : counted
 }
 
 /**

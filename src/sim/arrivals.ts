@@ -22,6 +22,7 @@ import { numberIn, seedRandom } from "./random"
 import { settleRestless } from "./restless"
 import type { Arrivals, GameState, Guest } from "./state"
 import { insideFrontDoor } from "./ways"
+import { hasUpgrade } from "./upgrades"
 import type { Place, World } from "./world"
 
 /*
@@ -138,9 +139,11 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
  */
 const newcomer = (
   place: Place,
-  { step, playFrom, guests, arrivals, innOwns, random: drawnBefore }: Around,
+  state: Around,
   config: Config,
 ): Readonly<{ guest: Guest; random: number }> => {
+  const { step, playFrom, guests, arrivals, innOwns } = state
+  const { random: drawnBefore } = state
   const { tired, later } = config.arrivals
   const playStep = playStepAt({ step: step + 1, playFrom })
   const now = minutesAt(playStep, config)
@@ -185,6 +188,7 @@ const newcomer = (
     // At a rate of their own, which is drawn below
     restless: { level: 0, at, rises: 0 },
     ...{ place, plan: "comeIn" },
+    ...(hasUpgrade(state, "deskCookies") && { cookies: true }),
   }
   const outside = comingIn({ innOwns }, guest, playStep, config, random)
   const settled = settleWork([outside.guest], outside.random, config)

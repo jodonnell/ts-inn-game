@@ -194,6 +194,54 @@ describe("a guest whose patience has run out", () => {
   })
 })
 
+describe("with a sofa in the lobby", () => {
+  const { percentLonger } = CONFIG.innShop.lobbySofa
+  const seated = (state: GameState): GameState => ({
+    ...state,
+    innOwns: ["lobbySofa"],
+  })
+  const longer = (steps: number) => (steps * (100 + percentLonger)) / 100
+  /** How many steps it is until this is so, or that many if it never is. */
+  const stepsUntil = (
+    start: GameState,
+    isSo: (guest: Guest) => boolean,
+    most = 10_000,
+  ) => {
+    let state = start
+    for (let i = 0; i < most; i += 1) {
+      if (isSo(state.guests[0])) return i
+      state = step(state)
+    }
+    return most
+  }
+
+  it("a guest who wants a room is cross that much later, and leaves that much later", () => {
+    expect(percentLonger).toBeGreaterThan(0)
+    const isIn = (mood: string) => (guest: Guest) =>
+      moodOf(guest, CONFIG) === mood
+    for (const isSo of [
+      isIn("impatient"),
+      isIn("angry"),
+      ({ plan }: Guest) => plan === "leave",
+    ]) {
+      const usual = stepsUntil(gameOf(), isSo)
+      const steps = stepsUntil(seated(gameOf()), isSo)
+      // To the step in which it is counted
+      expect(Math.abs(steps - longer(usual))).toBeLessThanOrEqual(2)
+    }
+  })
+
+  it("a guest who was answered waits that much longer before it is long to them", () => {
+    const start = gameOf({ answer: "given", waited: 0 })
+    const steps = 300
+    const [usual] = after(steps, start).guests
+    expect(usual).toMatchObject({ waited: steps, kept: steps })
+    const [guest] = after(longer(steps), seated(start)).guests
+    expect(Math.abs(guest.waited! - steps)).toBeLessThanOrEqual(1)
+    expect(Math.abs(guest.kept! - steps)).toBeLessThanOrEqual(1)
+  })
+})
+
 /** The first moment of a mood, for that guest. */
 const since = (mood: "impatient" | "angry") => {
   for (let unanswered = 0; unanswered < patience; unanswered += 1)

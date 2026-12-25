@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -6,6 +7,7 @@ import { NO_EXTRAS } from "@/src/sim/extras"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
+import { innWorld } from "@/src/sim/rooms"
 import {
   innItemsIn,
   isBought,
@@ -14,6 +16,7 @@ import {
   leavesFor,
 } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
+import { hasUpgrade } from "@/src/sim/upgrades"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight } from "./saturday"
@@ -333,6 +336,32 @@ describe("the shelves of the shop", () => {
       expect(pressed.players.find((each) => each.id === id)?.page).toBe("shop")
       expect(askedIn(rested(bought, id), id)?.choices).toContain("goodNight")
     }
+  })
+})
+
+describe.each(innItemsIn(CONFIG))("%s, as all that the inn can buy", (id) => {
+  const { price } = CONFIG.innShop[id]
+  const buy = { ...NO_INPUT, choice: id }
+
+  it("costs its price, and is the inn's from then on", () => {
+    const start = shopping(2 * price)
+    expect(hasUpgrade(start, id)).toBe(false)
+    const bought = step(start, { ann: buy })
+    expect(hasUpgrade(bought, id)).toBe(true)
+    expect(moneyOf(bought)).toBe(price)
+    expect(moneyOf(step(bought, { ann: buy }))).toBe(price)
+  })
+
+  it("isn't sold for less", () => {
+    const poor = step(shopping(price - 1), { ann: buy })
+    expect(hasUpgrade(poor, id)).toBe(false)
+  })
+
+  it("is there again in a game that was saved", () => {
+    const night = at(fridayNight(innWorld, { players: ["ann"] }), DAY + 10)
+    const state: GameState = { ...night, innOwns: [id] }
+    const read = readSave(writeSave(state))
+    expect(read.ok && read.state.innOwns).toEqual([id])
   })
 })
 

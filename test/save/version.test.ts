@@ -242,6 +242,7 @@ const SHAPE = [
   "guests[][12].answer: string",
   "guests[][12].asksDown: number",
   "guests[][12].awaitsLuggage: number",
+  "guests[][12].bathrobes: boolean",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
   "guests[][12].bitten.back.y: number",
@@ -254,6 +255,7 @@ const SHAPE = [
   "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
   "guests[][12].checkOutAt: number",
+  "guests[][12].cookies: boolean",
   "guests[][12].cup: number",
   "guests[][12].decided: number",
   "guests[][12].disturbed: boolean",
@@ -914,7 +916,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     })),
     cart: { kind: "floor", x: area.x, y: area.y },
   }
-  const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
+  const equipped: GameState = {
+    ...{ ...known, innOwns: ["bigCoffeeMachine"] },
+    guests: known.guests.map((guest) => ({
+      ...{ ...guest, cookies: true, bathrobes: true },
+    })),
+  }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
     maid: { ...sally.maid, tells: ["fullDays"] },
@@ -965,7 +972,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 90,
+    version: 91,
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {

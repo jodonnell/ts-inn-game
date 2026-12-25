@@ -436,6 +436,119 @@ const Sally = () => (
   </svg>
 )
 
+/** A can with a long spout, and a drop of oil at its end. */
+const OilCan = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M30 60L74 48L132 18" fill="none" strokeWidth="13" />
+      <path
+        d="M30 60L74 48L132 18"
+        fill="none"
+        stroke="#b9b2a4"
+        strokeWidth="4"
+      />
+      <path d="M22 104L34 58H88L100 104Z" fill="#85262c" strokeWidth="5" />
+      <path d="M46 58V44H74V58Z" fill="#f0be57" strokeWidth="5" />
+      <path d="M44 82H78" stroke="#fff6dc" strokeWidth="6" />
+      <path
+        d="M134 36Q144 52 134 58Q124 52 134 36Z"
+        fill="#f0be57"
+        strokeWidth="4"
+      />
+    </g>
+  </svg>
+)
+
+/** A bend of new copper pipe, with a tap on it. */
+const Pipes = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M10 82H70Q92 82 92 60V8" fill="none" strokeWidth="32" />
+      <path
+        d="M10 82H70Q92 82 92 60V8"
+        fill="none"
+        stroke="#c87a45"
+        strokeWidth="22"
+      />
+      <path
+        d="M12 76H68Q85 76 86 60V10"
+        fill="none"
+        stroke="#e8b48a"
+        strokeWidth="4"
+      />
+      <path d="M26 62H42V102H26Z" fill="#f0be57" strokeWidth="5" />
+      <path d="M72 24H112V40H72Z" fill="#f0be57" strokeWidth="5" />
+      <path d="M112 32H128" strokeWidth="9" />
+      <path d="M130 16V48" stroke="#85262c" strokeWidth="11" />
+    </g>
+  </svg>
+)
+
+/** A sofa with two cushions. */
+const Sofa = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M28 98V106M122 98V106" strokeWidth="9" />
+      <path
+        d="M28 60V32Q28 16 46 16H104Q122 16 122 32V60Z"
+        fill="#85262c"
+        strokeWidth="5"
+      />
+      <path d="M75 18V58" fill="none" strokeWidth="4" />
+      <path
+        d="M30 58H75V82H30ZM75 58H120V82H75Z"
+        fill="#a8434a"
+        strokeWidth="5"
+      />
+      <path
+        d="M10 52Q10 42 20 42T32 52V80H118V52Q118 42 130 42T140 52V98H10Z"
+        fill="#85262c"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
+/** Three cookies on a plate. */
+const Cookies = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M8 78H142Q132 102 104 102H46Q18 102 8 78Z"
+        fill="#fff6dc"
+        strokeWidth="5"
+      />
+      <circle cx="44" cy="58" r="24" fill="#d9a866" strokeWidth="5" />
+      <circle cx="106" cy="58" r="24" fill="#d9a866" strokeWidth="5" />
+      <circle cx="75" cy="38" r="26" fill="#d9a866" strokeWidth="5" />
+      <path
+        d="M66 28V29M84 32V33M72 48V49M36 54V55M46 68V69M104 50V51M114 62V63"
+        stroke="#5a3220"
+        strokeWidth="8"
+      />
+      <path d="M8 78H142" strokeWidth="6" />
+    </g>
+  </svg>
+)
+
+/** A white bathrobe on a hook, with its belt tied. */
+const Bathrobe = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M75 4V14" stroke="#b98a4a" strokeWidth="7" />
+      <path
+        d="M54 14L18 44L30 70L46 60V106H104V60L120 70L132 44L96 14Z"
+        fill="#fff6dc"
+        strokeWidth="5"
+      />
+      <path d="M56 14L75 58L94 14" fill="none" strokeWidth="4" />
+      <path d="M75 72V104" fill="none" strokeWidth="4" />
+      <path d="M46 66H104" stroke="#3f86ad" strokeWidth="8" />
+      <path d="M75 66L64 88M75 66L88 86" stroke="#3f86ad" strokeWidth="6" />
+    </g>
+  </svg>
+)
+
 type Picture = () => ReactElement
 
 /** Of all that is for sale but repairs. */
@@ -453,6 +566,12 @@ export const WARE_PICTURES: Readonly<
   doormat: Doormat,
   spareLinen: Linen,
   bigCoffeeMachine: CoffeeMachine,
+  goodHammer: Hammer,
+  oiledHinges: OilCan,
+  betterPipes: Pipes,
+  lobbySofa: Sofa,
+  deskCookies: Cookies,
+  bathrobes: Bathrobe,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,
 }

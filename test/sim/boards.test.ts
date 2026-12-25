@@ -49,6 +49,17 @@ describe("a broken floorboard", () => {
     expect(run(begun, 5, () => ({})).boards).toEqual({})
   })
 
+  it("takes half as long with a good hammer, which mends none by itself", () => {
+    const innOwns = ["goodHammer"] as const
+    const from = tidy({ ann: BY_BOARD }, { innOwns })
+    const steps = Math.ceil(workSteps / 2)
+    expect(holdAt(from)?.workSteps).toBe(steps)
+    expect(isBroken(workAt(from, ["ann"], steps - 1))).toBe(true)
+    const after = workAt(from, ["ann"], steps)
+    expect(after.boards).toEqual({ [board.id]: "mended" })
+    expect(run(from, 5, () => ({})).boards).toEqual({})
+  })
+
   it("is good for ever after", () => {
     const after = workAt(tidy({ ann: BY_BOARD }), ["ann"], workSteps)
     const later = run(at(after, 9 * DAY), 3, () => ({}))

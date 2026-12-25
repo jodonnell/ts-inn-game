@@ -4,6 +4,7 @@ import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
 import { withLinenUsed } from "./linen"
 import { amountFor } from "./money"
+import { isWaitFelt } from "./patience"
 import { patienceOf } from "./personalities"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
@@ -107,13 +108,14 @@ const goDown = (guest: Guest, now: number, config: Config): Guest => {
  */
 const unansweredAfter = (
   { id, answer, unanswered }: Guest,
-  { players }: Pick<GameState, "players">,
+  state: Pick<GameState, "step" | "players" | "innOwns">,
   now: number,
   config: Config,
 ) => {
-  const isSeenTo = isTalkedTo(players, id) || answer === "told"
+  const isSeenTo = isTalkedTo(state.players, id) || answer === "told"
   const end = dayOf(now, config) * MINUTES_PER_DAY + config.checkOut.until
-  return isSeenTo && now < end ? 0 : unanswered + 1
+  if (isSeenTo && now < end) return 0
+  return isWaitFelt(state, config) ? unanswered + 1 : unanswered
 }
 
 type Around = Pick<
@@ -127,6 +129,7 @@ type Around = Pick<
   | "fixtures"
   | "litter"
   | "laundry"
+  | "innOwns"
 >
 type Left = Pick<
   GameState,

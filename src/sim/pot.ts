@@ -1,5 +1,6 @@
 import type { Config } from "./config"
 import type { FixtureState, GameState, Maid } from "./state"
+import { hasUpgrade } from "./upgrades"
 import type { World } from "./world"
 
 /*
@@ -14,12 +15,9 @@ export const EMPTY: FixtureState = { done: false, work: 0 }
 
 type Owned = Pick<GameState, "innOwns">
 
-/** How many cups the machine holds that the inn has. */
-export const cupsHeld = (
-  { innOwns }: Owned,
-  { coffee, innShop }: Config,
-): number =>
-  innOwns.includes("bigCoffeeMachine")
+/** How many cups the machine holds: as many as the best that the inn has. */
+export const cupsHeld = (state: Owned, { coffee, innShop }: Config): number =>
+  hasUpgrade(state, "bigCoffeeMachine")
     ? innShop.bigCoffeeMachine.holds
     : coffee.holds
 

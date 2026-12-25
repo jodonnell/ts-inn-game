@@ -2,15 +2,44 @@
 
 /** What the shop sells to each player for themselves: see shop.ts. */
 export type ItemId = "goodBroom" | "betterMop" | "basket" | "runningShoes"
-/** And what it sells to the inn, for all of them. */
-export type InnItemId =
-  | "longCord"
-  | "properPlunger"
-  | "fuseLabels"
-  | "biggerBins"
-  | "doormat"
-  | "spareLinen"
-  | "bigCoffeeMachine"
+
+/**
+ * And what it sells to the inn, for all of them: what each costs, and the numbers of what
+ * it does. To have one more, it goes here, its name and what it does in src/ui/words/, and
+ * the rule that it changes asks `hasUpgrade`. Buying, saving and checking go by this list.
+ */
+const INN_SHOP = {
+  /** How far from the phone someone can go who is on it, in place of `cordTiles` in wishes.ts */
+  longCord: { price: 20, tiles: 8 },
+  /** How much work anybody does in a step then, instead of 1: at toilets, see tools.ts, */
+  properPlunger: { price: 30, work: 2 },
+  /** and at the fuse box. */
+  fuseLabels: { price: 30, work: 2 },
+  /** How many things a bin holds, in place of `binHolds` in chores.ts */
+  biggerBins: { price: 40, holds: 5 },
+  /** How many patches of mud who comes in from the rain leaves, in place of `mudPatches` in chores.ts */
+  doormat: { price: 40, patches: 2 },
+  /** How many sheets and towels there are besides those in the rooms, in place of `spares` in chores.ts */
+  spareLinen: { price: 50, spares: 4 },
+  /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
+  bigCoffeeMachine: { price: 80, holds: 8 },
+  /** By how much less time it takes to repair a floorboard, in percent: see disrepair.ts */
+  goodHammer: { price: 30, percentLess: 50 },
+  /** By how much less likely a door is to wake who sleeps, in percent: see waking.ts */
+  oiledHinges: { price: 40, percentLess: 50 },
+  /** How many fewer toilets block of which guests would call, in percent: see phone.ts */
+  betterPipes: { price: 90, percentFewer: 50 },
+  /** How much longer guests at the desk take to get cross, in percent: see patience.ts */
+  lobbySofa: { price: 80, percentLonger: 50 },
+  /**
+   * How many stars at most, of those that something has cost them, a cookie makes up for
+   * to who comes in once there are some: see stays.ts
+   */
+  deskCookies: { price: 40, stars: 1 },
+  /** How many more stars a room is worth that was made up while they were out: see makingUp.ts */
+  bathrobes: { price: 70, stars: 1 },
+} satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
+export type InnItemId = keyof typeof INN_SHOP
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -55,22 +84,7 @@ export const MONEY = {
     basket: { price: 120, holds: 3 },
   },
   /** What each thing costs that it sells to the inn, and does. */
-  innShop: {
-    /** How far from the phone someone can go who is on it, in place of `cordTiles` in wishes.ts */
-    longCord: { price: 20, tiles: 8 },
-    /** How much work anybody does in a step then, instead of 1: at toilets, see tools.ts, */
-    properPlunger: { price: 30, work: 2 },
-    /** and at the fuse box. */
-    fuseLabels: { price: 30, work: 2 },
-    /** How many things a bin holds, in place of `binHolds` in chores.ts */
-    biggerBins: { price: 40, holds: 5 },
-    /** How many patches of mud who comes in from the rain leaves, in place of `mudPatches` in chores.ts */
-    doormat: { price: 40, patches: 2 },
-    /** How many sheets and towels there are besides those in the rooms, in place of `spares` in chores.ts */
-    spareLinen: { price: 50, spares: 4 },
-    /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
-    bigCoffeeMachine: { price: 80, holds: 8 },
-  },
+  innShop: INN_SHOP,
   /** How many things on a shelf of the shop are seen at once: the rest is on its next pages. */
   // With letters that can be read in the smallest window
   shelf: { perPage: 3 },

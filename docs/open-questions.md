@@ -1538,3 +1538,41 @@ the Mac.
   go to and fro all the time. Who walks off from a talk still sees it go back in their first 0.7 seconds. Default: so.
 - (6.3) On the phone it goes closer to the player alone. Default: so.
 - (2.6) No floor reflections, as they would cost too much: the plan says why. Worth a try on the Mac? Default: left out.
+- (Upgrades) Those for the inn are one list, `innShop` in `src/sim/config/money.ts`. All of them are on offer from the first
+  evening on, for good, and can't be sold again. Default: so.
+- (Upgrades) A good hammer has any player repair a floorboard in 1.5 seconds rather than 3, also one that was begun before.
+  Default: so.
+- (Upgrades) Oiled hinges halve the chance that a door which a player uses wakes who sleeps behind it, from 33 to 17 in 100.
+  Running in the room wakes them as before, and doors sound the same to players. Default: so.
+- (Upgrades) With better pipes one in two of the calls about a blocked toilet never comes, as nothing is blocked. No other
+  call comes in its place, so the phone rings less too. Default: so.
+- (Upgrades) With a sofa in the lobby all waiting at the desk goes by as if it were a third shorter: until guests are
+  impatient, angry or gone, until a wait costs them a star, and until who was told to wait gives up. It holds for new
+  guests, for who complains and for who checks out. What a player who walks off costs stays as it is. Default: so.
+- (Upgrades) The sofa isn't drawn, and nobody sits on it. Should it be, with seats of its own? Default: no, not yet.
+- (Upgrades) Cookies at the desk make up for one star of what bothers a guest, and are never worth one by themselves. Every
+  stay starts at 4 of 5 stars, so one more for everybody would be 5 stars for any stay without trouble, 20% more money
+  each night, and making up a room could win nothing any more. Default: so.
+- (Upgrades) Only who comes in from the street once there are cookies gets one, and they never run out. The report has them
+  as a reason only if they made up for something. Default: so.
+- (Upgrades) With bathrobes a room that was made up while its guests were out is worth 2 stars rather than 1. As 5 is the
+  most, it only pays for guests whom something has bothered. One who finds it so twice is pleased once, as before. The
+  report names the bathrobes after the room, also if they changed nothing. Worth 70? Default: so.
+- (Upgrades) SAVE_VERSION 91 for the cookies and the bathrobes, no upgrade. Default: so.
+- (Upgrades) Not built, as they would change nothing. The shop first opens on Friday evening, and each of these is over by
+  then or by the morning after:
+  - Umbrella stand: who comes in leaves mud only while it rains, and the storm ends for good at 4:30 on Saturday morning.
+  - Generator: the power goes out once in a game, on Friday afternoon, and is back before the evening at the latest.
+  - Mousetraps: there is one mouse in a game, on Friday but for the rare game in which nobody has passed its door by then,
+    and it is gone for good as that day ends.
+  - Thick curtains: thunder wakes and bothers nobody, and there is none after the storm. Nothing else is heard from outside.
+  - Smoke alarm: the only fire is the one in the stove, which nobody minds.
+
+  Should rain, power cuts or mice come back on later days? Then these are worth having. Default: no, and not built.
+- (Upgrades) For the same reasons two of the eight small things of 3.5 do nothing as the game is now: the doormat, and the
+  labels in the fuse box. The better mop has only the mud of repaired rooms and what is left from Friday. Default: not
+  touched, as they are built elsewhere.
+- (Upgrades) Rubber gloves aren't built either: all there is to a blocked toilet is how long it takes, which is what the
+  plunger of 3.5 changes. Default: so.
+- (Upgrades) The shop's page shows the six new things already, each with the picture of the coffee machine, and has far too
+  many entries for its paper. Default: left to 3.4, which gives it shelves.

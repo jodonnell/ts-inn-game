@@ -2,6 +2,7 @@ import type { Config } from "./config"
 import { BOARD, LAID_AGAIN, laidBoards, wrap } from "./floorBoards"
 import { randomFrom } from "./random"
 import { distanceSquared, isInReach } from "./reach"
+import { hasUpgrade, type Equipped } from "./upgrades"
 import { isStuck } from "./walking"
 import {
   middleOf,
@@ -198,6 +199,17 @@ export const websIn = (
 
 /** Whether it takes work: one that somebody mended long ago is as good as new. */
 export const isBroken = ({ kind }: LooseBoard) => kind !== "mended"
+
+/** How many steps one person takes to repair one, by what the inn has for it. */
+export const stepsToMend = (
+  state: Equipped,
+  { board, innShop }: Config,
+): number =>
+  hasUpgrade(state, "goodHammer")
+    ? Math.ceil(
+        (board.workSteps * (100 - innShop.goodHammer.percentLess)) / 100,
+      )
+    : board.workSteps
 
 /** One for so many square tiles of floor, and so far apart, in tiles. */
 const BOARD_EACH = 9

@@ -99,7 +99,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Each kind has a shelf, the cheapest first, and `leavesFor` has the pages of them all, with what is bought at the end of its shelf. Which page
   is open is no part of the state: it is in the controls of each window (`leaf` in `controls.ts`), as what is marked is,
   and up and down go only to what is on it.
-  What the inn has bought for good is in `innOwns`. What Sally is paid more for by the day costs nothing there: it is
+  What the inn has bought for good is in `innOwns`. All that it can buy so is one list, `innShop` in `config/money.ts`, with
+  the price and the numbers of each. The rule that one changes asks `hasUpgrade` (`upgrades.ts`), and buying, saving and
+  checking go by the list. What Sally is paid more for by the day costs nothing there: it is
   agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought, nobody in the shop can press
   anything for a moment.
 - **Some of it makes a job quicker** (`tools.ts`): a broom and a mop for who has them, a plunger and the labels in the fuse

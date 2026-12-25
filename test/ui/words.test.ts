@@ -6,6 +6,7 @@ import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
 import { OUTBURSTS } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
+import { innItemsIn } from "@/src/sim/shop"
 import type { Wrong } from "@/src/sim/state"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
@@ -1069,6 +1070,8 @@ describe.each([
       "Their luggage was in their room in no time.",
       "Their luggage came very late, or not at all.",
       "They had to carry their luggage down themselves.",
+      "But there were cookies at the desk.",
+      "There were bathrobes in it, too.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1111,6 +1114,8 @@ describe.each([
       "Su equipaje llegó a su habitación enseguida.",
       "Su equipaje llegó muy tarde, o nunca.",
       "Tuvo que bajar su equipaje sin ayuda.",
+      "Pero había galletas en recepción.",
+      "Y además había albornoces.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1156,6 +1161,7 @@ describe.each([
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
+        ...["cookies", "bathrobes"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)
@@ -1176,4 +1182,19 @@ it("keeps a number and its percent sign on one line in Spanish", () => {
   const texts = JSON.stringify(spanish)
   expect(texts).toMatch(/\u00a0%/)
   expect(texts).not.toMatch(/ %/)
+})
+
+it("says of all that the inn can buy what it is and does, in each language", () => {
+  for (const id of innItemsIn(CONFIG)) {
+    const said = LOCALES.map(createWords).map((words) => [
+      words.item(id),
+      words.aboutItem(id),
+    ])
+    for (const text of said.flat()) {
+      expect(text).toMatch(/\p{L}/u)
+      // No key without words, and no number left out of them
+      expect(text).not.toMatch(/\{\{|^choice\.|^aboutItem\./)
+    }
+    expect(said[0]).not.toEqual(said[1])
+  }
 })

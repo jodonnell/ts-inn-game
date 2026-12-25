@@ -5,10 +5,23 @@ import type { Around } from "./guests"
 import { patienceOf } from "./personalities"
 import type { GameState, Guest } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./standing"
+import { hasUpgrade, type Equipped } from "./upgrades"
 
 /*
- * How guests wait at the desk, and leave once they have had enough of it.
+ * How guests wait at the desk, and leave once they have had enough of it. With a sofa in
+ * the lobby the time seems shorter to them: only some of the steps count.
  */
+
+/** Whether another step of waiting counts for guests, and seems long to them. */
+export const isWaitFelt = (
+  state: Equipped & Pick<GameState, "step">,
+  { innShop }: Config,
+): boolean => {
+  if (!hasUpgrade(state, "lobbySofa")) return true
+  const countedBy = (step: number) =>
+    Math.floor((step * 100) / (100 + innShop.lobbySofa.percentLonger))
+  return countedBy(state.step + 1) > countedBy(state.step)
+}
 
 /**
  * The guest, who may have waited at the desk for another step: for a room, to
@@ -17,13 +30,18 @@ import { isAtFrontDesk, isTalkedTo } from "./standing"
  */
 export const stepWait = (
   guest: Guest,
-  { players }: Around,
-  { longWaitSteps }: Config,
+  around: Around,
+  config: Config,
 ): Guest => {
+  const { players } = around
+  const { longWaitSteps } = config
   const { id, waited } = guest
   if (isTalkedTo(players, id))
     return waited === null ? { ...guest, waited: 0 } : guest
-  return isAtFrontDesk(guest) && waited !== null && waited < longWaitSteps
+  return isAtFrontDesk(guest) &&
+    waited !== null &&
+    waited < longWaitSteps &&
+    isWaitFelt(around, config)
     ? { ...guest, waited: waited + 1 }
     : guest
 }
@@ -47,13 +65,14 @@ const giveUp = (
  */
 export const losePatience = (
   guest: Guest,
-  { players, step }: Around,
+  around: Around,
   config: Config,
 ): Guest => {
+  const { players, step } = around
   const { id, plan, answer } = guest
   if (plan !== "wait" && plan !== "complain") return guest
   if (guest.bitten) return guest
-  if (isTalkedTo(players, id)) return guest
+  if (isTalkedTo(players, id) || !isWaitFelt(around, config)) return guest
   if (plan === "complain" || answer === "given" || answer === "told") {
     // As for `waited`, not before somebody has talked to them.
     if (guest.waited === null || id === FIRST_GUEST) return guest

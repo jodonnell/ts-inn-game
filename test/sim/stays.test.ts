@@ -54,6 +54,23 @@ describe("how the stay of a guest went", () => {
     ).toBe(2)
   })
 
+  it("has cookies make up for a star that something cost them, and no more", () => {
+    const cookies = true
+    const { stars } = CONFIG.innShop.deskCookies
+    expect(stars).toBe(1)
+    // Nobody gives more stars only for that.
+    expect(stayOf({ ...guest, cookies })).toEqual({ stars: 4, reasons: [] })
+    expect(stayOf({ ...guest, cookies, ignored: true })).toEqual({
+      ...{ stars: 4, reasons: ["ignored", "cookies"] },
+    })
+    const twice = { ignored: true, sawLitter: true } as const
+    expect(stayOf({ ...guest, cookies, ...twice })?.stars).toBe(3)
+    // What pleases them still counts in full.
+    const pleased = { ignored: true, madeUp: true } as const
+    expect(stayOf({ ...guest, ...pleased })?.stars).toBe(4)
+    expect(stayOf({ ...guest, cookies, ...pleased })?.stars).toBe(5)
+  })
+
   it("is a star less if they saw something lying on the floor", () => {
     expect(stayOf({ ...guest, sawLitter: true })).toEqual({
       ...{ stars: 4 + CONFIG.stars.sawLitter, reasons: ["sawLitter"] },
