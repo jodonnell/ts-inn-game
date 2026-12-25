@@ -245,6 +245,28 @@ export type LineId =
   | "heldDoorForYou"
   | "hasBadBack"
   | "overDeadBody"
+  /** Between two who only speak to each other through players: see messages.ts. */
+  | "tellsOfMap"
+  | "tellsOfLake"
+  | "tellsOfShouting"
+  | "tellsOfSandwich"
+  | "tellsOfGettingLost"
+  | "tellsOfSeat"
+  | "asksAboutMap"
+  | "asksAboutLake"
+  | "asksAboutShouting"
+  | "asksAboutSandwich"
+  | "asksAboutGettingLost"
+  | "asksAboutSeat"
+  | "wontSpeakFirst"
+  | "warmsToIt"
+  | "takesItBadly"
+  | "wantsMessenger"
+  | "wantsToHear"
+  | "makesUp"
+  | "makesUpToo"
+  | "hadEnough"
+  | "hadEnoughToo"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -268,6 +290,25 @@ export type ChoiceId =
   | "bringCoffee"
   | "bringSheets"
   | "onMyWay"
+  /** What one of two who aren't speaking has said, or nearly: see messages.ts. */
+  | "mapRightWayUp"
+  | "mapUpsideDown"
+  | "cannotReadMaps"
+  | "lakeTwice"
+  | "lakeAgain"
+  | "intoTheLake"
+  | "shoutedAtMap"
+  | "wouldShoutAgain"
+  | "shoutedAtYou"
+  | "sandwichForBoth"
+  | "ateBothHalves"
+  | "owesSandwich"
+  | "lostWithYou"
+  | "getLost"
+  | "lostTheCar"
+  | "keptYouSeat"
+  | "keepsTheSeat"
+  | "sitElsewhere"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -342,7 +383,13 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose" | "sendBack"
+  outcome?:
+    | "turnAway"
+    | "letChoose"
+    | "sendBack"
+    | "tookMessage"
+    | "comesCloser"
+    | "takesOffence"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -359,6 +406,11 @@ export type Line = Readonly<{
    * is heard far through the inn, also through shut doors.
    */
   sung?: Readonly<{ phrase: number; isSoft?: true }>
+  /**
+   * It asks for what another guest has said: see messages.ts. It can't be put off, and
+   * nothing comes of it to be left with no answer.
+   */
+  isMessage?: true
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
   /**
@@ -661,4 +713,73 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   heldDoorForYou: shouted(25),
   hasBadBack: shouted(26),
   overDeadBody: shouted(26),
+  tellsOfMap: { ...plain(28, 32), outcome: "tookMessage" },
+  tellsOfLake: { ...plain(31, 31), outcome: "tookMessage" },
+  tellsOfShouting: { ...plain(27, 31), outcome: "tookMessage" },
+  tellsOfSandwich: { ...plain(32, 30), outcome: "tookMessage" },
+  tellsOfGettingLost: { ...plain(30, 29), outcome: "tookMessage" },
+  tellsOfSeat: { ...plain(21, 32), outcome: "tookMessage" },
+  asksAboutMap: {
+    sentences: [24],
+    choices: [
+      { id: "mapRightWayUp", next: "warmsToIt" },
+      { id: "mapUpsideDown", next: "takesItBadly" },
+      { id: "cannotReadMaps", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  asksAboutLake: {
+    sentences: [20],
+    choices: [
+      { id: "lakeAgain", next: "takesItBadly" },
+      { id: "lakeTwice", next: "warmsToIt" },
+      { id: "intoTheLake", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  asksAboutShouting: {
+    sentences: [35],
+    choices: [
+      { id: "wouldShoutAgain", next: "takesItBadly" },
+      { id: "shoutedAtYou", next: "takesItBadly" },
+      { id: "shoutedAtMap", next: "warmsToIt" },
+    ],
+    isMessage: true,
+  },
+  asksAboutSandwich: {
+    sentences: [37],
+    choices: [
+      { id: "ateBothHalves", next: "takesItBadly" },
+      { id: "sandwichForBoth", next: "warmsToIt" },
+      { id: "owesSandwich", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  asksAboutGettingLost: {
+    sentences: [21],
+    choices: [
+      { id: "getLost", next: "takesItBadly" },
+      { id: "lostTheCar", next: "takesItBadly" },
+      { id: "lostWithYou", next: "warmsToIt" },
+    ],
+    isMessage: true,
+  },
+  asksAboutSeat: {
+    sentences: [21],
+    choices: [
+      { id: "keptYouSeat", next: "warmsToIt" },
+      { id: "keepsTheSeat", next: "takesItBadly" },
+      { id: "sitElsewhere", next: "takesItBadly" },
+    ],
+    isMessage: true,
+  },
+  wontSpeakFirst: plain(16, 26),
+  warmsToIt: { ...plain(24, 4), outcome: "comesCloser" },
+  takesItBadly: { ...plain(20, 8), outcome: "takesOffence" },
+  wantsMessenger: plain(30),
+  wantsToHear: plain(35),
+  makesUp: plain(19, 17),
+  makesUpToo: plain(32, 20),
+  hadEnough: plain(25),
+  hadEnoughToo: plain(29),
 }

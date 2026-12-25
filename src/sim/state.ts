@@ -460,6 +460,25 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * From when on two guests stop speaking to each other, as soon as two can, on a day with
+   * nothing else. It is missing if none do, and once they have: see notSpeaking.ts.
+   */
+  notSpeakingAt?: number
+}>
+
+/** Two guests who aren't speaking to each other: see notSpeaking.ts. */
+export type Feud = Readonly<{
+  /** Their ids. The first has the first message. */
+  pair: readonly [string, string]
+  /** When they have had enough at the latest, in minutes since the game's first midnight. */
+  until: number
+  /** How many more messages were passed on word for word than not. */
+  warmth: number
+  /** How many have been passed on, either way: see MESSAGES in messages.ts. */
+  message: number
+  /** A player has heard the next one, and any can pass it on. It is missing until then. */
+  carried?: true
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -558,6 +577,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null unless two guests aren't speaking to each other. */
+  feud: Feud | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

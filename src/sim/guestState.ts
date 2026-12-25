@@ -358,6 +358,12 @@ export type Memories = Readonly<{
   madeUp?: true
   /** The same for finding their bed not made. */
   notMadeUp?: true
+  /**
+   * They have made up with a guest whom they weren't speaking to, or haven't, see
+   * notSpeaking.ts. Each is missing until then, and stays.
+   */
+  madePeace?: true
+  stillNotSpeaking?: true
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**

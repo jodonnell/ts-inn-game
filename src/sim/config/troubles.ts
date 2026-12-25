@@ -36,5 +36,28 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** Two guests who aren't speaking to each other: see notSpeaking.ts. */
+    notSpeaking: {
+      /** They fall out on so many days of a hundred, on none of which there is any of the above, */
+      percent: 10,
+      /** from one of these times on, in minutes after midnight, */
+      begins: { from: 10 * 60, to: 13 * 60 },
+      /** as soon as two can come down within so many minutes of it. */
+      waits: 4 * 60,
+      /** For how many minutes it goes on at most, and for how many both must have time. */
+      // 2 and a half minutes, and one and a quarter: a message takes about 20 seconds
+      lasts: 4 * 60,
+      atLeast: 2 * 60,
+      /** How many more right messages than wrong ones have them make up, */
+      closeAt: 3,
+      /** and how many more wrong ones have them give up, below zero. */
+      coldAt: -2,
+      /** How many steps apart they call for a player. */
+      // 12 seconds
+      callEvery: 240,
+      /** For how many minutes they stay in their seats after it. */
+      // 6 seconds
+      staysAfter: 10,
+    },
   },
 }

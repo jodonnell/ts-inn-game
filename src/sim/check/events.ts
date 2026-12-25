@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Feud,
   Goose,
   GooseState,
   Arrivals,
@@ -59,6 +60,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "feud"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,15 +170,28 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      notSpeakingAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, notSpeakingAt }) =>
+      [rain, mouseAt, notSpeakingAt].filter((each) => each !== undefined)
+        .length <= 1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, notSpeakingAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
+
+  const { closeAt, coldAt } = config.troubles.notSpeaking
+  const isPair: Is<Feud["pair"]> = (data): data is Feud["pair"] =>
+    setOf(isId)(data) && data.length === 2
+  const isFeud = recordOf<Feud>({
+    pair: isPair,
+    until: isMinute,
+    warmth: whole(coldAt, closeAt),
+    message: whole(0, MOST_STEPS),
+    carried: maybe(isTrue),
+  })
 
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
@@ -223,6 +238,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    feud: orNull(isFeud),
     phone: isPhone,
     maid: isMaid,
   }

@@ -6,6 +6,7 @@ import { grumble } from "./grumbling"
 import { handle } from "./handling"
 import { tapKey, withoutKeyOf } from "./keys"
 import { withoutLitterOf } from "./litter"
+import { passMessage } from "./messages"
 import { plead } from "./mice"
 import { payEvening } from "./money"
 import { takeCall } from "./phone"
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "feud"
 >
 
 /**
@@ -79,7 +81,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras } = state
+  const { extras, feud } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -108,6 +110,10 @@ export const settle = (
           return answer(current, did.guest, "told")
         case "unanswered":
           return ignore(answer(current, did.guest, "none"), did.guest, config)
+        case "tookMessage":
+        case "comesCloser":
+        case "takesOffence":
+          return passMessage(current, did.guest, did.kind)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":
@@ -181,7 +187,7 @@ export const settle = (
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
-      ...{ closedRooms, reopensOn, innOwns, extras },
+      ...{ closedRooms, reopensOn, innOwns, extras, feud },
       players: stepped.map(({ player }) => player),
     },
   )
