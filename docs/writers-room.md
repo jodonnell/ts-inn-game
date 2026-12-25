@@ -526,7 +526,7 @@ Other names for him, if Lyle isn't it: Dwight, Randy, Cliff.
 
 34. "No Lyle? I hadn't noticed. Since seven. Not once."
 35. "His grandmother died again. That's four."
-36. "Thirty years late, hon, and never once absent."
+36. "Thirty years late, hon. Never once absent."
 37. "He's paid for today? Then so is his ladder. I'm sitting on it."
 
 **As he is let go**
@@ -535,8 +535,7 @@ Other names for him, if Lyle isn't it: Dwight, Randy, Cliff.
 39. "He left his comb. I'm not keeping it. It's just here."
 40. To him, at the door: "Mind the step, hon."
 
-Number 36 isn't true of the first day, when she called in sick, and she knows it. Number 37 is too long for passing by, and
-should be said while she stands still.
+Number 36 isn't true, as she called in sick on the first day. She'd rather not discuss that.
 
 ### Ten quarrels
 
@@ -601,3 +600,351 @@ The tenth is the only one in which either is kind, so it should come late, and o
 8. Of Sally: "She likes me. You can tell by the bucket."
 9. As the goose is about: "I do boards, boss. That's plumbing."
 10. By text, at 6 AM: "Can't make it today boss. Something came up. It was the sun."
+
+## 3. Luggage
+
+There is nothing on luggage in this branch yet, so I guessed at the rules: a guest's bag stands in the lobby, somebody has to
+bring it to the right room, and the guest minds if it comes late or is another's. If it works otherwise, some of these fall away.
+
+**Late**
+
+1. Through the door: "My bag's late. I'm in the curtain. Don't come in."
+2. "My pyjamas are at the desk. I'm not. It's cold."
+3. On the phone: "No rush. I'm only wearing the one sock."
+4. In the lobby: "Is that my bag? No. Is THAT my bag? No."
+5. At night, shouted: "My TEETH are in that bag!"
+6. "I've unpacked in my head. Twice."
+7. As it comes at last: "Oh. I'd started a new life without it."
+
+**In the wrong room**
+
+8. "These aren't my trousers. They fit, though."
+9. "There's a wedding dress in here. It's my size."
+10. "I opened it. I'm sorry. I'll never say a word."
+11. "Room 3 is wearing my hat. He waved."
+12. "That can't be mine. Mine doesn't growl."
+13. "Somebody ironed my shirts. Leave it a while."
+14. As both bags are where they belong: "He folds his socks. I'd never have guessed."
+
+**Odd**
+
+15. "Careful with that one. It's asleep."
+16. "That one's empty. It's for your towels."
+17. "It's only bricks. I like a bag to stay put."
+18. "Nineteen bags. One night. You never know."
+19. "Don't tip it. Don't shake it. Don't hum."
+20. "It was lighter when I gave it to you."
+
+Odd bags could each have one small rule: number 15 mustn't be run with, 17 makes whoever carries it slow, 18 is several walks
+or one with the brass cart that stands in the lobby already, and 19 bursts if it is put down in a doorway.
+
+## 4. Fifteen events for later days
+
+Each comes out of rules that the game has. "Size" is a guess at the work: small is a number or a condition, middle a
+new rule beside the old ones, and large needs new things to be drawn or a guest to do something quite new.
+
+### 1. Word gets around (small)
+
+- **What happens:** you bring one guest a coffee. Whoever is awake next door has smelled it, and within the hour they ring too.
+- **Rules:** calls and wishes (`phone.ts`, `cups.ts`), and a machine that holds 4 cups.
+- **To do:** bring them all, make more in between, or let it ring and lose a star here and there.
+- **New:** a wish that is granted can cause another. At most three in a row.
+- "Room 4 got a coffee. I'm not saying anything. I'm just calling."
+
+### 2. Wash day (middle)
+
+- **What happens:** the power goes out on a later day, while sheets are in the washer, both spare ones are used, and
+  somebody new is on the way.
+- **Rules:** the power cut and the fuse box, a washer and dryer that stand still meanwhile, two spares, arrivals.
+- **To do:** fuses first, though the guests who shout are nearer. Then get one bed ready by the time the dryer is done.
+- **New:** a power cut on any day, drawn for when the washer runs.
+- "Is there a dry one? Is there a WARM one?"
+
+### 3. Two of them (small)
+
+- **What happens:** two guests come home from the same party, and sing in turns. Hush one, and the other takes over the verse.
+- **Rules:** `singing.ts`: the song with its four phrases, hushing, one in three beginning again, and doors that it wakes people behind.
+- **To do:** hush both within a few seconds, or see them to their doors by walking with them.
+- **New:** both come back at the same time and share the four phrases between them.
+- "♪ now which of you is you? ♪" "I'm the other one."
+
+### 4. She remembers (small)
+
+- **What happens:** the goose comes back on a later day, if the front door has stood open for an hour. She goes first for
+  whoever she bit last.
+- **Rules:** the goose, doors that she bangs open, and leading her out.
+- **To do:** shut the front door behind guests, which nobody has bothered with since Friday. Or else, run.
+- **New:** how long that door has stood open, and whom she bit last.
+- "It's her. Don't look at her. She knows my walk."
+
+### 5. Room service for mice (middle)
+
+- **What happens:** a mouse comes at night to the room with the most rubbish in it, and the guest there bursts out in the morning.
+- **Rules:** bins, bags, litter, the mouse, and a guest's panic.
+- **To do:** empty the bins before bed. Until now a full bin is only a line in the report.
+- **New:** where the mouse goes is worked out from the rubbish. With none about, it stays away.
+- "It has a napkin! Why does it have a NAPKIN?"
+
+### 6. The 9:15 train (small)
+
+- **What happens:** all who leave that day take the same train. They stand in line at the desk at 8:50, all of them in a hurry.
+- **Rules:** check-out, the line at the desk, and patience. Whoever isn't served leaves the key and the money, for a star less.
+- **To do:** nothing else for two minutes. The evening before, the report could warn of it.
+- **New:** one time for all of them, without the 20 minutes between them that there are now.
+- "I'm behind him, she's behind me, and it's behind us."
+
+### 7. The sleepwalker (large)
+
+- **What happens:** a guest gets up at 2 AM, asleep, and walks the hallway in their pyjamas. They go into any room that isn't shut,
+  and lie down there.
+- **Rules:** noise that wakes people (doors and running), guests who find somebody in their room, and beds.
+- **To do:** walk ahead of them and open the right door. No running and no slamming: waking them costs two stars.
+- **New:** a guest who walks while asleep, and who follows a player beside them.
+- "Two to the station, please. …And a trout."
+
+### 8. Nobody goes out (small)
+
+- **What happens:** it storms again for one day. Everybody on vacation stays in and wants out of their room, and there are four
+  too few seats in the lobby.
+- **Rules:** the storm, mud, outings, how restless guests are, seats, coffee.
+- **To do:** coffee, and once more coffee. Their rooms can't be made up, as they are in them.
+- **New:** a storm on a later day, and guests who stand about if all seats are taken.
+- "I've read the fire notice. It drags in the middle."
+
+### 9. The wrong hook (middle)
+
+- **What happens:** somebody in a hurry hangs their key on the wrong hook at check-out. The next guest gets the key of a room
+  that somebody is asleep in.
+- **Rules:** keys and hooks, check-out, and guests who shout at who walks in.
+- **To do:** look at the hooks in the morning, before giving one out. Afterwards: two apologies and another room.
+- **New:** a hook can hold another room's key, and it can be seen that it does.
+- "There's a man in my bed. He says the same of me."
+
+### 10. The reservation (middle)
+
+- **What happens:** in the morning a card says "Reserved" on one door, for somebody who comes at 5 PM. At 2 PM somebody offers
+  more for the same room.
+- **Rules:** the "Reserved" card, and a room that is kept (`reserved.ts`), which only the first evening uses. Turning guests away.
+- **To do:** have it ready and keep it, or give it away and explain that at 5 PM.
+- **New:** a reservation on any day, and one that the player may break.
+- "I reserved in March. I've been looking forward to it. Slowly."
+
+### 11. The early one (small)
+
+- **What happens:** a new guest is at the desk at 7:30 AM, when nobody has left yet. They'll wait. They sit in the lobby
+  for three hours and look at it.
+- **Rules:** arrivals, seats, and what guests mind: things on the floor, cobwebs, broken boards, no coffee.
+- **To do:** clean the lobby first for once, make coffee, and hurry with the first room that is free.
+- **New:** one arrival before check-out, and a guest without a room who sits down to wait.
+- "Don't mind me. I'll just watch."
+
+### 12. The cold evening (middle)
+
+- **What happens:** it freezes. Whoever sits in the lobby wants a fire that burns, and whoever is in their room rings for a towel to wear.
+- **Rules:** the fire, which burns down in three hours and which nobody minds yet, towels, and calls.
+- **To do:** wood on the fire every so often, which until now has no consequence at all. With a good fire everybody comes
+  down to it, and nobody rings.
+- **New:** a cold day, on which a low fire costs a star and draws no one.
+- "I've got all four towels on. I look like a king."
+
+### 13. Garbage day (small)
+
+- **What happens:** once a week the truck comes at 8 AM. What is in the big bin on the street by then is gone. If the can in
+  the supply closet is still full, it stays full for another week, and it holds 8 bags.
+- **Rules:** bins, bags, the can in the closet, the big bag, and the big bin.
+- **To do:** get up, remember what day it is, and carry the big bag out before 8.
+- **New:** the big bin fills up, and only the truck empties it.
+- Sally: "It's garbage day, hon. For two more minutes."
+
+### 14. The other shoe (small)
+
+- **What happens:** somebody who has checked out rings the desk. They have left a shoe. It's in the wardrobe of a room that somebody
+  else has now, or you have thrown it out.
+- **Rules:** shoes, socks and books, which already go in the wardrobe or on the desk, calls, and guests who mind who walks in.
+- **To do:** go in while the guest is out, or knock and have an apology ready. In time, it is worth 10.
+- **New:** a call from outside the inn, and somebody who stops by the front door for a moment to get it.
+- "It's a left one. I've got the right one here. We both miss it."
+
+### 15. The clocks go back (middle)
+
+- **What happens:** on one night, 3 AM comes twice. In the morning half of the guests are an hour early for all they do: coffee,
+  check-out, work. The other half are right, and so is Sally, for once.
+- **Rules:** alarms, waking, check-out, coffee from 7:30 on, Sally's hours.
+- **To do:** make coffee an hour sooner, and tell the first ones in line what time it is.
+- **New:** an hour that some guests' days are off by.
+- "I've been up since five. Twice."
+
+**The ones to start with:** 1, 6 and 13. They are small, each makes something matter that doesn't yet, and none
+needs anything drawn but for 13's truck, which can just be heard.
+
+## 5. Who might phone for a room
+
+By item 5.1 of the plan: one call, one offer, yes or no. A night costs 50, or 90 in the master bedroom. Prices are guesses. Each
+call has a **tell**, so that a player who listens can know what they are saying yes to.
+
+"You" is what the player says. Where there are two answers to pick from, both are there.
+
+### The hen party of three
+
+One night, one room, 150. **Bad how:** as in 5.2 of the plan: late, loud, and the room is a ruin. **The tell:** all of it.
+
+- "Hello! We're three, for tomorrow. One room is fine."
+- "We're very quiet. (SHUSH, I'm on the PHONE!)"
+- "Three times the price. We talked about it."
+- "(Ask if there's a bell!) Is there a bell?"
+- You: "There is a bell." / "What do you want with the bell?"
+- "THERE'S A BELL! …Sorry. She's getting married."
+- "So, can we come?"
+- You: **"Of course. See you tomorrow!"**
+  - "(THEY SAID YES!) They said that you sound nice."
+- You: **"I'm sorry, we're full."**
+  - "(They're full.) …She's crying. No, it's fine. It's gin."
+
+At the inn. **Bex** has the list, **Tilda** is the bride and wants to go to bed, **Joan** is Tilda's aunt, 71, and is the problem.
+
+- Bex, arriving: "Three for the bell. For the ROOM."
+- Tilda: "I'd like to sleep. I've asked twice."
+- Joan, at 3 AM, at the desk: "It rings EVERY time!"
+- Tilda, leaving: "I'm so sorry. Here's for the lamp."
+- Joan, leaving: "Is it always this quiet here?"
+
+### The man who pays double and minds everything
+
+**Mr. Pruitt**, 61. Two nights, double the price of whichever room. **Bad how:** everything that costs a star costs him two, so what is left of
+double can be less than half. If all goes well he is the best guest there is. **The tell:** he minds the call.
+
+- "It rang four times. I'll overlook that."
+- "Pruitt. Two nights. I pay double."
+- "In return I notice things."
+- You: "What kind of things?" / "Double?"
+- "You breathed in just now. Before you spoke."
+- "I'd like a bed that is made on both sides."
+- "Well?"
+- You: **"We'd be delighted, Mr. Pruitt."**
+  - "'Delighted.' We'll see. Pick up sooner next time."
+- You: **"I'm afraid we have no room."**
+  - "I heard you look. You didn't look."
+
+At the inn:
+
+- Arriving: "Eleven steps from door to desk. One creaks."
+- Complaint: "This towel has been folded in anger."
+- Pleased: "I found nothing. I'll look again."
+- Leaving: "Adequate. I haven't said that since 1994."
+
+### The man with the kids
+
+He was here on the first evening, and slept like a baby. One night in the master bedroom, 200. **Bad how:** 42 children. **The tell:** you know
+him. A player who has forgotten him deserves this. If you say no, he takes it well, which is worse.
+
+- "Hello! We stayed with you. What a quiet inn!"
+- "We'd love to come back tomorrow. For 200."
+- You: "How many of you?" / "…No."
+- To the first: "Oh, just me. And the kids."
+- To the second: "I haven't told you the best part!"
+- "They've talked of nothing else. They drew you."
+- "In all the drawings you're screaming. So sweet!"
+- You: **"…The master bedroom. For 200."**
+  - "Wonderful! There are a few more of them now."
+- You: **"Never. Again."**
+  - "Ha! You're so funny. We'll try in the spring!"
+
+### The beekeeper
+
+**Prudence Hale**, 58. Three nights, 120 each. **Bad how:** her hive comes too. As long as her door is shut nobody notices. Leave it open, and
+there are bees in the hallway until it's evening. **The tell:** she doesn't say "I".
+
+- "Good morning. Do you have a room that gets sun?"
+- "We're no trouble. We're in bed by dusk."
+- You: "How many are you?" / "Is that a buzzing?"
+- "One. In a manner of speaking."
+- "It's the line. It's a very good line."
+- "We pay 120. We only ask you to shut the door."
+- "Always. The door. Do you shut doors?"
+- You: **"I always shut doors."**
+  - "They'll like you. I'll like you."
+- You: **"I'm sorry. Not this week."**
+  - "They thought so. They could tell by your voice."
+
+### The film
+
+**Casper Dune**, 24. One night, 180, for an art film. **Bad how:** each lamp he plugs in is one more that can blow the fuses, so the power goes out
+again and again until he sleeps, which he doesn't. **The tell:** he asks about sockets, and nothing else.
+
+- "Hi! Do you have sockets? How many sockets?"
+- "It's a small film. It's about a lamp."
+- You: "Just the one lamp?" / "Will it be loud?"
+- "Forty lamps. One of them's the lead."
+- "It's silent. The audience does the screaming."
+- "I've got 180, and it's all in the budget."
+- You: **"We have plenty of sockets."**
+  - "Amazing. Where's the fuse box? No reason."
+- You: **"We only have candles."**
+  - "Candles? …CANDLES. I have to call someone."
+
+### The one who pays now
+
+**Professor Lund**, 66. A whole week, 350, all of it paid on the first evening. **Bad how:** nobody may come into the room. Its bin fills, the mice
+come, the neighbors ask what that smell is, and a room is gone for a week that could have earned more. The one who saves you today
+and costs you on Thursday. **The tell:** what is asked for is all "don't".
+
+- "I need a room for a week. I'll pay it all tonight."
+- "In cash. 350. You sound as if that's welcome."
+- You: "All of it tonight?" / "What do you need?"
+- "I need nobody. No towels. No sheets. No knocking."
+- "If something hums in there, let it hum."
+- "If it stops, leave the building."
+- You: **"A week it is. Paid tonight."**
+  - "Good. You've never seen me. Room 4, was it?"
+- You: **"We like to clean now and then."**
+  - "They all say that. Then they open the fridge."
+
+### The Baron
+
+**Baron Ferdinand von Astor-Bligh**, by his own account. Two nights, 250 each. **Bad how:** he hasn't got it. He is charming, wants
+everything, gives five stars at check-out, and leaves a paper that says he owes you 500. **The tell:** real money doesn't
+mention money. He does so four times.
+
+- "Money is no object. Let us not speak of money."
+- "I offer 250 a night. A trifle. I've got plenty."
+- You: "In advance?" / "Which name, please?"
+- To the first: "Advance! How charming. No."
+- To the second: "Baron. The rest is on the luggage."
+- "My wallet follows by separate coach."
+- You: **"It would be an honor, Baron."**
+  - "It would! You may tell people. Not the bank."
+- You: **"We take cash, Baron."**
+  - "How modern. Then I'm out. Of town. Goodbye."
+
+At check-out: "Five stars! You can't put a price on that. I tried."
+
+### The ghost hunter
+
+**Mina Thorpe**, 39. One night, 150, and she wants the *worst* room there is. She'd take one with boards across the door. **Bad how:** she stands in
+the hallway in the dark all night, asks it questions, and tells everybody at the coffee machine what it said. By noon two guests want to change
+rooms. **The tell:** her idea of a good room.
+
+- "I need your worst room. Which one has a draft?"
+- "Has anybody died in there? Roughly?"
+- You: "Not that we know of." / "Not on my shift."
+- "That's what they always say. It's so sad."
+- "I'll pay 150, and 20 more for a cold spot."
+- You: **"I have just the room for you."**
+  - "Don't tell it I'm coming."
+- You: **"There are no ghosts here."**
+  - "Then who's been breathing on this line?"
+
+At the inn, at night: "If you're there, knock once! …THAT WAS TWICE!" It was the washer.
+
+### What they are for, side by side
+
+| Who                 | Pays       | Costs you                 | Say yes if                       |
+| ------------------- | ---------- | ------------------------- | -------------------------------- |
+| The hen party       | 150        | sleep, and a ruined room  | the rooms next door are free     |
+| Mr. Pruitt          | double     | attention to all he sees  | the inn is clean already         |
+| The man with 42     | 200        | a morning, and some years | nobody else is there             |
+| The beekeeper       | 120 a day  | every door you forget     | you do shut doors                |
+| The film            | 180        | the power, again and again | nobody waits for clean sheets   |
+| The professor       | 350 today  | a room for a week         | the bank writes tonight          |
+| The Baron           | nothing    | two nights of a room      | never, but once                  |
+| The ghost hunter    | 150        | the calm of the others    | the inn is nearly empty          |
