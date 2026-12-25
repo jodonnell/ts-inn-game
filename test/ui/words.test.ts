@@ -1110,6 +1110,8 @@ describe.each([
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
       "A goose bit them.",
+      "They were locked in their bathroom for hours.",
+      "Somebody let them out of their bathroom in no time.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1149,6 +1151,8 @@ describe.each([
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
       "Le mordió un ganso.",
+      "Pasó horas sin poder salir del baño.",
+      "Le abrieron la puerta del baño enseguida.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1195,7 +1199,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
-        ...["lateWish", "noCoffee"],
+        ...["stuckLong", "letOutSoon", "lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

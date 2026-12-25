@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { lockIn } from "@/src/sim/lockedIn"
+import { DIALOGUE } from "@/src/sim/dialogue"
+import { CLUE_OF, lockIn } from "@/src/sim/lockedIn"
+import { keyOfMark } from "@/src/sim/oldKeys"
+import { isSaidBy } from "@/src/sim/speech"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
@@ -92,5 +96,98 @@ describe("a guest who is locked in", () => {
       { ...start, doors: { ...start.doors, [DOOR.id]: true } },
     ])
       expect(stateOf(wrong, world)).toBeNull()
+  })
+})
+
+describe("what somebody who is locked in makes of it", () => {
+  /** All that they say in there, with nobody near. */
+  const states = untilSo(locked(), isFree, NEVER)
+  const said = states.flatMap((state, i) => {
+    const { says } = guestIn(state)
+    const before = states[i - 1] && guestIn(states[i - 1]).says
+    return says && says !== before ? [says] : []
+  })
+  const inThere = said.slice(0, -1)
+
+  it("is heard all over the inn, and tells what is on the lock", () => {
+    for (const { line } of inThere)
+      expect(DIALOGUE[line].isShouted).toBe("everywhere")
+    const { mark } = states[0].lockedIn!
+    const [, second] = inThere
+    expect(second.line).toBe(CLUE_OF[mark])
+    for (const [i, { line, since }] of inThere.entries())
+      if (i > 0) {
+        const last = inThere[i - 1]
+        expect(line).not.toBe(last.line)
+        expect(isSaidBy(last, since, CONFIG)).toBe(true)
+      }
+  })
+
+  it("gets worse, and comes more often", () => {
+    const third = inThere.length / 3
+    const early = inThere.slice(0, third).map(({ line }) => line)
+    const late = inThere.slice(-third).map(({ line }) => line)
+    const clue = CLUE_OF[states[0].lockedIn!.mark]
+    expect(
+      late.filter((line) => early.includes(line) && line !== clue),
+    ).toEqual([])
+    const lastsOf = (some: typeof inThere) =>
+      (some.at(-1)!.since - some[0].since) / (some.length - 1)
+    expect(lastsOf(inThere.slice(-4))).toBeLessThan(
+      lastsOf(inThere.slice(0, 4)),
+    )
+  })
+
+  it("ends with a word on the door, and then they are quiet", () => {
+    expect(said.at(-1)!.line).toBe("doorGaveWay")
+    const later = untilSo(
+      states.at(-1)!,
+      (state) => guestIn(state).says?.line !== "doorGaveWay",
+      NEVER,
+    )
+    expect(guestIn(later.at(-1)!).says).toBeUndefined()
+  })
+
+  /** Their stay once somebody with the right key has opened after so many minutes. */
+  const freedAfter = (minutes: number) => {
+    const now = states[stepsIn(minutes, CONFIG)]
+    const id = keyOfMark(now.lockedIn!.mark)
+    const ready = {
+      ...withAnnAt(now, AT_DOOR),
+      oldKeys: { ...now.oldKeys, [id]: { kind: "carried", by: "ann" } },
+    } as const
+    return guestIn(tick(world, ready, { ann: PRESS }, NEVER))
+  }
+
+  it("is happy if they are out soon, and unhappy if it takes long", () => {
+    const { ready, letOutSoon, stuckLong } = CONFIG.stars
+    const soon = freedAfter(rules.soonWithin - 5)
+    expect(stayOf(soon)).toEqual({
+      ...{ stars: ready + letOutSoon, reasons: ["letOutSoon"] },
+    })
+    expect(soon.says?.line).toBe("outSoon")
+    const fair = freedAfter(rules.soonWithin + 5)
+    expect(stayOf(fair)).toEqual({ stars: ready, reasons: [] })
+    expect(fair.says?.line).toBe("outAtLast")
+    const long = freedAfter(rules.costsAfter + 5)
+    expect(stayOf(long)).toEqual({
+      ...{ stars: ready + stuckLong, reasons: ["stuckLong"] },
+    })
+    expect(stayOf(guestIn(states.at(-1)!))?.reasons).toEqual(["stuckLong"])
+  })
+
+  it("minds nobody who comes in to see for a while after that", () => {
+    const free = states.at(-1)!
+    const outside = tick(
+      ...([world, withAnnAt(free, world.playerStarts[0]), {}, NEVER] as const),
+    )
+    const settled = untilSo(
+      outside,
+      (state) => guestIn(state).plan === "stay",
+      NEVER,
+    ).at(-1)!
+    const { interiorEntrance } = world.guestRooms[ROOM]
+    const met = tick(world, withAnnAt(settled, interiorEntrance), {}, NEVER)
+    expect(guestIn(met).disturbed).toBeUndefined()
   })
 })

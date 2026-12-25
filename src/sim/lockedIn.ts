@@ -1,4 +1,4 @@
-import { dayOf, stepsIn, timeOf } from "./clock"
+import { MINUTES_PER_DAY, dayOf, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { roomsInView } from "./doors"
@@ -11,10 +11,10 @@ import {
   type OldKeyId,
 } from "./oldKeys"
 import { deal } from "./random"
-import { withChanged } from "./shared"
-import { isSaidBy } from "./speech"
+import { shared, withChanged } from "./shared"
+import { isSaidBy, lineSteps, withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
-import type { GameState, Guest } from "./state"
+import type { GameState, Guest, LockedIn } from "./state"
 import { placeOf, roomAt, type InnDoor, type World } from "./world"
 
 /*
@@ -29,6 +29,21 @@ export const CLUE_OF = {
   ...{ moon: "moonOnLock", star: "starOnLock" },
   ...{ heart: "heartOnLock", clover: "cloverOnLock" },
 } as const satisfies Record<Mark, LineId>
+
+/** In place of the one of those above that is true. */
+const CLUE = "clue"
+/** What they shout, by how long they have been in there: one after another, over and over. */
+const SHOUTS = {
+  calm: ["stuckHello", CLUE, "stuckWashing"],
+  cross: ["stuckHearsYou", CLUE, "stuckSoap"],
+  wild: ["stuckLivesHere", CLUE, "stuckMeeting", "stuckTowels"],
+} as const satisfies Record<
+  keyof Config["lockedIn"]["moods"],
+  readonly (LineId | typeof CLUE)[]
+>
+/** What they say as they come out. */
+const OUT = ["outSoon", "outAtLast", "doorGaveWay"] as const
+type OutLine = (typeof OUT)[number]
 
 /** What a tap at the locked door does: it tries the old key in hand, */
 export type TryKeyTap = Readonly<{ kind: "tryKey"; id: OldKeyId }>
@@ -146,14 +161,16 @@ type Locked = Pick<GameState, "lockedIn" | "oldKeys" | "doors" | "guests">
  * The state as the door opens: they go back to bed, and mind nobody who is there. The old
  * keys are put away where nobody finds them again.
  */
-const letOut = <T extends Locked>(state: T, step: number): T => {
+const letOut = <T extends Locked>(state: T, step: number, line: OutLine): T => {
   const { lockedIn, doors, guests } = state
   if (!lockedIn) return state
   return {
     ...{ ...state, lockedIn: null, oldKeys: {} },
     doors: { ...doors, [lockedIn.door]: true },
     guests: withChanged(guests, lockedIn.guest, (guest) => ({
-      ...{ ...guest, plan: "goUp", doing: "toBed", helpedAt: step },
+      ...{ ...guest, plan: "goUp", doing: "toBed", freedAt: step },
+      ...(line === "outSoon" && { letOutSoon: true }),
+      says: { line, since: step },
     })),
   }
 }
@@ -184,21 +201,67 @@ export const tapLock = <T extends Locked>(
     return isTelling ? state : withLine(clue)
   }
   if (tap.kind === "keyIsStuck" || now?.kind !== "tryKey") return state
+  const isSoon =
+    step - lockedIn.since < stepsIn(config.lockedIn.soonWithin, config)
   return tap.id === keyOfMark(lockedIn.mark)
-    ? letOut(state, step)
+    ? letOut(state, step, isSoon ? "outSoon" : "outAtLast")
     : { ...withLine("wrongKey"), lockedIn: { ...lockedIn, jams: step } }
 }
 
-/** The state at the end of a step, in which the door may have given way. */
+/** The next thing that they shout, if it is time for it. */
+const shoutNext = (
+  { says }: Guest,
+  { since, mark }: LockedIn,
+  step: number,
+  config: Config,
+): LineId | null => {
+  const { moods } = config.lockedIn
+  const minutes = ((step - since) * MINUTES_PER_DAY) / config.stepsPerDay
+  const mood = (["wild", "cross", "calm"] as const).find(
+    (each) => minutes >= moods[each].from,
+  )!
+  const { every } = moods[mood]
+  const last = says ? says.since + lineSteps(says.line, config) : since
+  // The first comes a little after they have found out.
+  if (step < last + (says ? every : config.replySteps)) return null
+  const lines: readonly LineId[] = SHOUTS[mood].map((line) =>
+    line === CLUE ? CLUE_OF[mark] : line,
+  )
+  return lines[
+    (lines.findIndex((line) => line === says?.line) + 1) % lines.length
+  ]
+}
+
+/**
+ * The state at the end of a step: who is locked in shouts now and then, and the door may
+ * have given way.
+ */
 export const stepLockedIn = (
   _: World,
-  state: GameState,
+  before: GameState,
   config: Config,
 ): GameState => {
-  const { lockedIn, step } = state
+  const { step, lockedIn } = before
+  const quiet = shared(
+    before.guests,
+    before.guests.map((guest) => withoutSaid(guest, OUT, step, config)),
+  )
+  const state = quiet === before.guests ? before : { ...before, guests: quiet }
   if (!lockedIn) return state
-  const { givesWayAfter } = config.lockedIn
-  return step - lockedIn.since < stepsIn(givesWayAfter, config)
-    ? state
-    : letOut(state, step)
+  const { givesWayAfter, costsAfter } = config.lockedIn
+  const steps = step - lockedIn.since
+  if (steps >= stepsIn(givesWayAfter, config))
+    return letOut(state, step, "doorGaveWay")
+  const guest = state.guests.find(({ id }) => id === lockedIn.guest)!
+  const line = shoutNext(guest, lockedIn, step, config)
+  const isLong = !guest.stuckLong && steps >= stepsIn(costsAfter, config)
+  if (!line && !isLong) return state
+  return {
+    ...state,
+    guests: withChanged(state.guests, guest.id, (each) => ({
+      ...each,
+      ...(isLong && { stuckLong: true }),
+      ...(line && { says: { line, since: step } }),
+    })),
+  }
 }

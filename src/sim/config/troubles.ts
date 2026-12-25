@@ -47,5 +47,21 @@ export const TROUBLES = {
     /** For how many steps one that doesn't fit is stuck in the lock. */
     // 4 seconds
     stuckSteps: 80,
+    /**
+     * How they shout: from so many minutes on, with so many steps from the end of one
+     * line to the next. It gets worse.
+     */
+    // 8 seconds apart, then 5 seconds from the 38th on, and then 3 from the 75th on
+    moods: {
+      calm: { from: 0, every: 160 },
+      cross: { from: 60, every: 100 },
+      wild: { from: 120, every: 60 },
+    },
+    /** Within how many minutes they are to be out for them to be pleased, */
+    // 47 seconds
+    soonWithin: 75,
+    /** and after how many it costs them some happiness. */
+    // 94 seconds
+    costsAfter: 150,
   },
 }

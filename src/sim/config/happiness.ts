@@ -54,6 +54,9 @@ export const HAPPINESS = {
     sawMouse: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
+    /** They were locked in their bathroom for long, or not: see lockedIn.ts. */
+    stuckLong: -1,
+    letOutSoon: 1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */

@@ -101,7 +101,7 @@ export type Around = Pick<
 
 /**
  * Whether a room has a mouse in it, or its guest is out of there for that, or somebody
- * chased it out a little while ago.
+ * chased it out a little while ago, or the bathroom door has just been opened for them.
  */
 const isHelped = (
   world: World,
@@ -114,10 +114,12 @@ const isHelped = (
   return (
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
     guests.some(
-      ({ room: theirs, doing, helpedAt }) =>
+      ({ room: theirs, doing, helpedAt, freedAt }) =>
         theirs === room &&
         (isInScene(doing) ||
-          (helpedAt !== undefined && step < helpedAt + lasts)),
+          [helpedAt, freedAt].some(
+            (since) => since !== undefined && step < since + lasts,
+          )),
     )
   )
 }

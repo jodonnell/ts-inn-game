@@ -339,6 +339,11 @@ export type Bothers = Readonly<{
    * mind nobody who comes in. It is missing until then.
    */
   helpedAt?: number
+  /**
+   * The step of the first state in which they were out of the bathroom that they were
+   * locked in. For a while after it they mind nobody either. It is missing until then.
+   */
+  freedAt?: number
 }>
 
 /** What has moved their happiness for good: see stays.ts. */
@@ -396,6 +401,12 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /**
+   * They were locked in their bathroom for long, or somebody let them out soon. Each is
+   * missing until then, and stays.
+   */
+  stuckLong?: true
+  letOutSoon?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
 }>

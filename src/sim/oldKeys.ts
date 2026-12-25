@@ -57,7 +57,8 @@ export const scatterKeys = (
   const { width, height } = config.lockedIn.keySize
   const { cells } = floorOf(world, config)
   const rooms = openRoomsOf(world)
-  let { dealt, random } = deal(rooms, MARKS.length, drawnBefore)
+  const { dealt, random: afterRooms } = deal(rooms, MARKS.length, drawnBefore)
+  let random = afterRooms
   const lying = OLD_KEYS.map((id, i) => {
     const free = cells.filter(
       ({ at, room, door, isByWall }) =>
