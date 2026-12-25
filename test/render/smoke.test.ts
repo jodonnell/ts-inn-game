@@ -46,7 +46,7 @@ describe("the smoke in the lobby", () => {
   it("stands still with reduced motion", () => {
     const later = { ...smoky(most), step: 500 }
     const secondsOf = (state: GameState, isCalm: boolean) =>
-      drawn(state, [LOBBY], isCalm)!.uSeconds.value as number
+      drawn(state, [LOBBY], isCalm)!.uDrifts.value as number
     expect(secondsOf(later, true)).toBe(secondsOf(smoky(most), true))
     expect(secondsOf(later, false)).not.toBe(secondsOf(smoky(most), false))
   })

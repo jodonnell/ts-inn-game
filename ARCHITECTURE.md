@@ -61,7 +61,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others the chimney of the lobby's stove is blocked early
+  (`smokeAt`). No more than that goes wrong on a day.
+- **Smoke** (`smoke.ts`) gets thicker while the fire burns, and goes out by the front door while that is open. At the
+  stove the fire is put out first, and then the flue is cleared, both by the job `flue`. If nobody does, the soot falls
+  down by itself after `smoke.lasts`. `GameState.smoke` is null while there is none. Once it is thick enough all guests who
+  stay go out to the street (`smokedOut.ts`), by the plans `getOut`, `outside` and `goIn`, until most of it has gone. Who
+  is at the desk keeps their place. What they had on is in `smokedOut`, for them to be drawn in their pajamas. In the dev
+  build `?trouble=smoke` has it begin a few seconds into a game alone (`src/session/trouble.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

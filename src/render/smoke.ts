@@ -28,9 +28,9 @@ import { stoveDoorOf } from "./stove"
 /** How many hang in the room, how wide they are in tiles, and between which heights. */
 const HANGING = { count: 40, size: 6, low: 0.5, high: 1.9 }
 /** The same for those that come out of the stove, and how far up they get. */
-const WELLING = { count: 9, size: 1.9, from: 0.6, rises: 1.7 }
+const WELLING = { count: 9, size: 2.1, from: 0.6, rises: 1.7 }
 /** How far the middle of a puff stays from the walls, in tiles, so that it ends about there. */
-const CLEAR = 1.9
+const CLEAR = 1.3
 const COLOR = 0x8d857c
 
 type Puff = Readonly<{
@@ -91,7 +91,7 @@ const createMaterial = () =>
   new ShaderMaterial({
     uniforms: {
       ...{ uThick: { value: 0 }, uWells: { value: 0 } },
-      ...{ uSeconds: { value: 0 }, uColor: { value: new Color(COLOR) } },
+      ...{ uDrifts: { value: 0 }, uColor: { value: new Color(COLOR) } },
     },
     transparent: true,
     depthWrite: false,
@@ -101,43 +101,48 @@ const createMaterial = () =>
       attribute vec3 middle;
       // When in its course it starts, and how far up that leads
       attribute vec2 puff;
-      uniform float uSeconds;
+      uniform float uDrifts;
       uniform float uThick;
       uniform float uWells;
       varying vec2 vUv;
       varying float vPhase;
       varying float vShare;
+      // Of what has just come out of the stove
+      varying float vDark;
       void main() {
         vUv = uv;
         vPhase = puff.x * 6.2832;
         vec3 at = middle;
         float size = 1.0;
+        vDark = 0.0;
         if (puff.y > 0.0) {
-          float gone = fract(puff.x + uSeconds * 0.16);
+          float gone = fract(puff.x + uDrifts * 0.16);
           at.y += gone * puff.y;
           at.x += 0.25 * gone * sin(vPhase * 3.0);
           size = 0.35 + 0.9 * gone;
-          vShare = 0.5 * uWells * smoothstep(0.0, 0.15, gone) * (1.0 - gone);
+          vDark = 0.45;
+          vShare = 0.95 * uWells * smoothstep(0.0, 0.15, gone) * (1.0 - gone);
         } else {
-          at.x += 0.7 * sin(uSeconds * 0.13 + vPhase);
-          at.z += 0.5 * cos(uSeconds * 0.11 + vPhase * 2.0);
-          vShare = 0.26 * uThick;
+          at.x += 0.7 * sin(uDrifts * 0.13 + vPhase);
+          at.z += 0.5 * cos(uDrifts * 0.11 + vPhase * 2.0);
+          vShare = 0.19 * uThick;
         }
         gl_Position = projectionMatrix * modelViewMatrix * vec4(at + position * size, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
-      uniform float uSeconds;
+      uniform float uDrifts;
       varying vec2 vUv;
       varying float vPhase;
       varying float vShare;
+      varying float vDark;
       void main() {
         vec2 from = (vUv - 0.5) * 2.0;
-        float wisps = 0.12 * sin(from.x * 5.0 + vPhase + uSeconds * 0.3) *
+        float wisps = 0.12 * sin(from.x * 5.0 + vPhase + uDrifts * 0.3) *
                       sin(from.y * 4.0 - vPhase * 1.7);
         float soft = smoothstep(1.0, 0.1, length(from) + wisps);
-        gl_FragColor = vec4(uColor * (0.92 + wisps), soft * vShare);
+        gl_FragColor = vec4(uColor * (0.92 + wisps) * (1.0 - vDark), soft * vShare);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -174,10 +179,10 @@ export const createSmokeView = (world: World, config: Config) => {
       group.visible = smoke !== null && shown.includes(lobby)
       if (!smoke) return
       const wells = isFlueBlocked(current) && !isFireLow(current, config)
-      const { uThick, uWells, uSeconds } = material.uniforms
+      const { uThick, uWells, uDrifts } = material.uniforms
       uThick.value = smoke.thick / config.smoke.most
       uWells.value = wells ? 1 : 0
-      uSeconds.value = isCalm ? 0 : secondsOf(frame, config)
+      uDrifts.value = isCalm ? 0 : secondsOf(frame, config)
     },
     /** Its shape is freed with all others of the scene. */
     dispose: () => material.dispose(),

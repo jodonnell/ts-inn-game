@@ -1397,3 +1397,16 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (Smoke) It comes on 15 days of a hundred, from Sunday on, between 7 and 8:30 AM, and never with rain or a mouse. It is
+  `troubles.smoke` in `src/sim/config/troubles.ts`. Default: so, until there is a picker of events.
+- (Smoke) There is a good fire as it begins, even if nobody had fed it: a cold stove wouldn't smoke. Default: so.
+- (Smoke) The fire is put out before the flue is cleared, so the lobby has a low fire afterwards until somebody feeds it.
+  Nobody minds a low fire. Default: so.
+- (Smoke) An open front door gets rid of more than the fire makes, so opening it is enough for as long as it stays open.
+  Guests who open it shut it behind them. Default: so.
+- (Smoke) If nobody does anything guests go out after 45 seconds, and it is over after a minute and a half, but for what
+  is still in the air. Default: so.
+- (Smoke) Being driven out costs a guest one star, once a stay. Default: so.
+- (Smoke) Who waits, complains or checks out at the desk stays there in the smoke, and Sally works on. Default: so.
+- (Smoke) It makes no sound of its own. Default: none.
+- (Smoke) SAVE_VERSION 92, no upgrade. Default: so.
