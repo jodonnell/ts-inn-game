@@ -284,7 +284,7 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
-      showMachines(frame, reducedMotion)
+      showMachines(frame, shown, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)

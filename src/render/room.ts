@@ -270,9 +270,12 @@ const partShapes = (
   const { scenery } = room
   // What is in front comes first, so that little is drawn and then hidden.
   return {
-    furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
-      furnitureShapes(piece.kind, areaOf(piece, config), condition.furniture),
-    ),
+    furniture: [...room.furniture, ...scenery.standing]
+      // Which may walk off: see walkingWasher.ts.
+      .filter(({ kind }) => kind !== "washer")
+      .flatMap((piece) =>
+        furnitureShapes(piece.kind, areaOf(piece, config), condition.furniture),
+      ),
     ornaments: ornamentShapes(room),
     hangings: hangingShapes(apart, room, condition.walls),
     doors: drawings.flatMap(({ fixed }) => fixed),
