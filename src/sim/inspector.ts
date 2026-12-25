@@ -171,6 +171,11 @@ export const VERDICTS = {
   ...{ passed: "inspectorPasses", failed: "inspectorFines" },
 } as const satisfies Record<string, LineId>
 
+/** Whether the last inspection was passed, for which a certificate hangs in the lobby. */
+export const hasCertificate = ({
+  inspections,
+}: Pick<GameState, "inspections">): boolean => inspections.at(-1)?.fine === 0
+
 const hasSaidVerdict = ({ says }: Inspector) =>
   Object.values(VERDICTS).some((line) => line === says?.line)
 

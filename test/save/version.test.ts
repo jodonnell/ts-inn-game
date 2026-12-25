@@ -493,6 +493,7 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "spent.fines: number",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -921,6 +922,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ looks: 1, writes: 1, says: { line: "notesMud", since: 1 } },
     },
     inspections: [{ day: 1, at: 1, found: { mud: 1 }, fine: 0 }],
+    spent: { ...known.spent, fines: 1 },
   }
   const states = [
     ...[rainy, mouseComes, inspected],

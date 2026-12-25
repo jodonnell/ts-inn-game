@@ -4,7 +4,8 @@ import type { GameState, Payment } from "./state"
 
 /*
  * What the inn has: all that guests have paid, less what has been spent. The mortgage
- * is due each evening, and before it what Sally is paid for each day from her first on.
+ * is due each evening, and before it what Sally is paid for each day from her first on, and
+ * what the health inspector has fined the inn: see inspector.ts.
  * What there isn't enough for is added to the next day's.
  */
 
@@ -24,7 +25,11 @@ export const moneyOf = ({
   payments,
   spent,
 }: Pick<GameState, "payments" | "spent">): number =>
-  sumOf(payments) - spent.mortgage - spent.shop - spent.wages
+  sumOf(payments) -
+  spent.mortgage -
+  spent.shop -
+  spent.wages -
+  (spent.fines ?? 0)
 
 /** What there is to pay for one thing on an evening. */
 export type Bill = Readonly<{
@@ -38,7 +43,7 @@ export type Bill = Readonly<{
   left: number
 }>
 
-type Money = Pick<GameState, "payments" | "spent" | "extras">
+type Money = Pick<GameState, "payments" | "spent" | "extras" | "inspections">
 
 /**
  * What is due on a day that costs so much, and on all until then so much together, of
@@ -64,6 +69,21 @@ export const wagesOf = (state: Money, day: number, config: Config): Bill =>
     ...([state.spent.wages, moneyOf(state)] as const),
   )
 
+/** The fine of a day, and those before it, for which there is what she leaves. */
+export const fineOf = (state: Money, day: number, config: Config): Bill => {
+  const sum = (isDue: (on: number) => boolean) =>
+    state.inspections.reduce(
+      (all, { day, fine }) => (isDue(day) ? all + fine : all),
+      0,
+    )
+  return billOf(
+    sum((on) => on === day),
+    sum((on) => on <= day),
+    state.spent.fines ?? 0,
+    moneyOf(state) - wagesOf(state, day, config).pays,
+  )
+}
+
 /** On how many days until this one, and with it, the mortgage has climbed. */
 const climbsUntil = (day: number, { mortgage: { climbsFrom } }: Config) =>
   Math.max(0, day + 1 - climbsFrom)
@@ -82,33 +102,36 @@ const mortgageUntil = (day: number, config: Config): number => {
   return perDay * (day + 1) + (climbs * times * (times + 1)) / 2
 }
 
-/** The mortgage on that evening, for which there is what she leaves. */
+/** The mortgage on that evening, for which there is what those two leave. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
     mortgageOn(day, config),
     mortgageUntil(day, config),
     state.spent.mortgage,
-    moneyOf(state) - wagesOf(state, day, config).pays,
+    moneyOf(state) -
+      wagesOf(state, day, config).pays -
+      fineOf(state, day, config).pays,
   )
 
-/** What Sally is owed and the mortgage, as one bill. */
+/** What Sally is owed, any fine and the mortgage, as one bill. */
 export const eveningBill = (
   state: Money,
   day: number,
   config: Config,
 ): Bill => {
   const wages = wagesOf(state, day, config)
+  const fine = fineOf(state, day, config)
   const mortgage = mortgageOf(state, day, config)
   return {
-    today: wages.today + mortgage.today,
-    before: wages.before + mortgage.before,
-    due: wages.due + mortgage.due,
-    pays: wages.pays + mortgage.pays,
-    left: wages.left + mortgage.left,
+    today: wages.today + fine.today + mortgage.today,
+    before: wages.before + fine.before + mortgage.before,
+    due: wages.due + fine.due + mortgage.due,
+    pays: wages.pays + fine.pays + mortgage.pays,
+    left: wages.left + fine.left + mortgage.left,
   }
 }
 
-/** The same once both are paid, as far as there is money. */
+/** The same once all are paid, as far as there is money. */
 export const payEvening = <T extends Money & Pick<GameState, "paidUp">>(
   state: T,
   day: number,
@@ -117,10 +140,15 @@ export const payEvening = <T extends Money & Pick<GameState, "paidUp">>(
   const { spent } = state
   const { pays, left } = mortgageOf(state, day, config)
   const wages = spent.wages + wagesOf(state, day, config).pays
+  const fines = (spent.fines ?? 0) + fineOf(state, day, config).pays
   const mortgage = spent.mortgage + pays
   // If not, it stays as it was, for the letter to be the same for who closes it second.
   const paidUp = left === 0 ? day : state.paidUp
-  return { ...state, spent: { ...spent, wages, mortgage }, paidUp }
+  return {
+    ...state,
+    spent: { ...spent, wages, mortgage, ...(fines > 0 && { fines }) },
+    paidUp,
+  }
 }
 
 /**
