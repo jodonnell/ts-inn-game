@@ -166,8 +166,11 @@ export const eventsIn = (
       random: isRandom,
       day: whole(-1, MOST_DAYS),
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
+      cutAt: maybe(isMinute),
     }),
-    ({ day, rain }) =>
+    ({ day, rain, cutAt }) =>
+      (cutAt === undefined ||
+        (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
       [rain?.from, rain?.until].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),

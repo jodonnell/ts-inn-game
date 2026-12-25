@@ -456,6 +456,8 @@ export type Troubles = Readonly<{
    * It is missing if it doesn't.
    */
   rain?: Readonly<{ from: number; until: number }>
+  /** When the power fails in that rain. It is missing if it doesn't. */
+  cutAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

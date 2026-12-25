@@ -485,6 +485,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -877,7 +878,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const rainy: GameState = {
     ...known,
-    troubles: { ...known.troubles, rain: { from: DAY, until: DAY + 60 } },
+    troubles: {
+      ...known.troubles,
+      rain: { from: DAY, until: DAY + 60 },
+      cutAt: DAY,
+    },
   }
   const states = [
     rainy,
@@ -913,7 +918,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 87,
+    version: 88,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

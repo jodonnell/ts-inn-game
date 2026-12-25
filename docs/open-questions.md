@@ -1269,8 +1269,12 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - That rain is six tenths as strong as the storm, to be seen and heard, but who comes in from it brings as much mud. It
   has no lightning. Default: so.
 - The rain opens no door and closes no room, and nobody speaks of it. Default: so.
+- On 40 rainy days of a hundred the power fails, one to three hours after it began to rain, with a strike and the same
+  moment in the dark as on the first day. It never does in dry weather, as that moment is all about lightning. Default: so.
+- Rain with a power failure counts as one trouble, and is the most that goes wrong on a day. Default: so.
+- If nobody sees to the fuse box, the power is back as the rain is over, so that no day begins without. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 87, no upgrade. Default: so.
+- SAVE_VERSION 88, no upgrade. Default: so.
 
 ## The game from day to day
 

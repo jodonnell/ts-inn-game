@@ -3,17 +3,38 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { cutStrikes } from "@/src/sim/lightning"
+import { isPowerOut } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stormStrengthAt } from "@/src/sim/storm"
+import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
 import { weatherIn } from "@/src/sim/weather"
-import { at, DAY, fridayNight, HOUR } from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { HOLD, PRESS } from "./states"
 
 const { troubles: rules } = CONFIG
 const { rain } = rules
 /** From its first later day on, so many. */
 const DAYS = Array.from({ length: 60 }, (_, i) => rules.fromDay + i)
+
+/** The state once a player has held E at the fuse box for as long as it takes. */
+const workAfterwards = (state: GameState): GameState => {
+  const { x, y, width, height } = world.fuseBox!
+  const place = {
+    x: x + width / 2,
+    y: y + height + CONFIG.playerHalfSize + 1,
+  }
+  const [ann] = state.players
+  let now: GameState = { ...state, players: [{ ...ann, place }] }
+  now = tick(world, now, { ann: PRESS })
+  for (let i = 1; isPowerOut(now); i += 1) {
+    if (i > 2 * CONFIG.power.workSteps) throw new Error("It stays dark")
+    now = tick(world, now, { ann: HOLD })
+  }
+  return now
+}
 
 /** What is drawn on each of these days, of one game. */
 const drawnOn = (seed: number, days = DAYS): GameState[] => {
@@ -120,5 +141,93 @@ describe("the weather of later days", () => {
     expect(minutesAt(now, CONFIG)).toBeGreaterThan(CONFIG.storm.over)
     for (let hour = 0; hour < 24; hour += 1)
       expect(weatherIn(dry, CONFIG)(now + stepsIn(hour * 60, CONFIG))).toBe(0)
+  })
+})
+
+describe("the power on a later day", () => {
+  const { powerCut } = CONFIG.troubles
+  const cuts = drawnOn(1, DAYS.concat(DAYS.map((day) => day + DAYS.length)))
+    .map(({ troubles }) => troubles)
+    .filter(({ cutAt }) => cutAt !== undefined)
+
+  it("is to fail on some of the days on which it rains, well within the rain", () => {
+    const rains = rainOn(drawnOn(1)).length
+    expect(cuts.length).toBeGreaterThan(3)
+    expect(cuts.length).toBeLessThan(2 * rains)
+    for (const { rain, cutAt } of cuts) {
+      const after = cutAt! - rain!.from
+      expect(after).toBeGreaterThanOrEqual(powerCut.after.from)
+      expect(after).toBeLessThan(powerCut.after.to)
+      expect(cutAt).toBeLessThan(rain!.until - CONFIG.troubles.rain.fades)
+    }
+  })
+
+  const day = 2
+  const noon = day * DAY + 12 * HOUR
+  const troubles = {
+    ...{ random: 1, day, cutAt: noon },
+    rain: { from: noon - 2 * HOUR, until: noon + 3 * HOUR },
+  }
+  /** An empty inn, a moment before, whose power has failed on the first day too. */
+  const before = (minutes = noon - 1): GameState => {
+    const night = fridayNight(world)
+    const keys = Object.fromEntries(
+      Object.keys(night.keys).map((room) => [room, "rack" as const]),
+    )
+    return {
+      ...at(night, minutes),
+      ...{ guests: [], keys, power: { back: 1 }, troubles },
+    }
+  }
+  /** Every state for so many minutes. */
+  const played = (start: GameState, minutes: number) => {
+    const states = [start]
+    for (let i = 0; i < stepsIn(minutes, CONFIG); i += 1)
+      states.push(tick(world, states.at(-1)!, {}))
+    return states
+  }
+
+  it("goes out once then, with lightning, and is mended at the fuse box", () => {
+    const states = played(before(), 4)
+    const out = states.find(isPowerOut)!
+    expect(isPowerOut(states[0])).toBe(false)
+    expect(out.power).toEqual({ out: out.step, work: 0 })
+    expect(minutesOf(out)).toBeGreaterThanOrEqual(noon)
+    expect(minutesOf(states[states.indexOf(out) - 1])).toBeLessThan(noon)
+    expect(cutStrikes(out, CONFIG)).toHaveLength(1)
+    expect(stateOf(out, world)).toBe(out)
+    const fuses = workAfterwards(out)
+    expect(fuses.power).toEqual({ back: fuses.step })
+    expect(played(fuses, 4).some(isPowerOut)).toBe(false)
+  })
+
+  it("is back by itself once the rain is over, if nobody has seen to it", () => {
+    const { until } = troubles.rain
+    const out = { out: 5, work: 0 }
+    const now = before(until - 1)
+    const washer = { sheets: 1, towels: 0, until: until + 5 }
+    const dark = {
+      ...{ ...now, power: { ...out, out: now.step - 10 } },
+      laundry: { ...now.laundry, washer },
+    }
+    const states = played(dark, 3)
+    const back = states.find((state) => !isPowerOut(state))!
+    expect(minutesOf(back)).toBeGreaterThanOrEqual(until)
+    expect(minutesOf(back)).toBeLessThan(until + 1)
+    // What the washer had to go it still has.
+    expect(back.laundry.washer!.until).toBeGreaterThan(washer.until - 1)
+  })
+
+  it("must be to fail on a day on which it rains, while it does", () => {
+    const now = before()
+    expect(stateOf(now, world)).toBe(now)
+    const { rain: _, ...dry } = troubles
+    void _
+    for (const wrong of [
+      dry,
+      { ...troubles, cutAt: troubles.rain.from - 1 },
+      { ...troubles, cutAt: troubles.rain.until },
+    ])
+      expect(stateOf({ ...now, troubles: wrong }, world)).toBeNull()
   })
 })

@@ -20,5 +20,13 @@ export const TROUBLES = {
       /** How strong it is in between, of the 1 that the storm is. */
       strength: 0.6,
     },
+    /** The power that fails in it. It is back as somebody has seen to the fuse box. */
+    powerCut: {
+      /** It does on so many rainy days of a hundred, */
+      percent: 40,
+      /** so many minutes after it has begun to rain. */
+      // Once it rains as hard as it will, and an hour at least before that is over
+      after: { from: 60, to: 180 },
+    },
   },
 }
