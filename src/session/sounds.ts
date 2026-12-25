@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { createTaxiEars } from "./sounds/taxi"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -60,6 +61,7 @@ export type Sound =
   | "childrenBurst"
   | "children"
   | "snore"
+  | "horn"
   | "sigh"
   | "titleRise"
   | "title"
@@ -147,6 +149,7 @@ export const createEars = ({
   const { hearMice, hearGoose, hearBites } = createAnimalEars({
     ...{ listener, play, config },
   })
+  const { hearTaxi } = createTaxiEars({ listener, play, config })
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -339,6 +342,7 @@ export const createEars = ({
     }
     hearMice(last, state)
     hearSnores(last, state)
+    hearTaxi(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     hearGoose(last, state)

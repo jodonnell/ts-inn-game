@@ -8,6 +8,7 @@ import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { isSearchedFor } from "@/src/sim/vanished"
 import { forecastFor } from "@/src/sim/weather"
 import { minutesOf } from "./saturday"
 
@@ -19,6 +20,7 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   mouse: ({ mice }) => Object.values(mice).some(isLoose),
   "wont-leave": ({ guests }) =>
     guests.some(({ wontLeave }) => wontLeave === "holdsOut"),
+  vanished: isSearchedFor,
   reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
 }
 

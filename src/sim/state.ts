@@ -481,6 +481,11 @@ export type Troubles = Readonly<{
    * and once one of them has begun to.
    */
   wontLeave?: true
+  /**
+   * When a taxi has come for a guest who is yet to vanish: see vanished.ts. It is missing
+   * otherwise, and once one has, or nobody could for too long.
+   */
+  taxiAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

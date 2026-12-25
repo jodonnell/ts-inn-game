@@ -33,6 +33,7 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
+import { saysWhoIsThere, type SearchTap } from "./vanished"
 import type { World } from "./world"
 
 /*
@@ -82,6 +83,7 @@ export type Did =
   | PhoneTap
   | HushTap
   | CalmTap
+  | SearchTap
   | ChatTap
   | CartTap
   | ShooTap
@@ -187,6 +189,11 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const acts =
+    tap.kind === "hush"
+      ? saysHush(pressed, state.step)
+      : tap.kind === "search"
+        ? saysWhoIsThere(pressed, state, tap)
+        : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

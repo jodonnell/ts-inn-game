@@ -144,6 +144,7 @@ export const GameHud = ({
         friend={friend}
         checkingOut={hud.checkingOut}
         luggageDown={hud.luggageDown}
+        taxiWaits={hud.taxiWaits}
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
         stormGotInto={hud.stormGotInto}

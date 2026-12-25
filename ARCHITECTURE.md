@@ -106,6 +106,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   has begun. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
   under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
   report to show it.
+- **A guest who has vanished** (`vanished.ts`) checks out on the day of that event (`taxiAt` is when the
+  taxi came), and has fallen asleep somewhere silly, by the furniture of a room that is open and no other guest's (`hidingPlaces`). They hide there (`hides`) until their taxi leaves. Their
+  plan is `out` meanwhile, for all other rules to leave them alone, but their `place` is where they are. They mumble about
+  it, which is heard through a shut door, and E looks into each such place once, for all players. Found, they hurry down
+  to check out. Else they wake as the taxi leaves, mind it (`missedTaxi`), and go back up for an hour. They vanish only where
+  no player sees it. The luggage cart counts as such a place while it is at home, and nobody pushes it before it was looked into.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

@@ -1315,6 +1315,21 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Their review is in the report of the evening of the day they leave, as there is no report in the morning. Default: so.
 - A reviewer who leaves without ever having had a room writes nothing. Should they? Default: no.
 
+## The guest who has vanished
+
+- One of the events of later days, from Sunday on, but never with a guest who won't leave: a taxi comes between 7:30 and
+  8:30 AM for a guest who has vanished. If nobody checks out on that day, nothing happens. Default: so.
+- That taxi waits for two hours, which is 77 seconds. To be seen in play. Default: so.
+- It is only heard, and told of in the corner. It isn't drawn. Default: so.
+- Who has vanished isn't drawn either until they are found: only what they mumble is there to see, over where they are.
+  Default: so, until somebody draws feet that stick out.
+- They hide in wardrobes, baths, the luggage cart, the coat stand, behind the settee, or in the players' own bed. Never in
+  a room that another guest has, as nobody should have to walk in on others. Default: so.
+- A place that was searched in vain can't be searched again. Default: so.
+- Found in time, they just check out, with no tip. Missing it costs a star. Default: so.
+- The luggage cart is only a place to hide while it stands where it does at first. While somebody is missing, E looks into
+  it before anybody can push it. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

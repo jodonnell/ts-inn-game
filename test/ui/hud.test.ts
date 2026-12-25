@@ -1639,6 +1639,31 @@ describe("the news of a room that the storm has got into", () => {
   })
 })
 
+describe("the news of a taxi whose guest has vanished", () => {
+  const pat: Guest = {
+    ...{ ...guest, id: "pat", plan: "out", room: "room-3", waited: 0 },
+    hides: { at: "lobby/cart", until: 1000 },
+  }
+  const newsOf = (guests: Guest[]) =>
+    ["ann", "bob"].map(
+      (id) =>
+        hudFor(
+          gameWith(
+            { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+            { guests },
+          ),
+          id,
+        )?.taxiWaits,
+    )
+
+  it("tells everybody for which room it is, until they are found", () => {
+    expect(newsOf([pat])).toEqual(["3", "3"])
+    const { hides: _, ...found } = pat
+    void _
+    expect(newsOf([found])).toEqual([null, null])
+  })
+})
+
 describe("the news of who waits to check out", () => {
   const goer: Guest = {
     ...{ ...guest, id: "pat", plan: "checkOut", room: "room-1", waited: 0 },

@@ -4,6 +4,7 @@ import {
   DIALOGUE,
   type GooseWordId,
   type HushId,
+  type SearchWordId,
   type KindWordId,
   type OwnWordId,
   type LineId,
@@ -39,6 +40,9 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ haveANiceDay: 0, haveANiceEvening: 0, sleepWell: 0 },
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
+const SEARCH: Readonly<Record<SearchWordId, 0>> = {
+  ...{ thereYouAre: 0, nobodyHere: 0 },
+}
 const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
@@ -49,7 +53,14 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
-  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
+  ...{
+    ...ANSWERS,
+    ...KIND_WORDS,
+    ...HUSH,
+    ...SEARCH,
+    ...OWN_WORDS,
+    ...GOOSE_WORDS,
+  },
 }
 
 /** Whether data is a player in this inn. */

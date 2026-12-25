@@ -48,6 +48,7 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | "search"
         | "goToBed"
         | "shoo"
         | TowelTap["kind"]
@@ -319,6 +320,8 @@ export type Language = Readonly<{
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
+  /** Its guest has vanished: see vanished.ts. */
+  taxiWaits: string
   newAtDesk: string
   checkedOut: string
   stormGotInto: string

@@ -172,6 +172,7 @@ export const eventsIn = (
       due: listOf(recordOf({ id: isEvent, at: isMinute })),
       seen: setOf(isEvent),
       wontLeave: maybe(isTrue),
+      taxiAt: maybe(isMinute),
     }),
     ({ day, due }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at

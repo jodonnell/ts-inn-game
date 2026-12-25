@@ -27,4 +27,17 @@ export const TROUBLES = {
     // Half of what a night in most rooms costs
     pays: 25,
   },
+  /** The guest who can't be found as their taxi comes: see vanished.ts. */
+  vanished: {
+    /** They vanish up to so many minutes later, if nobody can unseen at first. */
+    atLatest: 60,
+    /** The taxi waits for so many minutes. */
+    // 77 seconds: to the far end of the hallway and back, with a look into most rooms
+    waits: 120,
+    /** Who misses it stays for so many more. */
+    staysOn: 60,
+    /** They mumble in their sleep every so many steps. */
+    // 6 seconds
+    mumblesEvery: 120,
+  },
 }

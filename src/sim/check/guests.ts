@@ -31,6 +31,7 @@ import type {
   Wrong,
 } from "../state"
 import { isDownstairs, type Reason } from "../stays"
+import { hidingPlaces } from "../vanished"
 import { findRoom, roomAt, type Place, type World } from "../world"
 import {
   type Is,
@@ -38,6 +39,7 @@ import {
   MOST_DAYS,
   recordOf,
   maybe,
+  setOf,
   orNull,
   isWhole,
   where,
@@ -108,6 +110,7 @@ export const isReason = keyOf<Reason>({
     expectedMore: 0,
     coaxed: 0,
     carriedOut: 0,
+    missedTaxi: 0,
   },
 })
 
@@ -229,6 +232,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       ),
     ),
     lateWish: maybe(isTrue),
+    missedTaxi: maybe(isTrue),
+    hides: maybe(
+      recordOf<NonNullable<Guest["hides"]>>({
+        at: isId,
+        until: isMinute,
+        searched: maybe(setOf(isId)),
+      }),
+    ),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
@@ -325,6 +336,18 @@ const isLikelyIn = (world: World, config: Config) => {
     const down = seatWith(world, guest.seat)?.down
     return guest.place.x === down?.x && guest.place.y === down.y
   }
+  /** Who has vanished is where that place is: see vanished.ts. */
+  const isInHiding = ({ plan, room, place }: Guest, at: string) => {
+    const beside = hidingPlaces(world, config).find(
+      ({ id }) => id === at,
+    )?.beside
+    return (
+      plan === "out" &&
+      room !== null &&
+      place.x === beside?.x &&
+      place.y === beside.y
+    )
+  }
   const isAtMachine = ({ x, y }: Place) =>
     x === world.coffee?.beside.x && y === world.coffee.beside.y
   /** Nobody is at a desk that there isn't, or on their way to it, or out but in the inn. */
@@ -332,6 +355,7 @@ const isLikelyIn = (world: World, config: Config) => {
     const { room, doing, place } = guest
     // Where they come back from
     const { wayOut } = world
+    if (guest.hides) return isInHiding(guest, guest.hides.at)
     if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
       return false
     if (guest.plan === "atMachine") return isAtMachine(place)

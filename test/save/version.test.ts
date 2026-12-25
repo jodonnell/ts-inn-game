@@ -292,6 +292,9 @@ const SHAPE = [
   "guests[][12].heardSinging: boolean",
   "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
+  "guests[][12].hides.at: string",
+  "guests[][12].hides.searched[]: string",
+  "guests[][12].hides.until: number",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
@@ -301,6 +304,7 @@ const SHAPE = [
   "guests[][12].luggageCame: string",
   "guests[][12].luggageDown: string",
   "guests[][12].madeUp: boolean",
+  "guests[][12].missedTaxi: boolean",
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
   "guests[][12].mudLeft: number",
@@ -548,6 +552,7 @@ const SHAPE = [
   "troubles.due[].id: string",
   "troubles.random: number",
   "troubles.seen[]: string",
+  "troubles.taxiAt: number",
   "troubles.wontLeave: boolean",
   "visit.alone: boolean",
   "visit.served: number",
@@ -1009,8 +1014,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     arrivals: { ...known.arrivals, reviewer: true },
     payments: [paidBefore],
   }
+  const vanished: GameState = {
+    ...known,
+    troubles: { ...known.troubles, taxiAt: DAY },
+    guests: known.guests.map((guest, i) =>
+      i === 0
+        ? {
+            ...{ ...guest, missedTaxi: true },
+            hides: { at: "lobby/cart", until: DAY, searched: ["lobby/settee"] },
+          }
+        : guest,
+    ),
+  }
   const states = [
-    ...[mouseComes, stubborn, reviewed],
+    ...[mouseComes, stubborn, reviewed, vanished],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1230,12 +1247,20 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "snoresBehindSettee",
+      "snoresInBath",
+      "snoresInCart",
+      "snoresInCoats",
+      "snoresInWardrobe",
+      "snoresInYourBed",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
       "stretchesLegs",
       "stubbedMyToe",
       "takesThePay",
+      "taxiGone",
+      "taxiNow",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
