@@ -380,6 +380,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
 - Both sides must have the same `VERSION` (`hello.ts`). It follows from the files of the rules (`rulesVersion.ts`), so
   nobody has to raise it.
 - A friend who drops out is `away`, and can come back to their place.
+- `?event=mouse-rubbish` has a new game begin on a later day, just before that event (`tryOut.ts`). Only a development
+  build knows it. More events go in the list there.
 - `?seat=1` and `?seat=2` play in two windows of one browser, without a network, for trying things out.
 
 ## Saving: `src/save/`

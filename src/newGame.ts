@@ -17,6 +17,7 @@ import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
+import { tryOutOf } from "./sim/tryOut"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -39,6 +40,13 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** A game that begins just before the event of `?event=`, never in a build for players. */
+const startsFrom = (players: readonly string[]): GameState | null => {
+  const name = searchParams().get("event")
+  if (import.meta.env.MODE === "production" || name === null) return null
+  return tryOutOf(innWorld, name, { seed: newSeed(), players })
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -207,7 +215,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory, reload },
+    ...{ controls: gate.game, seed: newSeed, startsFrom, memory, reload },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

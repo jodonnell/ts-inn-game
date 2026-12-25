@@ -601,6 +601,12 @@ describe("startGame", () => {
     expect(clock.closest("[lang]")?.getAttribute("lang")).toBe(language)
   })
 
+  it("starts a moment before an event of a later day that is asked for", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=mouse-rubbish")
+    await start()
+    await vi.waitFor(() => expect(stateNow()?.troubles.rubbishAt).toBeDefined())
+  })
+
   it("shows over the game what changes in it", async () => {
     await start()
     expect(screen.queryByText(/^E /)).toBeNull()
