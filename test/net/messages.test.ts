@@ -8,8 +8,10 @@ import {
   stateIn,
 } from "@/src/net/messages"
 import { createToken } from "@/src/net/rooms"
+import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
+import { innItemsIn } from "@/src/sim/shop"
 import { createGame } from "@/src/sim/state"
 
 const state = createGame(innWorld, { seed: 1, players: ["ann"] })
@@ -58,7 +60,7 @@ it("reads an input and its number", () => {
     "payMortgage",
     "goodNight",
     "runningShoes",
-    "bigCoffeeMachine",
+    ...innItemsIn(CONFIG),
     ...["fullDays", "end:fullDays", "coffeeBreaks", "end:coffeeBreaks"],
     ...Object.keys(innWorld.guestRooms).map((room) => `repair:${room}`),
   ]) {

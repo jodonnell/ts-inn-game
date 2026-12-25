@@ -90,7 +90,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
 - **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
   `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
-  What the inn has bought for good is in `innOwns`. What Sally is paid more for by the day costs nothing there: it is
+  What the inn has bought for good is in `innOwns`. All that it can buy so is one list, `innShop` in `config/money.ts`, with
+  the price and the numbers of each. The rule that one changes asks `hasUpgrade` (`upgrades.ts`), and buying, saving and
+  checking go by the list. What Sally is paid more for by the day costs nothing there: it is
   agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought for the inn, nobody in the shop can press
   anything for a moment.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair

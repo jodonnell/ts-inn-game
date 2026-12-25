@@ -1362,3 +1362,7 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (Upgrades) Those for the inn are one list, `innShop` in `src/sim/config/money.ts`. All of them are on offer from the first
+  evening on, for good, and can't be sold again. Default: so.
+- (Upgrades) A good hammer has any player repair a floorboard in 1.5 seconds rather than 3, also one that was begun before.
+  Default: so.

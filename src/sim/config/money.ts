@@ -11,6 +11,8 @@ export type ItemId = "runningShoes"
 const INN_SHOP = {
   /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
   bigCoffeeMachine: { price: 80, holds: 8 },
+  /** By how much less time it takes to repair a floorboard, in percent: see disrepair.ts */
+  goodHammer: { price: 30, percentLess: 50 },
 } satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
 export type InnItemId = keyof typeof INN_SHOP
 
