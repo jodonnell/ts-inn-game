@@ -9,6 +9,7 @@ import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
+import { beginHiccups, stepHiccups } from "./hiccups"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
@@ -129,6 +130,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
   stepSitting,
+  // Before anybody else takes the seat
+  beginHiccups,
   stepCoffee,
   stepDays,
   stepMice,
@@ -151,6 +154,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
+  (world, state, config, { before }) =>
+    stepHiccups(world, before.players, state, config),
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   (world, state, config, { before, pressed }) => ({

@@ -135,7 +135,8 @@ const sitOn = (
       random: drawn.random,
     }
   }
-  if (now < busyUntil) return { guest, random }
+  // See hiccups.ts for how long they stay with those.
+  if (now < busyUntil || guest.hiccups) return { guest, random }
   // To go on with their day from there, once they are back
   return {
     guest: withoutCup({

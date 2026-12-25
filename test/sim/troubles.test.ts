@@ -301,3 +301,21 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("the hiccups that somebody gets", () => {
+  const { hiccups } = rules
+  const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+  const all = days.filter(({ troubles }) => troubles.hiccupsAt !== undefined)
+
+  it("come on some evenings, about as often as it says, and with nothing else", () => {
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(hiccups.percent * 0.6)
+    expect(share).toBeLessThan(hiccups.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const comes = troubles.hiccupsAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(hiccups.comes.from)
+      expect(comes).toBeLessThan(hiccups.comes.to)
+    }
+  })
+})

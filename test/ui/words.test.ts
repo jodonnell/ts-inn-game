@@ -1004,7 +1004,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush"] as const),
+          ...(["greet", "calm", "hush", "scare", "water"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1101,6 +1101,8 @@ describe.each([
       "Noise in their room woke them up.",
       "They were hungover, and wanted quiet.",
       "Somebody came home singing, and woke them up.",
+      "Somebody's hiccups woke them up.",
+      "Somebody scared their hiccups away.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1140,6 +1142,8 @@ describe.each([
       "Le despertó el ruido en su habitación.",
       "Tenía resaca y quería tranquilidad.",
       "Alguien volvió cantando y le despertó.",
+      "El hipo de alguien le despertó.",
+      "Alguien le quitó el hipo de un susto.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1188,6 +1192,8 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
+          "heardHiccups",
+          "hiccupsCured",
           "ignored",
           "sawLitter",
           "sawCobwebs",

@@ -4,6 +4,7 @@ import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
+import { helpHiccups } from "./hiccups"
 import { tapKey, withoutKeyOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { plead } from "./mice"
@@ -118,6 +119,12 @@ export const settle = (
           return {
             ...current,
             guests: askToHush(current.guests, did, step + 1),
+          }
+        case "scare":
+        case "water":
+          return {
+            ...current,
+            guests: helpHiccups(current.guests, did, player.id, state, config),
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }

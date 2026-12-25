@@ -1,3 +1,4 @@
+import { saysBoo, type ScareTap } from "./hiccups"
 import { comeBack, goAway } from "./away"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
@@ -53,6 +54,7 @@ export type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | ScareTap
   | CalmTap
   | ChatTap
   | Outcome
@@ -144,6 +146,11 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const acts =
+    tap.kind === "hush"
+      ? saysHush(pressed, state.step)
+      : tap.kind === "scare" || tap.kind === "water"
+        ? saysBoo(pressed, tap, state.step)
+        : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

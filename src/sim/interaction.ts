@@ -3,6 +3,7 @@ import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
+import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -66,6 +67,7 @@ export type TapTarget =
   | DoorTap
   | PhoneTap
   | HushTap
+  | ScareTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -160,7 +162,7 @@ const isByTheirGuest = (
  * nothing is put down beside them by
  * mistake.
  *
- * Then come the rack, guests, and one who sings, who has soon walked on, and so
+ * Then come the rack, guests, and one who sings or has the hiccups, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
  * nearest of them. What is in hand is put down when there is nothing else to tap.
@@ -176,7 +178,9 @@ const tapTarget = (
   if (phone) return phone
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
-  const hush = hushTapOf(world, state, place, config)
+  const hush =
+    hushTapOf(world, state, place, config) ??
+    scareTapOf(world, state, place, config)
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0

@@ -35,6 +35,21 @@ export const swapPlayers = (state: GameState): GameState => {
           ...(goose.last && { last: swappedPerson(goose.last) }),
         }
       : goose,
+    // Whom somebody with the hiccups has seen: see hiccups.ts
+    guests: state.guests.map((guest) =>
+      guest.hiccups
+        ? {
+            ...guest,
+            hiccups: {
+              ...guest.hiccups,
+              seen: guest.hiccups.seen.map((each) => ({
+                ...each,
+                player: other(each.player),
+              })),
+            },
+          }
+        : guest,
+    ),
     keys: Object.fromEntries(
       Object.entries(state.keys).map(([room, holder]) => [
         room,

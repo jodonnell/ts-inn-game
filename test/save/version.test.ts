@@ -250,8 +250,15 @@ const SHAPE = [
   "guests[][12].doorLeftOpen: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
+  "guests[][12].heardHiccups: boolean",
   "guests[][12].heardSinging: boolean",
   "guests[][12].helpedAt: number",
+  "guests[][12].hiccups.seen[].at: number",
+  "guests[][12].hiccups.seen[].player: string",
+  "guests[][12].hiccups.until: number",
+  "guests[][12].hiccups.wary: number",
+  "guests[][12].hiccups.water: number",
+  "guests[][12].hiccupsCured: boolean",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
@@ -487,6 +494,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.hiccupsAt: number",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -889,8 +897,23 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const hiccupsCome: GameState = {
+    ...known,
+    troubles: { ...known.troubles, hiccupsAt: DAY },
+  }
+  // And one with the hiccups, another whom they woke, and one who was cured
+  const hiccuping: GameState = {
+    ...known,
+    guests: known.guests.map((guest, i) => {
+      if (i === 1) return { ...guest, heardHiccups: true }
+      if (i > 1) return { ...guest, hiccupsCured: true }
+      const seen = [{ player: "ann", at: DAY }]
+      const hiccups = { until: DAY, water: DAY, wary: DAY, seen }
+      return { ...guest, hiccups }
+    }),
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, hiccupsCome, hiccuping],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +946,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -973,6 +996,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doorAgain",
       "doorWasOpen",
       "dressedToDance",
+      "drinksWater",
       "dutyCalls",
       "findsRoomMadeUp",
       "findsRoomNotMadeUp",
@@ -1006,6 +1030,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "headHurts",
       "heldDoorForYou",
       "helpsHimself",
+      "hiccups",
+      "hiccupsAskForScare",
+      "hiccupsWatchDoor",
       "hums",
       "humsAgain",
       "isBetter",
@@ -1061,11 +1088,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassignedToday",
       "regretsComing",
       "sawMouse",
+      "sawYouCreep",
       "saysBinIsFull",
       "saysCobweb",
       "saysHello",
       "saysSorry",
       "saysToiletBlocked",
+      "scaredOutOfThem",
       "settledIn",
       "settledInToday",
       "sings",
