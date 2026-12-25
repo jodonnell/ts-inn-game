@@ -1397,4 +1397,7 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.3) Measured, the shortest ways to change the sheets and towels of one room are 79 tiles without a basket and 50
   with one, and of three rooms 291 and 194: with it, one brings clean ones along and takes the used ones back. In
   tidying up a room it saves little, up to a quarter, as each has its own bin. Worth 120? Default: so.
+- (3.3) The basket is seen on the arm only with something in it, and things in it are drawn smaller. How full it is
+  isn't told anywhere else on screen, as what E does isn't either. Default: so.
 - (3.3) SAVE_VERSION 86, no upgrade. Default: so.
+- (3.3) Beside a shelf with nothing on it, E still puts down all that is in a full basket. Default: so, to be seen in play.

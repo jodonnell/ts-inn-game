@@ -131,6 +131,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   no room for (`basketFull`), a shelf with stock and a machine that is done among them, or beside a bag to take out, which
   takes empty hands (`needsHands`). A shelf gives who has a clean one in hand more of them only as long as more beds or
   rails need any, and else takes all back.
+  It is drawn on the arm of its player with all that is in it, in every window (`render/basket.ts`).
 - **The laundry** (`laundry.ts`) is a washer, which runs for two hours, and a dryer, for one. E puts all in hand that is
   used in the washer, and all that is wet in the dryer. A machine keeps it until someone takes it out, or swaps it for
   what they hold. It may be more than they can hold, if somebody with a basket brought it: the rest lies at their feet then. While it runs, what is for it can be put down before it. The state has how many sheets and towels are

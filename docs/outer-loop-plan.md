@@ -87,7 +87,9 @@ Saturday evening: enough for one room, or for some relief, but not for both.
       and says so. She never makes any herself. _The user's idea._
       _Measured with five dirty rooms and nobody else cleaning: 20% more done on a short day with one cup, 16% on a full
       one with three, as she smokes as long as ever. With an empty machine it is nothing._
-- [ ] 3.3 **A basket**, to carry three things instead of one.
+- [x] 3.3 **A basket**, to carry three things instead of one.
+      _Measured for the sheets and towels of three rooms, by the shortest way: 194 tiles to walk instead of 291. Who strips
+      all beds first and only then fetches clean ones saves next to nothing._
 
 ### A lot to buy, most of it cheap
 
