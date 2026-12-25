@@ -1,5 +1,6 @@
 import lengths from "@/assets/music/records.json" with { type: "json" }
 import { isNight } from "@/src/sim/bedtime"
+import { blackoutOf } from "@/src/sim/blackout"
 import {
   dayOf,
   MINUTES_PER_DAY,
@@ -33,7 +34,12 @@ const BEGIN = {
 const AHEAD_SECONDS = 15
 
 /** A piece, and for how many seconds it has played. Below 0 it is about to begin. */
-export type Playing = Readonly<{ name: RecordName; since: number }>
+export type Playing = Readonly<{
+  name: RecordName
+  since: number
+  /** For a moment nothing is to be heard of it: as all is black, see blackout.ts. */
+  isHushed?: true
+}>
 
 /** The pieces of a day, in order. */
 const recordsOn = (day: number) => {
@@ -51,16 +57,18 @@ const recordsOn = (day: number) => {
 
 /** What is played, or null for silence: while players sleep, too. */
 export const recordAt = (
-  state: Pick<GameState, "step" | "playFrom" | "players">,
+  state: Pick<GameState, "step" | "playFrom" | "players" | "power">,
   config: Config = CONFIG,
 ): Playing | null => {
   if (state.playFrom === null || isNight(state)) return null
   const step = playStepAt(state)
   const day = dayOf(minutesAt(step, config), config)
+  const isBlack = blackoutOf(state, config) === "black"
   for (const { name, minute } of recordsOn(day)) {
     const from = day * MINUTES_PER_DAY + minute - config.startMinute
     const since = (step - stepsIn(from, config)) / config.stepsPerSecond
-    if (since >= -AHEAD_SECONDS && since < RECORDS[name]) return { name, since }
+    if (since < -AHEAD_SECONDS || since >= RECORDS[name]) continue
+    return { name, since, ...(isBlack && { isHushed: true }) }
   }
   return null
 }

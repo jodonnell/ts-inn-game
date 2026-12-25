@@ -1023,6 +1023,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
+      "needsRoomByDay",
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",

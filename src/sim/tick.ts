@@ -46,6 +46,7 @@ import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
+import { stepWeather } from "./weather"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -242,7 +243,8 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
   const chased = stepGoose(world, played, config)
-  let next = stepEnding(world, stepFirstDay(world, chased, config), config)
+  const struck = stepWeather(stepFirstDay(world, chased, config), config)
+  let next = stepEnding(world, struck, config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
     next = stepPlay(world, next, onlyAway(inputs), config)

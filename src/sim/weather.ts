@@ -1,0 +1,56 @@
+import { dayOf, playStepAt, stepsIn } from "./clock"
+import type { Config } from "./config"
+import { mayBegin } from "./disasters"
+import { powerBack } from "./outage"
+import { cutPower, isPowerOut } from "./power"
+import type { GameState } from "./state"
+import { stormStrengthAt, type Spell } from "./storm"
+
+/*
+ * What the weather of later days does to the inn, besides the mud: see mud.ts. A
+ * thunderstorm can put the power out, once. The bill of the evening before tells of it.
+ * How strong it is and when it strikes is in storm.ts, and what the storm of the first
+ * day does in firstDay.ts and stormDamage.ts.
+ */
+
+/** What there is to be said of the weather of a day beforehand. */
+export type Forecast = "rain" | "thunderstorm"
+
+/** The weather of a day, counted as in `dayOf`, or null for nothing special. */
+export const forecastFor = (day: number, config: Config): Forecast | null => {
+  const spells = config.weather.filter(
+    ({ from }) => dayOf(from, config) === day,
+  )
+  if (spells.length === 0) return null
+  return spells.some(({ lightning }) => lightning) ? "thunderstorm" : "rain"
+}
+
+/** Whether lightning is to put the power out now, and hasn't yet since it began to rain. */
+const isPowerDue = (
+  state: GameState,
+  { from, clearsFrom, powerOut }: Spell,
+  config: Config,
+): boolean => {
+  const { power, playFrom } = state
+  if (!powerOut || isPowerOut(state)) return false
+  const stepAt = (minute: number) =>
+    stepsIn(minute - config.startMinute, config)
+  if (playStepAt(state) >= stepAt(clearsFrom)) return false
+  const wasOut =
+    power !== null &&
+    "back" in power &&
+    playStepAt({ step: power.back, playFrom }) >= stepAt(from)
+  return !wasOut && mayBegin(state, powerOut, config)
+}
+
+/** The state after a step of play, with what the weather does in it. */
+export const stepWeather = (state: GameState, config: Config): GameState => {
+  if (state.playFrom === null) return state
+  if (config.weather.some((spell) => isPowerDue(state, spell, config)))
+    return cutPower(state)
+  // Lightning goes on for as long as it is out, so it isn't to outlast the rain.
+  const isDry = stormStrengthAt(playStepAt(state), config) === 0
+  return isPowerOut(state) && isDry
+    ? { ...state, ...powerBack(state, config) }
+    : state
+}

@@ -46,7 +46,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   opening, whom the report is about. They ring the bell, and a note tells who can't see them. While two or more
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
   them talks to a player. That changes nothing about what they do. In place of the lines about a
-  night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`). They stay in until the next day.
+  night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`), and only who comes in wet speaks of
+  the flooded road. They stay in until the next day.
   Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer` in `freeRooms.ts`). In a full inn there is
   none to offer, and who is turned away then says that it is full. It costs nothing.
   An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
@@ -59,6 +60,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
+- **The weather** follows from the step alone (`storm.ts`): the storm of the first day (`CONFIG.storm`), and after it the
+  spells of rain in `CONFIG.weather`, each from when to when, how strong, with lightning or not, and when that puts the
+  power out. So far it rains on Sunday, and there is a thunderstorm on Tuesday. All that is wet, drawn or heard goes by
+  `stormStrengthAt` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
+  as the rain is over if nobody has seen to it. The bill of the evening before says what is to come (`forecastFor`).
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
   on the floor, bins, the big can, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
@@ -345,7 +351,7 @@ and the reasons for them. What a guest pays goes by their stars (`paysPercent` i
 
 What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
 going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
-up to a time, and at most two go on at once until the late afternoon. A new one goes in its list too, as the quiet of
+up to a time, and at most two go on at once until the late afternoon. The power cut of a later day waits the same way. A new one goes in its list too, as the quiet of
 the evening (`frenzy.ts`) comes once that is empty.
 The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
 step, and by `visit`: since when somebody at the desk has the key of the room they reserved, or was told that it comes
@@ -363,7 +369,7 @@ is, from `assets/music/snores.json`, which the script of the music writes down: 
 one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
 whistler open their eyes at the notes that nearly wake them.
 Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
-how far it is, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
+how far it is, or that it is hushed while all is black, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game` makes the pieces, out of `scripts/riffs`.
 Once they are gone players sigh (`sighOf`), and only then is the visit over.
 
 ### Bedtime and the report

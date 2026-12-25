@@ -5,7 +5,7 @@ import { stormStrengthAt } from "@/src/sim/storm"
 
 /*
  * What is heard outdoors when it doesn't rain: air at any time, birds by day and
- * crickets at night. Like the storm, it follows from the step of play alone, so
+ * crickets at night. Like the rain, it follows from the step of play alone, so
  * players hear the same birds and nothing is kept in the state. All of it is as
  * loud as in the street, from 0 to 1.
  */
@@ -32,8 +32,10 @@ type Bird = Readonly<{
 /** In so many seconds comes one bird, at any moment of them, or none. */
 const BIRD_SECONDS = 4
 const NONE_ONE_IN = 4
-/** With less day than this, or more storm, birds don't sing. */
+/** With less day than this birds don't sing. */
 const LEAST_DAY = 0.1
+/** In rain that is stronger than this, as in stormStrengthAt, they don't either. */
+const TOO_WET = 0.5
 
 /** How long each breeze takes to come and go: together they never repeat. */
 const BREEZE_SECONDS = [23, 37, 61]
@@ -55,12 +57,13 @@ export const outdoorsAt = (
   step: number,
   config: Config = CONFIG,
 ): Readonly<{ air: number; crickets: number; birds: number }> => {
-  const dry = 1 - stormStrengthAt(step, config)
+  const rain = stormStrengthAt(step, config)
+  const dry = 1 - rain
   const { night } = clockAt(step, config)
   return {
     air: dry * breezeAt(step, config),
     crickets: dry * night,
-    birds: dry * (1 - night),
+    birds: rain > TOO_WET ? 0 : dry * (1 - night),
   }
 }
 

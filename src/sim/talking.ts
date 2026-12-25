@@ -195,8 +195,12 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
-const asSaidBy = ({ cameLater }: Guest, line: LineId): LineId =>
-  (cameLater && TODAY[line]) ?? line
+const asSaidBy = ({ cameLater, wet }: Guest, line: LineId): LineId => {
+  if (!cameLater) return line
+  // The road is under water only for who has just come in from the rain.
+  if (line === "needsRoom" && !wet) return "needsRoomByDay"
+  return TODAY[line] ?? line
+}
 
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {

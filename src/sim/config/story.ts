@@ -1,10 +1,36 @@
 import type { EndingPart } from "../ending"
 import type { ScenePart } from "../scene"
-import type { Strike } from "../storm"
+import type { Spell, Strike } from "../storm"
 
 /* What happens at set times: the opening scene, the first day, and its ending. */
 
 const FIRST_STRIKES: readonly Strike[] = []
+
+const HOUR = 60
+/** When each day begins, in minutes after the game's first midnight: that is a Friday's. */
+const SUNDAY = 2 * 24 * HOUR
+const TUESDAY = 4 * 24 * HOUR
+
+/** The weather after the first day, in order, and none of it at the same time as other. */
+const WEATHER: readonly Spell[] = [
+  // Rain, from noon to the evening. A little lighter than the storm, but as wet
+  {
+    ...{ from: SUNDAY + 12 * HOUR, full: SUNDAY + 13 * HOUR },
+    ...{ clearsFrom: SUNDAY + 18 * HOUR, over: SUNDAY + 19.5 * HOUR },
+    // Any less, and the sun would shine through it
+    strength: 0.85,
+  },
+  // A thunderstorm in the afternoon
+  {
+    ...{ from: TUESDAY + 13 * HOUR, full: TUESDAY + 14 * HOUR },
+    ...{ clearsFrom: TUESDAY + 17 * HOUR, over: TUESDAY + 18.5 * HOUR },
+    strength: 1,
+    // A far one first, and near ones from half past two on
+    lightning: { seed: 14 },
+    // With time to mend it before the evening, and to notice that the washer waits
+    powerOut: { from: TUESDAY + 15 * HOUR, by: TUESDAY + 15.75 * HOUR },
+  },
+]
 
 export const STORY = {
   /** The opening scene: see scene.ts. */
@@ -174,4 +200,6 @@ export const STORY = {
     // A near one first, some near ones all day, and only far ones by the end
     seed: 2610,
   },
+  /** When it rains on later days, and how: see storm.ts. After the last there is none. */
+  weather: WEATHER,
 }

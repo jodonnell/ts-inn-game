@@ -21,6 +21,7 @@ import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { stepsIn } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
+import { forecastFor, type Forecast } from "@/src/sim/weather"
 import type { World } from "@/src/sim/world"
 import type { CheckedOut, RoomName, Undone } from "../words"
 import { nameOf, numberOf } from "./places"
@@ -81,6 +82,8 @@ export type MortgageHud = Readonly<{
   money: number
   /** What the mortgage alone will be for the next day. */
   tomorrow: number
+  /** What the weather will be then, if there is anything to say of it. */
+  forecast: Forecast | null
   /** On how many evenings in a row the bank isn't paid in full, for which it writes. */
   short: number
   canClose: boolean
@@ -99,6 +102,7 @@ export const mortgageFor = (
     wages: wagesOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },
+    forecast: forecastFor(day + 1, config),
     short: eveningsShort(state, day, config),
     canClose: player.reads === 0,
   }

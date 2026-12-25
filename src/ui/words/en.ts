@@ -69,6 +69,7 @@ export const en: Language = {
       "I'm soaked to my underwear.",
       "I want the master bedroom!",
     ],
+    needsRoomByDay: ["Hi there!", "Do you have a room for tonight?"],
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
     assignedToday: [
       "Thank you for the key.",
@@ -356,6 +357,10 @@ export const en: Language = {
   mortgageLeft:
     "That's all you have. The other {{amount}} will be added to tomorrow's.",
   mortgageTomorrow: "Tomorrow's mortgage: {{amount}}",
+  forecast: {
+    rain: "Rain tomorrow.",
+    thunderstorm: "A thunderstorm tomorrow.",
+  },
   bankWrites: "A letter from the bank",
   letters: [
     {

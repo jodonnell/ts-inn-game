@@ -1533,7 +1533,8 @@
 }
 
 /* Not due yet, so quieter than what is */
-.paper .tomorrow {
+.paper .tomorrow,
+.paper .forecast {
   color: #6b4836;
   text-align: center;
 }

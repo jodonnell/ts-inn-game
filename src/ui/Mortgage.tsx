@@ -15,7 +15,7 @@ type MortgageProps = Readonly<{
 /** What is due for the inn and its staff on an evening, on the same sign as the report. */
 export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
   const { money, wages, before, due, pays, left, tomorrow } = mortgage
-  const { short, canClose } = mortgage
+  const { forecast, short, canClose } = mortgage
   const letter = short > 0 ? words.letter(short) : null
   const sums = [
     ["today", mortgage.mortgage],
@@ -28,11 +28,11 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
       : due === 0
         ? words.mortgage("paid")
         : null
-  const notes = note === null ? 1 : 2
+  const notes = [note, tomorrow, forecast].filter((each) => each !== null)
   return (
     <Sign
       heading={words.mortgage("title")}
-      paper={HIGH.sum * sums.length + HIGH.note * notes}
+      paper={HIGH.sum * sums.length + HIGH.note * notes.length}
       close={pays > 0 ? words.payMortgage(pays) : words.choice("goOn", null)}
       {...{ canClose, controls }}
     >
@@ -57,6 +57,12 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
           text={words.mortgageTomorrow(tomorrow)}
           {...{ className: "tomorrow", size: 40, height: HIGH.note }}
         />
+        {forecast && (
+          <Line
+            text={words.forecast(forecast)}
+            {...{ className: "forecast", size: 40, height: HIGH.note }}
+          />
+        )}
       </div>
       {letter && (
         <div className="bank-letter">

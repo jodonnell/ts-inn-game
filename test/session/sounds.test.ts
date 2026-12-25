@@ -574,6 +574,21 @@ describe("rain", () => {
     expect(after).toEqual([0, 0])
   })
 
+  it("is heard on later days too while it rains, no louder than in the storm", () => {
+    for (const { from, full, clearsFrom, over } of CONFIG.weather) {
+      const minutes = [from, full, clearsFrom, over]
+      const [before, most, last, after] = rainFor(
+        "ann",
+        minutes.map((minute) => when(Math.ceil(stepAt(minute)))),
+      )
+      expect([before, after]).toEqual([0, 0])
+      for (const rain of [most, last]) {
+        expect(rain).toBeGreaterThan(0.5)
+        expect(rain).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
   it("is heard all through the opening scene, and on into play", () => {
     const states = [inScene(0), inScene(100), begun(101)]
     const [first, ...rest] = rainFor("ann", states)
@@ -623,8 +638,8 @@ describe("outdoors when it is dry", () => {
     Array.from({ length: seconds * stepsPerSecond + 1 }, (_, i) =>
       when(stepAt(minute) + i),
     )
-  /** Two minutes of play from noon, on the day after the storm and the next. */
-  const [noon, nextNoon] = [1.5, 2.5].map((days) => from(days * DAY, 120))
+  /** Two minutes of play from noon, on the day after the storm and another dry one. */
+  const [noon, nextNoon] = [1.5, 3.5].map((days) => from(days * DAY, 120))
   const midnight = from(2 * DAY, 60)
   const birdsIn = (heard: readonly Heard[]) => heard.flatMap((h) => h.birds)
 
@@ -671,6 +686,11 @@ describe("outdoors when it is dry", () => {
     expect(heard.length).toBeGreaterThan(12)
     expect(heard.length).toBeLessThan(40)
     expect(birdsIn(heardOutside("ann", midnight))).toEqual([])
+  })
+
+  it("has no birds while it rains by day, on whichever", () => {
+    for (const { full } of CONFIG.weather)
+      expect(birdsIn(heardOutside("ann", from(full, 60)))).toEqual([])
   })
 
   it("has birds that are softer inside, and call as the same ones to all", () => {

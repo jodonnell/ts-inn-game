@@ -77,21 +77,24 @@ test("comes back after a reload until it is closed", async ({ page }) => {
   await expect(report(page)).toBeHidden()
 })
 
-const { climbsFrom } = CONFIG.mortgage
+/** The last evening on which the bill tells of the weather to come. */
+const STORM_NEXT =
+  Math.max(...CONFIG.weather.map(({ from }) => Math.floor(from / (24 * 60)))) -
+  1
 /** What the bank writes in Spanish on each evening in a row, and on which it is longest. */
 const LETTERS = [1, 2, 3].map((n) => createWords("es").letter(n).text)
 const lengths = LETTERS.map(({ length }) => length)
 const LONGEST = lengths.indexOf(Math.max(...lengths))
 /**
- * The bill with all that it can have on it, too little money to pay it, and the longest
- * letter from the bank.
+ * The bill with all that it can have on it, tomorrow's weather too, too little money to pay
+ * it, and the longest letter from the bank.
  */
 const LARGEST_BILL: GameState = {
   ...SAVED,
-  paidUp: climbsFrom - (LONGEST + 1),
-  step: stepAt(climbsFrom * 24 + 22),
+  paidUp: STORM_NEXT - (LONGEST + 1),
+  step: stepAt(STORM_NEXT * 24 + 22),
   players: SAVED.players.map((each) => ({
-    ...{ ...each, page: "mortgage", inBed: climbsFrom },
+    ...{ ...each, page: "mortgage", inBed: STORM_NEXT },
   })),
 }
 
@@ -222,6 +225,7 @@ for (const [width, height] of [
     await expect(report(page)).toContainText("De los días anteriores")
     await expect(report(page)).toContainText("No tienes más")
     await expect(report(page)).toContainText("Hipoteca de mañana")
+    await expect(report(page)).toContainText("Mañana habrá tormenta.")
     await expectToFit(page, width, height)
     await expectLetterToFit(page, width, height)
   })

@@ -21,10 +21,11 @@ const LOUDNESS = 0.6
 
 /** In seconds: it starts this long after it is told to, for nothing of it to be late. */
 const LEAD = 0.05
-/** How fast loudness changes, how fast it comes in midway, and how fast it is gone. */
+/** How fast loudness changes, how fast it comes in midway, and how fast it is gone or hushed. */
 const EASE = 0.06
 const COMES_IN = 1
 const GONE = 0.8
+const HUSHED = 0.1
 /** Two states agree on where the game is if they are no further apart than this. */
 const AGREE = 0.1
 /** Off by more than this, it goes on from the right place instead. */
@@ -63,15 +64,15 @@ export const createJukebox = ({
   /** When the piece began by the last state it was told of. */
   let expected: number | null = null
 
-  const stop = () => {
+  const stop = (within = GONE) => {
     expected = null
     if (!going) return
     const { source, own } = going
     const now = context.currentTime
     own.gain.cancelScheduledValues(now)
     own.gain.setValueAtTime(own.gain.value, now)
-    own.gain.linearRampToValueAtTime(0, now + GONE)
-    source.stop(now + GONE)
+    own.gain.linearRampToValueAtTime(0, now + within)
+    source.stop(now + within)
     going = null
   }
 
@@ -117,6 +118,7 @@ export const createJukebox = ({
         stop()
         fetchRecord(playing.name)
       }
+      if (playing.isHushed) return stop(HUSHED)
       if (!record?.sound || context.state !== "running") return
       const began = context.currentTime - playing.since
       const before = expected
@@ -128,7 +130,7 @@ export const createJukebox = ({
       expected = began
       play(record.sound, began)
     },
-    pause: stop,
+    pause: () => stop(),
     setVolume(share) {
       out.gain.cancelScheduledValues(context.currentTime)
       out.gain.setTargetAtTime(LOUDNESS * share, context.currentTime, EASE)

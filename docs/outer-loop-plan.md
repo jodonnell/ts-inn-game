@@ -111,10 +111,11 @@ thing that can be felt the next morning, by a number that is in `CONFIG` already
 | Spare linen            | 50    | the inn | 4 spare sheets and towels, not 2                          |
 | A better mop           | 60    | you     | mud takes half as long                                    |
 
-- [ ] 3.6 **The weather comes back.** Found in 3.5: after Friday it never rains and the power never goes out, so that the
+- [x] 3.6 **The weather comes back.** Found in 3.5: after Friday it never rains and the power never goes out, so that the
       doormat, the labels and the mop help nobody. Now it rains from noon to the evening on Sunday, and on Tuesday there is a
       thunderstorm in the afternoon that puts the power out once. No room is damaged. The evening before, the page with the
       bill says so ("Rain tomorrow."), so that one can buy something against it.
+      _Measured with three full rooms: 9 patches of mud on Sunday and 8 on Tuesday, and half of that with the doormat._
 
 ### See whether it works
 

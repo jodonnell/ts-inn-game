@@ -29,16 +29,18 @@ describe("the strength of the storm", () => {
     expect(strengths.at(-1)).toBe(0)
   })
 
-  it("is none on any day after that", () => {
+  it("is none on any day after that, but for the weather of its own", () => {
+    const alone = { ...CONFIG, weather: [] }
     for (const hour of [5.53, 7.5, 12, 20, 48 + 5.53]) {
-      expect(stormStrengthAt(stepAt(MIDNIGHT + hour)), `${hour}`).toBe(0)
+      const step = stepAt(MIDNIGHT + hour)
+      expect(stormStrengthAt(step, alone), `${hour}`).toBe(0)
     }
   })
 })
 
-/** The game with another storm. */
+/** The game with another storm, and no rain after it: see weather.test.ts for that. */
 const withStorm = (change: Partial<Config["storm"]>): Config => ({
-  ...CONFIG,
+  ...{ ...CONFIG, weather: [] },
   storm: { ...CONFIG.storm, ...change },
 })
 const meanOf = (values: readonly number[]) =>
@@ -141,6 +143,7 @@ describe("lightning", () => {
   })
 
   it("never strikes in a game that starts after the storm", () => {
-    expect(strikesOf({ ...CONFIG, startMinute: CONFIG.storm.over })).toEqual([])
+    const startMinute = CONFIG.storm.over
+    expect(strikesOf({ ...withStorm({}), startMinute })).toEqual([])
   })
 })

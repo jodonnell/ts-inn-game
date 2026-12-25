@@ -18,6 +18,15 @@ import { isInTalk } from "./standing"
 
 type Electric = Pick<GameState, "step" | "playFrom" | "power" | "laundry">
 
+/** The power as it comes back now, and what goes on with it. */
+export const powerBack = (
+  state: Electric,
+  config: Config,
+): Pick<GameState, "power" | "laundry"> => ({
+  power: { back: state.step },
+  laundry: goesOn(state, config),
+})
+
 /**
  * The power at the end of a step, given what was worked on, and what runs
  * on it.
@@ -27,12 +36,11 @@ export const stepPower = (
   worked: readonly Work[],
   config: Config,
 ): Pick<GameState, "power" | "laundry"> => {
-  const { step, power, laundry } = after
+  const { power, laundry } = after
   if (!isPowerOut(after)) return { power, laundry }
   const before = workOnFuses(after)
   const work = workAfter(worked, FUSES, before)
-  if (work >= config.power.workSteps)
-    return { power: { back: step }, laundry: goesOn(after, config) }
+  if (work >= config.power.workSteps) return powerBack(after, config)
   return { power: work === before ? power : { ...power!, work }, laundry }
 }
 

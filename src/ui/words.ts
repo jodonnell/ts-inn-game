@@ -12,6 +12,7 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
+import type { Forecast } from "@/src/sim/weather"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -110,6 +111,8 @@ export const createWords = (locale: Locale) => {
     /** What it will be for the next day, which isn't due yet. */
     mortgageTomorrow: (amount: number) =>
       i18n.t("mortgageTomorrow", { amount: money(amount) }),
+    /** What the weather of the next day will be. */
+    forecast: (id: Forecast) => i18n.t(`forecast.${id}`),
     bankWrites: () => i18n.t("bankWrites"),
     /** What the bank writes on so many evenings in a row that it isn't paid in full. */
     letter: (evenings: number) => {

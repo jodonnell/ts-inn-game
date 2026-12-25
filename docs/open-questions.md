@@ -985,7 +985,7 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 ## Power cut
 
 The power goes out at 3:30 PM on the first day (`CONFIG.firstDay`), and somebody has to find the fuse box in the dark. If
-nobody does, it comes back by itself at 8 PM, for the end of the day to be seen. Default: so.
+nobody does, it comes back by itself at 8 PM, for the end of the day to be seen. Default: so. On later days: see (3.6).
 
 - The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
   the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.
@@ -1402,7 +1402,8 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.3) SAVE_VERSION 86, no upgrade. Default: so.
 - (3.3) Beside a shelf with nothing on it, E still puts down all that is in a full basket. Default: so, to be seen in play.
 - (3.5) The labels in the fuse box never help as the game is now: the power is out once, on Friday, and the shop first
-  opens after that. Default: sold as asked. Take them out of the shop, or let the power go out on later days too?
+  opens after that. Default: sold as asked. Take them out of the shop, or let the power go out on later days too? **Settled by
+  3.6: it does on Tuesday.**
 - (3.5) Floods are only on Friday as well, so the plunger helps with blocked toilets alone. Default: so.
 - (3.5) Half as long is for each: with a good broom, a better mop, the plunger or the labels one does the work of two. Two
   at one job, one of them with a mop, take a third of the time that one without it does. Default: so.
@@ -1410,7 +1411,8 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.5) The things on a shelf are in the order of their prices, so the basket now comes before the running shoes. What is
   bought still goes to the end. Default: so.
 - (3.5) The doormat hardly ever helps as the game is now: it rains only until early on Saturday, and the shop first opens
-  on Friday night. Default: sold as asked. Take it out of the shop, or let it rain on later days too?
+  on Friday night. Default: sold as asked. Take it out of the shop, or let it rain on later days too? **Settled by 3.6:
+  it rains on Sunday and Tuesday.**
 - (3.5) The better mop hardly does either: from Saturday on, the only new mud is in a room that has just been repaired,
   two or three patches each. Worth 60? Default: as asked, to be seen in play.
 - (3.5) A guest leaves two or three things behind, and a bin holds three, so bigger ones save a way with a bag only where
@@ -1426,3 +1428,25 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.5) Nine towels can be out of the closet at once, and not eight, for there to be one of each rail and all spare ones.
   Default: so, also without the spare linen.
 - (3.5) No new SAVE_VERSION, as the state is the same, and older saves fit. Default: so.
+- (3.6) It rains on Sunday from noon to 7:30 PM, and there is a thunderstorm on Tuesday from 1 to 6:30 PM. After that it stays
+  dry for good, so what helps against rain helps no more. More can be added as data (`weather` in
+  `src/sim/config/story.ts`). Default: nothing after Tuesday, as nothing else new comes after Wednesday either.
+- (3.6) The power goes out on Tuesday at 3 PM. It waits while a mouse is loose or somebody new wants a room, but only until
+  3:45 PM. Default: so.
+- (3.6) If nobody has seen to the fuse box, the power is back by itself as the rain is over, on Tuesday at 6:30 PM: there
+  is lightning for as long as it is out, which would look wrong under a dry sky. On Friday the ending does it, at 8 PM.
+  Default: so.
+- (3.6) Sunday's rain is a little weaker than the storm to look at and to hear (85%), and makes shoes as muddy. Any weaker, and
+  the sun would shine through it. Default: so.
+- (3.6) Guests go out in the rain as on any other day, as they did on Friday. Players and Sally have no mud on their shoes,
+  as before. Default: so.
+- (3.6) Measured in five games with a room for whoever asks, patches of mud a day without and with the doormat: Sunday 9 and 4
+  with three rooms, 11 and 6 with five; Tuesday 8 and 4, and 12 and 6. On Friday it is 11, besides what the wind blows in.
+  Worth 40 for the doormat? Default: as asked, to be seen in play.
+- (3.6) The bill says "Rain tomorrow." or "A thunderstorm tomorrow.", not that the power may go out. Default: so.
+- (3.6) New guests said "The road's under water! I'm soaked to my underwear." on every later day, also dry ones. Who comes in
+  dry now asks "Hi there! Do you have a room for tonight?" Default: so.
+- (3.6) The music of later days is hushed for the moment in which all is black, and then goes on. Default: so.
+- (3.6) Who waits at the fuse box, with the labels or a friend, can have the power back before the last lamps have failed.
+  Default: left so, as a reward for whoever read the forecast.
+- (3.6) No new SAVE_VERSION, as the state is the same, and older saves fit. Default: so.

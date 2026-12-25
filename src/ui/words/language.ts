@@ -7,6 +7,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
+import type { Forecast } from "@/src/sim/weather"
 import type {
   Carried,
   Forgotten,
@@ -282,6 +283,7 @@ export type Language = Readonly<{
   mortgage: Texts<MortgageId>
   mortgageLeft: string
   mortgageTomorrow: string
+  forecast: Texts<Forecast>
   bankWrites: string
   /** On the first evening in a row, the second, and all after that. */
   letters: readonly [Letter, Letter, Letter]
