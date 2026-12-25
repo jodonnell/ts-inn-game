@@ -8,7 +8,8 @@ import { doorOf } from "@/src/sim/doors"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
+import { stepTroubles } from "@/src/sim/troubles"
 import { tick } from "@/src/sim/tick"
 import { isInStreet, roomAt, type Place } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
@@ -66,6 +67,16 @@ const withBat = ({ place, dark = [], open = [], ann = AWAY }: Scene = {}) => {
   const inRoom = place ?? world.guestRooms[ROOM].guestDestination
   const flies = { ...bat!.flies, place: inRoom }
   return { ...state, bat: { ...bat!, flies, dark } } as GameState
+}
+
+/** The states of some later days, for what is drawn on them. */
+const drawnOn = (seed: number) => {
+  let state = createGame(world, { seed, players: ["ann"] })
+  return Array.from({ length: 12 }, (_, i) => {
+    const morning = at(state, (i + 2) * DAY + CONFIG.newDay + 1)
+    state = { ...morning, ...stepTroubles(world, morning, CONFIG) }
+    return state
+  })
 }
 
 /** Every state for so many seconds, or until the bat is gone. */
@@ -154,6 +165,15 @@ describe("a bat in a guest's room", () => {
     const end = states.at(-1)!
     expect(end.bat).toBeNull()
     expect(isLampLit(world, end, HALLWAY)).toBe(true)
+  })
+
+  it("comes to one room in one game, and to another in another", () => {
+    const night = at(fridayNight(world), DAY + HOUR)
+    const rooms = drawnOn(1).map(({ troubles }) => {
+      const { bat } = bringBat(world, { ...night, troubles }, CONFIG)
+      return roomAt(world, bat!.flies.place)
+    })
+    expect(new Set(rooms).size).toBeGreaterThan(2)
   })
 
   it("lasts long enough to be led out, but no longer than the evening", () => {

@@ -173,3 +173,48 @@ describe("others who see it", () => {
     expect(states.some(({ bat }) => bat!.flies.flees)).toBe(true)
   })
 })
+
+describe("one player alone", () => {
+  /** Puts out the lamps of a room, from somewhere they reach, a while from now. */
+  const putOut = (state: GameState, room: string, seconds: number) => {
+    const waited = until(
+      ...([
+        state,
+        (s: GameState) => s.step >= state.step + seconds * SECOND,
+      ] as const),
+    ).at(-1)!
+    const lamp = world.rooms[room].lamps.at(-1)!
+    const place = { x: lamp.x, y: lamp.y + CONFIG.playerHalfSize + 1 }
+    const ann = { ...waited.players[0], place }
+    const there = { ...waited, players: [ann] }
+    const out = tick(world, there, { ann: PRESS })
+    expect(out.bat!.dark).toContain(room)
+    return out
+  }
+  const roomOfBat = ({ bat }: GameState) =>
+    bat && roomAt(world, bat.flies.place)
+
+  it("leads it out of the front door, in the time that there is", () => {
+    const LOBBY = roomAt(world, world.desk)
+    const begun = bringBat(world, night, CONFIG)
+    const room = roomOfBat(begun)!
+    const { id } = begun.guests.find((guest) => guest.room === room)!
+    const fled = until(begun, (s) => s.doors[doorOf(world, room)!.id]).at(-1)!
+    // They have to come up from the lobby first.
+    const lampsOut = putOut(fled, room, 15)
+    const inHall = until(lampsOut, (s) => roomOfBat(s) === HALLWAY).at(-1)!
+    const isOpen = world.rooms[LOBBY].doors
+      .filter(({ to }) => to.room !== "manager-room")
+      .map((door) => [door.id, true] as const)
+    const ways = { ...inHall.doors, ...Object.fromEntries(isOpen) }
+    const hallOut = putOut({ ...inHall, doors: ways }, HALLWAY, 12)
+    const inLobby = until(hallOut, (s) => roomOfBat(s) === LOBBY).at(-1)!
+    const lobbyOut = putOut(inLobby, LOBBY, 12)
+    const end = until(lobbyOut, ({ bat }) => bat === null).at(-1)!
+    expect(end.players[0].said?.choice).toBe("andStayOut")
+    const guest = guestOf(end, id)
+    expect(stayOf(guest)!.reasons).toContain("batOutAtOnce")
+    const { lasts } = CONFIG.bat
+    expect(end.step - begun.step).toBeLessThan(stepsIn(lasts, CONFIG) / 2)
+  })
+})

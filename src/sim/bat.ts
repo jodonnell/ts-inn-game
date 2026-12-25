@@ -36,7 +36,7 @@ import { distance, isInStreet, roomAt, type Place, type World } from "./world"
  * A bat in the inn. It comes to a guest's bedroom, and flies about the lamps of the room
  * that it is in. Once those are out, it goes to the nearest room that is lit, through open
  * doors only. So players lead it from room to room, and out of the front door. Who runs
- * near it, or a guest who shouts, drives it back the way it came.
+ * near it, or another guest who shouts, drives it back the way it came.
  *
  * It gets about by the ways of the mouse, but doesn't mind what is in the open. It is gone
  * for good in the street, once everybody is in bed, or by itself after a few hours.
@@ -89,17 +89,18 @@ export const bringBat = (
   )
   const open = taken.length > 0 ? taken : all
   if (state.bat || open.length === 0) return state
-  // As good as by chance
-  const { value, random } = randomBelow(state.step, open.length)
+  const { value, random } = randomBelow(state.troubles.random, open.length)
   const flies: Mouse = {
     ...{ place: world.guestRooms[open[value]].guestDestination, random },
     sits: 1,
   }
   const until = Math.floor(timeOf(state, config)) + config.bat.lasts
-  return { ...state, bat: { flies, until, dark: [], seenBy: [] } }
+  // It goes on with the same numbers, and so does the next day.
+  const troubles = { ...state.troubles, random }
+  return { ...state, troubles, bat: { flies, until, dark: [], seenBy: [] } }
 }
 
-/** Where those are who frighten it: who runs there, and a guest who has begun to shout. */
+/** Where those are who frighten it: who runs there, and another guest who has begun to shout. */
 const scaredBy = (
   world: World,
   before: GameState["players"],
@@ -112,7 +113,9 @@ const scaredBy = (
     return isAbout(player) && was !== undefined && hasRun(was, player)
   })
   const shouters = guests.filter(
-    ({ says }) => says?.since === step && DIALOGUE[says.line].isShouted,
+    // Whose room it was in screams all the time, and it would never get past them.
+    ({ says, bat }) =>
+      !bat && says?.since === step && DIALOGUE[says.line].isShouted,
   )
   const room = roomAt(world, place)
   return [...runners, ...shouters]
