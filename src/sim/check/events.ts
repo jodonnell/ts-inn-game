@@ -15,6 +15,9 @@ import type {
   Phone,
   Troubles,
   Valuer,
+  Finding,
+  Inspection,
+  Inspector,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
@@ -65,6 +68,8 @@ export const eventsIn = (
     )
   | "troubles"
   | ("valuer" | "valued")
+  | "inspector"
+  | "inspections"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -199,6 +204,41 @@ export const eventsIn = (
     },
   )
 
+  const { fines, looksSteps, writesSteps, mostFine, stalls } = config.inspector
+  const isInspector = recordOf<Inspector>({
+    place: isPlace,
+    through: maybe(isThrough),
+    seen: setOf(keyOf(world.rooms)),
+    looks: maybe(whole(1, looksSteps - 1)),
+    noted: setOf(isId),
+    writes: maybe(whole(1, writesSteps)),
+    stalled: maybe(
+      where(
+        recordOf<NonNullable<Inspector["stalled"]>>({
+          by: keyOf(stalls),
+          left: whole(1, MOST_STEPS),
+        }),
+        ({ by, left }) => left <= stalls[by].steps,
+      ),
+    ),
+    stalls: maybe(
+      recordOf<NonNullable<Inspector["stalls"]>>({
+        chat: maybe(whole(1, stalls.chat.times)),
+        coffee: maybe(whole(1, stalls.coffee.times)),
+      }),
+    ),
+    says: maybe(isSaid),
+  })
+  const isInspection = recordOf<Inspection>({
+    day: whole(0, MOST_DAYS),
+    at: isStep,
+    found: areOf<number>(
+      new Set(Object.keys(fines) as Finding[]),
+      whole(1, MOST_IN_LIST),
+    ),
+    fine: whole(0, mostFine),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -283,5 +323,7 @@ export const eventsIn = (
     valued: maybe(isValued),
     phone: isPhone,
     maid: isMaid,
+    inspector: orNull(isInspector),
+    inspections: listOf(isInspection),
   }
 }

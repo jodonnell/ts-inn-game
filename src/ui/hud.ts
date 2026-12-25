@@ -11,7 +11,7 @@ import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { CheckedOut, TapHint } from "./words"
+import type { CheckedOut, Inspected, Inspecting, TapHint } from "./words"
 import { areaOf, type Person } from "./hud/places"
 import {
   sceneFor,
@@ -31,6 +31,7 @@ import {
   saidByValuer,
   askedFor,
   repeatedBy,
+  inspectorSays,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
@@ -40,6 +41,8 @@ import {
   checkedOutFor,
   checkingOutFor,
   luggageDownFor,
+  inspectedFor,
+  inspectingFor,
   repairedFor,
   stormGotIntoFor,
   taxiWaitsFor,
@@ -96,6 +99,10 @@ export type Hud = Readonly<{
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
   stormGotInto: readonly string[]
+  /** What the health inspector has written down until now, and where they look next. */
+  inspecting: Inspecting | null
+  /** And what came of it, once they have said so. */
+  inspected: Inspected | null
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The report on the day, for who has gone to bed, until they close it. */
@@ -185,6 +192,8 @@ export const hudOf = (
     ),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
+    inspecting: inspectingFor(world, current, config),
+    inspected: inspectedFor(current, config),
     repaired: repairedFor(world, current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
@@ -219,6 +228,7 @@ export const hudOf = (
           ...(isInBed
             ? []
             : saidByValuer(world, current, player, isSeen, config)),
+          ...(isInBed ? [] : inspectorSays(current, isSeen, config)),
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),
         ],

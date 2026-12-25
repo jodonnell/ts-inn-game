@@ -62,10 +62,12 @@ export const createFigurePool = (make: MakeProps) => {
   const plumberLook = visitorLook + 1
   /** And that of the bank's valuer. */
   const valuerLook = plumberLook + 1
+  /** And that of the health inspector. */
+  const inspectorLook = valuerLook + 1
   const figures: Figure[] = []
   const unused: Equipped[][] = [
     ...shapes.managers,
-    ...[null, null, null, null, null],
+    ...[null, null, null, null, null, null],
   ].map(() => [])
   const spares = new Group()
 
@@ -100,6 +102,12 @@ export const createFigurePool = (make: MakeProps) => {
     figure.mesh.add(cigarette.group, cup)
     return { ...withTools(figure), cigarette, cup }
   }
+  const makeInspector = (): Equipped => {
+    const figure = makeFigure(shapes.inspector)
+    const cup = make.cup()
+    figure.mesh.add(cup)
+    return { ...figure, cup }
+  }
   const withTools = (figure: Figure): Equipped => {
     const tools = createTools(make.tools)
     figure.mesh.add(tools.group)
@@ -110,6 +118,7 @@ export const createFigurePool = (make: MakeProps) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
     if (look === visitorLook) return makeFigure(shapes.visitor)
     if (look === valuerLook) return makeFigure(shapes.valuer)
+    if (look === inspectorLook) return makeInspector()
     if (look === maidLook) return makeMaid()
     if (look === plumberLook) return withTools(makeFigure(shapes.plumber))
     return withTools(makeFigure(shapes.managers[look]))
@@ -119,6 +128,7 @@ export const createFigurePool = (make: MakeProps) => {
   putAway(visitorLook, makeFor(visitorLook))
   putAway(plumberLook, makeFor(plumberLook))
   putAway(valuerLook, makeFor(valuerLook))
+  putAway(inspectorLook, makeFor(inspectorLook))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -142,6 +152,7 @@ export const createFigurePool = (make: MakeProps) => {
       if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
       if (kind === "valuer") return valuerLook
+      if (kind === "inspector") return inspectorLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
       return shapes.managers
@@ -181,6 +192,7 @@ export const createFigurePool = (make: MakeProps) => {
         shapes.visitor,
         shapes.plumber,
         shapes.valuer,
+        shapes.inspector,
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

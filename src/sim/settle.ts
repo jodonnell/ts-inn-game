@@ -29,6 +29,7 @@ import {
 } from "./talking"
 import { search } from "./vanished"
 import { showRound } from "./valuer"
+import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import { payOff } from "./wontLeave"
@@ -60,6 +61,8 @@ type Shared = Pick<
   | "doors"
   | "guests"
   | "maid"
+  | "inspector"
+  | "inspections"
   | "phone"
   | "payments"
   | "takenBefore"
@@ -93,6 +96,7 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat } = state
+  const { inspector, inspections } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -149,6 +153,8 @@ export const settle = (
           const valuer = showRound(current.valuer, player.id, step + 1, config)
           return valuer ? { ...current, valuer } : current
         }
+        case "stall":
+          return stall(current, did, player.id, step, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -220,7 +226,7 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart },
+      ...{ luggage, cart, inspector, inspections },
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...(state.valuer && { valuer: state.valuer }),

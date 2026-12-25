@@ -6,6 +6,7 @@ import {
   moneyOf,
   mortgageOf,
   mortgageOn,
+  fineOf,
   wagesOf,
 } from "@/src/sim/money"
 import {
@@ -82,6 +83,8 @@ export type MortgageHud = Readonly<{
   /** What the bank's valuer has added to that. */
   valued: number
   wages: number
+  /** What the health inspector has fined the inn on that day. */
+  fine: number
   before: number
   /** All of that, how much of it is paid now, and what is left then. */
   due: number
@@ -110,6 +113,7 @@ export const mortgageFor = (
   return {
     ...{ mortgage: today - valued, valued },
     wages: wagesOf(state, day, config).today,
+    fine: fineOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },
     forecast: forecastFor(day + 1, config),

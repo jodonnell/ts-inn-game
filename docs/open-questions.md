@@ -1356,6 +1356,26 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Guests don't mind a good thing on the floor near them, but a guest room with one in it isn't ready. Default: so.
 - Whoever shows him round has him for 20 seconds, and then he has to look at one more place by himself. Default: so.
 
+## The health inspector
+
+- One of the events of later days, from Sunday on, but never with the plumber or the valuer: they come between 10 AM and
+  2 PM. Default: so.
+- They look at the lobby, the supply closet and the two nearest guest rooms with nobody in them, and at all of the hallway
+  on the way. They leave out bathrooms, the manager's room and any room with a guest in it. Default: so.
+- The list is on everybody's screen all the while, with where they go next, so that players know where to clean. Default:
+  so.
+- Cobwebs count once for each room, and so do broken floorboards, as there are so many. All else counts by the piece. What
+  somebody has in hand doesn't count: so one can hide a thing by holding it. Default: so.
+- Laundry in the supply closet doesn't count, nor does a bed that isn't made. Default: so.
+- They can be talked to twice and given one coffee, for 12 and 18 seconds. After that they see through it, and go on. Both
+  work anywhere but in a doorway, and once for all players together. Default: so.
+- A mouse costs 25, a full bin 15, mud and what lies about 10 each, and cobwebs and floorboards 5 for each room. Up to 15
+  in all they let go, and it is never more than 150. Tuned on paper, and to be seen in play. Default: so.
+- The fine is on that evening's bill, before the mortgage, and what there isn't enough for is due the next day. Default: so.
+- An inn that passes gets a certificate in the lobby, and no money. It hangs until an inspection is failed. Should a
+  passed one bring more guests, or better ones? Default: later.
+- The inspector has nothing against guests, and guests take no notice of them. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

@@ -1,5 +1,6 @@
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { SALLY } from "@/src/sim/housework"
+import { INSPECTOR } from "@/src/sim/inspector"
 import type { GameState } from "@/src/sim/state"
 import { VISITOR } from "@/src/sim/ending"
 import { VALUER } from "@/src/sim/valuer"
@@ -8,7 +9,7 @@ import type { RoomName } from "../words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{
-  kind: "player" | "guest" | "maid" | "valuer"
+  kind: "player" | "guest" | "maid" | "valuer" | "inspector"
   id: string
 }>
 
@@ -16,20 +17,24 @@ export const SALLY_THERE = { kind: "maid", id: SALLY } as const
 export const PARROT_THERE = { kind: "parrot", id: "parrot" } as const
 /** The one whom the bank sends: see valuer.ts. */
 export const VALUER_THERE = { kind: "valuer", id: VALUER } as const
+/** The health inspector: see inspector.ts. */
+export const INSPECTOR_THERE = { kind: "inspector", id: INSPECTOR } as const
 /** Who has reserved a room: see visitor.ts. */
 export const VISITOR_THERE = { kind: "visitor", id: VISITOR } as const
 
 /** Where someone is, or nowhere if they aren't in the game or at the inn. */
 export const placeOf = (
-  { players, guests, maid, valuer }: GameState,
+  { players, guests, maid, valuer, inspector }: GameState,
   { kind, id }: Person,
 ): Place | undefined =>
   kind === "maid"
     ? maid.here?.place
     : kind === "valuer"
       ? valuer?.here?.place
-      : (kind === "player" ? players : guests).find((each) => each.id === id)
-          ?.place
+      : kind === "inspector"
+        ? inspector?.place
+        : (kind === "player" ? players : guests).find((each) => each.id === id)
+            ?.place
 
 /** Whether a place is in a room that the player sees into. */
 export type IsSeen = (place: Place) => boolean

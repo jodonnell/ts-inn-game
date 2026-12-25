@@ -4,8 +4,8 @@ import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
-import type { Wrong } from "@/src/sim/state"
 import type { ShelfId } from "@/src/sim/shop"
+import type { Finding, Inspection, Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type {
@@ -48,6 +48,8 @@ export type TapHint =
         | "calm"
         | "chat"
         | "showRound"
+        | "stallInspector"
+        | "offerCoffee"
         | "hush"
         | "search"
         | "goToBed"
@@ -107,6 +109,15 @@ export type CheckedOut = Readonly<{
   stars: number
 }>
 
+/** What the health inspector has found until now, and where they look next, if anywhere. */
+export type Inspecting = Readonly<{
+  next:
+    Readonly<{ room: string }> | Readonly<{ place: "lobby" | "closet" }> | null
+  found: Inspection["found"]
+}>
+/** What came of it. */
+export type Inspected = Pick<Inspection, "found" | "fine">
+
 /** What a guest room is called. */
 export type RoomName = Readonly<{
   /** Its number. */
@@ -123,7 +134,15 @@ export type ReportId =
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
-  "title" | "due" | "have" | "today" | "valued" | "wages" | "before" | "paid"
+  | "title"
+  | "due"
+  | "have"
+  | "today"
+  | "valued"
+  | "wages"
+  | "fine"
+  | "before"
+  | "paid"
 
 /** What is said in the shop besides its things. */
 export type ShopId =
@@ -326,6 +345,16 @@ export type Language = Readonly<{
   newAtDesk: string
   checkedOut: string
   stormGotInto: string
+  /** The list of the health inspector, with nothing on it yet and with something. */
+  inspecting: Texts<
+    "title" | "nothing" | "next" | "nextRoom" | "leaving" | "lobby" | "closet"
+  >
+  /** One of each thing on it, and more. */
+  finding: Texts<Finding>
+  findings: Texts<Finding>
+  /** What came of it. */
+  inspectionPassed: string
+  inspectionFailed: string
   /** In the morning after it was paid for. */
   repaired: string
   /** By how much that was more or less than the price, in the report on the day. */

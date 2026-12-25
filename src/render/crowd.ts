@@ -39,6 +39,7 @@ import { isPerkedUp } from "@/src/sim/pickMeUp"
 import { VALUER } from "@/src/sim/valuer"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
+import { INSPECTOR } from "@/src/sim/inspector"
 
 /*
  * Everyone in the inn, as they are drawn: where they are, which way they face,
@@ -438,7 +439,7 @@ export const createCrowd = (
 
   /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
-    const { players, guests, maid, valuer } = state
+    const { players, guests, maid, valuer, inspector } = state
     const visitor = visitorAt(world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
@@ -455,6 +456,14 @@ export const createCrowd = (
             {
               kind: "valuer" as const,
               person: { id: VALUER, place: valuer.here.place },
+            },
+          ]
+        : []),
+      ...(inspector
+        ? [
+            {
+              kind: "inspector" as const,
+              person: { id: INSPECTOR, place: inspector.place },
             },
           ]
         : []),

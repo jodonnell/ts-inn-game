@@ -1,3 +1,4 @@
+import { sendInspector } from "./inspector"
 import { withSomebodyLeaving } from "./leavingToday"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
@@ -78,5 +79,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: sendValuer,
     // 37 seconds, to find the good things and to hide them
     tryOut: { before: 60 },
+  },
+  {
+    id: "inspector",
+    ...{ weight: 1, fromDay: 2 },
+    // Players have had the morning to clean, and it is over well before the evening
+    comes: { from: 10 * 60, to: 14 * 60 },
+    // Only one who walks about the inn from outside at a time
+    notWith: ["fake-plumber", "valuer"],
+    start: sendInspector,
   },
 ]

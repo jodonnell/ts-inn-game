@@ -6,6 +6,7 @@ import { brokenIn } from "@/src/sim/boards"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -415,6 +416,26 @@ const SHAPE = [
   "guests[][8]: string",
   "guests[][9]: string",
   "innOwns[]: string",
+  "inspections[][0]: number",
+  "inspections[][1]: number",
+  "inspections[][2]: number",
+  "inspections[][3].mud: number",
+  "inspector.looks: number",
+  "inspector.noted[]: string",
+  "inspector.place.room: string",
+  "inspector.place.x: number",
+  "inspector.place.y: number",
+  "inspector.says.line: string",
+  "inspector.says.since: number",
+  "inspector.seen[]: string",
+  "inspector.stalled.by: string",
+  "inspector.stalled.left: number",
+  "inspector.stalls.chat: number",
+  "inspector.stalls.coffee: number",
+  "inspector.through.from: string",
+  "inspector.through.shut: boolean",
+  "inspector.through.to: string",
+  "inspector.writes: number",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
   "keys.room-3.id: string",
@@ -578,6 +599,7 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "spent.fines: number",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -594,10 +616,10 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.clogged.room-1: number",
   "troubles.day: number",
-  "troubles.due[].at: number",
-  "troubles.due[].id: string",
+  "troubles.due[][0]: number",
+  "troubles.due[][1]: number",
   "troubles.random: number",
-  "troubles.seen[]: string",
+  "troubles.seen[]: number",
   "troubles.soundUntil: number",
   "troubles.taxiAt: number",
   "troubles.wontLeave: boolean",
@@ -1105,8 +1127,19 @@ it("has a new version whenever older saves may not fit any more", () => {
       },
     })),
   }
+  const inspected: GameState = {
+    ...known,
+    inspector: {
+      ...{ place: innWorld.desk, seen: ["lobby"], noted: ["mud:mud-1"] },
+      through: { from: "lobby", to: "hallway", shut: true },
+      ...{ stalled: { by: "chat", left: 5 }, stalls: { chat: 1, coffee: 1 } },
+      ...{ looks: 1, writes: 1, says: { line: "notesMud", since: 1 } },
+    },
+    inspections: [{ day: 1, at: 1, found: { mud: 1 }, fine: 0 }],
+    spent: { ...known.spent, fines: 1 },
+  }
   const states = [
-    ...[mouseComes, stubborn, reviewed, vanished, plumberComes],
+    ...[mouseComes, stubborn, reviewed, vanished, plumberComes, inspected],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1131,6 +1164,8 @@ it("has a new version whenever older saves may not fit any more", () => {
   expect(
     {
       version: SAVE_VERSION,
+      // A save has them by their places in this list, so more are added at its end.
+      events: LATER_EVENTS.map(({ id }) => id),
       shape: shapeOf(states),
       plans: plansIn(states).sort(),
       lines: Object.keys(DIALOGUE).sort(),
@@ -1149,6 +1184,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
     version: 94,
+    events: [
+      ...["mouse", "wont-leave", "reviewer", "vanished"],
+      ...["fake-plumber", "valuer", "inspector"],
+    ],
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {
@@ -1256,6 +1295,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hums",
       "humsAgain",
       "inNoHurry",
+      "inspectorChats",
+      "inspectorChatsOn",
+      "inspectorComes",
+      "inspectorDrinks",
+      "inspectorFines",
+      "inspectorHadCoffee",
+      "inspectorPasses",
+      "inspectorSeesThrough",
       "isBetter",
       "isBetterToday",
       "isMiserable",
@@ -1310,7 +1357,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "nobodyBeforeCoffee",
       "notMyLuggage",
       "notTiredYet",
+      "notesBin",
+      "notesBoard",
       "notesIt",
+      "notesLitter",
+      "notesMouse",
+      "notesMud",
+      "notesWeb",
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",

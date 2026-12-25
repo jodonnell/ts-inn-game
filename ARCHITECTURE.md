@@ -64,7 +64,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   The others are below, each with a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
-- **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
+- **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
+  place in there:
 
   ```ts
   {
@@ -125,6 +126,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   from those. What he sees near him, on a floor or in hand, goes on his list: `valued` in the state, by the day. The mortgage of
   that day is higher by it (`valued.ts`). He looks only in the lobby and the hallway, unless a player shows him round
   (`showRound`), whom he follows for a while.
+- **The health inspector** (`inspector.ts`) is no player and no guest, as Sally isn't, and is in the state only while they
+  are there. They go by the state alone, with nothing drawn: the lobby, the supply closet, and a few guest rooms that nobody
+  is in. What is wrong near them they write down (`noted`), each thing once, and stand still for it. A press beside them,
+  or one with a coffee in hand, holds them up for a while, only so often (`stalling.ts`). At the end what they found and the
+  fine go into `inspections`, from which the evening's bill follows (`fineOf` in `money.ts`), and whether the certificate
+  hangs in the lobby (`certificate.ts` in `src/render/`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

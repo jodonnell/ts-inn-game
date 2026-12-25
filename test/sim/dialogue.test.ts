@@ -13,6 +13,7 @@ import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { VALUER_LINES } from "@/src/sim/valuer"
+import { NOTES, VERDICTS } from "@/src/sim/inspector"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
@@ -101,6 +102,11 @@ describe("the dialogue", () => {
       ...QUARREL,
       // By a secret reviewer
       "notesIt",
+      // By the health inspector
+      ...["inspectorComes", ...Object.values(NOTES)],
+      ...["inspectorChats", "inspectorChatsOn", "inspectorDrinks"],
+      ...["inspectorSeesThrough", "inspectorHadCoffee"],
+      ...Object.values(VERDICTS),
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

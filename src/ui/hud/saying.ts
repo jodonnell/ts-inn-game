@@ -24,6 +24,7 @@ import {
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
 import {
+  INSPECTOR_THERE,
   PARROT_THERE,
   SALLY_THERE,
   VALUER_THERE,
@@ -302,6 +303,19 @@ export const saidByValuer = (
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   const door = firstDoorTo(world, here, there)
   return door ? [{ ...said, door: areaOf(door) }] : []
+}
+
+/** What the health inspector says, for the same. A fine is their bill. */
+export const inspectorSays = (
+  { inspector, inspections, step }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] => {
+  const { place, says } = inspector ?? {}
+  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+    return []
+  const about = { ...ABOUT_NOBODY, bill: inspections.at(-1)?.fine ?? 0 }
+  return isSeen(place) ? [{ by: INSPECTOR_THERE, ...says, about }] : []
 }
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */

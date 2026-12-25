@@ -73,6 +73,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&
     state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
+    state.inspections.every(({ day, at }) => day <= today && at <= step) &&
+    (state.inspector?.says?.since ?? 0) <= step + config.replySteps &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
   )
@@ -424,8 +426,14 @@ const suiteOf = ({ guestRooms }: World, room: string): string[] => [
  * its door is shut.
  */
 const areClosedRoomsRight: Rule = (world, state, config) => {
-  const { players, guests, maid } = state
-  const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const { players, guests, maid, inspector } = state
+  const everybody = [
+    ...players,
+    ...guests,
+    ...(maid.here ? [maid.here] : []),
+    ...(inspector ? [inspector] : []),
+    ...(state.valuer?.here ? [state.valuer.here] : []),
+  ]
   const cart = cartOnFloor(state, config)
   return state.closedRooms.every(
     (room) =>

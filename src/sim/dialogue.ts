@@ -219,6 +219,23 @@ export type LineId =
   | "goesOnAlone"
   | "bankWillBeGlad"
   | "findsNothingHere"
+  /** Said by the health inspector as they come, and as they write something down: see inspector.ts. */
+  | "inspectorComes"
+  | "notesMouse"
+  | "notesBin"
+  | "notesMud"
+  | "notesLitter"
+  | "notesWeb"
+  | "notesBoard"
+  /** As a player holds them up, and once that works no more: see stalling.ts. */
+  | "inspectorChats"
+  | "inspectorChatsOn"
+  | "inspectorDrinks"
+  | "inspectorSeesThrough"
+  | "inspectorHadCoffee"
+  /** And at the end, whether the inn has passed. */
+  | "inspectorPasses"
+  | "inspectorFines"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -700,6 +717,20 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goesOnAlone: plain(11, 21),
   bankWillBeGlad: plain(16, 26),
   findsNothingHere: plain(21, 15),
+  inspectorComes: shouted(23, 40),
+  notesMouse: plain(27),
+  notesBin: plain(30),
+  notesMud: plain(22),
+  notesLitter: plain(21),
+  notesWeb: plain(21),
+  notesBoard: plain(23),
+  inspectorChats: plain(36, 42, 33),
+  inspectorChatsOn: plain(27, 23, 30),
+  inspectorDrinks: plain(27, 32, 7),
+  inspectorSeesThrough: plain(34),
+  inspectorHadCoffee: plain(32),
+  inspectorPasses: shouted(24, 38, 20),
+  inspectorFines: shouted(35, 25),
   asksForTowel: {
     sentences: [31, 28],
     choices: [

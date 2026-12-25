@@ -6,6 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
@@ -13,6 +14,7 @@ import type {
   FixtureState,
   GameState,
   Guest,
+  Inspection,
   Loose,
   Luggage,
   Mud,
@@ -103,10 +105,33 @@ const USUAL_GUEST = {
 /** What is so for the fire while nobody puts wood on it. */
 const NOT_BEGUN = { work: 0 }
 
-/** What is so of later days while nothing has gone wrong on any. */
-const NO_TROUBLES = { due: [], seen: [] } satisfies Partial<
-  GameState["troubles"]
->
+/**
+ * What happens on later days, by where it is in the list of that: a name for each that came
+ * would take too much of a code. So to change the order of that list is another way to save.
+ */
+const eventsToRows = ({ due, seen }: GameState["troubles"]) => {
+  const indexOf = (id: string) =>
+    LATER_EVENTS.findIndex((event) => event.id === id)
+  return {
+    due: orNothing(due.map(({ id, at }) => [indexOf(id), at])),
+    seen: orNothing(seen.map(indexOf)),
+  }
+}
+const eventsFromRows = ({ due = [], seen = [] }: Record<string, unknown>) => {
+  const idOf = (index: unknown) => LATER_EVENTS[index as number].id
+  return {
+    due: asList(due).map((each) => {
+      const [index, at] = asList(each, 2)
+      return { id: idOf(index), at }
+    }),
+    seen: asList(seen).map(idOf),
+  }
+}
+
+/** The fields of an inspection, in the order a save has them in. */
+const INSPECTION_ROW = Object.keys({
+  ...{ day: 0, at: 0, fine: 0, found: 0 },
+} satisfies Record<keyof Inspection, 0>) as (keyof Inspection)[]
 
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
@@ -490,6 +515,13 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     },
   }),
+  // Mostly there is none, nor has there been one.
+  inspector: state.inspector
+    ? withPlaces(state.inspector, (place) => byRoom(world, place))
+    : undefined,
+  inspections: orNothing(
+    state.inspections.map((each) => INSPECTION_ROW.map((field) => each[field])),
+  ),
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -528,8 +560,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   fire: butUsual(state.fire, NOT_BEGUN),
   troubles: {
     ...state.troubles,
-    due: orNothing(state.troubles.due),
-    seen: orNothing(state.troubles.seen),
+    ...eventsToRows(state.troubles),
   },
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
@@ -735,6 +766,10 @@ export const placedInInn =
       ...(state.valuer !== undefined && {
         valuer: valuerInInn(asRecord(state.valuer)),
       }),
+      inspector: state.inspector ? withPlace(state.inspector as Placed) : null,
+      inspections: asList(state.inspections ?? []).map((each) =>
+        named(INSPECTION_ROW, asList(each, INSPECTION_ROW.length)),
+      ),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
@@ -770,7 +805,10 @@ export const placedInInn =
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
-      troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
+      troubles: {
+        ...asRecord(state.troubles),
+        ...eventsFromRows(asRecord(state.troubles)),
+      },
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),

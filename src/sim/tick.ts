@@ -25,6 +25,7 @@ import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
+import { stepInspector } from "./inspector"
 import { stepMaid } from "./maid"
 import { sumUpTakings } from "./money"
 import { stepRooms } from "./makingUp"
@@ -212,6 +213,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { worked }) =>
     stepPlumber(world, state, worked, config),
   stepMaid,
+  stepInspector,
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),

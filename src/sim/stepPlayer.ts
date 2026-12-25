@@ -21,6 +21,7 @@ import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
+import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
@@ -89,6 +90,7 @@ export type Did =
   | CartTap
   | ShooTap
   | ShowRoundTap
+  | StallTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -172,6 +174,10 @@ export const stepPlayer = (
   if (tap?.kind === "chat") {
     if (!canChat(state, pressed, config))
       return { player: pressed, worked: null, did: said }
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: [...said, tap] }
+  }
+  if (tap?.kind === "stall") {
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: [...said, tap] }
   }

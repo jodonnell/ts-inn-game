@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, Config, ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -521,6 +521,44 @@ export type Valuer = Readonly<{
   }>
 }>
 
+/** What the health inspector writes down: something of these. */
+export type Finding = keyof Config["inspector"]["fines"]
+
+/** How players hold the inspector up: see stalling.ts. */
+export type Stall = keyof Config["inspector"]["stalls"]
+
+/** The health inspector, while they are there: see inspector.ts. */
+export type Inspector = Readonly<{
+  place: Place
+  /** The door they are going through, as for a guest. */
+  through?: Guest["through"]
+  /** The rooms they have looked at, in that order. */
+  seen: readonly string[]
+  /** For how many steps they have looked around where they have stopped. It is missing while they walk. */
+  looks?: number
+  /** What they have written down, each once: see `notedId` in inspector.ts. */
+  noted: readonly string[]
+  /** For how many steps they still write. It is missing while they don't. */
+  writes?: number
+  /** What holds them up, and for how many steps still. It is missing if nothing does. */
+  stalled?: Readonly<{ by: Stall; left: number }>
+  /** How often each has. It is missing until one has. */
+  stalls?: Readonly<Partial<Record<Stall, number>>>
+  /** What they last said, since the step it begins. */
+  says?: Guest["says"]
+}>
+
+/** What came of an inspection. */
+export type Inspection = Readonly<{
+  /** The day it was on, and the step of the first state with it. */
+  day: number
+  at: number
+  /** How many of each thing were found, for those that were. */
+  found: Readonly<Partial<Record<Finding, number>>>
+  /** What it costs. The inn has passed if that is 0. */
+  fine: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -626,6 +664,10 @@ export type GameState = Readonly<{
   /** In every room, oldest first. */
   mud: readonly Mud[]
   guests: readonly Guest[]
+  /** The health inspector, while they are about. */
+  inspector: Inspector | null
+  /** Oldest first. */
+  inspections: readonly Inspection[]
   arrivals: Arrivals
   troubles: Troubles
   /** It is missing on all days but his. */
@@ -688,7 +730,12 @@ export type GameState = Readonly<{
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What of that has been spent since the game began, and on what: see money.ts. */
-  spent: Readonly<{ mortgage: number; shop: number; wages: number }>
+  spent: Readonly<{
+    mortgage: number
+    shop: number
+    wages: number
+    fines?: number
+  }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number
 }>
