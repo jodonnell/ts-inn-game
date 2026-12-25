@@ -27,8 +27,8 @@ export const NAPS = {
     // About one a second
     runPercent: 5,
     /** What rings goes on waking them once in so many steps. */
-    // 2 seconds
-    ringsEvery: 40,
+    // 2.5 seconds
+    ringsEvery: 50,
     /** How many wake from each noise: any of these. */
     wakes: {
       run: { from: 1, to: 2 },
