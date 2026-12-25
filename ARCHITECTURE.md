@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others the washer walks off early in the
+  morning (`washerAt`, see below). No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +250,21 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The washer that walks
+
+On some later days the washer shakes itself out of the supply closet (`walkingWasher.ts`; what others ask about it is in
+`washer.ts`). `walker` in the state is there only while it is out of its place. It throws the closet's door open and hops
+along the hallway, and into no other room, from one guest's door to another, to bang at each. Who sleeps behind that may
+wake, which costs a star once a stay (`heardWasher`); who is up or passes only has something to say (`washerNoise.ts`).
+It shies straight away from a player who comes near. With a wall in the way it is `held`, by one player for a moment before
+it slips off to a side, and by two for as long as they stay. While it is, its plug is a job like any other. With that out it
+is `off`, and follows who has it by the cord (`by`) into the closet, where it goes into its place by itself. Until then
+nothing can be washed (`isRunning` in `laundry.ts`). Left alone it stops after a few hours, and is back by the next day.
+In `src/render/` it is a thing of its own, also while it stands in the closet, and no part of the furniture there.
+
+`?trouble=washer` in the address begins a game just before all that, and saves none of it (`rehearsal.ts`). The game as it
+is built for players doesn't know it.
 
 ### When all goes wrong at once
 

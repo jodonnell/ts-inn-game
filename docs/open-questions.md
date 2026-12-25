@@ -1277,9 +1277,27 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- With the washer below, nothing goes wrong on 33 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+### The washer that walks
+
+- On 12 days of a hundred, with neither rain nor a mouse, it sets off between 6:30 and 8:30 AM, as many still sleep then
+  and players are up. Default: so.
+- It does so whether anything is in it or not, and what is in it is there again afterwards. Default: so.
+- It stays in the hallway, and doesn't come into the lobby or a guest's room, also through an open door. Default: so.
+- It walks through people, and people through it, as through each other. It knocks nobody over. Default: so.
+- It bumps into doors only, and breaks nothing and leaves nothing to clean up. Should it spill water? Default: no.
+- One player can hold it for 1.5 to 2.5 seconds, and its plug takes 3.5, so alone it takes a few goes. What was pulled
+  slips back meanwhile. Two can hold it for as long as they like. Default: so, to be seen in play.
+- Its cord reaches from the closet all along the hallway, and the plug that is pulled is at the washer's end. Default: so.
+- With its plug out it follows whoever holds the cord, who has their hands free for anything else. Default: so.
+- It wakes half of those at whose doors it bangs. That costs a star, once a stay. Default: so.
+- If nobody stops it, it does so by itself after four hours. It then stands there, and nothing can be washed until
+  somebody leads it home, or until the next day. Default: so.
+- Sally doesn't mind it, and leaves used linen beside its empty place. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
