@@ -66,6 +66,7 @@ export const thingsIn = (
   | "bags"
   | "towels"
   | "cups"
+  | "keepsakes"
   | "linen"
   | "laundry"
   | "webs"
@@ -223,6 +224,7 @@ export const thingsIn = (
       count: whole(1, MOST_IN_LIST),
     }),
     cups: isLoose(() => config.coffee.cupSize),
+    keepsakes: isLoose(() => config.keepsakes.size),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),

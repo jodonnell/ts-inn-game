@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { isUsedCup } from "./cups"
+import { keepsakeOf, type Keepsake } from "./keepsakes"
 import { isHeldBy, without, type Carriables } from "./loose"
 import { isInReach, isWithin } from "./reach"
 import type {
@@ -32,7 +33,7 @@ import {
 /**
  * What is carried: everything that lay on a floor at first, `towels` of a room
  * among it, bags, a `bigBag` of them, the clean `towel` that is from the closet or others that aren't, a `cup` of
- * coffee, an `emptyCup`, and the linen of a bed.
+ * coffee, an `emptyCup`, the linen of a bed, and what a guest has given away.
  */
 export type Carried =
   | Litter["kind"]
@@ -46,6 +47,7 @@ export type Carried =
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
+  | Keepsake
 
 /** Something lying on a floor now, whatever it is. */
 export type Lying = Rect & Readonly<{ id: string; kind: Carried }>
@@ -175,6 +177,11 @@ const LOOSE = {
     kindOf: (_, id) => (isUsedCup(id) ? "emptyCup" : "cup"),
     sizeOf: (_, { coffee }) => coffee.cupSize,
   },
+  keepsakes: {
+    // Only what is one gets there.
+    kindOf: (_, id) => keepsakeOf(id)!,
+    sizeOf: (_, { keepsakes }) => keepsakes.size,
+  },
   linen: {
     kindOf: ({ linen }, id) => LINEN_KINDS[linen[id].is],
     sizeOf: (_, { linen }) => linen.size,
@@ -187,7 +194,7 @@ const LOOSE = {
   }>
 >
 type LooseKind = keyof typeof LOOSE
-type Come = Pick<GameState, "bags" | "towels" | "cups" | "linen">
+type Come = Pick<GameState, "bags" | "towels" | "cups" | "keepsakes" | "linen">
 const LOOSE_KINDS = Object.keys(LOOSE) as readonly LooseKind[]
 
 /** Among which of these something is, or none if it lay on a floor at first. */
@@ -269,7 +276,10 @@ const whereIs = (things: Carriables, id: string): Whereabouts =>
  * towels from the closet or on the way there together.
  */
 export const allCarriedBy = (things: Carriables, playerId: string): string[] =>
-  [things.litter, things.bags, things.linen, things.towels, things.cups]
+  [
+    ...[things.litter, things.bags, things.linen, things.towels],
+    ...[things.cups, things.keepsakes],
+  ]
     .flatMap((all) => Object.entries<Whereabouts>(all))
     .filter(([, at]) => isHeldBy(at, playerId))
     .map(([id]) => id)
@@ -561,8 +571,8 @@ const withWhereabouts = (
   id: string,
   at: Exclude<Whereabouts, Readonly<{ kind: "used" | "inWash" }>>,
 ): Carriables => {
-  const { litter, bags, towels, cups, linen } = things
-  const all = { litter, bags, towels, cups, linen }
+  const { litter, bags, towels, cups, keepsakes, linen } = things
+  const all = { litter, bags, towels, cups, keepsakes, linen }
   const kind = at.kind === "putAway" ? undefined : looseKindOf(things, id)
   if (kind) {
     // What they are goes with them, and how many.
@@ -579,12 +589,12 @@ const withWhereabouts = (
  */
 export const tapLitter = (
   world: World,
-  { litter, bags, towels, cups, linen }: Carriables,
+  { litter, bags, towels, cups, keepsakes, linen }: Carriables,
   tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap | TidyAwayTap,
   { id: playerId, place }: Pick<Player, "id" | "place">,
   config: Config,
 ): Carriables => {
-  const things = { litter, bags, towels, cups, linen }
+  const things = { litter, bags, towels, cups, keepsakes, linen }
   const at = whereIs(things, tap.id)
   if (tap.kind === "pickUp") {
     if (at.kind !== "floor") return things
@@ -626,11 +636,11 @@ const leftAt = ({ counter, desk }: World, place: Place): Place =>
  */
 export const withoutLitterOf = (
   world: World,
-  { litter, bags, towels, cups, linen }: Carriables,
+  { litter, bags, towels, cups, keepsakes, linen }: Carriables,
   player: Player,
   config: Config,
 ): Carriables => {
-  const things = { litter, bags, towels, cups, linen }
+  const things = { litter, bags, towels, cups, keepsakes, linen }
   const place = leftAt(world, player.place)
   return withAllPutDown(world, things, player.id, place, config)
 }

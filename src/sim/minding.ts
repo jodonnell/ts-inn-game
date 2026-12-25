@@ -4,6 +4,7 @@ import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
+import { keepsakeOf } from "./keepsakes"
 import { litterIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -36,6 +37,7 @@ type Around = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "keepsakes"
   | "linen"
 >
 
@@ -63,6 +65,8 @@ const isMinded = (
   const { room, place } = guest
   // One of them had it.
   if (lying.kind === "emptyCup") return false
+  // They might like to have it.
+  if (keepsakeOf(lying.id)) return false
   if (isTheirs(world, around, lying.id, config)) return false
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (room === null || !isInSuite(world, room, place)) return true

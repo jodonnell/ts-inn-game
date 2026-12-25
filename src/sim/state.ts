@@ -522,6 +522,11 @@ export type GameState = Readonly<{
    */
   cups: Readonly<Record<string, Loose>>
   /**
+   * What a guest has given away of her belongings, by its id: see keepsakes.ts. Another
+   * guest can have it in hand too, by their id. There are none on most days.
+   */
+  keepsakes: Readonly<Record<string, Loose>>
+  /**
    * All linen in hand or on a floor, by its id: see `linenIdsOf` in linen.ts. There
    * is none at first.
    */

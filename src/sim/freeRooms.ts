@@ -30,7 +30,14 @@ export type WhenOpen = When & Givable
 type Rooms = WhenOpen &
   Pick<
     GameState,
-    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
+    | "guests"
+    | "fixtures"
+    | "litter"
+    | "bags"
+    | "towels"
+    | "cups"
+    | "keepsakes"
+    | "linen"
   >
 
 /** A room that a guest could have instead of theirs, at once, if there is one. */

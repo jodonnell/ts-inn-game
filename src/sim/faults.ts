@@ -1,3 +1,4 @@
+import { keepsakeOf } from "./keepsakes"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import type { GameState, Wrong } from "./state"
 import { isStayingOn } from "./stays"
@@ -5,8 +6,12 @@ import type { Rect, World } from "./world"
 
 type Around = Pick<
   GameState,
-  "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
+  "fixtures" | "litter" | "bags" | "towels" | "cups" | "keepsakes" | "linen"
 >
+
+/** What lies in a room and shouldn't. What a guest has given away is nobody's fault. */
+const strewnIn = (world: World, state: Around, room: string): Lying[] =>
+  litterIn(world, state, room).filter(({ id }) => keepsakeOf(id) === undefined)
 
 const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>
   rooms[room].fixtures.filter(({ id }) => !fixtures[id].done)
@@ -21,7 +26,7 @@ export const faultsIn = (
   room: string,
 ): readonly Rect[] => [
   ...undoneIn(world, state, room),
-  ...litterIn(world, state, room),
+  ...strewnIn(world, state, room),
 ]
 
 /**
@@ -36,7 +41,7 @@ export const wrongIn = (
 ): Wrong | null => {
   const isBed = undoneIn(world, state, room).length > 0
   const isFloor =
-    litterIn(world, state, room).length > 0 ||
+    strewnIn(world, state, room).length > 0 ||
     outOfPlaceIn(world, state, room).length > 0
   if (isBed && isFloor) return "both"
   if (isBed) return "bed"
@@ -46,7 +51,7 @@ export const wrongIn = (
 /** What lies on the floor of a guest room's bathroom. */
 const litterInBathroomOf = (world: World, state: Around, room: string) => {
   const { bathroom } = world.guestRooms[room]
-  return bathroom ? litterIn(world, state, bathroom) : []
+  return bathroom ? strewnIn(world, state, bathroom) : []
 }
 
 /**
@@ -97,7 +102,7 @@ export const isLeftUndone = (
     return wrongIn(world, state, room) !== null
   return (
     undoneIn(world, state, room).some(({ type }) => type !== "bed") ||
-    strangeTo(world, room, litterIn(world, state, room)).length > 0
+    strangeTo(world, room, strewnIn(world, state, room)).length > 0
   )
 }
 

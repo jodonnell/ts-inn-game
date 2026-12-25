@@ -9,7 +9,7 @@ import type { GameState, Whereabouts } from "./state"
 /** Where all that can be carried is. */
 export type Carriables = Pick<
   GameState,
-  "litter" | "bags" | "towels" | "cups" | "linen"
+  "litter" | "bags" | "towels" | "cups" | "keepsakes" | "linen"
 >
 
 type ById<T> = Readonly<Record<string, T>>

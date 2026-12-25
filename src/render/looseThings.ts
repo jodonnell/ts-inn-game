@@ -1,13 +1,21 @@
 import { Mesh, Vector3, type BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
+import { KEEPSAKES, keepsakeIdOf } from "@/src/sim/keepsakes"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
-import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
+import type {
+  GameState,
+  Linen,
+  Loose,
+  Person,
+  Whereabouts,
+} from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { bagShape, bigBagShape } from "./bins"
 import type { Crowd } from "./crowd"
+import { keepsakeShape } from "./keepsakes"
 import {
   cleanLinen,
   foldedTowel,
@@ -52,8 +60,8 @@ export const spotOn = (
 
 export const createLooseThings = (
   { world, config, inn, material, meshOf, materialOf }: Stage,
-  /** Where a key is in the hand of someone who can be seen: see `Crowd`. */
-  keyOf: Crowd["keyOf"],
+  /** Where something is in the hand of someone who can be seen: see `Crowd`. */
+  handOf: Crowd["handOf"],
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
 ) => {
   const thingShapes = new Map<string, BufferGeometry>()
@@ -88,6 +96,22 @@ export const createLooseThings = (
   const bags = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
+  /** And for what a guest has given away, of which there is one each. */
+  const keepsakes = new Map<string, Mesh>()
+  const keepsakeKinds = Object.fromEntries(
+    KEEPSAKES.map((kind) => [
+      keepsakeIdOf(kind),
+      { shape: keepsakeShape(kind), size: config.keepsakes.size },
+    ]),
+  )
+  /** The guests who are there, as they can have one of those in hand. */
+  let guestIds: ReadonlySet<string> = new Set()
+  const holderOf = (
+    id: string,
+  ): Person | Readonly<{ kind: "maid"; id: string }> => ({
+    kind: id === SALLY ? "maid" : guestIds.has(id) ? "guest" : "player",
+    id,
+  })
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -136,9 +160,7 @@ export const createLooseThings = (
       mesh.position.copy(toSpace(middle, 0, config))
       return
     }
-    const hand =
-      at.kind === "carried" &&
-      keyOf({ kind: at.by === SALLY ? "maid" : "player", id: at.by })
+    const hand = at.kind === "carried" && handOf(holderOf(at.by))
     mesh.visible = Boolean(hand)
     if (!hand) return
     mesh.material = material
@@ -204,6 +226,10 @@ export const createLooseThings = (
       ...{ loose: state.cups, meshes: cups },
       kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
     },
+    {
+      ...{ loose: state.keepsakes, meshes: keepsakes },
+      kindOf: (id) => keepsakeKinds[id],
+    },
     ...(
       [
         [linens, state.linen],
@@ -224,6 +250,10 @@ export const createLooseThings = (
    * closet, where they are.
    */
   const show = (state: GameState, maps: readonly string[], own: string) => {
+    guestIds =
+      Object.keys(state.keepsakes).length > 0
+        ? new Set(state.guests.map(({ id }) => id))
+        : new Set()
     for (const { thing, mesh } of things) {
       showThing(mesh, state.litter[thing.id], thing, maps, own)
     }
@@ -250,6 +280,7 @@ export const createLooseThings = (
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapes.emptyCup],
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
+      ...Object.values(keepsakeKinds).map(({ shape }) => shape),
     ],
   }
 }

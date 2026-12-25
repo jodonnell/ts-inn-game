@@ -504,7 +504,7 @@ export const deedOf = (
           config,
         )
       : STANDING
-    return { ...doing, holdsKey, holds: null }
+    return { ...doing, holdsKey, holds: heldBy(world, state, id) }
   }
   const player = state.players.find((each) => each.id === id)
   if (player && isInUproar) {

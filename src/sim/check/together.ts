@@ -9,6 +9,7 @@ import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
+import { keepsakeOf } from "../keepsakes"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
 import { isKeptByMouse } from "../mice"
@@ -229,7 +230,7 @@ const isIdOf = (id: string, firsts: readonly string[], step: number) =>
 
 /** What comes and goes has an id that such a thing can have. */
 const areThingsOfInn: Rule = (world, state, config) => {
-  const { step, bags, towels, cups, linen } = state
+  const { step, bags, towels, cups, keepsakes, linen } = state
   /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
   const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
     ...(bin ? [bagIdOf(room, 0)] : []),
@@ -245,7 +246,8 @@ const areThingsOfInn: Rule = (world, state, config) => {
     Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
-    Object.keys(cups).every((id) => cupIds.includes(id))
+    Object.keys(cups).every((id) => cupIds.includes(id)) &&
+    Object.keys(keepsakes).every((id) => keepsakeOf(id) !== undefined)
   )
 }
 
@@ -279,16 +281,26 @@ const isLaundryRight: Rule = (world, state, config) => {
   )
 }
 
-/** Who is there carries one thing at a time, or sheets and towels. */
+/**
+ * Who is there carries one thing at a time, or sheets and towels. Guests only have what
+ * another has given away.
+ */
 const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
+  const { litter, bags, towels, cups, keepsakes, linen } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
     Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
   const carriers = [litter, bags, cups].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)
+  const guestIds = idsOf(state.guests)
+  const ofKeepsakes = carriersOf(keepsakes)
   return (
+    ofKeepsakes.every((id) => playerIds.has(id) || guestIds.has(id)) &&
+    areAllDifferent([
+      ...[...carriers, ...ofKeepsakes],
+      ...new Set([...ofLinen, ...ofTowels]),
+    ]) &&
     [...carriers, ...ofLinen, ...ofTowels].every(
       (id) =>
         playerIds.has(id) || (id === SALLY && state.maid.here !== undefined),
