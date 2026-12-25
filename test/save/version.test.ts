@@ -9,6 +9,7 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { sendSkunk } from "@/src/sim/skunk"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -472,6 +473,14 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "skunk.does: string",
+  "skunk.place.room: string",
+  "skunk.place.x: number",
+  "skunk.place.y: number",
+  "skunk.since: number",
+  "skunk.way[].room: string",
+  "skunk.way[].x: number",
+  "skunk.way[].y: number",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -889,8 +898,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const skunk = sendSkunk(innWorld, known).skunk!
+  const skunkComes: GameState = {
+    ...known,
+    skunk: { ...skunk, way: [skunk.place] },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, skunkComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +937,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

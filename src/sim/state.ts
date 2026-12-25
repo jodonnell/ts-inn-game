@@ -165,6 +165,20 @@ export type Goose = Readonly<{
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
+/** The skunk that sits by the front door: see skunk.ts. */
+export type Skunk = Readonly<{
+  place: Place
+  /**
+   * It comes, and sits down. It follows something to eat, and goes back once there is
+   * none. At last it leaves.
+   */
+  does: "comes" | "sits" | "follows" | "leaves"
+  /** The step of the first state in which it does. */
+  since: number
+  /** The corners of its way, the next one first. It is missing while it has none. */
+  way?: readonly Place[]
+}>
+
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
 
@@ -493,6 +507,8 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is missing while there is none about: see skunk.ts. */
+  skunk?: Skunk
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

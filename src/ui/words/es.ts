@@ -344,6 +344,7 @@ export const es: Language = {
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    goodSkunk: "Buena mofeta. Hala, a casa.",
   },
   report: {
     undone: "Quedó pendiente",

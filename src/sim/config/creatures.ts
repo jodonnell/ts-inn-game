@@ -1,4 +1,4 @@
-/* The mouse and the goose, and what guests do about a mouse. */
+/* The mouse, the goose and the skunk, and what guests do about a mouse. */
 
 export const CREATURES = {
   /** What a guest does about a mouse in their room: see panic.ts. */
@@ -126,5 +126,28 @@ export const CREATURES = {
     runsSteps: 200,
     // 5 seconds
     hidesSteps: 100,
+  },
+  /**
+   * The skunk by the front door: see skunk.ts. It goes so far in a step, and distances
+   * are in tiles.
+   */
+  skunk: {
+    /** No faster than somebody who waits for it now and then */
+    // 32 px a second
+    followSpeed: 160,
+    // 80 px a second
+    speed: 400,
+    /** After how many steps it looks again for something to eat */
+    looksSteps: 10,
+    /** From how far off it smells that, by the way there */
+    smellsTiles: 3.5,
+    /** How near it goes to it */
+    staysTiles: 1.2,
+    /** How near to the front door it sits */
+    sitsTiles: 1.7,
+    /** How near to the end of the street it has been led off */
+    offTiles: 3,
+    /** At which minute of the day it has had enough */
+    leavesAt: 19 * 60 + 15,
   },
 }

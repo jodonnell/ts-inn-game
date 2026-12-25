@@ -350,6 +350,7 @@ export const en: Language = {
     ouch: "OWWW! My behind!",
     itFollowsMe: "It follows me! To the front door!",
     shutTheDoor: "It's out! Quick, shut the door!",
+    goodSkunk: "Good skunk. Off you go.",
   },
   report: {
     undone: "Left undone",

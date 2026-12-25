@@ -38,6 +38,7 @@ import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import { stepSinging } from "./singing"
+import { stepSkunk } from "./skunk"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
@@ -232,10 +233,11 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const after = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  return stepSkunk(world, after, config)
 }
 
 /**

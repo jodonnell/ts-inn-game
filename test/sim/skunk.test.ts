@@ -1,0 +1,236 @@
+import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { sendSkunk } from "@/src/sim/skunk"
+import {
+  createGame,
+  type GameState,
+  type Player,
+  type Skunk,
+} from "@/src/sim/state"
+import { frontDoorOf } from "@/src/sim/visitor"
+import { insideFrontDoor } from "@/src/sim/ways"
+import { distance, isInStreet, type Place, type World } from "@/src/sim/world"
+import { quietInn as inn } from "../quietInn"
+import { frozenTick } from "./frozen"
+import { at, DAY, HOUR } from "./saturday"
+
+const { unitsPerTile: TILE, stepsPerSecond: SECOND, skunk: rules } = CONFIG
+const DOOR = frontDoorOf(inn)!
+const MAT = inn.rooms[DOOR.to.room].markers[DOOR.to.marker]
+const INSIDE = insideFrontDoor(inn)!
+const WAY_OUT = inn.wayOut!
+const MORNING = 2 * DAY + 11 * HOUR
+const [ROOM] = Object.keys(inn.guestRooms)
+
+const game = createGame(inn, { seed: 1, players: ["ann"] })
+type Start = Partial<GameState> & Readonly<{ who?: readonly Partial<Player>[] }>
+/** An empty inn on a later day. */
+const morning = ({ who = [{}], ...changes }: Start = {}): GameState =>
+  at(
+    {
+      ...{ ...game, guests: [], mud: [] },
+      // As if it had been drawn already that nobody comes or calls, and nothing goes wrong
+      arrivals: { day: 2, came: 0, due: [] },
+      phone: { ...game.phone, day: 2 },
+      maid: { ...game.maid, day: 2 },
+      troubles: { ...game.troubles, day: 2 },
+      keys: Object.fromEntries(
+        Object.keys(game.keys).map((room) => [room, "rack"]),
+      ),
+      litter: Object.fromEntries(
+        Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
+      ),
+      players: who.map((each, i) => ({
+        ...{ id: ["ann", "bob"][i], place: inn.desk },
+        ...each,
+      })),
+      ...changes,
+    },
+    MORNING,
+  )
+
+/** Every state from one until it is so. */
+const until = (
+  start: GameState,
+  isSo: (state: GameState) => boolean,
+  inputs: (state: GameState) => Inputs = () => ({}),
+  seconds = 60,
+  world: World = inn,
+) => {
+  const states = [start]
+  while (!isSo(states.at(-1)!)) {
+    if (states.length > seconds * SECOND) throw new Error("It never is so")
+    states.push(frozenTick(world, states.at(-1)!, inputs(states.at(-1)!)))
+  }
+  return states
+}
+/** Every state for so many seconds. */
+const after = (
+  start: GameState,
+  seconds: number,
+  inputs?: (state: GameState) => Inputs,
+) => {
+  const end = start.step + seconds * SECOND
+  return until(start, ({ step }) => step >= end, inputs, seconds + 1)
+}
+const skunkOf = ({ skunk }: GameState): Skunk => {
+  if (!skunk) throw new Error("There is no skunk")
+  return skunk
+}
+const does =
+  (...what: readonly Skunk["does"][]) =>
+  ({ skunk }: GameState) =>
+    skunk !== undefined && what.includes(skunk.does)
+const tiles = (one: Place, other: Place) => distance(one, other) / TILE
+const towards = (
+  from: Place,
+  to: Place,
+  more: Partial<PlayerInput> = {},
+): PlayerInput => {
+  const way = (one: number, other: number) =>
+    Math.abs(other - one) < TILE / 4 ? 0 : Math.sign(other - one)
+  return {
+    ...NO_INPUT,
+    moveX: way(from.x, to.x) as -1 | 0 | 1,
+    moveY: way(from.y, to.y) as -1 | 0 | 1,
+    ...more,
+  }
+}
+
+/** It sits by the front door, with somebody somewhere, and with a bag if they have one. */
+const sitting = (place: Place, hasBag = false, changes: Start = {}) => {
+  const came = until(sendSkunk(inn, morning()), does("sits")).at(-1)!
+  const bags: GameState["bags"] = hasBag
+    ? { [`bag-${ROOM}-1`]: { kind: "carried", by: "ann" } }
+    : {}
+  const { who = [{}], ...others } = changes
+  const players = who.map((each, i) => ({
+    ...{ id: ["ann", "bob"][i], place },
+    ...each,
+  }))
+  return { ...came, bags, players, ...others }
+}
+const spotOf = (state: GameState) => skunkOf(state).place
+/** In the street, so many tiles further from the door than it is. */
+const past = (state: GameState, far: number): Place => ({
+  x: spotOf(state).x + far * TILE,
+  y: MAT.y,
+})
+const OPEN = { doors: { ...game.doors, [DOOR.id]: true } }
+
+describe("a skunk", () => {
+  it("comes up the street and sits down by the front door, beside the way in", () => {
+    const states = until(sendSkunk(inn, morning()), does("sits"))
+    expect(tiles(spotOf(states[0]), WAY_OUT)).toBeLessThan(1)
+    expect(does("comes")(states[1])).toBe(true)
+    const spot = spotOf(states.at(-1)!)
+    expect(tiles(spot, MAT)).toBeGreaterThan(1)
+    expect(tiles(spot, MAT)).toBeLessThan(2.5)
+    const later = after(states.at(-1)!, 20).at(-1)!
+    expect(spotOf(later)).toEqual(spot)
+  })
+
+  it("comes on no first day, nor twice at once, nor in the evening", () => {
+    const start = morning()
+    const first = at(start, 11 * HOUR)
+    expect(sendSkunk(inn, first)).toBe(first)
+    const late = at(start, 2 * DAY + rules.leavesAt)
+    expect(sendSkunk(inn, late)).toBe(late)
+    const there = sendSkunk(inn, start)
+    expect(sendSkunk(inn, there)).toBe(there)
+  })
+
+  it("finds something to eat in the inn, for players to lead it off with", () => {
+    const bins = Object.fromEntries(
+      Object.keys(game.bins).map((room) => [room, 0]),
+    )
+    const fed = sendSkunk(inn, morning({ bins }))
+    expect(Object.values(fed.bins).filter((count) => count > 0)).toHaveLength(1)
+    const full = morning({ bins: { ...bins, [ROOM]: 2 } })
+    expect(sendSkunk(inn, full).bins).toBe(full.bins)
+  })
+
+  it("follows whoever has rubbish in hand, slower than they walk", () => {
+    const start = sitting(MAT)
+    const near = sitting(past(start, 3), true)
+    const states = until(near, does("follows"), undefined, 3)
+    expect(tiles(spotOf(states.at(-1)!), past(start, 3))).toBeLessThan(3.5)
+    expect(rules.followSpeed).toBeLessThan(CONFIG.playerSpeed)
+    const there = after(states.at(-1)!, 10).at(-1)!
+    const left = tiles(spotOf(there), past(start, 3))
+    expect(left).toBeLessThan(rules.staysTiles + 0.6)
+    expect(left).toBeGreaterThan(0.4)
+  })
+
+  it("doesn't care for empty hands, or rubbish behind a shut door or far off", () => {
+    const start = sitting(MAT)
+    for (const calm of [
+      sitting(past(start, 3)),
+      sitting(INSIDE, true),
+      sitting(inn.desk, true, OPEN),
+    ])
+      expect(after(calm, 2).every(does("sits"))).toBe(true)
+  })
+
+  it("is led off to the end of the street, and is gone for good there", () => {
+    const start = sitting(past(sitting(MAT), 2), true)
+    const lead = (state: GameState): Inputs => {
+      const { place } = state.players[0]
+      const isNear = tiles(place, skunkOf(state).place) < 3
+      return isNear ? { ann: towards(place, WAY_OUT) } : {}
+    }
+    const led = until(start, does("leaves"), lead)
+    expect(led.at(-1)!.players[0].said?.choice).toBe("goodSkunk")
+    expect(led.some(does("warns", "sprays"))).toBe(false)
+    const gone = until(led.at(-1)!, ({ skunk }) => !skunk)
+    expect(gone.length).toBeLessThan(15 * SECOND)
+  })
+
+  it("goes back to its place by the door once there is nothing to follow", () => {
+    const start = sitting(past(sitting(MAT), 3), true)
+    const drawn = after(start, 5).at(-1)!
+    expect(tiles(spotOf(drawn), spotOf(start))).toBeGreaterThan(1)
+    const back = until(
+      { ...drawn, bags: {} },
+      (state) => tiles(spotOf(state), spotOf(start)) < 0.6,
+    )
+    expect(does("leaves")(back.at(-1)!)).toBe(false)
+  })
+
+  it("leaves by itself in the evening, through a shut door too", () => {
+    const start = at(sitting(inn.desk), 2 * DAY + rules.leavesAt - 1)
+    const inside = {
+      ...start,
+      skunk: { ...skunkOf(start), place: INSIDE },
+    }
+    for (const state of [start, inside]) {
+      const states = until(state, ({ skunk }) => !skunk)
+      const last = states.at(-2)!
+      expect(isInStreet(inn, spotOf(last))).toBe(true)
+      expect(states.some(does("leaves"))).toBe(true)
+    }
+  })
+
+  it("is out of a doorway that is shut on it", () => {
+    const start = sitting(inn.desk)
+    const { x, y, width, height } = DOOR.doorway!
+    const place = { x: x + width / 2, y: y + height / 2 }
+    const caught = { ...start, skunk: { ...skunkOf(start), place } }
+    const [, next] = after(caught, 1)
+    expect(tiles(spotOf(next), place)).toBeGreaterThan(0.4)
+  })
+
+  it("is kept by a save, wherever it is, and must be somewhere", () => {
+    const start = sitting(past(sitting(MAT), 3), true)
+    for (const state of [start, after(start, 1).at(-1)!]) {
+      expect(stateOf(state, inn)).toBe(state)
+      const read = readSave(writeSave(state), { world: inn })
+      expect(read).toMatchObject({ ok: true, state: { skunk: state.skunk } })
+    }
+    const nowhere = { ...skunkOf(start), place: { x: -1, y: -1 } }
+    expect(stateOf({ ...start, skunk: nowhere }, inn)).toBeNull()
+  })
+})

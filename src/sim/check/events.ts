@@ -11,6 +11,7 @@ import type {
   Maid,
   Power,
   Phone,
+  Skunk,
   Troubles,
   Visit,
 } from "../state"
@@ -51,6 +52,7 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "skunk"
       | "power"
       | "wind"
       | "visit"
@@ -94,6 +96,16 @@ export const eventsIn = (
       (data.door === undefined || doorIds.has(data.door)))
   const doorIds = idsOf(
     Object.values(world.rooms).flatMap(({ doors }) => doors),
+  )
+
+  const isSkunk = where(
+    recordOf<Skunk>({
+      place: isPlace,
+      does: keyOf<Skunk["does"]>({ comes: 0, sits: 0, follows: 0, leaves: 0 }),
+      since: isStep,
+      way: maybe(isWay),
+    }),
+    () => frontDoorOf(world) !== undefined,
   )
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
@@ -211,6 +223,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    skunk: maybe(isSkunk),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),
