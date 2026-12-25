@@ -3,6 +3,7 @@ import { isUsedCup } from "./cups"
 import { isHeldBy, without, type Carriables } from "./loose"
 import { isInReach, isWithin } from "./reach"
 import type {
+  Bag,
   GameState,
   Linen,
   Loose,
@@ -126,6 +127,8 @@ export type CanFullTap = Readonly<{ kind: "canFull"; room: string }>
 export type EmptyCanTap = Readonly<{ kind: "emptyCan"; room: string }>
 /** What a tap with a bag in hand, big or not, does at the big bin in the street. */
 export type DumpTap = Readonly<{ kind: "dump"; id: string }>
+/** What it does there once the bin is full: nothing. */
+export type BigBinFullTap = Readonly<{ kind: "bigBinFull"; room: string }>
 export type LitterTap =
   | PickUpTap
   | PutDownTap
@@ -139,6 +142,7 @@ export type LitterTap =
   | CanFullTap
   | EmptyCanTap
   | DumpTap
+  | BigBinFullTap
 
 const LINEN_KINDS = {
   ...{ used: "usedLinen", wet: "wetLinen", clean: "cleanLinen" },
@@ -337,32 +341,35 @@ export type PlaceTap =
   | PutInCanTap
   | CanFullTap
   | DumpTap
+  | BigBinFullTap
 
 /**
  * The places of a room that are for what somebody has in hand, each with what a
  * tap beside it does: a bed of its own room for the pillow, the rail of their
  * room's bathroom for the towels, a piece of its furniture for what a guest
- * forgot, any bin for rubbish, though a full one takes nothing, and the big bin, which never fills, for a bag. A big can is for a bag too,
+ * forgot, any bin for rubbish, though a full one takes nothing, and the big bin for a bag, until it is full too. A big can is for a bag too,
  * but for no big one. For sheets and towels see laundry.ts.
  */
 export const placesFor = (
   world: World,
-  state: Pick<GameState, "bins" | "cans" | "bags">,
+  state: Pick<GameState, "bins" | "cans" | "dumpsters" | "bags">,
   id: string,
   room: string,
-  { binHolds, canHolds }: Config,
+  { binHolds, canHolds, garbage }: Config,
 ): (Rect & Readonly<{ tap: PlaceTap }>)[] => {
-  const { bins, cans, bags } = state
+  const { bins, cans, dumpsters, bags } = state
   const { bin, dumpster, can, rail, fixtures, furniture } = world.rooms[room]
   if (Object.hasOwn(bags, id)) {
     const tap: PlaceTap =
       cans[room] < canHolds
         ? { kind: "putInCan", id, room }
         : { kind: "canFull", room }
+    const dump: PlaceTap =
+      dumpsters[room] < garbage.binHolds
+        ? { kind: "dump", id }
+        : { kind: "bigBinFull", room }
     return [
-      ...(dumpster
-        ? [{ ...dumpster, tap: { kind: "dump", id } as const }]
-        : []),
+      ...(dumpster ? [{ ...dumpster, tap: dump }] : []),
       ...(can && !isBigBag(id) ? [{ ...can, tap }] : []),
     ]
   }
@@ -505,9 +512,11 @@ export const emptyCan = (
 ): Pick<GameState, "cans" | "bags"> => {
   const id = bigBagIdOf(room, step)
   if (cans[room] === 0 || Object.hasOwn(bags, id)) return { cans, bags }
+  const count = cans[room]
+  const bag = { kind: "carried", by: playerId, ...(count > 1 && { count }) }
   return {
     cans: { ...cans, [room]: 0 },
-    bags: { ...bags, [id]: { kind: "carried", by: playerId } },
+    bags: { ...bags, [id]: bag as Bag },
   }
 }
 
@@ -520,16 +529,6 @@ const withoutBag = (
   Object.hasOwn(bags, id) && isHeldBy(bags[id], playerId)
     ? without(bags, id)
     : bags
-
-/**
- * The bags after a player throws one in the big bin: without it, if they still
- * carry it. So a bag is thrown away only once.
- */
-export const dumpBag = (
-  bags: GameState["bags"],
-  { id }: DumpTap,
-  playerId: string,
-): GameState["bags"] => withoutBag(bags, id, playerId)
 
 /** How wide and deep something that can be carried is. */
 const sizeOf = (

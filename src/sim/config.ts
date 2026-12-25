@@ -1,6 +1,7 @@
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
+import { GARBAGE } from "./config/garbage"
 import { GUESTS } from "./config/guests"
 import { HAPPINESS } from "./config/happiness"
 import { MONEY } from "./config/money"
@@ -40,6 +41,7 @@ const NUMBERS = {
   ...CREATURES,
   ...STORY,
   ...TROUBLES,
+  ...GARBAGE,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

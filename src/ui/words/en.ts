@@ -458,6 +458,7 @@ export const en: Language = {
     canFull: "The trash can is full",
     emptyCan: "Take out the big bag",
     dump: "Throw the bag in the big bin",
+    bigBinFull: "The big bin is full",
     hangBack: "Hang the towels back",
     takeTowel: "Take a towel",
     returnTowel: "Put the towel back",

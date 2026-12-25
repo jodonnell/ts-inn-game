@@ -31,6 +31,7 @@ export type TapHint =
         | "canFull"
         | "emptyCan"
         | "dump"
+        | "bigBinFull"
         | "hangBack"
         | "answerPhone"
         | "greet"

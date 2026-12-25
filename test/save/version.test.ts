@@ -161,6 +161,7 @@ const SHAPE = [
   "arrivals.came: number",
   "arrivals.day: number",
   "arrivals.due[]: number",
+  "bags.big-bag-supply-closet-0.count: number",
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
@@ -183,6 +184,7 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "dumpsters.street: number",
   "extras.coffeeBreaks[]: number",
   "extras.fullDays[]: number",
   "fire.fed: number",
@@ -714,10 +716,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const withBags: GameState = {
     ...first,
     cans: { "supply-closet": 3 },
+    dumpsters: { street: 3 },
     bags: {
       [bigBagIdOf("supply-closet", 0)]: {
         ...{
-          kind: "floor",
+          ...{ kind: "floor", count: 3 },
           ...innWorld.rooms["supply-closet"].markers.entrance,
         },
       },
@@ -923,7 +926,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

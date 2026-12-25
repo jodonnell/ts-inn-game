@@ -376,10 +376,10 @@ const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
   }
 }
 
-/** The bins or the big cans of this inn, each with nothing in it. */
+/** The bins, the big cans or the big bins of this inn, each with nothing in it. */
 const emptyIn = (
   { rooms }: World,
-  kind: "bin" | "can",
+  kind: "bin" | "can" | "dumpster",
 ): Readonly<Record<string, number>> =>
   Object.fromEntries(
     Object.entries(rooms).flatMap(([room, has]) =>
@@ -468,8 +468,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : undefined,
   // Mostly there are none.
   cans: orNothing(butUsual(state.cans, emptyIn(world, "can"))),
+  dumpsters: orNothing(butUsual(state.dumpsters, emptyIn(world, "dumpster"))),
   bags: orNothing(
-    looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
+      ).map(([id, at]) => {
+        const { count } = state.bags[id]
+        return [id, { ...at, ...(count !== undefined && { count }) }]
+      }),
+    ),
   ),
   towels: orNothing(
     Object.fromEntries(
@@ -687,6 +695,10 @@ export const placedInInn =
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),
+      },
+      dumpsters: {
+        ...emptyIn(world, "dumpster"),
+        ...(state.dumpsters !== undefined && asRecord(state.dumpsters)),
       },
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),

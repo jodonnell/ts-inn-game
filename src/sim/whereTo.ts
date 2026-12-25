@@ -60,6 +60,7 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
     case "dump":
       return [{ kind: "dumpster", id: room }]
     case "canFull":
+    case "bigBinFull":
     case "binFull":
       return []
   }

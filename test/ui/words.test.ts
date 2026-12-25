@@ -799,17 +799,20 @@ describe("the words of hints", () => {
     const hints = (words: typeof en) => [
       words.tap({ kind: "putInCan" }),
       words.tap({ kind: "canFull" }),
+      words.tap({ kind: "bigBinFull" }),
       words.tap({ kind: "emptyCan" }),
       words.tap({ kind: "putDown", thing: "bigBag" }),
       words.tap({ kind: "pickUp", thing: "bigBag" }),
     ]
     expect(hints(en)).toEqual([
       ...["Put the bag in the trash can", "The trash can is full"],
+      "The big bin is full",
       ...["Take out the big bag", "Put down the big bag"],
       "Pick up the big bag",
     ])
     expect(hints(es)).toEqual([
       ...["Echar la bolsa al cubo de basura", "El cubo de basura está lleno"],
+      "El contenedor está lleno",
       ...["Sacar la bolsa grande", "Dejar la bolsa grande"],
       "Recoger la bolsa grande",
     ])

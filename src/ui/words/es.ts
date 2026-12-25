@@ -456,6 +456,7 @@ export const es: Language = {
     canFull: "El cubo de basura está lleno",
     emptyCan: "Sacar la bolsa grande",
     dump: "Tirar la bolsa al contenedor",
+    bigBinFull: "El contenedor está lleno",
     hangBack: "Colgar las toallas en el toallero",
     takeTowel: "Tomar una toalla",
     returnTowel: "Devolver la toalla a su sitio",
