@@ -17,6 +17,7 @@ import {
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { stepsIn } from "@/src/sim/clock"
+import { hirePayOn, type HireId } from "@/src/sim/hiring"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
@@ -71,6 +72,8 @@ export type MortgageHud = Readonly<{
   /** For that day, for the inn and for Sally, and what is left from those before it. */
   mortgage: number
   wages: number
+  /** And for the handyman, if he was hired for it. */
+  lyle: number
   before: number
   /** All of that, how much of it is paid now, and what is left then. */
   due: number
@@ -92,9 +95,11 @@ export const mortgageFor = (
   if (pageOf(player) !== "mortgage") return null
   const day = player.inBed ?? 0
   const { before, due, pays, left } = eveningBill(state, day, config)
+  const staff = wagesOf(state, day, config).today
+  const lyle = Math.min(staff, hirePayOn(state, day, config))
   return {
     mortgage: mortgageOf(state, day, config).today,
-    wages: wagesOf(state, day, config).today,
+    ...{ wages: staff - lyle, lyle },
     ...{ before, due, pays, left },
     ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },
     short: eveningsShort(state, day, config),
@@ -114,9 +119,18 @@ export type ItemHud = Listed &
     canBuy: boolean
   }>
 
+/** Who is for hire beside it. */
+export type HireHud = Readonly<{
+  id: HireId
+  isAgreed: boolean
+  perDay: number
+  canHire: boolean
+}>
+
 export type ShopHud = Readonly<{
   money: number
   items: readonly ItemHud[]
+  hire: HireHud | null
   canClose: boolean
 }>
 
@@ -140,7 +154,14 @@ export const shopFor = (
       ? { ...ware, ...about, room: numberOf(world, ware.room) }
       : { ...ware, ...about }
   })
-  return { money, items, canClose }
+  const forHire = wares.find((ware) => ware.kind === "hire")
+  const hire = forHire
+    ? {
+        ...{ id: forHire.id, isAgreed: forHire.isAgreed },
+        ...{ perDay: forHire.perDay, canHire: canClose },
+      }
+    : null
+  return { money, items, hire, canClose }
 }
 
 /**

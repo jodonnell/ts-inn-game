@@ -93,6 +93,7 @@ const LARGEST_BILL: GameState = {
   players: SAVED.players.map((each) => ({
     ...{ ...each, page: "mortgage", inBed: climbsFrom },
   })),
+  handyman: { hired: [climbsFrom], random: 1, day: climbsFrom - 1 },
 }
 
 /** The shop with all that it can have, and too little money for all but Sally. */
@@ -141,6 +142,29 @@ const expectLetterToFit = async (page: Page, width: number, height: number) => {
   }))
   expect(hidden).toBe(0)
   expect(size).toBeGreaterThanOrEqual(12)
+}
+
+/** So is the card of who is for hire, and its button. */
+const expectCardToFit = async (page: Page, width: number, height: number) => {
+  const card = page.getByRole("group", { name: "Lyle" })
+  const sign = (await report(page).boundingBox())!
+  const box = (await card.boundingBox())!
+  const isBeside = box.x >= sign.x + sign.width
+  const isUnder = box.y >= sign.y + sign.height
+  expect(isBeside || isUnder).toBe(true)
+  for (const each of [card, card.getByRole("button")]) {
+    const { x, y, ...size } = (await each.boundingBox())!
+    expect(x).toBeGreaterThanOrEqual(box.x)
+    expect(y).toBeGreaterThanOrEqual(box.y)
+    expect(x + size.width).toBeLessThanOrEqual(
+      Math.min(width, box.x + box.width),
+    )
+    expect(y + size.height).toBeLessThanOrEqual(
+      Math.min(height, box.y + box.height),
+    )
+  }
+  const hidden = await card.evaluate((it) => it.scrollWidth - it.clientWidth)
+  expect(hidden).toBe(0)
 }
 
 /** In the shop nothing of one thing is over another, off the paper, or over its price. */
@@ -193,6 +217,7 @@ for (const [width, height] of [
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es", LARGEST_BILL)
+    await expect(report(page)).toContainText("Personal: Lyle")
     await expect(report(page)).toContainText("De los días anteriores")
     await expect(report(page)).toContainText("No tienes más")
     await expect(report(page)).toContainText("Hipoteca de mañana")
@@ -211,6 +236,7 @@ for (const [width, height] of [
     await expect(report(page)).toContainText("Sally, jornada completa")
     await expect(report(page)).toContainText("Café para Sally")
     await expect(report(page)).toContainText("Reparar la habitación 4")
+    await expectCardToFit(page, width, height)
     for (const box of await report(page).getByRole("button").all()) {
       const { x, y, ...size } = (await box.boundingBox())!
       expect(x).toBeGreaterThanOrEqual(8)

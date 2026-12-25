@@ -338,6 +338,7 @@ export const es: Language = {
     have: "Tienes",
     today: "Hipoteca",
     wages: "Personal: Sally",
+    lyle: "Personal: Lyle",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
   },
@@ -371,6 +372,13 @@ export const es: Language = {
   },
   aDay: "{{amount}} al día",
   untilTakenBack: "{{amount}} al día, hasta que lo anules.",
+  lyle: {
+    name: "Lyle, manitas",
+    about:
+      "Quita telarañas y arregla tablas del suelo, el doble de rápido que tú.",
+    letGo: "Despedir",
+  },
+  untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",

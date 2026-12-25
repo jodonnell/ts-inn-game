@@ -1586,6 +1586,97 @@
   }
 }
 
+/*
+ * Who is for hire, on a card under the sign of the shop, or beside it: its letters don't
+ * shrink with the sign.
+ */
+.report:has(> .hire) > .brass-sign {
+  --below: 9rem;
+}
+
+.hire {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  display: grid;
+  width: min(100% - 1rem, 24rem);
+  padding: 0.7em 0.9em;
+  border: 1px solid #b3a88f;
+  background: #fbfaf5;
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 50%);
+  box-sizing: border-box;
+  color: #2b1a12;
+  font-family: Alegreya, "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: clamp(0.85rem, 2.4vw, 1.15rem);
+  font-weight: 700;
+  line-height: 1.2;
+  translate: -50% 0;
+  gap: 0.3em 0.8em;
+  grid-template-columns: 3.2em 1fr;
+}
+
+.hire > svg {
+  width: 3.2em;
+  grid-row: 1 / span 2;
+}
+
+.hire > h3,
+.hire > p {
+  margin: 0;
+  font-size: 1em;
+}
+
+.hire > h3 {
+  font-size: 1.25em;
+}
+
+.hire > p {
+  color: #6b4836;
+}
+
+.hire > button {
+  padding: 0.25em 0.9em;
+  border: 2px solid #b97a26;
+  border-radius: 0.5em;
+  background: #1d4a35;
+  color: #fbe3b8;
+  font: inherit;
+  cursor: pointer;
+  grid-column: 1 / span 2;
+  justify-self: end;
+}
+
+.hire > button[aria-disabled="true"] {
+  background: #8d8068;
+  cursor: default;
+}
+
+.hire > button:not([aria-disabled="true"]):hover {
+  filter: brightness(1.18);
+}
+
+.hire > button:focus-visible {
+  outline: 3px solid #85262c;
+  outline-offset: 2px;
+}
+
+@media (orientation: landscape) {
+  .report:has(> .hire) > .brass-sign {
+    --beside: clamp(9.5rem, 24vw, 19rem);
+    --below: 0rem;
+  }
+
+  .hire {
+    top: 50%;
+    right: 0.5rem;
+    bottom: auto;
+    left: auto;
+    width: calc(clamp(9.5rem, 24vw, 19rem) - 0.5rem);
+    font-size: clamp(0.75rem, 1.3vw, 1.15rem);
+    translate: 0 -50%;
+  }
+}
+
 /* Something in the shop: a picture, what it is, and its price to press */
 .paper .item {
   align-items: center;

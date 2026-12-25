@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { createControls, type Action } from "@/src/session/controls"
+import { CONFIG } from "@/src/sim/config"
+import { askedOf } from "@/src/sim/report"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState, Player } from "@/src/sim/state"
+import { GameHud } from "@/src/ui/GameHud"
+import { createPictures } from "@/src/ui/pictures"
+import { createWords, type Locale } from "@/src/ui/words"
+import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
+
+const { firstDay, wage } = CONFIG.maid
+const { perDay } = CONFIG.handyman
+
+/** Ann is in the shop on an evening, without any money, and he is hired from these days on. */
+const shopping = (
+  hired: readonly number[] = [],
+  change: Partial<Player> = {},
+): GameState => ({
+  ...gameWith({
+    ann: {
+      ...{ place: IN_HALLWAY, inBed: firstDay, page: "shop", reads: 0 },
+      ...change,
+    },
+  }),
+  ...(hired.length > 0 && { handyman: { hired, random: 1, day: firstDay } }),
+})
+
+const mount = async (state: GameState, locale: Locale = "en") => {
+  const down: Action[] = []
+  const controls = createControls([
+    {
+      held: () => new Set(),
+      takePressed: () => down.splice(0),
+      release() {},
+      dispose() {},
+    },
+  ])
+  const pictures = createPictures()
+  const playing = { world: innWorld, playerId: "ann", pictures, controls }
+  render(<GameHud words={createWords(locale)} playing={playing} />)
+  /** The game's next step, and what it has for the player to do. */
+  const show = async (state: GameState) =>
+    act(async () => {
+      pictures.show(pictureOf(state))
+      return controls.takeInput(askedOf(innWorld, state, "ann")).choice
+    })
+  await show(state)
+  return { show, down }
+}
+const card = () => screen.getByRole("group")
+const button = () => screen.getByRole("button", { name: /Lyle/ })
+
+describe("hiring Lyle beside the shop", () => {
+  it("says who he is, what he does and what he costs, also without any money", async () => {
+    const { show } = await mount(shopping())
+    expect(card().textContent).toContain("Lyle")
+    expect(card().textContent).toContain("cobwebs")
+    expect(card().textContent).toContain("floorboards")
+    expect(button().textContent).toBe(`$${perDay} a day`)
+    expect(button().getAttribute("aria-disabled")).toBe("false")
+    fireEvent.click(button())
+    expect(await show(shopping())).toBe("lyle")
+  })
+
+  it("has him let go there, but not by a press meant for the other", async () => {
+    const { show } = await mount(shopping())
+    const hired = [firstDay + 1]
+    await show(shopping(hired, { reads: CONFIG.closeSteps }))
+    expect(button().textContent).toBe("Let go")
+    expect(button().getAttribute("aria-disabled")).toBe("true")
+    fireEvent.click(button())
+    expect(await show(shopping(hired))).toBeNull()
+    fireEvent.click(button())
+    expect(await show(shopping(hired))).toBe("end:lyle")
+  })
+
+  it("is reached with the arrows, with the way out marked at first", async () => {
+    const { show, down } = await mount(shopping())
+    const leave = screen.getByRole("button", { name: "Goodnight" })
+    expect(document.activeElement).toBe(leave)
+    down.push("answerUp")
+    await show(shopping())
+    expect(document.activeElement).toBe(button())
+    down.push("interact")
+    expect(await show(shopping())).toBe("lyle")
+  })
+
+  it("isn't there before anybody can hire him, nor on another page", async () => {
+    const { show } = await mount(shopping([], { inBed: firstDay - 1 }))
+    expect(screen.queryByRole("group")).toBeNull()
+    await show(shopping([], { page: "mortgage" }))
+    expect(screen.queryByRole("group")).toBeNull()
+  })
+
+  it("is in Spanish too", async () => {
+    const { show } = await mount(shopping(), "es")
+    expect(card().textContent).toContain("telarañas")
+    expect(button().textContent).toBe(`$${perDay} al día`)
+    await show(shopping([firstDay + 1]))
+    expect(button().textContent).toBe("Despedir")
+  })
+})
+
+describe("what Lyle costs, on the evening's bill", () => {
+  const bill = (hired: readonly number[]) =>
+    shopping(hired, { page: "mortgage", inBed: firstDay + 1 })
+  const sums = () =>
+    [...document.querySelectorAll(".sum")].map((each) => each.textContent)
+
+  it("is on a line of his own, beside what Sally does", async () => {
+    const { show } = await mount(bill([firstDay + 1]))
+    expect(sums()).toContain(`Staff: Sally-$${wage}`)
+    expect(sums()).toContain(`Staff: Lyle-$${perDay}`)
+    await show(bill([firstDay + 2]))
+    expect(sums().join()).not.toContain("Lyle")
+  })
+})

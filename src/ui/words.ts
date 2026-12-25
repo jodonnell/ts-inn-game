@@ -26,6 +26,7 @@ import {
   type Undone,
   type ReportId,
   type MortgageId,
+  type LyleId,
   type ShopId,
   type TextId,
   type MenuId,
@@ -119,6 +120,9 @@ export const createWords = (locale: Locale) => {
     aDay: (amount: number) => i18n.t("aDay", { amount: money(amount) }),
     untilTakenBack: (amount: number) =>
       i18n.t("untilTakenBack", { amount: money(amount) }),
+    lyle: (id: LyleId) => i18n.t(`lyle.${id}`),
+    untilLetGo: (amount: number) =>
+      i18n.t("untilLetGo", { amount: money(amount) }),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
     aboutRepair: () => i18n.t("aboutRepair"),
     /** How much more money something in the shop takes. */

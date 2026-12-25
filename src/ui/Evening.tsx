@@ -2,6 +2,7 @@ import { useRef } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { Hud } from "./hud"
 import { ONE_PRESS, useFocusBack, useScreenFocus } from "./menuKeys"
+import { Hire } from "./Hire"
 import { Mortgage } from "./Mortgage"
 import { Report } from "./Report"
 import { Shop } from "./Shop"
@@ -30,6 +31,7 @@ export const Evening = ({
       {report && <Report {...{ report, words, controls }} />}
       {mortgage && <Mortgage {...{ mortgage, words, controls }} />}
       {shop && <Shop {...{ shop, words, controls }} />}
+      {shop?.hire && <Hire {...{ hire: shop.hire, words, controls }} />}
     </div>
   )
 }

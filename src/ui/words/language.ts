@@ -103,7 +103,10 @@ export type ReportId =
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
-  "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
+  "title" | "due" | "have" | "today" | "wages" | "lyle" | "before" | "paid"
+
+/** What is said of the handyman where he is hired. */
+export type LyleId = "name" | "about" | "letGo"
 
 /** What is said in the shop besides its things. */
 export type ShopId = "title" | "have" | "yours" | "takeBack"
@@ -277,6 +280,9 @@ export type Language = Readonly<{
   /** What Sally is paid more for something, and the same once it is agreed on. */
   aDay: string
   untilTakenBack: string
+  /** The handyman, who is for hire there, and what he costs once he is hired. */
+  lyle: Texts<LyleId>
+  untilLetGo: string
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
