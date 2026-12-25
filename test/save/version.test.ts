@@ -121,6 +121,7 @@ const numbers = () => {
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
     canHolds: CONFIG.canHolds,
+    luggage: [CONFIG.luggage.pieces, CONFIG.luggage.sizes],
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     toiletFloodSteps: toilet.floodSteps,
@@ -388,6 +389,11 @@ const SHAPE = [
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
+  "luggage.holdall-2-guest-1.by: string",
+  "luggage.holdall-2-guest-1.kind: string",
+  "luggage.suitcase-1-guest-1.room: string",
+  "luggage.suitcase-1-guest-1.x: number",
+  "luggage.suitcase-1-guest-1.y: number",
   "maid.day: number",
   "maid.here.busy.id: string",
   "maid.here.busy.steps: number",
@@ -860,6 +866,15 @@ it("has a new version whenever older saves may not fit any more", () => {
   const boardedUp = { ...known, closedRooms: ["room-5"], stormHit }
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
+  // Luggage of somebody lies in the lobby, or is in hand.
+  const { area } = innWorld.luggage!
+  const withLuggage: GameState = {
+    ...known,
+    luggage: {
+      "suitcase-1-guest-1": { kind: "floor", x: area.x, y: area.y },
+      "holdall-2-guest-1": { kind: "carried", by: "ann" },
+    },
+  }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
@@ -872,7 +887,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
+    ...[boardedUp, paidFor, equipped, longDays, coffeeDay, withLuggage],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -903,7 +918,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 85,
+    version: 86,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1127,6 +1142,13 @@ it("has a new version whenever older saves may not fit any more", () => {
         towelsOut: 8,
         cupsOut: 3,
         canHolds: 8,
+        luggage: [
+          { from: 1, to: 4 },
+          {
+            suitcase: { width: 2600, height: 1400 },
+            holdall: { width: 2000, height: 1200 },
+          },
+        ],
       },
       newGuests: {
         ...{ onFirst: 3, comes: { from: 810, to: 818 }, apart: 2 },

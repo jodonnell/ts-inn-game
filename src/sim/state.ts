@@ -506,6 +506,11 @@ export type GameState = Readonly<{
    * is none at first.
    */
   linen: Readonly<Record<string, Linen>>
+  /**
+   * The luggage of every guest who is there and has any, by its id, which says whose it
+   * is: see luggage.ts. It is on a floor, or in the hands of a player or of its guest.
+   */
+  luggage: Readonly<Record<string, Loose>>
   laundry: Laundry
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */

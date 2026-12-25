@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
+import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import type {
@@ -489,6 +490,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ).map(([id, at]) => [id, { ...at, is: state.linen[id].is }]),
     ),
   ),
+  luggage: orNothing(
+    looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
+  ),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -692,6 +696,7 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       linen: thingsInInn(state.linen),
+      luggage: thingsInInn(state.luggage),
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

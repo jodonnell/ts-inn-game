@@ -203,6 +203,7 @@ const findProblems = (
     wayOut,
     smokingSpot,
     counter,
+    luggage,
     phone,
     fuseBox,
     guestRooms,
@@ -354,6 +355,10 @@ const findProblems = (
     checkSize("Counter, behind it", counter.behind)
     checkSize("Counter, in front of it", counter.front)
   }
+  if (luggage) {
+    checkRoomExists("Luggage", luggage.room)
+    checkSize("Luggage", luggage.area)
+  }
   if (phone) {
     checkRoomExists("Phone", phone.room)
     checkSize("Phone", phone)
@@ -436,7 +441,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       ...(boards.length > 0 && { boards }),
     }
   })
-  const { counter, phone, fuseBox, smokingSpot } = plan
+  const { counter, phone, fuseBox, smokingSpot, luggage } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
     moveTo(room)(rectToUnits(rect, config))
@@ -448,6 +453,15 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     desk: placeOf(rooms, plan.desk),
     ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),
     ...(smokingSpot && { smokingSpot: placeOf(rooms, smokingSpot) }),
+    ...(luggage && {
+      luggage: {
+        area: inRoom(luggage.room, luggage.area),
+        beside: moveTo(luggage.room)({
+          x: toUnits(luggage.beside.x, config),
+          y: toUnits(luggage.beside.y, config),
+        }),
+      },
+    }),
     ...(counter && {
       counter: {
         room: counter.room,

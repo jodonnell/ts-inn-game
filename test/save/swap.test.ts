@@ -75,6 +75,16 @@ it("swaps who carries a bag, or a towel from the closet", () => {
   })
 })
 
+it("swaps who carries luggage, but for what guests have of their own", () => {
+  const [game] = played
+  const held = (by: string) => ({ kind: "carried", by }) as const
+  const own = { "holdall-2-guest-1": held("guest-1") }
+  const luggage = { ...own, "holdall-1-guest-1": held("ann") }
+  expect(swapPlayers({ ...game, luggage }).luggage).toEqual({
+    ...{ ...own, "holdall-1-guest-1": held("bob") },
+  })
+})
+
 it("leaves Sally what she has in hand", () => {
   const [game] = played
   const bags = { "bag-a": { kind: "carried", by: SALLY } } as const

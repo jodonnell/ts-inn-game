@@ -340,6 +340,11 @@ export type InnPlan = Readonly<{
   desk: MarkerRef
   /** Where guests who leave are gone, if there is anywhere. */
   wayOut?: MarkerRef
+  /**
+   * Where guests put down their luggage as they come in: an area of a room, clear of all
+   * that is used there, and where they stand as they do.
+   */
+  luggage?: Readonly<{ room: string; area: Rect; beside: Point }>
   /** Where Sally smokes, out front. She only comes to an inn that has one. */
   smokingSpot?: MarkerRef
   /** The one at the desk, if it has any. */
@@ -413,6 +418,8 @@ export type World = Readonly<{
   desk: Place
   wayOut?: Place
   smokingSpot?: Place
+  /** Where guests put down their luggage as they come in, and stand as they do. */
+  luggage?: Readonly<{ area: Rect; beside: Place }>
   counter?: Counter
   /** The telephone on the front desk. */
   phone?: Rect

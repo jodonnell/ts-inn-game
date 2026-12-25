@@ -87,6 +87,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     towels: ___,
     cups: ____,
     linen: _____,
+    luggage: ________________,
     laundry: ______,
     webs: _______,
     boards: ________,
@@ -101,7 +102,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
   void [__________, ___________, ____________, _____________, ______________]
-  void _______________
+  void [_______________, ________________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -383,6 +384,39 @@ it("keeps a towel from the closet as it keeps a bag", () => {
     ok: true,
     state: movedInto(innWorld, moved, state),
   })
+})
+
+it("keeps luggage as it keeps a bag, and says nothing of it while there is none", () => {
+  const { state: none } = JSON.parse(writeSave(game)) as { state: object }
+  expect(none).not.toHaveProperty("luggage")
+  const from = CONFIG.luggage.fromDay
+  const later = emptyInn(from, 12 * HOUR)
+  const [guest] = game.guests
+  const owner = {
+    ...guest,
+    id: "guest-1",
+    cameLater: true as const,
+    cameOn: from,
+  }
+  const { x, y } = innWorld.luggage!.area
+  const luggage = {
+    "suitcase-1-guest-1": { kind: "floor", x, y },
+    "holdall-2-guest-1": { kind: "carried", by: "ann" },
+  } as const
+  const state: GameState = {
+    ...{ ...later, luggage, arrivals: { day: from, came: 1, due: [] } },
+    guests: [{ ...owner, checksOut: from + 1 }],
+  }
+  const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
+  const { width, height } = CONFIG.luggage.sizes.suitcase
+  expect(saved.luggage["suitcase-1-guest-1"]).toEqual(
+    inItsRoom({ x, y }, middleOf({ x, y, width, height })),
+  )
+  const moved = innMovedBy({ x: 1, y: 2 })
+  const read = readSave(writeSave(state), { world: moved })
+  expect(read.ok && read.state.luggage).toEqual(
+    movedInto(innWorld, moved, state).luggage,
+  )
 })
 
 it("keeps Sally in the same spot of the room she is in", () => {
@@ -725,8 +759,10 @@ it.each([
   83,
   // The last in which she had no coffee
   84,
+  // The last in which guests had no luggage
+  85,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(85)
+  expect(SAVE_VERSION).toBe(86)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

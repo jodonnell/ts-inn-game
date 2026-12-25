@@ -2,6 +2,7 @@ import { brokenIn } from "../boards"
 import { CONFIG, type Config } from "../config"
 import { linenIdsOf } from "../linen"
 import { bagSizeOf } from "../litter"
+import { luggageSizeOf } from "../luggage"
 import type {
   FixtureState,
   Laundry,
@@ -67,6 +68,7 @@ export const thingsIn = (
   | "towels"
   | "cups"
   | "linen"
+  | "luggage"
   | "laundry"
   | "webs"
   | "boards"
@@ -224,6 +226,7 @@ export const thingsIn = (
     }),
     cups: isLoose(() => config.coffee.cupSize),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
+    luggage: isLoose((id) => luggageSizeOf(id, config)),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),

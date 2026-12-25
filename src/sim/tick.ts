@@ -4,6 +4,7 @@ import { CONFIG, type Config } from "./config"
 import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
+import { stepLuggage } from "./bringing"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
@@ -136,6 +137,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
 
 /** And what happens after they have walked, with the step counted. These are in order too. */
 const AFTER_WALKING: readonly Rule<Moment>[] = [
+  (world, state, config) => ({ luggage: stepLuggage(world, state, config) }),
   (world, state, config, { atRest }) => stepRooms(world, atRest, state, config),
   (world, state, config, { before }) => ({
     guests: disturbGuests(world, before.players, state, config),

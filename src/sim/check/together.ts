@@ -11,6 +11,7 @@ import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
+import { pieceOf } from "../luggage"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
@@ -248,6 +249,34 @@ const areThingsOfInn: Rule = (world, state, config) => {
   )
 }
 
+/**
+ * Luggage is that of a guest who is there and came with some, as many pieces as one can
+ * have and each of them once. Only on their way in or out do they have it in hand.
+ */
+const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
+  const pieces = Object.entries(luggage).map(([id, at]) => {
+    const piece = pieceOf(id)
+    return { at, piece, guest: guests.find((each) => each.id === piece?.owner) }
+  })
+  return (
+    (pieces.length === 0 || world.luggage !== undefined) &&
+    areAllDifferent(
+      pieces.map(({ piece }) => `${piece?.number} ${piece?.owner}`),
+    ) &&
+    pieces.every(
+      ({ at, piece, guest }) =>
+        piece !== null &&
+        guest !== undefined &&
+        guest.cameOn >= config.luggage.fromDay &&
+        piece.number < config.luggage.pieces.to &&
+        (at.kind !== "carried" ||
+          at.by !== guest.id ||
+          guest.plan === "comeIn" ||
+          guest.plan === "leave"),
+    )
+  )
+}
+
 /** There are enough sheets and towels for all that are without. */
 const isLaundryRight: Rule = (world, state, config) => {
   const { towels, linen, laundry } = state
@@ -280,10 +309,16 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Who is there carries one thing at a time, or sheets and towels. */
 const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
+  const { litter, bags, towels, cups, linen, luggage } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
     Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  const carriers = [litter, bags, cups].flatMap(carriersOf)
+  // What guests have of their own can be several pieces: see `isLuggageRight`.
+  const own = Object.fromEntries(
+    Object.entries(luggage).filter(
+      ([id, at]) => at.kind !== "carried" || at.by !== pieceOf(id)?.owner,
+    ),
+  )
+  const carriers = [litter, bags, cups, own].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)
@@ -393,7 +428,7 @@ const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
-  ...[areThingsOfInn, isLaundryRight, areHandsRight],
+  ...[areThingsOfInn, isLuggageRight, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight],
 ]
