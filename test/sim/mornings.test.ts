@@ -12,7 +12,7 @@ import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
 import { calmInn as world } from "../calmInn"
-import { stayingFriday } from "./saturday"
+import { NO_TROUBLE, stayingFriday } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { PRESS } from "./states"
 import { allDone } from "./allDone"
@@ -195,7 +195,10 @@ describe.each(TRAITS)(
     const { guests } = newGame(seed)
     // For longer than this
     const start = withGuest(
-      { ...game, guests: guests.filter(({ wasHere }) => wasHere) },
+      {
+        ...{ ...game, ...NO_TROUBLE },
+        guests: guests.filter(({ wasHere }) => wasHere),
+      },
       ...([ROOM, { checksOut: 9, alarm: 9 * DAY }] as const),
     )
 

@@ -131,7 +131,8 @@ describe("a mouse on a later day", () => {
   }
 
   it("comes on some days, and by day", () => {
-    const all = drawnOn(1).filter((state) => miceOn([state]).length > 0)
+    const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
+    const all = days.filter((state) => miceOn([state]).length > 0)
     expect(all.length).toBeGreaterThan(10)
     for (const state of all) {
       const comes = dueIn(state, "mouse")! - state.troubles.day * DAY
