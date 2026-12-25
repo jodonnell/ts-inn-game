@@ -1384,3 +1384,20 @@ The plan is `docs/outer-loop-plan.md`.
   most, it only pays for guests whom something has bothered. One who finds it so twice is pleased once, as before. The
   report names the bathrobes after the room, also if they changed nothing. Worth 70? Default: so.
 - (Upgrades) SAVE_VERSION 87 for the bathrobes, no upgrade. Default: so.
+- (Upgrades) Not built, as they would change nothing. The shop first opens on Friday evening, and each of these is over by
+  then or by the morning after:
+  - Umbrella stand: who comes in leaves mud only while it rains, and the storm ends for good at 4:30 on Saturday morning.
+  - Generator: the power goes out once in a game, on Friday afternoon, and is back before the evening at the latest.
+  - Mousetraps: there is one mouse in a game, on Friday but for the rare game in which nobody has passed its door by then,
+    and it is gone for good as that day ends.
+  - Thick curtains: thunder wakes and bothers nobody, and there is none after the storm. Nothing else is heard from outside.
+  - Smoke alarm: the only fire is the one in the stove, which nobody minds.
+
+  Should rain, power cuts or mice come back on later days? Then these are worth having. Default: no, and not built.
+- (Upgrades) For the same reasons two of the eight small things of 3.5 do nothing as the game is now: the doormat, and the
+  labels in the fuse box. The better mop has only the mud of repaired rooms and what is left from Friday. Default: not
+  touched, as they are built elsewhere.
+- (Upgrades) Rubber gloves aren't built either: all there is to a blocked toilet is how long it takes, which is what the
+  plunger of 3.5 changes. Default: so.
+- (Upgrades) The shop's page shows the six new things already, each with the picture of the coffee machine, and has far too
+  many entries for its paper. Default: left to 3.4, which gives it shelves.
