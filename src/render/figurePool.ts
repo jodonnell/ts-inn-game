@@ -1,5 +1,5 @@
 import { Group, type BufferGeometry, type Material, type Object3D } from "three"
-import { isInBed } from "@/src/sim/beds"
+import { isInBed, isSleepwalking } from "@/src/sim/beds"
 import type { Guest } from "@/src/sim/state"
 import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
@@ -148,12 +148,13 @@ export const createFigurePool = (make: MakeProps) => {
     },
     /** Takes a figure back, once nobody uses it. */
     putAway,
-    /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
+    /** What a guest wears: in bed, or up asleep, they are in their pyjamas, and else dressed. */
     clothesOf(guest: Guest) {
       const { look, wet: isWet } = guest
+      const isForBed = isInBed(guest) || isSleepwalking(guest.doing)
       if (look > 0)
-        return (isInBed(guest) ? shapes.sleepers : shapes.dressed)[look - 1]
-      return isInBed(guest) ? inBed : isWet ? wet : dry
+        return (isForBed ? shapes.sleepers : shapes.dressed)[look - 1]
+      return isForBed ? inBed : isWet ? wet : dry
     },
     dispose() {
       const all = [

@@ -20,6 +20,7 @@ import {
   relief,
   scold,
   shiver,
+  sleepwalk,
   slump,
   smoke,
   talk,
@@ -62,6 +63,8 @@ const POSES = {
   ...{ stoop, smoke },
   // Of guests at the coffee machine
   ...{ fillCup },
+  // Of guests who walk in their sleep
+  ...{ sleepwalk },
   // After running for too long
   ...{ puff },
   // Feelings

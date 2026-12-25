@@ -643,7 +643,7 @@ describe("someone who walks", () => {
   })
 
   const DROPPED = POSE_NAMES.filter(
-    (pose) => !["panic", "yowch", "aghast"].includes(pose),
+    (pose) => !["panic", "yowch", "aghast", "sleepwalk"].includes(pose),
   )
   it.each(DROPPED)("drops the pose %s at once", (pose) => {
     const [posed, stood] = [createActor(), createActor()]

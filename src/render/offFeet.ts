@@ -7,6 +7,7 @@ import {
   isInSeat,
   isOffFeet,
   isRising,
+  isSleepwalking,
   isUpset,
   wayToBed,
   wayToDesk,
@@ -201,7 +202,7 @@ export const createRest = (world: World, config: Config) => {
       return
     }
     const isReading = guest.doing === "reading"
-    const isAwake = !isAsleep(guest)
+    const isAwake = !isAsleep(guest) && !isSleepwalking(guest.doing)
     if (isAwake) {
       const takes = isUpset(guest.doing) ? DROP_PHONE : TAKE_PHONE
       const over = isCalm || was.isUp === 0 ? 0 : takes
