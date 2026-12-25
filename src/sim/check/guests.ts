@@ -19,10 +19,13 @@ import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import { WRAPPERS } from "../wrappers"
 import type {
+  Breakfast,
+  Dish,
   Doing,
   Errand,
   Guest,
   Fleeing,
+  Meal,
   Outing,
   Rising,
   Tipsy,
@@ -36,6 +39,8 @@ import {
   type Is,
   MOST_STEPS,
   MOST_DAYS,
+  MOST_MONEY,
+  setOf,
   recordOf,
   maybe,
   orNull,
@@ -73,6 +78,9 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
 
+const isMeal = keyOf<Meal>({
+  ...{ good: 0, burnt: 0, late: 0, cold: 0, none: 0 },
+})
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
 const isWrong = keyOf(WRONG)
 /** What has moved the happiness of a guest. */
@@ -106,6 +114,11 @@ export const isReason = keyOf<Reason>({
     cookies: 0,
     bathrobes: 0,
     expectedMore: 0,
+    goodBreakfast: 0,
+    burntBreakfast: 0,
+    lateBreakfast: 0,
+    coldBreakfast: 0,
+    noBreakfast: 0,
   },
 })
 
@@ -218,6 +231,18 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         }),
         ({ what, work }) => work === undefined || what === "toilet",
       ),
+    ),
+    breakfast: maybe(
+      recordOf<Breakfast>({
+        what: keyOf<Dish>({ toast: 0, eggs: 0, both: 0 }),
+        by: isMinute,
+      }),
+    ),
+    ate: maybe(
+      recordOf<NonNullable<Guest["ate"]>>({
+        costs: whole(0, MOST_MONEY),
+        were: where(setOf(isMeal), ({ length }) => length > 0),
+      }),
     ),
     lateWish: maybe(isTrue),
     madeUp: maybe(isTrue),

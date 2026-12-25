@@ -55,6 +55,7 @@ const shopping = (
     ...evening,
     closedRooms: CLOSING,
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
+    kitchen: { opensOn: DAY_CLOSED },
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),

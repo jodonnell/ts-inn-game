@@ -242,6 +242,13 @@ export type LineId =
   /** Said as a player brings clean sheets, in time or late: see linen.ts. */
   | "getsSheets"
   | "getsSheetsLate"
+  /** Said as a player brings their breakfast, by how it is: see serving.ts. */
+  | "lovesBreakfast"
+  | "breakfastIsBurnt"
+  | "breakfastIsLate"
+  | "breakfastIsCold"
+  /** Said once it hasn't come for too long: see breakfast.ts. */
+  | "givesUpOnBreakfast"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -727,6 +734,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsCobwebSweptLate: plain(14, 35),
   getsSheets: plain(21, 24),
   getsSheetsLate: plain(16, 30),
+  lovesBreakfast: plain(22, 29),
+  breakfastIsBurnt: plain(17, 11),
+  breakfastIsLate: plain(14, 24),
+  breakfastIsCold: plain(16, 30),
+  givesUpOnBreakfast: plain(17, 24),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
   buysSnack: plain(15),

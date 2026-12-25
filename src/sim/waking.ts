@@ -1,4 +1,5 @@
 import { isAsleep, isInBed, isRising, isUpset } from "./beds"
+import { isUpForBreakfast } from "./breakfast"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -194,13 +195,15 @@ const getUp = (
   const isForWork = hasToGetUp(world, guest, now, config)
   if (isForWork && tiredness >= config.tiredness.sleepsThrough)
     return { guest: stayingIn(guest, today), random: drawnBefore }
-  const isDue =
+  const isRinging =
     (alarm !== undefined && isStayingOn(guest) && now >= alarm) || isForWork
   const hasSlept = abed && isRested(guest, now, config)
-  if (!isDue && !hasSlept) return { guest, random: drawnBefore }
+  const isUpToEat = abed && isUpForBreakfast(guest, now, config)
+  if (!isRinging && !hasSlept && !isUpToEat)
+    return { guest, random: drawnBefore }
   let random = drawnBefore
   const misses = missesAlarm({ innOwns }, config)
-  if (!hasSlept && isAsleep(guest) && misses > 0) {
+  if (isRinging && !hasSlept && isAsleep(guest) && misses > 0) {
     const drawn = randomBelow(random, 100)
     random = drawn.random
     if (drawn.value < misses)

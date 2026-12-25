@@ -3,7 +3,16 @@ import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
-import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
+import type {
+  Breakfast,
+  Doing,
+  Meal,
+  Outing,
+  Shift,
+  Tipsy,
+  Wish,
+  Wrong,
+} from "./state"
 
 /*
  * What the state holds of a guest, by what it is about. In the state, and in a save, it is
@@ -275,7 +284,7 @@ export type AtDesk = Readonly<{
   kept?: number
 }>
 
-/** What they ask for on the phone. */
+/** What they ask for on the phone, or have ordered. */
 export type Calls = Readonly<{
   /**
    * What they have asked for on the phone, until it is done or they go down
@@ -297,6 +306,8 @@ export type Calls = Readonly<{
    * their last day. It is missing until then, and if there is none up there. It stays.
    */
   asksDown?: number
+  /** What they have ordered for breakfast, until they get it or give up on it. */
+  breakfast?: Breakfast
 }>
 
 /** What they say with nobody talking to them. */
@@ -421,6 +432,11 @@ export type Memories = Readonly<{
    * answer. It is missing until then, and stays.
    */
   ignored?: true
+  /**
+   * What their breakfasts cost so far, which is on their bill, and how those were, each
+   * once however often. It is missing until they have had one, or it never came.
+   */
+  ate?: Readonly<{ costs: number; were: readonly Meal[] }>
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */

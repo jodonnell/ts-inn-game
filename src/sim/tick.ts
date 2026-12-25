@@ -8,6 +8,7 @@ import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
+import { stepBreakfast } from "./breakfast"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
@@ -60,6 +61,7 @@ import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
+import { stepWashingUp } from "./washingUp"
 import { stepWeather } from "./weather"
 import type { World } from "./world"
 import { hushed } from "./speech"
@@ -184,6 +186,10 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepBookings,
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
+  // After the meters, which tell who has just gone to sleep
+  (_, state, config, { before }) => ({
+    guests: stepBreakfast(before.guests, state, config),
+  }),
   (_, state, config, { before }) => ({
     guests: turnRestless(before.guests, state, config),
   }),
@@ -193,6 +199,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     boards: stepBoards(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
+  (world, state, config, { worked }) =>
+    stepWashingUp(world, state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),

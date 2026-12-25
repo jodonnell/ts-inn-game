@@ -97,6 +97,8 @@ export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 type Stocked = Carriables &
   Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "innOwns">
 type Around = Stocked & Pick<GameState, "fixtures">
+/** What tells which rooms are closed: see openRooms.ts. */
+type Open = Pick<GameState, "closedRooms" | "kitchen" | "step" | "playFrom">
 
 /** What time it is for the machines, which stands still for them while the power is out. */
 const nowIn = (
@@ -261,11 +263,7 @@ const machinesIn = (
   })
 
 /** How many beds or rails of open rooms need clean ones, now or once they are stripped. */
-const neededOn = (
-  world: World,
-  state: Around & Pick<GameState, "closedRooms">,
-  shelf: Shelf,
-): number =>
+const neededOn = (world: World, state: Around & Open, shelf: Shelf): number =>
   Object.keys(world.rooms).filter((room) => {
     if (isClosed(world, state, room)) return false
     return shelf === "linens"
@@ -320,7 +318,7 @@ export const stockLeftIn = (
  */
 export const stockIn = (
   world: World,
-  state: Around & Pick<GameState, "closedRooms">,
+  state: Around & Open,
   by: Carrier,
   room: string,
   config: Config,

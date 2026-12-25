@@ -94,6 +94,27 @@ describe("Lyle's day", () => {
 })
 
 describe("Lyle's work", () => {
+  it("is in no kitchen that is shut, but in an open one", () => {
+    const kitchen = [world.kitchen!]
+    const all = choresOf(morning())
+    const inKitchen = choresOf(morning(), kitchen).map(({ id }) => id)
+    expect(inKitchen).not.toEqual([])
+    const others = all.filter(({ id }) => !inKitchen.includes(id))
+    const doneIn = (type: "web" | "board", how: unknown) =>
+      Object.fromEntries(
+        others.filter((job) => job.type === type).map(({ id }) => [id, how]),
+      )
+    const rest = {
+      webs: doneIn("web", LATER) as GameState["webs"],
+      boards: doneIn("board", "mended") as GameState["boards"],
+    }
+    const leftAfter = (change: Partial<GameState>) =>
+      choresOf(playDay(morning({ ...rest, ...change })).at(-1)!, kitchen)
+    expect(leftAfter({})).toHaveLength(inKitchen.length)
+    const open = { innOwns: ["kitchen"], kitchen: { opensOn: 1 } } as const
+    expect(leftAfter(open)).toEqual([])
+  })
+
   it("is every cobweb and broken board of the inn, once there is time", () => {
     expect(choresOf(states[0]).length).toBeGreaterThan(50)
     // On as many days as it takes, with nothing coming back

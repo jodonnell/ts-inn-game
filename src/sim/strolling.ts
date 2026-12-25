@@ -133,7 +133,8 @@ export const walkToGoal = (
   world: World,
   around: Pick<
     Around,
-    "doors" | "players" | "guests" | "maid" | "handyman" | "closedRooms"
+    | ("doors" | "players" | "guests" | "maid" | "handyman")
+    | ("closedRooms" | "kitchen" | "step" | "playFrom")
   >,
   { place: from, through }: Pick<Guest, "place" | "through">,
   goal: Place,
@@ -145,7 +146,7 @@ export const walkToGoal = (
   const door = world.rooms[through.from].doors.find(
     ({ to }) => to.room === through.to,
   )!
-  if (isBoardedUp(world, around, door.id))
+  if (isBoardedUp(world, around, door.id, config))
     return { ...still, through: undefined }
   const beyond = placeOf(world.rooms, door.to)
   if (!doors[door.id]) {

@@ -66,6 +66,8 @@ describe("the dialogue", () => {
       // By who phones from outside: see bookings.test.ts
       ...Object.values(ASKS_TO_BOOK),
       ...[...Object.values(COMES_FOR_ROOM), "turnedAwayBooked"],
+      ...["lovesBreakfast", "breakfastIsBurnt", "breakfastIsLate"],
+      ...["breakfastIsCold", "givesUpOnBreakfast"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...[...MINDS, "notMyLuggage"],
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],

@@ -467,6 +467,19 @@ describe("the shop over the game", () => {
     })
   })
 
+  it.each<[Locale, string, string]>([
+    ["en", "A kitchen", "Guests order breakfast. It opens tomorrow."],
+    ["es", "Una cocina", "Los huéspedes piden desayuno. Abre mañana."],
+  ])("has the kitchen in %s", async (locale, name, about) => {
+    const { price } = CONFIG.innShop.kitchen
+    const { show } = await mount(game(price), locale)
+    const button = buttonOf(name)
+    expect(dialog().textContent).toContain(about)
+    expect(button.ariaLabel).toBe(`${name}, $${price}`)
+    fireEvent.click(button)
+    expect(await show(game(price))).toBe("kitchen")
+  })
+
   describe("with Sally, whom they have met", () => {
     const { firstDay } = CONFIG.maid
     /** That evening, with full days agreed on or not. */

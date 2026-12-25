@@ -577,6 +577,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
   innOwns: state.innOwns.length > 0 ? state.innOwns : undefined,
+  kitchen: state.kitchen ?? undefined,
   extras: Object.values(state.extras).some((days) => days.length > 0)
     ? state.extras
     : undefined,
@@ -596,6 +597,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ),
   ),
   cups: orNothing(looseByRoom(world, state.cups, () => CONFIG.coffee.cupSize)),
+  trays: orNothing(
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.trays, () => CONFIG.breakfast.traySize),
+      ).map(([id, at]) => {
+        const { toast, eggs, since, used } = state.trays[id]
+        return [id, { ...at, toast, eggs, since, used }]
+      }),
+    ),
+  ),
   linen: orNothing(
     Object.fromEntries(
       Object.entries(
@@ -805,6 +816,7 @@ export const placedInInn =
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
+      kitchen: state.kitchen ?? null,
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       cans: {
@@ -814,6 +826,7 @@ export const placedInInn =
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
+      trays: thingsInInn(state.trays),
       linen: thingsInInn(state.linen),
       luggage: thingsInInn(state.luggage),
       cart:

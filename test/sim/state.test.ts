@@ -52,6 +52,7 @@ describe("createGame", () => {
       bags: {},
       towels: {},
       cups: {},
+      trays: {},
       linen: {},
       luggage: {},
       cart: cartAtHome(innWorld, CONFIG),
@@ -124,6 +125,7 @@ describe("createGame", () => {
       stormHit: {},
       reopensOn: {},
       innOwns: [],
+      kitchen: null,
       extras: { fullDays: [], coffeeBreaks: [] },
     })
   })

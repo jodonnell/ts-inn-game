@@ -5,7 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
-import { roomsToGiveIn } from "@/src/sim/openRooms"
+import { isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -66,10 +66,8 @@ it("luggage is never lost, stranded or doubled", () => {
       y: floor.y + draw(floor.height),
     }
     const room = findRoom(world, place)!
-    const isShut = state.closedRooms.some(
-      (each) => each === room || world.guestRooms[each].bathroom === room,
-    )
-    return isShut || isStuckIn(world, state.doors, place, CONFIG)
+    return isClosed(world, state, room) ||
+      isStuckIn(world, state.doors, place, CONFIG)
       ? somewhere(state)
       : place
   }

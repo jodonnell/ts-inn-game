@@ -14,6 +14,7 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import { innWorld } from "@/src/sim/rooms"
 import type { ShelfId } from "@/src/sim/shop"
+import type { Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
@@ -34,6 +35,7 @@ import {
   type MortgageId,
   type LyleId,
   type LyleNews,
+  type KitchenId,
   type ShopId,
   type TextId,
   type MenuId,
@@ -182,6 +184,9 @@ export const createWords = (locale: Locale) => {
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
     repaired: (room: string) => i18n.t("repaired", { room }),
+    kitchenNew: () => i18n.t("kitchenNew"),
+    kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
+    dish: (dish: Dish) => i18n.t(`dish.${dish}`),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {
@@ -200,6 +205,7 @@ export const createWords = (locale: Locale) => {
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {
         ...hint,
+        ...("course" in hint && { dish: i18n.t(`dish.${hint.course}`) }),
       })
     },
     /**

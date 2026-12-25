@@ -38,6 +38,7 @@ export type Around = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "trays"
   | "linen"
   | "luggage"
   | "doors"
@@ -51,6 +52,7 @@ export type Around = Pick<
   | "power"
   | "closedRooms"
   | "innOwns"
+  | "kitchen"
 >
 
 /**

@@ -40,6 +40,7 @@ import {
   checkingOutFor,
   luggageDownFor,
   lyleNewsFor,
+  isKitchenNew,
   repairedFor,
   stormGotIntoFor,
 } from "./hud/news"
@@ -54,6 +55,15 @@ import {
   type ShopHud,
   type InBedHud,
 } from "./hud/evening"
+import {
+  cookingFor,
+  hasNoTrays,
+  needsBothHands,
+  ordersFor,
+  trayFor,
+  type CookingHud,
+  type OrderHud,
+} from "./hud/kitchen"
 import { tapMarkOf, hintFor, type Mark } from "./hud/taps"
 import { isNewAtDesk } from "@/src/sim/standing"
 
@@ -95,6 +105,18 @@ export type Hud = Readonly<{
   stormGotInto: readonly string[]
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
+  /** The kitchen is, for as long too. */
+  isKitchenNew: boolean
+  /** Who wants what for breakfast, by when it is due. */
+  orders: readonly OrderHud[]
+  /** What is being made for it, for who is in the kitchen. */
+  cooking: readonly CookingHud[]
+  /** Whether what they have on a tray in hand is still hot, or null for none. */
+  tray: "hot" | "cold" | null
+  /** They can take no tray there, as they have a key in hand. */
+  needsBothHands: boolean
+  /** There is no clean one left there. */
+  hasNoTrays: boolean
   /** That the handyman is late today, or doesn't come, for a while in the morning. */
   lyle: LyleNews | null
   /** The report on the day, for who has gone to bed, until they close it. */
@@ -185,6 +207,12 @@ export const hudOf = (
     stormGotInto: stormGotIntoFor(world, current, config),
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
+    isKitchenNew: isKitchenNew(current, config),
+    orders: ordersFor(world, current, player, config),
+    cooking: cookingFor(world, current, player, config),
+    tray: trayFor(current, player, config),
+    needsBothHands: needsBothHands(world, current, player),
+    hasNoTrays: hasNoTrays(world, current, player, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(world, current, player, config),

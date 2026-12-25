@@ -349,6 +349,39 @@ export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb" | "sheets"
  */
 export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
+/** What guests can have for breakfast. */
+export type Dish = "toast" | "eggs" | "both"
+
+/**
+ * The breakfast that a guest has ordered, and by when, in minutes since the game's first
+ * midnight: see breakfast.ts.
+ */
+export type Breakfast = Readonly<{ what: Dish; by: number }>
+
+/** What a breakfast is made of, */
+export type Course = Exclude<Dish, "both">
+/** and what became of it as somebody took it off. */
+export type Cooked = "good" | "burnt"
+
+/**
+ * A tray with its plate that is off its shelf, and what is on it: see cooking.ts. Each is
+ * missing if it isn't on there.
+ */
+export type Tray = Loose &
+  Readonly<Partial<Record<Course, Cooked>>> &
+  Readonly<{
+    /**
+     * The step of the first state in which something was on it: from then on it gets cold.
+     * It is missing while nothing is.
+     */
+    since?: number
+    /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
+    used?: true
+  }>
+
+/** How a breakfast was: at its best hot and in time, or it never came. */
+export type Meal = "good" | "burnt" | "late" | "cold" | "none"
+
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
   /**
@@ -517,6 +550,26 @@ export type Handyman = Readonly<{
   }>
 }>
 
+/** The kitchen, once the inn has bought it: see kitchen.ts. */
+export type Kitchen = Readonly<{
+  /** The day as which it is open. */
+  opensOn: number
+  /**
+   * The step of the first state in which each was being made, until somebody has taken it
+   * off. They are missing while nothing is.
+   */
+  toast?: number
+  eggs?: number
+  /**
+   * The trays that somebody eats from, by their ids: in which room, and until when, in
+   * minutes since the game's first midnight. It is missing while there are none.
+   */
+  eaten?: Readonly<Record<string, Readonly<{ room: string; until: number }>>>
+  /** How many trays are in the sink, and how many steps of work the next has had. */
+  sink?: number
+  work?: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -576,6 +629,8 @@ export type GameState = Readonly<{
    * There are none at first.
    */
   cups: Readonly<Record<string, Loose>>
+  /** Every tray that is off its shelf in the kitchen, by its id: see cooking.ts. */
+  trays: Readonly<Record<string, Tray>>
   /**
    * All linen in hand or on a floor, by its id: see `linenIdsOf` in linen.ts. There
    * is none at first.
@@ -655,6 +710,8 @@ export type GameState = Readonly<{
    * until doors shut themselves: see doorClosers.ts.
    */
   ajar?: Readonly<Record<string, number>>
+  /** It is null until the inn has bought it. */
+  kitchen: Kitchen | null
   /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
    * them on she does, from the second not any more, and so on by turns. That of gum is

@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isChore, jobsIn, type Job } from "@/src/sim/jobs"
+import { isClosed } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Handyman } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -50,9 +51,11 @@ export const lyleIn = ({
   handyman,
 }: GameState): NonNullable<Handyman["here"]> => handyman!.here!
 
-/** The cobwebs and broken boards that are left in these rooms, or in all. */
+/** The cobwebs and broken boards that are left in these rooms, or in all that are open. */
 export const choresOf = (
   state: GameState,
-  rooms: readonly string[] = Object.keys(world.rooms),
+  rooms: readonly string[] = Object.keys(world.rooms).filter(
+    (room) => !isClosed(world, state, room),
+  ),
 ): readonly Job[] =>
   rooms.flatMap((room) => jobsIn(world, state, room, CONFIG).filter(isChore))

@@ -36,6 +36,7 @@ import {
   hooksIn,
   type RoomNames,
 } from "./keyViews"
+import { createKitchenView } from "./kitchen"
 import { createLeavesView } from "./leaves"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
@@ -163,13 +164,14 @@ export const createInnScene = (
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
+  const showKitchen = createKitchenView(stage)
 
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)
 
   const hooks = hooksIn(stage, roomNames)
   const cart = createCartView(stage, crowd.pusherOf)
-  const looseThings = createLooseThings(stage, crowd.keyOf, props, {
+  const looseThings = createLooseThings(stage, crowd, props, {
     ...{ hooks, piecesOn: cart.piecesOn },
   })
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
@@ -308,6 +310,7 @@ export const createInnScene = (
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
+      showKitchen(current)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)

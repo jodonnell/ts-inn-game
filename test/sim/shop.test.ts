@@ -370,7 +370,8 @@ describe.each(innItemsIn(CONFIG))("%s, as all that the inn can buy", (id) => {
 
   it("is there again in a game that was saved", () => {
     const night = at(fridayNight(innWorld, { players: ["ann"] }), DAY + 10)
-    const state: GameState = { ...night, innOwns: [id] }
+    const kitchen = id === "kitchen" ? { opensOn: 1 } : null
+    const state: GameState = { ...night, innOwns: [id], kitchen }
     const read = readSave(writeSave(state))
     expect(read.ok && read.state.innOwns).toEqual([id])
   })

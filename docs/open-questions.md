@@ -1771,7 +1771,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   Default: so.
 - (7.1) Nobody can speak to him. Default: so.
 - (7.1) He makes no sound at work. Default: so, as Sally makes none.
-- (7.1) SAVE_VERSION 94 together with bookings, no upgrade. Default: so.
+- (7.1) SAVE_VERSION 94 together with bookings and the kitchen, no upgrade. Default: so.
 - (7.1) Out of 100 mornings he is late on 30, and then comes between 10:30 AM and 12:30 PM, and doesn't come on 20. The first
   day he is hired for is no exception. Default: so.
 - (7.1) A note in the corner says so at 7 AM for 12 seconds, an hour before he is due, with one of three excuses by turns.
@@ -1795,3 +1795,62 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   and to who speaks to her. It is only talk, and costs nothing. On a short day she comes in at about 10, so that is short.
   Should she also work less that morning? Default: no.
 - (7.2) She says "hon" to players also as she speaks of him, and never to him. In Spanish it is "cielo". Default: so.
+
+## The kitchen
+
+Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on a branch of its own.
+
+- (6.1) The kitchen is in front of the lobby, below it in the picture, and not behind it: that way no other room has to
+  move. Its door is in the lobby's front wall, across from the front door. Default: so.
+- (6.1) It is sold as a thing for the inn, once for all, for 400, and opens as the next day begins, at 4 AM. Paid for after
+  that, on a page that is still open, it opens at once. Default: so.
+- (6.1) In the shop it is on the shelf "For the inn", after all that is cheaper, with a picture of a pan. Default: so.
+- (6.1) SAVE_VERSION 94 together with bookings and the handyman, no upgrade. Default: so.
+- (6.1) Lyle works in it only once it is open. Default: so.
+- (6.2) Who has phoned for their room pays more or less for the nights only, and as much as anybody for breakfast.
+  Default: so.
+- (6.2) Earplugs have nobody miss their breakfast. Default: so.
+- (6.1) It is on offer from the first evening on, before anybody can pay for it. Default: so, to be saved up for.
+- (6.2) Guests order as they go to sleep from 7 PM on, and not on the phone. Four in five do, each as likely toast, eggs or
+  both. Who comes home from a party doesn't. The first orders come on the evening after the morning on which the kitchen
+  opens. Default: so.
+- (6.2) They want it at a quarter of an hour between 7 and 9:30 AM, or before 8 if they have to go to work. They are up 45
+  minutes before that, however tired. Default: so.
+- (6.2) Who has ordered stays in their room until it comes, or until an hour after it was due. So they check out or go to
+  work later than they would have, and minds nobody who comes in meanwhile. Default: so.
+- (6.2) The note with all orders is at the right edge of the screen for everybody from 6 AM on, and in the evening only in
+  the kitchen. Default: so.
+- (6.2) What is drawn for an order goes by the step in which they fall asleep, so that nothing else in the game is drawn
+  differently, and nothing more has to be kept. Default: so.
+- (6.3) Toast takes 10 seconds and burns after 10 more, eggs 17 and 12. There is one toaster and one pan, each for one
+  breakfast at a time. It is `breakfast.cooks` in `src/sim/config/wishes.ts`. Default: so.
+- (6.3) E with empty hands begins either, and throws it away once it has burnt. With a tray in hand E puts it on that, good
+  or burnt. What is done stays where it is until then, and burns. Default: so.
+- (6.3) A lamp on each says how far it is: amber, green and red. In the kitchen the note says so as well, but nothing is
+  heard. A sound once something is done? Default: later.
+- (6.3) There are three trays, each with one plate, which are one thing. Default: so.
+- (6.3) Bread and eggs cost nothing and never run out. Default: so.
+- (6.4) A tray takes both hands: nobody takes one with a key in hand, or a key, a call or any work with one. The note says
+  so in the kitchen. Doors they still open. Default: so.
+- (6.4) What is on a tray is hot for 28 seconds from the first thing that is put on it. The way to the furthest room is some
+  16 at a walk. It steams until then, and the note says when it is cold. Default: so.
+- (6.4) Guests are handed it once they are awake, in bed or at their desk, and not while they sleep. All that they ordered has
+  to be on the tray, and more does no harm. Nobody eats at a table: it is gone at once. Default: so.
+- (6.4) Toast costs 15 and eggs 20, on top of the nights. The stars change what they pay for all of it. Default: so. With
+  four in five of three to five guests that is some 60 to 90 a day, so the kitchen has earned its 400 after five days or
+  so: more than the two to four that the plan wants. To be counted in 6.6.
+- (6.4) Hot and in time wins a star. Burnt, late, cold or never costs one: the worst of a breakfast counts, each once a stay,
+  so good and bad ones cancel each other out. They pay for what they got, however it was. Default: so.
+- (6.4) Early is as good as in time, as long as they are up. Default: so.
+- (6.5) A guest eats for 19 seconds, and then the tray stands in the hallway beside their door, not in their room: nobody has
+  to go in there for it, and minds being walked in on. While they eat it is nowhere to be seen. Default: so.
+- (6.5) A used tray in the hallway bothers no guest, as an empty cup doesn't. One with food on it that lies about does, and
+  so does any in a guest's room. Default: so.
+- (6.5) Used trays go in the sink with E, one at a time, and there E is held to wash them up, 2.5 seconds for each. So does a
+  tray with something on it that nobody wants any more. Default: so.
+- (6.5) Sally leaves trays to the players, and washes nothing up. Default: so.
+- (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so.
+- (6.4) A guest at the desk in their room can be handed breakfast from right in front of their chair. For a coffee or a towel
+  one has to stand beside it, as in front they are out of reach by a hair. The same for those? Default: left as it was.
+- (6.6) One test player who does one thing after another manages three breakfasts an hour or more apart, all good, but not
+  four that are 45 minutes apart. To be counted in 6.6.

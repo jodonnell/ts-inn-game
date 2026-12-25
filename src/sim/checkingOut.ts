@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import { CONFIG, type Config } from "./config"
+import { trayOf } from "./cooking"
 import { headOut } from "./days"
 import { canTakeKey } from "./keys"
 import { withLinenUsed } from "./linen"
@@ -20,32 +21,34 @@ import { isTalkedTo } from "./standing"
  * without having paid, or pays twice, as only `payBill` has them leave a room.
  */
 
-/** What all the nights of a guest cost, in the room they have, if any. */
+/** What all the nights of a guest cost, in the room they have, if any, and what they ate. */
 const fullPriceOf = (
-  { room, cameOn, checksOut, fineBed, booked }: Guest,
+  { room, cameOn, checksOut, fineBed, booked, ate }: Guest,
   { roomPrices, betterBed, bookings: { callers } }: Config,
 ): number => {
-  if (room === null) return 0
+  const eaten = ate?.costs ?? 0
+  if (room === null) return eaten
   const perNight = roomPrices[room] + (fineBed ? betterBed.perNight : 0)
-  // Who has phoned pays as they said.
+  // Who has phoned pays as they said, but as much as anybody for what they eat.
   const percent = booked === undefined ? 100 : callers[booked].pays
-  return Math.round(((checksOut - cameOn) * perNight * percent) / 100)
+  const nights = checksOut - cameOn
+  return Math.round((nights * perNight * percent) / 100) + eaten
 }
 
-/** What they would pay for them now: it goes by how happy they are. */
+/** What they would pay for all of it now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
   amountFor(fullPriceOf(guest, config), starsOf(guest, config), config)
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
- * their key has it in hand, unless they can carry no other, or the room is one of those kept
+ * their key has it in hand, unless they can carry no other, have a tray, or the room is one of those kept
  * now: then it goes on its hook, as it does with no player. It changes nothing for
  * anyone else.
  */
 export const payBill = <
   T extends Pick<
     GameState,
-    "keys" | "players" | "guests" | "payments" | "innOwns"
+    "keys" | "players" | "guests" | "payments" | "innOwns" | "trays"
   >,
 >(
   state: T,
@@ -63,7 +66,11 @@ export const payBill = <
   const { room } = guest
   const player = state.players.find(({ id }) => id === playerId)
   const canTake =
-    player !== undefined && !kept.includes(room) && canTakeKey(keys, player)
+    player !== undefined &&
+    // Which takes both hands
+    trayOf(state, player.id) === undefined &&
+    !kept.includes(room) &&
+    canTakeKey(keys, player)
   const stars = starsOf(guest, config)
   const amount = billOf(guest, config) + tipFor(state, stars, config)
   const holder: KeyHolder = canTake ? { kind: "player", id: player.id } : "rack"
@@ -97,14 +104,16 @@ const minutesForLuggage = (
 }
 
 /**
- * Someone who stays, once it is time for them to go down. What they still want
- * can't be brought any more then, and it is as if it had come too late.
+ * Someone who stays, once it is time for them to go down, and they have had the breakfast
+ * that they ordered, or have given up on it. What else they still want can't be brought any
+ * more then, and it is as if it had come too late.
  */
 const goDown = (guest: Guest, now: number, config: Config): Guest => {
-  const { plan, checkOutAt } = guest
+  const { plan, checkOutAt, breakfast } = guest
   if (plan !== "stay" || checkOutAt === undefined) return guest
   if (now < checkOutAt + minutesForLuggage(guest, checkOutAt, config))
     return guest
+  if (breakfast) return guest
   const going = headOut(guest, "bringKey")
   if (going.plan !== "bringKey") return going
   const { wants, ...left } = going
@@ -148,6 +157,7 @@ type Around = Pick<
   | "cups"
   | "linen"
   | "mud"
+  | "trays"
 >
 type Left = Pick<
   GameState,
