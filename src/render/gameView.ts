@@ -2,6 +2,7 @@ import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { isCutToBlack } from "@/src/sim/ending"
+import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
@@ -212,7 +213,7 @@ export const createGameView = ({
     fitWindow()
     const given = getFrame()
     const [previous, current] = [given.previous, given.current].map((state) =>
-      asSeen(world, state, CONFIG),
+      withFriends(asSeen(world, state, CONFIG)),
     )
     const frame: Frame =
       current === given.current ? given : { ...given, previous, current }

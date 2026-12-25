@@ -18,6 +18,7 @@ import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
 import { isAtCoffee } from "@/src/sim/pot"
+import { isCheering, isHiding } from "@/src/sim/surpriseParty"
 import { isAghast } from "@/src/sim/uproar"
 import { isWaiting, saidByVisitor } from "@/src/sim/visit"
 import { visitorAt } from "@/src/sim/visitor"
@@ -329,6 +330,8 @@ const doneByGuest = (
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
   if (guest.bitten) return { ...STANDING, pose: "yowch" }
+  if (isHiding(state, id)) return { ...STANDING, pose: "hide" }
+  if (isCheering(state, id)) return { ...STANDING, pose: "cheer" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
