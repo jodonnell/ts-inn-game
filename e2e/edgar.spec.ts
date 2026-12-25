@@ -18,15 +18,9 @@ test("the night porter takes a call, and tells who is in the lobby what he promi
   while (roomOf(edgarIn(start)?.place) !== "lobby")
     start = tick(innWorld, start, {})
   await startAt(page, place, start)
-  await expect(
-    page.locator(".aloud").getByText("Front desk, good evening!"),
-  ).toBeVisible({ timeout: 30_000 })
-    path: "/tmp/claude-0/-home-user-ts-inn-game/e3dfa46a-ff8d-574a-b074-a4484ca6c446/scratchpad/call.png",
-  })
-  await expect(page.getByText("Room 1 rang.").first()).toBeVisible({
-    timeout: 30_000,
-  })
-    path: "/tmp/claude-0/-home-user-ts-inn-game/e3dfa46a-ff8d-574a-b074-a4484ca6c446/scratchpad/tells.png",
-  })
+  const aloud = page.locator(".aloud")
+  const soon = { timeout: 30_000 }
+  await expect(aloud.getByText("Front desk, good evening!")).toBeVisible(soon)
+  await expect(aloud.getByText("Room 1 rang.")).toBeVisible(soon)
   expect(edgarIn(await getState(page))?.tells).toBeUndefined()
 })
