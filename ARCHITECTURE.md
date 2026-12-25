@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day, and on others the goose is back (`goose`): see below. No more than that
+  goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -262,6 +263,10 @@ bites a guest, stalks the nearest person along the ways of the mouse, hisses, an
 before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
 it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
 before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
+On a later day on which it is out there (`gooseReturns.ts`), guests leave the front door open behind them. It honks in
+the street while that is open, and once it has stood open for an hour on end it comes in (`bringBackGoose`). Until its first
+bite of that day it wants only whom it bit last (`grudge` in the state), if they are up and about, also behind shut doors.
+It has had enough after some hours.
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.
@@ -454,6 +459,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
   plays the whole story with every ending, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
-- With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+- With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose. `?trouble=goose`
+  has the goose out there at once, in a game alone: in a saved one if that has got to Sunday, and else on a Sunday in an empty
+  inn (`withTrouble.ts`, where others can be added). In a real build neither `?e2e` nor `?trouble` does anything.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

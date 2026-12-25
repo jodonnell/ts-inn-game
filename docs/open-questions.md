@@ -1397,3 +1397,15 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (goose) It is back on 15 days in a hundred from Sunday on, with no rain and no mouse, and comes in once a day at most. The
+  numbers are `troubles.goose` in `src/sim/config/troubles.ts`. Default: so.
+- (goose) Guests always shut doors that they have opened, so the front door would never stand open. On a day on which it is out
+  there they leave that one open, until it has come in or it is evening. Sally still shuts it. Default: so.
+- (goose) The hour counts from when it is out there, and starts anew each time the door is shut. It is 38 seconds. Default: so.
+- (goose) Nobody sees it in the street before it comes in: it is heard, and a player says so. Default: so.
+- (goose) It wants only whom it bit last until its first bite of that day, whoever that gets, and then goes for all, as ever. A
+  guest whom it bit last can be bitten once more, and minds it no more for that. Default: so.
+- (goose) The first guest whom it bites on a day gives a star less, as on the first day. None does if somebody whom it bit on
+  an earlier day is still there. Default: so.
+- (goose) On a later day it struts out by itself after three hours, about 2 minutes, or at 7:15 PM. Default: so.
+- (goose) SAVE_VERSION 90 to 92, no upgrade. Default: so.
