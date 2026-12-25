@@ -9,6 +9,7 @@ import { smokingStove } from "./smoke"
 import { withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
 import type { GameState, Guest } from "./state"
+import { isOutForSmoke } from "./stays"
 import { middleOf, placeOf, type Place, type World } from "./world"
 import { frontDoorOf } from "./visitor"
 
@@ -78,6 +79,11 @@ const goesOut = (guest: Guest): Guest => {
       return guest
   }
 }
+
+/** Whether somebody went out as they were in bed, and isn't back there yet. */
+export const isOutInPajamas = ({ plan, doing, smokedOut }: Guest): boolean =>
+  smokedOut === "inPajamas" &&
+  (isOutForSmoke({ plan }) || (plan === "stay" && doing === "toBed"))
 
 type Around = Pick<
   GameState,
