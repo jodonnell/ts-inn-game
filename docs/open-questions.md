@@ -1397,3 +1397,16 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (Bees) They come on 15 days of a hundred, on none with rain or a mouse, between 9 AM and 3 PM. Default: so.
+- (Bees) The sweet thing is a cup of coffee, which has far too much sugar in it, rather than something new to carry. A
+  player says so as they come in, and so does who is stung. Default: so.
+- (Bees) They don't fly out by themselves through an open front door before 6:30 PM: a guest who goes out would let them out by
+  chance. Default: so.
+- (Bees) Players are slowed to 55% among them and yelp, but drop nothing and lose nothing. A guest who is stung gives a star less,
+  once. Running from them costs nothing. Default: so.
+- (Bees) Who sleeps, has a hangover and drinks no coffee, waits for something they asked for, or checks out that day stays in
+  their room with them, and can be stung there if they are awake. So does who finds no free seat. Default: so.
+- (Bees) Sally and new guests at the desk take no notice, but for being stung. Sally isn't. Default: so.
+- (Bees) `?trouble=bees` plays on a Saturday, a day sooner than they come in a real game, for the page to open sooner. Default:
+  so.
+- (Bees) SAVE_VERSION 90, no upgrade. Default: so.

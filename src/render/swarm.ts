@@ -86,7 +86,7 @@ const copied = (attribute: BufferAttribute, times: number) => {
 }
 
 const createSwarmShape = () => {
-  const one = beeShape().toNonIndexed()
+  const one = beeShape()
   const shape = new BufferGeometry()
   for (const [name, attribute] of Object.entries(one.attributes))
     shape.setAttribute(name, copied(attribute as BufferAttribute, BEES))
