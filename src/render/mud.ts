@@ -108,7 +108,7 @@ const HEEL: readonly Corner[] = [
 
 /** How far a puddle spreads, in tiles: further than it has to be mopped from. */
 const PUDDLE = { width: 1.75, depth: 1 }
-const WATER = { deep: 0x4aa3dc, edge: 0xa8dcf4, light: 0xeefaff }
+const WATER = { deep: 0x78b7d6, edge: 0xb4dbea, light: 0xeefaff }
 
 /** A puddle of clean water, around its middle, on top of any rug. */
 export const puddlePatch = () => {

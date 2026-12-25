@@ -29,8 +29,10 @@ const PROFILE: readonly Corner[] = [
   [0.25, 1],
   [0, 1.03],
 ]
-const SIDES = 24
-const WATER = { blue: 0x4aa8de, white: 0xe4f6ff }
+const SIDES = 48
+const WATER = [0x5fb3e0, 0xeaf8ff, 0x86cbee, 0xc4e8f9] as const
+/** How much further down its rim hangs in some places than in others. */
+const RAGGED = 0.13
 
 const createShape = () =>
   cover(
@@ -39,10 +41,18 @@ const createShape = () =>
       (u, v) => {
         const [out, up] = PROFILE[Math.round(v * (PROFILE.length - 1))]
         const way = 2 * Math.PI * u
-        return [out * Math.sin(way), up, out * Math.cos(way)]
+        const hangs = Math.max(0, out - 0.15) / 0.35
+        const drips = Math.sin(7 * way) + 0.6 * Math.sin(11 * way + 1)
+        const wide = out * (1 + 0.1 * hangs * Math.sin(5 * way))
+        return [
+          wide * Math.sin(way),
+          up - RAGGED * hangs * Math.max(0, drips),
+          wide * Math.cos(way),
+        ]
       },
-      // White streaks wind up it.
-      (u, v) => ((u * 4 + v * 2) % 1 < 0.34 ? WATER.white : WATER.blue),
+      // Streaks wind up it.
+      (u, v) =>
+        WATER[Math.floor((u * SIDES) / 2 + v * PROFILE.length) % WATER.length],
     ),
     ...(["plain", 1] as const),
   )

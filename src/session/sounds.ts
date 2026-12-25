@@ -147,7 +147,7 @@ export const createEars = ({
   const { hearMice, hearGoose, hearBites } = createAnimalEars({
     ...{ listener, play, config },
   })
-  const { floodHeard, hearDrain } = createWaterEars({
+  const { floodHeard, hearDrain, hearGeyser } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
@@ -342,6 +342,7 @@ export const createEars = ({
       play("sigh")
     hearGoose(last, state)
     hearDrain(last, state)
+    hearGeyser(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
