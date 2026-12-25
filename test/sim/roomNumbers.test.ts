@@ -3,6 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { doorOf } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { litterIn } from "@/src/sim/litter"
 import {
@@ -14,6 +15,7 @@ import {
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { whereItGoes } from "@/src/sim/whereTo"
 import { isStuck } from "@/src/sim/walking"
 import { roomAt, type Place } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
@@ -176,5 +178,34 @@ describe("the numbers of the guest rooms", () => {
     }
     const swapped = swapPlayers({ ...night, numbers })
     expect(swapped.numbers[numberIdOf(ONE)]).toMatchObject({ by: "ann" })
+  })
+})
+
+describe("the key of a room whose number is off", () => {
+  const keyOf = (state: GameState, room: string): GameState => ({
+    ...state,
+    keys: { ...state.keys, [room]: { kind: "player", id: "ann" } },
+  })
+  const doorShown = (state: GameState) =>
+    whereItGoes(world, state, state.players[0], CONFIG).door
+  const idOf = (room: string) => doorOf(world, room)!.id
+
+  it("shows whoever has it which door it fits, with a number in hand or not", () => {
+    expect(doorShown(holding(ONE, OTHER))).toBeNull()
+    expect(doorShown(keyOf(holding(ONE, OTHER), ONE))).toBe(idOf(ONE))
+    expect(doorShown(keyOf(fallen(), OTHER))).toBe(idOf(OTHER))
+  })
+
+  it("shows the way there from elsewhere", () => {
+    const atDesk = keyOf(fallen(), ONE)
+    const players = [{ ...atDesk.players[0], place: world.desk }]
+    const [toHallway] = world.rooms[roomAt(world, world.desk)].doors.filter(
+      ({ to }) => to.room === HALLWAY,
+    )
+    expect(doorShown({ ...atDesk, players })).toBe(toHallway.id)
+  })
+
+  it("shows nothing once that number hangs there", () => {
+    expect(doorShown(keyOf(quiet(), ONE))).toBeNull()
   })
 })

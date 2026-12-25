@@ -14,6 +14,7 @@ import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { strippedIn } from "./linen"
+import { hasItsNumber } from "./numbers"
 import { isClosed } from "./openRooms"
 import { isRailBare } from "./towels"
 import { wantingIn } from "./wishes"
@@ -22,7 +23,8 @@ import { roomAt, type World } from "./world"
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
- * to the fuse box while the power is out.
+ * to the fuse box while the power is out, and with the key of a room to its door while the
+ * number is off that.
  */
 
 /**
@@ -179,6 +181,24 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/**
+ * The door that a key in hand fits, or the one towards it, while the number is off that:
+ * it is how to find out where a number goes. Else nobody is told what a key is for.
+ */
+const toDoorOfKey = (
+  world: World,
+  state: GameState,
+  { id }: Player,
+  here: string,
+): WhereTo => {
+  const room = Object.keys(state.keys).find((each) => {
+    const holder = state.keys[each]
+    return holder !== "rack" && holder.kind === "player" && holder.id === id
+  })
+  if (room === undefined || hasItsNumber(state, room)) return NOWHERE
+  return { goals: [], door: doorTowards(world, here, [room]) }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -190,7 +210,12 @@ export const whereItGoes = (
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
   if (all.length === 0)
-    return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+    return isToBeMended(state, config)
+      ? toFuseBox(world, state, here)
+      : toDoorOfKey(world, state, player, here)
+  // Of a number, players are to find out themselves where it goes.
+  if (all.every((id) => Object.hasOwn(state.numbers, id)))
+    return toDoorOfKey(world, state, player, here)
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.
