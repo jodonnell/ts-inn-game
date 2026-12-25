@@ -234,6 +234,49 @@ describe("the power on a later day", () => {
   })
 })
 
+describe("the roof on a later day", () => {
+  const { roofLeaks } = CONFIG.troubles
+  const wet = [1, 2, 3, 4]
+    .flatMap((seed) => drawnOn(seed))
+    .map(({ troubles }) => troubles)
+    .filter(({ rain }) => rain)
+
+  it("is to leak in some of the rain, well within it, and never with the power out", () => {
+    const leaky = wet.filter(({ leaksAt }) => leaksAt !== undefined)
+    const share = (100 * leaky.length) / wet.length
+    expect(share).toBeGreaterThan(roofLeaks.percent * 0.6)
+    expect(share).toBeLessThan(roofLeaks.percent * 1.4)
+    for (const { rain, leaksAt, cutAt } of leaky) {
+      expect(cutAt).toBeUndefined()
+      const after = leaksAt! - rain!.from
+      expect(after).toBeGreaterThanOrEqual(roofLeaks.after.from)
+      expect(after).toBeLessThan(roofLeaks.after.to)
+      expect(leaksAt).toBeLessThan(rain!.until - CONFIG.troubles.rain.fades)
+    }
+  })
+
+  it("must be to leak while it rains", () => {
+    const day = 2
+    const noon = day * DAY + 12 * HOUR
+    const rain = { from: noon - HOUR, until: noon + HOUR }
+    const stateWith = (troubles: Partial<GameState["troubles"]>) => ({
+      ...at(fridayNight(world), noon),
+      troubles: { random: 1, day, ...troubles },
+      guests: [],
+      keys: allOnRack(fridayNight(world)),
+    })
+    const fine = stateWith({ rain, leaksAt: noon })
+    expect(stateOf(fine, world)).toBe(fine)
+    for (const wrong of [
+      { leaksAt: noon },
+      { rain, leaksAt: rain.from - 1 },
+      { rain, leaksAt: rain.until },
+      { rain, leaksAt: noon, cutAt: noon },
+    ])
+      expect(stateOf(stateWith(wrong), world)).toBeNull()
+  })
+})
+
 describe("a mouse on a later day", () => {
   const { mouse: rules } = CONFIG.troubles
   const day = 2

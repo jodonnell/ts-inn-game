@@ -458,6 +458,8 @@ export type Troubles = Readonly<{
   rain?: Readonly<{ from: number; until: number }>
   /** When the power fails in that rain. It is missing if it doesn't. */
   cutAt?: number
+  /** When the roof begins to leak in it. It is missing if it doesn't: see leaks.ts. */
+  leaksAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
 }>

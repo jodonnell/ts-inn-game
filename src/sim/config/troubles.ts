@@ -28,6 +28,13 @@ export const TROUBLES = {
       // Once it rains as hard as it will, and an hour at least before that is over
       after: { from: 60, to: 180 },
     },
+    /** The roof that leaks in it, on a day on which the power doesn't fail: see leaks.ts. */
+    roofLeaks: {
+      /** It does on so many rainy days of a hundred, */
+      percent: 35,
+      /** from so many minutes after it has begun to rain, until that is over. */
+      after: { from: 45, to: 90 },
+    },
     /** The mouse that comes in by the front door. */
     mouse: {
       /** It does on so many days of a hundred, on none of which it rains, */

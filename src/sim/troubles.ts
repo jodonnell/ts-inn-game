@@ -10,7 +10,7 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
+ * on it, and whether the power fails or the roof leaks in that, or whether a mouse comes in, by random numbers of its own, so that nothing
  * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
  * on without power to outage.ts, and what the mouse does to scurrying.ts.
  */
@@ -19,7 +19,7 @@ import type { World } from "./world"
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, roofLeaks, mouse } }: Config,
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
   if (chance.value >= rain.percent + mouse.percent)
@@ -34,7 +34,12 @@ const drawFor = (
   const from = day * MINUTES_PER_DAY + begins.value
   const drawn = { day, rain: { from, until: from + lasts.value } }
   const fails = randomBelow(lasts.random, 100)
-  if (fails.value >= powerCut.percent) return { ...drawn, random: fails.random }
+  if (fails.value >= powerCut.percent + roofLeaks.percent)
+    return { ...drawn, random: fails.random }
+  if (fails.value >= powerCut.percent) {
+    const after = numberIn(roofLeaks.after, fails.random)
+    return { ...drawn, random: after.random, leaksAt: from + after.value }
+  }
   const after = numberIn(powerCut.after, fails.random)
   return { ...drawn, random: after.random, cutAt: from + after.value }
 }
