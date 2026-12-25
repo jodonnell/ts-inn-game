@@ -192,6 +192,15 @@ describe("a guest whom nobody tells", () => {
   })
 })
 
+it("leaves nothing of what they said once it is said and they are back up", () => {
+  const isBack = (s: GameState) => guestIn(s).plan === "stay"
+  for (const start of [there, told]) {
+    const back = untilSo(start, isBack, NEVER).at(-1)!
+    const later = run(back, clocks.claimsEvery).at(-1)!
+    expect(guestIn(later).says).toBeUndefined()
+  }
+})
+
 it("is over by noon in an inn that nobody sees to", () => {
   const [first] = [at(early(), day * DAY + 12 * HOUR)]
   const { hourOff } = guestIn(run(first, 1).at(-1)!)

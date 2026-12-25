@@ -5,7 +5,7 @@ import { isWithinTiles } from "./hearing"
 import { deal } from "./random"
 import { nearestInReach } from "./reach"
 import { shared } from "./shared"
-import { isSaidBy } from "./speech"
+import { isSaidBy, withoutSaid } from "./speech"
 import { bodyOf, isTalkedTo } from "./standing"
 import type { GameState, Guest, Player } from "./state"
 import { roomAt, type Place, type World } from "./world"
@@ -30,6 +30,11 @@ export const CLAIMS = [
 export const WHEN_TOLD = [
   ...(["upSinceFiveTwice", "couldHaveSlept"] as const),
 ] as const satisfies readonly LineId[]
+
+const LINES: readonly LineId[] = [
+  ...[...CLAIMS, ...WHEN_TOLD],
+  "foundOutTheTime",
+]
 
 type Off = Pick<Guest, "hourOff">
 
@@ -154,7 +159,11 @@ export const stepClocks = (
   const isOver = minute >= config.troubles.clocks.foundOutAt
   return shared(
     guests,
-    guests.map((guest): Guest => {
+    guests.map((each): Guest => {
+      // Only who goes on wondering remembers what they said last.
+      const isWondering =
+        each.hourOff === "about" && each.plan !== "stay" && each.plan !== "out"
+      const guest = isWondering ? each : withoutSaid(each, LINES, step, config)
       const { hourOff, ...knows } = guest
       if (hourOff === undefined || hourOff === "foundOut") return guest
       const isGone = guest.plan === "out"
