@@ -1380,3 +1380,7 @@ The plan is `docs/outer-loop-plan.md`.
 - (Upgrades) Only who comes in from the street once there are cookies gets one, and they never run out. The report has them
   as a reason only if they made up for something. Default: so.
 - (Upgrades) SAVE_VERSION 86 for the cookies, no upgrade. Default: so.
+- (Upgrades) With bathrobes a room that was made up while its guests were out is worth 2 stars rather than 1. As 5 is the
+  most, it only pays for guests whom something has bothered. One who finds it so twice is pleased once, as before. The
+  report names the bathrobes after the room, also if they changed nothing. Worth 70? Default: so.
+- (Upgrades) SAVE_VERSION 87 for the bathrobes, no upgrade. Default: so.

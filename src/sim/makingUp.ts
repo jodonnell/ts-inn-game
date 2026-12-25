@@ -12,6 +12,7 @@ import { replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isAtWork, isOnOuting } from "./stays"
 import { looseIn, strew, strewSome } from "./strewing"
+import { hasUpgrade } from "./upgrades"
 import { roomAt, type World } from "./world"
 import { isSaidBy, withoutSaid } from "./speech"
 
@@ -39,6 +40,7 @@ type Rooms = Pick<
   | "cups"
   | "linen"
   | "random"
+  | "innOwns"
 >
 
 /** Whether a guest is in their room, or still in its door, or shutting it. */
@@ -126,7 +128,7 @@ const FINDS = {
 
 /**
  * A guest who has just come back to their room, and looks at it. They only mind
- * the bed, but are pleased only if it is fully clean.
+ * the bed, but are pleased only if it is fully clean, and then by bathrobes too.
  */
 const lookAround = <T extends Rooms>(
   world: World,
@@ -140,10 +142,12 @@ const lookAround = <T extends Rooms>(
   const isMade = wrong === null || wrong === "floor"
   if (isMade && !isFullyClean(world, state, room)) return guest
   const found = isMade ? "madeUp" : "notMadeUp"
+  const hasRobes = found === "madeUp" && hasUpgrade(state, "bathrobes")
   const { says } = guest
   const isBusy = says !== undefined && !isSaidBy(says, step, config)
   return {
     ...{ ...guest, [found]: true },
+    ...(hasRobes && { bathrobes: true }),
     ...(!isBusy && { says: { line: FINDS[found], since: step } }),
   }
 }

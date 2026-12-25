@@ -358,6 +358,8 @@ export type Memories = Readonly<{
    * until then, and stays.
    */
   madeUp?: true
+  /** There were bathrobes in it then. It is missing if there never were. */
+  bathrobes?: true
   /** The same for finding their bed not made. */
   notMadeUp?: true
   /** How often noise of players has woken them. It is missing until it has. */

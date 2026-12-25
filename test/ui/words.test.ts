@@ -1036,6 +1036,7 @@ describe.each([
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
       "But there were cookies at the desk.",
+      "There were bathrobes in it, too.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1076,6 +1077,7 @@ describe.each([
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
       "Pero había galletas en recepción.",
+      "Y además había albornoces.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1119,7 +1121,7 @@ describe.each([
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
         ...["lateWish", "noCoffee"],
-        ...["madeUp", "notMadeUp", "cookies"],
+        ...["madeUp", "notMadeUp", "cookies", "bathrobes"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

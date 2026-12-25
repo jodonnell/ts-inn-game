@@ -28,6 +28,7 @@ export type Reason =
   | "lateWish"
   | "noCoffee"
   | "madeUp"
+  | "bathrobes"
   | "notMadeUp"
   | "cookies"
 
@@ -68,6 +69,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
+    [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
   ]
   const counted = causes.flatMap(([reason, change]) =>

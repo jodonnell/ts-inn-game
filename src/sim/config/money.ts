@@ -24,6 +24,8 @@ const INN_SHOP = {
    * to who comes in once there are some: see stays.ts
    */
   deskCookies: { price: 40, stars: 1 },
+  /** How many more stars a room is worth that was made up while they were out: see makingUp.ts */
+  bathrobes: { price: 70, stars: 1 },
 } satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
 export type InnItemId = keyof typeof INN_SHOP
 
