@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
+import { stepWebs } from "@/src/sim/cobwebs"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { Web } from "@/src/sim/disrepair"
@@ -95,6 +96,19 @@ describe("a cobweb that was swept", () => {
       expect(wait).toBeGreaterThanOrEqual(comesBack.from)
       expect(wait).toBeLessThanOrEqual(comesBack.to)
     }
+  })
+
+  it("is back after as long, whichever of two that go at once was begun first", () => {
+    const [one, other] = world.rooms[ROOM].webs!
+    const ids = [one.id, other.id]
+    const sweptInOrder = (order: readonly string[]) => {
+      const begun = order.map((id) => [id, { work: workSteps - 1 }] as const)
+      const state = { ...tidy({}), webs: Object.fromEntries(begun) }
+      return stepWebs(world, state, ids, NOW, CONFIG)
+    }
+    const swept = sweptInOrder(ids)
+    expect(Object.keys(swept.webs)).toHaveLength(2)
+    expect(sweptInOrder(ids.toReversed())).toEqual(swept)
   })
 
   it("hangs there again from then on", () => {

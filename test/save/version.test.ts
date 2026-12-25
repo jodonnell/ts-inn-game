@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { SAVE_VERSION, writeSave } from "@/src/save/format"
 import { isRising, isUpset } from "@/src/sim/beds"
+import { brokenIn } from "@/src/sim/boards"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -53,7 +54,7 @@ const fieldsIn = (data: unknown, path = ""): string[] => {
   )
 }
 
-/** Every field in the states as a save writes them. Cobwebs and floorboards are all alike. */
+/** Every field in the states as a save writes them. */
 const shapeOf = (states: readonly GameState[]) =>
   [
     ...new Set(
@@ -61,9 +62,7 @@ const shapeOf = (states: readonly GameState[]) =>
         const { state: saved } = JSON.parse(writeSave(state)) as {
           state: unknown
         }
-        return fieldsIn(saved).map((field) =>
-          field.replace(/^(webs|boards)\.[\w-]+/, "$1[]"),
-        )
+        return fieldsIn(saved)
       }),
     ),
   ].sort()
@@ -156,6 +155,13 @@ const rooms = () =>
     }),
   )
 
+/** All cobwebs and broken floorboards there are, as a save has a list of each, by their ids */
+const runDown = () => {
+  const webs = Object.values(innWorld.rooms).flatMap(({ webs = [] }) => webs)
+  const ids = [webs.map(({ id }) => id), [...brokenIn(innWorld)]]
+  return ids.map((each) => `${each.length}, ${hashOf(each.toSorted())}`)
+}
+
 /** Of version 14, as a save writes it */
 const SHAPE = [
   "arrivals.came: number",
@@ -167,7 +173,7 @@ const SHAPE = [
   "bins.room-1: number",
   "bins.room-5: number",
   "boards[].work: number",
-  "boards[]: string",
+  "boards[]: number",
   "cans.supply-closet: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
@@ -477,6 +483,7 @@ const SHAPE = [
   "step: number",
   "stormHit.room-4: number",
   "stormHit.room-5: number",
+  "takenBefore: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -488,8 +495,8 @@ const SHAPE = [
   "visit.served: number",
   "visit.told: number",
   "visit: null",
-  "webs[].backAt: number",
   "webs[].work: number",
+  "webs[]: number",
   "wind.again: number",
   "wind.blows: number",
   "wind.over: number",
@@ -890,7 +897,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       plans: plansIn(states).sort(),
       lines: Object.keys(DIALOGUE).sort(),
       numbers: numbers(),
-      rooms: rooms(),
+      ...{ rooms: rooms(), runDown: runDown() },
       ...{ guestRooms: Object.keys(guestRooms), desk, counter, wayOut },
       seats: seats.map(({ id }) => id),
       coffee,
@@ -903,7 +910,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 85,
+    version: 87,
+    runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

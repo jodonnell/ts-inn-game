@@ -479,8 +479,12 @@ describe.each([
 
     it("has them check out on their mornings, the first and the next", () => {
       const leaving = stayers.filter(({ checksOut }) => checksOut <= 1)
-      const { payments, doors, guests } = states.at(-1)!
-      expect(payments.map(({ guest }) => guest).toSorted()).toEqual(
+      const { doors, guests } = states.at(-1)!
+      // Those of the first day aren't kept one by one on the next.
+      const paid = new Set(
+        states.flatMap(({ payments }) => payments.map(({ guest }) => guest)),
+      )
+      expect([...paid].toSorted()).toEqual(
         // And who came late on the first day, for the room that was reserved
         [...leaving.map(({ id }) => id), VISITOR].toSorted(),
       )

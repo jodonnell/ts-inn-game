@@ -1244,7 +1244,8 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - They still only ask for towels, coffee and a blocked toilet. More kinds of wishes? Default: later.
 - The save code of an inn that nobody cleans can now be some 2100 characters long on the second day, more than the 2000
   that some chat apps take. That of a game played well gets there after ten days or so, as all that guests have ever paid
-  is in it. Should payments of days that are over become one sum? Default: later.
+  is in it. Should payments of days that are over become one sum? Default: later. **Settled 2026-12-25: they do, see
+  "Shorter save codes" below.**
 
 ## The game from day to day
 
@@ -1362,3 +1363,19 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## Shorter save codes
+
+- Payments of the day before become one sum at 6 AM, as all are up then and nobody can have the report on it open any
+  more. After that nobody can look up what a guest of an earlier day paid, or why. Default: so, as nothing showed it.
+- A save has a list with a value for each cobweb and each broken floorboard of the inn, by the order of their ids. So one
+  that is made in an inn with other cobwebs has them mixed up, unless SAVE_VERSION rises with those. Default: so, as a test
+  asks for that whenever there are others, and it would do no harm.
+- Codes start with INN2 now, as they have one character in place of each of 32 names of fields. A code from before is
+  called older, and one of these is newer to a game from before. Default: so.
+- Measured on days 1, 2, 3, 5 and 10, in four games in which players see to everything and three of a full inn that nobody
+  cleans: the longest code went from 2525 characters to 1545 in the first, and from 2028 to 1856 in the others. Neither
+  grows from day to day any more. More could still be saved in guests, who take some 100 characters each. Default: enough.
+- A test plays ten days of each kind, which takes about two minutes on a slow computer. Shorter? Default: no, as only a
+  long game shows what adds up.
+- SAVE_VERSION 86 and 87, no upgrade. Default: so.

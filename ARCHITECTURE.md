@@ -61,7 +61,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
-  on the floor, bins, the big can, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
+  on the floor, bins, the big can, bags, payments (as one sum once their day is over), which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
@@ -368,7 +368,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
 ## Saving: `src/save/`
 
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
-  friend, which both of them keep. A save code moves a game to another computer.
+  friend, which both of them keep. A save code moves a game to another computer: it is
+  the text of a save, with one character for each of the longest names in it (`NAMES` in `code.ts`), packed.
 - A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
   more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
   never overwritten without asking.
@@ -381,9 +382,9 @@ steps of the night, by the same rules, until they get up at 6 AM.
   So are bags and towels while there are none about, the laundry while it is as at first, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
-  end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes
-  for some ten days, as payments add up; one of a full inn that nobody cleans can be over it: `test/save/code.test.ts`
-  checks that such games stay under 2200.
+  end, and one of mud is counted from the one before. Cobwebs and floorboards are a list each, with a value for every
+  one of the inn, in the order of their ids. A code stays under the 2000 characters that a chat app takes
+  for ten days and more, also that of a full inn that nobody cleans: `test/save/longGames.test.ts` checks both.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

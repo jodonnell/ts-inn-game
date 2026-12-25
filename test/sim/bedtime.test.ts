@@ -7,6 +7,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { askedOf, dayReportOf } from "@/src/sim/report"
 import { interactionsOf } from "@/src/sim/interaction"
+import { moneyOf } from "@/src/sim/money"
 import type { GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
@@ -208,6 +209,23 @@ describe("the report at the end of the day", () => {
       ],
     })
     expect(dayReportOf(inn, state, 0, CONFIG).taken).toBe(100)
+  })
+
+  it("is over in the morning, and what guests have paid until then is one sum", () => {
+    const old = [paid("pat", "room-1", 10 * HOUR), paid("kim", "room-2", DAY)]
+    // Since the day has begun, with everybody still in bed
+    const early = paid("lee", "room-3", DAY + wakeAt - HOUR)
+    const before = {
+      ...at(step(evening(), { ann: E }), DAY + wakeAt - 1),
+      ...{ payments: [...old, early], takenBefore: 50 },
+    }
+    const [last, up] = untilUp(before).slice(-2)
+    expect(last).toMatchObject({ payments: before.payments, takenBefore: 50 })
+    expect(up).toMatchObject({ payments: [early], takenBefore: 250 })
+    expect(moneyOf(up)).toBe(moneyOf(last))
+    expect(dayReportOf(inn, up, SATURDAY, CONFIG)).toMatchObject({
+      ...{ taken: 100, takenInAll: 350 },
+    })
   })
 
   it("tells which rooms are left to be made up, and which bins to be emptied", () => {

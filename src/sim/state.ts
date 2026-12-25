@@ -558,8 +558,10 @@ export type GameState = Readonly<{
   extras: Readonly<Record<ExtraId, readonly number[]>>
   phone: Phone
   maid: Maid
-  /** Oldest first. */
+  /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
+  /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */
+  takenBefore: number
   /** What of that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
