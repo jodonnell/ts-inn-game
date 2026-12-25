@@ -24,27 +24,29 @@ and the bank gets nastier.
 
 ## The numbers to start with
 
-Worked out by hand, and not played yet. A night costs 90 in Room 1 and 50 in the others, as now. Sally costs 30 a day.
+Worked out by hand, and changed in 4.1 by what a bot made of them. Not played by a person yet. A night costs 90 in Room 1,
+50 in Rooms 2 and 3, and 80 in Rooms 4 and 5. Sally costs 30 a day.
 
 |                                      | Sat | Sun | Mon | Tue | Wed |
 | ------------------------------------ | --- | --- | --- | --- | --- |
-| Mortgage                             | 100 | 125 | 150 | 175 | 200 |
-| With Sally                           | 130 | 155 | 180 | 205 | 230 |
-| Left a night with 3 full rooms (190) | 60  | 35  | 10  | -15 | -40 |
-| Left a night with 5 full rooms (290) | 160 | 135 | 110 | 85  | 60  |
+| Mortgage                             | 90  | 120 | 150 | 180 | 210 |
+| With Sally                           | 120 | 150 | 180 | 210 | 240 |
+| Left a night with 3 full rooms (190) | 70  | 40  | 10  | -20 | -50 |
+| Left a night with 5 full rooms (350) | 230 | 200 | 170 | 140 | 110 |
 
-Guests pay as they check out, so the money really comes in lumps. With a good Friday and Saturday there is about 250 on
-Saturday evening: enough for one room, or for some relief, but not for both.
+That is with four stars from everybody. Guests pay as they check out, so the money really comes in lumps. There is about 245
+on Saturday evening after good service and 195 after bad: enough for both rooms, or for one and some relief, but not for all
+one wants.
 
 | To buy                                    | Price            | Kind                        |
 | ----------------------------------------- | ---------------- | --------------------------- |
-| Repair the first room                     | 150              | growth                      |
-| Repair the second room                    | 250              | growth                      |
-| A coffee machine that holds 8 cups, not 4 | 80               | relief                      |
-| A basket                                  | 120              | relief                      |
-| Sally works full days                     | 50 more each day | relief that goes on costing |
-| Sally may drink coffee                    | 20 more each day | relief that goes on costing |
-| Running shoes, as now                     | 200              | relief                      |
+| Repair the first room                     | 60               | growth                      |
+| Repair the second room                    | 100              | growth                      |
+| A coffee machine that holds 8 cups, not 4 | 30               | relief                      |
+| A basket                                  | 60               | relief                      |
+| Sally works full days                     | 30 more each day | relief that goes on costing |
+| Sally may drink coffee                    | 10 more each day | relief that goes on costing |
+| Running shoes                             | 100              | relief                      |
 
 ## Items, test first
 
@@ -53,8 +55,8 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 ### The money matters
 
 - [x] 1.1 **Stars change what a guest pays.** 5 stars: 20% more. 4: the full price, as every stay starts there. 3: 80%.
-      2: 50%. 1: 25%. The report shows what was lost or won by it.
-- [x] 1.2 **The mortgage climbs** by 25 a day from Sunday on. The evening's bill also says what tomorrow's will be, so that
+      2: 60%. 1: 40%. The report shows what was lost or won by it.
+- [x] 1.2 **The mortgage climbs** by 30 a day from Sunday on. The evening's bill also says what tomorrow's will be, so that
       nobody is surprised by it.
 - [x] 1.3 **The bank writes.** Who can't pay all of it gets a letter with the bill: polite at first, then less so, and
       by the third openly rude. Nothing else happens. Once all is paid it is polite again.
@@ -78,10 +80,10 @@ Saturday evening: enough for one room, or for some relief, but not for both.
       one too. _The user's change; it was to be a machine that fills itself._
 - [x] 3.1b **The shop sells things for the inn** besides those for one player, paid once even if two players buy at the same
       moment. **A bigger coffee machine** is the first: it holds 8 cups instead of 4. It can be made better again later.
-- [x] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
+- [x] 3.2 **Sally works full days**, 7 AM to 7 PM, for 60 instead of 30. She is as slow as ever, and still smokes. It can be
       taken back on any evening, and she has something to say about that.
       _Measured with five dirty rooms and nobody else cleaning: 1 room on a short day, and 2 or 3 on a full one._
-- [x] 3.2b **Sally may drink coffee**, for 20 more each day, agreed and taken back like her full days, and with or without
+- [x] 3.2b **Sally may drink coffee**, for 10 more each day, agreed and taken back like her full days, and with or without
       them. A cup makes her walk and work half as fast again for some three hours of the inn. She takes one from the
       machine as she comes in, and another when it wears off, so it empties sooner. With none left she is as slow as ever,
       and says so. She never makes any herself. _The user's idea._
@@ -104,12 +106,12 @@ thing that can be felt the next morning, by a number that is in `CONFIG` already
 | ---------------------- | ----- | ------- | --------------------------------------------------------- |
 | A good broom           | 20    | you     | cobwebs take half as long                                 |
 | A long phone cord      | 20    | the inn | one gets 8 tiles away with the phone, not 3               |
-| A proper plunger       | 30    | the inn | blocked toilets and floods take half as long              |
-| Labels in the fuse box | 30    | the inn | the power is back in half the time                        |
-| Bigger trash cans      | 40    | the inn | each holds 5 things, not 3                                |
-| A doormat              | 40    | the inn | who comes in from the rain leaves 2 patches of mud, not 4 |
-| Spare linen            | 50    | the inn | 4 spare sheets and towels, not 2                          |
-| A better mop           | 60    | you     | mud takes half as long                                    |
+| A proper plunger       | 10    | the inn | blocked toilets and floods take half as long              |
+| Labels in the fuse box | 10    | the inn | the power is back in half the time                        |
+| Bigger trash cans      | 10    | the inn | each holds 5 things, not 3                                |
+| A doormat              | 20    | the inn | who comes in from the rain leaves 2 patches of mud, not 4 |
+| Spare linen            | 30    | the inn | 4 spare sheets and towels, not 2                          |
+| A better mop           | 20    | you     | mud takes half as long                                    |
 
 - [x] 3.6 **The weather comes back.** Found in 3.5: after Friday it never rains and the power never goes out, so that the
       doormat, the labels and the mop help nobody. Now it rains from noon to the evening on Sunday, and on Tuesday there is a
@@ -119,12 +121,91 @@ thing that can be felt the next morning, by a number that is in `CONFIG` already
 
 ### See whether it works
 
-- [ ] 4.1 **Count it.** Let the rules run from Saturday to Wednesday in several games, with good and with bad service, and
+- [x] 4.1 **Count it.** Let the rules run from Saturday to Wednesday in several games, with good and with bad service, and
       with three, four and five rooms. Put the money of each evening in this plan, and change the prices if one choice is
       always right or the money never runs short. Each thing that is bought should
       earn back its price in two to four days, in time or money. What nobody would buy gets cheaper or better, and what
       everybody would buy first gets dearer.
+      _Growing now beats hoarding, and money runs short. But relief isn't paid back in money: that waits for what a person
+      makes of it. See below._
 - [ ] 4.2 **A save code from Saturday morning**, so that nobody has to play the first day again to try this.
+
+#### What the count says
+
+`scripts/count/run.mjs` has a bot play eight games for each row, Friday included, by walking and pressing E alone. How it
+plays and what it can't do is in the notes on 4.1 in `docs/open-questions.md`. Each figure is an average, and ± is how far off
+it may be by chance (a standard error).
+
+**Money after the bill**, or with a minus what is still owed. It leaves out the nights that guests have slept but pay for as
+they check out.
+
+Before, with the prices as they were, measured with the same bot. One room could hardly ever be paid for:
+
+|                            | Sat     | Sun      | Mon       | Tue       | Wed       | Thu       | 2nd Sun    |
+| -------------------------- | ------- | -------- | --------- | --------- | --------- | --------- | ---------- |
+| Good service, buys nothing | 114 ± 6 | 17 ± 14  | 25 ± 35   | -46 ± 32  | -95 ± 27  | -213 ± 31 | -649 ± 51  |
+| Good service, one room     | 114 ± 6 | 17 ± 14  | 25 ± 35   | -65 ± 31  | -115 ± 25 | -234 ± 37 | -706 ± 59  |
+| Good service, only things  | 57 ± 4  | -73 ± 15 | -61 ± 25  | -144 ± 50 | -234 ± 20 | -321 ± 46 | -757 ± 38  |
+| Bad service, buys nothing  | 67 ± 7  | -78 ± 9  | -139 ± 15 | -313 ± 11 | -491 ± 15 | -690 ± 18 | -1464 ± 22 |
+| Bad service, one room      | 67 ± 7  | -78 ± 9  | -139 ± 15 | -313 ± 11 | -491 ± 15 | -690 ± 18 | -1464 ± 22 |
+| Bad service, only things   | 39 ± 2  | -133 ± 6 | -195 ± 8  | -360 ± 9  | -524 ± 15 | -722 ± 18 | -1497 ± 20 |
+
+After:
+
+|                                            | Sat     | Sun      | Mon      | Tue       | Wed       | Thu       | 2nd Sun    |
+| ------------------------------------------ | ------- | -------- | -------- | --------- | --------- | --------- | ---------- |
+| Good service, buys nothing                 | 245 ± 7 | 155 ± 15 | 197 ± 30 | 123 ± 25  | 68 ± 21   | -58 ± 24  | -564 ± 44  |
+| Good service, one room                     | 245 ± 7 | 100 ± 15 | 200 ± 22 | 133 ± 34  | 88 ± 26   | -14 ± 36  | -464 ± 36  |
+| Good service, both rooms                   | 245 ± 7 | 0 ± 15   | 108 ± 23 | 14 ± 24   | 5 ± 28    | -100 ± 18 | -443 ± 20  |
+| Good service, a room, broom, mop, linen    | 245 ± 7 | 30 ± 15  | 99 ± 20  | 27 ± 27   | -31 ± 13  | -110 ± 36 | -499 ± 40  |
+| Good service, only things                  | 130 ± 4 | -38 ± 25 | 28 ± 38  | -106 ± 32 | -105 ± 32 | -248 ± 34 | -699 ± 23  |
+| Good service, a room, and Sally for longer | 245 ± 7 | 70 ± 15  | 155 ± 27 | 28 ± 38   | 0 ± 44    | -119 ± 36 | -605 ± 39  |
+| Bad service, buys nothing                  | 193 ± 8 | 57 ± 10  | 48 ± 18  | -115 ± 13 | -275 ± 17 | -464 ± 18 | -1251 ± 21 |
+| Bad service, one room                      | 193 ± 8 | -3 ± 10  | 6 ± 20   | -145 ± 15 | -307 ± 15 | -492 ± 19 | -1219 ± 16 |
+| Bad service, a room, broom, mop, linen     | 193 ± 8 | -73 ± 10 | -61 ± 15 | -201 ± 23 | -323 ± 20 | -525 ± 19 | -1234 ± 26 |
+| Bad service, only things                   | 103 ± 3 | -99 ± 9  | -117 ± 8 | -274 ± 17 | -414 ± 13 | -637 ± 13 | -1417 ± 12 |
+
+"Only things" buys the small things for sale, the cheap ones first, as far as the money goes, and never a room.
+
+**All that is theirs, after:** the money once the shop is shut, less what they owe, and with the nights slept but not paid.
+This is what tells whether a purchase was worth it.
+
+|                                            | Sat      | Sun      | Mon      | Tue      | Wed      | Thu       | 2nd Sun   |
+| ------------------------------------------ | -------- | -------- | -------- | -------- | -------- | --------- | --------- |
+| Good service, buys nothing                 | 302 ± 14 | 284 ± 15 | 227 ± 24 | 178 ± 23 | 97 ± 19  | -15 ± 26  | -489 ± 31 |
+| Good service, one room                     | 242 ± 14 | 228 ± 17 | 219 ± 24 | 194 ± 27 | 118 ± 26 | 23 ± 38   | -433 ± 32 |
+| Good service, both rooms                   | 142 ± 14 | 108 ± 18 | 127 ± 24 | 78 ± 24  | 30 ± 24  | -48 ± 19  | -414 ± 28 |
+| Good service, a room, broom, mop, linen    | 172 ± 14 | 149 ± 16 | 126 ± 22 | 92 ± 15  | 23 ± 22  | -55 ± 26  | -470 ± 37 |
+| Good service, only things                  | 87 ± 11  | 105 ± 21 | 34 ± 27  | -7 ± 26  | -78 ± 24 | -176 ± 19 | -655 ± 19 |
+| Good service, a room, and Sally for longer | 242 ± 14 | 194 ± 16 | 164 ± 27 | 106 ± 36 | 50 ± 38  | -55 ± 40  | -559 ± 40 |
+
+What the count was to reach, for good service:
+
+- _Buying nothing goes under water:_ met, on Thursday. With the nights that are still to be paid, it has less each day.
+- _A room repaired on Saturday gets ahead of buying nothing:_ met. It is level with it on Monday, 38 ± 27 ahead after four nights,
+  on Thursday, and 56 ± 19 on the second Sunday. A room repaired on Saturday has only three nights to be paid by Wednesday,
+  so one can't tell much by then. The second room isn't paid back by Wednesday: both are 28 ± 27 ahead of buying nothing on
+  the second Friday, and no better than one room by the second Sunday (19 ± 44 more).
+- _A room with some relief beats either alone:_ **not met.** It beats things alone by far (185 ± 46), but isn't better than the
+  room alone (-37 ± 47, and behind it on every evening). See below.
+- _On no evening can one afford all there is:_ met. The most that anybody had was 338, and all that is paid once costs 490.
+
+**Relief doesn't pay in money.** The broom, the mop and the linen cost 70, and earned some 33 ± 47 in eight days next to a room. Who
+buys only things ends 166 ± 34 behind who buys nothing. They save seconds, and the bot does more chores or waits in
+them; guests hardly give more stars for it. That can't be mended by the price of a room, the mortgage or the repairs. It
+would take things that are cheaper still, or that do more.
+
+**Bad service is behind, but not at once lost.** It has 193 on Saturday, enough for both rooms, where it had 67. By Wednesday who
+buys nothing owes 275 instead of 491, and that grew by 111 a day since Sunday instead of 138. But it does grow, from Tuesday
+at the latest, whatever they buy, and then they can't buy anything more. A mortgage that good service can't carry with three
+rooms is too much for bad service with any.
+
+**In the second week everybody sinks.** The mortgage climbs by 30 a day without end, and there are only five rooms. For five
+days that is as it should be. For longer, it would need an end to the climb, or more to earn: both are new rules.
+
+A good player spends 57% of the day on what must be done with three rooms, 73% with four and 78% with five. The stars fall
+from 3.1 to 2.6 and 2.5, which costs most of what a room brings in. That depends on the order in which the bot
+works: it sweeps the cobwebs in the rooms last, and those are what guests mind most.
 
 **Stop here and play it.** Five days are about 45 minutes.
 

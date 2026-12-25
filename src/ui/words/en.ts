@@ -287,7 +287,7 @@ export const en: Language = {
   },
   choice: {
     cleanFirst: "Yes, I just need to go clean the room real quick.",
-    offerRoom5: "I have room 5 for you. 50.",
+    offerRoom5: "I have room 5 for you. 80.",
     offerRoom: "I have room {{room}} for you. {{price}}.",
     offerMaster: "I have the master bedroom for you. 90.",
     letThemChoose: "You can choose.",

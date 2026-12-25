@@ -40,7 +40,7 @@ const straight = (from: Place, to: Place): PlayerInput => ({
   moveY: sideOf(from.y, to.y),
 })
 /** Where a person fits, who is wider than a goose: by the number of each cell. */
-const OPEN = Object.fromEntries(
+export const OPEN = Object.fromEntries(
   Object.values(inn.rooms).flatMap(({ doors }) =>
     doors.map(({ id }) => [id, true] as const),
   ),
@@ -230,7 +230,7 @@ const wetJobs = (state: GameState) =>
     .filter(({ type }) => type === "toilet")
 
 /** Round the mouse to its far side from the way out, and then at it. */
-const drives = (state: GameState, mouse: Place): PlayerInput => {
+export const drives = (state: GameState, mouse: Place): PlayerInput => {
   const [{ place }] = state.players
   const { doors } = state
   if (!doors[DOOR.id]) return goInto(state, INSIDE)
