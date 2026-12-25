@@ -44,6 +44,8 @@ export type Job = Rect &
     work: number
     /** Its room is under water, and it is worked on from anywhere in there. */
     floods?: true
+    /** It is a board that nobody gets right beside: see disrepair.ts. */
+    isTucked?: true
   }>
 
 /** The id of the job that fuses are which work loose in a séance: see seance.ts. */
@@ -276,12 +278,17 @@ const boardsIn = (
   config: Config,
 ): Job[] =>
   (rooms[room].boards ?? []).filter(isBroken).flatMap((each): Job[] => {
-    const { id, x, y, width, height } = each
+    const { id, x, y, width, height, isTucked } = each
     const board = state.boards[id] ?? { work: 0 }
     if (board === "mended") return []
     const { work } = board
     const workSteps = stepsToMend(state, config)
-    return [{ id, x, y, width, height, type: "board", workSteps, work }]
+    return [
+      {
+        ...{ id, x, y, width, height, type: "board", workSteps, work },
+        ...(isTucked && { isTucked }),
+      },
+    ]
   })
 
 /**

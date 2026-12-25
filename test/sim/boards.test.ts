@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import type { LooseBoard } from "@/src/sim/disrepair"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn } from "@/src/sim/jobs"
+import { isNear } from "@/src/sim/reach"
 import type { GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
@@ -26,6 +27,23 @@ const spotFor = ({ id }: LooseBoard) =>
 const BY_BOARD = spotFor(board)
 const isBroken = (state: GameState, { id }: LooseBoard = board) =>
   jobsIn(world, state, ROOM, CONFIG).some((job) => job.id === id)
+
+it("is repaired only from right beside it, so that it is seldom in the way", () => {
+  const near = spotsIn(ROOM).filter(
+    (place) => holdAt(tidy({ ann: place }))?.type === "board",
+  )
+  expect(near.length).toBeGreaterThan(0)
+  const { boards = [] } = world.rooms[ROOM]
+  for (const place of near) {
+    const isBeside = (each: LooseBoard) =>
+      each.isTucked ?? isNear(place, each, CONFIG.board.reach)
+    expect(boards.some(isBeside)).toBe(true)
+  }
+  // Few are where nobody gets beside them.
+  const tucked = boards.filter(({ isTucked }) => isTucked)
+  expect(tucked.length).toBeLessThan(boards.length / 4)
+  expect(CONFIG.board.reach).toBeLessThan(CONFIG.reach / 2)
+})
 
 describe("a broken floorboard", () => {
   it("is repaired by who holds E long enough, and no other is", () => {

@@ -115,10 +115,21 @@ export const CHORES = {
    * can hang there again: see cobwebs.ts.
    */
   // 1.5 seconds, as there are many, and a day or two
-  cobweb: { workSteps: 30, comesBack: { from: 24 * 60, to: 48 * 60 } },
+  cobweb: {
+    workSteps: 30,
+    comesBack: { from: 24 * 60, to: 48 * 60 },
+    /** From how far one is swept, in place of `reach`: a broom is long. */
+    // 56 px, or 1.75 tiles
+    reach: 5600,
+  },
   /** How many steps one person takes to repair a floorboard. */
   // 3 seconds, as it is good for ever after
-  board: { workSteps: 60 },
+  board: {
+    workSteps: 60,
+    /** The same, for a board not to be repaired by who is after something else near it. */
+    // 14 px, less than half a tile
+    reach: 1400,
+  },
   /**
    * How far who comes in from the rain walks between one patch of mud in the
    * lobby and the next. It must be at least `guestSpeed`, as they leave no more

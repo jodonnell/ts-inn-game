@@ -8,7 +8,7 @@ import type { Web } from "@/src/sim/disrepair"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn } from "@/src/sim/jobs"
-import { isInReach } from "@/src/sim/reach"
+import { isInReach, isNear } from "@/src/sim/reach"
 import type { GameState, Guest } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
@@ -41,6 +41,16 @@ describe("a cobweb", () => {
     expect(holdAt(swept)?.id).not.toBe(web.id)
     const others = world.rooms[ROOM].webs!.filter(({ id }) => id !== web.id)
     expect(others.every((other) => hangs(swept, other))).toBe(true)
+  })
+
+  it("is swept from further away than other things are used", () => {
+    const far = spotsIn(ROOM).filter(
+      (place) =>
+        !isInReach(place, web, CONFIG) &&
+        isNear(place, web, CONFIG.cobweb.reach),
+    )
+    const holds = far.map((place) => holdAt(tidy({ ann: place }))?.id)
+    expect(holds).toContain(web.id)
   })
 
   it("takes two half as long, and is as it was once it is left", () => {

@@ -50,7 +50,7 @@ import {
 import { lockTapOf, type LockTap } from "./lockedIn"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
-import { isInReach, nearest, nearestInReach } from "./reach"
+import { isInReach, isNear, nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isBooked, isBookedGuestHere } from "./booked"
 import { isReservedByWorld } from "./reserved"
@@ -98,7 +98,7 @@ import { toSearchIn, type SearchTap } from "./vanished"
 import { valuerIn, type ShowRoundTap } from "./valuer"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { weddingTapOf, type WeddingTap } from "./wedding"
-import { middleOf, roomAt, type World } from "./world"
+import { middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { apologyTapOf, hookTapAt, type ApologyTap } from "./wrongHook"
 import { bodyOf, isBehindCounter, isInTalkingReach } from "./standing"
@@ -541,6 +541,17 @@ const withBothHandsFull = (tap: TapTarget | null): Interactions => ({
 })
 
 /**
+ * Whether a job can be worked on from here: a cobweb from further away than others, and a
+ * board only from right beside it, if anybody gets there.
+ */
+const isWorkable = (place: Place, job: Job, config: Config): boolean =>
+  job.type === "web"
+    ? isNear(place, job, config.cobweb.reach)
+    : job.type === "board" && !job.isTucked
+      ? isNear(place, job, config.board.reach)
+      : isInReach(place, job, config)
+
+/**
  * The one answer to what interact does for a player, from where they stand.
  * The rules act on it and the hint tells it, so they agree for the same
  * state and place. A press is answered after that step's walk, which can give
@@ -604,7 +615,7 @@ export const interactionsOf = (
       jobs.filter(
         (job) =>
           isChore(job) === isOne &&
-          (job.type === "ring" ? isAtBasin : isInReach)(
+          (job.type === "ring" ? isAtBasin : isWorkable)(
             ...([player.place, job, config] as const),
           ),
       ),

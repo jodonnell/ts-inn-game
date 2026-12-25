@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import { BOARD, LAID_AGAIN, laidBoards, wrap } from "./floorBoards"
 import { randomFrom } from "./random"
-import { distanceSquared, isInReach } from "./reach"
+import { distanceSquared, isInReach, isNear } from "./reach"
 import { hasUpgrade, type Equipped } from "./upgrades"
 import { isStuck } from "./walking"
 import {
@@ -45,6 +45,8 @@ export type LooseBoard = Rect &
     /** Unique in the whole inn. */
     id: string
     kind: (typeof BROKEN)[number]
+    /** Nobody gets right beside it, so it is repaired from as far off as other jobs are done. */
+    isTucked?: true
   }>
 
 /** How far a door goes to both sides of its middle with its frame, in tiles. */
@@ -96,6 +98,7 @@ const canReach = (
   thing: Rect,
   config: Config,
   others: readonly Rect[] = [],
+  within = config.reach,
 ) => {
   const step = config.unitsPerTile / 4
   const reach = config.reach
@@ -116,7 +119,7 @@ const canReach = (
       const spot = { x, y }
       if (
         isOnFloor(spot) &&
-        isInReach(spot, thing, config) &&
+        isNear(spot, thing, within) &&
         !others.some((other) => isInReach(spot, other, config)) &&
         !isStuck(spot, room, config)
       )
@@ -304,6 +307,13 @@ export const boardsIn = (
     if (!isFree || !canReach(room, board, config, toTap)) return chosen
     const { length } = chosen
     const kind = BROKEN[(first + length) % BROKEN.length]
-    return [...chosen, { ...board, id: `board-${name}-${length}`, kind }]
+    const isBeside = canReach(room, board, config, toTap, config.board.reach)
+    return [
+      ...chosen,
+      {
+        ...{ ...board, id: `board-${name}-${length}`, kind },
+        ...(!isBeside && { isTucked: true as const }),
+      },
+    ]
   }, [])
 }
