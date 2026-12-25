@@ -1,6 +1,13 @@
 /* What goes wrong on later days, by chance: see troubles.ts. */
 
 export const TROUBLES = {
+  /** The numbers of the guest rooms, once they have fallen off the doors: see numbers.ts. */
+  numbers: {
+    /** How big one is on a floor. */
+    size: { width: 1200, height: 1200 },
+    /** How often a spot to lie at is drawn for each before it is one before its door. */
+    tries: 40,
+  },
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
     // Sunday. On Saturday the children leave, two rooms close and everybody checks out.

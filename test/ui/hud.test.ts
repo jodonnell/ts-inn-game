@@ -511,6 +511,30 @@ describe("the hints", () => {
     })
   })
 
+  it("say which number of a room it is that lies there or is in hand", () => {
+    const { hallwayEntrance: place } = innWorld.guestRooms["room-3"]
+    const { size } = CONFIG.numbers
+    const [x, y] = [place.x - size.width / 2, place.y - size.height / 2]
+    const hudWith = (at: GameState["numbers"][string]) =>
+      hudFor(gameWith({ ann: { place } }, { numbers: { "number-room-3": at } }))
+    expect(hudWith({ kind: "floor", x, y })).toMatchObject({
+      tap: { kind: "takeNumber", room: "3" },
+      marks: [{ kind: "litter", id: "number-room-3" }],
+    })
+    const {
+      id,
+      x: left,
+      y: top,
+      width,
+      height,
+    } = innWorld.rooms.hallway.doors.find(({ to }) => to.room === "room-3")!
+    const area = { x: left, y: top, width, height }
+    expect(hudWith({ kind: "carried", by: "ann" })).toMatchObject({
+      tap: { kind: "hangNumber", room: "3" },
+      marks: [{ kind: "door", id, area }],
+    })
+  })
+
   it("offer to throw a bag in the big bin in the street, over it", () => {
     const bigBin = innWorld.rooms.street.dumpster!
     const below = {

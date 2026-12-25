@@ -6,7 +6,7 @@ import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
-import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
+import type { Carried, Forgotten, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
@@ -17,6 +17,12 @@ import type { RoomProblem } from "@/src/session/room"
 
 /** What a tap would do with a guest room's key. */
 type AboutRoom = "giveKey" | "takeKey" | "returnKey"
+
+/** What a tap would do with the number of a guest room. */
+type AboutNumber = "takeNumber" | "dropNumber" | "hangNumber"
+
+/** What is picked up and put down, and called by what it is. */
+type Thing = Exclude<Carried, "number">
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
@@ -52,8 +58,10 @@ export type TapHint =
       /** Whether it is the master bedroom: the number alone doesn't say so. */
       isMaster: boolean
     }>
-  | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
-  | Readonly<{ kind: "putDown"; thing: Carried | "linenAndTowels" }>
+  /** With the number that is off its door, which is all it says. */
+  | Readonly<{ kind: AboutNumber; room: string }>
+  | Readonly<{ kind: "pickUp"; thing: Thing }>
+  | Readonly<{ kind: "putDown"; thing: Thing | "linenAndTowels" }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
   | Readonly<{ kind: "throwAway"; thing: Rubbish }>
@@ -306,9 +314,9 @@ export type Language = Readonly<{
   /** On the doors of guest rooms. */
   doorCards: DoorCards
   /** What a tap would do with something on the floor. */
-  pickUp: Texts<Lying["kind"]>
+  pickUp: Texts<Thing>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Carried | "linenAndTowels">
+  putDown: Texts<Thing | "linenAndTowels">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */

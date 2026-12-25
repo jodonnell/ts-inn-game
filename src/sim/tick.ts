@@ -26,6 +26,7 @@ import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepPower, stepShouts } from "./outage"
 import { stepQuarrel } from "./quarrel"
+import { stepNumbers } from "./numbers"
 import { stepOutings } from "./outings"
 import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
@@ -181,6 +182,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
+  (world, state, config, { before }) =>
+    stepNumbers(world, before, state, config),
   stepTrouble,
 ]
 

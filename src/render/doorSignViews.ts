@@ -1,4 +1,5 @@
 import type { BufferGeometry, Material, Object3D } from "three"
+import { hasItsNumber, numberOn } from "@/src/sim/numbers"
 import type { GameState } from "@/src/sim/state"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import {
@@ -9,6 +10,9 @@ import {
   doorSigns,
   fullBinSign,
   frontDoorSign,
+  hangingNumber,
+  ON_LEAF,
+  OVER_DOOR,
   makeUpRoomSign,
   wantsCoffeeSign,
   wantsSheetsSign,
@@ -69,6 +73,28 @@ export const createDoorSignViews = (
       cards.push({ room: door.room, card, mesh })
     }
   }
+  /** The numbers of doors as they mostly are, which stay together while all are right. */
+  const usual: Object3D[] = []
+  /** Every number on every door, for when some are off or wrong. */
+  const single: Readonly<{ room: string; own: string; mesh: Object3D }>[] = []
+  const shapes = hooks.map((hook) => ({
+    ...{ own: hook.room, shape: hangingNumber(hook) },
+  }))
+  /** Hangs one of each on a door, of which one shows at most. */
+  const hangNumbers = (
+    parent: Object3D,
+    room: string,
+    [x, y, z]: readonly [number, number, number],
+    material: Material,
+  ) => {
+    for (const { own, shape } of shapes) {
+      const mesh = meshOf(shape, `number of ${own} on ${room}`, material)
+      mesh.position.set(x, y, z)
+      mesh.visible = false
+      parent.add(mesh)
+      single.push({ room, own, mesh })
+    }
+  }
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, the front door among them
     const places = doorPlaces(inside, config)
@@ -86,7 +112,11 @@ export const createDoorSignViews = (
       const at = { ...door, wall: z }
       const own = materialOf(map)
       const sign = frontDoorSign(at).translate(-x, 0, -z)
-      leaf.add(meshOf(sign, "door signs", own))
+      const signs = meshOf(sign, "door signs", own)
+      leaf.add(signs)
+      usual.push(signs)
+      const { height, out } = ON_LEAF
+      hangNumbers(leaf, door.room, [door.middle - x, height, out], own)
       hangCards(leaf, at, own)
     }
     const doors = signed.filter(({ facing }) => facing === "south")
@@ -95,7 +125,12 @@ export const createDoorSignViews = (
     const walls = new Set(doors.map(({ id }) => room.sideOf(id)))
     for (const wall of walls) {
       const onIt = doors.filter(({ id }) => room.sideOf(id) === wall)
-      wall.add(meshOf(doorSigns(onIt), "door signs", materialOf(map)))
+      const signs = meshOf(doorSigns(onIt), "door signs", materialOf(map))
+      wall.add(signs)
+      usual.push(signs)
+      const { height, out } = OVER_DOOR
+      for (const { room: name, middle, wall: z } of onIt)
+        hangNumbers(wall, name, [middle, height, z + out], materialOf(map))
     }
     for (const door of doors) {
       // On the leaf, which turns on its hinge
@@ -109,6 +144,10 @@ export const createDoorSignViews = (
   }
 
   return (state: GameState) => {
+    const areRight = hooks.every(({ room }) => hasItsNumber(state, room))
+    for (const signs of usual) signs.visible = areRight
+    for (const { room, own, mesh } of single)
+      mesh.visible = !areRight && numberOn(state, room) === own
     for (const { room, card, mesh } of cards)
       mesh.visible = doorCardOf(world, state, room) === card
   }

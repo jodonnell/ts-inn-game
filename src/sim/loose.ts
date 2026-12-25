@@ -2,14 +2,14 @@ import type { GameState, Whereabouts } from "./state"
 
 /*
  * What can be in somebody's hands or lie about: the things that lay on a floor at first, and
- * bags, towels, cups and linen, which come and go. The state keeps each kind by itself, by
- * their ids. What a tap does with them is in litter.ts, towels.ts, cups.ts and linen.ts.
+ * bags, towels, cups, linen and the numbers of rooms, which come and go. The state keeps each kind by itself, by
+ * their ids. What a tap does with them is in litter.ts, towels.ts, cups.ts, linen.ts and numbers.ts.
  */
 
 /** Where all that can be carried is. */
 export type Carriables = Pick<
   GameState,
-  "litter" | "bags" | "towels" | "cups" | "linen"
+  "litter" | "bags" | "towels" | "cups" | "linen" | "numbers"
 >
 
 type ById<T> = Readonly<Record<string, T>>

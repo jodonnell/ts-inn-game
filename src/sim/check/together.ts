@@ -15,6 +15,7 @@ import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf } from "../money"
+import { numberIdOf } from "../numbers"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
@@ -249,6 +250,22 @@ const areThingsOfInn: Rule = (world, state, config) => {
   )
 }
 
+/** There is one number of each guest room, and those on wrong doors are off their own. */
+const areNumbersRight: Rule = (world, { numbers, wrongNumbers }) => {
+  const known = Object.keys(world.guestRooms).map(numberIdOf)
+  const off = [
+    ...Object.keys(numbers),
+    ...Object.values(wrongNumbers).map(numberIdOf),
+  ]
+  return (
+    areAllDifferent(off) &&
+    off.every((id) => known.includes(id)) &&
+    Object.entries(wrongNumbers).every(
+      ([door, room]) => door !== room && off.includes(numberIdOf(door)),
+    )
+  )
+}
+
 /** There are enough sheets and towels for all that are without. */
 const isLaundryRight: Rule = (world, state, config) => {
   const { towels, linen, laundry } = state
@@ -281,10 +298,10 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Who is there carries one thing at a time, or sheets and towels. */
 const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
+  const { litter, bags, towels, cups, linen, numbers } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
     Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  const carriers = [litter, bags, cups].flatMap(carriersOf)
+  const carriers = [litter, bags, cups, numbers].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)
@@ -394,7 +411,7 @@ const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
-  ...[areThingsOfInn, isLaundryRight, areHandsRight],
+  ...[areThingsOfInn, isLaundryRight, areHandsRight, areNumbersRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight],
 ]

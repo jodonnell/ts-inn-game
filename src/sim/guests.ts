@@ -37,6 +37,7 @@ export type Around = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "numbers"
   | "doors"
   | "keys"
   | "guests"

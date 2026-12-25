@@ -59,6 +59,8 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: "can", id: room }]
     case "dump":
       return [{ kind: "dumpster", id: room }]
+    // Players are to know themselves where that is.
+    case "hangNumber":
     case "canFull":
     case "binFull":
       return []

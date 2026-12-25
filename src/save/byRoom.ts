@@ -489,6 +489,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ).map(([id, at]) => [id, { ...at, is: state.linen[id].is }]),
     ),
   ),
+  numbers: orNothing(
+    looseByRoom(world, state.numbers, () => CONFIG.numbers.size),
+  ),
+  wrongNumbers: orNothing(state.wrongNumbers),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -692,6 +696,8 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       linen: thingsInInn(state.linen),
+      numbers: thingsInInn(state.numbers),
+      wrongNumbers: state.wrongNumbers ?? {},
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

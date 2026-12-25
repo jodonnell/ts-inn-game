@@ -52,6 +52,8 @@ describe("createGame", () => {
       towels: {},
       cups: {},
       linen: {},
+      numbers: {},
+      wrongNumbers: {},
       laundry: firstLaundry(CONFIG),
       fire: { fed: CONFIG.startMinute, work: 0 },
       power: null,

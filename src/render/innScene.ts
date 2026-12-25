@@ -152,12 +152,12 @@ export const createInnScene = (
 
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
-  const looseThings = createLooseThings(stage, crowd.keyOf, props)
+  const hooks = hooksIn(stage, roomNames)
+  const looseThings = createLooseThings(stage, crowd.keyOf, props, hooks)
 
   const showTime = createClockViews(stage)
   const showBedding = createBeddingViews(stage)
 
-  const hooks = hooksIn(stage, roomNames)
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)

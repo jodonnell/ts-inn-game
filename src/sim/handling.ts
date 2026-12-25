@@ -18,6 +18,7 @@ import {
   type LitterTap,
 } from "./litter"
 import type { Carriables } from "./loose"
+import { hangNumber } from "./numbers"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import type { World } from "./world"
@@ -40,7 +41,8 @@ export type HandlingTap =
 type Handled = Carriables &
   Pick<
     GameState,
-    "bins" | "cans" | "guests" | "fixtures" | "laundry" | "innOwns"
+    | ("bins" | "cans" | "guests" | "fixtures" | "laundry" | "innOwns")
+    | "wrongNumbers"
   >
 
 /**
@@ -73,6 +75,8 @@ export const handle = <T extends Handled>(
       return { ...state, ...putInCan(state, tap, by.id, config) }
     case "emptyCan":
       return { ...state, ...emptyCan(state, tap, by.id, step) }
+    case "hangNumber":
+      return hangNumber(world, state, tap, by.id, config)
     case "stripBed":
       return stripBed(world, state, tap, by.id, config)
     case "giveSheets":

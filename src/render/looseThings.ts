@@ -3,11 +3,14 @@ import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
+import { numberIdOf } from "@/src/sim/numbers"
 import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { bagShape, bigBagShape } from "./bins"
 import type { Crowd } from "./crowd"
+import { lyingNumber } from "./doorSigns"
+import type { Signed } from "./keys"
 import {
   cleanLinen,
   foldedTowel,
@@ -23,7 +26,7 @@ import type { Stage } from "./stage"
 
 /*
  * What can lie on a floor or be carried: what lay about at first, bags, cups, sheets and
- * towels.
+ * towels, and the numbers of rooms that have fallen off.
  */
 
 /**
@@ -55,6 +58,8 @@ export const createLooseThings = (
   /** Where a key is in the hand of someone who can be seen: see `Crowd`. */
   keyOf: Crowd["keyOf"],
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
+  /** The number of each guest room. */
+  signed: readonly (Signed & Readonly<{ room: string }>)[],
 ) => {
   const thingShapes = new Map<string, BufferGeometry>()
   /** One for all things of a kind, if they are of one size. */
@@ -88,6 +93,14 @@ export const createLooseThings = (
   const bags = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
+  /** And for the numbers of rooms that are off their doors, each of its own shape. */
+  const numbers = new Map<string, Mesh>()
+  const numberKinds = Object.fromEntries(
+    signed.map((each) => [
+      numberIdOf(each.room),
+      { shape: lyingNumber(each), size: config.numbers.size },
+    ]),
+  )
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -204,6 +217,10 @@ export const createLooseThings = (
       ...{ loose: state.cups, meshes: cups },
       kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
     },
+    {
+      ...{ loose: state.numbers, meshes: numbers },
+      kindOf: (id) => numberKinds[id],
+    },
     ...(
       [
         [linens, state.linen],
@@ -250,6 +267,7 @@ export const createLooseThings = (
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapes.emptyCup],
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
+      ...Object.values(numberKinds).map(({ shape }) => shape),
     ],
   }
 }

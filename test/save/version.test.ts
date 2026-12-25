@@ -9,6 +9,7 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { dropNumbers } from "@/src/sim/numbers"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -53,7 +54,10 @@ const fieldsIn = (data: unknown, path = ""): string[] => {
   )
 }
 
-/** Every field in the states as a save writes them. Cobwebs and floorboards are all alike. */
+/**
+ * Every field in the states as a save writes them. Cobwebs, floorboards and the numbers of
+ * rooms are all alike.
+ */
 const shapeOf = (states: readonly GameState[]) =>
   [
     ...new Set(
@@ -62,7 +66,7 @@ const shapeOf = (states: readonly GameState[]) =>
           state: unknown
         }
         return fieldsIn(saved).map((field) =>
-          field.replace(/^(webs|boards)\.[\w-]+/, "$1[]"),
+          field.replace(/^(webs|boards|numbers|wrongNumbers)\.[\w-]+/, "$1[]"),
         )
       }),
     ),
@@ -425,6 +429,11 @@ const SHAPE = [
   "mud[][3]: string",
   "mud[][4]: string",
   "mud[][5].work: number",
+  "numbers[].by: string",
+  "numbers[].kind: string",
+  "numbers[].room: string",
+  "numbers[].x: number",
+  "numbers[].y: number",
   "paidUp: number",
   "payments[][0]: string",
   "payments[][1]: string",
@@ -501,6 +510,7 @@ const SHAPE = [
   "wind.blows: number",
   "wind.over: number",
   "wind: null",
+  "wrongNumbers[]: string",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
@@ -889,8 +899,19 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const player = known.players[0].id
+  const fallen: GameState = {
+    ...dropNumbers(innWorld, known, CONFIG),
+    wrongNumbers: { "room-1": "room-2" },
+  }
+  const { "number-room-2": _hung, ...off } = fallen.numbers
+  void _hung
+  const numbered: GameState = {
+    ...fallen,
+    numbers: { ...off, "number-room-3": { kind: "carried", by: player } },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, numbered],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +944,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

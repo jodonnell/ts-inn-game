@@ -640,6 +640,20 @@ it("has English and Spanish side by side, each in its own words", () => {
 describe("the words of hints", () => {
   const [en, es] = LOCALES.map(createWords)
 
+  it("name the number of a room that is off its door", () => {
+    const kinds = ["takeNumber", "dropNumber", "hangNumber"] as const
+    expect(kinds.map((kind) => en.tap({ kind, room: "3" }))).toEqual([
+      "Pick up the number 3",
+      "Put down the number 3",
+      "Hang the number 3 on this door",
+    ])
+    expect(kinds.map((kind) => es.tap({ kind, room: "3" }))).toEqual([
+      "Recoger el número 3",
+      "Dejar el número 3",
+      "Colgar el número 3 en esta puerta",
+    ])
+  })
+
   it("say what a tap does, and with which room", () => {
     expect([
       en.tap({ kind: "talk" }),

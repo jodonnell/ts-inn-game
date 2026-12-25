@@ -507,10 +507,10 @@ describe("stateOf", () => {
     expect(read({ ...state, [field]: "x" })).toBeNull()
     // No bag has been taken out of a bin yet, and no towel out of the
     // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired,
-    // nor has the storm got in anywhere, or a room been repaired.
+    // nor a number fallen off its door, nor has the storm got in anywhere, or a room been repaired.
     const isNoneYet = [
       ...["bags", "towels", "cups", "linen", "webs", "boards"],
-      ...["stormHit", "reopensOn"],
+      ...["stormHit", "reopensOn", "numbers", "wrongNumbers"],
     ].includes(field)
     if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })
