@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import type { Mesh, OrthographicCamera, Scene } from "three"
 import { startGame } from "@/src/newGame"
-import { stepsIn } from "@/src/sim/clock"
+import { stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
@@ -738,6 +738,25 @@ describe("startGame", () => {
     expect(screen.queryByText(/^Friday, Spring 13/)).toBeNull()
     await stop()
     expect(document.querySelector("canvas")).toBeNull()
+  })
+
+  it("begins shortly before the hot water runs short, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=hot-water")
+    await start()
+    const state = stateNow()!
+    expect(state.troubles.water!.from).toBeGreaterThan(timeOf(state, CONFIG))
+    expect(state.players).toHaveLength(1)
+  })
+
+  it("begins as ever in what is built for players, whatever is asked", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=hot-water")
+    await start()
+    await vi.waitFor(() =>
+      expect(document.querySelector("canvas")).not.toBeNull(),
+    )
+    await skipScene()
+    expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
   })
 
   it("says so and runs no game when the browser can't draw it", async () => {

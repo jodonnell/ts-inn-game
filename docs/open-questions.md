@@ -1277,9 +1277,20 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 33 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+- (Hot water) On 12 days of a hundred, without rain or a mouse, it runs short from between 6 and 6:45 PM on for three
+  hours. In the evening, as more guests are in then than in the morning, when some sleep till 10. Default: so.
+- (Hot water) One guest of each room asks, once, at their door in the hallway, so that nobody has to walk into a room.
+  Who sits in the lobby comes up for it. Default: so.
+- (Hot water) Being told to wait costs nothing, however often, and nobody is happier for a warm shower. Only a cold one
+  costs a star, for all who were in it. Default: so.
+- (Hot water) Who hears nothing for 45 minutes of the clock (28 seconds) goes anyway. So with two guests or fewer
+  nothing can go wrong. Default: so.
+- (Hot water) If players go to bed meanwhile, it goes on without them, and may turn cold. Default: so.
+- (Hot water) Players can't soothe who complains: they go back by themselves after 10 seconds. Default: so.
+- (Hot water) SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
