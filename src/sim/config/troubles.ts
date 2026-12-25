@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The secret reviewer: see reviewer.ts. */
+    reviewer: {
+      /** One comes on so many days of a hundred, which bring nothing else. */
+      percent: 20,
+      /** The first new guest after one of these times is it, in minutes after midnight. */
+      // Before anybody comes in
+      comes: { from: 8 * 60, to: 10 * 60 },
+    },
   },
 }

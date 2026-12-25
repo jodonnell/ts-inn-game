@@ -307,8 +307,9 @@ const areTakingsRight: Rule = (_, state, config) => {
     moneyOf(state) >= 0 &&
     payers.size === payments.length &&
     payments.every(
-      ({ paidAt, amount, fullPrice, stars }) =>
-        paidAt <= step && amount === amountFor(fullPrice, stars, config),
+      ({ paidAt, amount, fullPrice, stars, review }) =>
+        paidAt <= step &&
+        amount === amountFor(fullPrice, stars, config, review),
     ) &&
     guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
   )

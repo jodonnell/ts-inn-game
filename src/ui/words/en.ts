@@ -166,6 +166,9 @@ export const en: Language = {
     nobodyBeforeCoffee: ["I'm nobody before my coffee."],
     hadToGetOut: ["I had to get out of that room."],
     stretchesLegs: ["Time to stretch my legs."],
+    mindsNotebook: ["Never mind the notebook."],
+    asksSpelling: ["How do you spell “charming”?"],
+    notesIt: ["Interesting.", "I'll write that down."],
     sings: ["♪ Oh, the moon's in my shoe ♪", "♪ and my hat's on the stair ♪"],
     singsOn: ["♪ and I danced with a lamp ♪", "♪ but it didn't much care ♪"],
     singsMore: [

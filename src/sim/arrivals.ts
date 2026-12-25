@@ -20,6 +20,7 @@ import { roomsToGiveIn, type Givable } from "./openRooms"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
 import { settleRestless } from "./restless"
+import { AS_REVIEWER } from "./reviewer"
 import type { Arrivals, GameState, Guest } from "./state"
 import { insideFrontDoor } from "./ways"
 import type { Place, World } from "./world"
@@ -172,13 +173,17 @@ const newcomer = (
   const [trait] = traits
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
-  const checksOut = today + draw(nights)
+  const drawnNights = draw(nights)
+  const { reviewer } = arrivals
+  // For what they write to be in the next day's report
+  const checksOut = today + (reviewer ? 1 : drawnNights)
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
     cameLater: true,
     look: lookFor(guests, came, config),
     ...{ personality, trait, purpose },
+    ...(reviewer && AS_REVIEWER),
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },
@@ -212,12 +217,14 @@ export const stepArrivals = (
     { ...state, ...planned },
     config,
   )
+  const { reviewer: _, ...others } = arrivals
+  void _
   const came = arrivals.came + 1
   return stepArrivals(
     world,
     {
       ...{ ...state, random, guests: [...guests, guest] },
-      arrivals: { ...arrivals, came, due },
+      arrivals: { ...others, came, due },
     },
     config,
   )

@@ -168,12 +168,14 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      reviewerAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, reviewerAt }) =>
+      [rain, mouseAt, reviewerAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, reviewerAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -219,6 +221,7 @@ export const eventsIn = (
         day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
+        reviewer: maybe(isTrue),
       }),
       isArrivals,
     ),

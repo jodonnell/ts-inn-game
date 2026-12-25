@@ -15,6 +15,7 @@ import {
   keyOf,
   isId,
   isStep,
+  isTrue,
   isMinute,
   isRandom,
   isDay,
@@ -67,6 +68,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         stars: whole(config.stars.least, config.stars.most),
         reasons: setOf(isReason),
         paidAt: isStep,
+        review: maybe(isTrue),
       }),
     ),
     spent: recordOf<GameState["spent"]>({

@@ -161,6 +161,7 @@ const SHAPE = [
   "arrivals.came: number",
   "arrivals.day: number",
   "arrivals.due[]: number",
+  "arrivals.reviewer: boolean",
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
@@ -269,6 +270,7 @@ const SHAPE = [
   "guests[][12].outing.at: number",
   "guests[][12].outing.lasts: number",
   "guests[][12].passed: boolean",
+  "guests[][12].reviews: boolean",
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
@@ -433,6 +435,7 @@ const SHAPE = [
   "payments[][4]: number",
   "payments[][5][]: string",
   "payments[][6]: number",
+  "payments[][7]: boolean",
   "phone.calls[].at: number",
   "phone.calls[].by: string",
   "phone.calls[].missed: number",
@@ -491,6 +494,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.reviewerAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -889,8 +893,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const paidBefore = { ...morning.at(-1)!.payments[0], review: true as const }
+  const reviewed: GameState = {
+    ...known,
+    guests: known.guests.map((guest) => ({ ...guest, reviews: true as const })),
+    arrivals: { ...known.arrivals, reviewer: true },
+    troubles: { ...known.troubles, reviewerAt: DAY },
+    payments: [paidBefore],
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, reviewed],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +935,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -946,6 +958,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksForSheets",
       "asksForTowel",
       "asksIfReady",
+      "asksSpelling",
       "asksTheTime",
       "asksToPass",
       "asksToShutDoor",
@@ -1032,6 +1045,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "lovesMornings",
       "machineIsEmpty",
       "mayHaveCoffee",
+      "mindsNotebook",
       "mouse",
       "mouseComes",
       "mouseIsHuge",
@@ -1053,6 +1067,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noRush",
       "nobodyBeforeCoffee",
       "notTiredYet",
+      "notesIt",
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",

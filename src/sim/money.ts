@@ -12,8 +12,13 @@ import type { GameState, Payment } from "./state"
 export const amountFor = (
   fullPrice: number,
   stars: number,
-  { paysPercent }: Config,
-): number => Math.round((fullPrice * paysPercent[stars]) / 100)
+  { paysPercent, reviewPaysPercent }: Config,
+  /** They are a secret reviewer. */
+  review = false,
+): number => {
+  const percent = review ? reviewPaysPercent : paysPercent
+  return Math.round((fullPrice * percent[stars]) / 100)
+}
 
 /** The money in some payments. */
 export const sumOf = (payments: readonly Payment[]): number =>

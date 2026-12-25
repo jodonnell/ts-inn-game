@@ -42,6 +42,7 @@ import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
+import { stepNotes } from "./reviewer"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
@@ -173,6 +174,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
+  (_, state, config, { before }) => ({
+    guests: stepNotes(before, state, config),
+  }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
