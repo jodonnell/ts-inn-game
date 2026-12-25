@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import { wageOn, wagesUntil } from "./extras"
 import type { GameState, Payment } from "./state"
+import { valuedOn, valuedUntil } from "./valued"
 
 /*
  * What the inn has: all that guests have paid, less what has been spent. The mortgage
@@ -38,7 +39,7 @@ export type Bill = Readonly<{
   left: number
 }>
 
-type Money = Pick<GameState, "payments" | "spent" | "extras">
+type Money = Pick<GameState, "payments" | "spent" | "extras" | "valued">
 
 /**
  * What is due on a day that costs so much, and on all until then so much together, of
@@ -68,7 +69,7 @@ export const wagesOf = (state: Money, day: number, config: Config): Bill =>
 const climbsUntil = (day: number, { mortgage: { climbsFrom } }: Config) =>
   Math.max(0, day + 1 - climbsFrom)
 
-/** The mortgage for one day alone. */
+/** The mortgage for one day alone, without what the bank's valuer adds to it. */
 export const mortgageOn = (day: number, config: Config): number => {
   const { perDay, climbs } = config.mortgage
   return perDay + climbs * climbsUntil(day, config)
@@ -85,8 +86,8 @@ const mortgageUntil = (day: number, config: Config): number => {
 /** The mortgage on that evening, for which there is what she leaves. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    mortgageOn(day, config),
-    mortgageUntil(day, config),
+    mortgageOn(day, config) + valuedOn(state, day, config),
+    mortgageUntil(day, config) + valuedUntil(state, day, config),
     state.spent.mortgage,
     moneyOf(state) - wagesOf(state, day, config).pays,
   )

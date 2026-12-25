@@ -467,8 +467,28 @@ export type Troubles = Readonly<{
 /** The valuer whom the bank sends, on the day on which he comes: see valuer.ts. */
 export type Valuer = Readonly<{
   day: number
-  /** The next of the good things' places that he goes to, counted from 0. */
-  stop: number
+  /** He has been, and is gone for good. It is missing until then. */
+  left?: true
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** The next of the good things' places that he goes to, counted from 0. */
+    stop: number
+    /** The step in which he has said what he is there for. It is missing until then. */
+    began?: number
+    /** For how many steps he has looked at the place he is at. */
+    looks?: number
+    /** Who shows him round, and for how many steps they still do. */
+    shown?: Readonly<{ by: string; left: number }>
+    /** He has been, and looks at the next place by himself first. */
+    toured?: true
+    /** He is on his way out. */
+    leaves?: true
+    /** What he last said, since the step it begins. */
+    says?: Guest["says"]
+  }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -570,6 +590,11 @@ export type GameState = Readonly<{
   troubles: Troubles
   /** It is missing on all days but his. */
   valuer?: Valuer
+  /**
+   * The ids of the good things on his list, by the day he came, counted as `dayOf` does.
+   * It stays, as the mortgage goes by it, and is missing until there is any.
+   */
+  valued?: Readonly<Record<string, readonly string[]>>
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

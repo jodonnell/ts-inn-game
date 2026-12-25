@@ -92,6 +92,17 @@ describe("the mortgage over the game", () => {
     expect(screen.getByRole("button", { name: "Pay $130" })).not.toBeNull()
   })
 
+  it("tells what the bank's valuer has added to it, on that evening alone", async () => {
+    const valued = { 2: ["good-vase", "good-bust"] }
+    const { perGood } = CONFIG.troubles.valuer
+    const { show } = await mount({ ...game(0, { day: 2 }), valued })
+    const row = `For what the valuer saw-$${2 * perGood}`
+    expect(dialog().textContent).toContain(row)
+    expect(dialog().textContent).toContain(`Mortgage-$${mortgageOn(2, CONFIG)}`)
+    await show({ ...game(0, { day: 3 }), valued })
+    expect(dialog().textContent).not.toContain("valuer")
+  })
+
   it("tells what a full day of hers costs, on the evening of each", async () => {
     const extras = { fullDays: [2, 3], coffeeBreaks: [] }
     const { show } = await mount({ ...game(0, { day: 2 }), extras })

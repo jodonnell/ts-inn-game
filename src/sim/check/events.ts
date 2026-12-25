@@ -61,7 +61,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
-  | "valuer"
+  | ("valuer" | "valued")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -211,8 +211,37 @@ export const eventsIn = (
 
   const isValuer = recordOf<Valuer>({
     day: whole(0, MOST_DAYS),
-    stop: whole(0, GOODS.length),
+    left: maybe(isTrue),
+    here: maybe(
+      recordOf<NonNullable<Valuer["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        stop: whole(0, GOODS.length),
+        began: maybe(isStep),
+        looks: maybe(whole(1, config.troubles.valuer.stopSteps)),
+        shown: maybe(
+          recordOf({
+            by: isId,
+            left: whole(0, config.troubles.valuer.shownSteps),
+          }),
+        ),
+        toured: maybe(isTrue),
+        leaves: maybe(isTrue),
+        says: maybe(isSaid),
+      }),
+    ),
   })
+  /** By the day, each once. */
+  const isValued: Is<NonNullable<GameState["valued"]>> = (
+    data,
+  ): data is NonNullable<GameState["valued"]> =>
+    typeof data === "object" &&
+    data !== null &&
+    Object.entries(data).every(
+      ([day, ids]) =>
+        /^(0|[1-9]\d{0,8})$/.test(day) &&
+        setOf(keyOf(Object.fromEntries(GOODS.map(({ id }) => [id, 0]))))(ids),
+    )
 
   return {
     mice: perId(
@@ -234,6 +263,7 @@ export const eventsIn = (
     ),
     troubles: isTroubles,
     valuer: maybe(isValuer),
+    valued: maybe(isValued),
     phone: isPhone,
     maid: isMaid,
   }

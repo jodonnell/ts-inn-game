@@ -44,6 +44,7 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
+import { stepValuer } from "./valuer"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
@@ -184,6 +185,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
   stepTrouble,
+  stepValuer,
 ]
 
 /**

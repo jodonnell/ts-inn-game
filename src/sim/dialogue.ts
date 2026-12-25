@@ -174,6 +174,15 @@ export type LineId =
   | "losesCoffee"
   | "noCoffeeNoHurry"
   | "wontMakeAny"
+  /** Said by the valuer whom the bank sends: see valuer.ts. */
+  | "comesFromBank"
+  | "listsThat"
+  | "listsMore"
+  | "findsNoMoneyFunny"
+  | "likesATour"
+  | "goesOnAlone"
+  | "bankWillBeGlad"
+  | "findsNothingHere"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -559,6 +568,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   losesCoffee: shouted(28, 32, 32),
   noCoffeeNoHurry: shouted(29),
   wontMakeAny: shouted(20, 32),
+  comesFromBank: { ...plain(18, 32), isShouted: "everywhere" },
+  listsThat: plain(24, 20),
+  listsMore: plain(13, 22),
+  findsNoMoneyFunny: plain(30),
+  likesATour: plain(19, 14),
+  goesOnAlone: plain(11, 21),
+  bankWillBeGlad: plain(16, 26),
+  findsNothingHere: plain(21, 15),
   asksForTowel: {
     sentences: [31, 28],
     choices: [

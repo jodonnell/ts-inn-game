@@ -4,6 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { VALUER_LINES } from "@/src/sim/valuer"
 import { GRUMBLES, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
@@ -67,6 +68,8 @@ describe("the dialogue", () => {
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
       ...NOBODY_MADE_ANY,
+      // By the bank's valuer
+      ...Object.values(VALUER_LINES).flat(),
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",

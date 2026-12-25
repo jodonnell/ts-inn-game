@@ -53,7 +53,7 @@ export const stepGoods = (
   const isHisDay = troubles.valuerAt !== undefined && troubles.day === today
   if (valuer || !isHisDay || !world.goods || !world.wayOut) return {}
   return {
-    valuer: { day: today, stop: 0 },
+    valuer: { day: today },
     bags: { ...bags, ...setOut(world, config) },
   }
 }

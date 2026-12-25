@@ -23,6 +23,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { showRound } from "./valuer"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import type { World } from "./world"
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "valuer"
 >
 
 /**
@@ -123,6 +125,10 @@ export const settle = (
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
+        case "showRound": {
+          const valuer = showRound(current.valuer, player.id, step + 1, config)
+          return valuer ? { ...current, valuer } : current
+        }
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -182,6 +188,7 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras },
+      ...(state.valuer && { valuer: state.valuer }),
       players: stepped.map(({ player }) => player),
     },
   )

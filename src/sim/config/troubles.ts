@@ -45,6 +45,25 @@ export const TROUBLES = {
       /** at one of these times, in minutes after midnight. */
       // Once players have been up for a while, and well before the evening
       comes: { from: 10 * 60, to: 15 * 60 },
+      /** How far he walks in a step, in place of `guestSpeed`. */
+      speed: 340,
+      /** For how many steps he gets his list ready, once he has said what he is there for. */
+      // 30 seconds
+      waitSteps: 600,
+      /** For how many he looks at each place, from so many tiles away. */
+      // 5 seconds
+      stopSteps: 100,
+      nearTiles: 1.2,
+      /** From how many tiles away he sees a good thing in the same room. */
+      seesTiles: 3,
+      /** For how many steps he comes along with who shows him round. */
+      // 20 seconds
+      shownSteps: 400,
+      /** After how many minutes he has no more time, and by when he is gone in any case. */
+      stays: 4 * 60,
+      goneAfter: 6 * 60,
+      /** How much each thing on his list adds to the mortgage of that day. */
+      perGood: 10,
     },
   },
 }

@@ -19,6 +19,7 @@ import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { stepsIn } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
+import { valuedOn } from "@/src/sim/valued"
 import type { World } from "@/src/sim/world"
 import type { CheckedOut, RoomName, Undone } from "../words"
 import { nameOf, numberOf } from "./places"
@@ -70,6 +71,8 @@ export const reportFor = (
 export type MortgageHud = Readonly<{
   /** For that day, for the inn and for Sally, and what is left from those before it. */
   mortgage: number
+  /** What the bank's valuer has added to that. */
+  valued: number
   wages: number
   before: number
   /** All of that, how much of it is paid now, and what is left then. */
@@ -92,8 +95,10 @@ export const mortgageFor = (
   if (pageOf(player) !== "mortgage") return null
   const day = player.inBed ?? 0
   const { before, due, pays, left } = eveningBill(state, day, config)
+  const { today } = mortgageOf(state, day, config)
+  const valued = Math.min(valuedOn(state, day, config), today)
   return {
-    mortgage: mortgageOf(state, day, config).today,
+    ...{ mortgage: today - valued, valued },
     wages: wagesOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },

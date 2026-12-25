@@ -13,12 +13,18 @@ import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
+import {
+  nameOf,
+  SALLY_THERE,
+  VALUER_THERE,
+  VISITOR_THERE,
+  areaOf,
+} from "./places"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
-  | Readonly<{ kind: "guest" | "maid"; id: string }>
+  | Readonly<{ kind: "guest" | "maid" | "valuer"; id: string }>
   /** Who has reserved a room, and where they stand. */
   | Readonly<{ kind: "visitor"; id: string; at: Place }>
   | Readonly<{
@@ -92,6 +98,8 @@ export const tapMarkOf = (
     // The light would shine through what is said.
     case "chat":
       return canChat(state, player, config) ? SALLY_THERE : null
+    case "showRound":
+      return VALUER_THERE
     case "talk": {
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null

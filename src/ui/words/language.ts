@@ -36,6 +36,7 @@ export type TapHint =
         | "greet"
         | "calm"
         | "chat"
+        | "showRound"
         | "hush"
         | "goToBed"
         | TowelTap["kind"]
@@ -103,7 +104,7 @@ export type ReportId =
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
-  "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
+  "title" | "due" | "have" | "today" | "valued" | "wages" | "before" | "paid"
 
 /** What is said in the shop besides its things. */
 export type ShopId = "title" | "have" | "yours" | "takeBack"
