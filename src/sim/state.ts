@@ -174,6 +174,8 @@ export type Bees = Readonly<{
   rests: number
   /** The corners of their way, the next one first. It is missing while they have none. */
   way?: readonly Place[]
+  /** They are after something sweet, or are at it. It is missing while they aren't. */
+  smells?: true
   /** They are off for good, whichever doors are shut. It is missing until then. */
   leaves?: true
 }>

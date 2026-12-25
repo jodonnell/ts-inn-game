@@ -79,6 +79,7 @@ export const eventsIn = (
     random: isRandom,
     rests: whole(0, config.bees.rests.to),
     way: maybe(isWay),
+    smells: maybe(isTrue),
     leaves: maybe(isTrue),
   })
 

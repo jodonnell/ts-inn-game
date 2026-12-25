@@ -132,6 +132,12 @@ export const CREATURES = {
     /** How far they drift in a step: slower than anybody walks */
     // 70 px a second
     speed: 350,
+    /** And after something sweet: a little slower than who walks ahead with it */
+    // 104 px a second
+    sweetSpeed: 520,
+    /** From how far off they smell that, in tiles along their way, and how often in steps */
+    smellTiles: 14,
+    smellsEvery: 10,
     /** For how many steps they stay where they have got to */
     // 2 to 6 seconds
     rests: { from: 40, to: 120 },

@@ -170,6 +170,7 @@ const SHAPE = [
   "bees.place.y: number",
   "bees.random: number",
   "bees.rests: number",
+  "bees.smells: boolean",
   "bees.way[].room: string",
   "bees.way[].x: number",
   "bees.way[].y: number",
@@ -899,7 +900,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     troubles: { ...known.troubles, mouseAt: DAY },
   }
   const swarming = [
-    { place: innWorld.desk, random: 1, rests: 1, way: [innWorld.desk] },
+    {
+      place: innWorld.desk,
+      random: 1,
+      rests: 1,
+      way: [innWorld.desk],
+      smells: true as const,
+    },
     { place: innWorld.desk, random: 1, rests: 0, leaves: true as const },
   ].map((bees): GameState => ({ ...known, bees }))
   const states = [

@@ -8,7 +8,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frontDoorOf } from "@/src/sim/visitor"
-import { distance, roomAt, type Place } from "@/src/sim/world"
+import { distance, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
 
 const LOBBY = roomAt(world, world.desk)
@@ -53,6 +53,14 @@ const placesOf = (states: readonly GameState[]) =>
 const roomsOf = (states: readonly GameState[]) =>
   new Set(placesOf(states).map((place) => roomAt(world, place)))
 
+const { hallwayEntrance: CUP_AT } = world.guestRooms["room-1"]
+const { width, height } = CONFIG.coffee.cupSize
+const LYING = {
+  kind: "floor" as const,
+  ...{ x: CUP_AT.x - width / 2, y: CUP_AT.y - height / 2 },
+}
+const CUPS = { "cup-1": LYING }
+
 describe("a swarm of bees", () => {
   it("comes in by the front door, and drifts about", () => {
     const states = played(swarming(), 60)
@@ -86,6 +94,51 @@ describe("a swarm of bees", () => {
     const states = played(shutIn, 2 * HOUR)
     expect(states[stepsIn(5, CONFIG)].bees).toBeDefined()
     expect(states.at(-1)!.bees).toBeUndefined()
+  })
+
+  it("isn't caught for good in a doorway whose door is shut on it", () => {
+    const { doorway } = world.rooms[LOBBY].doors.find(
+      ({ id }) => id === HALL_DOOR,
+    )!
+    const start = swarming()
+    const caught = { ...start.bees!, place: middleOf(doorway!) }
+    const states = played({ ...start, bees: caught }, 60)
+    const far = placesOf(states).map((at) => distance(at, caught.place))
+    expect(Math.max(...far)).toBeGreaterThan(2 * CONFIG.unitsPerTile)
+  })
+
+  it("goes to a cup of coffee, with all its sugar, and stays there", () => {
+    const start = open(swarming({ cups: CUPS }), HALL_DOOR)
+    const all = played(start, 60)
+    const { place } = all.at(-1)!.bees!
+    const far = distance(place, CUP_AT)
+    expect(far).toBeLessThan(2 * CONFIG.unitsPerTile)
+    expect(all.at(-1)!.bees!.smells).toBe(true)
+    expect(stateOf(all.at(-1)!, world)).toBe(all.at(-1))
+  })
+
+  it("doesn't smell one behind a shut door, nor an empty cup", () => {
+    const shut = swarming({ cups: CUPS })
+    expect(played(shut, 30).some(({ bees }) => bees?.smells)).toBe(false)
+    const empty = swarming({ cups: { "used-settee-1": LYING } })
+    expect(played(empty, 30).some(({ bees }) => bees?.smells)).toBe(false)
+  })
+
+  it("follows who carries one, out of the front door for good", () => {
+    const [ann] = fridayNight(world).players
+    const cups = { "cup-1": { kind: "carried" as const, by: ann.id } }
+    const inside = { ...ann, place: world.desk }
+    const start = open(swarming({ cups, players: [inside] }), FRONT)
+    const near = played(start, 40).at(-1)!
+    expect(near.bees!.smells).toBe(true)
+    expect(distance(near.bees!.place, world.desk)).toBeLessThan(
+      2 * CONFIG.unitsPerTile,
+    )
+    const { doors } = world.rooms[LOBBY]
+    const { to } = doors.find(({ id }) => id === FRONT)!
+    const place = world.rooms[to.room].markers[to.marker]
+    const led = played({ ...near, players: [{ ...ann, place }] }, 60)
+    expect(led.at(-1)!.bees).toBeUndefined()
   })
 
   it("is the same in a game that is saved and loaded", () => {

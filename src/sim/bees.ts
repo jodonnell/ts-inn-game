@@ -1,15 +1,25 @@
 import { isNight } from "./bedtime"
 import { MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
+import { isUsedCup } from "./cups"
 import { numberIn, randomBelow } from "./random"
-import { floorOf, goAlong, isShut, reachedFrom, wayTo } from "./scurrying"
+import {
+  FAR_PER_TILE,
+  floorOf,
+  goAlong,
+  isShut,
+  reachedFrom,
+  wayTo,
+} from "./scurrying"
 import type { Bees, GameState } from "./state"
 import { insideFrontDoor } from "./ways"
-import { isInStreet, type World } from "./world"
+import { isInStreet, type Place, type World } from "./world"
 
 /*
  * A swarm of bees that comes in by the front door on some later days: see troubles.ts. It
  * drifts about the inn, through open doors only, so players steer it by which they shut.
+ * It goes after a cup of coffee, which has far too much sugar in it, wherever that lies or
+ * whoever carries it: so it can be led out.
  * Once it is out in the street it is gone for good, and in the evening it finds its own
  * way out, through whatever keyhole there is.
  */
@@ -72,16 +82,73 @@ const drift = (
   }
 }
 
+/** Where there is a cup of coffee, in hand or on a floor. It is half sugar. */
+const sweetsIn = (
+  { cups, players }: Pick<GameState, "cups" | "players">,
+  { coffee: { cupSize } }: Config,
+): readonly Place[] =>
+  Object.entries(cups).flatMap(([id, cup]) => {
+    if (isUsedCup(id)) return []
+    if (cup.kind === "floor") {
+      const { x, y } = cup
+      return [{ x: x + cupSize.width / 2, y: y + cupSize.height / 2 }]
+    }
+    return players
+      .filter((player) => player.id === cup.by && !player.away)
+      .map(({ place }) => place)
+  })
+
+/** The bees on their way to the nearest of those that they smell, or null if there is none. */
+const goAfterSweets = (
+  world: World,
+  state: GameState,
+  { place, random }: Bees,
+  config: Config,
+): Bees | null => {
+  const sweets = sweetsIn(state, config)
+  if (sweets.length === 0) return null
+  const floor = floorOf(world, config)
+  const cells = new Set(sweets.map(floor.cellAt))
+  const far = config.bees.smellTiles * FAR_PER_TILE
+  const start = floor.cellAt(place)
+  // The nearest first
+  const end = reachedFrom(floor, state.doors, start, [], 0, far, 0).find(
+    ({ cell }) => cells.has(cell),
+  )
+  if (!end) return null
+  const way = wayTo(floor, end)
+  return {
+    ...{ place, random, rests: 0, smells: true },
+    ...(way.length > 0 && { way }),
+  }
+}
+
+/** The bees with what they do next, if they are to stay in the inn. */
+const lookAround = (
+  world: World,
+  state: GameState,
+  bees: Bees,
+  config: Config,
+): Bees => {
+  if (state.step % config.bees.smellsEvery !== 0) return bees
+  const after = goAfterSweets(world, state, bees, config)
+  if (after || !bees.smells) return after ?? bees
+  // It is gone, and so is what they were on their way to.
+  const { place, random, rests } = bees
+  return { place, random, rests }
+}
+
 /** The state at the end of a step, for the bees that are about. */
 export const stepBees = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  const { bees, doors } = state
-  if (!bees) return state
+  const { bees: before, doors } = state
+  if (!before) return state
   if (isNight(state)) return withoutBees(state)
-  const { leavesAt, speed } = config.bees
+  const { leavesAt, speed, sweetSpeed } = config.bees
+  const bees = before.leaves ? before : lookAround(world, state, before, config)
   if (!bees.leaves) {
     const isLate = timeOf(state, config) % MINUTES_PER_DAY >= leavesAt
     if (isLate || isInStreet(world, bees.place)) {
@@ -92,6 +159,7 @@ export const stepBees = (
   const { way, ...still } = bees
   if (!way) {
     if (bees.leaves) return withoutBees(state)
+    if (bees.smells) return { ...state, bees }
     return {
       ...state,
       bees:
@@ -100,10 +168,12 @@ export const stepBees = (
           : drift(world, state, bees, config),
     }
   }
-  const on = goAlong(bees.place, way, speed)
-  // A door has been shut on them.
-  if (!bees.leaves && isShut(floorOf(world, config), doors, on.place))
-    return { ...state, bees: still }
+  const on = goAlong(bees.place, way, bees.smells ? sweetSpeed : speed)
+  // A door has been shut before them. Those in its doorway still get out of it.
+  const floor = floorOf(world, config)
+  const isHeld =
+    isShut(floor, doors, on.place) && !isShut(floor, doors, bees.place)
+  if (!bees.leaves && isHeld) return { ...state, bees: still }
   return {
     ...state,
     bees: {
