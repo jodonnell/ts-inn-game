@@ -14,6 +14,7 @@ import { SIGH, sighOf } from "@/src/sim/morningAfter"
 import { moodOf } from "@/src/sim/personalities"
 import { isOnPhone } from "@/src/sim/phone"
 import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
+import { isDown } from "@/src/sim/slipping"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
@@ -328,7 +329,8 @@ const doneByGuest = (
 ): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
-  if (guest.bitten) return { ...STANDING, pose: "yowch" }
+  if (guest.bitten || isDown(guest, state.step, config))
+    return { ...STANDING, pose: "yowch" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),

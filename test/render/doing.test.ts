@@ -600,6 +600,20 @@ it("has whom the goose has bitten hold their bum, whatever else they do", () => 
   expect(deed(state, "guest", guest.id).pose).toBe("yowch")
 })
 
+it("has a guest who has just slipped hold their bum too, for a moment", () => {
+  const poseAfter = (steps: number) =>
+    deed(
+      {
+        ...{ ...started, step: 1000 },
+        guests: [{ ...guest, slipped: 1000 - steps }],
+      },
+      "guest",
+      guest.id,
+    ).pose
+  expect(poseAfter(0)).toBe("yowch")
+  expect(poseAfter(CONFIG.hen.downSteps)).not.toBe("yowch")
+})
+
 it("has a player sweep a cobweb, up close if there is room", () => {
   const [web] = innWorld.rooms.lobby.webs!
   const place = { x: web.x + web.width, y: web.y + web.height }

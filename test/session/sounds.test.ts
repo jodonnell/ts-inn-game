@@ -1,3 +1,4 @@
+import { CLUCKS_EVERY } from "@/src/session/sounds/hen"
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
@@ -938,6 +939,53 @@ describe("thunder", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(heardBy("cat", [at(111), at(112)], { config })).toEqual([[], []])
+  })
+})
+
+describe("the hen", () => {
+  const { desk } = innWorld
+  const SPOT = { x: desk.x + CONFIG.unitsPerTile, y: desk.y }
+  const about = (
+    step: number,
+    change: Partial<GameState> = {},
+    laid = 0,
+    ann: Partial<Player> = {},
+  ) =>
+    gameWith(
+      { ann: { place: desk, ...ann }, bob: { place: IN_ROOM_1 } },
+      {
+        step,
+        hen: {
+          bird: { place: SPOT, random: 1, sits: 1, lays: 0 },
+          ...{ laid, eggs: [] },
+        },
+        ...change,
+      },
+    )
+
+  it("clucks now and then, and tells of each egg, far less through walls", () => {
+    const steps = Array.from({ length: 2 * CLUCKS_EVERY }, (_, i) => i + 1)
+    const all = (who: string) =>
+      heardBy(
+        who,
+        steps.map((step) => about(step)),
+      ).flat()
+    expect(all("ann")).toEqual(["cluck", "cluck"])
+    expect(all("bob")).toEqual([])
+    expect(heardBy("ann", [about(1), about(2, {}, 1)]).flat()).toEqual([
+      "cackle",
+    ])
+  })
+
+  it("has an egg go splat, and whoever stepped on it yelp, with no bite", () => {
+    const patch = { ...CONFIG.mudPatch, ...SPOT, work: 0, id: "mud-2-egg-0" }
+    const bitten = { left: 20, moveX: 0, moveY: 0, by: "egg" } as const
+    const states = [
+      about(1),
+      about(2, { mud: [patch] }, 0, { bitten }),
+      about(3, { mud: [patch] }, 0, { bitten }),
+    ]
+    expect(heardBy("ann", states).flat()).toEqual(["splat", "yelp"])
   })
 })
 

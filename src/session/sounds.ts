@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { createHenEars } from "./sounds/hen"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -46,6 +47,9 @@ export type Sound =
   | "goose"
   | "chomp"
   | "yelp"
+  | "cluck"
+  | "cackle"
+  | "splat"
   | "birds"
   | "voice"
   | "hum"
@@ -147,6 +151,7 @@ export const createEars = ({
   const { hearMice, hearGoose, hearBites } = createAnimalEars({
     ...{ listener, play, config },
   })
+  const hearHen = createHenEars({ listener, play })
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -343,6 +348,7 @@ export const createEars = ({
     hearGoose(last, state)
     hearDrain(last, state)
     hearBites(last, state)
+    hearHen(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
