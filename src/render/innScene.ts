@@ -20,6 +20,7 @@ import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
+import { createGeyserView } from "./geyser"
 import { secondsOf, type Frame } from "./frame"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
@@ -194,9 +195,10 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const leaves = createLeavesView(stage)
+  const showGeysers = createGeyserView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mud.shape, ...looseThings.spares])
+  for (const shape of [...mud.shapes, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -279,6 +281,7 @@ export const createInnScene = (
       crowd.show(withAll, playerId, shown, reducedMotion)
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
+      showGeysers(frame, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
       showFixtures(drawn)

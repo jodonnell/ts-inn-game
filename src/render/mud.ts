@@ -106,6 +106,40 @@ const HEEL: readonly Corner[] = [
   [-0.68, -0.58],
 ]
 
+/** How far a puddle spreads, in tiles: further than it has to be mopped from. */
+const PUDDLE = { width: 1.75, depth: 1 }
+const WATER = { deep: 0x4aa3dc, edge: 0xa8dcf4, light: 0xeefaff }
+
+/** A puddle of clean water, around its middle, on top of any rug. */
+export const puddlePatch = () => {
+  const { width, depth } = PUDDLE
+  const area = { x: -width / 2, z: -depth / 2, width, depth }
+  const bottom = RUG_HEIGHT + 0.004
+  const glint = (x: number, z: number, long: number) =>
+    flat(
+      [
+        [x - long, z],
+        [x, z - 0.02],
+        [x + long, z],
+        [x, z + 0.02],
+      ],
+      ...([bottom + 0.012, WATER.light] as const),
+    )
+  return join(
+    [
+      ...pool(
+        laidOver(splash(5, 0.2), area),
+        ...([[bottom, bottom + 0.005], 0.02, WATER.edge] as const),
+      ),
+      ...pool(
+        laidOver(splash(5, 0.2), area, 0.88),
+        ...([[bottom + 0.005, bottom + 0.009], 0.02, WATER.deep] as const),
+      ),
+      ...[glint(-0.28, -0.16, 0.16), glint(0.2, 0.12, 0.12)],
+    ].map((shape) => cover(shape, "plain", 2)),
+  )
+}
+
 const MUD = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
 
 /**
