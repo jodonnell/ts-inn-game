@@ -69,6 +69,11 @@ export const en: Language = {
       "I'm soaked to my underwear.",
       "I want the master bedroom!",
     ],
+    needsRoomDry: [
+      "Hello!",
+      "I've come a long way today.",
+      "Do you have a room for me?",
+    ],
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
     assignedToday: [
       "Thank you for the key.",

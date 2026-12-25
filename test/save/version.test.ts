@@ -960,7 +960,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 88,
+    version: 89,
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {
@@ -1082,6 +1082,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
+      "needsRoomDry",
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",

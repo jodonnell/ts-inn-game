@@ -71,6 +71,11 @@ export const es: Language = {
       "Tengo mojada hasta la ropa interior.",
       "¡Quiero la habitación principal!",
     ],
+    needsRoomDry: [
+      "¡Hola!",
+      "Hoy vengo de muy lejos.",
+      "¿Tiene una habitación para mí?",
+    ],
     turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
     assignedToday: [
       "Gracias por la llave.",

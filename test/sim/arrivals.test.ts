@@ -368,6 +368,17 @@ describe("somebody new at the desk", () => {
     expect(linesOf(next)).toEqual(["needsRoomAgain"])
   })
 
+  it("says nothing of a flooded road or wet clothes if they came in dry", () => {
+    const start = atDesk()
+    const guests = start.guests.map((guest) => ({ ...guest, wet: false }))
+    const states = until(
+      world,
+      { ...start, guests },
+      ({ players: [ann] }) => !!ann.talk,
+    )
+    expect(linesOf(states)).toEqual(["needsRoomDry"])
+  })
+
   it("is turned away with a word of their own, and is gone for good", () => {
     const states = until(world, atDesk(), ({ guests }) => guests.length === 0, {
       inputs: picks("noRoomTonight"),

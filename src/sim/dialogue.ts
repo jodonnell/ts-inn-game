@@ -41,6 +41,8 @@ export type LineId =
   | "settledIn"
   /** Said in place of those above by who comes in by day: see `asSaidBy` in talking.ts. */
   | "needsRoomToday"
+  /** The same, by one who came in dry. */
+  | "needsRoomDry"
   | "turnedAwayToday"
   | "assignedToday"
   | "reassignedToday"
@@ -455,6 +457,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isBetter: plain(19, 27, 23),
   settledIn: plain(43, 25),
   needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
+  needsRoomDry: { ...NEEDS_ROOM, sentences: [6, 27, 26] },
   turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
   assignedToday: plain(22, 26, 24),
   reassignedToday: plain(31, 28, 16),
