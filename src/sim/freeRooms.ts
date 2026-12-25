@@ -65,6 +65,21 @@ export const roomToOffer = (world: World, state: Rooms): string | null => {
   return ready ?? free[0] ?? null
 }
 
+/** The room for who has reserved one that is sold: any that is free, a ready one first. */
+export const roomInstead = (world: World, state: Rooms): string | null => {
+  const free = roomsToGiveIn(world, state).filter((room) =>
+    isFreeIn(world, state, room),
+  )
+  const ready = free.find((room) => wrongIn(world, state, room) === null)
+  return ready ?? free[0] ?? null
+}
+
+/** The room that is reserved, for who offers more. */
+export const roomForSale = (
+  _: World,
+  { troubles }: Pick<GameState, "troubles">,
+): string | null => troubles.reservation?.room ?? null
+
 /** Whether no room is left for anybody. */
 export const isFull = (
   world: World,

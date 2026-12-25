@@ -27,6 +27,7 @@ export type Reason =
   | "gooseBit"
   | "lateWish"
   | "noCoffee"
+  | "notReserved"
   | "madeUp"
   | "notMadeUp"
 
@@ -46,6 +47,8 @@ const causesOf = (guest: Guest, config: Config) => {
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
+  const isElsewhere =
+    guest.reserves !== undefined && room !== null && room !== guest.reserves
   const causes: readonly (readonly [Reason | false | null, number])[] = [
     [hasChosen && "couldChoose", stars.couldChoose],
     [wrong, stars.complained],
@@ -66,6 +69,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
+    [isElsewhere && "notReserved", stars.notReserved],
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
   ]

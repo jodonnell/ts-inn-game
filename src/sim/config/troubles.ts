@@ -44,6 +44,11 @@ export const TROUBLES = {
       bidsAt: 14 * 60,
       /** and at this one whoever has reserved it comes. */
       comesAt: 17 * 60,
+      /** for so many nights. Who offers more wants the one, */
+      nights: 3,
+      /** and pays so much of the price for it, in percent. */
+      // Less than those nights bring in, if whoever has reserved them can't be put elsewhere
+      bidsPercent: 200,
     },
   },
 }

@@ -67,7 +67,7 @@ export type AboutGuest = Readonly<{
   bill: number
   /** What they had to complain of. */
   wrong: Wrong | null
-  /** The number of theirs, or nothing without one. */
+  /** The number of theirs, or of the one they have come for, or nothing without any. */
   room: string
 }>
 

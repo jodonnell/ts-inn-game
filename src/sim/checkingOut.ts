@@ -18,11 +18,18 @@ import { isTalkedTo } from "./standing"
  * without having paid, or pays twice, as only `payBill` has them leave a room.
  */
 
-/** What all the nights of a guest cost, in the room they have, if any. */
+/**
+ * What all the nights of a guest cost, in the room they have, if any. Who has offered more
+ * for it pays that: see reservation.ts.
+ */
 const fullPriceOf = (
-  { room, cameOn, checksOut }: Guest,
-  { roomPrices }: Config,
-): number => (room === null ? 0 : (checksOut - cameOn) * roomPrices[room])
+  { room, cameOn, checksOut, bids }: Guest,
+  { roomPrices, troubles }: Config,
+): number => {
+  if (room === null) return 0
+  const percent = bids === room ? troubles.reservation.bidsPercent : 100
+  return Math.round(((checksOut - cameOn) * roomPrices[room] * percent) / 100)
+}
 
 /** What they would pay for them now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>

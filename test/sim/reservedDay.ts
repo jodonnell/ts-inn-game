@@ -1,6 +1,8 @@
 import { CONFIG } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import type { ChoiceId } from "@/src/sim/dialogue"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { middleOf, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
@@ -103,4 +105,25 @@ export const when = (
     state = step(world, state, inputs(state))
   }
   return state
+}
+
+export const bidderIn = ({ guests }: GameState): Guest | undefined =>
+  guests.find(({ bids }) => bids !== undefined)
+export const holderIn = ({ guests }: GameState): Guest | undefined =>
+  guests.find(({ reserves }) => reserves !== undefined)
+
+/** What Ann can answer now. */
+export const choicesIn = (state: GameState) =>
+  toldTo(world, state, "ann")?.choices ?? []
+
+/** Once somebody asks Ann something at the desk, and she could answer. */
+export const asked = (start: GameState): GameState =>
+  when(start, (state) => choicesIn(state).length > 0)
+
+/** Once Ann has given this answer, and nobody talks any more. */
+export const answered = (start: GameState, choice: ChoiceId): GameState => {
+  const asks = asked(start)
+  if (!choicesIn(asks).includes(choice)) throw new Error(`No ${choice}`)
+  const next = tick(world, asks, { ann: { ...NO_INPUT, choice } })
+  return when(next, ({ players: [{ talk }] }) => !talk)
 }
