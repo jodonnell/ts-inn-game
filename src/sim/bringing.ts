@@ -29,8 +29,22 @@ export const isAtHome = ({ guestRooms }: World, room: string, home: string) =>
   room === home || room === guestRooms[home].bathroom
 
 /**
- * The luggage in a room that somebody could pick up: none that nobody knows yet where to
- * bring, nor any that is where it goes. A big one takes both hands, so also the one that
+ * The luggage in a room that is still to be brought elsewhere: none that nobody knows yet
+ * where to bring, nor any that is where it goes.
+ */
+export const luggageToBringIn = (
+  world: World,
+  state: Pick<GameState, "luggage" | "guests">,
+  room: string,
+  config: Config,
+): Lying[] =>
+  luggageIn(world, state, room, config).filter(({ id }) => {
+    const home = goesTo(state, id)
+    return home !== null && !isAtHome(world, room, home)
+  })
+
+/**
+ * The same that somebody could pick up. A big one takes both hands, so also the one that
  * a key is in.
  */
 export const luggageToTakeIn = (
@@ -41,14 +55,9 @@ export const luggageToTakeIn = (
   config: Config,
 ): Lying[] => {
   const hasKey = keyCarriedBy(state.keys, playerId) !== undefined
-  return luggageIn(world, state, room, config).filter(({ id, kind }) => {
-    const home = goesTo(state, id)
-    return (
-      home !== null &&
-      !isAtHome(world, room, home) &&
-      !(hasKey && kind === "suitcase")
-    )
-  })
+  return luggageToBringIn(world, state, room, config).filter(
+    ({ kind }) => !(hasKey && kind === "suitcase"),
+  )
 }
 
 /** The places for luggage in the lobby, each the size of a tile, in rows. */

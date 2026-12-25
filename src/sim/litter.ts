@@ -584,7 +584,7 @@ const lyingAt = (
 const withWhereabouts = (
   things: Carriables,
   id: string,
-  at: Exclude<Whereabouts, Readonly<{ kind: "used" | "inWash" }>>,
+  at: Exclude<Whereabouts, Readonly<{ kind: "used" | "inWash" | "onCart" }>>,
 ): Carriables => {
   const { litter, bags, towels, cups, linen, luggage } = things
   const all = { litter, bags, towels, cups, linen, luggage }
@@ -642,7 +642,7 @@ const withAllPutDown = (
  * tap is only for guests, so nobody could pick it up there, and from in front
  * some of it is out of reach.
  */
-const leftAt = ({ counter, desk }: World, place: Place): Place =>
+export const leftAt = ({ counter, desk }: World, place: Place): Place =>
   counter && isWithin(place, counter.behind) ? desk : place
 
 /**

@@ -1,5 +1,12 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { luggageToTakeIn } from "./bringing"
+import {
+  cartForHeld,
+  cartToTakeIn,
+  hasCart,
+  pushingTapOf,
+  type CartTap,
+} from "./cart"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
@@ -69,6 +76,7 @@ export type TapTarget =
   | CalmTap
   | ChatTap
   | BedtimeTap
+  | CartTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -179,10 +187,15 @@ const tapTarget = (
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
+  const isPushing = hasCart(state, player.id)
   const all = allCarriedBy(state, player.id)
-  const isEmpty = all.length === 0
+  const isEmpty = all.length === 0 && !isPushing
   /** Also with sheets or towels in hand, there is one free for the others. */
-  const isLaundry = hasOnlyLaundry(state, player.id)
+  const isLaundry = hasOnlyLaundry(state, player.id) && !isPushing
+  if (isPushing) {
+    const push = pushingTapOf(world, state, player, config)
+    if (push) return push
+  }
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -213,9 +226,10 @@ const tapTarget = (
     const full = nearestInReach(place, toEmpty, config)
     if (full) return full.tap
   } else {
-    const places = all.flatMap((id) =>
-      placesFor(world, state, id, room, config),
-    )
+    const places = all.flatMap((id) => [
+      ...placesFor(world, state, id, room, config),
+      ...cartForHeld(world, state, id, room, config),
+    ])
     const back = nearestInReach(place, places, config)
     if (back) return back.tap
   }
@@ -241,14 +255,18 @@ const tapTarget = (
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
-  const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
+  const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
+  const near = [
+    ...[...doors, ...stock, ...can, ...machine, ...beds, ...sally],
+    ...cart,
+  ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.
   if (isToMake(world, state, player, room, config)) return null
-  return putDownTapOf(world, state, all)
+  return isPushing ? { kind: "leaveCart" } : putDownTapOf(world, state, all)
 }
 
 /** Whether a player is up, and has a hand free of reading, of the scene and of their bum. */
@@ -305,7 +323,8 @@ export const interactionsOf = (
   )
   const needed = flood ?? near
   if (needed) return { tap, hold: needed }
-  if (tap && tap.kind !== "putDown") return { tap, hold: null }
+  const isToLetGo = tap?.kind === "putDown" || tap?.kind === "leaveCart"
+  if (tap && !isToLetGo) return { tap, hold: null }
   // Beside the guest who talks to them, a press is to answer.
   if (isByTheirGuest(world, state, player, config)) return { tap, hold: null }
   const hold = chore ?? null

@@ -1,4 +1,5 @@
 import { newGuestId } from "../arrivals"
+import { cartOnFloor, onCart } from "../cart"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
@@ -26,7 +27,7 @@ import { towelIdsOf } from "../towels"
 import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
-import type { World } from "../world"
+import { middleOf, type World } from "../world"
 import { idsOf } from "./is"
 import { isOutForMouse } from "./likely"
 
@@ -278,6 +279,11 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
   )
 }
 
+/** There is a cart in an inn that has one, with no more on it than it holds. */
+const isCartRight: Rule = (world, state, config) =>
+  (state.cart !== null) === (world.cart !== undefined) &&
+  onCart(state).length <= (state.cart ? config.luggage.cart.holds : 0)
+
 /** There are enough sheets and towels for all that are without. */
 const isLaundryRight: Rule = (world, state, config) => {
   const { towels, linen, laundry } = state
@@ -319,7 +325,10 @@ const areHandsRight: Rule = (_, state) => {
       ([id, at]) => at.kind !== "carried" || at.by !== pieceOf(id)?.owner,
     ),
   )
-  const carriers = [litter, bags, cups, own].flatMap(carriersOf)
+  const pushed: Readonly<Record<string, Whereabouts>> = state.cart
+    ? { cart: state.cart }
+    : {}
+  const carriers = [litter, bags, cups, own, pushed].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)
@@ -371,14 +380,16 @@ const suiteOf = ({ guestRooms }: World, room: string): string[] => [
 ]
 
 /**
- * Nobody has or is to get a closed room, cleans it or is shut in, nor is any luggage, and
+ * Nobody has or is to get a closed room, cleans it or is shut in, nor is luggage or its cart, and
  * its door is shut.
  */
 const areClosedRoomsRight: Rule = (world, state, config) => {
   const { players, guests, maid } = state
   const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const cart = cartOnFloor(state, config)
   return state.closedRooms.every(
     (room) =>
+      !(cart && isInSuite(world, room, middleOf(cart))) &&
       !everybody.some(({ place }) => isInSuite(world, room, place)) &&
       suiteOf(world, room).every(
         (each) => luggageIn(world, state, each, config).length === 0,
@@ -441,7 +452,13 @@ const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
-  ...[areThingsOfInn, isLuggageRight, isLaundryRight, areHandsRight],
+  ...[
+    areThingsOfInn,
+    isLuggageRight,
+    isCartRight,
+    isLaundryRight,
+    areHandsRight,
+  ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight],
 ]

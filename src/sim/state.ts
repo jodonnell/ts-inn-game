@@ -191,7 +191,7 @@ export type Keys = Readonly<Record<string, KeyHolder>>
  * Where something is that lay on a floor at first. It is on a floor, with its
  * top left corner here, and its size as the world has it. Or it is in the hands
  * of the player with this id. Or it is put away, where it belongs, or gone for
- * good: nobody can get at it then. Only the towels of a room can be `used`, on the rail
+ * good: nobody can get at it then. Only luggage can be on the cart. Only the towels of a room can be `used`, on the rail
  * of its bathroom once its guest has left, and then `inWash`, until clean ones hang
  * there: see towels.ts.
  */
@@ -201,6 +201,7 @@ export type Whereabouts =
   | Readonly<{ kind: "putAway" }>
   | Readonly<{ kind: "used" }>
   | Readonly<{ kind: "inWash" }>
+  | Readonly<{ kind: "onCart" }>
 
 /**
  * Where something is that is only there for a while, a bag of rubbish taken out
@@ -209,8 +210,23 @@ export type Whereabouts =
  */
 export type Loose = Exclude<
   Whereabouts,
-  Readonly<{ kind: "putAway" | "used" | "inWash" }>
+  Readonly<{ kind: "putAway" | "used" | "inWash" | "onCart" }>
 >
+
+/** Where a piece of luggage is: see luggage.ts. */
+export type Luggage = Loose | Readonly<{ kind: "onCart" }>
+
+/**
+ * The luggage cart, with its top left corner here, or pushed by the player with this id,
+ * who last walked this way, where it is before them: see cart.ts.
+ */
+export type Cart =
+  | Readonly<{ kind: "floor"; x: number; y: number }>
+  | Readonly<{
+      kind: "carried"
+      by: string
+      ahead: Readonly<{ x: number; y: number }>
+    }>
 
 /** The sheets of one bed: see linen.ts and laundry.ts. */
 export type Linen = Loose & Readonly<{ is: "used" | "wet" | "clean" }>
@@ -508,9 +524,12 @@ export type GameState = Readonly<{
   linen: Readonly<Record<string, Linen>>
   /**
    * The luggage of every guest who is there and has any, by its id, which says whose it
-   * is: see luggage.ts. It is on a floor, or in the hands of a player or of its guest.
+   * is: see luggage.ts. It is on a floor, on the cart, or in the hands of a player or of
+   * its guest.
    */
-  luggage: Readonly<Record<string, Loose>>
+  luggage: Readonly<Record<string, Luggage>>
+  /** It is null in an inn that has none. */
+  cart: Cart | null
   laundry: Laundry
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */

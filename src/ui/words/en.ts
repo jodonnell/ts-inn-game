@@ -467,6 +467,10 @@ export const en: Language = {
     takeUsedTowels: "Take the used towels",
     hangTowels: "Hang up clean towels",
     needsTowels: "It needs clean towels from the supply closet",
+    takeCart: "Push the cart",
+    leaveCart: "Leave the cart here",
+    loadCart: "Put it on the cart",
+    unload: "Take it off the cart",
   },
   tapMaster: {
     giveKey: "Give the Room {{room}} key, for the master bedroom",

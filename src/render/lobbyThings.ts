@@ -276,8 +276,8 @@ export const coatStand = (area: Area): BufferGeometry[] => {
 }
 
 /**
- * For the luggage of guests: a hoop of brass over a deck on four wheels. It is
- * empty, as a bag on it would look like one to carry.
+ * For the luggage of guests: a hoop of brass over a deck on four wheels. What is on it is
+ * drawn apart: see cartView.ts.
  */
 export const luggageCart = (area: Area): BufferGeometry[] => {
   const { x, z } = middleOf(area)

@@ -1,3 +1,4 @@
+import { cartAtHome } from "./cart"
 import { arrivalsFor } from "./arrivals"
 import { CONFIG, type Config } from "./config"
 import { NO_EXTRAS } from "./extras"
@@ -88,6 +89,7 @@ export const createGame = (
     cups: {},
     linen: {},
     luggage: {},
+    cart: cartAtHome(world, CONFIG),
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,

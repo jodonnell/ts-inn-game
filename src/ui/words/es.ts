@@ -468,6 +468,10 @@ export const es: Language = {
     takeUsedTowels: "Tomar las toallas usadas",
     hangTowels: "Colgar toallas limpias",
     needsTowels: "Hacen falta toallas limpias del almacén",
+    takeCart: "Empujar el carrito",
+    leaveCart: "Dejar aquí el carrito",
+    loadCart: "Ponerlo en el carrito",
+    unload: "Bajarlo del carrito",
   },
   tapMaster: {
     giveKey: "Dar la llave de la habitación {{room}}, la principal",

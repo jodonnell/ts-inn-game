@@ -1,4 +1,5 @@
 import { isInBed } from "./beds"
+import { cartLeftBy } from "./cart"
 import type { Config } from "./config"
 import { NO_INPUT } from "./input"
 import { withoutLitterOf } from "./litter"
@@ -116,6 +117,7 @@ export const bitePlayer = (
   }
   return {
     ...{ ...state, ...withoutLitterOf(world, state, victim, config) },
+    cart: cartLeftBy(world, state, victim, config),
     players: state.players.map((player) =>
       player === victim ? bitten : player,
     ),

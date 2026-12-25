@@ -1,6 +1,14 @@
 import { lerp, lerpSpot, smooth } from "./easing"
-import { armTo, armTowards, braced, mixParts, sway, type Moment } from "./limbs"
-import { standing, type Stance } from "./stance"
+import {
+  armTo,
+  armTowards,
+  bothArms,
+  braced,
+  mixParts,
+  sway,
+  type Moment,
+} from "./limbs"
+import { signOf, standing, type Stance } from "./stance"
 
 /*
  * How people hold a laptop and a cup of coffee, whatever else they do.
@@ -39,6 +47,16 @@ export const fillCup = (moment: Moment): Stance => {
     head: { turn: -0.05, nod: 0.2 + 0.02 * breath, tilt: 0 },
   }
 }
+
+/** Someone who holds themselves like this, but has both hands on a cart before them. */
+export const withCart = (stance: Stance): Stance => ({
+  ...stance,
+  arms: bothArms(
+    stance.body,
+    (side) => ({ x: signOf(side) * 0.17, y: 0.66, z: 0.42 }),
+    0.5,
+  ),
+})
 
 /** Where a cup is from the hand that holds it: its underside. */
 export const CUP_AT = { x: 0.02, y: -0.03, z: 0.06 }

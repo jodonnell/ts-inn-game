@@ -110,6 +110,13 @@ export const movedInto = (
         return [id, moved(at, middleOf({ ...at, ...size }))]
       }),
     ),
+    cart:
+      state.cart?.kind === "floor"
+        ? moved(
+            state.cart,
+            middleOf({ ...state.cart, ...CONFIG.luggage.cart.size }),
+          )
+        : state.cart,
     cups: Object.fromEntries(
       Object.entries(state.cups).map(([id, at]) => {
         if (at.kind !== "floor") return [id, at]

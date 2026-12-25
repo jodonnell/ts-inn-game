@@ -1,4 +1,5 @@
 import { freeBedIn } from "@/src/sim/bedtime"
+import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { canChat } from "@/src/sim/grumbling"
@@ -30,6 +31,7 @@ export type Mark =
         | "can"
         | "rail"
         | "phone"
+        | "cart"
         | Shelf
         | Machine
         | TidiedInto
@@ -42,7 +44,12 @@ export type Mark =
 const lyingIn = (world: World, state: GameState, room: string, id: string) =>
   [...litterIn(world, state, room), ...luggageIn(world, state, room)].find(
     (thing) => thing.id === id,
-  )!
+  )
+
+const cartMark = (state: GameState, config: Config): Mark | null => {
+  const area = cartOnFloor(state, config)
+  return area && { kind: "cart", id: "cart", area }
+}
 
 /**
  * What a tap would act on, if it is anything but what they hold. A guest to say
@@ -65,7 +72,18 @@ export const tapMarkOf = (
     case "putDown":
     case "greet":
     case "calm":
+    case "leaveCart":
+    case "unload":
       return null
+    case "takeCart":
+      return cartMark(state, config)
+    // What stands there, or the cart if it is in hand
+    case "loadCart": {
+      const thing = lyingIn(world, state, room, tap.id)
+      return thing
+        ? { kind: "litter", id: thing.id, area: thing }
+        : cartMark(state, config)
+    }
     case "putBack":
     case "leaveCoffee":
     case "leaveTowel":
@@ -141,7 +159,7 @@ export const tapMarkOf = (
     }
     // Where it lies now
     case "pickUp": {
-      const thing = lyingIn(world, state, room, tap.id)
+      const thing = lyingIn(world, state, room, tap.id)!
       return { kind: "litter", id: thing.id, area: thing }
     }
     default:
@@ -175,7 +193,7 @@ export const hintFor = (
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {
       const here = roomAt(world, player.place)
-      const { kind } = lyingIn(world, state, here, tap.id)
+      const { kind } = lyingIn(world, state, here, tap.id)!
       return { kind: "pickUp", thing: kind }
     }
     case "putDown":

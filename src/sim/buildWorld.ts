@@ -437,6 +437,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     const boards = boardsIn(name, room, hooksIn(name), config)
     return {
       ...room,
+      furniture: room.furniture.filter(({ kind }) => kind !== "cart"),
       ...(webs.length > 0 && { webs }),
       ...(boards.length > 0 && { boards }),
     }
@@ -447,12 +448,14 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     moveTo(room)(rectToUnits(rect, config))
   const lobby = rooms[plan.desk.room]
   const coffee = coffeeIn(lobby, config)
+  const cart = lobby.furniture.find(({ kind }) => kind === "cart")
   return {
     rooms: worn,
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
     desk: placeOf(rooms, plan.desk),
     ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),
     ...(smokingSpot && { smokingSpot: placeOf(rooms, smokingSpot) }),
+    ...(cart && { cart: box(cart.x, cart.y, cart.width, cart.height) }),
     ...(luggage && {
       luggage: {
         area: inRoom(luggage.room, luggage.area),

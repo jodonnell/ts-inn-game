@@ -6,6 +6,7 @@ import { deal, seedRandom } from "./random"
 import { lineSteps } from "./speech"
 import { insideFrontDoor, roundThings, widerBy } from "./ways"
 import {
+  findRoom,
   middleOf,
   roomAt,
   type Furniture,
@@ -158,7 +159,12 @@ export const reservedIn = ({ guestRooms }: World) => {
 /** Where somebody can stand in a room. */
 export const groundOf = (world: World, room: string, config: Config) => {
   const { walls, furniture, fixtures, floors, doors } = world.rooms[room]
-  const things = [...furniture, ...fixtures]
+  const cart = [world.cart ?? []].flat()
+  const things = [
+    ...furniture,
+    ...cart.filter((each) => findRoom(world, middleOf(each)) === room),
+    ...fixtures,
+  ]
   const solid = [...walls, ...things].map((thing) =>
     widerBy(offOf(config) - 1, thing),
   )
@@ -316,7 +322,7 @@ const sleepersIn = (
     ...{ place: middleOf(each), heading: EAST, on: "armchair" },
     sleeps: i % 2 === 0 ? "sits" : "hangs",
   }))
-  const onCart = all("cart").map((each): Sleeper => ({
+  const onCart = (world.cart ? [world.cart] : []).map((each): Sleeper => ({
     ...{ place: middleOf(each), heading: EAST, on: "cart", sleeps: "sits" },
   }))
   const atGames = world.seats

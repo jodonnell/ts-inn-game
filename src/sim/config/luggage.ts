@@ -19,6 +19,20 @@ export const LUGGAGE = {
     /** How far a player walks in a step with a big one, in place of `playerSpeed`. */
     // 80 px a second, two thirds as fast
     suitcaseSpeed: 400,
+    /** The cart that it can be pushed on: see cart.ts. */
+    cart: {
+      /** How wide and deep it is, */
+      // 24 by 18 px
+      size: { width: 2400, height: 1800 },
+      /** how many pieces it holds, */
+      holds: 4,
+      /** how far who pushes it walks in a step, */
+      // 96 px a second: slower than walking, but faster than with a suitcase
+      speed: 480,
+      /** and how far before them it stands as they let go of it. */
+      // Three quarters of a tile
+      ahead: 2400,
+    },
     /** All of it within so many minutes of when a guest has settled in is soon. */
     // 75 seconds. Two pieces to the furthest room and back take about 50.
     soonWithin: 120,

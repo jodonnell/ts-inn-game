@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
+import { cartOnFloor, onCart } from "@/src/sim/cart"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
@@ -10,12 +11,13 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
-import { findRoom, middleOf, type Place } from "@/src/sim/world"
+import { findRoom, isOn, middleOf, type Place } from "@/src/sim/world"
+import { allDone } from "./allDone"
 import { fridayNight, minutesOf, DAY } from "./saturday"
 import { TAP } from "./states"
 
 /*
- * Two players who pick up and put down luggage anywhere, over two days on which guests
+ * Two players who pick up and put down luggage anywhere, and push the cart, over two days on which guests
  * come and go, two rooms close, and one player's window is gone at times.
  */
 
@@ -36,7 +38,12 @@ const served = (state: GameState): GameState => {
     guests: state.guests.map((guest) =>
       guest === waiting ? { ...guest, ...change } : guest,
     ),
+    // As if somebody had made it up
     ...(room && {
+      fixtures: allDone(state.fixtures),
+      litter: Object.fromEntries(
+        Object.keys(state.litter).map((id) => [id, { kind: "putAway" }]),
+      ),
       keys: { ...state.keys, [room]: { kind: "guest", id: waiting.id } },
     }),
   }
@@ -73,7 +80,7 @@ it("luggage is never lost, stranded or doubled", () => {
   const from = minutesOf(state)
   /** All pieces that each guest came with. */
   const brought = new Map<string, readonly string[]>()
-  const seen = { delivered: 0, late: 0, left: 0, held: 0, closed: 0 }
+  const seen = { delivered: 0, left: 0, held: 0, onCart: 0, closed: 0 }
   for (let i = 0; minutesOf(state) < from + 2.5 * DAY; i += 1) {
     const inputs: Record<string, Inputs[string]> = {}
     if (i % 50 === 0) {
@@ -84,13 +91,14 @@ it("luggage is never lost, stranded or doubled", () => {
           ? [middleOf({ ...at, ...luggageSizeOf(piece, CONFIG) })]
           : [],
       )
-      const isHolding = Object.values(state.luggage).some(
+      const cart = cartOnFloor(state, CONFIG)
+      if (cart) lying.push(middleOf(cart))
+      const isHolding = [...Object.values(state.luggage), state.cart!].some(
         (at) => at.kind === "carried" && at.by === id,
       )
-      const place =
-        !isHolding && lying.length > 0
-          ? lying[draw(lying.length)]
-          : somewhere(state)
+      // Who pushes the cart goes by more luggage now and then.
+      const isToPiece = lying.length > 0 && (!isHolding || draw(3) === 0)
+      const place = isToPiece ? lying[draw(lying.length)] : somewhere(state)
       if (!isStuckIn(world, state.doors, place, CONFIG))
         state = {
           ...state,
@@ -117,6 +125,23 @@ it("luggage is never lost, stranded or doubled", () => {
       const at = state.luggage[id]
       if (at.kind === "carried" && PLAYERS.includes(at.by)) seen.held += 1
     }
+    seen.onCart += onCart(state).length
+    const stands = cartOnFloor(state, CONFIG)
+    if (stands) {
+      // Somebody can always get at it, and so at what is on it.
+      const { x, y } = middleOf(stands)
+      const tile = CONFIG.unitsPerTile
+      const around = [-1, 0, 1].flatMap((right) =>
+        [-1, 0, 1].map((down) => ({ x: x + right * tile, y: y + down * tile })),
+      )
+      const canStand = around.some(
+        (spot) =>
+          findRoom(world, spot) !== undefined &&
+          !isStuckIn(world, state.doors, spot, CONFIG),
+      )
+      expect(canStand).toBe(true)
+      expect(isOn({ x, y }, world.counter!.behind)).toBe(false)
+    }
     seen.left += before.guests.filter(
       ({ id }) =>
         brought.get(id)?.length &&
@@ -128,7 +153,6 @@ it("luggage is never lost, stranded or doubled", () => {
       for (const { luggageCame } of state.guests) {
         if (luggageCame === "soon" || luggageCame === "inTime")
           seen.delivered += 1
-        if (luggageCame === "late") seen.late += 1
       }
     }
     if (i % 2000 === 0) {

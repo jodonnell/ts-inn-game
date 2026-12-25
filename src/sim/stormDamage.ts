@@ -1,4 +1,5 @@
 import { putInLobby } from "./bringing"
+import { cartAtHome, cartOnFloor } from "./cart"
 import type { Config } from "./config"
 import { doorOf, isInDoorway, isTouching } from "./doors"
 import { isTaken } from "./freeRooms"
@@ -10,7 +11,7 @@ import { isMorningAfter } from "./morningAfter"
 import { isClosing } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState } from "./state"
-import { isOn, type Place, type World } from "./world"
+import { isOn, middleOf, type Place, type World } from "./world"
 
 /*
  * The storm gets into some rooms, each on a day that the world has for it: see
@@ -185,6 +186,19 @@ const withThingsOut = (
   }
 }
 
+/** The cart, back where it was at first if it stands in a room or in its doorway. */
+const cartOutOf = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): GameState["cart"] => {
+  const cart = cartOnFloor(state, config)
+  return cart && isBehind(world, room, middleOf(cart))
+    ? cartAtHome(world, config)
+    : state.cart
+}
+
 const close = (
   world: World,
   state: GameState,
@@ -196,6 +210,7 @@ const close = (
     ...withThingsOut(world, state, room, config),
     players: playersOutOf(world, state, room, config),
     mice: miceOutOf(world, state, room),
+    cart: cartOutOf(world, state, room, config),
     keys: { ...state.keys, [room]: "rack" },
     ...(door !== undefined && { doors: { ...state.doors, [door]: false } }),
     closedRooms: [...state.closedRooms, room],

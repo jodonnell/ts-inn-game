@@ -116,7 +116,13 @@ describe("the inn's scene", () => {
     const shared = ["hallway/lobby", "lobby/manager-room", "lobby/street"]
     expect(shownIn(inn.scene)).toEqual(
       [
-        ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
+        ...[
+          "ann",
+          "beams",
+          "cart",
+          "door hallway/lobby",
+          "door lobby/manager-room",
+        ],
         "coffee-machine: empty",
         // On its own walls, and on two that it shares
         ...["cobwebs", "cobwebs", "cobwebs", "boards"],

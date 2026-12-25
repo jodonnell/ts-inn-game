@@ -399,8 +399,12 @@ describe("the lobby", () => {
   })
 
   it("has one cart for luggage", () => {
-    const carts = lobby.furniture.filter(({ kind }) => kind === "cart")
-    expect(carts).toHaveLength(1)
+    expect(roomAt(innWorld, middleOf(innWorld.cart!))).toBe("lobby")
+    // It can be pushed about, so it is no piece of furniture that stands in the way.
+    const kinds = Object.values(innWorld.rooms).flatMap(({ furniture }) =>
+      furniture.map(({ kind }) => kind),
+    )
+    expect(kinds).not.toContain("cart")
   })
 
   it("has all a reception needs on the desk, with a lamp at both ends", () => {

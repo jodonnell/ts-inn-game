@@ -122,6 +122,7 @@ const numbers = () => {
     ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
     canHolds: CONFIG.canHolds,
     luggage: [CONFIG.luggage.pieces, CONFIG.luggage.sizes],
+    cart: [CONFIG.luggage.cart.size, CONFIG.luggage.cart.holds],
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     toiletFloodSteps: toilet.floodSteps,
@@ -170,6 +171,13 @@ const SHAPE = [
   "boards[].work: number",
   "boards[]: string",
   "cans.supply-closet: number",
+  "cart.ahead.x: number",
+  "cart.ahead.y: number",
+  "cart.by: string",
+  "cart.kind: string",
+  "cart.room: string",
+  "cart.x: number",
+  "cart.y: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -393,6 +401,7 @@ const SHAPE = [
   "litter.tray-1.y: number",
   "luggage.holdall-2-guest-1.by: string",
   "luggage.holdall-2-guest-1.kind: string",
+  "luggage.holdall-3-guest-1.kind: string",
   "luggage.suitcase-1-guest-1.room: string",
   "luggage.suitcase-1-guest-1.x: number",
   "luggage.suitcase-1-guest-1.y: number",
@@ -879,7 +888,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     luggage: {
       "suitcase-1-guest-1": { kind: "floor", x: area.x, y: area.y },
       "holdall-2-guest-1": { kind: "carried", by: "ann" },
+      "holdall-3-guest-1": { kind: "onCart" },
     },
+    cart: { kind: "carried", by: "bob", ahead: { x: 1, y: 0 } },
+  }
+  const cartLeft: GameState = {
+    ...known,
+    cart: { kind: "floor", x: area.x, y: area.y },
   }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const longDays: GameState = {
@@ -893,7 +908,15 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor, equipped, longDays, coffeeDay, withLuggage],
+    ...[
+      boardedUp,
+      paidFor,
+      equipped,
+      longDays,
+      coffeeDay,
+      withLuggage,
+      cartLeft,
+    ],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -1162,6 +1185,7 @@ it("has a new version whenever older saves may not fit any more", () => {
             holdall: { width: 2000, height: 1200 },
           },
         ],
+        cart: [{ width: 2400, height: 1800 }, 4],
       },
       newGuests: {
         ...{ onFirst: 3, comes: { from: 810, to: 818 }, apart: 2 },
@@ -1218,7 +1242,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
-      lobby: "51200 x 48000 at 163200, 28800, 5fe88580af26",
+      lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",
       "room-3-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",

@@ -135,6 +135,89 @@ describe("luggage in hand", () => {
   })
 })
 
+describe("the luggage cart", () => {
+  const cartIn = (state: GameState) => {
+    show(state)
+    const mesh = inn.scene.getObjectByName("cart")!
+    const at = mesh.getWorldPosition(new Vector3())
+    return { mesh, at }
+  }
+  const ON = {
+    [SUITCASE]: { kind: "onCart" },
+    [HOLDALL]: { kind: "onCart" },
+  } as const
+  const { size, ahead } = CONFIG.luggage.cart
+  const standing = (place: Place, luggage: GameState["luggage"] = {}) => ({
+    ...withPlayerAt(afternoon(luggage), PILE),
+    cart: {
+      kind: "floor" as const,
+      ...{ x: place.x - size.width / 2, y: place.y - size.height / 2 },
+    },
+  })
+
+  it("stands where it was left", () => {
+    const places = [middleOf(world.cart!), { ...PILE, x: PILE.x - 6000 }]
+    for (const place of places) {
+      const { at } = cartIn(standing(place))
+      const { x, z } = toSpace(place, 0, CONFIG)
+      expect(shownIn(inn.scene)).toContain("cart")
+      expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(0.01)
+    }
+    cartIn(standing(world.guestRooms["room-1"].guestDestination))
+    expect(shownIn(inn.scene)).not.toContain("cart")
+  })
+
+  it("is before who pushes it, whichever way they go", () => {
+    const tiles = ahead / CONFIG.unitsPerTile
+    for (const [x, y] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const pushed = (step: number, i: number): GameState => {
+        const place = { x: PILE.x + x * i * 480, y: PILE.y + y * i * 480 }
+        return {
+          ...withPlayerAt(afternoon({}), place),
+          ...{ step, cart: { kind: "carried", by: "ann", ahead: { x, y } } },
+        }
+      }
+      const { step } = afternoon({})
+      for (let i = 1; i < 20; i += 1)
+        inn.show(
+          {
+            ...{ previous: pushed(step + i - 1, i - 1), alpha: 1 },
+            current: pushed(step + i, i),
+          },
+          "ann",
+        )
+      inn.scene.updateMatrixWorld(true)
+      const cart = inn.scene.getObjectByName("cart")!
+      const at = cart.getWorldPosition(new Vector3())
+      const who = inn.scene
+        .getObjectByName("ann")!
+        .getWorldPosition(new Vector3())
+      expect(at.x - who.x).toBeCloseTo(x * tiles, 1)
+      expect(at.z - who.z).toBeCloseTo(y * tiles, 1)
+    }
+  })
+
+  it("has its luggage on its deck, each piece apart, and in view as it is", () => {
+    const { at } = cartIn(standing(PILE, ON))
+    const middles = PIECES.map((id) => boxOf(id).getCenter(new Vector3()))
+    for (const [i, id] of PIECES.entries()) {
+      expect(shownIn(inn.scene)).toContain(id)
+      expect(boxOf(id).min.y).toBeGreaterThan(0.15)
+      expect(Math.hypot(middles[i].x - at.x, middles[i].z - at.z)).toBeLessThan(
+        0.4,
+      )
+    }
+    expect(middles[0].distanceTo(middles[1])).toBeGreaterThan(0.2)
+    cartIn(standing(world.guestRooms["room-1"].guestDestination, ON))
+    for (const id of PIECES) expect(shownIn(inn.scene)).not.toContain(id)
+  })
+})
+
 it("is ready from the start, and gone from the picture with its guest", () => {
   const fresh = createInnScene(world)
   const added = newShapesIn(fresh.scene)

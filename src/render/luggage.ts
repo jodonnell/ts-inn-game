@@ -23,6 +23,8 @@ import {
 const LEATHER = { body: 0x8a4b2f, strap: 0x3f241a }
 const CANVAS = { body: 0x3d5a73, strap: 0xc49a62 }
 const HANDLE = 0.016
+/** How high each is, without its handle. */
+export const LUGGAGE_HEIGHTS = { suitcase: 0.46, holdall: 0.27 }
 
 const matt = (shape: BufferGeometry) => cover(shape, "plain", 0.3)
 
@@ -46,7 +48,7 @@ const handle = (width: number, top: number, high: number, color: number) => {
 
 /** Standing on its long side, with two straps round it, and brass on its corners. */
 const suitcase = ({ width, depth }: Area) => {
-  const height = 0.46
+  const height = LUGGAGE_HEIGHTS.suitcase
   const thick = depth * 0.8
   const strap = (x: number) =>
     matt(
@@ -73,7 +75,7 @@ const suitcase = ({ width, depth }: Area) => {
 
 /** A soft one, with two handles in one hand. */
 const holdall = ({ width, depth }: Area) => {
-  const height = 0.27
+  const height = LUGGAGE_HEIGHTS.holdall
   const strap = (x: number) =>
     matt(
       block(

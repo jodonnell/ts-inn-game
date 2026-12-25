@@ -5,10 +5,17 @@ import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
-import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
+import type {
+  GameState,
+  Linen,
+  Loose,
+  Luggage,
+  Whereabouts,
+} from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { bagShape, bigBagShape } from "./bins"
+import type { CartView, OnCart } from "./cartView"
 import type { Crowd } from "./crowd"
 import {
   cleanLinen,
@@ -64,8 +71,14 @@ export const createLooseThings = (
   /** Where a key is in the hand of someone who can be seen: see `Crowd`. */
   keyOf: Crowd["keyOf"],
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
-  /** The keys of rooms, for the tags of luggage. */
-  hooks: Hooks,
+  {
+    hooks,
+    piecesOn,
+  }: Readonly<{
+    /** The keys of rooms, for the tags of luggage. */
+    hooks: Hooks
+    piecesOn: CartView["piecesOn"]
+  }>,
 ) => {
   const thingShapes = new Map<string, BufferGeometry>()
   /** One for all things of a kind, if they are of one size. */
@@ -144,6 +157,7 @@ export const createLooseThings = (
       mesh.visible = maps.includes(room)
       mesh.material = materialOf(room)
       mesh.castShadow = room === own
+      mesh.rotation.y = 0
       mesh.position.copy(toSpace(middle, 0, config))
       return
     }
@@ -154,6 +168,7 @@ export const createLooseThings = (
     if (!hand) return
     mesh.material = material
     mesh.castShadow = false
+    mesh.rotation.y = 0
     mesh.position.copy(hand).add(fromHand)
   }
 
@@ -170,7 +185,7 @@ export const createLooseThings = (
     fromHand?: Vector3
   }>
   type LooseThings = Readonly<{
-    loose: Readonly<Record<string, Loose>>
+    loose: Readonly<Record<string, Loose | Luggage>>
     /** Their meshes by their ids */
     meshes: Map<string, Mesh>
     kindOf: (id: string) => LooseKind
@@ -204,6 +219,16 @@ export const createLooseThings = (
       holdall: kindFor("holdall", HOLDALL_FROM_HAND),
     }
   })
+  /** Shows a piece of luggage on the cart, if that is in view. */
+  const showOnCart = (mesh: Mesh, piece: OnCart | undefined, own: string) => {
+    mesh.visible = piece !== undefined
+    if (!piece) return
+    const { at, heading, room } = piece
+    mesh.position.copy(at)
+    mesh.rotation.y = heading
+    mesh.material = room === null ? material : materialOf(room)
+    mesh.castShadow = room === own
+  }
   const luggageThings = (state: GameState): LooseThings[] =>
     luggage.map(({ room, meshes, ...kinds }) => ({
       loose: Object.fromEntries(
@@ -227,6 +252,7 @@ export const createLooseThings = (
     { loose, meshes, kindOf }: LooseThings,
     maps: readonly string[],
     own: string,
+    onCart: ReturnType<typeof piecesOn>,
   ) => {
     for (const [id, mesh] of meshes) {
       if (Object.hasOwn(loose, id)) continue
@@ -241,7 +267,8 @@ export const createLooseThings = (
         meshes.set(id, mesh)
         inn.add(mesh)
       }
-      showThing(mesh, loose[id], size, maps, own, fromHand)
+      if (loose[id].kind === "onCart") showOnCart(mesh, onCart.get(id), own)
+      else showThing(mesh, loose[id], size, maps, own, fromHand)
     }
   }
 
@@ -279,7 +306,8 @@ export const createLooseThings = (
     for (const { thing, mesh } of things) {
       showThing(mesh, state.litter[thing.id], thing, maps, own)
     }
-    for (const each of looseIn(state)) showLoose(each, maps, own)
+    const onCart = piecesOn(state)
+    for (const each of looseIn(state)) showLoose(each, maps, own, onCart)
   }
 
   /** Everything of these that lies on a floor. */

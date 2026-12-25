@@ -1,3 +1,4 @@
+import { cartLeftBy, tapCart } from "./cart"
 import { payBill } from "./checkingOut"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
@@ -49,6 +50,7 @@ type Shared = Pick<
   | "cups"
   | "linen"
   | "luggage"
+  | "cart"
   | "laundry"
   | "doors"
   | "guests"
@@ -81,7 +83,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, luggage } = state
+  const { extras, luggage, cart } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -164,6 +166,11 @@ export const settle = (
         case "giveCoffee":
         case "leaveCoffee":
           return handle(world, current, did, player, state, config)
+        case "takeCart":
+        case "leaveCart":
+        case "loadCart":
+        case "unload":
+          return tapCart(world, current, did, player, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":
@@ -176,6 +183,7 @@ export const settle = (
             ...current,
             keys: withoutKeyOf(current.keys, player.id),
             ...withoutLitterOf(world, current, player, config),
+            cart: cartLeftBy(world, current, player, config),
           }
         default:
           return { ...current, keys: tapKey(current.keys, did, player.id) }
@@ -184,7 +192,7 @@ export const settle = (
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
-      ...{ closedRooms, reopensOn, innOwns, extras, luggage },
+      ...{ closedRooms, reopensOn, innOwns, extras, luggage, cart },
       players: stepped.map(({ player }) => player),
     },
   )

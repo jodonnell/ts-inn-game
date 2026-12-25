@@ -966,6 +966,9 @@ it("has every word in both languages, none of them the same", () => {
         words.tap({ kind: "putDown", thing }),
         words.tap({ kind: "pickUp", thing }),
       ]),
+      ...(["takeCart", "leaveCart", "loadCart", "unload"] as const).map(
+        (kind) => words.tap({ kind }),
+      ),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
     ]
