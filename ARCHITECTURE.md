@@ -93,13 +93,22 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   What the inn has bought for good is in `innOwns`. What Sally is paid more for by the day costs nothing there: it is
   agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought for the inn, nobody in the shop can press
   anything for a moment.
+- **Each thing that the inn can buy** is an entry in `CONFIG.innShop` with a price and the numbers of its own rule, and is
+  asked for with `innOwns.includes(...)`. Doors shut themselves (`doorClosers.ts`), who gives the most stars leaves a tip
+  (`tipFor` in `money.ts`), a faster washer and a karaoke machine wake who sleeps near them (`racket.ts`, `karaoke.ts`),
+  a vending machine has wrappers dropped (`snacks.ts`), earplugs let half as much noise through and some alarms go
+  unheard (`earplugs.ts`), a parrot repeats complaints (`parrot.ts`), and a cat lies down on made beds (`cat.ts`).
+  Better beds (`betterBeds.ts`) are sold for one room at a time like repairs, and go by the guest: `fineBed`. What such
+  machines earn is in `earned`, apart from what guests pay. What the state keeps for any of these is missing until the inn
+  has it. Those that stand somewhere are no furniture, as the world never changes: `upgradeSpots.ts` says where they are,
+  always where nobody can stand, and `upgrades.ts` in `src/render/` makes them all at the start and shows them later.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
   names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
   next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
   before it is drawn who comes on it, or at once if it is paid for after that. It is filthy: the only way mud gets into
   a guest room. Sally mops it there only while no guest is in.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
-  on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
+  on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides, or several on a big key ring. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest
   forgot goes in the wardrobe of its room (a shoe, a sock) or on its desk (a book, cards). What comes to lie on a
   floor, and in which of the places for it, is drawn (`strewing.ts`): small things share theirs, one in each at a time.
@@ -298,7 +307,8 @@ room until it is done or its guest is back in it, also when it is time to go. Af
 and then before it is done.
 In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
 What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
-She can be paid more by the day for what is in `CONFIG.maid.extras`: full days, and coffee (`extras.ts`). `extras` in the
+She can be paid more by the day for what is in `CONFIG.maid.extras`: full days, coffee, and gum, which the shop doesn't
+sell yet (`extras.ts`). `extras` in the
 state has, for each, the days as of which it was agreed on and taken back by turns. The bill for any day and all before it
 follows from that, and only the next day can still change. Her times are drawn as players get up, when nobody
 can be in the shop any more, so her hours and her pay of a day always agree. After a change she has something to say about it once

@@ -137,7 +137,7 @@ their numbers are first guesses.
 
 First of all, as they are small. They need a rule of their own each, so the price is right only once the eight above are.
 
-- [ ] 4.3 **Things that earn**, and cost something else:
+- [x] 4.3 **Things that earn**, and cost something else:
 
 | To buy                    | Price | What it does                          | But                       |
 | ------------------------- | ----- | ------------------------------------- | ------------------------- |
@@ -145,7 +145,7 @@ First of all, as they are small. They need a rule of their own each, so the pric
 | Better beds, room by room | 70    | a night there costs 15 more           | who pays more minds more  |
 | A vending machine         | 100   | sells a snack to most guests each day | wrappers on the floor     |
 
-- [ ] 4.4 **Things that calm**, and are odd:
+- [ ] 4.4 **Things that calm**, and are odd. All but the chocolates are there, and the gum isn't in the shop yet:
 
 | To buy                   | Price    | What it does                               | But                                  |
 | ------------------------ | -------- | ------------------------------------------ | ------------------------------------ |
