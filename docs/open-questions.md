@@ -1277,7 +1277,7 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 45 days of a hundred, or 35 with the numbers of the rooms below. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
@@ -1293,7 +1293,7 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   hangs. They don't knock or need a key for the wrong room. Default: so.
 - Being lost costs a guest a star, and so does somebody lost in their room, each once a stay. Default: so.
 - Numbers that nobody hangs up are back on their doors at 4 AM, with no word of who did it. Default: so.
-- Sally leaves them where they are, and guests don't mind them on the floor more or less than other things. Default: so.
+- Sally leaves them in the hallway. One that lies in a guest room which she makes up she hangs on its own door. Guests don't mind them on the floor more or less than other things. Default: so.
 - SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day

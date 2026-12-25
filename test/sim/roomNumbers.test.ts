@@ -19,6 +19,7 @@ import { whereItGoes } from "@/src/sim/whereTo"
 import { isStuck } from "@/src/sim/walking"
 import { roomAt, type Place } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
+import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { PRESS } from "./states"
 
 const ROOMS = Object.keys(world.guestRooms)
@@ -208,4 +209,27 @@ describe("the key of a room whose number is off", () => {
   it("shows nothing once that number hangs there", () => {
     expect(doorShown(keyOf(quiet(), ONE))).toBeNull()
   })
+})
+
+it("is hung on its own door by Sally, if one lies in a room that she does", () => {
+  const { firstDay } = CONFIG.maid
+  const start = withMess(emptyInn(firstDay, 9 * HOUR), [OTHER])
+  const { x, y } = world.guestRooms[OTHER].interiorEntrance
+  const lies = { kind: "floor", x, y } as const
+  const far = { kind: "floor", ...world.desk } as const
+  const numbers = {
+    ...Object.fromEntries(ROOMS.map((room) => [numberIdOf(room), far])),
+    [numberIdOf(ROOMS[2])]: lies,
+  }
+  // Drawn already, so that none are back before
+  const troubles = { random: 0, day: 1000 }
+  const states = playUntil(
+    { ...start, numbers, troubles },
+    firstDay * DAY + 17 * HOUR,
+  )
+  expect(states.some(({ wrongNumbers }) => Object.keys(wrongNumbers)[0])).toBe(
+    false,
+  )
+  expect(hasItsNumber(states.at(-1)!, ROOMS[2])).toBe(true)
+  expect(hasItsNumber(states.at(-1)!, ONE)).toBe(false)
 })
