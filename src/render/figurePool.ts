@@ -54,10 +54,13 @@ export const createFigurePool = (make: MakeProps) => {
   const maidLook = guestLook + 1
   /** And that of who has reserved a room. */
   const visitorLook = maidLook + 1
+  /** And that of a plumber: see plumber.ts in src/sim. */
+  const plumberLook = visitorLook + 1
   const figures: Figure[] = []
-  const unused: Equipped[][] = [...shapes.managers, null, null, null].map(
-    () => [],
-  )
+  const unused: Equipped[][] = [
+    ...shapes.managers,
+    ...[null, null, null, null],
+  ].map(() => [])
   const spares = new Group()
 
   const makeFigure = (shape: BufferGeometry) => {
@@ -99,11 +102,13 @@ export const createFigurePool = (make: MakeProps) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
     if (look === visitorLook) return makeFigure(shapes.visitor)
     if (look === maidLook) return makeMaid()
+    if (look === plumberLook) return withTools(makeFigure(shapes.plumber))
     return withTools(makeFigure(shapes.managers[look]))
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
   putAway(maidLook, makeFor(maidLook))
   putAway(visitorLook, makeFor(visitorLook))
+  putAway(plumberLook, makeFor(plumberLook))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -120,9 +125,10 @@ export const createFigurePool = (make: MakeProps) => {
      * that nobody has, or the fewest do. What guests look like is in the state, so
      * that every window shows the same.
      */
-    lookFor({ kind, id }: Who, taken: readonly number[]) {
+    lookFor({ kind, id }: Who, taken: readonly number[], isPlumber: boolean) {
       // Also while they are in bed, as a guest is
       if (id === VISITOR) return visitorLook
+      if (isPlumber) return plumberLook
       if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
       const wearers = (look: number) =>
@@ -151,6 +157,7 @@ export const createFigurePool = (make: MakeProps) => {
     /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
     clothesOf(guest: Guest) {
       const { look, wet: isWet } = guest
+      if (guest.plumber) return shapes.plumber
       if (look > 0)
         return (isInBed(guest) ? shapes.sleepers : shapes.dressed)[look - 1]
       return isInBed(guest) ? inBed : isWet ? wet : dry
@@ -160,6 +167,7 @@ export const createFigurePool = (make: MakeProps) => {
         ...shapes.managers,
         shapes.maid,
         shapes.visitor,
+        shapes.plumber,
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

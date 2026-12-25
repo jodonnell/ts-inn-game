@@ -209,9 +209,14 @@ export const createCrowd = (
   const pool = createFigurePool(make)
   const members = new Map<string, Member>()
 
-  const join = (who: Who, seen: Moving["seen"]): Member => {
+  const join = (
+    who: Who,
+    person: Player | Guest | Readonly<{ place: Place }>,
+    seen: Moving["seen"],
+  ): Member => {
     const taken = [...members.values()].map(({ look }) => look)
-    const look = pool.lookFor(who, taken)
+    const isPlumber = "plumber" in person && person.plumber !== undefined
+    const look = pool.lookFor(who, taken, isPlumber)
     const figure = pool.take(look, who.id)
     group.add(figure.mesh)
     const member: Member = {
@@ -276,7 +281,7 @@ export const createCrowd = (
     const here = roomAt(world, place)
     const reached = { ...walks.current, room: here }
     const first = { ...walks.previous, room: roomAt(world, before ?? place) }
-    const member = members.get(nameOf(who)) ?? join(who, first)
+    const member = members.get(nameOf(who)) ?? join(who, person, first)
     const { moving: way, figure, offFeet } = member
     // Who has reserved a room lies in bed as a guest, and gets up as themselves.
     const isUp =

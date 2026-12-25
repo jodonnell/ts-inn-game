@@ -12,6 +12,7 @@ import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { SIGH, sighOf } from "@/src/sim/morningAfter"
 import { moodOf } from "@/src/sim/personalities"
+import { toiletWorkedOn } from "@/src/sim/plumbing"
 import { isOnPhone } from "@/src/sim/phone"
 import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
 import type { GameState, Guest, Player } from "@/src/sim/state"
@@ -344,6 +345,13 @@ const doneByGuest = (
     const scolds = isShouting ? "scold" : "cross"
     const pose = isStart && since < STARTLED_SECONDS ? "jolt" : scolds
     return { ...STANDING, pose, towards }
+  }
+  if (plan === "plumb") {
+    const toilet = toiletWorkedOn(world, guest)
+    if (!toilet) return STANDING
+    const at = middleOf(toilet)
+    const [stand] = standsRound(at, PLUNGES_FROM, PLUNGING, config)
+    return { pose: "plunge", towards: at, job: at, from: stand.from }
   }
   if (plan === "atMachine") {
     const machine = world.rooms[roomAt(world, place)].fixtures.find(

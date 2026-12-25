@@ -2,7 +2,8 @@ import type { Config } from "./config"
 import { toiletOf } from "./jobs"
 import type { Plumber } from "./plumberTalk"
 import { isStuck } from "./walking"
-import type { Place, World } from "./world"
+import type { Guest } from "./state"
+import type { Place, Rect, World } from "./world"
 
 /** Where to stand to work on the toilet of a guest room: in front of it, or beside it. */
 export const besideToilet = (
@@ -33,4 +34,13 @@ export const nextToilet = (
 ): Place | null => {
   const room = plumber?.jobs?.rooms[0]
   return room === undefined ? null : besideToilet(world, room, config)
+}
+
+/** The toilet that a plumber is working on now, if he is. */
+export const toiletWorkedOn = (
+  world: World,
+  { plumber }: Pick<Guest, "plumber">,
+): Rect | undefined => {
+  const { rooms: [room] = [], steps = 0 } = plumber?.jobs ?? {}
+  return room !== undefined && steps > 0 ? toiletOf(world, room) : undefined
 }
