@@ -386,7 +386,7 @@ const areExtrasRight: Rule = (_, state, config) => {
       ),
     ) &&
     (maid.tells ?? []).every((id) =>
-      extras[id].some((day) => day <= maid.day),
+      extras[id]?.some((day) => day <= maid.day),
     ) &&
     (!coffee ||
       (hasExtraOn(state, "coffeeBreaks", maid.day) &&

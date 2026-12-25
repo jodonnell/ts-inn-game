@@ -108,6 +108,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),
       coffeeBreaks: listOf(isDay),
+      gum: maybe(listOf(isDay)),
     }),
     ...thingsIn(world, config),
     ...eventsIn(world, config),

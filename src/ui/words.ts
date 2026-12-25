@@ -6,7 +6,7 @@ import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
 import {
   CONFIG,
   type BedId,
-  type ExtraId,
+  type AnyExtraId,
   type InnItemId,
   type ItemId,
 } from "@/src/sim/config"
@@ -121,7 +121,7 @@ export const createWords = (locale: Locale) => {
       return letters[Math.min(evenings, letters.length) - 1]
     },
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
-    item: (id: ItemId | InnItemId | BedId | ExtraId) =>
+    item: (id: ItemId | InnItemId | BedId | AnyExtraId) =>
       isBedId(id)
         ? i18n.t("betterBed", {
             room: innWorld.guestRooms[roomOfBed(id)].keySlot.label,
@@ -134,7 +134,7 @@ export const createWords = (locale: Locale) => {
             ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
             before: CONFIG.coffee.holds,
           }),
-    aboutExtra: (id: ExtraId) =>
+    aboutExtra: (id: AnyExtraId) =>
       i18n.t(`aboutItem.${id}`, { ...CONFIG.maid.extras[id] }),
     /** What is paid for something on each evening. */
     aDay: (amount: number) => i18n.t("aDay", { amount: money(amount) }),

@@ -30,6 +30,11 @@ describe.each(LOCALES)("the words for things in the shop in %s", (locale) => {
     }
   })
 
+  it("say what Sally's gum is called and does", () => {
+    expect(words.item("gum")).toContain("Sally")
+    expect(words.aboutExtra("gum")).not.toMatch(/[{}]|^aboutItem/)
+  })
+
   it("name no two the same", () => {
     expect(new Set(all.map(words.item)).size).toBe(all.length)
   })

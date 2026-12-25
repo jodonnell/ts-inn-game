@@ -170,6 +170,10 @@ export type LineId =
   | "worksFullDays"
   | "worksShortDays"
   /** The same once she may drink coffee, and may no more, and as she finds none: see pickMeUp.ts. */
+  | "chewsGum"
+  | "losesGum"
+  | "gumSticks"
+  | "gumIsNoCigarette"
   | "mayHaveCoffee"
   | "losesCoffee"
   | "noCoffeeNoHurry"
@@ -544,6 +548,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   // From the front door to behind the desk too
   worksFullDays: shouted(31, 30, 26),
   worksShortDays: shouted(31, 40, 29),
+  chewsGum: shouted(27, 32),
+  losesGum: shouted(26, 30),
+  gumSticks: plain(35),
+  gumIsNoCigarette: plain(27),
   mayHaveCoffee: shouted(33, 32, 21),
   losesCoffee: shouted(28, 32, 32),
   noCoffeeNoHurry: shouted(29),

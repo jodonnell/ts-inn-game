@@ -1,5 +1,12 @@
 import { nextBed } from "./betterBeds"
-import type { BedId, Config, ExtraId, InnItemId, ItemId } from "./config"
+import type {
+  AnyExtraId,
+  BedId,
+  Config,
+  ExtraId,
+  InnItemId,
+  ItemId,
+} from "./config"
 import {
   changeExtra,
   endIdOf,
@@ -21,7 +28,7 @@ import type { World } from "./world"
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
-export type WareId = ItemId | InnItemId | BedId | RepairId | ExtraId | EndId
+export type WareId = ItemId | InnItemId | BedId | RepairId | AnyExtraId | EndId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -73,6 +80,9 @@ export const innItemsIn = ({ innShop }: Config): readonly InnItemId[] =>
 export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
   owns?.includes(item) ?? false
 
+/** Whether the page of the shop has a picture for something that Sally is paid more for. */
+const hasPicture = (id: AnyExtraId): id is ExtraId => id !== "gum"
+
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
@@ -101,7 +111,10 @@ export const waresFor = (
         ]
       : []),
     // Nobody has met her before that.
-    ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
+    ...(day >= config.maid.firstDay
+      ? extrasIn(config).filter(hasPicture)
+      : []
+    ).map((extra) => {
       const isAgreed = hasExtraOn(state, extra, day + 1)
       return {
         ...{ kind: "extra" as const, extra, isAgreed },
