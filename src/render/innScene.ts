@@ -23,6 +23,7 @@ import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import { secondsOf, type Frame } from "./frame"
+import { createGlintView } from "./glint"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
 import { createInnRooms } from "./innRooms"
@@ -198,6 +199,7 @@ export const createInnScene = (
   const showKeys = createKeyViews(stage, hooks, keyRacks.isSeen, crowd)
 
   const mud = createMudView(stage)
+  const glint = createGlintView(stage)
   const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
@@ -288,6 +290,7 @@ export const createInnScene = (
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
+      glint.show(frame, shown, reducedMotion)
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
@@ -330,7 +333,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood],
+        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
       ]
       for (const each of all) {
         each.dispose()
