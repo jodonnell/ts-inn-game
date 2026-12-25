@@ -1,18 +1,19 @@
+import { isAsleep } from "./beds"
 import { minutesIntoDay, timeOf } from "./clock"
 import type { Config } from "./config"
-import { canBeOnPhone, canCall } from "./phone"
+import { canCall } from "./phone"
 import { numberIn, randomBelow } from "./random"
 import { distanceSquared } from "./reach"
 import type { Call, GameState, Guest, Troubles } from "./state"
-import { isStayingOn } from "./stays"
+import { isDownstairs, isFetchingCoffee, isStayingOn } from "./stays"
 import type { World } from "./world"
 
 /*
- * A day on which word gets around: a guest is brought a coffee, and whoever is up next
+ * A day on which word gets around: a guest is brought a coffee, and whoever is awake next
  * door has smelled it and rings for one too, see phone.ts. So does who is next door to
  * them once they have theirs, and so on, a few times in a row at most. No room does so
  * twice on a day. It begins with one who rings for a coffee by themselves, once somebody
- * next door is up. The state keeps, for each room that had a part in it, whose coffee it
+ * next door is awake. The state keeps, for each room that had a part in it, whose coffee it
  * envied. With the day it is over.
  */
 
@@ -53,9 +54,16 @@ export const inRowBy = (rooms: Envied, room: string): number => {
   return count
 }
 
-/** Whether somebody up in their room would like a coffee as soon as they smell one. */
+/**
+ * Whether somebody would like a coffee as soon as they hear of one: whoever is in the inn
+ * and awake, but has none and asked for none, whether they drink any or not. If they are
+ * down in the lobby or want something else first, they ring once they can.
+ */
 const wouldEnvy = (guest: Guest): boolean =>
-  canBeOnPhone(guest) && !guest.wants && guest.craving !== undefined
+  (guest.plan === "stay" ? !isAsleep(guest) : isDownstairs(guest)) &&
+  !isFetchingCoffee(guest) &&
+  guest.cup === undefined &&
+  guest.wants?.what !== "coffee"
 
 type Around = Pick<
   GameState,
@@ -89,22 +97,23 @@ const withFirst = (
   const now = timeOf(state, config)
   if (minutesIntoDay(now, config) >= config.troubles.envy.until) return state
   const at = Math.floor(now)
-  const up = guests.filter(wouldEnvy)
-  const able = up.filter(
+  const others = guests.filter(wouldEnvy)
+  const able = guests.filter(
     (guest) =>
+      guest.craving !== undefined &&
       canCall(guest, { at }, now, config) &&
       !phone.calls.some(({ by }) => by === guest.id) &&
-      up.some(({ room }) => isNextDoor(world, guest.room!, room!, config)),
+      others.some(({ room }) => isNextDoor(world, guest.room!, room!, config)),
   )
   if (able.length === 0) return state
   const { value, random } = randomBelow(phone.random, able.length)
   const { id: by, room } = able[value]
   // They want one also if the last who called did.
-  const { last: _, ...others } = phone
+  const { last: _, ...rest } = phone
   void _
   const calls = [{ at, by, what: "coffee" } as const, ...phone.calls]
   return {
-    phone: { ...others, random, calls },
+    phone: { ...rest, random, calls },
     troubles: { ...troubles, envy: { ...envy, rooms: { [room!]: null } } },
   }
 }

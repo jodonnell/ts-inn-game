@@ -100,20 +100,65 @@ describe("a coffee that is brought to a guest", () => {
     expect(minutesOf(rings) - NOON).toBeLessThan(HOUR + 1)
   })
 
-  it("goes unnoticed by who sleeps, wants none ever, or lives further away", () => {
+  it("goes unnoticed by who sleeps, is out, or lives further away", () => {
     const [near, other] = NEXT
     const asleep = changed(inn(), near, (guest) => ({
       ...guest,
       ...asleepSince(NOON - HOUR),
     }))
-    const none = changed(asleep, other, ({ craving: _, ...guest }) => {
+    const out = changed(asleep, other, ({ doing: _, ...guest }) => {
       void _
-      return guest
+      return { ...guest, plan: "out", place: world.wayOut! }
     })
-    const now = served(none)
+    const now = served(out)
     expect(envious(now)).toEqual(
       NEXT.filter((room) => room !== near && room !== other),
     )
+  })
+
+  it("is envied also by who never drinks any", () => {
+    const [near] = NEXT
+    const start = changed(
+      inn([ROOM, near]),
+      near,
+      ({ craving: _, ...guest }) => {
+        void _
+        return guest
+      },
+    )
+    const now = served(start)
+    expect(envious(now)).toEqual([near])
+    const rings = untilSo(now, isRinging, NEVER).at(-1)!
+    expect(rings.phone.calls[0]).toMatchObject({ what: "coffee" })
+  })
+
+  it("is envied by who wants something else, who rings once they have that", () => {
+    const [near] = NEXT
+    const start = inn([ROOM, near])
+    const wants = { what: "towel", since: start.step } as const
+    const now = served(changed(start, near, (guest) => ({ ...guest, wants })))
+    expect(envious(now)).toEqual([near])
+    let later = now
+    while (minutesOf(later) < NOON + HOUR) later = step(later)
+    expect(isRinging(later)).toBe(false)
+    const content = changed(later, near, ({ wants: _, ...guest }) => {
+      void _
+      return guest
+    })
+    const { calls, rings } = step(content).phone
+    expect(calls.map(({ by }) => by)).toEqual([rings?.by])
+  })
+
+  it("is envied by who sits in the lobby, who rings once they are up again", () => {
+    const [near] = NEXT
+    const start = changed(inn([ROOM, near]), near, (guest) => ({
+      ...{ ...guest, plan: "sit", doing: "sitting", seat: world.seats[0].id },
+      ...{ place: world.seats[0].down, busyUntil: NOON + 20 },
+    }))
+    const now = served(start)
+    expect(envious(now)).toEqual([near])
+    const rings = untilSo(now, isRinging, NEVER).at(-1)!
+    expect(guestIn(rings, near).plan).toBe("stay")
   })
 
   it("goes unnoticed on any other day, and before it is time", () => {

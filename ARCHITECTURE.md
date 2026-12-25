@@ -296,9 +296,9 @@ Clean sheets are brought to them like a towel, and swapped for the used ones (`s
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
 
 On some later days they envy each other their coffee (`envy.ts`). In the afternoon one rings for a coffee as soon as somebody
-next door is up too. Once somebody has been brought one, whoever is up next door
-and drinks any rings for one too, and so does who is next door to them, three times in a row at most and once a day for each
-room. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
+next door is awake too. Once somebody has been brought one, whoever is awake
+next door rings for one too, whether they drink any or not, and so does who is next door to them, three times in a row at
+most and once a day for each room. Who is down in the lobby, or wants something else, rings once they can. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
 if they are about to leave, or have only just called. It costs them happiness once if nobody ever takes the call (`leftOut`).
 `?trouble=coffee-envy` in the address begins a game just before that, and saves none of it (`rehearsal.ts`). The game as it is
 built for players doesn't know it.

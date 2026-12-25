@@ -1397,3 +1397,18 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (day 1) "Three in a row at most" is read as how far it goes: from the first room to those next door, to those next door to
+  them, and once more. All who are awake next door ring, not only one, so that one pot may not do. Or three calls in all?
+  Default: so, by `inRow` in `config/troubles.ts`.
+- (day 1) Next door is up to 18 tiles from door to door: the next one on either side of the hallway, or across it. So with
+  only Rooms 1 to 3 open, all three are. Default: so.
+- (day 1) Guests who never drink coffee envy one too, and so do those in the lobby or who wait for something else, once they
+  are up in their room and have it. Measured with only those who were free just then, it nearly always came to nothing.
+  Default: so.
+- (day 1) A day of envy is one in seven, never with rain or a mouse. It begins between 2 and 5 PM, as most are out before that.
+  Measured over 12 days, somebody rang for the first between 3:20 and 5:45 PM, and one to four others after that. Default: so.
+- (day 1) Who envies a coffee costs a star if nobody takes the call the third time (`leftOut`), and as ever if it comes late.
+  A call that never got to ring until 9 PM costs nothing. Default: so.
+- (day 1) What is wrong is told only by the call, with the room it is about, and by the card with a coffee on the door. No
+  smell is drawn. Default: so.
+- (day 1) SAVE_VERSION 91, no upgrade. Default: so.
