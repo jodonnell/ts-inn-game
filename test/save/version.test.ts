@@ -281,6 +281,13 @@ const SHAPE = [
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
   "guests[][12].tellsOfDoor: boolean",
+  "guests[][12].thief.carries: string",
+  "guests[][12].thief.caught: boolean",
+  "guests[][12].thief.goes: string",
+  "guests[][12].thief.nextAt: number",
+  "guests[][12].thief.took.mug: number",
+  "guests[][12].thief.took.sheets: number",
+  "guests[][12].thief.took.towel: number",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
   "guests[][12].through.to: string",
@@ -889,8 +896,21 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // One is on the way to take something, with some of it in their room.
+  const took = { towel: 1, sheets: 0, mug: 1 }
+  const steals: GameState = {
+    ...known,
+    guests: known.guests.map((each) => ({
+      ...each,
+      plan: "goSteal" as const,
+      thief: {
+        ...{ took, nextAt: DAY, caught: true },
+        ...({ goes: "towel", carries: "mug" } as const),
+      },
+    })),
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, steals],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +943,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1200,6 +1220,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getCoffee",
       "goOut",
       "goSit",
+      "goSteal",
       "goUp",
       "inspect",
       "leave",

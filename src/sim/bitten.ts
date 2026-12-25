@@ -169,6 +169,7 @@ const refugeFrom = (
 const goUp = (world: World, guest: Guest): Guest => {
   const isDown =
     guest.plan === "goSit" ||
+    guest.plan === "goSteal" ||
     guest.plan === "sit" ||
     guest.plan === "getCoffee" ||
     guest.plan === "atMachine"

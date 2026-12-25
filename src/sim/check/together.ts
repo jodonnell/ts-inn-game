@@ -11,6 +11,7 @@ import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
+import { lootOf } from "../loot"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
@@ -251,12 +252,16 @@ const areThingsOfInn: Rule = (world, state, config) => {
 
 /** There are enough sheets and towels for all that are without. */
 const isLaundryRight: Rule = (world, state, config) => {
-  const { towels, linen, laundry } = state
+  const { towels, linen, laundry, guests } = state
+  // A thief may have some of them: see thief.ts.
+  const taken = (loot: "towel" | "sheets") =>
+    guests.reduce((sum, guest) => sum + lootOf(guest)[loot], 0)
   const { washer, dryer } = laundry
   const now = timeOf(state, config)
   /** All that are on no bed. */
   const sheets =
     laundry.sheets +
+    taken("sheets") +
     Object.keys(linen).length +
     (washer?.sheets ?? 0) +
     (dryer?.sheets ?? 0)
@@ -264,7 +269,7 @@ const isLaundryRight: Rule = (world, state, config) => {
   const allTowels = [
     ...Object.values(towels).map(({ count }) => count),
     ...Object.values(laundry.lent),
-    ...[washer?.towels ?? 0, dryer?.towels ?? 0],
+    ...[washer?.towels ?? 0, dryer?.towels ?? 0, taken("towel")],
   ].reduce((sum, count) => sum + count, laundry.towels)
   return (
     // A machine is done after as long as it runs.

@@ -9,6 +9,7 @@ import type {
   Speech,
   Bothers,
   Memories,
+  Thieving,
 } from "./guestState"
 import type { ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
@@ -332,6 +333,9 @@ export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb" | "sheets"
  */
 export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
+/** What a guest who is a thief takes: see loot.ts. */
+export type Loot = "towel" | "sheets" | "mug"
+
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
   /**
@@ -356,6 +360,7 @@ export type Guest = Readonly<{ id: string }> &
   Calls &
   Speech &
   Bothers &
+  Thieving &
   Memories
 
 /**

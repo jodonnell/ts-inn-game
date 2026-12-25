@@ -11,6 +11,7 @@ import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { wrongIn } from "./faults"
 import { isInScene } from "./mice"
+import { spotFor } from "./loot"
 import { trackMud } from "./mud"
 import { restingAt } from "./meters"
 import { paceOf } from "./hangovers"
@@ -65,6 +66,7 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "comeBack" ||
     plan === "getCoffee" ||
     plan === "goSit" ||
+    plan === "goSteal" ||
     plan === "goUp" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
@@ -127,11 +129,13 @@ const inspect = (
 const goalOf = (
   world: World,
   state: Around,
-  { plan, room, seat }: Guest,
+  { plan, room, seat, thief }: Guest,
   config: Config,
 ): Place | null => {
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
+  if (plan === "goSteal" && thief?.goes)
+    return spotFor(world, thief.goes, config) ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (plan === "comeIn" || plan === "return" || plan === "bringKey")
     return spotAtDesk(world, state, config)
