@@ -1,9 +1,9 @@
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import { keyCarriedBy } from "./keys"
+import { withToWash } from "./kitchen"
 import { firstFree, heldOf, without } from "./loose"
 import type { Cooked, Course, Dish, GameState, Tray } from "./state"
-import { withToWash } from "./kitchen"
 import type { Furniture, Rect, World } from "./world"
 
 /*
@@ -11,8 +11,9 @@ import type { Furniture, Rect, World } from "./world"
  * while by itself. Once it is done it is put on a tray that somebody has in hand, or it
  * burns: that can be put on one too, or thrown away.
  *
- * There are so many trays, each with its plate. One takes both hands. The state keeps those that are off their
- * shelf, in hand or lying about, with what is on them. So the shelf has all the others.
+ * There are so many trays, each with its plate. One takes both hands. The state keeps those
+ * that are off their shelf, in hand or lying about, with what is on them. So the shelf has
+ * all the others.
  */
 
 type Kitchen = Pick<GameState, "kitchen">
@@ -34,7 +35,7 @@ export type KitchenPiece = Appliance | "trays" | "sink"
 export const coursesOf = (what: Dish): readonly Course[] =>
   what === "both" ? COURSES : [what]
 
-/** Whether what is on a tray is still hot. Nothing is not. */
+/** Whether what is on a tray is still hot. A tray with nothing on it never is. */
 export const isHot = ({ since }: Tray, step: number, config: Config): boolean =>
   since !== undefined &&
   step < since + stepsIn(config.breakfast.coldAfter, config)
