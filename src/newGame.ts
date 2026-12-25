@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { notSpeakingDay } from "./sim/notSpeakingDay"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -58,6 +59,17 @@ const seatOf = (text: string | null): Seat | null =>
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/**
+ * With `?event=not-speaking`, a development build begins new games on a later day, shortly
+ * before two guests stop speaking to each other. It is missing otherwise.
+ */
+const beginLater = () =>
+  import.meta.env.MODE !== "production" &&
+  searchParams().get("event") === "not-speaking"
+    ? (players: readonly string[]) =>
+        notSpeakingDay(innWorld, { seed: newSeed(), players })
+    : undefined
 
 type ShowGameOptions = Readonly<{
   game: Game
@@ -208,6 +220,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    begin: beginLater(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -235,6 +248,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      begin: beginLater(),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {

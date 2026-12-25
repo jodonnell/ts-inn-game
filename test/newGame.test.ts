@@ -740,6 +740,13 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins shortly before two guests stop speaking, if asked to", async () => {
+    const address = "/?new&e2e=1&event=not-speaking"
+    window.history.replaceState(null, "", address)
+    await start()
+    expect(stateNow()!.troubles.notSpeakingAt).toBeDefined()
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
