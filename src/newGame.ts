@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { plumberDay } from "./sim/plumberDay"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -58,6 +59,19 @@ const seatOf = (text: string | null): Seat | null =>
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/**
+ * With `?event=fake-plumber` or `?event=real-plumber`, a development build begins new games
+ * on a later day, as he comes in. It is missing otherwise.
+ */
+const beginLater = () => {
+  const event = searchParams().get("event")
+  const isAsked = event === "fake-plumber" || event === "real-plumber"
+  if (import.meta.env.MODE === "production" || !isAsked) return undefined
+  const isReal = event === "real-plumber"
+  return (players: readonly string[]) =>
+    plumberDay(innWorld, { seed: newSeed(), players, isReal })
+}
 
 type ShowGameOptions = Readonly<{
   game: Game
@@ -208,6 +222,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    begin: beginLater(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -235,6 +250,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      begin: beginLater(),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {

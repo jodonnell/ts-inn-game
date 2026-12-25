@@ -740,6 +740,20 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it.each([
+    ["fake-plumber", false],
+    ["real-plumber", true],
+  ])(
+    "begins as a plumber comes in, if asked for a %s",
+    async (event, isReal) => {
+      window.history.replaceState(null, "", `/?new&e2e=1&event=${event}`)
+      await start()
+      const him = stateNow()!.guests.find(({ plumber }) => plumber)
+      expect(him?.plumber?.isReal).toBe(isReal)
+      await stop()
+    },
+  )
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
