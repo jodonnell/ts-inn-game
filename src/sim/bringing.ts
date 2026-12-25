@@ -6,9 +6,9 @@ import type { GameState, Guest, Loose } from "./state"
 import { isOverlapping, type Rect, type World } from "./world"
 
 /*
- * What becomes of the luggage of guests. They put it down in the lobby as they come in, and
- * take it along as they leave, wherever it is by then. So none is ever left behind. In
- * between a player brings each piece to the room of its guest, where it is put down for good.
+ * Where the luggage of guests goes. It waits in the lobby, until a player brings each piece
+ * to the room of its guest, where it is put down for good. What they do and think of it is
+ * in awaiting.ts.
  */
 
 /** The room of a guest who has one and isn't about to leave it. */
@@ -25,7 +25,7 @@ export const goesTo = (
 }
 
 /** Whether what lies in a room is where it is to go: there, or in the bathroom of it. */
-const isAtHome = ({ guestRooms }: World, room: string, home: string) =>
+export const isAtHome = ({ guestRooms }: World, room: string, home: string) =>
   room === home || room === guestRooms[home].bathroom
 
 /**
@@ -89,34 +89,3 @@ export const putInLobby = (
   }
   return { ...luggage, [id]: down }
 }
-
-/** Whether a guest stands where luggage is put down as one comes in. */
-const isByLuggage = (world: World, { plan, place }: Guest) =>
-  plan === "comeIn" &&
-  place.x === world.luggage?.beside.x &&
-  place.y === world.luggage.beside.y
-
-/**
- * The luggage after guests have walked: put down by who has come in with it, in the hands
- * of who leaves, and gone with who has left.
- */
-export const stepLuggage = (
-  world: World,
-  { luggage, guests }: Pick<GameState, "luggage" | "guests">,
-  config: Config,
-): GameState["luggage"] =>
-  Object.entries(luggage).reduce((all, [id, at]) => {
-    const owner = pieceOf(id)?.owner
-    const guest = guests.find((each) => each.id === owner)
-    if (!guest) {
-      const { [id]: _, ...others } = all
-      void _
-      return others
-    }
-    const isHeld = at.kind === "carried" && at.by === guest.id
-    if (guest.plan === "leave" && !isHeld)
-      return { ...all, [id]: { kind: "carried", by: guest.id } }
-    return isHeld && isByLuggage(world, guest)
-      ? putInLobby(world, all, id, config)
-      : all
-  }, luggage)

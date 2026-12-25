@@ -19,6 +19,7 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
   isInScene(doing) && doing !== "toDoor" && doing !== "calmsDown"
 
 /**
+ * Only who has settled in waits for luggage, and none of it is there soon then.
  * Whoever waits has no room yet, nor does who leaves without ever having had one.
  * Only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none, and only who waits for a first
@@ -41,6 +42,12 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.bitten && !guest.gooseBit) return false
+  const { awaitsLuggage, luggageCame } = guest
+  if (awaitsLuggage !== undefined) {
+    if (!isStayingOn(guest)) return false
+    if (luggageCame !== undefined && luggageCame !== "late") return false
+  }
+  if (luggageCame && room === null) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false

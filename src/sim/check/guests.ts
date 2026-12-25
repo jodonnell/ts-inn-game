@@ -96,6 +96,8 @@ export const isReason = keyOf<Reason>({
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
+    luggageSoon: 0,
+    luggageLate: 0,
     noCoffee: 0,
   },
 })
@@ -215,6 +217,8 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     notMadeUp: maybe(isTrue),
     leavesMess: maybe(isTrue),
     calledAt: maybe(isMinute),
+    awaitsLuggage: maybe(isStep),
+    luggageCame: maybe(keyOf({ soon: 0, inTime: 0, late: 0 })),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),

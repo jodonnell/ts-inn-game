@@ -19,5 +19,14 @@ export const LUGGAGE = {
     /** How far a player walks in a step with a big one, in place of `playerSpeed`. */
     // 80 px a second, two thirds as fast
     suitcaseSpeed: 400,
+    /** All of it within so many minutes of when a guest has settled in is soon. */
+    // 75 seconds. Two pieces to the furthest room and back take about 50.
+    soonWithin: 120,
+    /** From then on they ask for it, and again every so many minutes. */
+    // 37 seconds
+    asksEvery: 60,
+    /** After so many it is late, and costs them happiness. */
+    // 3 minutes
+    lateAfter: 300,
   },
 }

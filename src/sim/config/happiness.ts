@@ -61,6 +61,9 @@ export const HAPPINESS = {
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,
+    /** Their luggage was brought soon, or very late or not at all: see awaiting.ts. */
+    luggageSoon: 1,
+    luggageLate: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

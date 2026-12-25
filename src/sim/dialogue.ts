@@ -196,6 +196,16 @@ export type LineId =
   | "isThatToLieThere"
   | "somebodyCouldTrip"
   | "doesNobodyTidy"
+  /** Said as that is luggage of somebody else, in their room. */
+  | "notMyLuggage"
+  /** Said while they wait for theirs, more and more rudely: see awaiting.ts. */
+  | "wantsLuggage"
+  | "wantsLuggageStill"
+  | "wantsLuggageNow"
+  /** And once it is there, soon, in time or late. */
+  | "getsLuggageSoon"
+  | "getsLuggage"
+  | "getsLuggageLate"
   /** Said in front of the empty coffee machine: see coffee.ts. */
   | "whatKindOfInn"
   | "machineIsEmpty"
@@ -582,6 +592,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),
+  notMyLuggage: plain(23),
+  wantsLuggage: plain(24),
+  wantsLuggageStill: plain(17, 24),
+  wantsLuggageNow: shouted(13, 16),
+  getsLuggageSoon: plain(25, 19),
+  getsLuggage: plain(15, 10),
+  getsLuggageLate: plain(15, 30),
   whatKindOfInn: plain(13, 29),
   machineIsEmpty: plain(6, 16),
   onlyWantedOne: plain(33),

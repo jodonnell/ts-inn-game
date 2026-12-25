@@ -221,6 +221,7 @@ const SHAPE = [
   "guests[][12].abed: boolean",
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
+  "guests[][12].awaitsLuggage: number",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
   "guests[][12].bitten.back.y: number",
@@ -258,6 +259,7 @@ const SHAPE = [
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
   "guests[][12].looked: number",
+  "guests[][12].luggageCame: string",
   "guests[][12].madeUp: boolean",
   "guests[][12].mouseSteps: number",
   "guests[][12].moved: boolean",
@@ -870,6 +872,10 @@ it("has a new version whenever older saves may not fit any more", () => {
   const { area } = innWorld.luggage!
   const withLuggage: GameState = {
     ...known,
+    // And they wait for it, though it is late already.
+    guests: known.guests.map((each) => ({
+      ...{ ...each, awaitsLuggage: 1, luggageCame: "late" as const },
+    })),
     luggage: {
       "suitcase-1-guest-1": { kind: "floor", x: area.x, y: area.y },
       "holdall-2-guest-1": { kind: "carried", by: "ann" },
@@ -978,6 +984,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getOutNow",
       "getsCoffee",
       "getsCoffeeLate",
+      "getsLuggage",
+      "getsLuggageLate",
+      "getsLuggageSoon",
       "getsTheKids",
       "getsTowel",
       "getsTowelLate",
@@ -1040,6 +1049,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noIWas",
       "noRush",
       "nobodyBeforeCoffee",
+      "notMyLuggage",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
@@ -1080,6 +1090,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "wantsLuggage",
+      "wantsLuggageNow",
+      "wantsLuggageStill",
       "wantsMaster",
       "wasHereFirst",
       "wasNotMyCoffee",
