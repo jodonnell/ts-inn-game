@@ -1,6 +1,6 @@
 import { wayToBed } from "@/src/sim/beds"
 import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -39,6 +39,18 @@ export const NOBODY_COMES = {
 export const NO_TROUBLE = {
   troubles: { random: 0, day: 1000, due: [], seen: [] },
 } as const satisfies Partial<GameState>
+
+/**
+ * The config of a game in which no later day brings anything, for tests of long stays. Unlike
+ * a state with NO_TROUBLE, each state of it is one that others take.
+ */
+export const QUIET_DAYS: Config = {
+  ...CONFIG,
+  troubles: {
+    ...CONFIG.troubles,
+    some: { first: 0, rises: 0, most: 0 },
+  },
+}
 
 /** All that goes wrong late on the first day is long over: see pileUp.ts. */
 export const PILE_UP_OVER = {
@@ -107,15 +119,17 @@ export const until = (
   {
     inputs = () => ({}),
     latest = DAY + 13 * HOUR,
+    config = CONFIG,
   }: Readonly<{
     inputs?: (state: GameState) => Inputs
     latest?: number
+    config?: Config
   }> = {},
 ): GameState[] => {
   const states = [start]
   for (let state = start; !isSo(state); states.push(state)) {
     if (minutesOf(state) >= latest) throw new Error("It never came to that")
-    state = tick(world, state, inputs(state))
+    state = tick(world, state, inputs(state), config)
   }
   return states
 }
