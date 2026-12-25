@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { gameWithToddler } from "./sim/onDemand"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -43,6 +44,13 @@ const isBrowserTest = () =>
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
   isBrowserTest() ? window.__newGameTestBroker : undefined
+
+/** With `?toddler`, but not in the game as it is deployed, one runs off at once. */
+const beginsWithToddler = () =>
+  import.meta.env.MODE !== "production" && searchParams().has("toddler")
+    ? () =>
+        gameWithToddler(innWorld, { seed: newSeed(), players: [PLAYERS[1]] })
+    : undefined
 
 /** Vite puts the time in as it builds, see vite.config.ts. */
 const timeOfBuild = () => {
@@ -208,6 +216,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    begins: beginsWithToddler(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

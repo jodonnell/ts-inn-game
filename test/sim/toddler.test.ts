@@ -11,6 +11,7 @@ import { floorOf, reachedFrom, wayTo } from "@/src/sim/scurrying"
 import { createGame, type GameState } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
+import { gameWithToddler } from "@/src/sim/onDemand"
 import { sendToddler } from "@/src/sim/toddler"
 import { stepTroubles } from "@/src/sim/troubles"
 import { distance, isInStreet, roomAt, type Place } from "@/src/sim/world"
@@ -271,5 +272,12 @@ describe("a toddler on the run from bedtime", () => {
     expect(tapAt(place)).toBe("catch")
     expect(distance(world.desk, place)).toBeGreaterThan(set.catchTiles * TILE)
     expect(tapAt(world.desk)).not.toBe("catch")
+  })
+
+  it("can be had on demand from the first step of a new game, to look at", () => {
+    const start = gameWithToddler(world, { seed: 5, players: ["ann"] })
+    expect(start.toddler).toBeDefined()
+    expect(stateOf(start, world)).toBe(start)
+    expect(play(start, ALL_OF_IT).at(-1)!.toddler).toBeUndefined()
   })
 })

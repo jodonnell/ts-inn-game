@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from "vitest"
 import { codeInLink, createToken } from "@/src/net/rooms"
 import { createMemory } from "@/src/session/memory"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame } from "@/src/sim/state"
 import { joinRoom } from "@/src/session/room"
 import {
   net,
@@ -56,6 +58,15 @@ describe("the menu", () => {
     const { players, playFrom } = view.game.getFrame().current
     expect(players).toHaveLength(1)
     expect(playFrom).toBeNull()
+  })
+
+  it("starts a new game alone as it is asked to", () => {
+    const begun = createGame(innWorld, { seed: 3, players: ["p1"] })
+    const menu = openMenu("/?new", { begins: () => begun })
+    menu.playAlone()
+    const view = menu.view()
+    if (view.kind !== "playing") throw new Error("No game")
+    expect(view.game.getFrame().current).toBe(begun)
   })
 
   it("opens a room under the player's name", async () => {
