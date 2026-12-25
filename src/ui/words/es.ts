@@ -450,6 +450,8 @@ export const es: Language = {
     calm: "Intentar calmarle",
     chat: "Hablar con Sally",
     hush: "Pedirle que baje la voz",
+    putOutLamps: "Apagar las lámparas",
+    lightLamps: "Encender las lámparas",
     binFull: "La papelera está llena",
     takeOut: "Sacar la bolsa",
     putInCan: "Echar la bolsa al cubo de basura",

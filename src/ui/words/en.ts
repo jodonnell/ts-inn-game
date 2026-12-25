@@ -452,6 +452,8 @@ export const en: Language = {
     calm: "Calm them down",
     chat: "Talk to Sally",
     hush: "Ask them to keep it down",
+    putOutLamps: "Put out the lamps",
+    lightLamps: "Light the lamps",
     binFull: "The bin is full",
     takeOut: "Take out the bag",
     putInCan: "Put the bag in the trash can",

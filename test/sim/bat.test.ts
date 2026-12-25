@@ -1,0 +1,267 @@
+import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
+import { bringBat } from "@/src/sim/bat"
+import { isLampLit, lampTapOf } from "@/src/sim/bats"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { doorOf } from "@/src/sim/doors"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { isInStreet, roomAt, type Place } from "@/src/sim/world"
+import { at, DAY, fridayNight, HOUR } from "./saturday"
+import { TAP } from "./states"
+
+/*
+ * A bat in the inn: where it flies, by which lamps are lit, which doors are open, and
+ * who runs. What its guest does about it is in batPanic.test.ts.
+ */
+
+const { unitsPerTile: TILE, stepsPerSecond: SECOND } = CONFIG
+const EVENING = 2 * DAY + 19 * HOUR
+const LOBBY = roomAt(world, world.desk)
+const [ROOM, OTHER] = Object.keys(world.guestRooms)
+const HALLWAY = roomAt(world, world.guestRooms[ROOM].hallwayEntrance)
+const FRONT_DOOR = world.rooms[LOBBY].doors.find(({ to }) =>
+  isInStreet(world, world.rooms[to.room].markers[to.marker]),
+)!.id
+const TO_LOBBY = world.rooms[LOBBY].doors.find(
+  ({ to }) => to.room === HALLWAY,
+)!.id
+const doorTo = (room: string) => doorOf(world, room)!.id
+/** Out of everybody's way. */
+const FAR = world.rooms["manager-room"].floors[0]
+const AWAY: Place = {
+  x: FAR.x + FAR.width / 2,
+  y: FAR.y + FAR.height / 2,
+}
+
+type Scene = Readonly<{
+  /** Where the bat is, */
+  place?: Place
+  /** the rooms whose lamps are out, */
+  dark?: readonly string[]
+  /** the doors that are open, */
+  open?: readonly string[]
+  /** and where Ann stands. */
+  ann?: Place
+}>
+/** An inn without guests on a later evening, with a bat in one of its rooms. */
+const withBat = ({ place, dark = [], open = [], ann = AWAY }: Scene = {}) => {
+  const night = at(fridayNight(world), EVENING)
+  const empty: GameState = {
+    ...{ ...night, guests: [], troubles: { random: 1, day: 2 } },
+    keys: Object.fromEntries(
+      Object.keys(night.keys).map((room) => [room, "rack"]),
+    ),
+    doors: {
+      ...night.doors,
+      ...Object.fromEntries(open.map((d) => [d, true])),
+    },
+    players: [{ ...night.players[0], place: ann }],
+  }
+  const { bat, ...state } = bringBat(world, empty, CONFIG)
+  const inRoom = place ?? world.guestRooms[ROOM].guestDestination
+  const flies = { ...bat!.flies, place: inRoom }
+  return { ...state, bat: { ...bat!, flies, dark } } as GameState
+}
+
+/** Every state for so many seconds, or until the bat is gone. */
+const played = (
+  start: GameState,
+  seconds: number,
+  ann: PlayerInput = NO_INPUT,
+) => {
+  const states = [start]
+  for (let i = 0; i < seconds * SECOND && states.at(-1)!.bat; i += 1)
+    states.push(tick(world, states.at(-1)!, { ann }))
+  return states
+}
+const roomsOf = (states: readonly GameState[]) => [
+  ...new Set(
+    states.flatMap(({ bat }) => (bat ? [roomAt(world, bat.flies.place)] : [])),
+  ),
+]
+
+describe("a bat in a guest's room", () => {
+  it("stays where a lamp is lit, though the door is open to a lit hallway", () => {
+    const states = played(withBat({ open: [doorTo(ROOM)] }), 20)
+    expect(roomsOf(states)).toEqual([ROOM])
+    expect(states.at(-1)!.bat!.flies.place).not.toEqual(
+      states[0].bat!.flies.place,
+    )
+  })
+
+  it("flies out to the light once the lamps there are out", () => {
+    const states = played(withBat({ open: [doorTo(ROOM)], dark: [ROOM] }), 10)
+    expect(roomsOf(states)).toEqual([ROOM, HALLWAY])
+  })
+
+  it("stays behind a shut door, and where it is dark outside too", () => {
+    const shut = played(withBat({ dark: [ROOM] }), 10)
+    expect(roomsOf(shut)).toEqual([ROOM])
+    const dark = [ROOM, HALLWAY]
+    const nowhere = played(withBat({ open: [doorTo(ROOM)], dark }), 10)
+    expect(roomsOf(nowhere)).toEqual([ROOM])
+  })
+
+  it("goes on to the lobby, and out of the front door for good", () => {
+    const open = [TO_LOBBY, FRONT_DOOR]
+    const place = world.guestRooms[ROOM].hallwayEntrance
+    const inLobby = played(withBat({ place, open, dark: [HALLWAY] }), 15)
+    expect(roomsOf(inLobby)).toEqual([HALLWAY, LOBBY])
+    const last = inLobby.at(-1)!
+    const dark = [HALLWAY, LOBBY]
+    const out = played({ ...last, bat: { ...last.bat!, dark } }, 15)
+    expect(out.at(-1)!.bat).toBeNull()
+    expect(out.some(({ players }) => players[0].said)).toBe(true)
+  })
+
+  it("goes for a lit room that somebody left open on the way", () => {
+    const place = world.guestRooms[OTHER].hallwayEntrance
+    const open = [doorTo(OTHER)]
+    const states = played(withBat({ place, open, dark: [HALLWAY] }), 10)
+    expect(roomsOf(states)).toEqual([HALLWAY, OTHER])
+  })
+
+  it("is driven back by who runs near it, and not by who walks", () => {
+    const place = world.guestRooms[ROOM].hallwayEntrance
+    const ann = { x: place.x + 3 * TILE, y: place.y + TILE / 2 }
+    const start = withBat({ place, ann, open: [doorTo(ROOM)], dark: [ROOM] })
+    const walks = played(start, 1, { ...NO_INPUT, moveX: 1 })
+    expect(roomsOf(walks)).toEqual([HALLWAY])
+    const runs = played(start, 1, { ...NO_INPUT, moveX: 1, runs: true })
+    expect(roomsOf(runs)).toEqual([HALLWAY, ROOM])
+  })
+
+  it("is let out from under a door that is shut on it", () => {
+    const { doorway } = doorOf(world, ROOM)!
+    const place = {
+      x: Math.round(doorway!.x + doorway!.width / 2),
+      y: Math.round(doorway!.y + doorway!.height / 2),
+    }
+    const [, next] = played(withBat({ place }), 1)
+    expect([ROOM, HALLWAY]).toContain(roomAt(world, next.bat!.flies.place))
+    expect(next.bat!.flies.place).not.toEqual(place)
+  })
+
+  it("is gone by itself in the end, and lamps are lit again", () => {
+    const start = withBat({ dark: [HALLWAY] })
+    const lasts = { ...start.bat!, until: EVENING + 2 }
+    const states = played({ ...start, bat: lasts }, 60)
+    const end = states.at(-1)!
+    expect(end.bat).toBeNull()
+    expect(isLampLit(world, end, HALLWAY)).toBe(true)
+  })
+
+  it("lasts long enough to be led out, but no longer than the evening", () => {
+    const { until } = withBat().bat!
+    expect(until - EVENING).toBeGreaterThan(2 * HOUR)
+    expect(until).toBeLessThan(3 * DAY)
+  })
+})
+
+describe("the lamps while a bat is about", () => {
+  /** Everywhere in a room that a player can stand, half a tile apart. */
+  const spotsIn = (room: string) =>
+    world.rooms[room].floors.flatMap((floor) => {
+      const { furniture, fixtures } = world.rooms[room]
+      const half = CONFIG.playerHalfSize
+      const spots: Place[] = []
+      for (let x = floor.x + half; x <= floor.x + floor.width - half; x += half)
+        for (
+          let y = floor.y + half;
+          y <= floor.y + floor.height - half;
+          y += half
+        )
+          if (
+            ![...furniture, ...fixtures].some(
+              (thing) =>
+                x > thing.x - half &&
+                x < thing.x + thing.width + half &&
+                y > thing.y - half &&
+                y < thing.y + thing.height + half,
+            )
+          )
+            spots.push({ x, y })
+      return spots
+    })
+  const tapAt = (state: GameState, place: Place) => {
+    const player = { ...state.players[0], place }
+    return interactionsOf(world, state, player, CONFIG).tap
+  }
+  const start = withBat()
+  const indoors = Object.entries(world.rooms).filter(
+    ([, { lamps, floors }]) => lamps.length > 0 && floors[0].kind !== "street",
+  )
+
+  it.each(indoors.map(([room]) => room))(
+    "are put out and lit again from somewhere in %s",
+    (room) => {
+      const spot = spotsIn(room).find(
+        (place) => tapAt(start, place)?.kind === "lamp",
+      )!
+      expect(spot).toBeDefined()
+      const there = {
+        ...start,
+        players: [{ ...start.players[0], place: spot }],
+      }
+      expect(isLampLit(world, there, room)).toBe(true)
+      const out = tick(world, there, { ann: TAP })
+      expect(out.bat!.dark).toEqual([room])
+      expect(isLampLit(world, out, room)).toBe(false)
+      const lit = tick(world, tick(world, out, {}), { ann: TAP })
+      expect(lit.bat!.dark).toEqual([])
+    },
+  )
+
+  it("are nothing to use while there is none", () => {
+    const place = spotsIn(HALLWAY).find((each) =>
+      lampTapOf(world, start, each, CONFIG),
+    )!
+    expect(lampTapOf(world, { ...start, bat: null }, place, CONFIG)).toBeNull()
+  })
+
+  it("give no light while the power is out, and the street always does", () => {
+    const out = { ...start, power: { out: start.step, work: 0 } }
+    expect(isLampLit(world, out, HALLWAY)).toBe(false)
+    const street = roomAt(world, world.wayOut!)
+    expect(isLampLit(world, out, street)).toBe(true)
+  })
+})
+
+describe("the state of a bat", () => {
+  it("is kept by a save, and there is none in a new one", () => {
+    const start = withBat({ dark: [HALLWAY] })
+    const state = played(start, 2).at(-1)!
+    expect(stateOf(state, world)).toBe(state)
+    const read = readSave(writeSave(state), { world })
+    expect(read).toMatchObject({ ok: true, state: { bat: state.bat } })
+    const none = readSave(writeSave({ ...state, bat: null }), { world })
+    expect(none).toMatchObject({ ok: true, state: { bat: null } })
+  })
+
+  it("must fit the inn", () => {
+    const state = withBat()
+    const bat = state.bat!
+    for (const wrong of [
+      { ...bat, dark: ["nowhere"] },
+      { ...bat, dark: [HALLWAY, HALLWAY] },
+      { ...bat, until: -1 },
+      { ...bat, flies: { ...bat.flies, sits: -1 } },
+    ])
+      expect(stateOf({ ...state, bat: wrong }, world)).toBeNull()
+  })
+
+  it("ends at the latest as everybody has gone to bed", () => {
+    const start = withBat()
+    const night = at(start, 2 * DAY + 21 * HOUR)
+    const abed = {
+      ...{ ...night, bat: { ...start.bat!, until: 3 * DAY } },
+      players: [{ ...night.players[0], inBed: 2 }],
+    }
+    expect(tick(world, abed, {}).bat).toBeNull()
+  })
+})

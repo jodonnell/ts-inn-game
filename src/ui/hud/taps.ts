@@ -1,3 +1,4 @@
+import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
@@ -30,6 +31,7 @@ export type Mark =
         | "can"
         | "rail"
         | "phone"
+        | "lamp"
         | Shelf
         | Machine
         | TidiedInto
@@ -135,6 +137,11 @@ export const tapMarkOf = (
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }
     }
+    case "lamp": {
+      const lamp = lampAt(world, tap.room, player.place)
+      const area = { ...lamp, width: 0, height: 0 }
+      return { kind: "lamp", id: tap.room, area }
+    }
     // Where it lies now
     case "pickUp": {
       const lying = litterIn(world, state, room)
@@ -175,6 +182,8 @@ export const hintFor = (
       const { kind } = lying.find(({ id }) => id === tap.id)!
       return { kind: "pickUp", thing: kind }
     }
+    case "lamp":
+      return { kind: tap.lights ? "lightLamps" : "putOutLamps" }
     case "putDown":
       return { kind: tap.kind, thing: tap.thing }
     case "putBack":

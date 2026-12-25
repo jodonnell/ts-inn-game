@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { SAVE_VERSION, writeSave } from "@/src/save/format"
+import { bringBat } from "@/src/sim/bat"
 import { isRising, isUpset } from "@/src/sim/beds"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
@@ -115,6 +116,7 @@ const numbers = () => {
     rates: Object.values(traits).map(({ rises, falls }) => [rises, falls]),
     patience: Object.fromEntries(patience) as unknown,
     ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
+    batSits: [CONFIG.bat.wings.sits, CONFIG.bat.wings.breath],
     yelpSteps: CONFIG.goose.yelpSteps,
     mouseCostsMore: panic.costsMoreAfter,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
@@ -164,6 +166,16 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
+  "bat.dark[]: string",
+  "bat.flies.place.room: string",
+  "bat.flies.place.x: number",
+  "bat.flies.place.y: number",
+  "bat.flies.random: number",
+  "bat.flies.sits: number",
+  "bat.flies.way[].room: string",
+  "bat.flies.way[].x: number",
+  "bat.flies.way[].y: number",
+  "bat.until: number",
   "bins.room-1: number",
   "bins.room-3: number",
   "bins.room-5: number",
@@ -889,8 +901,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // It flies about the lamps of a room, and others are out.
+  const withBat = bringBat(innWorld, known, CONFIG)
+  const dark = { ...withBat, bat: { ...withBat.bat!, dark: ["hallway"] } }
+  const bats = until(innWorld, dark, ({ bat }) => bat?.flies.way !== undefined)
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, ...bats],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +939,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1141,6 +1157,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       backToSleepMinutes: 10,
       closeSteps: 14,
       inspectSteps: 72,
+      batSits: [
+        { from: 1, to: 8 },
+        { from: 10, to: 20 },
+      ],
       mouseSits: [
         { from: 10, to: 40 },
         { from: 6, to: 14 },

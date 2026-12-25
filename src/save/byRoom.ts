@@ -435,6 +435,12 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
+  bat: state.bat
+    ? {
+        ...state.bat,
+        flies: withPlaces(state.bat.flies, (place) => byRoom(world, place)),
+      }
+    : undefined,
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -524,6 +530,14 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
+
+/** The bat of a save, where it is in this inn, or null if there is none. */
+const batInInn = (world: World, bat: unknown) => {
+  if (typeof bat !== "object" || bat === null) return null
+  const flies = asRecord((bat as Readonly<{ flies?: unknown }>).flies)
+  const placed = withPlaces(flies as Placed, (place) => inInn(world, place))
+  return { ...bat, flies: placed }
+}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -661,6 +675,7 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
+      bat: batInInn(world, state.bat),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

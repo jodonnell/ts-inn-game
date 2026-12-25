@@ -1,3 +1,4 @@
+import { stepBat } from "./bat"
 import { stepArrivals } from "./arrivals"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
@@ -132,6 +133,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCoffee,
   stepDays,
   stepMice,
+  (world, state, config, { before }) =>
+    stepBat(world, before.players, state, config),
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepTroubles,

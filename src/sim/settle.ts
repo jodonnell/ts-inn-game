@@ -1,3 +1,4 @@
+import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "bat"
 >
 
 /**
@@ -79,7 +81,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras } = state
+  const { extras, bat } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -123,6 +125,8 @@ export const settle = (
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
+        case "lamp":
+          return { ...current, bat: seeToLamps(current.bat, did) }
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -181,7 +185,7 @@ export const settle = (
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
-      ...{ closedRooms, reopensOn, innOwns, extras },
+      ...{ closedRooms, reopensOn, innOwns, extras, bat },
       players: stepped.map(({ player }) => player),
     },
   )

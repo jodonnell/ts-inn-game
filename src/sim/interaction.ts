@@ -1,3 +1,4 @@
+import { lampTapOf, type LampTap } from "./bats"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
@@ -70,6 +71,7 @@ export type TapTarget =
   | CalmTap
   | ChatTap
   | BedtimeTap
+  | LampTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -163,7 +165,7 @@ const isByTheirGuest = (
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
- * nearest of them. What is in hand is put down when there is nothing else to tap.
+ * nearest of them. While a bat is about, a lamp that isn't as near comes next. What is in hand is put down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -246,6 +248,8 @@ const tapTarget = (
   const near = [...doors, ...stock, ...can, ...machine, ...beds, ...sally]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
+  const lamp = player.talk ? null : lampTapOf(world, state, place, config)
+  if (lamp) return lamp
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.

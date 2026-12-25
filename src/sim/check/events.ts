@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Bat,
   Goose,
   GooseState,
   Arrivals,
@@ -51,6 +52,7 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "bat"
       | "power"
       | "wind"
       | "visit"
@@ -61,16 +63,26 @@ export const eventsIn = (
   | "troubles"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
-  const { sits, breath } = config.mouse
-  const isMouse = recordOf<Mouse>({
-    place: isPlace,
-    random: isRandom,
-    way: maybe(isWay),
-    flees: maybe(isTrue),
-    sits: whole(0, Math.max(sits.to, breath.to)),
-  })
+  const isMouseOf = ({
+    sits,
+    breath,
+  }: Pick<Config["mouse"], "sits" | "breath">) =>
+    recordOf<Mouse>({
+      place: isPlace,
+      random: isRandom,
+      way: maybe(isWay),
+      flees: maybe(isTrue),
+      sits: whole(0, Math.max(sits.to, breath.to)),
+    })
+  const isMouse = isMouseOf(config.mouse)
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const isBat = recordOf<Bat>({
+    flies: isMouseOf(config.bat.wings),
+    until: isMinute,
+    dark: setOf(keyOf(world.rooms)),
+  })
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -211,6 +223,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    bat: orNull(isBat),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

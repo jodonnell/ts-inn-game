@@ -65,6 +65,29 @@ export const CREATURES = {
     // About half a second
     breath: { from: 6, to: 14 },
   },
+  /** A bat that flies to the light: see bat.ts. Distances are in tiles. */
+  bat: {
+    /** How it gets about, in place of what the mouse does by these names. */
+    // 160 px a second and 260. It hardly ever hangs still.
+    wings: {
+      ...{ speed: 800, fleeSpeed: 1300 },
+      ...{ sits: { from: 1, to: 8 }, breath: { from: 10, to: 20 } },
+    },
+    /** How near a lamp it flies about it, and a player can reach to put it out */
+    lampTiles: 2,
+    /** How far it flits about in one go */
+    flits: 4,
+    /** How near who runs or shouts frightens it, and how far back it flies */
+    scaredTiles: 6,
+    backTiles: 14,
+    /**
+     * After how many minutes it finds its own way out, and for how many more it waits for
+     * nobody to see that.
+     */
+    // Nearly three minutes, and half a one
+    lasts: 270,
+    waits: 45,
+  },
   /**
    * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
    * goes so far in a step in each mood, and distances are in tiles.
