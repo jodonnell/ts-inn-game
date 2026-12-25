@@ -10,6 +10,7 @@ import {
 import { hasCup } from "@/src/sim/cups"
 import { DIALOGUE, MASTER_BEDROOM, type ChoiceId } from "@/src/sim/dialogue"
 import { VISITOR } from "@/src/sim/ending"
+import { hasExtraOn } from "@/src/sim/extras"
 import { wrongIn } from "@/src/sim/faults"
 import { isTaken } from "@/src/sim/freeRooms"
 import { isLooseGoose } from "@/src/sim/goose"
@@ -142,7 +143,6 @@ class Head {
   private readonly left = new Map<string, number>()
   /** Whether they go to the phone, by the step since which it rings. */
   private readonly hears = new Map<number, boolean>()
-  private bought = 0
 
   constructor(
     private readonly seen: Seen,
@@ -223,21 +223,28 @@ class Head {
     const [closes] = askedOf(world, state, id)?.choices ?? []
     if (!closes) return yield* this.wait()
     const ware = pageOf(self) === "shop" ? this.nextWare() : undefined
-    if (ware) this.bought += 1
     yield { ...NO_INPUT, choice: ware?.id ?? closes }
   }
 
   /** The next thing on their list, if there is money for it. */
   private nextWare(): Ware | undefined {
     const { buys, from } = this.plan
-    const next = buys[this.bought]
-    if (next === undefined || (this.self.inBed ?? 0) < from) return undefined
-    return buyableFor(this.world, this.state, this.self, CONFIG).find((ware) =>
-      ware.kind === "repair"
-        ? next === "repair"
-        : ware.kind === "extra"
-          ? !ware.isAgreed && ware.id === next
-          : ware.id === next,
+    const { state, self } = this
+    const day = self.inBed ?? 0
+    if (day < from) return undefined
+    const isHad = (buy: Buy, i: number) => {
+      if (buy === "repair") {
+        const before = buys.slice(0, i).filter((each) => each === buy).length
+        return Object.keys(state.reopensOn).length > before
+      }
+      if (Object.hasOwn(state.extras, buy))
+        return hasExtraOn(state, buy as ExtraId, day + 1)
+      const all: readonly string[] = [...state.innOwns, ...(self.owns ?? [])]
+      return all.includes(buy)
+    }
+    const next = buys.find((buy, i) => !isHad(buy, i))
+    return buyableFor(this.world, state, self, CONFIG).find(({ kind, id }) =>
+      kind === "repair" ? next === "repair" : id === next,
     )
   }
 
