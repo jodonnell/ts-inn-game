@@ -11,7 +11,7 @@ import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
-import { isKeptByMouse } from "../mice"
+import { isKeptByMouse, isToCome, isUpForMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf } from "../money"
@@ -81,13 +81,13 @@ const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
   )
 }
 
-/** Nobody is out for a mouse that hasn't come, or goes to sit while one is to. */
+/** Nobody is up for a mouse that never was, out for one still to come, or sits while one is. */
 const areOnesWithMouseRight: Rule = (_, { mice, guests }) =>
   !guests.some(
-    (guest) =>
-      isOutForMouse(guest.doing) &&
-      guest.room !== null &&
-      mice[guest.room] === "notYet",
+    ({ doing, room }) =>
+      room !== null &&
+      ((isUpForMouse(doing) && !Object.hasOwn(mice, room)) ||
+        (isOutForMouse(doing) && isToCome(mice[room]))),
   ) &&
   !guests.some(
     (guest) =>

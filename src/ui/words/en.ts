@@ -117,6 +117,8 @@ export const en: Language = {
     mouseIsHuge: ["IT'S HUUUUUGE!"],
     mouseLookedAtMe: ["IT LOOKED AT ME!"],
     mouseOnMyFoot: ["IT RAN OVER MY FOOT!"],
+    mouseHasNapkin: ["IT HAS A NAPKIN!", "WHY DOES IT HAVE A NAPKIN?!"],
+    mouseInMyBin: ["IT'S LIVING IN MY BIN!"],
     getItOut: ["GET IT OUT! GET IT OUT!"],
     mouseComes: ["AAAAH! IT'S AFTER ME!"],
     sawMouse: ["EEEEEK! A MOUSE!"],

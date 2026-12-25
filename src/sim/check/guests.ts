@@ -11,7 +11,7 @@ import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
-import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
+import { isInScene, mostMouseSteps } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
 import { patienceOf } from "../personalities"
@@ -305,8 +305,7 @@ const isLikelyIn = (world: World, config: Config) => {
       isAtDesk(guest) || (getsUp(does) ? does.then : does) === "toDesk"
     return (
       isWhereTheyStay({ ...guest, room }) &&
-      !(isForDesk && wayToDesk(world, room) === null) &&
-      !(isUpForMouse(doing) && !world.guestRooms[room].mouse)
+      !(isForDesk && wayToDesk(world, room) === null)
     )
   }
   /** Nobody is out for a mouse, or calms down, before it has frightened them. */

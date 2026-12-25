@@ -120,6 +120,8 @@ export const es: Language = {
     mouseIsHuge: ["¡ES ENOOOORME!"],
     mouseLookedAtMe: ["¡ME HA MIRADO!"],
     mouseOnMyFoot: ["¡ME HA PISADO EL PIE!"],
+    mouseHasNapkin: ["¡LLEVA UNA SERVILLETA!", "¿¡POR QUÉ UNA SERVILLETA!?"],
+    mouseInMyBin: ["¡VIVE EN MI PAPELERA!"],
     getItOut: ["¡SÁQUELO! ¡SÁQUELO!"],
     mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],

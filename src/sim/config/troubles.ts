@@ -36,5 +36,18 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The mouse that comes at night to a guest with rubbish: see rubbishMouse.ts. */
+    rubbishMouse: {
+      /** It does on so many days of a hundred on which nothing else goes wrong, */
+      percent: 12,
+      /** at one of these times, in minutes after the midnight that the day began with. */
+      // 2 to 3:30 AM of the night after it, once everybody sleeps
+      comes: { from: 26 * 60, to: 27 * 60 + 30 },
+      /**
+       * In the morning its guest bursts out as a player passes, from one of these times
+       * on, and at the other by themselves, in minutes after midnight.
+       */
+      bursts: { from: 6 * 60 + 30, by: 8 * 60 + 30 },
+    },
   },
 }

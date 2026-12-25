@@ -409,6 +409,12 @@ const SHAPE = [
   "maid.shift.from: number",
   "maid.shift.until: number",
   "maid.tells[]: string",
+  "mice.room-1.nested: boolean",
+  "mice.room-1.place.room: string",
+  "mice.room-1.place.x: number",
+  "mice.room-1.place.y: number",
+  "mice.room-1.random: number",
+  "mice.room-1.sits: number",
   "mice.room-3.place.room: string",
   "mice.room-3.place.x: number",
   "mice.room-3.place.y: number",
@@ -491,6 +497,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.rubbishAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -889,8 +896,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // Another comes for the rubbish in a room without one of its own.
+  const [other] = Object.keys(innWorld.guestRooms).filter(
+    (room) => !Object.hasOwn(known.mice, room),
+  )
+  const rubbishMouse: GameState = {
+    ...known,
+    mice: {
+      ...known.mice,
+      [other]: { place: elsewhere, random: 1, sits: 1, nested: true },
+    },
+    troubles: { ...known.troubles, rubbishAt: DAY },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, rubbishMouse],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +942,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1034,6 +1053,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "mayHaveCoffee",
       "mouse",
       "mouseComes",
+      "mouseHasNapkin",
+      "mouseInMyBin",
       "mouseIsHuge",
       "mouseLookedAtMe",
       "mouseOnMyFoot",

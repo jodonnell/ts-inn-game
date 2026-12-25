@@ -95,6 +95,9 @@ export type LineId =
   | "mouseIsHuge"
   | "mouseLookedAtMe"
   | "mouseOnMyFoot"
+  /** The same of one that came for the rubbish: see rubbishMouse.ts. */
+  | "mouseHasNapkin"
+  | "mouseInMyBin"
   /** The same to a player who presses at them, */
   | "getItOut"
   /** and as the mouse comes out to them. */
@@ -495,6 +498,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
   mouseOnMyFoot: screamed(21),
+  mouseHasNapkin: screamed(22, 26),
+  mouseInMyBin: screamed(22),
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },

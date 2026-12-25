@@ -122,6 +122,8 @@ export type Mouse = Readonly<{
   way?: readonly Place[]
   /** It runs from a player, or has, and gets its breath back. It is missing otherwise. */
   flees?: true
+  /** It came for the rubbish in a guest's room. It is missing if it didn't. */
+  nested?: true
   /** For how many steps it still sits. It is 0 while it runs. */
   sits: number
 }>
@@ -165,8 +167,11 @@ export type Goose = Readonly<{
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
-/** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
-export type MouseState = "notYet" | Mouse | "gone"
+/**
+ * The mouse of a guest room: still to come, somewhere in the inn, or gone for good. One
+ * that came at night for the rubbish there is nesting in it: see rubbishMouse.ts.
+ */
+export type MouseState = "notYet" | "nesting" | Mouse | "gone"
 
 /**
  * A cobweb that is being swept, with how many steps of work it has had, or one that is
@@ -460,6 +465,11 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /**
+   * When one comes at night for the rubbish in a guest's room, on a day on which nothing
+   * else goes wrong. It is missing if none does.
+   */
+  rubbishAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -490,7 +500,10 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
-  /** The mouse of every guest room that gets one, by the room's name. */
+  /**
+   * The mouse of every guest room that gets one, by the room's name, and of any other
+   * to which one came for the rubbish.
+   */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
   /** Where each thing is that lay on a floor at first, by its id. */
