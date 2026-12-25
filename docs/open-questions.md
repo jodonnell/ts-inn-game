@@ -1281,6 +1281,21 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+### The numbers of the rooms
+
+- On 10 days of a hundred, with neither rain nor a mouse, all numbers fall off the doors between 10 AM and 2 PM, also
+  those of closed rooms. Default: so.
+- Players aren't told where a number goes, as they know, or can look it up: the door that a key fits glows for whoever
+  has that key while its number is off. The keys of rooms with a guest are with the guest. Default: so.
+- A number can be hung on a wrong door, and falls off as soon as anybody opens or shuts that. Nothing else says that it is
+  wrong. Default: so.
+- A guest is mistaken once on each way to their room, and never once all other rooms have their numbers, or their own
+  hangs. They don't knock or need a key for the wrong room. Default: so.
+- Being lost costs a guest a star, and so does somebody lost in their room, each once a stay. Default: so.
+- Numbers that nobody hangs up are back on their doors at 4 AM, with no word of who did it. Default: so.
+- Sally leaves them where they are, and guests don't mind them on the floor more or less than other things. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

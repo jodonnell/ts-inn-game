@@ -61,7 +61,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others the numbers fall off the doors (`numbersAt`). No more than
+  that goes wrong on a day.
+- **The numbers of the guest rooms** (`numbers.ts`) all fall off at once, and lie about in the hallway until players hang
+  them up again. `numbers` in the state has those that are off, carried and put down like bags, and `wrongNumbers` the
+  doors with one of another room, which falls off as soon as somebody uses the door. The key of a room shows whoever has it
+  which door it fits (`whereTo.ts`). On the way to a room without its number a guest walks into another first
+  (`astray.ts`, and `astray` in the state), and whoever stays there shouts, or wakes. In the morning all are back.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -455,5 +461,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+  `?event=room-numbers` has the numbers fall off soon after play begins, on any day: `onDemand.ts` in `src/sim/` lists
+  what can be asked for so.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

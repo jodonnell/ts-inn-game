@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
 import { numberIdOf } from "@/src/sim/numbers"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { doorOf } from "@/src/sim/doors"
+import { tick } from "@/src/sim/tick"
 import { placeOf, roomAt } from "@/src/sim/world"
-import { at, HOUR, until } from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
 import { guestOf } from "./states"
 import { asleepSince, atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
@@ -205,4 +207,26 @@ describe("a guest whose door has lost its number", () => {
       expect(stateOf({ ...inside, guests }, world)).toBeNull()
     }
   })
+})
+
+it("ends by itself: a whole day that nobody sees to leaves no one lost", () => {
+  const night = createGame(world, { seed: 3, players: ["ann"] })
+  const { arrivals } = night
+  const morning = {
+    ...at({ ...fridayNight(world), arrivals }, DAY + 9 * HOUR),
+    troubles: { random: 5, day: 1, numbersAt: DAY + 10 * HOUR },
+  }
+  let state: GameState = morning
+  const wasLost = new Set<string>()
+  const end = 2 * DAY + CONFIG.newDay
+  for (let i = 0; minutesOf(state) < end; i += 1) {
+    state = tick(world, state, {})
+    for (const { id, astray } of state.guests) if (astray) wasLost.add(id)
+    if (i % 200 === 0) expect(stateOf(state, world), `${i}`).toBe(state)
+  }
+  expect(wasLost.size).toBeGreaterThan(0)
+  expect(state.numbers).toEqual({})
+  expect(state.guests.filter(({ astray }) => astray)).toEqual([])
+  for (const { plan, room, place } of state.guests)
+    if (plan === "stay") expect(roomAt(world, place)).toContain(room)
 })

@@ -51,7 +51,7 @@ export const hangingNumber = ({ color, label }: Signed) =>
   join(numberPlate(label, [0, 0, 0], color))
 
 /** How much larger one is drawn that is off its door, to be read on the floor. */
-const OFF_SCALE = 1.25
+const OFF_SCALE = 1.65
 /** The same as it lies on a floor, face up. */
 export const lyingNumber = (signed: Signed) =>
   hangingNumber(signed)
