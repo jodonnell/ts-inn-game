@@ -149,7 +149,9 @@ const isSo = (
     return (
       !isTaken(state.guests, ROOM_5, guestId) &&
       canBeGiven(world, state, ROOM_5) &&
-      !isReserved(world, state, ROOM_5)
+      !isReserved(world, state, ROOM_5) &&
+      // Another that is ready goes before it. Who says that it is theirs can still have it.
+      (isTaken(state.guests, ROOM_5) || roomToOffer(world, state) === null)
     )
   if (condition === "hasRoom") return roomToOffer(world, state) !== null
   const guest = state.guests.find(({ id }) => id === guestId)

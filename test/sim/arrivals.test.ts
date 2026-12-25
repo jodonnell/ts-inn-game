@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stepArrivals } from "@/src/sim/arrivals"
-import { isAsleep } from "@/src/sim/beds"
+import { bedOf, isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
@@ -481,13 +481,24 @@ describe("somebody new at the desk", () => {
 
 describe("the rooms to offer somebody new", () => {
   /** What Ann can offer, with these rooms had by others, who are in them. */
-  const offers = (taken: readonly string[]) => {
+  const offers = (
+    taken: readonly string[],
+    /** Those whose bed isn't made. */
+    unmade: readonly string[] = [],
+  ) => {
     const [guest] = atDesk().guests
     const others = taken.map((room): Guest => ({
       ...{ ...guest, id: room, plan: "stay", room, waited: 0 },
       place: world.guestRooms[room].guestDestination,
     }))
-    const start = atDesk({ guests: [guest, ...others] })
+    const desk = atDesk({ guests: [guest, ...others] })
+    const beds = unmade.map((room) => bedOf(world, room)!.id)
+    const fixtures = { ...allDone(desk.fixtures) }
+    for (const bed of beds) fixtures[bed] = { done: false, work: 0 }
+    const litter = Object.fromEntries(
+      Object.keys(desk.litter).map((id) => [id, { kind: "putAway" }] as const),
+    )
+    const start: GameState = { ...desk, fixtures, litter }
     const asked = until(
       world,
       start,
@@ -505,6 +516,14 @@ describe("the rooms to offer somebody new", () => {
     const { choices, room } = offers([master, "room-5", "room-2"])
     expect(choices).toEqual(["offerRoom", "noRoomTonight"])
     expect(["room-3", "room-4"]).toContain(room)
+  })
+
+  it("are one that is ready, rather than Room 5 while that isn't", () => {
+    const { choices, room } = offers([master, "room-2"], ["room-3", "room-5"])
+    expect(choices).toEqual(["offerRoom", "noRoomTonight"])
+    expect(room).toBe("room-4")
+    const none = offers([master], ["room-2", "room-3", "room-4", "room-5"])
+    expect(none.choices).toEqual(["offerRoom5", "noRoomTonight"])
   })
 
   it("are the master bedroom too, unless somebody has it", () => {

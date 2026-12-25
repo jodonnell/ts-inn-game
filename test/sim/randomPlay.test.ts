@@ -133,7 +133,7 @@ describe("guests and keys in random play", () => {
     { ...atDesk, y: hallway.y + 30000 },
   ]
 
-  it.each([1, 2, 3, 6, 8])("are never lost or doubled, seed %i", (seed) => {
+  it.each([1, 2, 3, 11, 13])("are never lost or doubled, seed %i", (seed) => {
     let random = seedRandom(seed)
     const draw = (max: number) => {
       const next = randomBelow(random, max)

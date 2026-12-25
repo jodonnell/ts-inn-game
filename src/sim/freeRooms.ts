@@ -73,16 +73,19 @@ export const otherRoomFor = (world: World, state: Rooms): string | null =>
   ) ?? null
 
 /**
- * The room to offer who asks for one, once somebody has Room 5 or it is closed: not the
- * master bedroom, which has an answer of its own. One that is ready comes first.
+ * The room to offer who asks for one in place of Room 5: one that is ready, or if none is
+ * and somebody has Room 5 or it is closed, any that is free. It is null if that is still
+ * the one to offer. The master bedroom has an answer of its own.
  */
 export const roomToOffer = (world: World, state: Rooms): string | null => {
-  if (isFreeIn(world, state, ROOM_5)) return null
+  const isReady = (room: string) =>
+    !Object.hasOwn(world.rooms, room) || wrongIn(world, state, room) === null
+  const has5 = isFreeIn(world, state, ROOM_5)
+  if (has5 && isReady(ROOM_5)) return null
   const free = roomsToGiveIn(world, state).filter(
     (room) => room !== MASTER_BEDROOM && isFreeIn(world, state, room),
   )
-  const ready = free.find((room) => wrongIn(world, state, room) === null)
-  return ready ?? free[0] ?? null
+  return free.find(isReady) ?? (has5 ? null : free[0]) ?? null
 }
 
 /** The room for who has reserved one that is sold: any that is free, a ready one first. */
