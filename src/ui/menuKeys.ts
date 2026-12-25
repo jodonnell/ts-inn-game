@@ -72,6 +72,9 @@ const ignore = (event: SyntheticEvent) => {
   event.stopPropagation()
 }
 
+/** On a button that is to be pressed again and again in no time, such as one that turns a page. */
+export const MANY_PRESSES = { "data-many-presses": true }
+
 /**
  * Has a screen take each press once. The second click of a double click, or
  * Enter held down, would press whatever the first one brought up in the same
@@ -79,7 +82,9 @@ const ignore = (event: SyntheticEvent) => {
  */
 export const ONE_PRESS = {
   onClickCapture(event: Click) {
-    if (event.detail > 1) ignore(event)
+    const target = event.target as Element
+    if (event.detail > 1 && !target.closest("[data-many-presses]"))
+      ignore(event)
   },
   onKeyDownCapture(event: KeyPress) {
     if (event.key === "Enter" && event.repeat) ignore(event)

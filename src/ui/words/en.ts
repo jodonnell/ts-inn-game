@@ -365,7 +365,16 @@ export const en: Language = {
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },
     takeBack: "Take back",
+    ...{ previous: "Previous page", next: "Next page" },
   },
+  shelf: {
+    own: "For you",
+    inn: "For the inn",
+    extra: "Sally",
+    repair: "Repairs",
+  },
+  shelfPage: "{{shelf}}, page {{page}} of {{pages}}",
+  shelfWithNews: "{{shelf}}: something new you can pay for",
   aboutItem: {
     runningShoes: "You move {{percentFaster}}% faster.",
     bigCoffeeMachine: "Holds {{holds}} cups instead of {{before}}.",

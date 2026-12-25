@@ -1362,3 +1362,18 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (3.4) The shop has four shelves: "For you", "For the inn", "Sally" and "Repairs". They are beside the sign, or over it in
+  a tall window, and three things of one are seen at a time: the rest is on its next pages. Default: so.
+- (3.4) Left and right turn the pages, through all shelves and round again. "Goodnight" stays marked meanwhile. Who has a
+  thing marked goes on to the first of the next page that they can buy. Default: so.
+- (3.4) Which page is open is only in the window of each player, and always the first one as the shop opens. Default: so.
+- (3.4) A shelf has a coin on it while there is enough money for something there. Sally's has one only on Saturday evening,
+  the first with her, until both of her extras are agreed on, as they cost nothing at once. Default: so.
+- (3.4) What is bought goes to the end of its shelf, so something else can come to its place. There is also less
+  money for all. So nobody in the shop can press anything for 0.7 seconds then either, as with what is for the inn, and
+  "Goodnight" is marked after that for all. Default: so.
+- (3.4) What is pressed within a twentieth of a second after a page is turned picks nothing, as nobody can have seen the
+  page. Default: so.
+- (3.4) The smallest letters in the shop are now 10 pixels high in a window of 480 by 320, and 12 in one of 390 by 700.
+  A name of more than some 23 letters is written smaller. Default: so.
+- (3.4) No new SAVE_VERSION, as the state is the same. Default: so.

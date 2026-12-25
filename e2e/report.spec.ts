@@ -143,6 +143,31 @@ const expectLetterToFit = async (page: Page, width: number, height: number) => {
   expect(size).toBeGreaterThanOrEqual(12)
 }
 
+/** Calls back with each page of the shop's shelves open, and tells what all of them say. */
+const onEachPage = async (page: Page, look: () => Promise<void>) => {
+  const said: string[] = []
+  const paper = report(page).locator(".paper")
+  for (;;) {
+    const text = await paper.innerText()
+    if (said.includes(text)) return said.join()
+    said.push(text)
+    await look()
+    await page.keyboard.press("ArrowRight")
+    // It comes with the next step, and there is always another page.
+    await expect.poll(() => paper.innerText()).not.toBe(text)
+  }
+}
+
+/** How large the smallest letters in the shop are. */
+const smallestIn = (page: Page) =>
+  report(page).evaluate((sign) =>
+    Math.min(
+      ...[...sign.querySelectorAll("dt, dd, button, span")]
+        .filter((each) => each.textContent !== "")
+        .map((each) => parseFloat(getComputedStyle(each).fontSize)),
+    ),
+  )
+
 /** In the shop nothing of one thing is over another, off the paper, or over its price. */
 const expectThingsApart = async (page: Page) => {
   const isApart = await report(page)
@@ -167,7 +192,8 @@ const expectThingsApart = async (page: Page) => {
         return isInside && texts.every((right) => right <= price.left)
       }),
     )
-  expect(isApart).toEqual([true, true, true, true, true])
+  expect(isApart.length).toBeGreaterThan(0)
+  expect(isApart).toEqual(isApart.map(() => true))
 }
 
 for (const [width, height] of [
@@ -206,23 +232,33 @@ for (const [width, height] of [
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es", FULLEST_SHOP)
-    await expect(report(page)).toContainText("Zapatillas de correr")
-    await expect(report(page)).toContainText("Cafetera más grande")
-    await expect(report(page)).toContainText("Sally, jornada completa")
-    await expect(report(page)).toContainText("Café para Sally")
-    await expect(report(page)).toContainText("Reparar la habitación 4")
-    for (const box of await report(page).getByRole("button").all()) {
-      const { x, y, ...size } = (await box.boundingBox())!
-      expect(x).toBeGreaterThanOrEqual(8)
-      expect(y).toBeGreaterThanOrEqual(8)
-      expect(x + size.width).toBeLessThanOrEqual(width - 8)
-      expect(y + size.height).toBeLessThanOrEqual(height - 8)
+    await canClose(page)
+    const expectAllInView = async () => {
+      const buttons = await report(page).getByRole("button").all()
+      const tabs = await report(page).getByRole("tab").all()
+      expect(tabs.length).toBe(4)
+      for (const box of [...buttons, ...tabs]) {
+        const { x, y, ...size } = (await box.boundingBox())!
+        expect(x).toBeGreaterThanOrEqual(8)
+        expect(y).toBeGreaterThanOrEqual(8)
+        expect(x + size.width).toBeLessThanOrEqual(width - 8)
+        expect(y + size.height).toBeLessThanOrEqual(height - 8)
+      }
+      await expectThingsApart(page)
+      expect(await smallestIn(page)).toBeGreaterThanOrEqual(10)
     }
-    await expectThingsApart(page)
+    const all = await onEachPage(page, expectAllInView)
+    for (const each of [
+      ...["Zapatillas de correr", "Cafetera más grande"],
+      ...["Sally, jornada completa", "Café para Sally"],
+      "Reparar la habitación 4",
+    ])
+      expect(all).toContain(each)
     // What is missing takes more room in English.
     await openSaved(page, "&locale=en", FULLEST_SHOP)
-    await expect(report(page)).toContainText("Repair Room 4")
-    await expectThingsApart(page)
+    await canClose(page)
+    const inEnglish = await onEachPage(page, expectAllInView)
+    expect(inEnglish).toContain("Repair Room 4")
   })
 }
 

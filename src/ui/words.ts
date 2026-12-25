@@ -10,6 +10,7 @@ import {
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -107,6 +108,11 @@ export const createWords = (locale: Locale) => {
       return letters[Math.min(evenings, letters.length) - 1]
     },
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
+    shelf: (id: ShelfId) => i18n.t(`shelf.${id}`),
+    shelfPage: (id: ShelfId, at: Readonly<{ page: number; pages: number }>) =>
+      i18n.t("shelfPage", { shelf: i18n.t(`shelf.${id}`), ...at }),
+    shelfWithNews: (id: ShelfId) =>
+      i18n.t("shelfWithNews", { shelf: i18n.t(`shelf.${id}`) }),
     item: (id: ItemId | InnItemId | ExtraId) => i18n.t(`choice.${id}`),
     aboutItem: (id: ItemId | InnItemId) =>
       i18n.t(`aboutItem.${id}`, {

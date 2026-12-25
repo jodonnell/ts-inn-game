@@ -9,7 +9,14 @@ import { answersWithInteract } from "./interaction"
 import { sumOf } from "./money"
 import { roomsToGiveIn } from "./openRooms"
 import { repairIdOf } from "./repairs"
-import { buyableFor, innItemsIn, itemsIn, type WareId } from "./shop"
+import {
+  buyableFor,
+  innItemsIn,
+  itemsIn,
+  leavesFor,
+  type Ware,
+  type WareId,
+} from "./shop"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
@@ -89,6 +96,8 @@ export const pageOf = ({ reads, page }: Player): PageId | null =>
 export type Asked = Readonly<{
   line: LineId | PageId
   choices: readonly ChoiceId[]
+  /** All that is on each page of the shop's shelves, of which one is seen at a time. */
+  leaves?: readonly (readonly ChoiceId[])[]
   /** Interact does something else where they are, and doesn't pick an answer. */
   interactActs?: boolean
 }>
@@ -116,10 +125,19 @@ export const askedOf = (
     const interactActs = !answersWithInteract(world, state, player, config)
     return { ...told, interactActs }
   }
-  if (player.reads !== 0) return { line: page, choices: [] }
+  const canPick = player.reads === 0
   // What closes it is first, as that is marked: nothing is bought by mistake.
-  const wares = page === "shop" ? buyableFor(world, state, player, config) : []
-  return { line: page, choices: [CLOSES[page], ...wares.map(({ id }) => id)] }
+  if (page !== "shop")
+    return { line: page, choices: canPick ? [CLOSES[page]] : [] }
+  const idsOf = (wares: readonly Ware[]) => wares.map(({ id }) => id)
+  const wares = buyableFor(world, state, player, config)
+  return {
+    line: page,
+    choices: canPick ? [CLOSES[page], ...idsOf(wares)] : [],
+    leaves: leavesFor(world, state, player, config).map((leaf) =>
+      idsOf(leaf.wares),
+    ),
+  }
 }
 
 /** What they do on a page that others share in, for `settle` in tick.ts. */

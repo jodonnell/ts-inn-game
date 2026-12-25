@@ -94,7 +94,7 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 _The user's wish._ The big things make one save up. The small ones are what the money for them goes on instead. Each does one
 thing that can be felt the next morning, by a number that is in `CONFIG` already, and none does all of a chore.
 
-- [ ] 3.4 **The shop has shelves**, as no page holds all of this: for you, for the inn, Sally, and repairs. One sees on each
+- [x] 3.4 **The shop has shelves**, as no page holds all of this: for you, for the inn, Sally, and repairs. One sees on each
       whether there is something new that can be paid for. Everything is on offer from the start, to be saved up for.
 - [ ] 3.5 **Eight small things.** All of one kind: a price, and one number that changes.
 

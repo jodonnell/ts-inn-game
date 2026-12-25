@@ -362,7 +362,16 @@ export const es: Language = {
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
     takeBack: "Anular",
+    ...{ previous: "Página anterior", next: "Página siguiente" },
   },
+  shelf: {
+    own: "Para ti",
+    inn: "Para la posada",
+    extra: "Sally",
+    repair: "Reparaciones",
+  },
+  shelfPage: "{{shelf}}, página {{page}} de {{pages}}",
+  shelfWithNews: "{{shelf}}: hay algo nuevo que puedes pagar",
   aboutItem: {
     runningShoes: "Te mueves un {{percentFaster}} % más rápido.",
     bigCoffeeMachine: "Hace {{holds}} tazas en vez de {{before}}.",

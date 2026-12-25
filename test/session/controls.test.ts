@@ -7,6 +7,7 @@ import {
 } from "@/src/session/controls"
 import type { ChoiceId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
+import type { Asked } from "@/src/sim/report"
 import { told } from "./told"
 
 /** A device whose keys go down and up by hand. */
@@ -469,6 +470,131 @@ describe("the controls", () => {
       tap("answerUp")
       tap("interact")
       expect(controls.takeInput(shop).choice).toBe("runningShoes")
+    })
+
+    describe("in the shop, one page of its shelves at a time", () => {
+      const shop = {
+        line: "shop",
+        choices: ["goodNight", "runningShoes", "bigCoffeeMachine", "fullDays"],
+        leaves: [
+          ["runningShoes"],
+          ["bigCoffeeMachine"],
+          ["fullDays", "coffeeBreaks"],
+        ],
+      } as const satisfies Asked
+      const step = () => controls.takeInput(shop).choice
+      beforeEach(() => void step())
+
+      it("goes up and down on the open page only, and past the way out", () => {
+        const seen = Array.from({ length: 3 }, () => {
+          tap("answerDown")
+          step()
+          return controls.cursor()
+        })
+        expect(seen).toEqual(["runningShoes", "goodNight", "runningShoes"])
+      })
+
+      it("turns pages with left and right, round and round, with the way out still marked", () => {
+        expect(controls.leaf()).toBe(0)
+        const seen = (["right", "right", "right", "left"] as const).map(
+          (way) => {
+            tap(way)
+            expect(step()).toBeNull()
+            expect(controls.cursor()).toBe("goodNight")
+            return controls.leaf()
+          },
+        )
+        expect(seen).toEqual([1, 2, 0, 2])
+      })
+
+      it("goes on to the first thing of the next page from one of this", () => {
+        tap("answerDown")
+        tap("right")
+        step()
+        expect(controls.cursor()).toBe("bigCoffeeMachine")
+        // With nothing on it that they can buy
+        const poor = { ...shop, choices: ["goodNight", "bigCoffeeMachine"] }
+        controls.takeInput(poor as Asked)
+        tap("right")
+        controls.takeInput(poor as Asked)
+        expect(controls.cursor()).toBe("goodNight")
+      })
+
+      it("takes presses within a step in their order", () => {
+        for (const action of ["answerDown", "interact", "right"] as const)
+          tap(action)
+        expect(step()).toBe("runningShoes")
+        expect(controls.leaf()).toBe(1)
+      })
+
+      it.each([[[]], [["answerDown"]]] as const)(
+        "picks nothing on a page that has yet to be seen, after %j",
+        (before) => {
+          for (const action of [...before, "right", "interact"] as const)
+            tap(action)
+          expect(step()).toBeNull()
+          expect(controls.leaf()).toBe(1)
+          const marked = controls.cursor()
+          tap("interact")
+          expect(step()).toBe(marked)
+        },
+      )
+
+      it("picks nothing there with Enter or after a click on its shelf either", () => {
+        tap("right")
+        controls.confirm()
+        expect(controls.leaf()).toBe(1)
+        expect(step()).toBeNull()
+        controls.turnTo(2)
+        tap("interact")
+        expect(step()).toBeNull()
+        controls.confirm()
+        expect(step()).toBe("goodNight")
+      })
+
+      it("goes up and down with what walks elsewhere too, once for each press", () => {
+        keyboard.press("down")
+        step()
+        expect(controls.cursor()).toBe("runningShoes")
+        for (let i = 0; i < 5; i += 1) step()
+        expect(controls.cursor()).toBe("runningShoes")
+        keyboard.letGo("down")
+        tap("up")
+        step()
+        expect(controls.cursor()).toBe("goodNight")
+      })
+
+      it("turns one page for each press, however long it is held", () => {
+        keyboard.press("right")
+        for (let i = 0; i < 5; i += 1) step()
+        expect(controls.leaf()).toBe(1)
+      })
+
+      it("opens a page that is clicked, also while nothing can be picked", () => {
+        const listener = vi.fn()
+        controls.watchCursor(listener)
+        controls.takeInput({ ...shop, choices: [] })
+        listener.mockClear()
+        controls.turnTo(1)
+        expect(listener).toHaveBeenCalled()
+        expect(controls.leaf()).toBe(1)
+        step()
+        expect(controls.leaf()).toBe(1)
+        expect(controls.cursor()).toBe("goodNight")
+      })
+
+      it("is on its last page if the one that was open is gone", () => {
+        controls.turnTo(2)
+        controls.takeInput({ ...shop, leaves: shop.leaves.slice(0, 2) })
+        expect(controls.leaf()).toBe(1)
+      })
+
+      it("begins on the first page each time it opens", () => {
+        controls.turnTo(2)
+        controls.takeInput(null)
+        step()
+        expect(controls.leaf()).toBe(0)
+      })
     })
 
     it("picks only the first of the numbers pressed within a step", () => {

@@ -10,8 +10,10 @@ import {
 import {
   buyableFor,
   isBought,
+  isWorthALook,
+  leavesFor,
   priceOf,
-  waresFor,
+  type ShelfId,
   type Ware,
 } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
@@ -112,7 +114,16 @@ export type ItemHud = Ware &
 
 export type ShopHud = Readonly<{
   money: number
-  items: readonly ItemHud[]
+  shelves: readonly Readonly<{
+    id: ShelfId
+    /** Its first page among all of them, and how many it has. */
+    from: number
+    pages: number
+    /** Whether there is something new on it that they can pay for. */
+    hasNews: boolean
+  }>[]
+  /** The pages of all shelves, one after another. */
+  leaves: readonly Readonly<{ shelf: ShelfId; items: readonly ItemHud[] }>[]
   canClose: boolean
 }>
 
@@ -126,7 +137,7 @@ export const shopFor = (
   const money = moneyOf(state)
   const canClose = player.reads === 0
   const buyable = buyableFor(world, state, player, config)
-  const items = waresFor(world, state, player, config).map((ware): ItemHud => {
+  const itemOf = (ware: Ware): ItemHud => {
     const about = {
       missing: isBought(ware) ? 0 : Math.max(0, priceOf(ware) - money),
       canBuy: canClose && buyable.some(({ id }) => id === ware.id),
@@ -134,8 +145,23 @@ export const shopFor = (
     return ware.kind === "repair"
       ? { ...ware, ...about, room: numberOf(world, ware.room) }
       : { ...ware, ...about }
+  }
+  const leaves = leavesFor(world, state, player, config)
+  const shelves = [...new Set(leaves.map(({ shelf }) => shelf))].map((id) => {
+    const its = leaves.filter(({ shelf }) => shelf === id)
+    return {
+      ...{ id, from: leaves.indexOf(its[0]), pages: its.length },
+      hasNews: its.some(({ wares }) =>
+        wares.some((ware) => isWorthALook(state, player, ware, config)),
+      ),
+    }
   })
-  return { money, items, canClose }
+  return {
+    ...{ money, shelves, canClose },
+    leaves: leaves.map(({ shelf, wares }) => ({
+      ...{ shelf, items: wares.map(itemOf) },
+    })),
+  }
 }
 
 /**

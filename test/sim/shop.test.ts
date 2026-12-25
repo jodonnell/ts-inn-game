@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
+import { NO_EXTRAS } from "@/src/sim/extras"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
+import { isBought, isWorthALook, leavesFor } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
@@ -43,6 +45,12 @@ const step = (
   return next
 }
 const askedIn = (state: GameState, id = "ann") => askedOf(inn, state, id)
+/** The same once they can press something again. */
+const rested = (start: GameState, id = "ann") => {
+  let state = start
+  while (askedIn(state, id)?.choices.length === 0) state = step(state, {})
+  return state
+}
 const ownedIn = ({ players }: GameState) => players.map(({ owns }) => owns)
 
 describe("the shop", () => {
@@ -55,11 +63,11 @@ describe("the shop", () => {
       { ...start, players },
       { ann: { ...NO_INPUT, choice: "payMortgage" } },
     )
-    expect(askedIn(came)).toEqual({ line: "shop", choices: [] })
+    expect(askedIn(came)).toMatchObject({ line: "shop", choices: [] })
     expect(isNight(came)).toBe(false)
-    let open = came
-    while (askedIn(open)?.choices.length === 0) open = step(open, {})
-    const left = step(open, { ann: { ...NO_INPUT, choice: "goodNight" } })
+    const left = step(rested(came), {
+      ann: { ...NO_INPUT, choice: "goodNight" },
+    })
     expect(askedIn(left)).toBeNull()
     expect(isNight(left)).toBe(true)
   })
@@ -69,7 +77,7 @@ describe("the shop", () => {
     const choices = askedIn(start)?.choices
     expect(choices?.[0]).toBe("goodNight")
     expect(choices).toContain("runningShoes")
-    const bought = step(start, { ann: BUY })
+    const bought = rested(step(start, { ann: BUY }))
     expect(ownedIn(bought)).toEqual([["runningShoes"]])
     expect(moneyOf(bought)).toBe(2 * price)
     expect(askedIn(bought)?.choices).toContain("goodNight")
@@ -96,7 +104,7 @@ describe("the shop", () => {
   })
 
   it("leaves them what they have bought overnight, and however long they are away", () => {
-    let state = step(shopping(price), { ann: BUY })
+    let state = rested(step(shopping(price), { ann: BUY }))
     state = step(state, { ann: { ...NO_INPUT, choice: "goodNight" } })
     while (state.players[0].inBed !== undefined) state = step(state, {})
     expect(ownedIn(state)).toEqual([["runningShoes"]])
@@ -108,12 +116,6 @@ describe("the shop", () => {
 
 describe("a thing for the inn in the shop", () => {
   const IDS = ["ann", "bob"]
-  const rested = (start: GameState, id: string) => {
-    let state = start
-    while (askedIn(state, id)?.choices.length === 0) state = step(state, {})
-    return state
-  }
-
   it.each([[["ann"]], [IDS]])("is bought once for all of %o", (ids) => {
     const start = shopping(3 * machine, ids)
     for (const id of ids)
@@ -157,6 +159,121 @@ describe("a thing for the inn in the shop", () => {
         [id]: { ...NO_INPUT, choice: "goodNight" },
       })
       expect(pressed.players.find((each) => each.id === id)?.page).toBe("shop")
+    }
+  })
+})
+
+describe("the shelves of the shop", () => {
+  const { firstDay } = CONFIG.maid
+  const { perPage } = CONFIG.shelf
+  /** So many more things for the inn that there are some for a third page. */
+  const names = Array.from({ length: 2 * perPage }, (_, i) => `thing-${i}`)
+  const things = names.map((name) => [name, { price: machine, holds: 1 }])
+  const full: Config = {
+    ...CONFIG,
+    innShop: { ...CONFIG.innShop, ...Object.fromEntries(things) },
+  }
+  const leavesIn = (state: GameState, id = "ann", config = CONFIG) =>
+    leavesFor(
+      inn,
+      state,
+      state.players.find((each) => each.id === id)!,
+      config,
+    )
+  const shelvesIn = (state: GameState) =>
+    leavesIn(state).map(({ shelf }) => shelf)
+  const onDay = (state: GameState, inBed: number): GameState => ({
+    ...state,
+    players: state.players.map((each) => ({ ...each, inBed })),
+  })
+  /** The shelves with something new for a player to pay for. */
+  const lit = (state: GameState, id = "ann") => {
+    const player = state.players.find((each) => each.id === id)!
+    return leavesIn(state, id)
+      .filter(({ wares }) =>
+        wares.some((ware) => isWorthALook(state, player, ware, CONFIG)),
+      )
+      .map(({ shelf }) => shelf)
+  }
+
+  it("are there once they have anything on them", () => {
+    const start = shopping(0)
+    expect(shelvesIn(start)).toEqual(["own", "inn"])
+    expect(shelvesIn(onDay(start, firstDay))).toEqual(["own", "inn", "extra"])
+    const [first] = Object.keys(inn.guestRooms)
+    const closed = { ...start, closedRooms: [first] }
+    expect(shelvesIn(closed)).toEqual(["own", "inn", "repair"])
+    expect(shelvesIn({ ...closed, reopensOn: { [first]: 1 } })).toEqual([
+      "own",
+      "inn",
+    ])
+  })
+
+  it("go on on more pages, with all of it on one of them", () => {
+    const leaves = leavesIn(shopping(0), "ann", full).filter(
+      ({ shelf }) => shelf === "inn",
+    )
+    expect(leaves.map(({ wares }) => wares.length)).toEqual([
+      ...[perPage, perPage, 1],
+    ])
+    const ids = leaves.flatMap(({ wares }) => wares.map(({ id }) => id))
+    expect(new Set(ids)).toEqual(new Set(["bigCoffeeMachine", ...names]))
+  })
+
+  it("have what is bought after all that isn't, each player their own", () => {
+    const owned: GameState = {
+      ...shopping(0, ["ann", "bob"]),
+      innOwns: ["bigCoffeeMachine"],
+    }
+    const wares = leavesIn(owned, "ann", full)
+      .filter(({ shelf }) => shelf === "inn")
+      .flatMap((leaf) => leaf.wares)
+    expect(wares.map(isBought)).toEqual([...names.map(() => false), true])
+    const start = shopping(price, ["ann", "bob"])
+    const bought = step(start, { ann: BUY })
+    const isOwned = (id: string) => leavesIn(bought, id)[0].wares.map(isBought)
+    expect(isOwned("ann")).toEqual([true])
+    expect(isOwned("bob")).toEqual([false])
+  })
+
+  it("are worth a look with something on them that the money is enough for", () => {
+    expect(lit(shopping(machine - 1))).toEqual([])
+    expect(lit(shopping(machine))).toEqual(["inn"])
+    const both = shopping(2 * price, ["ann", "bob"])
+    expect(lit(both)).toEqual(["own", "inn"])
+    const bought = step(both, { ann: BUY })
+    expect(lit(bought, "ann")).toEqual(["inn"])
+    expect(lit(bought, "bob")).toEqual(["own", "inn"])
+  })
+
+  it("are worth a look for what is paid by the day only on its first evening, until it is agreed on", () => {
+    const first = onDay(shopping(0), firstDay)
+    expect(lit(first)).toEqual(["extra"])
+    const agreed = { fullDays: [firstDay + 1], coffeeBreaks: [firstDay + 1] }
+    expect(lit({ ...first, extras: { ...NO_EXTRAS, ...agreed } })).toEqual([])
+    expect(lit(onDay(shopping(0), firstDay + 1))).toEqual([])
+  })
+
+  it("are all told to who is asked, page by page, also while nothing can be pressed", () => {
+    const pagesOf = (reads: number) =>
+      askedOf(inn, shopping(0, ["ann"], reads), "ann", full)?.leaves
+    const leaves = leavesIn(shopping(0), "ann", full)
+    expect(pagesOf(0)).toEqual(
+      leaves.map(({ wares }) => wares.map(({ id }) => id)),
+    )
+    expect(pagesOf(1)).toEqual(pagesOf(0))
+  })
+
+  it("hold back all in the shop as one buys something for themselves, as there is less money for all", () => {
+    const start = shopping(3 * price, ["ann", "bob"])
+    const bought = step(start, { ann: BUY })
+    for (const id of ["ann", "bob"]) {
+      expect(askedIn(bought, id)?.choices).toEqual([])
+      const pressed = step(bought, {
+        [id]: { ...NO_INPUT, choice: "goodNight" },
+      })
+      expect(pressed.players.find((each) => each.id === id)?.page).toBe("shop")
+      expect(askedIn(rested(bought, id), id)?.choices).toContain("goodNight")
     }
   })
 })

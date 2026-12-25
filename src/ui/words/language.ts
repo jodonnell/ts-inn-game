@@ -5,6 +5,7 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
+import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
@@ -105,7 +106,8 @@ export type MortgageId =
   "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
 /** What is said in the shop besides its things. */
-export type ShopId = "title" | "have" | "yours" | "takeBack"
+export type ShopId =
+  "title" | "have" | "yours" | "takeBack" | "previous" | "next"
 
 /** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
 export type TextId = "sick"
@@ -271,6 +273,11 @@ export type Language = Readonly<{
   /** On the first evening in a row, the second, and all after that. */
   letters: readonly [Letter, Letter, Letter]
   shop: Texts<ShopId>
+  /** What each of its shelves is for, and how one is called with something new to pay for. */
+  shelf: Texts<ShelfId>
+  shelfWithNews: string
+  /** For screen readers, of one with several pages. */
+  shelfPage: string
   /** What each thing in it does. */
   aboutItem: Texts<ItemId | InnItemId | ExtraId>
   /** What Sally is paid more for something, and the same once it is agreed on. */

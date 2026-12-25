@@ -46,6 +46,9 @@ export const MONEY = {
     /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
     bigCoffeeMachine: { price: 80, holds: 8 },
   },
+  /** How many things on a shelf of the shop are seen at once: the rest is on its next pages. */
+  // With letters that can be read in the smallest window
+  shelf: { perPage: 3 },
   /**
    * What it costs to repair the first room that the storm has closed, and the second,
    * whichever they are: see repairs.ts. And how many things and patches of mud lie on

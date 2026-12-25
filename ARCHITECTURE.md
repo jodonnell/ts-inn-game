@@ -90,8 +90,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
 - **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
   `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
+  Each kind has a shelf, and `leavesFor` has the pages of them all, with what is bought at the end of its shelf. Which page
+  is open is no part of the state: it is in the controls of each window (`leaf` in `controls.ts`), as what is marked is,
+  and up and down go only to what is on it.
   What the inn has bought for good is in `innOwns`. What Sally is paid more for by the day costs nothing there: it is
-  agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought for the inn, nobody in the shop can press
+  agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought, nobody in the shop can press
   anything for a moment.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
   names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the

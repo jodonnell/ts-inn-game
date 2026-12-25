@@ -5,7 +5,8 @@ import { isPage, type Asked } from "@/src/sim/report"
 /**
  * What a key or button does. Directions go by the screen. `answerUp` and
  * `answerDown` move the marked answer while there are answers, and walk
- * otherwise. `pick1` to `pick4` pick the answer of that number, and
+ * otherwise. In the shop `up` and `down` do too, and `left` and `right` turn the
+ * pages of its shelves. `pick1` to `pick4` pick the answer of that number, and
  * `rightWithYou` says "I'll be right with you" instead. `menu` opens and closes
  * the menu over the game, `back` leaves a menu or a page as Escape does, and
  * `zoomIn`, `zoomOut` and `zoomUsual` are for `zoom.ts`: see `watchPresses`. `fastForward` is for trying things out, and nothing that the
@@ -77,7 +78,14 @@ export type Controls = InputSource &
      * back there if the one it is on is no longer to be had.
      */
     cursor: () => ChoiceId | null
-    /** Calls back when the cursor moves. Returns a function that stops it. */
+    /**
+     * Which page of the shop's shelves is open in this window, counted from 0. Up and
+     * down go to nothing on the others. It starts on the first each time.
+     */
+    leaf: () => number
+    /** Opens another, as left and right do. */
+    turnTo: (leaf: number) => void
+    /** Calls back when the cursor moves or a page is turned. Returns a function that stops it. */
     watchCursor: (listener: () => void) => () => void
     /**
      * Calls back with each press as it is taken, for what is no part of the
@@ -96,6 +104,12 @@ export type Controls = InputSource &
     dispose: () => void
   }>
 
+/** What of it can be picked on one page of the shop, or anywhere else. */
+const choicesOn = (told: Asked | null, leaf: number): readonly ChoiceId[] => {
+  const hidden = (told?.leaves ?? []).filter((_, i) => i !== leaf).flat()
+  return (told?.choices ?? []).filter((id) => !hidden.includes(id))
+}
+
 const directionOf = (value: number) => Math.sign(value) as Direction
 
 /** One player's controls, from every device they can use. */
@@ -103,6 +117,9 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   /** What the player was being told in the last step. */
   let told: Asked | null = null
   let cursor: ChoiceId | null = null
+  let leaf = 0
+  /** A page was turned in this step, which nobody can have seen yet: nothing on it is picked. */
+  let hasTurned = false
   let chosen: ChoiceId | null = null
   let skips = false
   /** Interact went down for something other than the question. */
@@ -110,10 +127,18 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   const watchers = new Set<() => void>()
   const pressWatchers = new Set<(action: Action) => void>()
 
-  const moveCursor = (choice: ChoiceId | null) => {
-    if (choice === cursor) return
+  const moveCursor = (choice: ChoiceId | null, to = leaf) => {
+    if (choice === cursor && to === leaf) return
     cursor = choice
+    leaf = to
     watchers.forEach((watcher) => watcher())
+  }
+
+  /** What closes the shop stays marked, and otherwise the first thing on the page is. */
+  const turn = (to: number) => {
+    const [close = null, first = close] = choicesOn(told, to)
+    hasTurned = true
+    moveCursor(cursor === told?.choices[0] ? cursor : first, to)
   }
 
   const takePresses = () => {
@@ -130,30 +155,36 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
    * for interact where that is for something else.
    */
   const answerWith = (presses: readonly Action[]) => {
-    const choices = told?.choices ?? []
+    const pages = told?.leaves?.length ?? 0
     for (const action of presses) {
+      const over = Number(action === "right") - Number(action === "left")
+      if (pages > 0 && over !== 0) turn((leaf + over + pages) % pages)
       if (action === "interact" && told?.interactActs) {
         acts = true
         continue
       }
       if (!cursor || chosen) continue
-      if (action === "interact") chosen = cursor
+      if (action === "interact" && !hasTurned) chosen = cursor
       // Numbers and Q are for a guest's answers, not a page.
       const isTalk = told !== null && !isPage(told.line)
       if (isTalk && action === "rightWithYou") chosen = action
+      const choices = choicesOn(told, leaf)
       const picked = isTalk ? choices[PICKS.indexOf(action)] : undefined
       if (picked) {
         chosen = picked
         moveCursor(picked)
       }
-      const by = Number(action === "answerDown") - Number(action === "answerUp")
+      // Nobody walks in the shop, so what does elsewhere moves the mark there too.
+      const isDown = action === "answerDown" || (pages > 0 && action === "down")
+      const isUp = action === "answerUp" || (pages > 0 && action === "up")
+      const by = Number(isDown) - Number(isUp)
       const at = choices.indexOf(cursor) + by + choices.length
       moveCursor(choices[at % choices.length])
     }
   }
   /** Catches up with the devices before something is done on the screen. */
   const catchUp = () => {
-    if (cursor) answerWith(takePresses())
+    if (cursor || told?.leaves) answerWith(takePresses())
   }
 
   return {
@@ -161,13 +192,16 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     takeInput(next) {
       const held = new Set(devices.flatMap((device) => [...device.held()]))
       const isSameLine = next?.line === told?.line
-      const choices = next?.choices ?? []
+      const last = Math.max(0, (next?.leaves?.length ?? 0) - 1)
+      const open = isSameLine ? Math.min(leaf, last) : 0
+      const choices = choicesOn(next, open)
       // On a new line it can have been clicked since the screen showed that.
       const kept = isSameLine ? cursor : chosen
-      moveCursor(choices.find((id) => id === kept) ?? choices[0] ?? null)
+      moveCursor(choices.find((id) => id === kept) ?? choices[0] ?? null, open)
       told = next
       const isAsked = cursor !== null
       catchUp()
+      hasTurned = false
       const pressed = new Set(takePresses())
       // Q works while a guest still asks, before their answers show.
       const hasAnswers =
@@ -216,6 +250,11 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     isFastForward: () =>
       devices.some((device) => device.held().has("fastForward")),
     cursor: () => cursor,
+    leaf: () => leaf,
+    turnTo(to) {
+      catchUp()
+      turn(to)
+    },
     watchCursor(listener) {
       watchers.add(listener)
       return () => watchers.delete(listener)
@@ -230,7 +269,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     },
     confirm() {
       catchUp()
-      chosen ??= cursor
+      if (!hasTurned) chosen ??= cursor
     },
     choose(choice) {
       catchUp()
