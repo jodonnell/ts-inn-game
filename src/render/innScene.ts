@@ -43,6 +43,7 @@ import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
+import { createShowerViews } from "./showers"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
@@ -144,6 +145,8 @@ export const createInnScene = (
   const showFixtures = createFixtureViews(
     ...([stage, props.makeLaptop, crowd.isWorking, conditionIn] as const),
   )
+
+  const showShowers = createShowerViews(stage)
 
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
@@ -282,6 +285,7 @@ export const createInnScene = (
       // After the crowd, as it knows who has lain down
       showBeds(drawn)
       showFixtures(drawn)
+      showShowers(current, seconds, reducedMotion)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)

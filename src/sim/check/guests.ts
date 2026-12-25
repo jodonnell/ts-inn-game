@@ -217,6 +217,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       recordOf<NonNullable<Guest["shower"]>>({
         on: whole(0, MOST_DAYS),
         since: isStep,
+        inTowel: maybe(isTrue),
       }),
     ),
     coldShower: maybe(isTrue),

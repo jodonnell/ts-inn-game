@@ -127,6 +127,11 @@ export const stepShowers = (
 
   const stepOne = (around: Around, each: Guest): Guest => {
     const guest = withoutSaid(each, ABOUT_SHOWER, step, config)
+    if (guest.plan === "stay" && guest.shower?.inTowel) {
+      const { inTowel: _, ...shower } = guest.shower
+      void _
+      return { ...guest, shower }
+    }
     if (isToAskNow(around, guest)) {
       const going = headOut(guest, "toAsk")
       return going.plan === "toAsk"
@@ -185,6 +190,7 @@ export const stepShowers = (
       const line = ICE_COLD[which % ICE_COLD.length]
       return {
         ...{ ...guest, plan: "toGripe", coldShower: true },
+        shower: { ...showering(guest), inTowel: true },
         says: { line, since: step },
       }
     }),

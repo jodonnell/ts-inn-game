@@ -45,6 +45,7 @@ export const isLikely = (guest: Guest) => {
   if (guest.bitten && !guest.gooseBit) return false
   if ((isAboutShower(guest) || guest.coldShower) && !guest.shower) return false
   if (guest.shower && room === null) return false
+  if (guest.shower?.inTowel && !guest.coldShower) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false

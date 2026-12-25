@@ -7,6 +7,7 @@ import type { Who } from "./doing"
 import { createFigure, type Figure } from "./figures"
 import { placeLaptop, type Laptop } from "./laptop"
 import { shadeWindowLight } from "./lights"
+import { BODY } from "./stance"
 import { makePeopleShapes } from "./people"
 import { putInHand } from "./phone"
 import { makeReady, SHADED } from "./readyMesh"
@@ -28,6 +29,8 @@ export type MakeProps = Readonly<{
   laptop: () => Laptop
   /** A cup of coffee, from the middle of its underside. */
   cup: () => Object3D
+  /** A towel around who comes out of a cold shower. */
+  towel: () => Object3D
   /** A cigarette and its smoke, for who smokes. */
   cigarette: () => Cigarette
 }>
@@ -43,6 +46,8 @@ export type Equipped = Figure &
     laptop?: Laptop
     /** The cup of a guest or of the maid, seen only while there is coffee in it. */
     cup?: Object3D
+    /** The towel of a guest, seen only while they are wrapped in it. */
+    towel?: Object3D
     cigarette?: Cigarette
   }>
 
@@ -79,8 +84,11 @@ export const createFigurePool = (make: MakeProps) => {
     const laptop = make.laptop()
     placeLaptop(figure, laptop)
     const cup = make.cup()
+    const towel = make.towel()
     figure.mesh.add(cup)
-    return { ...figure, phone, laptop, cup }
+    towel.position.y = -BODY.hip.y
+    figure.body.add(towel)
+    return { ...figure, phone, laptop, cup, towel }
   }
   const makeMaid = (): Equipped => {
     const figure = makeFigure(shapes.maid)
@@ -134,7 +142,7 @@ export const createFigurePool = (make: MakeProps) => {
     /** A figure of this look, for whoever has this id. */
     take(look: number, id: string): Equipped {
       const figure: Equipped = unused[look].pop() ?? makeFor(look)
-      const { mesh, tools, phone, laptop, cup, cigarette } = figure
+      const { mesh, tools, phone, laptop, cup, cigarette, towel } = figure
       mesh.name = id
       tools?.nameAfter(id)
       if (phone) phone.name = `${id}: phone`
@@ -142,18 +150,20 @@ export const createFigurePool = (make: MakeProps) => {
         laptop.open.name = `${id}: laptop, open`
         laptop.shut.name = `${id}: laptop, shut`
       }
+      if (towel) towel.name = `${id}: towel`
       if (cup) cup.name = `${id}: cup`
       if (cigarette) cigarette.group.name = `${id}: cigarette`
       return figure
     },
     /** Takes a figure back, once nobody uses it. */
     putAway,
-    /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
+    /** What a guest wears: in bed or a towel they are in their pyjamas, and else dressed. */
     clothesOf(guest: Guest) {
       const { look, wet: isWet } = guest
+      const isInPyjamas = isInBed(guest) || guest.shower?.inTowel === true
       if (look > 0)
-        return (isInBed(guest) ? shapes.sleepers : shapes.dressed)[look - 1]
-      return isInBed(guest) ? inBed : isWet ? wet : dry
+        return (isInPyjamas ? shapes.sleepers : shapes.dressed)[look - 1]
+      return isInPyjamas ? inBed : isWet ? wet : dry
     },
     dispose() {
       const all = [

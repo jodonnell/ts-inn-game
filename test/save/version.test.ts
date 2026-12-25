@@ -280,6 +280,7 @@ const SHAPE = [
   "guests[][12].seesLitter: number",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
+  "guests[][12].shower.inTowel: boolean",
   "guests[][12].shower.on: number",
   "guests[][12].shower.since: number",
   "guests[][12].sinceMud: number",
@@ -899,7 +900,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ["toAsk", "asks", "toShower", "showers", "toGripe", "gripes"] as const
   ).map((plan): GameState => {
     const [guest, ...others] = known.guests
-    const shower = { on: 1, since: step }
+    const shower = { on: 1, since: step, inTowel: true as const }
     return {
       ...known,
       troubles: { ...known.troubles, water: { from: DAY, until: DAY + 60 } },

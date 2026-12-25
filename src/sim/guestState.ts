@@ -238,9 +238,10 @@ export type Schedule = Readonly<{
   /**
    * The last day on which they have asked whether they may shower: see hotWater.ts. And
    * since which step they wait for that, shower or complain, as they are doing now. It is
-   * missing until they have.
+   * missing until they have. It turned cold on who is `inTowel`, until they are back in
+   * their room.
    */
-  shower?: Readonly<{ on: number; since: number }>
+  shower?: Readonly<{ on: number; since: number; inTowel?: true }>
   /**
    * They have gone out while a player was in their room, which is left to be made
    * up only once nobody is there to see it. Or they are to go down to work, and

@@ -71,6 +71,7 @@ const playUntil = (
 const plansOf = ({ guests }: GameState) => guests.map(({ plan }) => plan)
 const areAllAsking = (state: GameState) =>
   plansOf(state).every((plan) => plan === "asks")
+const inTowel = ({ shower }: Guest) => shower?.inTowel === true
 const isOver = (state: GameState) =>
   minutesOf(state) > from + 5 &&
   !state.guests.some((guest) => isAboutShower(guest))
@@ -195,6 +196,14 @@ describe("an evening on which the hot water runs short", () => {
     const states = playUntil(before(5), isOver)
     const end = states.at(-1)!
     expect(end.guests.every(isStayingOn)).toBe(true)
+    // Each had a towel on for a while, and has none left.
+    expect(states.some(({ guests }) => guests.some(inTowel))).toBe(true)
+    const home = playUntil(
+      end,
+      ({ guests }) => !guests.some(({ plan }) => plan === "goUp"),
+    ).at(-1)!
+    const dressed = tick(world, home, {})
+    expect(dressed.guests.some(inTowel)).toBe(false)
     for (let i = 0; i < states.length; i += 50)
       expect(stateOf(states[i], world)).toBe(states[i])
     const later = playUntil(end, (now) => minutesOf(now) > until)
