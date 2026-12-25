@@ -128,10 +128,12 @@ const goalsFor = (
     if (is !== "clean")
       return (room) => machineFor(world, state, is, room, config)
     return orBack(
-      (room) =>
-        strippedIn(world, state, room).map((bed) => ({
-          ...{ kind: "bed", id: bed.id },
-        })),
+      (room) => [
+        ...wantedIn(world, state, room, "sheets"),
+        ...strippedIn(world, state, room).map(
+          ({ id }) => ({ kind: "bed", id }) as const,
+        ),
+      ],
       (room) => pieceIn(world, room, "linens"),
     )
   }

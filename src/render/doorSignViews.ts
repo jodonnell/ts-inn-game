@@ -3,13 +3,16 @@ import type { GameState } from "@/src/sim/state"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import {
   blockedToiletSign,
+  cobwebSign,
   doNotDisturbSign,
   doorName,
   doorSigns,
+  fullBinSign,
   frontDoorSign,
   makeUpRoomSign,
   wantsCoffeeSign,
   wantsLuggageSign,
+  wantsSheetsSign,
   wantsTowelSign,
 } from "./doorSigns"
 import type { Hooks } from "./keyViews"
@@ -57,6 +60,9 @@ export const createDoorSignViews = (
       "toilet is blocked": blockedToiletSign(door),
       "wants a coffee": wantsCoffeeSign(door),
       "waits for luggage": wantsLuggageSign(door),
+      "bin is full": fullBinSign(door),
+      "cobweb over the bed": cobwebSign(door),
+      "wants clean sheets": wantsSheetsSign(door),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
     for (const card of DOOR_CARDS) {

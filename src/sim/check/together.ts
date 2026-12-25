@@ -66,6 +66,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
+    state.troubles.day <= today &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&

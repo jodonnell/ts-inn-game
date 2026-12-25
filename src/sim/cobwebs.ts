@@ -1,10 +1,11 @@
+import { bedOf } from "./beds"
 import type { Config } from "./config"
 import type { Web } from "./disrepair"
 import { workAfter, type Work } from "./jobs"
 import { numberIn } from "./random"
 import { shared } from "./shared"
 import type { GameState } from "./state"
-import { roomAt, type World } from "./world"
+import { distance, middleOf, roomAt, type World } from "./world"
 
 /*
  * Cobwebs that players sweep away. A spider makes each anew after a day or two: when is
@@ -25,6 +26,27 @@ const websOf = (world: World): Webs => {
     )
   known.set(world, found)
   return found
+}
+
+/** The web over the bed of a guest room, if it has both: the one that hangs nearest to it. */
+export const webOverBed = (world: World, room: string): Web | undefined => {
+  const bed = bedOf(world, room)
+  if (!bed) return undefined
+  const far = ({ on }: Web) => distance(on, middleOf(bed))
+  return (world.rooms[room].webs ?? []).toSorted(
+    (one, other) => far(one) - far(other),
+  )[0]
+}
+
+/** Whether it hangs there now, and isn't swept. */
+export const isWebOverBed = (
+  world: World,
+  { webs }: Pick<GameState, "webs">,
+  room: string,
+): boolean => {
+  const web = webOverBed(world, room)
+  if (!web) return false
+  return !(Object.hasOwn(webs, web.id) && "backAt" in webs[web.id])
 }
 
 /**

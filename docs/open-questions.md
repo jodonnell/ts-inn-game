@@ -1243,11 +1243,39 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   evening, and every other day one more, who may have to be turned away. They stay for a night or two, so that rooms are
   soon free again. The numbers are `arrivals.later` in `src/sim/config/guests.ts`. Default: so.
 - Eight to ten calls come a day in place of four to six. It is `callsPerDay` in `src/sim/config/wishes.ts`. Default: so.
-- They still only ask for towels, coffee and a blocked toilet. More kinds of wishes? Default: later.
+- They also call about what is wrong with their room: see "More to ask for on later days" below. Default: so.
 - The save code of an inn that nobody cleans can now be some 2100 characters long on the second day, more than the 2000
   that some chat apps take. That of a game played well gets there after ten days or so, as all that guests have ever paid
   is in it. Should payments of days that are over become one sum? Default: later. **Settled 2026-12-25: they do, see
   "Shorter save codes" below.**
+
+## More to ask for on later days
+
+- A guest calls about a full bin, and it is full from then on, whatever was in it before. So their word is always true.
+  Default: so.
+- Any bag that is taken out of it does, whoever does it, and they thank from wherever they are in the room. Default: so.
+- The cobweb over a bed is the one that hangs nearest to it, and nobody calls about it while it is swept, which is for a
+  day or two. Sally doesn't sweep any, as before. Default: so.
+- Who is brought clean sheets gives the used ones for them, which are to be washed. Who sleeps or is out has them ready by
+  the bed, which stays made. So there are as many sheets about as before. Default: so.
+- Nobody asks for sheets while there are none on the shelf that nobody else wants. Default: so.
+- A neighbor who is too loud? It would take a new rule for who is loud, and when. Default: later.
+- Each thing to ask for is as likely as another, but never the same twice in a row, and there are as many calls a day as
+  before. So there are fewer calls for towels, coffee and toilets. Default: so.
+
+## Trouble on later days
+
+This was built with random rain and power cuts, too. They were left out in the merge into `night-merge`, as the weather of
+later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92f257b2 have the rest.
+
+- It comes from Sunday on. Saturday has the children who leave, two rooms that close, and everybody checking out. Default:
+  so.
+- On 20 days of a hundred a mouse comes in by the front door between 9 AM and 6 PM, shut or not, as late on the first day.
+  It is about until it is chased out, or until the day ends. Default: so.
+- None comes on a day with planned rain or thunder, so that a day has one trouble at most. Default: so.
+- Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
+  each. Should it come to a room some time, with all that goes with it? Default: later.
+- SAVE_VERSION 93, with the calls above, no upgrade. Default: so.
 
 ## The game from day to day
 
@@ -1571,13 +1599,14 @@ the Mac.
   - Smoke alarm: the only fire is the one in the stove, which nobody minds.
 
   Should rain, power cuts or mice come back on later days? Then these are worth having. Default: no, and not built.
+  **Since the merge into `night-merge` they do:** rain on Sunday, thunder and a power cut on Tuesday, and a mouse on some dry
+  days. So the umbrella stand, the generator and the mousetraps would now change something. They still aren't built.
 - (Upgrades) For the same reasons two of the eight small things of 3.5 do nothing as the game is now: the doormat, and the
   labels in the fuse box. The better mop has only the mud of repaired rooms and what is left from Friday. Default: not
-  touched, as they are built elsewhere.
+  touched, as they are built elsewhere. **Since that merge both do something:** on Sunday and Tuesday.
 - (Upgrades) Rubber gloves aren't built either: all there is to a blocked toilet is how long it takes, which is what the
   plunger of 3.5 changes. Default: so.
-- (Upgrades) The shop's page shows the six new things already, each with the picture of the coffee machine, and has far too
-  many entries for its paper. Default: left to 3.4, which gives it shelves.
+- (Upgrades) They are on the shelves of the shop since that merge, each with a picture of its own. Default: so.
 - (4.1) The mortgage starts at 90 and climbs by 30, not 100 and 25, so that three rooms are enough until Wednesday and not
   after it. Default: so.
 - (4.1) It climbs without end, so in the second week everybody owes more each day, whatever they do: some 450 to 700 by the second

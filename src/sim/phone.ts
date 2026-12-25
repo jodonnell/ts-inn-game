@@ -5,6 +5,7 @@ import {
   stepsIn,
   timeOf,
 } from "./clock"
+import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isToiletBlocked, toiletOf } from "./jobs"
@@ -18,6 +19,7 @@ import { isAsked, withoutTalk } from "./talking"
 import { hasUpgrade } from "./upgrades"
 import { middleOf, roomAt, type Place, type World } from "./world"
 import { heardFar } from "./hearing"
+import { binHoldsOf } from "./litter"
 
 /*
  * The phone at the front desk. By day, but for the first, a guest rings it now and then
@@ -30,7 +32,8 @@ import { heardFar } from "./hearing"
 /** What guests call about, and what they say then. */
 const ASKS = {
   ...{ towel: "asksForTowel", toilet: "saysToiletBlocked" },
-  coffee: "asksForCoffee",
+  ...{ coffee: "asksForCoffee", bin: "saysBinIsFull" },
+  ...{ cobweb: "saysCobweb", sheets: "asksForSheets" },
 } as const satisfies Record<Want, LineId>
 const WANTS = Object.keys(ASKS) as readonly Want[]
 
@@ -109,7 +112,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "innOwns")
+  | ("towels" | "laundry" | "innOwns" | "bins" | "webs")
 >
 
 /**
@@ -125,9 +128,9 @@ export const stepPhone = (
   before: Phone,
   after: Around,
   config: Config,
-): Pick<GameState, "phone" | "players" | "guests"> => {
+): Pick<GameState, "phone" | "players" | "guests" | "bins"> => {
   const { step } = after
-  let { guests, players } = after
+  let { guests, players, bins } = after
   let { random, day, calls, rings, last } = after.phone
   if (!world.phone) return after
   const { fromDay, callsPerDay, comes, until } = config.phone
@@ -149,13 +152,18 @@ export const stepPhone = (
     const towels = Object.values(after.towels)
       .filter(({ is }) => is === "clean")
       .reduce((sum, { count }) => sum + count, after.laundry.towels)
-    const wanted = guests.filter(({ wants }) => wants?.what === "towel").length
+    const wanted = (what: Want) =>
+      guests.filter(({ wants }) => wants?.what === what).length
     const hasToilet = room !== null && toiletOf(world, room) !== undefined
     return WANTS.filter(
       (what) =>
         what !== last &&
-        (what !== "towel" || towels > wanted) &&
+        (what !== "towel" || towels > wanted(what)) &&
+        (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
+        (what !== "cobweb" ||
+          (room !== null && isWebOverBed(world, after, room))) &&
+        (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
         // Some never drink any.
         (what !== "coffee" ||
           (craving !== undefined && world.coffee !== undefined)),
@@ -223,6 +231,8 @@ export const stepPhone = (
         wants: { what, since: step },
         calledAt: Math.floor(now),
       })
+      if (what === "bin" && caller.room !== null)
+        bins = { ...bins, [caller.room]: binHoldsOf(after, config) }
       last = what
       calls = calls.filter(({ by }) => by !== caller.id)
     }
@@ -285,7 +295,7 @@ export const stepPhone = (
     ...(last && { last }),
   }
   return {
-    guests,
+    ...{ guests, bins },
     players: shared(after.players, players),
     phone: shared(after.phone, rings ? { ...phone, rings } : phone),
   }

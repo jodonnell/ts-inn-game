@@ -454,6 +454,36 @@ describe("the hints", () => {
     })
   })
 
+  it("offer to swap clean sheets with who wants them, or at their bed", () => {
+    const room = "room-3"
+    const bed = innWorld.rooms[room].fixtures.find(
+      ({ type }) => type === "bed",
+    )!
+    const { x, y, width, height } = bed
+    const place = {
+      x: x + width / 2,
+      y: y + height + CONFIG.playerHalfSize + 1,
+    }
+    const them: Guest = {
+      ...{ ...guest, id: "cal", plan: "stay", room, waited: 0 },
+      ...{ wants: { what: "sheets", since: 0 }, place: spotInBed(bed, 0) },
+    }
+    const linen = {
+      "linen-1": { kind: "carried", by: "ann", is: "clean" },
+    } as const
+    const with_ = (doing: "reading" | "sleeping") =>
+      hudFor(
+        gameWith({ ann: { place } }, { guests: [{ ...them, doing }], linen }),
+      )
+    expect(with_("reading")).toMatchObject({
+      ...{ tap: { kind: "giveSheets" }, marks: [{ kind: "guest", id: "cal" }] },
+    })
+    expect(with_("sleeping")).toMatchObject({
+      tap: { kind: "leaveSheets" },
+      marks: [{ kind: "bed", id: bed.id, area: { x, y, width, height } }],
+    })
+  })
+
   it("offer to put down a towel from the closet, and to pick it up, by its own name", () => {
     const { hallwayEntrance: one } = innWorld.guestRooms["room-3"]
     const { hallwayEntrance: other } = innWorld.guestRooms["room-1"]

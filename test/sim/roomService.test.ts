@@ -242,7 +242,8 @@ describe("a cup of coffee in hand", () => {
 
 it("is only asked for by those who drink coffee", () => {
   const asks = (drinks: boolean) =>
-    [1, 2, 3, 4, 5, 6, 7, 8].map((random) => {
+    // Enough of them for each thing that they can ask for to come up
+    Array.from({ length: 24 }, (_, random) => {
       const start = withoutWish(inn({ ann: hallwayEntrance }))
       const guests = start.guests.map(({ craving: _, ...guest }) => {
         void _

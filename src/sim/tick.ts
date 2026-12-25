@@ -41,6 +41,7 @@ import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
+import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -49,6 +50,7 @@ import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
+import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormDamage } from "./stormDamage"
@@ -130,6 +132,9 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (world, state, config, { worked }) => ({
     guests: stepToilets(world, state, worked, config),
   }),
+  (world, state, config) => ({
+    guests: stepRoomWishes(world, state, config),
+  }),
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
@@ -139,6 +144,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,
@@ -195,6 +201,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
+  stepTrouble,
 ]
 
 /**

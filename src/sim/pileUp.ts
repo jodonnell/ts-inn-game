@@ -119,9 +119,10 @@ const wayIn = (
 
 /**
  * A mouse of the inn that has gone is back, by the front door, and one that is about
- * still is. Its guest has no second scene: they mind it as others do.
+ * still is. Its guest has no second scene: they mind it as others do. It comes on some
+ * later days too: see troubles.ts.
  */
-const bringMouse = (
+export const bringMouse = (
   world: World,
   state: GameState,
   config: Config,

@@ -143,6 +143,8 @@ export const settle = (
         case "takeOut":
         case "dump":
         case "stripBed":
+        case "giveSheets":
+        case "leaveSheets":
         case "washLinen":
         case "swapWash":
         case "takeWash":

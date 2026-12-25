@@ -336,8 +336,11 @@ export type Wind = Readonly<{ blows: number; again?: number; over?: number }>
 export type Power =
   Readonly<{ out: number; work: number }> | Readonly<{ back: number }>
 
-/** What guests call about: a towel or a coffee to be brought, or a blocked toilet. */
-export type Want = "towel" | "toilet" | "coffee"
+/**
+ * What guests call about: a towel or a coffee to be brought, a blocked toilet, a full
+ * bin, a cobweb over their bed, or clean sheets for it.
+ */
+export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb" | "sheets"
 
 /**
  * What a guest wants, and since when: the step they said so. `work` is how many
@@ -458,6 +461,16 @@ export type Maid = Readonly<{
   }>
 }>
 
+/** What goes wrong on a later day: see troubles.ts. */
+export type Troubles = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** The last day for which it was drawn, counted as a guest's days are, or -1. */
+  day: number
+  /** When a mouse comes in, on a day without rain. It is missing if none does. */
+  mouseAt?: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -561,6 +574,7 @@ export type GameState = Readonly<{
   mud: readonly Mud[]
   guests: readonly Guest[]
   arrivals: Arrivals
+  troubles: Troubles
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

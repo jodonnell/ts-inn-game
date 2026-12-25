@@ -188,6 +188,9 @@ export type LineId =
   | "asksForTowel"
   | "saysToiletBlocked"
   | "asksForCoffee"
+  | "saysBinIsFull"
+  | "saysCobweb"
+  | "asksForSheets"
   | "thanksOnPhone"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
@@ -199,6 +202,15 @@ export type LineId =
   /** Said as a player brings their coffee, in time or late: see cups.ts. */
   | "getsCoffee"
   | "getsCoffeeLate"
+  /** Said once their bin has been emptied, in time or late: see roomWishes.ts. */
+  | "getsBinEmptied"
+  | "getsBinEmptiedLate"
+  /** The same of the cobweb over their bed. */
+  | "getsCobwebSwept"
+  | "getsCobwebSweptLate"
+  /** Said as a player brings clean sheets, in time or late: see linen.ts. */
+  | "getsSheets"
+  | "getsSheetsLate"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -280,6 +292,7 @@ export type ChoiceId =
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
+  | "bringSheets"
   | "onMyWay"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
@@ -604,6 +617,30 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     ],
     isByPhone: true,
   },
+  saysBinIsFull: {
+    sentences: [31, 30],
+    choices: [
+      { id: "seeToIt", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  saysCobweb: {
+    sentences: [31, 31, 20],
+    choices: [
+      { id: "seeToIt", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  asksForSheets: {
+    sentences: [31, 24, 12],
+    choices: [
+      { id: "bringSheets", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
@@ -611,6 +648,12 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletWorksLate: plain(16, 24),
   getsCoffee: plain(13, 23),
   getsCoffeeLate: plain(15, 24),
+  getsBinEmptied: plain(17, 19),
+  getsBinEmptiedLate: plain(16, 26),
+  getsCobwebSwept: plain(16, 18),
+  getsCobwebSweptLate: plain(14, 35),
+  getsSheets: plain(21, 24),
+  getsSheetsLate: plain(16, 30),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
   buysSnack: plain(15),

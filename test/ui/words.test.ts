@@ -40,6 +40,9 @@ const ALL_LINEN_TAPS = [
   ...(["shelveLinen", "takeLinen", "notClean", "noneClean"] as const),
 ]
 
+/** What E does with clean sheets for a guest who has called for them. */
+const FOR_GUESTS = ["giveSheets", "leaveSheets"] as const
+
 const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
 const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
@@ -478,6 +481,83 @@ it("has a guest call about their toilet, and thank who unblocks it", () => {
       "Vaya. Ahora lo arreglo.",
       "¡Ah, ya funciona! Muchísimas gracias.",
       "Ah, ya funciona. Pues ha tardado lo suyo.",
+    ],
+  ])
+})
+
+it("has a guest call about a full bin, and thank who empties it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("saysBinIsFull", { ...ABOUT, room: "4" }),
+      words.line("getsBinEmptied", ABOUT),
+      words.line("getsBinEmptiedLate", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. Could somebody empty my bin?",
+      "Oh, much better! Thank you so much.",
+      "Oh, the bin. I'd got used to the smell.",
+    ],
+    [
+      "Hola, llamo de la habitación 4. ¿Podrían vaciarme la papelera?",
+      "¡Ah, mucho mejor! Muchísimas gracias.",
+      "Ah, la papelera. Ya me había hecho al olor.",
+    ],
+  ])
+})
+
+it("has a guest call about a cobweb, and thank who sweeps it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("saysCobweb", { ...ABOUT, room: "4" }),
+      words.line("getsCobwebSwept", ABOUT),
+      words.line("getsCobwebSweptLate", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. There's a cobweb over my bed. I can't sleep under that.",
+      "Oh, it's gone! I can breathe again.",
+      "Oh, it's gone. It had started to feel like family.",
+    ],
+    [
+      "Hola, llamo de la habitación 4. Hay una telaraña sobre mi cama. Así no puedo dormir.",
+      "¡Ah, ya no está! Vuelvo a respirar.",
+      "Ah, ya no está. Empezaba a ser de la familia.",
+    ],
+  ])
+})
+
+it("has a guest call for clean sheets, and thank who brings them", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("asksForSheets", { ...ABOUT, room: "4" }),
+      words.choice("bringSheets", null),
+      words.line("getsSheets", ABOUT),
+      words.line("getsSheetsLate", ABOUT),
+      ...FOR_GUESTS.map((kind) => words.tap({ kind })),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. Could I have clean sheets? Don't ask.",
+      "Clean sheets. I won't ask.",
+      "Oh, clean sheets! You can have these.",
+      "Oh, the sheets. I'd got used to the towels.",
+      ...["Swap the sheets for the used ones"],
+      ...["Leave the sheets, and take the used ones"],
+    ],
+    [
+      "Hola, llamo de la habitación 4. ¿Me dan sábanas limpias? No pregunte.",
+      "Sábanas limpias. No pregunto.",
+      "¡Ah, sábanas limpias! Tenga, estas para usted.",
+      "Ah, las sábanas. Ya me apañaba con las toallas.",
+      ...["Cambiar las sábanas por las usadas"],
+      ...["Dejar las sábanas y llevarte las usadas"],
     ],
   ])
 })

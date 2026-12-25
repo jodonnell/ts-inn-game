@@ -180,6 +180,7 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
   "bins.room-1: number",
+  "bins.room-3: number",
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: number",
@@ -535,6 +536,9 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.day: number",
+  "troubles.mouseAt: number",
+  "troubles.random: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -976,7 +980,12 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const purring = { ...known, cat: { random: 1, on: "bed-1", until: DAY } }
   const gumDay = { ...sally, extras: { ...sally.extras, gum: [1] } }
+  const mouseComes: GameState = {
+    ...known,
+    troubles: { ...known.troubles, mouseAt: DAY },
+  }
   const states = [
+    mouseComes,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1018,7 +1027,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 92,
+    version: 93,
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {
@@ -1039,6 +1048,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "askedForQuiet",
       "asksForCoffee",
       "asksForPromised",
+      "asksForSheets",
       "asksForTowel",
       "asksIfReady",
       "asksLuggageDown",
@@ -1082,12 +1092,18 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getOut",
       "getOutAgain",
       "getOutNow",
+      "getsBinEmptied",
+      "getsBinEmptiedLate",
+      "getsCobwebSwept",
+      "getsCobwebSweptLate",
       "getsCoffee",
       "getsCoffeeLate",
       "getsLuggage",
       "getsLuggageDown",
       "getsLuggageLate",
       "getsLuggageSoon",
+      "getsSheets",
+      "getsSheetsLate",
       "getsTheKids",
       "getsTowel",
       "getsTowelLate",
@@ -1165,6 +1181,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassignedToday",
       "regretsComing",
       "sawMouse",
+      "saysBinIsFull",
+      "saysCobweb",
       "saysHello",
       "saysSorry",
       "saysToiletBlocked",
