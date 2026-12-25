@@ -1,5 +1,122 @@
 # The money, counted
 
+Item 4.1 of `docs/outer-loop-plan.md`: does money really run short from Saturday to Wednesday, and is what is
+bought worth its price? A scripted player played the rules of 021e8939, through the same inputs as a person.
+
+To count again after prices change or something new is sold:
+
+    npm run in-turn -- node scripts/count-money.mjs
+
+It plays all games and replaces the tables below, and leaves the text as it is: read that again afterwards. 20 games
+of each kind took about two hours on 4 cores. `--seeds 6` takes some 35 minutes and shows only what is large. All
+options are at the top of the script. New things in the shop are counted by themselves, as the list comes from
+`CONFIG`; a new chore is done only if Sally's rules (`housework.ts`) do it, or `test/sim/money/player.ts` learns it.
+
+## What was found
+
+Measured, with 20 games for each number, by the scripted player only:
+
+- **Money runs short on Sunday**, the first day on which the mortgage climbs: in 65% of the attentive games, 95% of the
+  average ones and 85% of the careless ones. None of these 60 games with three rooms and nothing bought
+  got through to Wednesday without owing anything on some evening.
+- **Saturday evening has 72 to 82, not the 250 of the plan.** No game had 150 for the first repair. 35 to 45% had
+  the 80 for the coffee machine. One attentive game in 20 could repair a room by Wednesday, and nobody bought shoes.
+- **Stars are why.** Three rooms are worth 190 a day at full price, just as the plan says, but guests pay 143 to
+  the attentive player, 79 to the average and 63 to the careless one. The bills from Sunday to Wednesday are 155
+  to 230 a day with Sally, so even 190 would hardly be enough.
+- **Cobwebs and broken floorboards cost the most stars.** 97% and 93% of the average player's guests tell of them,
+  one star each. An inn without either is worth 274 more to the average player by Wednesday, more than anything on sale.
+- **More rooms bring next to nothing to one player alone.** With five rooms rather than three the average player sells
+  3.7 instead of 2.9 a night, but has 1.3 stars instead of 1.7, and is paid 77 a day instead of 79. They have 2
+  seconds a day left with nothing to do.
+
+| For sale                | Price       | Days until it is back                                                 |
+| ----------------------- | ----------- | --------------------------------------------------------------------- |
+| First repair            | 150         | attentive 11.5; the others never                                      |
+| Second repair           | 250         | never, and it costs the attentive and average player money; careless not told apart from chance |
+| Running shoes           | 200         | 10 for the attentive player with five rooms; else not told from chance |
+| Bigger coffee machine   | 80          | not told apart from nothing at all, in money or in time               |
+| Sally's full days       | 50 a day    | never: 39 to 55 a day lost, so she brings in about nothing             |
+| Sally's coffee          | 20 a day    | never: 16 to 24 a day lost                                            |
+
+- **Always right:** nothing. **Never right for money:** Sally's full days and her coffee, at every level and with three rooms or
+  five. **Hardly noticed:** the coffee machine. Coffee is made 1.0 to 1.4 times a day with 4 cups, and about once with 8. That
+  saves one job of 3 seconds at most.
+- **In time**, shoes give the careless player 50 seconds a day more with nothing to do, the average one 14 and the attentive one 9,
+  with three rooms. Sally's full days give the careless one 18, and the others nothing that can be told from chance.
+
+## Recommended, not done
+
+Nothing in `CONFIG` was changed. The first list was tried on a copy, **with 6 games of each kind only**, all at once: so
+which of them does how much isn't known.
+
+| Number                             | Now       | Tried     |
+| ---------------------------------- | --------- | --------- |
+| Mortgage: a day, and each climb    | 100, 25   | 70, 20    |
+| Stars for broken floorboards       | -1        | 0         |
+| Repairs                            | 150, 250  | 100, 150  |
+| Bigger coffee machine              | 80        | 30        |
+| Running shoes                      | 200       | 100       |
+| Sally's full days, and her coffee  | 50, 20    | 25, 10    |
+
+What there was each evening with three rooms and nothing bought, in the same 6 games:
+
+| Player    |       | Saturday | Sunday | Monday | Tuesday | Wednesday |
+| --------- | ----- | -------- | ------ | ------ | ------- | --------- |
+| attentive | now   | 80       | -20    | 18     | -77     | -72       |
+| attentive | tried | 175      | 115    | 238    | 198     | 231       |
+| average   | now   | 74       | -53    | -102   | -234    | -392      |
+| average   | tried | 159      | 83     | 125    | 77      | -8        |
+| careless  | now   | 86       | -48    | -134   | -302    | -480      |
+| careless  | tried | 170      | 72     | 96     | -23     | -125      |
+
+- **Take the mortgage, the floorboards and the repairs.** Every game then has money for one thing on Saturday, but not for
+  everything, and the average and careless player run short on Tuesday or Wednesday rather than Sunday. For the
+  attentive one, who buys nothing, it never runs short: that is what a room to repair is for.
+- **Prices don't make growth or Sally pay.** Even at the lower prices no repair clearly earned its price back but the first
+  one for the careless player, in 6 days, and nobody was clearly better off for Sally. The shoes did for the attentive
+  player with five rooms, in 2 days. Who has no time left can't use a room more.
+
+Guessed, and not tried:
+
+- Relief has to come before growth: have Sally do more for her pay (`maid.slowness` 2 instead of 3, or less smoking) rather than
+  cost less. The basket and the small things of 3.3 and 3.5 may do more for growth than any price.
+- Fewer calls: 8 to 10 a day is one a minute, and each is a walk to the desk and most a walk to a room.
+- If floorboards are to go on costing a star, have fewer broken ones to begin with, or sell their repair room by room.
+- Sell the coffee machine only once more guests or Sally drink from it, or have it keep coffee overnight.
+
+## How far the player is from a person
+
+No person was measured, so all of this is a guess. Only comparisons within one level mean much, and an amount in itself less.
+
+- **All three** see the whole state: they know at once which room is dirty and what everybody wants. They read nothing, never
+  get lost and never forget a guest at the desk. They have no plan, though: they do one thing after another, cross the inn for a
+  single towel, and don't share the rooms out with Sally. A person knows less, but combines ways. So **what Sally and more rooms are
+  worth may be too low here**, and that is the number to doubt first.
+- **Attentive** acts within a quarter of a second, runs, answers every call, lets guests choose the master bedroom, and mends each
+  room as it makes it up. That is somebody who knows the rules by heart. Nobody plays so on a first game.
+- **Average** takes 1 to 4 seconds between two things, runs only for who waits, misses one call in ten, and mends only with nothing
+  else to do. Perhaps somebody in their second game: the one to go by.
+- **Careless** takes 3 to 10 seconds, never runs, misses four calls in ten, forgets doors, never mends or mops, leaves the beds of
+  guests who are only out, and goes to bed at 8 PM. Somebody who isn't trying.
+- On Friday they are clumsy with the mouse and the goose, and mostly lose the three who come at once. A person who gets
+  one more of them a room starts Saturday some 50 richer, which is less than what is missing.
+
+## What the numbers can't tell
+
+- Whether it is fun, whether relief feels like rescue, and which chore one is sick of.
+- Anything about two players, about buying on Friday, or after Wednesday. A room repaired on Saturday has four days to earn.
+- Small differences. ± is twice the standard error, and with so many rows a few will look certain by chance.
+- "Mended" also saves the time for mending, so not all of its gain is from stars.
+- One kind of game played differently takes other random numbers from there on. That is part of the spread.
+
+## How it is counted
+
+Friday and Saturday are played once for each player and seed. From that Saturday evening the same game goes on 24 ways: with
+things given for nothing, or bought with its own money. So each thing is compared within the same game. "Given" tells
+what something earns, and "bought" whether anybody gets to have it. Where the plan left something open the simplest was taken:
+players save up for the first thing on their list, buy nothing on Friday, and take back nothing of Sally's.
+
 <!-- tables -->
 
 ### Money each evening
