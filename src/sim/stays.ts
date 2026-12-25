@@ -18,6 +18,9 @@ export type Reason =
   | "heardSinging"
   | "heardWasher"
   | "heardKaraoke"
+  | "quarreled"
+  | "keptApart"
+  | "heardQuarrel"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
@@ -52,6 +55,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardWasher, heardKaraoke, noCoffee } = guest
   const { doorLeftOpen, luggageCame } = guest
+  const { quarreled, keptApart, heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
@@ -70,6 +74,9 @@ const causesOf = (guest: Guest, config: Config) => {
     [heardSinging === true && "heardSinging", stars.heardSinging],
     [heardWasher === true && "heardWasher", stars.heardWasher],
     [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
+    [quarreled === true && "quarreled", stars.quarreled],
+    [keptApart === true && "keptApart", stars.keptApart],
+    [heardQuarrel === true && "heardQuarrel", stars.heardQuarrel],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],

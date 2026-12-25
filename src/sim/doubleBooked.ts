@@ -1,4 +1,4 @@
-import { newcomer } from "./arrivals"
+import { newcomer, withLuggageOf } from "./arrivals"
 import { MASTER_BEDROOM } from "./dialogue"
 import { PROOFS } from "./claims"
 import { MINUTES_PER_DAY, timeOf } from "./clock"
@@ -76,6 +76,7 @@ export const stepClaimants = (
     const claims = { room, proof }
     return {
       ...{ ...so, random, guests: [...so.guests, { ...guest, claims }] },
+      luggage: withLuggageOf(world, so, guest, config),
       arrivals: { ...so.arrivals, came: so.arrivals.came + 1 },
     }
   }, drawn)

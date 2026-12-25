@@ -77,6 +77,17 @@ const areEventsInTime: Rule = (_, state, config) => {
   )
 }
 
+/** Each with a name is there once, and only once they have come. */
+const areNamesRight: Rule = (_, { guests, arrivals }) => {
+  const { named = [], met = [] } = arrivals
+  const there = guests.flatMap(({ name }) => name ?? [])
+  return (
+    areAllDifferent(there) &&
+    there.every((name) => met.includes(name)) &&
+    !named.some((name) => met.includes(name))
+  )
+}
+
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
@@ -485,7 +496,7 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
+  ...[areEventsInTime, isWindInTime, areIdsTheirOwn, areNamesRight],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[

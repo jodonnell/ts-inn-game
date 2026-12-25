@@ -101,6 +101,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   key, has decided. Who is wrong and isn't given it leaves. Who is right sits in at the desk (`sitIn.ts`), and so do both if
   nobody decides in time: until they get a room, that one or another, or until the evening. Whoever waits beside them
   loses patience twice as fast.
+- **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
+  game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
+  all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

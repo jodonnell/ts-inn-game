@@ -1,4 +1,4 @@
-import type { PersonalityId, PurposeId, TraitId } from "./config"
+import type { NameId, PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
@@ -27,6 +27,11 @@ export type Claims = Readonly<{
 
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
+  /**
+   * Who they are, for the few whom players are to know by name: see named.ts. It is missing
+   * for all others.
+   */
+  name?: NameId
   /**
    * What they look like, by the number of their look: see people.ts in src/render. 0 is
    * that of the walk-in of the opening.
@@ -439,6 +444,15 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
+  /**
+   * Who they were married to had the room next door, and they quarreled through the wall:
+   * see ostranders.ts. It is missing until then, and stays.
+   */
+  quarreled?: true
+  /** The same for who slept far enough from them for a whole night. */
+  keptApart?: true
+  /** That quarrel has woken them. It is missing until then, and stays. */
+  heardQuarrel?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

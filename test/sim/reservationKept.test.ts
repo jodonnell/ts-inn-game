@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { billOf } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
+import { pieceOf } from "@/src/sim/luggage"
 import { MASTER_BEDROOM, ROOM_5 } from "@/src/sim/dialogue"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isKept } from "@/src/sim/reserved"
@@ -68,6 +69,11 @@ describe("somebody who offers more for a reserved room", () => {
     expect(bids.players[0].talk!.line).toBe("bidsForRoom")
     expect(choicesIn(bids)).toEqual(["sellRoom", "keepReserved"])
     expect(stateOf(bids, world)).toBe(bids)
+  })
+
+  it("brings luggage, as all who come by then", () => {
+    const owners = Object.keys(bids.luggage).map((id) => pieceOf(id)?.owner)
+    expect(owners).toContain(bidderIn(bids)!.id)
   })
 
   it("goes if the room is kept", () => {

@@ -1739,3 +1739,15 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+- (Ostranders) They come once in a game, from Sunday on. On a day that begins with no free room they don't come, and may
+  the next time it is their turn. Not on a day with a reserved room, or with two who have booked the same. Default: so.
+- (Ostranders) Neil always comes first, and both stay for one night. With only one free room she gets there too late, and
+  is turned away with a line of her own, and he sleeps in peace. Default: so.
+- (Ostranders) Near is next to each other on one side of the hallway, or doors at most 6 tiles apart across it: 5 and 3, 3
+  and 1, 4 and 2, 5 and 4, 3 and 2. All others are far. Default: so.
+- (Ostranders) They quarrel from 8 PM to 6 AM, every 10 minutes, and players can't hush them or move them. Each shout wakes
+  a sleeper next door to either of them with a chance of 20 in 100. Should there be a way to end it? Default: no.
+- (Ostranders) It costs the two one star each, and one for whoever it wakes. Being kept apart gives each of them one.
+  Default: so.
+- (Ostranders) Neil calls for a towel once both have settled in, so that there is something for her to envy. She rings for
+  the same towel, coffee or sheets, and for nothing else that he has. Default: so.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { pieceOf } from "@/src/sim/luggage"
 import { stepsIn } from "@/src/sim/clock"
 import { claimantsOf, isTrueProof, PROOF_LINES } from "@/src/sim/claims"
 import { isTaken, roomToOffer } from "@/src/sim/freeRooms"
@@ -59,6 +60,13 @@ describe("two guests who have booked the same room", () => {
       expect(state.keys[one.claims.room]).toBe("rack")
       expect(state.troubles.bookedAt).toBeUndefined()
     }
+  })
+
+  it("bring luggage, as all who come by then", () => {
+    const { guests, luggage } = atDesk()
+    expect(
+      new Set(Object.keys(luggage).map((id) => pieceOf(id)?.owner)),
+    ).toEqual(new Set(guests.map(({ id }) => id)))
   })
 
   it("come one behind the other", () => {

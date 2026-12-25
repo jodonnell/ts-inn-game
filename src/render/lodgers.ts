@@ -1,6 +1,12 @@
 import type { BufferGeometry } from "three"
 import { lump } from "./bodies"
-import { plainClothes, scratchyBrow, softBrow, spottedDress } from "./clothes"
+import {
+  longCoat,
+  plainClothes,
+  scratchyBrow,
+  softBrow,
+  spottedDress,
+} from "./clothes"
 import { brows, strokes, wisps, type Head, type HeadLook } from "./heads"
 import { BRASS, polished, rod, spindle } from "./shapes"
 import { SIDES, signOf } from "./stance"
@@ -363,5 +369,80 @@ export const LODGERS: readonly Lodger[] = [
     },
     night: 0x9a6f8c,
     day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
+  },
+  // Those with a name, in the order of `CONFIG.named` in src/sim
+  {
+    // Neil Ostrander: a haircut that is too new, and a coat that is too old
+    head: {
+      ...{ skin: 0xd9b08c, size: [0.355, 0.34, 0.33], pear: 0.08 },
+      lumps: [
+        [1, -0.5, 0.2, 0.05, 0.07],
+        [-1, -0.5, 0.2, 0.05, 0.07],
+        [0.2, -1, 0.3, 0.05, 0.08],
+        [0, 0.1, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.16, pupil: 0.2 },
+      mouth: { wide: 0.13, open: 0.126, hang: 0.05 },
+      teeth: [[0.0, 0.08, 0.06, 0.03]],
+    },
+    top: (head) => [
+      // Worried, up in the middle
+      ...brows(head, softBrow(0.206, 0.034), 0.015),
+      // Flat on top, and shaved at the sides
+      ...[-0.5, -0.25, 0, 0.25, 0.5].map((x) =>
+        rod(
+          [
+            head.on([x, 0.9, -0.5], 0.01),
+            head.on([x, 1, -0.05], 0.026),
+            head.on([x, 0.92, 0.36], 0.022),
+          ],
+          ...([0.034, 0x5a4636, 8] as const),
+        ),
+      ),
+    ],
+    night: 0x7a8a9c,
+    day: longCoat(0x6f6248, 0x4a4640, 0x4a2f26),
+  },
+  {
+    // Carla Ostrander: all in red, with her hair set for it
+    head: {
+      ...{ skin: 0xf0bfa4, size: [0.35, 0.335, 0.325], pear: -0.02 },
+      lumps: [
+        [1, -0.3, 0.3, 0.05, 0.06],
+        [-1, -0.3, 0.3, 0.05, 0.06],
+        [0, 0.2, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.166, pupil: 0.21 },
+      mouth: { wide: 0.15, open: 0.13, hang: 0.03 },
+      teeth: [
+        [-0.034, 0.06, 0.06, 0.02],
+        [0.034, 0.06, 0.06, -0.02],
+      ],
+    },
+    top: (head) => [
+      // Down in the middle, as she is not amused
+      ...brows(head, softBrow(0.206, -0.024), 0.012),
+      // Round her head, from one cheek to the other
+      ...(
+        [
+          [-0.96, 0.0, 0.075],
+          [-0.93, 0.45, 0.08],
+          [-0.65, 0.85, 0.1],
+          [-0.2, 1, 0.1],
+          [0.25, 1, 0.105],
+          [0.68, 0.83, 0.1],
+          [0.93, 0.45, 0.08],
+          [0.96, 0.0, 0.075],
+        ] as const
+      ).map(([x, up, size]) =>
+        lump(
+          head.on([x, up, -0.15], 0.004),
+          ...([[size, 0.85 * size, size], 0x33232b] as const),
+          { sides: 10, rings: 7 },
+        ),
+      ),
+    ],
+    night: 0xc9a0a8,
+    day: longCoat(0xc42f2f, 0x2f2a33, 0x2d292d),
   },
 ]

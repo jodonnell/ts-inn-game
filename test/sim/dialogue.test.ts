@@ -93,6 +93,26 @@ describe("the dialogue", () => {
       // By two who have booked the same room: see doubleBooked.test.ts
       ...["bookedRoom", "sitsDown", "sitsIn", "endsSitIn"],
       ...[...Object.values(PROOF_LINES), ...CHANTS],
+      // By the Ostranders: see ostranders.test.ts
+      "neilArrives",
+      "carlaArrives",
+      "neilTurnedAway",
+      "carlaTurnedAway",
+      "hearsHerNotSleeping",
+      "snoreIsOpinion",
+      "toStopCoughing",
+      "toStopWhistling",
+      "neilComplains",
+      "carlaComplains",
+      "neilIsPleased",
+      "carlaIsPleased",
+      "neilLeaves",
+      "carlaLeaves",
+      "neilLeavesCross",
+      "carlaLeavesCross",
+      "asksForHisTowel",
+      "asksForHisCoffee",
+      "asksForHisSheets",
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

@@ -5,6 +5,7 @@ import { GUESTS } from "./config/guests"
 import { HAPPINESS } from "./config/happiness"
 import { LUGGAGE } from "./config/luggage"
 import { MONEY } from "./config/money"
+import { OSTRANDERS } from "./config/ostranders"
 import { PLAYERS } from "./config/players"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
@@ -19,6 +20,7 @@ export type {
   Trait,
   TraitId,
 } from "./config/guests"
+export type { NameId } from "./config/ostranders"
 export type { ExtraId } from "./config/chores"
 export type { BedId, InnItemId, ItemId } from "./config/money"
 export type { HeardFar, TimeRange } from "./config/ranges"
@@ -42,6 +44,7 @@ const NUMBERS = {
   ...CREATURES,
   ...STORY,
   ...TROUBLES,
+  ...OSTRANDERS,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

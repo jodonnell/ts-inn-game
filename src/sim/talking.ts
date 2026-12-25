@@ -16,6 +16,8 @@ import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keysCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
+import { ownLineOf } from "./named"
+import { turnedAwayFor } from "./ostranders"
 import { distanceSquared } from "./reach"
 import { isKept, isKeptFor, isReserved } from "./reserved"
 import { withoutBooking } from "./setOff"
@@ -231,7 +233,10 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
-const asSaidBy = ({ cameLater, wet }: Guest, line: LineId): LineId => {
+const asSaidBy = (guest: Guest, line: LineId): LineId => {
+  const { cameLater, wet } = guest
+  const own = ownLineOf(guest, line)
+  if (own) return own
   if (!cameLater) return line
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
@@ -270,7 +275,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * What a guest says first when someone starts talking to them. Thanks for a key
  * are only for the way to its room.
  */
-const greetingOf = (guest: Guest, config: Config): LineId =>
+export const greetingOf = (guest: Guest, config: Config): LineId =>
   asSaidBy(guest, firstOf(guest, config))
 
 /**
@@ -658,12 +663,13 @@ const replyOf = (
     guest.cameLater &&
     isFull(world, state.guests, state)
   )
-    return "turnedAwayFull"
+    return turnedAwayFor(state.guests, guest) ?? "turnedAwayFull"
   const { claims } = guest
   if (claims && next === SHOWN) return PROOF_LINES[claims.proof]
   if (claims && next === "concedes" && isTrueProof(claims.proof))
     return "sitsDown"
-  if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
+  if (next === "goodbye")
+    return asSaidBy(guest, GOODBYES[feelingOf(guest, config)])
   return asSaidBy(guest, next)
 }
 

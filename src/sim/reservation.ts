@@ -1,4 +1,4 @@
-import { newcomer } from "./arrivals"
+import { newcomer, roomsFreeOn, withLuggageOf } from "./arrivals"
 import { MINUTES_PER_DAY, timeAfter, todayOf } from "./clock"
 import type { Config } from "./config"
 import { isTaken } from "./freeRooms"
@@ -25,12 +25,9 @@ export const reserveRoom = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const { guests, arrivals, troubles } = state
+  const { arrivals, troubles } = state
   const day = todayOf(state, config)
-  const free = roomsToGiveIn(world, state, config).filter(
-    (room) =>
-      !guests.some((guest) => guest.room === room && guest.checksOut > day),
-  )
+  const free = roomsFreeOn(world, state, day, config)
   if (free.length === 0) return state
   const { value, random } = randomBelow(state.random, free.length)
   return {
@@ -96,7 +93,7 @@ const withSomebody = (
   comesFor: Pick<Guest, "reserves" | "bids">,
   nights: number,
   config: Config,
-): Pick<GameState, "guests" | "arrivals" | "random"> => {
+): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
   const { guests, arrivals } = state
   if (!world.wayOut) return state
   const { guest, random } = newcomer(world.wayOut, state, config)
@@ -106,6 +103,7 @@ const withSomebody = (
   return {
     guests: [...guests, { ...guest, ...comesFor, checksOut, alarm }],
     arrivals: { ...arrivals, came: arrivals.came + 1 },
+    luggage: withLuggageOf(world, state, guest, config),
     random,
   }
 }
@@ -115,7 +113,7 @@ export const stepReservation = (
   world: World,
   state: Around,
   config: Config,
-): Pick<GameState, "guests" | "arrivals" | "random" | "troubles"> => {
+): Partial<GameState> => {
   const { step, playFrom, players, guests, arrivals, random, troubles } = state
   const { reservation, ...others } = troubles
   const as = { guests, arrivals, random, troubles }
