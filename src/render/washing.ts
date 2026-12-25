@@ -197,7 +197,8 @@ export const createMachineViews = ({
     for (const { kind, load, running, done } of machines) {
       const isOn = isRunning(current, kind, config)
       const isOut = isPowerOut(current)
-      load.visible = current.laundry[kind] !== null
+      // Foam alone turns in it too.
+      load.visible = current.laundry[kind] !== null || isOn
       running.visible = isOn && !isOut
       done.visible = load.visible && !isOn && !isOut
       // Without power it stays as it was.

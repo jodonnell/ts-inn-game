@@ -1743,3 +1743,16 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+### Foam out of the washer
+
+- It comes between 9:30 AM and 1 PM, on any day from Sunday on. Default: so.
+- Who put in too much soap is never said. Default: a line for Sally could own up to it, later.
+- Nothing announces it but the guests who walk into it, and the foam that comes out under the closet's door.
+  Default: so, as it does no harm in the closet.
+- Foam in the hallway costs a guest who walks into it one star, once a stay, however short their way through it.
+  Default: so.
+- It goes under the closet's door, but not into guest rooms or the lobby. Default: so, as it is then all in two places.
+- Sally doesn't mop it, and finds things under it that players can't. Default: so, as she would need minutes for it.
+- At its most it is 24 patches. Left alone it is gone some six hours after it began. One player who begins at its
+  most has all of it mopped up in about a minute after stopping the washer. Default: so, to be seen in play.

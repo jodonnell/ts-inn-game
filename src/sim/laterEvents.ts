@@ -1,3 +1,4 @@
+import { startFoam } from "./foam"
 import { startGeyser } from "./geyser"
 import { startHotWater, stayForShowers } from "./hotWater"
 import type { LaterEvent } from "./pickEvents"
@@ -48,5 +49,12 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     notWith: ["geyser"],
     start: startHotWater,
     tryOut: { prepare: stayForShowers },
+  },
+  {
+    id: "foam",
+    ...{ weight: 1, fromDay: 2 },
+    // While guests come and go, and for it to be gone by itself before bed
+    comes: { from: 9 * 60 + 30, to: 13 * 60 },
+    start: startFoam,
   },
 ]

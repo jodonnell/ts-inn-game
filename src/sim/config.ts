@@ -10,6 +10,7 @@ import { RING } from "./config/ring"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { TROUBLES } from "./config/troubles"
+import { FOAM } from "./config/foam"
 import { WISHES } from "./config/wishes"
 
 export type {
@@ -44,6 +45,7 @@ const NUMBERS = {
   ...STORY,
   ...TROUBLES,
   ...RING,
+  ...FOAM,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

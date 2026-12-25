@@ -5,6 +5,7 @@ import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
+import { isInFoam } from "./foam"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
@@ -132,9 +133,14 @@ export const stepPlayer = (
     }
   }
   const playerSpeed = burdenedSpeed(state, player.id, config)
+  // Nobody runs where they can't see their feet.
+  const wades = input.runs && isInFoam(world, state, player.place)
   const walked =
     playerSpeed === null
-      ? go(world, state.doors, player, input, config)
+      ? go(
+          ...([world, state.doors, player] as const),
+          ...([wades ? withoutRunning(input) : input, config] as const),
+        )
       : go(world, state.doors, player, withoutRunning(input), {
           ...{ ...config, playerSpeed },
         })

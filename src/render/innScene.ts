@@ -25,6 +25,7 @@ import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
+import { createFoamView } from "./foam"
 import { createGeyserView } from "./geyser"
 import { secondsOf, type Frame } from "./frame"
 import { createGlintView } from "./glint"
@@ -216,11 +217,12 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const glint = createGlintView(stage)
+  const foam = createFoamView(stage)
   const leaves = createLeavesView(stage)
   const showGeysers = createGeyserView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [...mud.shapes, ...looseThings.spares])
+  for (const shape of [...mud.shapes, ...foam.shapes, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -293,6 +295,7 @@ export const createInnScene = (
       )
       crowd.spares.visible = false
       mud.show(current, shown)
+      foam.show(frame, shown, reducedMotion)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       stirring.follow(frame, reducedMotion)

@@ -11,6 +11,7 @@ import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { IN_FOAM } from "@/src/sim/foamMinded"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
@@ -51,6 +52,7 @@ describe("the dialogue", () => {
       ...MOUSE_SCREAMS,
       ...RING_LINES,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
+      ...IN_FOAM,
       "gooseBitMe",
       // While the hot water is short: see hotWater.test.ts
       ...["asksToShower", ...ABOUT_SHOWER],

@@ -100,7 +100,7 @@ const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse. */
 const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
 /** What is mopped up. */
-const MOPPED: readonly Job["type"][] = ["mud"]
+const MOPPED: readonly Job["type"][] = ["mud", "foam"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses"]
 

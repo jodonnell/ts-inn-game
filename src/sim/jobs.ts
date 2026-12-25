@@ -3,6 +3,7 @@ import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken, stepsToMend } from "./disrepair"
 import { plungingIn } from "./erupting"
+import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { freshPot } from "./pot"
@@ -14,7 +15,8 @@ import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
  * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
- * box, a drain with a ring in it, a cobweb, or a floorboard.
+ * box, a drain with a ring in it, a cobweb, a floorboard, foam, or the washer that it
+ * comes from.
  */
 export type Job = Rect &
   Readonly<{
@@ -22,6 +24,7 @@ export type Job = Rect &
     type:
       | Fixture["type"]
       | ("mud" | "toilet" | "fire" | "fuses" | "ring" | "web" | "board")
+      | ("foam" | "washer")
     /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
     /** How much it has had. */
@@ -186,7 +189,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its drain, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, its drain, its foam, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -207,8 +210,11 @@ export const jobsIn = (
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
   ...drainsIn(world, state, room, config),
+  ...foamJobsIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
+    // Nobody sees any under foam.
+    .filter((mud) => !isInFoam(world, state, middleOf(mud)))
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
       type: "mud" as const,
@@ -230,16 +236,19 @@ export const workOn = (
     boards,
     geyser,
     ring,
+    foam,
   }: Pick<
     GameState,
     | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
-    | ("geyser" | "ring")
+    | ("geyser" | "ring" | "foam")
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
   if (id === FUSES) return workOnFuses({ power })
   if (id === RING_JOB) return ringIn({ ring })?.work ?? 0
+  if (id === SOAPY_WASHER) return foam?.work ?? 0
+  if (foam && Object.hasOwn(foam.spots, id)) return foam.spots[id]
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

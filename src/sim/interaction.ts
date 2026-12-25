@@ -11,6 +11,7 @@ import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
+import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
@@ -67,7 +68,7 @@ import {
 } from "./towels"
 import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
-import { roomAt, type World } from "./world"
+import { middleOf, roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { isBehindCounter, isInTalkingReach } from "./standing"
 
@@ -297,7 +298,12 @@ const tapTarget = (
   const lying = [
     ...litterIn(world, state, room, config),
     ...luggageToTakeIn(world, state, room, player.id, config),
-  ].filter(({ id }) => !isPushing && canPickUp(state, id, player, config))
+  ].filter(
+    (each) =>
+      !isPushing &&
+      canPickUp(state, each.id, player, config) &&
+      !isInFoam(world, state, middleOf(each)),
+  )
   const thing = nearestInReach(place, lying, config)
   if (thing) return { kind: "pickUp", id: thing.id }
   const { bin } = world.rooms[room]
@@ -386,6 +392,8 @@ export const canAct = (
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
  *
+ * A washer that foams is stopped ahead of mopping up around it: see foam.ts.
+ *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -423,7 +431,13 @@ export const interactionsOf = (
       ),
     ),
   )
-  const needed = flood ?? near
+  // Mopping around it is for nothing while it runs.
+  const washer = nearestInReach(
+    player.place,
+    jobs.filter(({ type }) => type === "washer"),
+    config,
+  )
+  const needed = flood ?? washer ?? near
   if (needed) return { tap, hold: needed }
   const isLast =
     tap !== null &&

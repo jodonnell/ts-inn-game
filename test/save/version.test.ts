@@ -6,6 +6,7 @@ import { brokenIn } from "@/src/sim/boards"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { foamSpotsOf } from "@/src/sim/foam"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -63,7 +64,9 @@ const shapeOf = (states: readonly GameState[]) =>
         const { state: saved } = JSON.parse(writeSave(state)) as {
           state: unknown
         }
-        return fieldsIn(saved)
+        return fieldsIn(saved).map((field) =>
+          field.replace(/^(foam\.spots)\.[\w-]+/, "$1[]"),
+        )
       }),
     ),
   ].sort()
@@ -227,6 +230,10 @@ const SHAPE = [
   "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.cups: number",
   "fixtures.coffee-machine.done: boolean",
+  "foam.since: number",
+  "foam.spots[]: number",
+  "foam.stopped: number",
+  "foam.work: number",
   "geyser.next.at: number",
   "geyser.next.room: string",
   "geyser.next.work: number",
@@ -298,6 +305,7 @@ const SHAPE = [
   "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
+  "guests[][12].inFoam: boolean",
   "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
@@ -750,7 +758,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const shrieks: GameState = {
     ...screamed,
     guests: screamed.guests.map((guest) =>
-      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+      guest.plan === "wait"
+        ? { ...guest, sawMouse: true, inFoam: true }
+        : guest,
     ),
   }
   const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
@@ -1035,9 +1045,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       guests: [{ ...guest, plan, shower, coldShower: true }, ...others],
     }
   })
+  const [{ id: spot }] = foamSpotsOf(innWorld)
+  const foamy = [{ work: 1 }, { stopped: step }].map((washer) => ({
+    ...known,
+    foam: { since: step, ...washer, spots: { [spot]: 1 } },
+  }))
   const states = [
     ...[mouseComes, erupts, ringComes, { ...known, ring: "toLose" as const }],
-    ...showers,
+    ...[...showers, ...foamy],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1116,6 +1131,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",
+      "cannotSeeMyShoes",
       "charmingPlace",
       "checksOut",
       "checksOutAgain",
@@ -1275,6 +1291,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "toiletWorks",
       "toiletWorksLate",
       "triesToSleep",
+      "trodOnSomething",
       "tryTheFuseBox",
       "turnedAway",
       "turnedAwayFull",
@@ -1301,6 +1318,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whoTurnedOffTheLights",
       "whoUsedItAll",
       "whoseAreThese",
+      "whoseBathIsThis",
       "whoseHandIsThis",
       "whyStillHere",
       "willBeDirtyTomorrow",
