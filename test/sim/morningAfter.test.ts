@@ -42,6 +42,14 @@ const childrenIn = (state: GameState) => childrenLeftAt(inn, state, 0, CONFIG)
 const MORNING = DAY + 7 * HOUR
 const LOBBY = roomAt(inn, inn.desk)
 
+it("is worked out once for each config, as rules may ask by turns", () => {
+  const other = { ...CONFIG }
+  const [one, two] = [CONFIG, other].map((config) => asleepAt(inn, config))
+  expect(one.length).toBeGreaterThan(0)
+  expect(asleepAt(inn, CONFIG)).toBe(one)
+  expect(asleepAt(inn, other)).toBe(two)
+})
+
 /** Every state from the time at which they are about to leave until 9 AM. */
 const leaving = (() => {
   const states = [then(DAY + CONFIG.morningAfter.leaves - 1)]

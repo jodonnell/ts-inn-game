@@ -647,16 +647,15 @@ const planOf = (world: World, config: Config): Plan | null => {
   }
 }
 
-const known = new WeakMap<
-  World,
-  Readonly<{ config: Config; plan: Plan | null }>
->()
+const known = new WeakMap<World, WeakMap<Config, Plan | null>>()
 
-/** What there is to it, which is worked out once. */
+/** What there is to it, which is worked out once for each config. */
 export const plannedIn = (world: World, config: Config): Plan | null => {
-  const before = known.get(world)
-  if (before?.config === config) return before.plan
+  const plans = known.get(world) ?? new WeakMap<Config, Plan | null>()
+  known.set(world, plans)
+  const before = plans.get(config)
+  if (before !== undefined) return before
   const plan = planOf(world, config)
-  known.set(world, { config, plan })
+  plans.set(config, plan)
   return plan
 }
