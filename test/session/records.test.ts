@@ -8,8 +8,9 @@ import { gameWith, IN_LOBBY } from "../ui/inn"
 import { DAY, HOUR } from "../sim/saturday"
 
 /** The inn at so many minutes since the game's first midnight. */
+const lobby = gameWith({ ann: { place: IN_LOBBY } })
 const inn = (minutes: number, change: Partial<GameState> = {}): GameState => ({
-  ...gameWith({ ann: { place: IN_LOBBY } }),
+  ...lobby,
   ...{ playFrom: 0, step: stepsIn(minutes - CONFIG.startMinute, CONFIG) },
   ...change,
 })
@@ -27,6 +28,8 @@ const dayFrom = (day: number) =>
   [day * DAY + CONFIG.bedtime.wakeAt, (day + 1) * DAY + CONFIG.newDay] as const
 const namesOn = (day: number) =>
   playedFrom(...dayFrom(day)).map(({ name }) => name)
+/** Enough of them for every piece to have had its turn */
+const LATER_DAYS = Array.from(Object.keys(RECORDS), (_, i) => i + 2)
 
 describe("recordAt", () => {
   it("leaves the first day to its own music, and the opening scene and the night to silence", () => {
@@ -39,22 +42,29 @@ describe("recordAt", () => {
     expect(recordAt(inn(minute, asleep))).toBeNull()
   })
 
-  it("plays each of them once on a day, the one for the night last", () => {
-    for (const day of [2, 3, 4, 5]) {
-      const names = namesOn(day)
-      expect([...names].sort()).toEqual(Object.keys(RECORDS).sort())
-      expect(names.at(-1)).toBe("corridor")
-    }
+  it("plays three pieces by day and one at night, and the night has its own", () => {
+    const days = LATER_DAYS.map(namesOn)
+    for (const names of days) expect(names).toHaveLength(4)
+    const byDay = new Set(days.flatMap((names) => names.slice(0, -1)))
+    for (const names of days) expect(byDay).not.toContain(names.at(-1))
   })
 
-  it("begins each day with another one than the day before", () => {
-    const first = [2, 3, 4].map((day) => namesOn(day)[0])
-    expect(new Set(first).size).toBe(first.length)
+  it("plays all of them before long", () => {
+    const heard = new Set(LATER_DAYS.flatMap(namesOn))
+    expect([...heard].sort()).toEqual(Object.keys(RECORDS).sort())
+  })
+
+  it("plays none again until days later", () => {
+    const names = LATER_DAYS.map(namesOn)
+    names.slice(3).forEach((today, i) => {
+      const before = names.slice(i, i + 3).flat()
+      for (const name of today) expect(before).not.toContain(name)
+    })
   })
 
   it("leaves the morning after the first day to the children, and to the silence after them", () => {
     const heard = playedFrom(...dayFrom(1))
-    expect(heard).toHaveLength(Object.keys(RECORDS).length - 1)
+    expect(heard).toHaveLength(namesOn(2).length - 1)
     const noon = DAY + 12 * HOUR
     expect(playedFrom(dayFrom(1)[0], noon)).toEqual([])
   })
@@ -75,14 +85,22 @@ describe("recordAt", () => {
     expect(after(over + 1).isHushed).toBeUndefined()
   })
 
-  it("is quiet for a while between two of them", () => {
-    const [from, until] = dayFrom(2)
-    const quiet = Array.from(
-      { length: until - from },
-      (_, i) => from + i,
-    ).filter((minute) => recordAt(inn(minute)) === null)
-    const seconds = stepsIn(quiet.length, CONFIG) / CONFIG.stepsPerSecond
-    expect(seconds).toBeGreaterThan(60)
+  it("lets each piece ring out, and is quiet for a while between two of them", () => {
+    const secondsIn = (minutes: number) =>
+      stepsIn(minutes, CONFIG) / CONFIG.stepsPerSecond
+    for (const day of LATER_DAYS) {
+      const [from, until] = dayFrom(day)
+      const all = Array.from({ length: until - from }, (_, i) =>
+        recordAt(inn(from + i)),
+      )
+      const quiet = all.filter((now) => now === null)
+      expect(secondsIn(quiet.length)).toBeGreaterThan(60)
+      for (const name of namesOn(day)) {
+        const last = all.findLast((now) => now?.name === name)!
+        const left = RECORDS[name] - last.since
+        expect(left).toBeLessThanOrEqual(secondsIn(1))
+      }
+    }
   })
 
   it("tells how far a piece is, from a little before it begins until it has rung out", () => {
@@ -104,6 +122,6 @@ describe("recordAt", () => {
       }
       last = now
     }
-    expect(ends).toHaveLength(Object.keys(RECORDS).length)
+    expect(ends).toHaveLength(namesOn(2).length)
   })
 })
