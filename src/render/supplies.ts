@@ -26,7 +26,7 @@ const CARDBOARD = 0xb89870
 
 const LINEN = {
   ...{ white: CLOTH.white, cream: 0xefe3c4, blue: CLOTH.blue },
-  ...{ sage: 0x9db08a, rose: 0xd9a3a0, pale: 0xcfdfe8 },
+  pale: 0xcfdfe8,
 }
 
 /** The frame: two sides, a back, and the shelves between them. */
@@ -76,42 +76,22 @@ const pile = (
   )
 
 /**
- * The shelves for sheets, with pillows and blankets over them. The sheets are shown one
- * by one, as many as there are: see `stockOf`.
+ * The shelves for sheets, and those for towels beside them. Nothing else is on them, as all
+ * that lies there looks as if it could be taken. What they hold is shown one by one, as much
+ * as there is: see `stockOf`.
  */
-export const linens = (area: Area): BufferGeometry[] => {
-  const z = area.z + 0.08
-  const { white, cream, blue, sage, rose } = LINEN
-  const along = (count: number) => placesAlong(area, count)
-  return [
-    ...frame(area),
-    // Plump, two to a place
-    ...along(2).flatMap((place) =>
-      pile(place, z, SHELVES[2], [white, white], 0.14, {
-        ...{ depth: 0.3, edge: 0.05 },
-      }),
-    ),
-    ...along(2).flatMap((place, i) =>
-      pile(place, z, SHELVES[3], i ? [rose, blue] : [sage, cream], 0.11),
-    ),
-  ]
-}
-
-/** The shelves for towels, beside them, with nothing else. */
+export const linens = (area: Area): BufferGeometry[] => frame(area)
 export const towelShelves = (area: Area): BufferGeometry[] => frame(area)
 
 /** What is shown one by one on the shelves: how it is folded, and where, best seen first. */
 const STOCK = {
   linens: {
-    shelves: [SHELVES[1], SHELVES[0]],
-    // With spare ones from the shop, there are more than fit on those.
-    overThem: [TOP],
+    shelves: [SHELVES[2], SHELVES[1], SHELVES[0]],
     folds: [LINEN.pale, LINEN.white, LINEN.cream],
     thick: 0.055,
   },
   towels: {
     shelves: [SHELVES[2], SHELVES[1], SHELVES[0]],
-    overThem: [],
     folds: [LINEN.white, LINEN.blue, LINEN.white],
     thick: 0.05,
   },
@@ -119,20 +99,15 @@ const STOCK = {
 
 /**
  * The sheets of beds, or the towels, that lie on their shelves, in the order in which
- * they are put there: on every shelf side by side, then on top of those, and last over
- * all shelves.
+ * they are put there: on every shelf side by side, then on top of those.
  */
 export const stockOf = (
   kind: keyof typeof STOCK,
   area: Area,
 ): BufferGeometry[] => {
-  const { shelves, overThem, folds, thick } = STOCK[kind]
+  const { shelves, folds, thick } = STOCK[kind]
   const high = folds.length * thick
-  const bottoms = [
-    ...shelves,
-    ...shelves.map((shelf) => shelf + high),
-    ...overThem,
-  ]
+  const bottoms = [...shelves, ...shelves.map((shelf) => shelf + high)]
   return bottoms.flatMap((bottom) =>
     placesAlong(area, 2).map((place) =>
       join(

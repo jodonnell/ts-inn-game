@@ -418,7 +418,7 @@ describe("furniture", () => {
       expect(box.max.y).toBeGreaterThan(1.4)
       // Its back is seen between the shelves, wherever there is stock at times.
       const back = area.z + 0.1
-      for (const height of [0.3, 0.7])
+      for (const height of [0.3, 0.7, 1.1, 1.5])
         for (const share of [0.3, 0.7]) {
           const from = new Vector3(area.x + share * area.width, height, 9)
           const ray = new Raycaster(from, new Vector3(0, 0, -1))
