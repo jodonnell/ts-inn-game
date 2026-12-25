@@ -2,6 +2,7 @@ import { newGuestId } from "../arrivals"
 import { cartOnFloor, onCart } from "../cart"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
+import { isGood } from "../goods"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
@@ -259,7 +260,10 @@ const areThingsOfInn: Rule = (world, state, config) => {
   const linenIds = linenIdsOf(world, state, config)
   const towelIds = towelIdsOf(config)
   return (
-    Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
+    Object.keys(bags).every(
+      (id) =>
+        isIdOf(id, bagIds, step) || (isGood(id) && state.valuer !== undefined),
+    ) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
     laundry.sheets <= linenIds.length &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
@@ -484,6 +488,21 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   coffee === undefined ||
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
+/** The valuer is there on his day, shown round by somebody, and has listed nothing on a later one. */
+const isValuerRight: Rule = (_, state, config) => {
+  const { valuer, valued = {}, players, troubles, step } = state
+  const today = dayOf(timeOf(state, config), config)
+  const { began = 0, says, shown } = valuer?.here ?? {}
+  return (
+    Object.keys(valued).every((day) => Number(day) <= today) &&
+    (valuer === undefined ||
+      (valuer.day === troubles.day &&
+        troubles.due.some(({ id }) => id === "valuer"))) &&
+    (shown === undefined || idsOf(players).has(shown.by)) &&
+    Math.max(began, says?.since ?? 0) <= step
+  )
+}
+
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
@@ -497,7 +516,7 @@ const RULES: readonly Rule[] = [
   ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
-  isCatRight,
+  ...[isCatRight, isValuerRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

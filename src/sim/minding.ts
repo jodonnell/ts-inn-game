@@ -5,6 +5,7 @@ import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
 import { goesTo } from "./bringing"
+import { isGood } from "./goods"
 import { litterIn, luggageIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -145,7 +146,8 @@ export const stepMinding = (
         seesLuggage ||
         (looks &&
           litterIn(world, after, roomAt(world, guest.place), config).some(
-            (lying) => isMinded(world, after, guest, lying, config),
+            (lying) =>
+              !isGood(lying.id) && isMinded(world, after, guest, lying, config),
           ))
       if (!isSeen) return seesLitter > 0 ? others : guest
       if (seesLitter + 1 < config.minds.steps)

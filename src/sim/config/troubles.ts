@@ -4,6 +4,8 @@
  */
 
 export const TROUBLES = {
+  /** How much room each of the good things takes up on a floor: see goods.ts. */
+  goodSize: { width: 1400, height: 1200 },
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
     // Sunday. On Saturday the children leave, two rooms close and everybody checks out.
@@ -51,5 +53,27 @@ export const TROUBLES = {
     workSteps: 180,
     /** For how many days no toilet is blocked by itself after a real one, with his own. */
     soundFor: 7,
+  },
+  /** The valuer whom the bank sends: see valuer.ts. */
+  valuer: {
+    /** How far he walks in a step, in place of `guestSpeed`. */
+    speed: 340,
+    /** For how many steps he gets his list ready, once he has said what he is there for. */
+    // 30 seconds
+    waitSteps: 600,
+    /** For how many he looks at each place, from so many tiles away. */
+    // 5 seconds
+    stopSteps: 100,
+    nearTiles: 1.2,
+    /** From how many tiles away he sees a good thing in the same room. */
+    seesTiles: 3,
+    /** For how many steps he comes along with who shows him round. */
+    // 20 seconds
+    shownSteps: 400,
+    /** After how many minutes he has no more time, and by when he is gone in any case. */
+    stays: 4 * 60,
+    goneAfter: 6 * 60,
+    /** How much each thing on his list adds to the mortgage of that day. */
+    perGood: 10,
   },
 }

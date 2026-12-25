@@ -28,6 +28,7 @@ import {
   calledBy,
   criedIn,
   grumbledBy,
+  saidByValuer,
   askedFor,
   repeatedBy,
   type ToldHud,
@@ -215,6 +216,9 @@ export const hudOf = (
             calledBy(world, current, each, player, isSeen, config),
           ),
           ...grumbledBy(current, isSeen, config),
+          ...(isInBed
+            ? []
+            : saidByValuer(world, current, player, isSeen, config)),
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),
         ],

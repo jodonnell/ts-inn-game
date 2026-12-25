@@ -120,6 +120,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the room can want it seen to, and is the same job as any blocked toilet. A real one mends them, and none is blocked by
   itself until `soundUntil`. He is one
   event, and a fake or a real one by chance: `?event=fake-plumber` and `?event=real-plumber` begin a game as each comes in.
+- **The valuer** (`valuer.ts`) goes round the places of the inn's good things (`goods.ts`, and `goods` of the world), which
+  are set out as his day begins and gone as it is over. The state keeps them among the bags, and only their ids tell them
+  from those. What he sees near him, on a floor or in hand, goes on his list: `valued` in the state, by the day. The mortgage of
+  that day is higher by it (`valued.ts`). He looks only in the lobby and the hallway, unless a player shows him round
+  (`showRound`), whom he follows for a while.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

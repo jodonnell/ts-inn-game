@@ -1,3 +1,4 @@
+import type { ShowRoundTap } from "./valuer"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
@@ -87,6 +88,7 @@ export type Did =
   | ChatTap
   | CartTap
   | ShooTap
+  | ShowRoundTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>

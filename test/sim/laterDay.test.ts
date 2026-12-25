@@ -23,6 +23,7 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   vanished: isSearchedFor,
   "fake-plumber": ({ guests }) =>
     guests.some(({ plan, plumber }) => plumber && plan === "wait"),
+  valuer: ({ valuer }) => valuer?.here?.began !== undefined,
   reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
 }
 

@@ -2,6 +2,7 @@ import { Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
+import { GOODS } from "@/src/sim/goods"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
@@ -24,6 +25,7 @@ import {
 import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import type { Crowd } from "./crowd"
+import { goodShape } from "./goods"
 import {
   cleanLinen,
   foldedTowel,
@@ -117,6 +119,13 @@ export const createLooseThings = (
   const shapeOfBigBag = bigBagShape(areaRound(config.bigBagSize, config))
   const isBig = (id: string) => bagKindOf(id) === "bigBag"
   const bags = new Map<string, Mesh>()
+  /** The good things of the inn, which are kept among them, each of its own shape. */
+  const goodKinds = new Map<string, LooseKind>(
+    GOODS.map(({ id, kind }) => [
+      id,
+      { shape: goodShape(kind), size: config.goodSize, fromHand: BELOW_HAND },
+    ]),
+  )
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
   /**
@@ -317,7 +326,7 @@ export const createLooseThings = (
   const looseIn = (state: GameState): readonly LooseThings[] => [
     {
       ...{ loose: state.bags, meshes: bags },
-      kindOf: (id) => (isBig(id) ? bigBagKind : bagKind),
+      kindOf: (id) => goodKinds.get(id) ?? (isBig(id) ? bigBagKind : bagKind),
     },
     {
       ...{ loose: state.cups, meshes: cups },
@@ -371,6 +380,7 @@ export const createLooseThings = (
     /** What there may be none of as play starts. */
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapeOfBasket, shapes.emptyCup],
+      ...[...goodKinds.values()].map(({ shape }) => shape),
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
       ...luggage.flatMap(({ suitcase, holdall }) => [
         suitcase[0].shape,

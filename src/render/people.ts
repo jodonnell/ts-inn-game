@@ -628,6 +628,50 @@ const plumber = () => {
   ])
 }
 
+/** The bank's valuer: all in black, with a bowler hat and a thin moustache. */
+const valuer = () => {
+  const [skin, felt, hair] = [0xe8c3a4, 0x24262c, 0x3a3230]
+  return join([
+    ...plainClothes(0x33363f, 0x24262c, 0xf4f1ea)(skin),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.32, 0.37, 0.32], pear: 0.02 },
+        lumps: [
+          [0, -1, 0.5, 0.05, 0.05],
+          [0, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.14, pupil: 0.17 },
+        mouth: { wide: 0.1, open: 0.06, hang: 0.03 },
+        teeth: [],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, 0])
+        return [
+          ...brows(head, softBrow(0.2, -0.01), ...([0.012, hair] as const)),
+          rod(
+            [
+              head.on([-0.32, -0.3, 1], 0.004),
+              head.on([0, -0.24, 1], 0.008),
+              head.on([0.32, -0.3, 1], 0.004),
+            ],
+            ...([0.011, hair, 6] as const),
+          ),
+          // The brim, and what is over it
+          lump([x, y - 0.045, z], [0.235, 0.018, 0.235], felt, {
+            ...{ sides: 20, rings: 5 },
+          }),
+          lump([x, y + 0.02, z], [0.165, 0.125, 0.165], felt, {
+            ...{ sides: 18, rings: 9 },
+          }),
+          lump([x, y - 0.018, z], [0.169, 0.024, 0.169], 0x6d2430, {
+            ...{ sides: 18, rings: 5 },
+          }),
+        ]
+      },
+    }),
+  ])
+}
+
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
@@ -647,6 +691,8 @@ export type PeopleShapes = Readonly<{
   visitor: BufferGeometry
   /** A plumber, real or not. */
   plumber: BufferGeometry
+  /** The bank's valuer. */
+  valuer: BufferGeometry
 }>
 
 /** The one from the storm, once they are in bed. */
@@ -667,6 +713,7 @@ export const makePeopleShapes = (): PeopleShapes => ({
   maid: sally(),
   visitor: visitor(),
   plumber: plumber(),
+  valuer: valuer(),
   guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
   sleepers: LODGERS.map((each) =>
     join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),

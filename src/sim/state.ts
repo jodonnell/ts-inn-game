@@ -494,6 +494,32 @@ export type Troubles = Readonly<{
    */
   clogged?: Readonly<Record<string, number>>
 }>
+/** The valuer whom the bank sends, on the day on which he comes: see valuer.ts. */
+export type Valuer = Readonly<{
+  day: number
+  /** He has been, and is gone for good. It is missing until then. */
+  left?: true
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** The next of the good things' places that he goes to, counted from 0. */
+    stop: number
+    /** The step in which he has said what he is there for. It is missing until then. */
+    began?: number
+    /** For how many steps he has looked at the place he is at. */
+    looks?: number
+    /** Who shows him round, and for how many steps they still do. */
+    shown?: Readonly<{ by: string; left: number }>
+    /** He has been, and looks at the next place by himself first. */
+    toured?: true
+    /** He is on his way out. */
+    leaves?: true
+    /** What he last said, since the step it begins. */
+    says?: Guest["says"]
+  }>
+}>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
@@ -542,7 +568,8 @@ export type GameState = Readonly<{
   cans: Readonly<Record<string, number>>
   /**
    * Every bag taken out of a bin, and every big one out of a can, by its id: see
-   * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first.
+   * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first. The good things of
+   * the inn are among them, on the day on which they are set out: see goods.ts.
    */
   bags: Readonly<Record<string, Loose>>
   /**
@@ -601,6 +628,13 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is missing on all days but his. */
+  valuer?: Valuer
+  /**
+   * The ids of the good things on his list, by the day he came, counted as `dayOf` does.
+   * It stays, as the mortgage goes by it, and is missing until there is any.
+   */
+  valued?: Readonly<Record<string, readonly string[]>>
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

@@ -28,6 +28,7 @@ import {
   type TalkTap,
 } from "./talking"
 import { search } from "./vanished"
+import { showRound } from "./valuer"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import { payOff } from "./wontLeave"
@@ -72,6 +73,7 @@ type Shared = Pick<
   | "innOwns"
   | "extras"
   | "cat"
+  | "valuer"
 >
 
 /**
@@ -143,6 +145,10 @@ export const settle = (
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
+        case "showRound": {
+          const valuer = showRound(current.valuer, player.id, step + 1, config)
+          return valuer ? { ...current, valuer } : current
+        }
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -217,6 +223,7 @@ export const settle = (
       ...{ luggage, cart },
       ...(earned && { earned }),
       ...(cat && { cat }),
+      ...(state.valuer && { valuer: state.valuer }),
       players: stepped.map(({ player }) => player),
     },
   )

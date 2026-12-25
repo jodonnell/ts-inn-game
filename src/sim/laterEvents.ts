@@ -4,6 +4,7 @@ import { bringMouse } from "./pileUp"
 import { bringPlumber, withPlumberReal } from "./plumber"
 import { sendReviewer } from "./reviewer"
 import { hasUpgrade } from "./upgrades"
+import { sendValuer } from "./valuer"
 import { callTaxi } from "./vanished"
 import { startWontLeave } from "./wontLeave"
 
@@ -65,5 +66,17 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
         "real-plumber": withPlumberReal(true),
       },
     },
+  },
+  {
+    // The good things of the inn are set out from the morning of that day on: see goods.ts.
+    id: "valuer",
+    ...{ weight: 1, fromDay: 2 },
+    // Once players have been up for a while, and well before the evening
+    comes: { from: 10 * 60, to: 15 * 60 },
+    // Only one who walks about the inn from outside at a time
+    notWith: ["fake-plumber"],
+    start: sendValuer,
+    // 37 seconds, to find the good things and to hide them
+    tryOut: { before: 60 },
   },
 ]

@@ -95,6 +95,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
     boards: ________,
     goose: _________,
     pileUp: __________,
+    valuer: _valuer,
+    valued: _valued,
     closedRooms: ___________,
     stormHit: ____________,
     reopensOn: _____________,
@@ -110,7 +112,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [__________, ___________, ____________, _____________, ______________]
   void [_______________, ________________, _________________]
   void [__________________, ___________________]
-  void [____________________, _____________________]
+  void [____________________, _____________________, _valuer, _valued]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(

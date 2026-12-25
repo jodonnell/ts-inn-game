@@ -56,7 +56,7 @@ import { isSaidBy } from "@/src/sim/speech"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid" | "visitor"
+  kind: "player" | "guest" | "maid" | "valuer" | "visitor"
   id: string
 }>
 
@@ -439,6 +439,23 @@ const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   }
 }
 
+/** The bank's valuer: who shows him round he looks at, and else what he may put on his list. */
+const doneByValuer = (
+  world: World,
+  { valuer, players, step }: GameState,
+  config: Config,
+): Doing => {
+  const { stop, looks, shown, says } = valuer?.here ?? {}
+  const guide = players.find(({ id }) => id === shown?.by)
+  const good =
+    looks === undefined || stop === undefined ? null : world.goods?.[stop]
+  const isTalking = says !== undefined && !isSaidBy(says, step, config)
+  return {
+    ...{ ...STANDING, pose: isTalking ? "talk" : "stand" },
+    towards: guide?.place ?? good ?? null,
+  }
+}
+
 /** Someone who stares at the nearest of the children, but not all as one. */
 const appalledBy = (
   world: World,
@@ -495,6 +512,8 @@ export const deedOf = (
     const holds = heldBy(world, state, SALLY)
     return { ...doneByMaid(world, state, config), holdsKey, holds }
   }
+  if (kind === "valuer")
+    return { ...doneByValuer(world, state, config), holdsKey, holds: null }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
     if (guest && isInUproar)

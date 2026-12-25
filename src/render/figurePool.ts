@@ -60,10 +60,12 @@ export const createFigurePool = (make: MakeProps) => {
   const visitorLook = maidLook + 1
   /** And that of a plumber: see plumber.ts in src/sim. */
   const plumberLook = visitorLook + 1
+  /** And that of the bank's valuer. */
+  const valuerLook = plumberLook + 1
   const figures: Figure[] = []
   const unused: Equipped[][] = [
     ...shapes.managers,
-    ...[null, null, null, null],
+    ...[null, null, null, null, null],
   ].map(() => [])
   const spares = new Group()
 
@@ -107,6 +109,7 @@ export const createFigurePool = (make: MakeProps) => {
   const makeFor = (look: number) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
     if (look === visitorLook) return makeFigure(shapes.visitor)
+    if (look === valuerLook) return makeFigure(shapes.valuer)
     if (look === maidLook) return makeMaid()
     if (look === plumberLook) return withTools(makeFigure(shapes.plumber))
     return withTools(makeFigure(shapes.managers[look]))
@@ -115,6 +118,7 @@ export const createFigurePool = (make: MakeProps) => {
   putAway(maidLook, makeFor(maidLook))
   putAway(visitorLook, makeFor(visitorLook))
   putAway(plumberLook, makeFor(plumberLook))
+  putAway(valuerLook, makeFor(valuerLook))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -137,6 +141,7 @@ export const createFigurePool = (make: MakeProps) => {
       if (isPlumber) return plumberLook
       if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
+      if (kind === "valuer") return valuerLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
       return shapes.managers
@@ -175,6 +180,7 @@ export const createFigurePool = (make: MakeProps) => {
         shapes.maid,
         shapes.visitor,
         shapes.plumber,
+        shapes.valuer,
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

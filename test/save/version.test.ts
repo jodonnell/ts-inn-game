@@ -29,6 +29,7 @@ import {
   untilSo,
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
+import { COMES, valuersDay } from "../sim/valuersDay"
 import { aTowel, towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
 
@@ -38,6 +39,30 @@ const askedToSkip = () => {
   const scene = createGame(innWorld, { seed: 1, players, scene: true })
   return tick(innWorld, scene, { ann: { ...NO_INPUT, interactPressed: true } })
 }
+
+/** The bank's valuer as he comes, lists something, and is shown round. */
+const valued = (() => {
+  const start = valuersDay(COMES - 1)
+  const states = [start]
+  let state = start
+  const { waitSteps, shownSteps } = CONFIG.valuer
+  for (let i = 0; i < 2 * (waitSteps + shownSteps); i += 1) {
+    const here = state.valuer?.here
+    const players = state.players.map((each) => ({
+      ...each,
+      place: here?.place ?? each.place,
+    }))
+    const isAtIt = state.valued !== undefined
+    const press = { ...NO_INPUT, interactPressed: true }
+    state = tick(
+      innWorld,
+      isAtIt ? { ...state, players, bags: {} } : state,
+      isAtIt && !here?.shown ? { ann: press } : {},
+    )
+    if (i % 20 === 0) states.push(state)
+  }
+  return states
+})()
 
 /**
  * Every field in some data, and what it holds: `players[].id: string`. In a row, a list
@@ -126,6 +151,7 @@ const numbers = () => {
     canHolds: CONFIG.canHolds,
     luggage: [CONFIG.luggage.pieces, CONFIG.luggage.sizes],
     cart: [CONFIG.luggage.cart.size, CONFIG.luggage.cart.holds],
+    valuerSteps: [CONFIG.valuer.stopSteps, CONFIG.valuer.shownSteps],
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     toiletFloodSteps: toilet.floodSteps,
@@ -183,6 +209,21 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
+  "bags.good-bust.room: string",
+  "bags.good-bust.x: number",
+  "bags.good-bust.y: number",
+  "bags.good-candlestick.room: string",
+  "bags.good-candlestick.x: number",
+  "bags.good-candlestick.y: number",
+  "bags.good-goldClock.room: string",
+  "bags.good-goldClock.x: number",
+  "bags.good-goldClock.y: number",
+  "bags.good-gramophone.room: string",
+  "bags.good-gramophone.x: number",
+  "bags.good-gramophone.y: number",
+  "bags.good-vase.room: string",
+  "bags.good-vase.x: number",
+  "bags.good-vase.y: number",
   "bins.room-1: number",
   "bins.room-3: number",
   "bins.room-5: number",
@@ -560,6 +601,22 @@ const SHAPE = [
   "troubles.soundUntil: number",
   "troubles.taxiAt: number",
   "troubles.wontLeave: boolean",
+  "valued.2[]: string",
+  "valuer.day: number",
+  "valuer.here.began: number",
+  "valuer.here.looks: number",
+  "valuer.here.place.room: string",
+  "valuer.here.place.x: number",
+  "valuer.here.place.y: number",
+  "valuer.here.says.line: string",
+  "valuer.here.says.since: number",
+  "valuer.here.shown.by: string",
+  "valuer.here.shown.left: number",
+  "valuer.here.stop: number",
+  "valuer.here.through.from: string",
+  "valuer.here.through.shut: boolean",
+  "valuer.here.through.to: string",
+  "valuer.here.toured: boolean",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -1068,7 +1125,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
     ...[askedToSkip(), ...playTogether().history, inBed, shops, kept],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
-    ...[morning.at(-1)!, outing.at(-1)!, withBags],
+    ...[morning.at(-1)!, outing.at(-1)!, withBags, ...valued],
   ]
   const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   expect(
@@ -1123,6 +1180,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bankWillBeGlad",
       "bringAMop",
       "buysSnack",
       "callsOut",
@@ -1135,6 +1193,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "choosesMaster",
       "coldAndTired",
       "comeBackLater",
+      "comesFromBank",
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
@@ -1149,6 +1208,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "dressedToDance",
       "dutyCalls",
       "eyesFollowMe",
+      "findsNoMoneyFunny",
+      "findsNothingHere",
       "findsRoomMadeUp",
       "findsRoomNotMadeUp",
       "fiveMoreMinutes",
@@ -1176,6 +1237,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "givesUp",
       "goesAsFastAsSheCan",
       "goesHappily",
+      "goesOnAlone",
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
@@ -1211,6 +1273,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "leavesKey",
       "lickedMyFoot",
       "lightAgain",
+      "likesATour",
+      "listsMore",
+      "listsThat",
       "longsToLeave",
       "looksOut",
       "looksOutLast",
@@ -1343,6 +1408,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "youShouldSeeWhatTheyLeave",
     ],
     numbers: {
+      valuerSteps: [100, 400],
       wantsOut: [100_000, { from: 180, to: 480 }],
       ...{ full: 100_000, craves: [100_000, { from: 110, to: 230 }] },
       hangoverUntil: 16 * 60,

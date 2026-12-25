@@ -11,6 +11,7 @@ import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
+import { stepGoods, withGoodsPutAway } from "./goods"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -54,6 +55,7 @@ import { stepToilets } from "./toilets"
 import { stepNotes } from "./reviewer"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepVanished } from "./vanished"
+import { stepValuer } from "./valuer"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormDamage } from "./stormDamage"
@@ -152,6 +154,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (_, state, config) => stepOutings(state, config),
   stepTroubles,
   stepVanished,
+  stepGoods,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,
@@ -214,6 +217,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   stepTrouble,
+  stepValuer,
 ]
 
 /**
@@ -252,7 +256,8 @@ const stepPlay = (
     ...jobs,
     fire: stepFire(state, worked, minutes, config),
   }
-  const about = follow(BEFORE_WALKING, world, acted, config, {
+  const tidied = withGoodsPutAway(acted, config)
+  const about = follow(BEFORE_WALKING, world, tidied, config, {
     ...{ before: state, worked },
   })
   const walked = {

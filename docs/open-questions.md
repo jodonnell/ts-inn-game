@@ -1343,6 +1343,19 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - A toilet that a fake has blocked in an empty room stays so until a player sees to it, or a new guest wants it to work. No
   card hangs on that door until then. Default: so.
 
+## The valuer whom the bank sends
+
+- One of the events of later days, from Sunday on, but never with the plumber: he comes between 10 AM and 3 PM. Default:
+  so.
+- Five good things stand in the lobby and the hallway from the morning of that day, and are gone the next. Nobody says
+  where they come from. Should they be there on all days, or be bought in the shop? Default: later.
+- Nothing warns of him the evening before, only the good things and what he says all over the inn as he comes. Default: so.
+- Each thing on his list adds 10 to the mortgage of that day alone, so 50 at most. Default: so.
+- He goes into no guest room, nor the closet or the manager's room, unless a player who shows him round does. Default: so.
+- He sees what is carried past him within three tiles. Default: so.
+- Guests don't mind a good thing on the floor near them, but a guest room with one in it isn't ready. Default: so.
+- Whoever shows him round has him for 20 seconds, and then he has to look at one more place by himself. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
