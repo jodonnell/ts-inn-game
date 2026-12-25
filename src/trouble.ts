@@ -18,7 +18,7 @@ const TROUBLES: Readonly<
   snowballs: (at) => ({ snowAt: at }),
 }
 
-/** A new game for one player with this trouble soon to come, or null for no such one. */
+/** A new game for one player, who is at the desk, with this trouble soon to come, or null for no such one. */
 export const startTrouble = (
   name: string | null,
   playerId: string,
@@ -29,6 +29,7 @@ export const startTrouble = (
   const at = Math.floor(timeOf(game, config)) + SOON
   return {
     ...game,
+    players: [{ id: playerId, place: innWorld.desk }],
     troubles: { ...game.troubles, day: 0, ...TROUBLES[name](at) },
   }
 }
