@@ -6,7 +6,11 @@ import {
   type Loop,
   type Sound,
 } from "@/src/session/sounds"
-import { HONK_EVERY, PATTER_EVERY } from "@/src/session/sounds/animals"
+import {
+  HONK_EVERY,
+  PATTER_EVERY,
+  SQUEAKS_EVERY,
+} from "@/src/session/sounds/animals"
 import {
   CHILDREN_SECONDS,
   GUST_SECONDS,
@@ -1024,6 +1028,45 @@ describe("the goose", () => {
       { ...open, players: [{ ...open.players[0], ...near.ann }] },
     ])
     expect(heard.flat()).toContain("slam")
+  })
+})
+
+describe("a bat", () => {
+  const { hallwayEntrance: HERE } = innWorld.guestRooms["room-1"]
+  const batty = (step: number, change: Partial<Mouse> = {}, dark = [""]) =>
+    gameWith(
+      { ann: { place: HERE } },
+      {
+        step,
+        bat: {
+          flies: { ...{ place: HERE, random: 1, sits: 0 }, ...change },
+          ...{ until: 1000, seenBy: [] },
+          dark: dark.filter((room) => room !== ""),
+        },
+      },
+    )
+  const steps = Array.from({ length: 4 * SQUEAKS_EVERY }, (_, i) => i + 1)
+
+  it("squeaks now and then and flutters, and squeaks at once in a fright", () => {
+    const calm = heardBy(
+      "ann",
+      steps.map((step) => batty(step)),
+    ).flat()
+    const squeaks = calm.filter((sound) => sound === "squeak").length
+    expect(squeaks).toBeGreaterThanOrEqual(3)
+    expect(squeaks).toBeLessThanOrEqual(5)
+    expect(calm).toContain("rustle")
+    const at = 1
+    const fright = heardBy("ann", [batty(at), batty(at + 1, { flees: true })])
+    expect(fright.flat()).toContain("squeak")
+  })
+
+  it("has lamps click as they are put out and lit, but not as it is gone", () => {
+    const out = batty(2, {}, ["hallway"])
+    expect(heardBy("ann", [batty(1), out]).flat()).toContain("latch")
+    expect(heardBy("ann", [out, batty(3)]).flat()).toContain("unlatch")
+    const gone = { ...batty(3), bat: null }
+    expect(heardBy("ann", [out, gone]).flat()).not.toContain("unlatch")
   })
 })
 

@@ -9,6 +9,10 @@ import type { Heard, Listener } from "./listener"
 const HEARS_MICE: Heard = { loud: 2, silent: 9 }
 /** How many steps a mouse's feet patter for, and then again as it runs on. */
 export const PATTER_EVERY = 6
+/** A bat over everybody's heads, which squeaks every so many steps, and flutters. */
+const HEARS_BAT: Heard = { loud: 3, silent: 14, throughWalls: 0.3 }
+export const SQUEAKS_EVERY = 34
+const FLUTTERS_EVERY = 9
 /** The goose is loud. */
 const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
 /** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
@@ -47,7 +51,7 @@ type AnimalEarsOptions = Readonly<{
   config: Config
 }>
 
-/** The mice, and the goose with whom it bites. */
+/** The mice, a bat, and the goose with whom it bites. */
 export const createAnimalEars = ({
   listener: { loudnessAt },
   play,
@@ -66,6 +70,23 @@ export const createAnimalEars = ({
       )
       if (now > then) play("patter", { loudness })
     }
+  }
+
+  const hearBat = (last: GameState, state: GameState) => {
+    if (!state.bat) return
+    const { flies, dark } = state.bat
+    const loudness = loudnessAt(state, flies.place, HEARS_BAT)
+    const isDue = (every: number) =>
+      Math.floor(state.step / every) > Math.floor(last.step / every)
+    if (loudness > 0) {
+      const isFright = flies.flees && last.bat && !last.bat.flies.flees
+      if (isFright || isDue(SQUEAKS_EVERY)) play("squeak", { loudness })
+      if (isDue(FLUTTERS_EVERY)) play("rustle", { loudness: 0.4 * loudness })
+    }
+    // The lamps, which players see to
+    const before = last.bat?.dark ?? []
+    if (dark.some((room) => !before.includes(room))) play("latch")
+    if (before.some((room) => !dark.includes(room))) play("unlatch")
   }
 
   /** How loud the goose, or whom it bites, is at a place. */
@@ -111,5 +132,5 @@ export const createAnimalEars = ({
     }
   }
 
-  return { hearMice, hearGoose, hearBites }
+  return { hearMice, hearBat, hearGoose, hearBites }
 }
