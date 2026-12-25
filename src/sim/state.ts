@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { AnyExtraId, BedId, ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -436,7 +436,7 @@ export type Maid = Readonly<{
    * What was agreed on or taken back, and she has yet to say to a player what she thinks of
    * it, one after another. It is missing once there is none.
    */
-  tells?: readonly AnyExtraId[]
+  tells?: readonly ExtraId[]
   /** Where she is, and what she does. It is missing while she isn't there. */
   here?: Readonly<{
     place: Place
@@ -600,7 +600,7 @@ export type GameState = Readonly<{
    * them on she does, from the second not any more, and so on by turns. That of gum is
    * missing until it has been agreed on. See extras.ts.
    */
-  extras: Readonly<Record<ExtraId, readonly number[]>> &
+  extras: Readonly<Record<Exclude<ExtraId, "gum">, readonly number[]>> &
     Readonly<{ gum?: readonly number[] }>
   phone: Phone
   maid: Maid

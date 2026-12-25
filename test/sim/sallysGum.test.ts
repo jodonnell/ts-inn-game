@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { changeExtra, NO_EXTRAS, wageOn, wagesUntil } from "@/src/sim/extras"
+import {
+  changeExtra,
+  endIdOf,
+  NO_EXTRAS,
+  wageOn,
+  wagesUntil,
+} from "@/src/sim/extras"
 import { GUM, grumble, GRUMBLES, OF_EXTRAS } from "@/src/sim/grumbling"
 import { innWorld as world } from "@/src/sim/rooms"
 import { waresFor } from "@/src/sim/shop"
@@ -107,10 +113,12 @@ describe("a day with gum for Sally", () => {
   })
 })
 
-it("isn't in the shop yet, as its page has no picture for it", () => {
-  const evening = emptyInn(day, 22 * HOUR)
-  const ann = { id: "ann", place: world.desk, inBed: day }
-  const all = waresFor(world, evening, ann, CONFIG)
-  expect(all.map(({ id }) => id)).toContain("coffeeBreaks")
-  expect(all.map(({ id }) => id)).not.toContain("gum")
+it("is in the shop, to be agreed on and taken back", () => {
+  const evening = emptyInn(day - 1, 22 * HOUR)
+  const ann = { id: "ann", place: world.desk, inBed: day - 1 }
+  const idsWith = (extras: GameState["extras"]) =>
+    waresFor(world, { ...evening, extras }, ann, CONFIG).map(({ id }) => id)
+  expect(idsWith(NO_EXTRAS)).toContain("gum")
+  expect(idsWith(GIVEN)).toContain(endIdOf("gum"))
+  expect(idsWith(GIVEN)).not.toContain("gum")
 })

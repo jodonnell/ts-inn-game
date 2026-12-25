@@ -347,8 +347,7 @@ room until it is done or its guest is back in it, also when it is time to go. Af
 and then before it is done.
 In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
 What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
-She can be paid more by the day for what is in `CONFIG.maid.extras`: full days, coffee, and gum, which the shop doesn't
-sell yet (`extras.ts`). `extras` in the
+She can be paid more by the day for what is in `CONFIG.maid.extras`: full days, coffee, and gum (`extras.ts`). `extras` in the
 state has, for each, the days as of which it was agreed on and taken back by turns. The bill for any day and all before it
 follows from that, and only the next day can still change. Her times are drawn as players get up, when nobody
 can be in the shop any more, so her hours and her pay of a day always agree. After a change she has something to say about it once

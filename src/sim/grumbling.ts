@@ -1,5 +1,5 @@
 import { timeOf } from "./clock"
-import type { AnyExtraId, Config } from "./config"
+import type { ExtraId, Config } from "./config"
 import type { LineId } from "./dialogue"
 import { hasExtraOn } from "./extras"
 import { isAtCoffee } from "./pot"
@@ -32,7 +32,7 @@ export const OF_EXTRAS = {
   fullDays: { given: "worksFullDays", taken: "worksShortDays" },
   coffeeBreaks: { given: "mayHaveCoffee", taken: "losesCoffee" },
   gum: { given: "chewsGum", taken: "losesGum" },
-} as const satisfies Record<AnyExtraId, Record<"given" | "taken", LineId>>
+} as const satisfies Record<ExtraId, Record<"given" | "taken", LineId>>
 
 /** What she says besides on a day with gum, whatever she is up to. */
 export const GUM = [
@@ -47,7 +47,7 @@ export const NOBODY_MADE_ANY = [
 /** Sally as she says so of the first of these from a step on, and has the others left to say. */
 export const tellOf = (
   state: Pick<GameState, "extras">,
-  [extra, ...others]: readonly AnyExtraId[],
+  [extra, ...others]: readonly ExtraId[],
   { tells: _, ...before }: Maid,
   here: NonNullable<Maid["here"]>,
   since: number,

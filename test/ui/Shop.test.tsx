@@ -7,7 +7,7 @@ import {
   type Controls,
 } from "@/src/session/controls"
 import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
-import { NO_EXTRAS } from "@/src/sim/extras"
+import { extrasIn, NO_EXTRAS } from "@/src/sim/extras"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { leavesFor } from "@/src/sim/shop"
@@ -319,12 +319,14 @@ describe("the shop over the game", () => {
       controls.takeInput(askedOf(innWorld, state, "ann", config))
       render(<Shop {...{ shop, controls }} words={createWords("en")} />)
       open("Sally")
+      const pages = extrasIn(CONFIG).length
+      expect(pages).toBeGreaterThan(1)
       expect(items().length).toBe(1)
-      expect(shelf("Sally").textContent).toContain("1/2")
+      expect(shelf("Sally").textContent).toContain(`1/${pages}`)
       const first = items()[0].textContent
       fireEvent.click(screen.getByRole("button", { name: "Next page" }))
-      expect(shelf("Sally").textContent).toContain("2/2")
-      expect(screen.getByText("Sally, page 2 of 2")).not.toBeNull()
+      expect(shelf("Sally").textContent).toContain(`2/${pages}`)
+      expect(screen.getByText(`Sally, page 2 of ${pages}`)).not.toBeNull()
       expect(items()[0].textContent).not.toBe(first)
       expect(shelf("For you").textContent).not.toContain("/")
     })
@@ -529,7 +531,8 @@ describe("the shop over the game", () => {
       ...game(0, { inBed: firstDay }),
       extras: { ...NO_EXTRAS, coffeeBreaks },
     })
-    const coffee = () => screen.getByRole("button", { name: /Sally, / })
+    const coffee = () =>
+      screen.getByRole("button", { name: /^Coffee for Sally, / })
 
     it("offers it by what it costs a day, and has it taken back", async () => {
       const { show } = await mount(met())

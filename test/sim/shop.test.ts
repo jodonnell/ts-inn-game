@@ -4,7 +4,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { bedIdOf, nextBed } from "@/src/sim/betterBeds"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { NO_EXTRAS } from "@/src/sim/extras"
+import { changeExtra, extrasIn, NO_EXTRAS } from "@/src/sim/extras"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
@@ -314,8 +314,11 @@ describe("the shelves of the shop", () => {
   it("are worth a look for what is paid by the day only on its first evening, until it is agreed on", () => {
     const first = onDay(shopping(0), firstDay)
     expect(lit(first)).toEqual(["extra"])
-    const agreed = { fullDays: [firstDay + 1], coffeeBreaks: [firstDay + 1] }
-    expect(lit({ ...first, extras: { ...NO_EXTRAS, ...agreed } })).toEqual([])
+    const extras = extrasIn(CONFIG).reduce(
+      (extras, id) => changeExtra({ extras }, id, firstDay),
+      NO_EXTRAS,
+    )
+    expect(lit({ ...first, extras })).toEqual([])
     expect(lit(onDay(shopping(0), firstDay + 1))).toEqual([])
   })
 

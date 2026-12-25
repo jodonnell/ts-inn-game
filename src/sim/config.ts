@@ -18,7 +18,7 @@ export type {
   Trait,
   TraitId,
 } from "./config/guests"
-export type { AnyExtraId, ExtraId } from "./config/chores"
+export type { ExtraId } from "./config/chores"
 export type { BedId, InnItemId, ItemId } from "./config/money"
 export type { HeardFar, TimeRange } from "./config/ranges"
 

@@ -843,6 +843,24 @@ const FineBed = () => (
   </svg>
 )
 
+/** A stick of gum half out of its paper, and a bubble. */
+const Gum = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M20 62L74 24L90 46L36 84Z" fill="#e59aa8" strokeWidth="5" />
+      <path d="M12 68L52 40L68 62L28 90Z" fill="#b9b2a4" strokeWidth="5" />
+      <path d="M24 72L52 52" fill="none" stroke="#85262c" strokeWidth="6" />
+      <circle cx="106" cy="72" r="30" fill="#e59aa8" strokeWidth="5" />
+      <path
+        d="M90 66Q94 54 106 52"
+        fill="none"
+        stroke="#fff6dc"
+        strokeWidth="6"
+      />
+    </g>
+  </svg>
+)
+
 type Picture = () => ReactElement
 
 /** Of all that is for sale but repairs and better beds. */
@@ -878,6 +896,7 @@ export const WARE_PICTURES: Readonly<
   karaoke: Microphone,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,
+  gum: Gum,
 }
 export const RepairPicture = Hammer
 export const BedPicture = FineBed

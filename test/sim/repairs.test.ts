@@ -87,8 +87,8 @@ const rested = (start: GameState, id = "ann") => {
   return state
 }
 
-/** What can be agreed on with her, on any evening: gum isn't in the shop yet. */
-const SALLYS = extrasIn(CONFIG).filter((id) => id !== "gum")
+/** What can be agreed on with her, on any evening. */
+const SALLYS = extrasIn(CONFIG)
 /** What a player can buy for themselves with so much money, in the order it is shown. */
 const ownFor = (money: number) =>
   itemsIn(CONFIG)

@@ -1,6 +1,6 @@
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
-import type { AnyExtraId, InnItemId, ItemId } from "@/src/sim/config"
+import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
@@ -297,7 +297,7 @@ export type Language = Readonly<{
   /** For screen readers, of one with several pages. */
   shelfPage: string
   /** What each thing in it does. */
-  aboutItem: Texts<ItemId | InnItemId | AnyExtraId>
+  aboutItem: Texts<ItemId | InnItemId | ExtraId>
   /** The same for a better bed, which names its room, and what it does. */
   betterBed: string
   aboutBetterBed: string

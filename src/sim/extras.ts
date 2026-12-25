@@ -1,4 +1,4 @@
-import type { Config, AnyExtraId } from "./config"
+import type { Config, ExtraId } from "./config"
 import type { GameState } from "./state"
 
 /*
@@ -14,8 +14,8 @@ import type { GameState } from "./state"
 type Extras = Pick<GameState, "extras">
 
 /** Every one there is. */
-export const extrasIn = ({ maid }: Config): readonly AnyExtraId[] =>
-  Object.keys(maid.extras) as AnyExtraId[]
+export const extrasIn = ({ maid }: Config): readonly ExtraId[] =>
+  Object.keys(maid.extras) as ExtraId[]
 
 /** As a game starts. */
 export const NO_EXTRAS: GameState["extras"] = {
@@ -24,13 +24,13 @@ export const NO_EXTRAS: GameState["extras"] = {
 }
 
 /** What is picked in the shop to take one back. */
-export type EndId = `end:${AnyExtraId}`
-export const endIdOf = (id: AnyExtraId): EndId => `end:${id}`
+export type EndId = `end:${ExtraId}`
+export const endIdOf = (id: ExtraId): EndId => `end:${id}`
 
 /** Whether she has one on a day, as far as it is agreed by now. */
 export const hasExtraOn = (
   { extras }: Extras,
-  id: AnyExtraId,
+  id: ExtraId,
   day: number,
 ): boolean => (extras[id] ?? []).filter((from) => from <= day).length % 2 === 1
 
@@ -40,7 +40,7 @@ export const hasExtraOn = (
  */
 export const changeExtra = (
   { extras }: Extras,
-  id: AnyExtraId,
+  id: ExtraId,
   day: number,
 ): GameState["extras"] => {
   const next = day + 1
@@ -54,7 +54,7 @@ export const changeExtra = (
 }
 
 /** On how many days she has had one, with this day. */
-const daysWith = ({ extras }: Extras, id: AnyExtraId, day: number): number =>
+const daysWith = ({ extras }: Extras, id: ExtraId, day: number): number =>
   (extras[id] ?? []).reduce((sum, from, i) => {
     const since = Math.max(0, day + 1 - from)
     return i % 2 === 0 ? sum + since : sum - since
