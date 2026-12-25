@@ -1270,12 +1270,23 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 - It comes from Sunday on. Saturday has the children who leave, two rooms that close, and everybody checking out. Default:
   so.
-- On 20 days of a hundred a mouse comes in by the front door between 9 AM and 6 PM, shut or not, as late on the first day.
+- On some days a mouse comes in by the front door between 9 AM and 6 PM, shut or not, as late on the first day.
   It is about until it is chased out, or until the day ends. Default: so.
-- None comes on a day with planned rain or thunder, so that a day has one trouble at most. Default: so.
+- None comes on a day with planned rain or thunder. Other events may, unless their entry says `dry`. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- SAVE_VERSION 93, with the calls above, no upgrade. Default: so.
+- Something goes wrong on 55 days of a hundred at first, and on 5 more with each day, up to 90. On 30 of a
+  hundred of those a second thing does, on 5 more with each day, up to 60. Default: so.
+- Never more than two on a day, besides the planned weather. Default: so.
+- Nothing comes again before all else that could come was seen, nor twice in a row. If all that is left needs a dry day,
+  a day with planned weather brings nothing. Default: so.
+- What only comes in the course of something else holds up nobody's turn. Default: so.
+- An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
+  all it takes. Its other numbers are in `config/`. Default: so.
+- An event may be tried out on any day from Sunday on, also before the first day that it says. Default: so.
+- `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
+  windows. It has the guests of the first morning. Default: so.
+- SAVE_VERSION 94, no upgrade. Default: so.
 
 ## The game from day to day
 

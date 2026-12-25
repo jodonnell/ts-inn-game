@@ -7,7 +7,14 @@ import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { stepTroubles } from "@/src/sim/troubles"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
+import type { LaterEvent } from "@/src/sim/pickEvents"
+import {
+  comingTomorrow,
+  stepTrouble,
+  stepTroubles,
+  withAsked,
+} from "@/src/sim/troubles"
 import { forecastFor } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
@@ -15,6 +22,18 @@ import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 const { troubles: rules } = CONFIG
 /** From its first later day on, so many. */
 const DAYS = Array.from({ length: 60 }, (_, i) => rules.fromDay + i)
+
+const eventOf = (id: string): LaterEvent =>
+  LATER_EVENTS.find((each) => each.id === id)!
+/** When one that comes by itself may, in minutes after midnight. */
+const timesOf = (id: string) => {
+  const { comes } = eventOf(id)
+  if ("in" in comes) throw new Error(`${id} never comes by itself`)
+  return comes
+}
+/** When something begins on the day of a state, if it does. */
+const dueIn = ({ troubles }: GameState, id: string) =>
+  troubles.due.find((each) => each.id === id)?.at
 
 /** Every state for so many minutes. */
 const played = (start: GameState, minutes: number) => {
@@ -37,13 +56,12 @@ const drawnOn = (seed: number, days = DAYS): GameState[] => {
   })
 }
 const miceOn = (states: readonly GameState[]) =>
-  states.flatMap(({ troubles }) => troubles.mouseAt ?? [])
-
+  states.flatMap((state) => dueIn(state, "mouse") ?? [])
 describe("what goes wrong on later days", () => {
   it("is nothing on the first days, whose own story that is", () => {
     for (let day = 0; day < rules.fromDay; day += 1) {
       const [{ troubles }] = drawnOn(1, [day])
-      expect(troubles.mouseAt).toBeUndefined()
+      expect(troubles.due).toEqual([])
       expect(troubles.day).toBe(-1)
     }
   })
@@ -57,30 +75,68 @@ describe("what goes wrong on later days", () => {
     expect(drawnOn(1)).toEqual(drawnOn(1))
     expect(miceOn(drawnOn(2))).not.toEqual(miceOn(drawnOn(1)))
   })
+
+  it("has something on some days and nothing on others", () => {
+    const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
+    const quiet = days.filter(({ troubles }) => troubles.due.length === 0)
+    expect(quiet.length).toBeGreaterThan(5)
+    expect(quiet.length).toBeLessThan(days.length / 2)
+  })
+
+  it("can be told the evening before", () => {
+    const evenings = drawnOn(1).map((state) =>
+      at(state, state.troubles.day * DAY + 22 * HOUR),
+    )
+    evenings.slice(1).forEach(({ troubles }, i) => {
+      expect(comingTomorrow(evenings[i], CONFIG)).toEqual(troubles.due)
+    })
+    const friday = createGame(world, { seed: 1, players: ["ann"] })
+    expect(comingTomorrow(friday, CONFIG)).toEqual([])
+  })
+
+  it("is kept by a save, and must be of its day", () => {
+    const night = fridayNight(world)
+    const due = [{ id: "mouse", at: DAY + 600 }]
+    const of = (troubles: Partial<GameState["troubles"]>) => {
+      const later = at(night, DAY + 12 * HOUR)
+      const known = { random: 1, day: 1, due, seen: ["mouse"] }
+      return { ...later, troubles: { ...known, ...troubles } }
+    }
+    const fine = of({})
+    expect(stateOf(fine, world)).toBe(fine)
+    const read = readSave(writeSave(fine), { world })
+    expect(read).toMatchObject({ ok: true, state: { troubles: fine.troubles } })
+    for (const wrong of [
+      of({ day: 2 }),
+      of({ due: [{ id: "nope", at: DAY + 600 }] }),
+      of({ due: [{ id: "mouse", at: 2 * DAY + 600 }] }),
+      of({ due: [...due, ...due] }),
+      of({ seen: ["nope"] }),
+      of({ seen: ["mouse", "mouse"] }),
+    ])
+      expect(stateOf(wrong, world)).toBeNull()
+  })
 })
 
 describe("a mouse on a later day", () => {
-  const { mouse: rules } = CONFIG.troubles
   const day = 2
   const mouseAt = day * DAY + 12 * HOUR
   const [HOME] = Object.keys(fridayNight(world).mice)
   const LOBBY = roomAt(world, world.desk)
   const before = (mice: GameState["mice"] = { [HOME]: "gone" }): GameState => {
     const night = at(fridayNight(world), mouseAt - 1)
-    const troubles = { random: 1, day, mouseAt }
+    const due = [{ id: "mouse", at: mouseAt }]
+    const troubles = { random: 1, day, due, seen: ["mouse"] }
     return { ...night, guests: [], keys: allOnRack(night), mice, troubles }
   }
 
-  it("comes on some days, about as often as it says, and by day", () => {
-    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
-    const all = days.filter(({ troubles }) => troubles.mouseAt !== undefined)
-    const share = (100 * all.length) / days.length
-    expect(share).toBeGreaterThan(rules.percent * 0.6)
-    expect(share).toBeLessThan(rules.percent * 1.4)
-    for (const { troubles } of all) {
-      const comes = troubles.mouseAt! - troubles.day * DAY
-      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
-      expect(comes).toBeLessThan(rules.comes.to)
+  it("comes on some days, and by day", () => {
+    const all = drawnOn(1).filter((state) => miceOn([state]).length > 0)
+    expect(all.length).toBeGreaterThan(10)
+    for (const state of all) {
+      const comes = dueIn(state, "mouse")! - state.troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(timesOf("mouse").from)
+      expect(comes).toBeLessThan(timesOf("mouse").to)
     }
   })
 
@@ -123,21 +179,57 @@ describe("a mouse on a later day", () => {
     const start = before()
     const later = at(start, mouseAt + 1)
     expect(played(later, 3).at(-1)!.mice[HOME]).toBe("gone")
-    const { mouseAt: _, ...none } = start.troubles
-    void _
+    const none = { ...start.troubles, due: [] }
     const quiet = played({ ...start, troubles: none }, 3)
     expect(quiet.at(-1)!.mice[HOME]).toBe("gone")
   })
+})
 
-  it("is kept by a save, and must be to come on the day it is drawn for", () => {
-    const state = before()
-    expect(stateOf(state, world)).toBe(state)
-    const read = readSave(writeSave(state), { world })
-    expect(read).toMatchObject({
-      ok: true,
-      state: { troubles: state.troubles },
-    })
-    const troubles = { ...state.troubles, mouseAt: mouseAt + DAY }
-    expect(stateOf({ ...state, troubles }, world)).toBeNull()
+describe("the list of what may go wrong", () => {
+  const ids = LATER_EVENTS.map(({ id }) => id)
+
+  it("names each once, and speaks only of those that are in it", () => {
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const { comes, notWith = [] } of LATER_EVENTS)
+      expect(ids).toEqual(
+        expect.arrayContaining([
+          ...notWith,
+          ...("in" in comes ? [comes.in] : []),
+        ]),
+      )
+  })
+
+  it.each(LATER_EVENTS)(
+    "has $id come within a day, on none of the first ones",
+    (event) => {
+      const { weight, fromDay, comes } = event
+      expect(Number.isInteger(weight) && weight > 0).toBe(true)
+      expect(fromDay).toBeGreaterThanOrEqual(rules.fromDay)
+      const { from, to } = "in" in comes ? comes.after : comes
+      expect(from).toBeLessThan(to)
+      if ("in" in comes) return
+      expect(from).toBeGreaterThan(CONFIG.newDay)
+      expect(to).toBeLessThanOrEqual(DAY + CONFIG.newDay)
+    },
+  )
+
+  it.each(ids)("begins with %s on a day for which it is asked", (id) => {
+    const day = rules.fromDay + 1
+    const night = at(fridayNight(world), day * DAY + CONFIG.newDay + 1)
+    const asked = withAsked(night, id, day, CONFIG)
+    expect(asked.troubles.day).toBe(day)
+    expect(stateOf(asked, world)).toBe(asked)
+    // Nothing else is drawn for that day.
+    const { troubles } = tick(world, asked, {})
+    expect(troubles).toEqual(asked.troubles)
+    const begins = at(asked, dueIn(asked, id)!)
+    const before = { ...begins, step: begins.step - 1 }
+    expect(stepTrouble(world, before, CONFIG)).toBe(before)
+    expect(stepTrouble(world, begins, CONFIG)).not.toBe(begins)
+  })
+
+  it("can't be asked for anything on the first days", () => {
+    const night = fridayNight(world)
+    expect(() => withAsked(night, "mouse", 1, CONFIG)).toThrow("day")
   })
 })

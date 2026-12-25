@@ -58,8 +58,36 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from Sunday on, by random numbers of its own
-  (`troubles.ts`, and `config/troubles.ts` for how often). `troubles` in the state has what that is. So far it is a mouse that
-  comes in by the front door (`mouseAt`), as late on the first day, and never on a day with planned weather (`weather.ts`).
+  (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
+  begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
+  and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+- **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
+  could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
+- **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
+
+  ```ts
+  {
+    id: "geyser",
+    weight: 1, // how likely it is, next to the others
+    fromDay: 3, // the first day on which it may come; Friday is 0
+    comes: { from: 9 * 60, to: 18 * 60 }, // when it may begin, in minutes after midnight
+    dry: true, // may be left out; it then comes on days with planned weather too
+    notWith: ["mouse"], // may be left out; either of two may say it
+    start: startGeyser, // (world, state, config) => state
+  }
+  ```
+
+  At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes in the course of another event has
+  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. `start` is called once, at the end of the step in which it
+  begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
+  keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
+  begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
+  `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
+  `test/sim/troubles.test.ts` checks every entry by itself.
+- **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
+  nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
+  clock before it, with guests in the inn. A development build does so with `?event=mouse`, and `&day=3` for another day
+  than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

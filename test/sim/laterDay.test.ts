@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/sim/check"
+import { todayOf } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
+import { laterDay } from "@/src/sim/laterDay"
+import { isLoose } from "@/src/sim/mice"
+import { innWorld as world } from "@/src/sim/rooms"
+import { tick } from "@/src/sim/tick"
+import { forecastFor } from "@/src/sim/weather"
+import { minutesOf } from "./saturday"
+
+const players = ["ann", "bob"]
+const { fromDay } = CONFIG.troubles
+
+describe("a game that begins on a later day", () => {
+  const begun = laterDay(world, { seed: 1, players, event: "mouse" })
+
+  it("is one like any other, with guests, on the first dry day", () => {
+    expect(stateOf(begun, world)).toBe(begun)
+    expect(begun.players.map(({ id }) => id)).toEqual(players)
+    const today = todayOf(begun, CONFIG)
+    expect(today).toBeGreaterThanOrEqual(fromDay)
+    expect(forecastFor(today, CONFIG)).toBeNull()
+    expect(begun.guests.length).toBeGreaterThan(1)
+    for (const { checksOut } of begun.guests)
+      expect(checksOut).toBeGreaterThanOrEqual(today)
+  })
+
+  it("begins shortly before the event does", () => {
+    const [{ at }] = begun.troubles.due
+    let state = begun
+    while (!Object.values(state.mice).some(isLoose)) {
+      expect(minutesOf(state)).toBeLessThan(at)
+      state = tick(world, state, {})
+    }
+    expect(state.step - begun.step).toBeLessThan(60 * CONFIG.stepsPerSecond)
+  })
+
+  it("is on the day that is asked for", () => {
+    const day = fromDay + 4
+    const later = laterDay(world, { seed: 1, players, event: "mouse", day })
+    expect(stateOf(later, world)).toBe(later)
+    expect(todayOf(later, CONFIG)).toBe(day)
+  })
+
+  it("has nothing left of the first day", () => {
+    expect(Object.values(begun.mice).some(isLoose)).toBe(false)
+    expect(begun.goose).toBe("gone")
+    expect(begun.closedRooms).toEqual([])
+  })
+})

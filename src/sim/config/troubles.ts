@@ -1,17 +1,19 @@
-/* What goes wrong on later days, by chance: see troubles.ts. */
+/*
+ * What goes wrong on later days: see troubles.ts. When each event may come, and how likely it
+ * is, is in its entry in laterEvents.ts.
+ */
 
 export const TROUBLES = {
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
     // Sunday. On Saturday the children leave, two rooms close and everybody checks out.
     fromDay: 2,
-    /** The mouse that comes in by the front door. */
-    mouse: {
-      /** It does on so many days of a hundred of those without rain or thunder, */
-      percent: 20,
-      /** at one of these times, in minutes after midnight. */
-      // While guests are up, to see it
-      comes: { from: 9 * 60, to: 18 * 60 },
-    },
+    /**
+     * On so many days of a hundred something goes wrong, from the first of them on. With
+     * each day after it that `rises`, up to the `most` it can be.
+     */
+    some: { first: 55, rises: 5, most: 90 },
+    /** And on so many of those days a second thing does, if there is one that fits. */
+    two: { first: 30, rises: 5, most: 60 },
   },
 }

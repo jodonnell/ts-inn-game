@@ -1,69 +1,84 @@
-import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
+import { dayOf, timeAfter, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
-import { bringMouse } from "./pileUp"
-import { numberIn, randomBelow } from "./random"
+import { LATER_EVENTS } from "./laterEvents"
+import { pickAsked, pickEvents } from "./pickEvents"
 import type { GameState, Troubles } from "./state"
-import { hasUpgrade } from "./upgrades"
-import { forecastFor } from "./weather"
 import type { World } from "./world"
 
 /*
- * What goes wrong on later days by chance. The first day has a story of its own, see
- * firstDay.ts, and so has the morning after it. From then on it is drawn as each day begins
- * whether a mouse comes in, by random numbers of its own, so that nothing else that is drawn
- * changes with it. None does on a day with weather of its own, see weather.ts, which is
- * trouble enough. What the mouse does is up to scurrying.ts.
+ * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
+ * so has the morning after it. From then on it is drawn as each day begins what it brings,
+ * out of the list in laterEvents.ts and as pickEvents.ts has it, by random numbers of its
+ * own, so that nothing else that is drawn changes with it. Each event begins here at its
+ * time, and what it does from then on is up to its own rules.
  */
 
-/** What goes wrong on a day, given the random numbers for it. */
-const drawFor = (
-  day: number,
-  drawnBefore: number,
-  config: Config,
-): Troubles => {
-  const { mouse } = config.troubles
-  const { value, random } = randomBelow(drawnBefore, 100)
-  if (value >= mouse.percent || forecastFor(day, config) !== null)
-    return { random, day }
-  const comes = numberIn(mouse.comes, random)
-  return {
-    ...{ random: comes.random, day },
-    mouseAt: day * MINUTES_PER_DAY + comes.value,
-  }
-}
+type Around = Pick<GameState, "step" | "playFrom" | "troubles">
+
+/** What a day brings, given what those before it did. */
+const drawFor = (day: number, troubles: Troubles, config: Config): Troubles =>
+  day < config.troubles.fromDay
+    ? troubles
+    : { ...pickEvents(LATER_EVENTS, day, troubles, config), day }
 
 /** What goes wrong by the end of a step, which is drawn anew as a day begins. */
 export const stepTroubles = (
   _: World,
-  {
-    step,
-    playFrom,
-    troubles,
-  }: Pick<GameState, "step" | "playFrom" | "troubles">,
+  { step, playFrom, troubles }: Around,
   config: Config,
 ): Pick<GameState, "troubles"> => {
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
-  if (today < config.troubles.fromDay || today <= troubles.day)
-    return { troubles }
-  return { troubles: drawFor(today, troubles.random, config) }
+  return {
+    troubles:
+      today <= troubles.day ? troubles : drawFor(today, troubles, config),
+  }
+}
+
+/** What the next day will bring, for whoever tells of it the evening before. */
+export const comingTomorrow = (
+  { step, playFrom, troubles }: Around,
+  config: Config,
+): Troubles["due"] => {
+  const tomorrow = todayOf({ step, playFrom }, config) + 1
+  return tomorrow < config.troubles.fromDay
+    ? []
+    : drawFor(tomorrow, troubles, config).due
 }
 
 /**
- * The state at the end of a step, in which what is drawn for the day may begin. A cat of the
- * inn keeps the mouse out, see cat.ts.
+ * The state with this event on a day, and nothing else but what it comes in the course of:
+ * for tests, and to try an event out. It is as if that day had been drawn, so nothing is
+ * for any day before it.
  */
+export const withAsked = (
+  state: GameState,
+  id: string,
+  day: number,
+  config: Config,
+): GameState => {
+  const { fromDay } = config.troubles
+  if (day < fromDay)
+    throw new RangeError(`No event comes on day ${day}, before ${fromDay}`)
+  const drawn = pickAsked(LATER_EVENTS, id, day, state.troubles)
+  return { ...state, troubles: { ...drawn, day } }
+}
+
+/** The state at the end of a step, in which what is drawn for the day may begin. */
 export const stepTrouble = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
   const { step, playFrom, troubles } = state
-  const { mouseAt } = troubles
-  const isNow =
-    mouseAt !== undefined &&
-    timeOf(state, config) >= mouseAt &&
-    timeOf({ step: step - 1, playFrom }, config) < mouseAt
-  return isNow && !hasUpgrade(state, "cat")
-    ? bringMouse(world, state, config)
-    : state
+  const now = timeOf(state, config)
+  const before = timeOf({ step: step - 1, playFrom }, config)
+  return troubles.due.reduce(
+    (each, { id, at }) =>
+      now >= at && before < at
+        ? LATER_EVENTS.find((event) => event.id === id)!.start(
+            ...([world, each, config] as const),
+          )
+        : each,
+    state,
+  )
 }

@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { LATER_EVENTS } from "../laterEvents"
 import type {
   Goose,
   GooseState,
@@ -160,15 +161,28 @@ export const eventsIn = (
     )
   }
 
-  /** All that is drawn for a day is on it. */
+  const isEvent = keyOf(
+    Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
+  )
+  /** All that is drawn for a day is on it, and what comes in something else is after that. */
   const isTroubles = where(
     recordOf<Troubles>({
       random: isRandom,
       day: whole(-1, MOST_DAYS),
-      mouseAt: maybe(isMinute),
+      due: listOf(recordOf({ id: isEvent, at: isMinute })),
+      seen: setOf(isEvent),
     }),
-    ({ day, mouseAt }) =>
-      mouseAt === undefined || dayOf(mouseAt, config) === day,
+    ({ day, due }) => {
+      const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
+      return (
+        idsOf(due).size === due.length &&
+        due.every(({ id, at }) => {
+          const { comes } = LATER_EVENTS.find((each) => each.id === id)!
+          return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
+        }) &&
+        due.every(({ at }) => dayOf(at, config) === day)
+      )
+    },
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>

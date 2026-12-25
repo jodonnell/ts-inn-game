@@ -808,8 +808,10 @@ it.each([
   91,
   // The last in which nothing went wrong by chance
   92,
+  // The last in which the mouse wasn't picked from a list
+  93,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(93)
+  expect(SAVE_VERSION).toBe(94)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
