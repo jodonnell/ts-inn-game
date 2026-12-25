@@ -1366,3 +1366,5 @@ The plan is `docs/outer-loop-plan.md`.
   evening on, for good, and can't be sold again. Default: so.
 - (Upgrades) A good hammer has any player repair a floorboard in 1.5 seconds rather than 3, also one that was begun before.
   Default: so.
+- (Upgrades) Oiled hinges halve the chance that a door which a player uses wakes who sleeps behind it, from 33 to 17 in 100.
+  Running in the room wakes them as before, and doors sound the same to players. Default: so.

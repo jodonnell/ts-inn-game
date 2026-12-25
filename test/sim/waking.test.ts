@@ -138,6 +138,20 @@ describe("a door that a player opens or shuts", () => {
     expect(runStep).toBeLessThan(door)
   })
 
+  it("wakes them less often once the inn has oiled its hinges, but still can", () => {
+    const { percentLess } = CONFIG.innShop.oiledHinges
+    const innOwns = ["oiledHinges"] as const
+    const tries = Array.from({ length: 400 }, (_, seed) => {
+      const { random } = createGame(world, { seed, players: ["ann"] })
+      const start = { ...at(outside(ONE)), random, innOwns }
+      return areAsleep(press(start, "ann", DOORS), ONE)[0]
+    })
+    const share = tries.filter((isAsleep) => !isAsleep).length / tries.length
+    expect(Math.abs(share - (1 - percentLess / 100))).toBeLessThan(0.08)
+    expect(percentLess).toBeGreaterThan(0)
+    expect(percentLess).toBeLessThan(100)
+  })
+
   it("is one noise with all else that two players do there in the step", () => {
     const { bathroom } = world.guestRooms[TWO]
     const { to } = world.rooms[bathroom!].doors[0]
@@ -191,6 +205,12 @@ describe("a player in the room of someone asleep", () => {
   it("wakes them by running", () => {
     const state = run(at(interiorEntrance), 1, RUNNING, going(true))
     expect(state.players[0].place).not.toEqual(interiorEntrance)
+    expect(areAsleep(state, room)).toEqual([false])
+  })
+
+  it("wakes them by running as before with oiled hinges", () => {
+    const start = { ...at(interiorEntrance), innOwns: ["oiledHinges"] as const }
+    const state = run(start, 1, RUNNING, going(true))
     expect(areAsleep(state, room)).toEqual([false])
   })
 

@@ -17,6 +17,7 @@ import { shared } from "./shared"
 import { isShoutedAtSong } from "./singing"
 import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
+import { hasUpgrade, type Equipped } from "./upgrades"
 import { roomAt, type World } from "./world"
 
 /*
@@ -33,16 +34,22 @@ import { roomAt, type World } from "./world"
 /** What makes noise, or keeps someone awake. */
 type Around = Pick<GameState, "players" | "doors">
 
+/** How likely a door that is used in a room is to wake somebody there, in percent. */
+const doorNoise = (state: Equipped, { noise, innShop }: Config): number =>
+  hasUpgrade(state, "oiledHinges")
+    ? Math.round((noise.door * (100 - innShop.oiledHinges.percentLess)) / 100)
+    : noise.door
+
 /**
  * How likely what players did in a step is to wake someone in a room, in percent:
  * by the loudest of it. So doors must be as they are before guests use them.
  */
 const noiseIn = (
   world: World,
-  before: Around,
+  before: Around & Equipped,
   after: Around,
   room: string,
-  { noise }: Config,
+  config: Config,
 ) => {
   const isDoorUsed = world.rooms[room].doors.some(
     ({ id }) => before.doors[id] !== after.doors[id],
@@ -51,7 +58,10 @@ const noiseIn = (
     const was = before.players.find(({ id }) => id === player.id)
     return was && hasRun(was, player) && isInSuite(world, room, player.place)
   })
-  return Math.max(isDoorUsed ? noise.door : 0, isRunIn ? noise.runStep : 0)
+  return Math.max(
+    isDoorUsed ? doorNoise(before, config) : 0,
+    isRunIn ? config.noise.runStep : 0,
+  )
 }
 
 const shout = (line: LineId, since: number): Pick<Guest, "says"> => ({

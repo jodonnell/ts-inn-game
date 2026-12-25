@@ -13,6 +13,8 @@ const INN_SHOP = {
   bigCoffeeMachine: { price: 80, holds: 8 },
   /** By how much less time it takes to repair a floorboard, in percent: see disrepair.ts */
   goodHammer: { price: 30, percentLess: 50 },
+  /** By how much less likely a door is to wake who sleeps, in percent: see waking.ts */
+  oiledHinges: { price: 40, percentLess: 50 },
 } satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
 export type InnItemId = keyof typeof INN_SHOP
 
