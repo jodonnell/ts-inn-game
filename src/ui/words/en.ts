@@ -189,6 +189,16 @@ export const en: Language = {
     fiveMoreMinutes: ["Five more minutes."],
     hasBusToCatch: ["I've got a bus to catch."],
     willBeDirtyTomorrow: ["It'll still be dirty tomorrow, hon."],
+    worksFullDays: [
+      "Full days now, is it?",
+      "I won't be any faster, hon.",
+      "Just here longer.",
+    ],
+    worksShortDays: [
+      "Short days again, I see.",
+      "I'd told my sister I was needed.",
+      "I'll call her back, then.",
+    ],
     asksForTowel: [
       "Hello, I'm in Room {{room}}.",
       "Could I get an extra towel?",
@@ -285,6 +295,7 @@ export const en: Language = {
     goodNight: "Goodnight",
     runningShoes: "Running shoes",
     bigCoffeeMachine: "Bigger coffee machine",
+    fullDays: "Sally works full days",
     goodMorning: "Good morning!",
     goodAfternoon: "Good afternoon!",
     goodEvening: "Good evening!",
@@ -338,11 +349,17 @@ export const en: Language = {
       signed: "No regards, the bank",
     },
   ],
-  shop: { title: "The shop", have: "You have", yours: "Yours" },
+  shop: {
+    ...{ title: "The shop", have: "You have", yours: "Yours" },
+    takeBack: "Take back",
+  },
   aboutItem: {
     runningShoes: "You move {{percentFaster}}% faster.",
     bigCoffeeMachine: "Holds {{holds}} cups instead of {{before}}.",
+    fullDays: "From tomorrow, 7 AM to 7 PM.",
   },
+  aDay: "{{amount}} a day",
+  untilTakenBack: "{{amount}} a day, until you take it back.",
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
   missing: "You need {{amount}} more.",

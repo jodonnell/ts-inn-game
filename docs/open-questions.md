@@ -1321,3 +1321,20 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.1b) Measured, with a guest in each room: about 4 cups a day with three rooms, and 5 with five. So the bigger machine
   saves about one refill a day, of 3 seconds, and now and then a guest who finds it empty. Worth 80? Default: as asked,
   to be seen in play.
+- (3.2) Sally's full days are on offer from Saturday evening on, the first day on which she works. Default: so.
+- (3.2) They cost nothing as they are agreed on, so also who has no money can. The button says "$50 a day". Default: so.
+- (3.2) Taken back on the same evening, it is as if nothing had been agreed on, and she says nothing of it. Default: so.
+- (3.2) She comes between 7:20 and 8 AM and goes between 5:45 and 6:30 PM, once she is done with her room. With much to
+  do that can be 8:45 PM. It is `maid.extras.fullDays` in `src/sim/config/chores.ts`. Default: so.
+- (3.2) A page that is still open after 4 AM changes the day that has begun, both her hours and her pay: her times are
+  drawn at 6 AM, when all pages are closed. Default: so.
+- (3.2) What she has to say of a change she says as she comes into the lobby with a player in it, or to the first who
+  speaks to her. If nobody does that day, she keeps it for a later one. Default: so.
+- (3.2) The bill still doesn't say what she costs tomorrow, only the mortgage. Should it, now that it can change? Default:
+  no, as the shop comes after it.
+- (3.2) Measured, in an inn with five rooms to make up that nobody else cleans: one room on a short day, and two or three
+  on a full one. Worth 50 a day? Default: as asked, to be seen in play.
+- (3.2) SAVE_VERSION 84, no upgrade. Default: so.
+- (3.2) Seen in review, and older than this: in five of six games a save didn't load back to exactly the same state. In the
+  two that were looked into, it was a guest's place on Friday at 5:41 PM. The cause isn't known. Default: left as it is,
+  to be looked into apart from this plan.

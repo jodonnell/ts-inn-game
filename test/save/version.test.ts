@@ -177,6 +177,7 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "extras.fullDays[]: number",
   "fire.fed: number",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.linen: string",
@@ -398,6 +399,7 @@ const SHAPE = [
   "maid.random: number",
   "maid.shift.from: number",
   "maid.shift.until: number",
+  "maid.tells: string",
   "mice.room-3.place.room: string",
   "mice.room-3.place.x: number",
   "mice.room-3.place.y: number",
@@ -851,9 +853,13 @@ it("has a new version whenever older saves may not fit any more", () => {
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
+  const longDays: GameState = {
+    ...{ ...sally, extras: { fullDays: [1] } },
+    maid: { ...sally.maid, tells: "fullDays" },
+  }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor, equipped],
+    ...[boardedUp, paidFor, equipped, longDays],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -884,7 +890,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 83,
+    version: 84,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1064,6 +1070,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWaitLonger",
       "willWaitUntilReady",
       "wontMind",
+      "worksFullDays",
+      "worksShortDays",
       "yawns",
       "youShouldSeeWhatTheyLeave",
     ],

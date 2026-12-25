@@ -4,6 +4,22 @@ import type { Rect } from "../world"
 
 const MUD_PATCH: Rect = { x: -1200, y: -800, width: 2400, height: 1200 }
 
+/** What Sally can be paid for besides her wage: see extras.ts. */
+export type ExtraId = "fullDays"
+
+const EXTRAS = {
+  /** What it costs more for each day, and when she comes and goes then */
+  // She is due at 7 AM, and to stay until 7 PM.
+  fullDays: {
+    perDay: 50,
+    comes: { from: 7 * 60 + 20, to: 8 * 60 },
+    goes: { from: 17 * 60 + 45, to: 18 * 60 + 30 },
+  },
+} satisfies Record<
+  ExtraId,
+  Readonly<{ perDay: number; [more: string]: unknown }>
+>
+
 export const CHORES = {
   /** How many steps one person takes to clean a patch of mud. */
   // 2 seconds
@@ -108,6 +124,7 @@ export const CHORES = {
     // She is due at 9 AM, and to stay until 4 PM.
     comes: { from: 9 * 60 + 30, to: 10 * 60 + 30 },
     goes: { from: 14 * 60, to: 15 * 60 },
+    extras: EXTRAS,
     /** How far she walks in a step */
     // 60 px a second, half as fast as a player
     speed: 300,

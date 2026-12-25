@@ -1,6 +1,7 @@
 import { timeOf } from "./clock"
-import type { Config } from "./config"
+import type { Config, ExtraId } from "./config"
 import type { LineId } from "./dialogue"
+import { hasExtraOn } from "./extras"
 import type { GameState, Maid, Player } from "./state"
 import { roomAt, type Rect, type World } from "./world"
 import { isSaidBy } from "./speech"
@@ -10,6 +11,10 @@ import { bodyOf } from "./standing"
  * What Sally says to a player beside her who says something kind, with empty hands
  * and nothing nearer to use. It is a grumble, by what she is up to, and changes nothing: she goes on
  * with that as she says it, and nobody can tell her what to do.
+ *
+ * Once something that she is paid more for has changed (see extras.ts), she first has
+ * something to say about that, for which she stops: to who speaks to her, or as she comes
+ * in, see maid.ts.
  */
 
 /** What a tap next to Sally does. */
@@ -20,6 +25,25 @@ export const GRUMBLES = {
   smoking: ["isOnHerBreak", "fiveMoreMinutes"],
   leaving: ["hasBusToCatch", "willBeDirtyTomorrow"],
 } as const satisfies Record<string, readonly LineId[]>
+
+/** What she thinks of each such thing once she has it, and once she has it no more. */
+export const OF_EXTRAS = {
+  fullDays: { given: "worksFullDays", taken: "worksShortDays" },
+} as const satisfies Record<ExtraId, Record<"given" | "taken", LineId>>
+
+/** Sally as she says so from a step on, which she does once. */
+export const tellOf = (
+  state: Pick<GameState, "extras">,
+  extra: ExtraId,
+  { tells: _, ...maid }: Maid,
+  here: NonNullable<Maid["here"]>,
+  since: number,
+): Maid => {
+  void _
+  const { given, taken } = OF_EXTRAS[extra]
+  const line = hasExtraOn(state, extra, maid.day) ? given : taken
+  return { ...maid, here: { ...here, says: { line, since } } }
+}
 
 /** Sally, if she is in a room, as something to tap there. */
 export const maidIn = (
@@ -59,12 +83,14 @@ const grumblesNow = (
  */
 export const grumble = (state: GameState, maid: Maid, config: Config): Maid => {
   const { here } = maid
-  if (!here) return maid
+  const since = state.step + 1 + config.replySteps
+  // Another may have spoken to her in the same step: she answers both at once.
+  if (!here || here.says?.since === since) return maid
+  if (maid.tells) return tellOf(state, maid.tells, maid, here, since)
   const lines = grumblesNow(state, here, config).filter(
     (line) => line !== here.says?.line,
   )
   // As good as by chance, as nobody presses at a set step
   const line = lines[state.step % lines.length]
-  const since = state.step + 1 + config.replySteps
   return { ...maid, here: { ...here, says: { line, since } } }
 }

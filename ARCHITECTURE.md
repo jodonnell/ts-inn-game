@@ -90,7 +90,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
 - **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
   `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
-  What the inn has bought for good is in `innOwns`. As anything is bought for the inn, nobody in the shop can press
+  What the inn has bought for good is in `innOwns`. What Sally is paid more for by the day costs nothing there: it is
+  agreed on, and taken back in the same place by an id of its own, and is on each evening's bill (see Sally below). As anything is bought for the inn, nobody in the shop can press
   anything for a moment.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
   names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
@@ -297,6 +298,11 @@ room until it is done or its guest is back in it, also when it is time to go. Af
 and then before it is done.
 In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
 What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
+She can be paid more by the day for what is in `CONFIG.maid.extras`, for now full days (`extras.ts`). `extras` in the
+state has, for each, the days as of which it was agreed on and taken back by turns. The bill for any day and all before it
+follows from that, and only the next day can still change. Her times are drawn as players get up, when nobody
+can be in the shop any more, so her hours and her pay of a day always agree. After a change she has something to say about it once
+(`tells`): as she comes into the lobby with a player in it, or else to the first who speaks to her.
 The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what the next day's will be.
 Who can't pay all of it finds a letter from the bank there, ruder on each evening in a row (`eveningsShort`). For that the
 state keeps the last day on which all was paid (`paidUp`), which stays as it is however many players close the bill.

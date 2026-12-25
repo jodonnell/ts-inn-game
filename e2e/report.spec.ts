@@ -95,7 +95,7 @@ const LARGEST_BILL: GameState = {
   })),
 }
 
-/** The shop with all that it can have, and too little money for any of it. */
+/** The shop with all that it can have, and too little money for all but Sally. */
 const FULLEST_SHOP: GameState = {
   ...SAVED,
   step: stepAt(24 + 22),
@@ -143,6 +143,33 @@ const expectLetterToFit = async (page: Page, width: number, height: number) => {
   expect(size).toBeGreaterThanOrEqual(12)
 }
 
+/** In the shop nothing of one thing is over another, off the paper, or over its price. */
+const expectThingsApart = async (page: Page) => {
+  const isApart = await report(page)
+    .locator(".item")
+    .evaluateAll((items) =>
+      items.map((item) => {
+        const own = item.getBoundingClientRect()
+        const price = item.querySelector(".price")!.getBoundingClientRect()
+        const isInside = [...item.children].every((child) => {
+          const { top, bottom, right } = child.getBoundingClientRect()
+          return (
+            top >= own.top - 0.5 &&
+            bottom <= own.bottom + 0.5 &&
+            right <= own.right + 0.5
+          )
+        })
+        const texts = [...item.querySelectorAll("dt, .about")].map((text) => {
+          const words = document.createRange()
+          words.selectNodeContents(text)
+          return words.getBoundingClientRect().right
+        })
+        return isInside && texts.every((right) => right <= price.left)
+      }),
+    )
+  expect(isApart).toEqual([true, true, true, true])
+}
+
 for (const [width, height] of [
   [1440, 900],
   [390, 700],
@@ -181,6 +208,7 @@ for (const [width, height] of [
     await openSaved(page, "&locale=es", FULLEST_SHOP)
     await expect(report(page)).toContainText("Zapatillas de correr")
     await expect(report(page)).toContainText("Cafetera más grande")
+    await expect(report(page)).toContainText("Sally, jornada completa")
     await expect(report(page)).toContainText("Reparar la habitación 4")
     for (const box of await report(page).getByRole("button").all()) {
       const { x, y, ...size } = (await box.boundingBox())!
@@ -189,19 +217,11 @@ for (const [width, height] of [
       expect(x + size.width).toBeLessThanOrEqual(width - 8)
       expect(y + size.height).toBeLessThanOrEqual(height - 8)
     }
-    // Nothing of one thing is over another.
-    const isInside = await report(page)
-      .locator(".item")
-      .evaluateAll((items) =>
-        items.map((item) => {
-          const own = item.getBoundingClientRect()
-          return [...item.children].every((child) => {
-            const { top, bottom } = child.getBoundingClientRect()
-            return top >= own.top - 0.5 && bottom <= own.bottom + 0.5
-          })
-        }),
-      )
-    expect(isInside).toEqual([true, true, true])
+    await expectThingsApart(page)
+    // What is missing takes more room in English.
+    await openSaved(page, "&locale=en", FULLEST_SHOP)
+    await expect(report(page)).toContainText("Repair Room 4")
+    await expectThingsApart(page)
   })
 }
 

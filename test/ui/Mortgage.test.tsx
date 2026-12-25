@@ -92,6 +92,14 @@ describe("the mortgage over the game", () => {
     expect(screen.getByRole("button", { name: "Pay $130" })).not.toBeNull()
   })
 
+  it("tells what a full day of hers costs, on the evening of each", async () => {
+    const extras = { fullDays: [2, 3] }
+    const { show } = await mount({ ...game(0, { day: 2 }), extras })
+    expect(dialog().textContent).toContain("Staff: Sally-$80")
+    await show({ ...game(0, { day: 3 }), extras })
+    expect(dialog().textContent).toContain("Staff: Sally-$30")
+  })
+
   describe("with a letter from the bank", () => {
     /** Its text on the evening after so many on which all was paid, or null. */
     const letterAfter = (paidUp: number, day: number, money = 0) => ({

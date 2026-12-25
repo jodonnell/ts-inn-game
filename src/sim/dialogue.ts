@@ -166,6 +166,9 @@ export type LineId =
   | "fiveMoreMinutes"
   | "hasBusToCatch"
   | "willBeDirtyTomorrow"
+  /** The first thing she says to a player once she works full days, and short ones again. */
+  | "worksFullDays"
+  | "worksShortDays"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -531,6 +534,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   fiveMoreMinutes: plain(20),
   hasBusToCatch: plain(24),
   willBeDirtyTomorrow: plain(35),
+  // From the front door to behind the desk too
+  worksFullDays: shouted(31, 30, 26),
+  worksShortDays: shouted(31, 40, 29),
   asksForTowel: {
     sentences: [31, 28],
     choices: [

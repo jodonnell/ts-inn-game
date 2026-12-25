@@ -356,6 +356,24 @@ const areRepairsRight: Rule = (_, state, config) => {
   )
 }
 
+/**
+ * What Sally is paid more for changes once a day at most, after her first and until the
+ * next one. She only speaks of it once it has.
+ */
+const areExtrasRight: Rule = (_, state, config) => {
+  const { extras, maid } = state
+  const today = dayOf(timeOf(state, config), config)
+  return (
+    Object.values(extras).every((days) =>
+      days.every(
+        (day, i) =>
+          day > (days[i - 1] ?? config.maid.firstDay) && day <= today + 1,
+      ),
+    ) &&
+    (!maid.tells || extras[maid.tells].some((day) => day <= maid.day))
+  )
+}
+
 /** The coffee machine has no more in it than it holds. */
 const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   coffee === undefined ||
@@ -367,7 +385,7 @@ const RULES: readonly Rule[] = [
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

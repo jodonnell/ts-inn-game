@@ -185,6 +185,60 @@ describe("the shop over the game", () => {
     })
   })
 
+  describe("with Sally, whom they have met", () => {
+    const { firstDay } = CONFIG.maid
+    /** That evening, with full days agreed on or not. */
+    const met = (
+      fullDays: readonly number[] = [],
+      change: Partial<Player> = {},
+    ): GameState => ({
+      ...game(0, { inBed: firstDay, ...change }),
+      extras: { fullDays },
+    })
+    const sally = () => screen.getByRole("button", { name: /^Sally/ })
+
+    it("offers her full days by what they cost a day, also without any money", async () => {
+      const { show } = await mount(met())
+      expect(dialog().textContent).toContain("Sally works full days")
+      expect(dialog().textContent).toContain("From tomorrow, 7 AM to 7 PM.")
+      expect(sally().textContent).toBe("$50 a day")
+      expect(sally().getAttribute("aria-disabled")).toBe("false")
+      fireEvent.click(sally())
+      expect(await show(met())).toBe("fullDays")
+    })
+
+    it("has them taken back there, but not by a press meant for the other", async () => {
+      const { show } = await mount(met())
+      const agreed = [firstDay + 1]
+      await show(met(agreed, { reads: CONFIG.closeSteps }))
+      expect(sally().textContent).toBe("Take back")
+      expect(sally().getAttribute("aria-disabled")).toBe("true")
+      expect(dialog().textContent).toContain(
+        "$50 a day, until you take it back.",
+      )
+      fireEvent.click(sally())
+      expect(await show(met(agreed))).toBeNull()
+      expect(document.activeElement).toBe(leave())
+      fireEvent.click(sally())
+      expect(await show(met(agreed))).toBe("end:fullDays")
+    })
+
+    it("isn't there before", async () => {
+      await mount(game(price))
+      expect(screen.queryByRole("button", { name: /^Sally/ })).toBeNull()
+    })
+
+    it("is in Spanish too", async () => {
+      const { show } = await mount(met(), "es")
+      expect(dialog().textContent).toContain("Sally, jornada completa")
+      expect(dialog().textContent).toContain("Desde mañana, de 7 a 19 h.")
+      expect(sally().textContent).toBe("$50 al día")
+      await show(met([firstDay + 1]))
+      expect(sally().textContent).toBe("Anular")
+      expect(dialog().textContent).toContain("$50 al día, hasta que lo anules.")
+    })
+  })
+
   describe("with closed rooms", () => {
     const [first, second] = ["room-4", "room-5"]
     const [cheap, dear] = CONFIG.repair.prices

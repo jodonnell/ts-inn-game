@@ -154,6 +154,7 @@ export const eventsIn = (
       random: isRandom,
       day: whole(-1, MOST_DAYS),
       shift: maybe(where(isShift, ({ from, until }) => from < until)),
+      tells: maybe(keyOf(config.maid.extras)),
       here: maybe(
         recordOf<NonNullable<Maid["here"]>>({
           place: isPlace,

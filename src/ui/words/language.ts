@@ -1,7 +1,8 @@
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
-import type { InnItemId, ItemId } from "@/src/sim/config"
+import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
+import type { EndId } from "@/src/sim/extras"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
@@ -104,7 +105,7 @@ export type MortgageId =
   "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
 /** What is said in the shop besides its things. */
-export type ShopId = "title" | "have" | "yours"
+export type ShopId = "title" | "have" | "yours" | "takeBack"
 
 /** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
 export type TextId = "sick"
@@ -261,7 +262,7 @@ export type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  choice: Texts<SaidId>
+  choice: Texts<Exclude<SaidId, EndId>>
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
@@ -271,7 +272,10 @@ export type Language = Readonly<{
   letters: readonly [Letter, Letter, Letter]
   shop: Texts<ShopId>
   /** What each thing in it does. */
-  aboutItem: Texts<ItemId | InnItemId>
+  aboutItem: Texts<ItemId | InnItemId | ExtraId>
+  /** What Sally is paid more for something, and the same once it is agreed on. */
+  aDay: string
+  untilTakenBack: string
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string

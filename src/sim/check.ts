@@ -79,6 +79,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
     innOwns: setOf(keyOf(config.innShop)),
+    extras: recordOf<GameState["extras"]>({ fullDays: listOf(isDay) }),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

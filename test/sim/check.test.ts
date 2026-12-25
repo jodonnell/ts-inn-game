@@ -1278,6 +1278,40 @@ describe("Sally, in a state from outside", () => {
   ])("is refused: %s", (_, maid) => {
     expect(read({ ...now, maid })).toBeNull()
   })
+
+  it("has other hours from days in their order, after her first and until tomorrow", () => {
+    const { firstDay } = CONFIG.maid
+    const today = firstDay + 3
+    const evening = at(now, today * DAY + 21 * HOUR)
+    const having = (fullDays: unknown) =>
+      read(copy({ ...evening, extras: { fullDays } }))
+    for (const right of [[], [today + 1], [firstDay + 1, today, today + 1]])
+      expect(having(right)?.extras).toEqual({ fullDays: right })
+    for (const wrong of [
+      ...[[today + 2], [firstDay], [today, today], [today + 1, today]],
+      ...[["soon"], [today - 0.5], today, {}, null],
+    ])
+      expect(having(wrong)).toBeNull()
+    expect(having(undefined)).toBeNull()
+  })
+
+  it("has something to say of other hours only once she has them", () => {
+    const telling = (
+      fullDays: readonly number[],
+      tells: unknown = "fullDays",
+    ) =>
+      read(
+        copy({
+          ...{ ...at(now, 3 * DAY), extras: { fullDays } },
+          maid: { random: 1, day: 2, tells },
+        }),
+      )
+    expect(telling([2])).not.toBeNull()
+    expect(telling([])).toBeNull()
+    expect(telling([3])).toBeNull()
+    expect(telling([2], "wings")).toBeNull()
+  })
+
   it("has things in hand only while she is there", () => {
     const [id] = Object.keys(now.litter)
     const litter = { ...now.litter, [id]: { kind: "carried", by: SALLY } }

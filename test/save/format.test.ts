@@ -19,7 +19,8 @@ import {
 import { blownTo } from "@/src/sim/wind"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
-import { at, DAY, minutesOf } from "../sim/saturday"
+import { at, DAY, HOUR, minutesOf } from "../sim/saturday"
+import { emptyInn } from "../sim/sallysDay"
 import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
 
@@ -95,10 +96,12 @@ it("says which version of saves it is, and where everybody is by their room", ()
     stormHit: ____________,
     reopensOn: _____________,
     innOwns: ______________,
+    extras: _______________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
   void [__________, ___________, ____________, _____________, ______________]
+  void _______________
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -486,6 +489,16 @@ it("says what the inn has bought, once it has", () => {
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+it("says what was agreed on with Sally, once anything has been", () => {
+  const { firstDay } = CONFIG.maid
+  const evening = emptyInn(firstDay + 1, 21 * HOUR)
+  const state: GameState = { ...evening, extras: { fullDays: [firstDay + 1] } }
+  expect(savedGame().state).not.toHaveProperty("extras")
+  const saved = JSON.parse(writeSave(state)) as { state: unknown }
+  expect(saved.state).toHaveProperty("extras", state.extras)
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
 it("says how full the big can is, and nothing of it while it is empty", () => {
   const savedOf = (state: GameState) =>
     (JSON.parse(writeSave(state)) as { state: object }).state
@@ -705,8 +718,10 @@ it.each([
   81,
   // The last in which the shop had nothing for the inn but repairs
   82,
+  // The last in which Sally worked no full days
+  83,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(83)
+  expect(SAVE_VERSION).toBe(84)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

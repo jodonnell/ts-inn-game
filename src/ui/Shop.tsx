@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { ItemHud, ShopHud } from "./hud/evening"
+import { isBought } from "@/src/sim/shop"
 import { sizeFor } from "./brass"
 import { Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
@@ -8,7 +9,9 @@ import type { Words } from "./words"
 /** How high each thing is: five of them fit on a sign that can still be read. */
 const HIGH = 124
 /** How wide the text of each can be, beside its picture and its price. */
-const TEXT_WIDTH = 510
+const TEXT_WIDTH = 450
+/** And what its button says, so that it is no wider than a short price has it. */
+const BUTTON_WIDTH = 150
 
 /** A running shoe from its side, with lines behind it for how fast it is. */
 const Shoe = () => (
@@ -75,22 +78,65 @@ const CoffeeMachine = () => (
   </svg>
 )
 
+/** A clock with most of its day filled in, for longer hours. */
+const LongDay = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <circle cx="75" cy="55" r="49" fill="#b9b2a4" strokeWidth="5" />
+      <circle cx="75" cy="55" r="37" fill="#fff6dc" strokeWidth="4" />
+      <path
+        d="M75 55L56.500 87A37 37 0 1 1 93.500 87Z"
+        fill="#f0be57"
+        stroke="none"
+      />
+      <path
+        d="M75 23V29M75 81V87M43 55H49M101 55H107"
+        fill="none"
+        strokeWidth="4"
+      />
+      <path d="M75 55L62 77" fill="none" strokeWidth="8" />
+      <path d="M75 55V30" fill="none" strokeWidth="5" />
+      <circle cx="75" cy="55" r="5" fill="#85262c" strokeWidth="3" />
+    </g>
+  </svg>
+)
+
 const pictureOf = ({ kind }: ItemHud) => {
   switch (kind) {
     case "own":
       return <Shoe />
     case "inn":
       return <CoffeeMachine />
+    case "extra":
+      return <LongDay />
     case "repair":
       return <Hammer />
   }
 }
 
 /** What it is called, and what it does. */
-const textsOf = (item: ItemHud, words: Words) =>
-  item.kind === "repair"
-    ? { name: words.repairRoom(item.room), about: words.aboutRepair() }
-    : { name: words.item(item.id), about: words.aboutItem(item.id) }
+const textsOf = (item: ItemHud, words: Words) => {
+  switch (item.kind) {
+    case "repair":
+      return { name: words.repairRoom(item.room), about: words.aboutRepair() }
+    case "extra":
+      return {
+        name: words.item(item.extra),
+        about: item.isAgreed
+          ? words.untilTakenBack(item.perDay)
+          : words.aboutExtra(item.extra),
+      }
+    default:
+      return { name: words.item(item.id), about: words.aboutItem(item.id) }
+  }
+}
+
+/** What its button says: a price, unless there is nothing to pay at once. */
+const labelOf = (item: ItemHud, words: Words) => {
+  if (item.kind === "extra")
+    return item.isAgreed ? words.shop("takeBack") : words.aDay(item.perDay)
+  return isBought(item) ? words.shop("yours") : words.money(item.price)
+}
 
 type ItemProps = Readonly<{
   item: ItemHud
@@ -100,15 +146,14 @@ type ItemProps = Readonly<{
 }>
 
 const Item = ({ item, isMarked, words, controls }: ItemProps) => {
-  const { id, price, missing, canBuy } = item
+  const { id, missing, canBuy } = item
   const { name, about } = textsOf(item, words)
-  const isOwned = item.kind !== "repair" && item.isOwned
   const button = useRef<HTMLButtonElement>(null)
   // The one with the focus is always the marked one.
   useLayoutEffect(() => {
     if (isMarked) button.current?.focus()
   }, [isMarked])
-  const label = isOwned ? words.shop("yours") : words.money(price)
+  const label = labelOf(item, words)
   return (
     <div className="item" style={{ height: units(HIGH) }}>
       {pictureOf(item)}
@@ -129,6 +174,7 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
           aria-disabled={!canBuy}
           onFocus={() => controls.pointAt(id)}
           onClick={canBuy ? () => controls.choose(id) : undefined}
+          style={{ fontSize: units(sizeFor(label, 46, BUTTON_WIDTH, 0.46)) }}
         >
           {label}
         </button>

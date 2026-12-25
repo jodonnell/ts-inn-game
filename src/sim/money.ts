@@ -1,4 +1,5 @@
 import type { Config } from "./config"
+import { wageOn, wagesUntil } from "./extras"
 import type { GameState, Payment } from "./state"
 
 /*
@@ -37,7 +38,7 @@ export type Bill = Readonly<{
   left: number
 }>
 
-type Money = Pick<GameState, "payments" | "spent">
+type Money = Pick<GameState, "payments" | "spent" | "extras">
 
 /**
  * What is due on a day that costs so much, and on all until then so much together, of
@@ -56,14 +57,10 @@ const billOf = (
 }
 
 /** What Sally is owed on the evening of a day, counted as `dayOf` does. */
-export const wagesOf = (
-  state: Money,
-  day: number,
-  { maid: { wage, firstDay } }: Config,
-): Bill =>
+export const wagesOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    wage,
-    wage * Math.max(0, day + 1 - firstDay),
+    wageOn(state, day, config),
+    wagesUntil(state, day, config),
     ...([state.spent.wages, moneyOf(state)] as const),
   )
 

@@ -1,6 +1,7 @@
 import { ceremonyOf, dayPaid, paidOn } from "./ceremony"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
+import { endIdOf, extrasIn } from "./extras"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
@@ -74,6 +75,7 @@ export const isPageChoice = (
 ): choice is PageChoiceId => {
   const all: readonly string[] = [
     ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
+    ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
     ...Object.keys(guestRooms).map(repairIdOf),
   ]
   return all.includes(choice)

@@ -78,8 +78,9 @@ Saturday evening: enough for one room, or for some relief, but not for both.
       one too. *The user's change; it was to be a machine that fills itself.*
 - [x] 3.1b **The shop sells things for the inn** besides those for one player, paid once even if two players buy at the same
       moment. **A bigger coffee machine** is the first: it holds 8 cups instead of 4. It can be made better again later.
-- [ ] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
+- [x] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
       taken back on any evening, and she has something to say about that.
+      *Measured with five dirty rooms and nobody else cleaning: 1 room on a short day, and 2 or 3 on a full one.*
 - [ ] 3.2b **Sally may drink coffee**, for 20 more each day, agreed and taken back like her full days, and with or without
       them. A cup makes her walk and work half as fast again for some three hours of the inn. She takes one from the
       machine as she comes in, and another when it wears off, so it empties sooner. With none left she is as slow as ever,

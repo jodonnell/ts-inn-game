@@ -2,7 +2,12 @@ import i18next from "i18next"
 import type { Seat } from "@/src/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Clock } from "@/src/sim/clock"
-import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
+import {
+  CONFIG,
+  type ExtraId,
+  type InnItemId,
+  type ItemId,
+} from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Reason } from "@/src/sim/stays"
@@ -102,12 +107,17 @@ export const createWords = (locale: Locale) => {
       return letters[Math.min(evenings, letters.length) - 1]
     },
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
-    item: (id: ItemId | InnItemId) => i18n.t(`choice.${id}`),
+    item: (id: ItemId | InnItemId | ExtraId) => i18n.t(`choice.${id}`),
     aboutItem: (id: ItemId | InnItemId) =>
       i18n.t(`aboutItem.${id}`, {
         ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
         before: CONFIG.coffee.holds,
       }),
+    aboutExtra: (id: ExtraId) => i18n.t(`aboutItem.${id}`),
+    /** What is paid for something on each evening. */
+    aDay: (amount: number) => i18n.t("aDay", { amount: money(amount) }),
+    untilTakenBack: (amount: number) =>
+      i18n.t("untilTakenBack", { amount: money(amount) }),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
     aboutRepair: () => i18n.t("aboutRepair"),
     /** How much more money something in the shop takes. */

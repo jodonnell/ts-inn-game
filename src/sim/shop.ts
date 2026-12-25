@@ -1,4 +1,11 @@
-import type { Config, InnItemId, ItemId } from "./config"
+import type { Config, ExtraId, InnItemId, ItemId } from "./config"
+import {
+  changeExtra,
+  endIdOf,
+  extrasIn,
+  hasExtraOn,
+  type EndId,
+} from "./extras"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -7,11 +14,13 @@ import type { World } from "./world"
 /*
  * The shop, which players can buy from before they go to sleep, all with the money of the
  * inn. Some of it is for whoever buys it, once and for good. The rest is for the inn, and
- * is bought once for all players: things that it has for good, and repairs.
+ * is bought once for all players: things that it has for good, and repairs. What Sally
+ * is paid more for costs nothing there, but goes on each evening's bill from the next one
+ * on, until it is taken back in the same place: see extras.ts.
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
-export type WareId = ItemId | InnItemId | RepairId
+export type WareId = ItemId | InnItemId | RepairId | ExtraId | EndId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -30,10 +39,25 @@ export type Ware =
       isOwned: boolean
     }>
   | (Readonly<{ kind: "repair" }> & Repair)
+  | Readonly<{
+      kind: "extra"
+      /** It is agreed on by the one, and taken back by the other. */
+      id: ExtraId | EndId
+      extra: ExtraId
+      isAgreed: boolean
+      /** How much more Sally is paid for each day with it. */
+      perDay: number
+    }>
 
 type Shop = Pick<
   GameState,
-  "payments" | "spent" | "players" | "closedRooms" | "reopensOn" | "innOwns"
+  | "payments"
+  | "spent"
+  | "players"
+  | "closedRooms"
+  | "reopensOn"
+  | "innOwns"
+  | "extras"
 >
 
 /** Everything for one player that it ever has. */
@@ -50,11 +74,12 @@ export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
-  state: Pick<Shop, "closedRooms" | "reopensOn" | "innOwns">,
+  state: Pick<Shop, "closedRooms" | "reopensOn" | "innOwns" | "extras">,
   player: Player,
   config: Config,
 ): readonly Ware[] => {
   const repair = nextRepair(world, state, config)
+  const day = player.inBed ?? 0
   return [
     ...itemsIn(config).map((id) => ({
       ...{ kind: "own" as const, id, price: config.shop[id].price },
@@ -64,13 +89,26 @@ export const waresFor = (
       ...{ kind: "inn" as const, id, price: config.innShop[id].price },
       isOwned: state.innOwns.includes(id),
     })),
+    // Nobody has met her before that.
+    ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
+      const isAgreed = hasExtraOn(state, extra, day + 1)
+      return {
+        ...{ kind: "extra" as const, extra, isAgreed },
+        id: isAgreed ? endIdOf(extra) : extra,
+        perDay: config.maid.extras[extra].perDay,
+      }
+    }),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
   ]
 }
 
 /** Whether there is nothing more to pay for it. */
 export const isBought = (ware: Ware): boolean =>
-  ware.kind !== "repair" && ware.isOwned
+  (ware.kind === "own" || ware.kind === "inn") && ware.isOwned
+
+/** What it costs as it is picked. What Sally is paid is only on the evening's bill. */
+export const priceOf = (ware: Ware): number =>
+  ware.kind === "extra" ? 0 : ware.price
 
 /** What of that they can buy now. */
 export const buyableFor = (
@@ -80,7 +118,7 @@ export const buyableFor = (
   config: Config,
 ): readonly Ware[] =>
   waresFor(world, state, player, config).filter(
-    (ware) => !isBought(ware) && ware.price <= moneyOf(state),
+    (ware) => !isBought(ware) && priceOf(ware) <= moneyOf(state),
   )
 
 /**
@@ -125,6 +163,12 @@ const withWare = <T extends Shop>(
         reopensOn: { ...state.reopensOn, [ware.room]: day + 1 },
         players: heldBack(state.players, config),
       }
+    case "extra":
+      return {
+        ...state,
+        extras: changeExtra(state, ware.extra, day),
+        players: heldBack(state.players, config),
+      }
   }
 }
 
@@ -145,7 +189,7 @@ export const buy = <T extends Shop>(
   const { spent } = state
   return {
     ...withWare(state, playerId, ware, day, config),
-    spent: { ...spent, shop: spent.shop + ware.price },
+    spent: { ...spent, shop: spent.shop + priceOf(ware) },
   }
 }
 

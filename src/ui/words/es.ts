@@ -186,6 +186,16 @@ export const es: Language = {
     fiveMoreMinutes: ["Cinco minutitos más."],
     hasBusToCatch: ["Se me va el autobús."],
     willBeDirtyTomorrow: ["Mañana seguirá sucio, cielo."],
+    worksFullDays: [
+      "Así que ahora jornada completa.",
+      "No voy a ir más rápido, cielo.",
+      "Solo voy a estar más rato.",
+    ],
+    worksShortDays: [
+      "Otra vez media jornada, ya veo.",
+      "Le dije a mi hermana que me necesitaban.",
+      "Pues nada, la llamo otra vez.",
+    ],
     asksForTowel: [
       "Hola, llamo de la habitación {{room}}.",
       "¿Podría traerme otra toalla?",
@@ -282,6 +292,7 @@ export const es: Language = {
     goodNight: "Buenas noches",
     runningShoes: "Zapatillas de correr",
     bigCoffeeMachine: "Cafetera más grande",
+    fullDays: "Sally, jornada completa",
     goodMorning: "¡Buenos días!",
     goodAfternoon: "¡Buenas tardes!",
     goodEvening: "¡Buenas noches!",
@@ -335,11 +346,17 @@ export const es: Language = {
       signed: "Sin saludos, el banco",
     },
   ],
-  shop: { title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
+  shop: {
+    ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
+    takeBack: "Anular",
+  },
   aboutItem: {
     runningShoes: "Te mueves un {{percentFaster}} % más rápido.",
     bigCoffeeMachine: "Hace {{holds}} tazas en vez de {{before}}.",
+    fullDays: "Desde mañana, de 7 a 19 h.",
   },
+  aDay: "{{amount}} al día",
+  untilTakenBack: "{{amount}} al día, hasta que lo anules.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",

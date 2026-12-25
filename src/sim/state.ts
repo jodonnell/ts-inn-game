@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { InnItemId, ItemId } from "./config"
+import type { ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -416,6 +416,8 @@ export type Maid = Readonly<{
   day: number
   /** When she does on that day. It is missing until her first day, and once she has gone. */
   shift?: Shift
+  /** What was agreed on or taken back, and she has yet to say to a player what she thinks of it. */
+  tells?: ExtraId
   /** Where she is, and what she does. It is missing while she isn't there. */
   here?: Readonly<{
     place: Place
@@ -541,6 +543,11 @@ export type GameState = Readonly<{
   reopensOn: Readonly<Record<string, number>>
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly InnItemId[]
+  /**
+   * The days as of which Sally has each thing that she is paid more for: from the first of
+   * them on she does, from the second not any more, and so on by turns. See extras.ts.
+   */
+  extras: Readonly<Record<ExtraId, readonly number[]>>
   phone: Phone
   maid: Maid
   /** Oldest first. */

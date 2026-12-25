@@ -1,5 +1,6 @@
 import { arrivalsFor } from "./arrivals"
 import { CONFIG, type Config } from "./config"
+import { NO_EXTRAS } from "./extras"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { KeyHolder, Laundry, GameState } from "./state"
@@ -108,6 +109,7 @@ export const createGame = (
     stormHit: {},
     reopensOn: {},
     innOwns: [],
+    extras: NO_EXTRAS,
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
     // And another for her

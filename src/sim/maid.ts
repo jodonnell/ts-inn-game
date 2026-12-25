@@ -11,6 +11,8 @@ import {
   taskOf,
   type Task,
 } from "./housework"
+import { extrasIn, hasExtraOn } from "./extras"
+import { OF_EXTRAS, tellOf } from "./grumbling"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
 import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
@@ -23,7 +25,8 @@ import { isSaidBy } from "./speech"
 /*
  * Sally, the old maid whom the inn employs. She misses the first day. On every other
  * she comes in later than she should and leaves earlier, by times that are drawn for
- * each day, and is slow at everything. What she is paid is in money.ts.
+ * each day, and is slow at everything. What she is paid is in money.ts, and on which days
+ * she works longer in extras.ts.
  *
  * On the morning after the first day she turns up as soon as the children have gone, says
  * how little she cares, and goes out to smoke until she is due.
@@ -38,18 +41,27 @@ import { isSaidBy } from "./speech"
 
 type Here = NonNullable<Maid["here"]>
 
-/** Sally with the times of a day that has begun, once for each. */
-const planDay = (maid: Maid, now: number, config: Config): Maid => {
-  const { firstDay, comes, goes } = config.maid
+/**
+ * Sally with the times of a day that has begun, once for each. That is as players get
+ * up: until then somebody can still agree on other hours for it, see extras.ts.
+ */
+const planDay = (state: GameState, now: number, config: Config): Maid => {
+  const { maid } = state
   const day = dayOf(now, config)
-  if (day < firstDay || day <= maid.day) return maid
+  const midnight = day * MINUTES_PER_DAY
+  if (day < config.maid.firstDay || day <= maid.day) return maid
+  if (now < midnight + config.bedtime.wakeAt) return maid
+  const { comes, goes } = hasExtraOn(state, "fullDays", day)
+    ? config.maid.extras.fullDays
+    : config.maid
+  const changed = extrasIn(config).find((id) => state.extras[id].includes(day))
   const { shift: _, ...before } = maid
   void _
-  const midnight = day * MINUTES_PER_DAY
   const from = numberIn(comes, before.random)
   const until = numberIn(goes, from.random)
   return {
     ...{ ...before, day, random: until.random },
+    ...(changed && { tells: changed }),
     shift: { from: midnight + from.value, until: midnight + until.value },
   }
 }
@@ -230,13 +242,36 @@ const stepHere = (
 
 const SEES_IT = "whatDidIMiss" satisfies LineId
 
-/** Whether she stands there and looks at the lobby still. */
-const isLooking = (state: GameState, { says }: Here, config: Config) =>
-  says?.line === SEES_IT && !isSaidBy(says, state.step, config)
+/** What she stops for as she says it: at the lobby, or to be heard out. */
+const STOPS_FOR: readonly LineId[] = [
+  SEES_IT,
+  ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
+]
+
+/** Whether she stands there to say one of those still, but never in a doorway. */
+const isStopping = (
+  state: GameState,
+  { says, through }: Here,
+  config: Config,
+) =>
+  says !== undefined &&
+  through === undefined &&
+  STOPS_FOR.includes(says.line) &&
+  !isSaidBy(says, state.step, config)
+
+/** Whether a player who can hear her is in the same room. */
+const isHeard = (world: World, { players }: GameState, place: Place) =>
+  players.some(
+    ({ away, inBed, ...player }) =>
+      !away &&
+      inBed === undefined &&
+      roomAt(world, player.place) === roomAt(world, place),
+  )
 
 /**
- * The state with Sally stopping, and saying so, as she has just come in from the street
- * to what children have left of the lobby: see morningAfter.ts.
+ * The state with Sally stopping as she has just come in from the street, and saying
+ * something: of what has changed for her to who is there, or else of what children have
+ * left of the lobby, see morningAfter.ts.
  */
 const lookingAround = (
   world: World,
@@ -252,6 +287,12 @@ const lookingAround = (
     here.through === undefined &&
     world.wayOut !== undefined &&
     through.from === roomAt(world, world.wayOut)
+  const { tells } = state.maid
+  if (hasComeIn && tells && isHeard(world, state, here.place))
+    return {
+      ...state,
+      maid: tellOf(state, tells, state.maid, here, state.step),
+    }
   const isAfterThem =
     haveJustPaid(state, config) || isMessLeft(world, state, config)
   // Once is enough, for all the times she has been out to smoke.
@@ -274,7 +315,7 @@ export const stepMaid = (
 ): GameState => {
   const { wayOut, smokingSpot: spot } = world
   const now = timeOf(before, config)
-  const maid = planDay(before.maid, now, config)
+  const maid = planDay(before, now, config)
   const state = maid === before.maid ? before : { ...before, maid }
   const { here, shift } = maid
   if (!shift || !wayOut || !spot) return state
@@ -285,7 +326,7 @@ export const stepMaid = (
       ? withHer(state, { place: wayOut })
       : state
   const { until } = shift
-  if (isLooking(state, here, config)) return state
+  if (isStopping(state, here, config)) return state
   const times = { spot, wayOut, until }
   const next = stepHere(world, state, here, now, times, config)
   return lookingAround(world, here, next, config)
