@@ -1,7 +1,14 @@
 import type { BufferGeometry } from "three"
 import { numberPlate, type Signed } from "./keys"
 import { join } from "./shapes"
-import { binSign, cupSign, nameSign, plungerSign, towelSign } from "./signs"
+import {
+  binSign,
+  cupSign,
+  nameSign,
+  plungerSign,
+  towelSign,
+  webSign,
+} from "./signs"
 
 /*
  * What is on the doors of guest rooms: their numbers and names, and the cards that guests
@@ -104,3 +111,7 @@ export const wantsCoffeeSign = (
 /** The same while their bin is full. */
 export const fullBinSign = (door: Readonly<{ middle: number; wall: number }>) =>
   cardOn(door, binSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
+
+/** The same while there is a cobweb over their bed. */
+export const cobwebSign = (door: Readonly<{ middle: number; wall: number }>) =>
+  cardOn(door, webSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))

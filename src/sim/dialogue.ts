@@ -179,6 +179,7 @@ export type LineId =
   | "saysToiletBlocked"
   | "asksForCoffee"
   | "saysBinIsFull"
+  | "saysCobweb"
   | "thanksOnPhone"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
@@ -193,6 +194,9 @@ export type LineId =
   /** Said once their bin has been emptied, in time or late: see roomWishes.ts. */
   | "getsBinEmptied"
   | "getsBinEmptiedLate"
+  /** The same of the cobweb over their bed. */
+  | "getsCobwebSwept"
+  | "getsCobwebSweptLate"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -582,6 +586,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     ],
     isByPhone: true,
   },
+  saysCobweb: {
+    sentences: [31, 31, 20],
+    choices: [
+      { id: "seeToIt", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
@@ -591,6 +603,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsCoffeeLate: plain(15, 24),
   getsBinEmptied: plain(17, 19),
   getsBinEmptiedLate: plain(16, 26),
+  getsCobwebSwept: plain(16, 18),
+  getsCobwebSweptLate: plain(14, 35),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
   isThatToLieThere: plain(32),

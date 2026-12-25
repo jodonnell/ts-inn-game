@@ -321,10 +321,10 @@ export type Power =
   Readonly<{ out: number; work: number }> | Readonly<{ back: number }>
 
 /**
- * What guests call about: a towel or a coffee to be brought, a blocked toilet, or a full
- * bin.
+ * What guests call about: a towel or a coffee to be brought, a blocked toilet, a full
+ * bin, or a cobweb over their bed.
  */
-export type Want = "towel" | "toilet" | "coffee" | "bin"
+export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb"
 
 /**
  * What a guest wants, and since when: the step they said so. `work` is how many

@@ -718,6 +718,8 @@ describe("the inn's scene", () => {
       expect(seenAt(scene, onSign), room).toBe("wants a coffee")
       show(still(withGuest({ wants: { what: "bin", since: 0 } })), "ann")
       expect(seenAt(scene, onSign), room).toBe("bin is full")
+      show(still(withGuest({ wants: { what: "cobweb", since: 0 } })), "ann")
+      expect(seenAt(scene, onSign), room).toBe("cobweb over the bed")
       // Also while they are out for a while
       show(still(withGuest({ wants, plan: "out" })), "ann")
       expect(seenAt(scene, onSign), room).toBe("wants a towel")

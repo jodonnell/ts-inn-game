@@ -5,6 +5,7 @@ import {
   stepsIn,
   timeOf,
 } from "./clock"
+import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isToiletBlocked, toiletOf } from "./jobs"
@@ -30,6 +31,7 @@ import { heardFar } from "./hearing"
 const ASKS = {
   ...{ towel: "asksForTowel", toilet: "saysToiletBlocked" },
   ...{ coffee: "asksForCoffee", bin: "saysBinIsFull" },
+  cobweb: "saysCobweb",
 } as const satisfies Record<Want, LineId>
 const WANTS = Object.keys(ASKS) as readonly Want[]
 
@@ -108,7 +110,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "bins")
+  | ("towels" | "laundry" | "bins" | "webs")
 >
 
 /**
@@ -155,6 +157,8 @@ export const stepPhone = (
         what !== last &&
         (what !== "towel" || towels > wanted) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
+        (what !== "cobweb" ||
+          (room !== null && isWebOverBed(world, after, room))) &&
         (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
         // Some never drink any.
         (what !== "coffee" ||

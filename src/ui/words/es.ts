@@ -231,6 +231,13 @@ export const es: Language = {
       "Hola, llamo de la habitación {{room}}.",
       "¿Podrían vaciarme la papelera?",
     ],
+    saysCobweb: [
+      "Hola, llamo de la habitación {{room}}.",
+      "Hay una telaraña sobre mi cama.",
+      "Así no puedo dormir.",
+    ],
+    getsCobwebSwept: ["¡Ah, ya no está!", "Vuelvo a respirar."],
+    getsCobwebSweptLate: ["Ah, ya no está.", "Empezaba a ser de la familia."],
     getsBinEmptied: ["¡Ah, mucho mejor!", "Muchísimas gracias."],
     getsBinEmptiedLate: ["Ah, la papelera.", "Ya me había hecho al olor."],
     findsRoomMadeUp: ["¡Ay, qué bonito está todo!"],

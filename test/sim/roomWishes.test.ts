@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
+import { bedOf } from "@/src/sim/beds"
 import { stepsIn } from "@/src/sim/clock"
+import { webOverBed } from "@/src/sim/cobwebs"
 import { CONFIG } from "@/src/sim/config"
 import { type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -8,13 +10,19 @@ import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Want } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
-import { findRoom, middleOf, type Place, type Rect } from "@/src/sim/world"
+import {
+  distance,
+  findRoom,
+  middleOf,
+  type Place,
+  type Rect,
+} from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { frozenTick } from "./frozen"
 import { askedAt } from "./heard"
 import { at, DAY, HOUR, until } from "./saturday"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
-import { PRESS, guestOf, playerOf, withGuest } from "./states"
+import { HOLD, PRESS, guestOf, playerOf, withGuest } from "./states"
 
 const { playerHalfSize: half } = CONFIG
 const ROOM = "room-3"
@@ -32,7 +40,10 @@ const canOf = (state: GameState) =>
   interactionsOf(world, state, playerOf(state), CONFIG)
 
 /** Somewhere in the room from where a player reaches this, clear of what stands there. */
-const beside = (thing: Rect): Place => {
+const beside = (
+  thing: Rect,
+  isSo: (place: Place) => boolean = () => true,
+): Place => {
   const { reach, unitsPerTile } = CONFIG
   const room = world.rooms[ROOM]
   const gap = unitsPerTile / 4
@@ -41,7 +52,8 @@ const beside = (thing: Rect): Place => {
       if (
         findRoom(world, { x, y }) === ROOM &&
         isInReach({ x, y }, thing, CONFIG) &&
-        !isStuck({ x, y }, room, CONFIG)
+        !isStuck({ x, y }, room, CONFIG) &&
+        isSo({ x, y })
       )
         return { x, y }
   throw new Error("Nobody can get at it")
@@ -139,5 +151,55 @@ describe("a call about a full bin", () => {
     expect(guestOf(start, CALLER).lateWish).toBe(true)
     const taken = step(step(start, { ann: PRESS }))
     expect(guestOf(taken, CALLER).says?.line).toBe("getsBinEmptiedLate")
+  })
+})
+
+describe("a call about a cobweb over the bed", () => {
+  const { id } = webOverBed(world, ROOM)!
+  /** One hangs there, whatever else is swept. */
+  const hung = (state: GameState): GameState => {
+    const { [id]: _, ...webs } = state.webs
+    void _
+    return { ...state, webs }
+  }
+  /** Where a player sweeps it, and nothing else. */
+  const bySweeping = () => {
+    const web = world.rooms[ROOM].webs!.find((each) => each.id === id)!
+    const start = hung(inn(hallwayEntrance))
+    return beside(web, (place) => {
+      const { hold } = canOf({ ...start, players: [{ id: "ann", place }] })
+      return hold?.id === id
+    })
+  }
+
+  it("is about the one that hangs nearest to it, in every room", () => {
+    for (const room of Object.keys(world.guestRooms)) {
+      const bed = middleOf(bedOf(world, room)!)
+      const { on } = webOverBed(world, room)!
+      for (const other of world.rooms[room].webs!)
+        expect(distance(on, bed)).toBeLessThanOrEqual(distance(other.on, bed))
+    }
+  })
+
+  it("comes only while it hangs there", () => {
+    const start = inn(hallwayEntrance)
+    expect(mayAsk(start)).not.toContain("cobweb")
+    expect(mayAsk(hung(start))).toContain("cobweb")
+    const state = askedFor("cobweb", hung(inn(BY_PHONE)))
+    expect(guestOf(state, CALLER).wants?.what).toBe("cobweb")
+    expect(saved(state)).toEqual(state)
+  })
+
+  it.each([
+    [0, "getsCobwebSwept"],
+    [LATE, "getsCobwebSweptLate"],
+  ] as const)("is over once it is swept, %i steps later: %s", (ago, thanks) => {
+    let state = hung(wanting("cobweb", bySweeping(), ago))
+    state = step(state, { ann: PRESS })
+    expect(guestOf(state, CALLER).wants).toBeDefined()
+    for (let i = 0; i <= CONFIG.cobweb.workSteps; i += 1)
+      state = step(state, { ann: HOLD })
+    expect(guestOf(state, CALLER).wants).toBeUndefined()
+    expect(guestOf(state, CALLER).says?.line).toBe(thanks)
   })
 })

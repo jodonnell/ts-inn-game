@@ -1251,6 +1251,8 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A guest calls about a full bin, and it is full from then on, whatever was in it before. So their word is always true.
   Default: so.
 - Any bag that is taken out of it does, whoever does it, and they thank from wherever they are in the room. Default: so.
+- The cobweb over a bed is the one that hangs nearest to it, and nobody calls about it while it is swept, which is for a
+  day or two. Sally doesn't sweep any, as before. Default: so.
 - Each thing to ask for is as likely as another, but never the same twice in a row, and there are as many calls a day as
   before. So there are fewer calls for towels, coffee and toilets. Default: so.
 - SAVE_VERSION 86, no upgrade. Default: so.

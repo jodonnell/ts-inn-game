@@ -234,6 +234,16 @@ export const en: Language = {
       "Hello, I'm in Room {{room}}.",
       "Could somebody empty my bin?",
     ],
+    saysCobweb: [
+      "Hello, I'm in Room {{room}}.",
+      "There's a cobweb over my bed.",
+      "I can't sleep under that.",
+    ],
+    getsCobwebSwept: ["Oh, it's gone!", "I can breathe again."],
+    getsCobwebSweptLate: [
+      "Oh, it's gone.",
+      "It had started to feel like family.",
+    ],
     getsBinEmptied: ["Oh, much better!", "Thank you so much."],
     getsBinEmptiedLate: ["Oh, the bin.", "I'd got used to the smell."],
     findsRoomMadeUp: ["Oh, how lovely!"],

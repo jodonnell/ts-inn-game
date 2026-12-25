@@ -18,6 +18,8 @@ export const PLUNGER = { handle: 0xb07a45, cup: 0xa8322a }
 const CUP = { china: 0x3f86ad, coffee: 0x5a3220, steam: 0xb9a78c }
 /** Of a full bin */
 const BIN = { tin: 0x7a8a8c, rim: 0x4e5c5e, paper: 0xb9a78c, bottle: 0x3f7a4c }
+/** Of a cobweb, and the bed under it */
+const WEB = { thread: 0x6f7f88, bed: 0x3f86ad }
 
 /** How thick the strokes of a letter are, if it is 1 tall. */
 const STROKE = 0.17
@@ -192,6 +194,21 @@ export const binSign = (place: SignPlace): BufferGeometry[] =>
     [[-0.25, 0.48, 0.5, 0.06], 0.025, BIN.rim],
     [[-0.17, 0.54, 0.16, 0.12], 0.015, BIN.paper],
     [[0.02, 0.54, 0.13, 0.17], 0.015, BIN.bottle],
+  ])
+
+/** A sign with a cobweb on it, and who made it. */
+export const webSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    // From the corner above, over a bed
+    [[-0.42, 0.7, 0.62, 0.025], 0.015, WEB.thread],
+    [[-0.42, 0.24, 0.025, 0.485], 0.015, WEB.thread],
+    [[-0.42, 0.56, 0.42, 0.025], 0.015, WEB.thread],
+    [[-0.28, 0.4, 0.025, 0.325], 0.015, WEB.thread],
+    [[-0.42, 0.4, 0.24, 0.025], 0.015, WEB.thread],
+    [[-0.12, 0.54, 0.025, 0.185], 0.015, WEB.thread],
+    [[0.17, 0.42, 0.015, 0.3], 0.015, WEB.thread],
+    [[0.12, 0.33, 0.115, 0.1], 0.02, INK],
+    [[-0.1, 0.12, 0.5, 0.12], 0.025, WEB.bed],
   ])
 
 /** A sign of enamel with a name on it, a word to a line. */

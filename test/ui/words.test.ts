@@ -499,6 +499,29 @@ it("has a guest call about a full bin, and thank who empties it", () => {
   ])
 })
 
+it("has a guest call about a cobweb, and thank who sweeps it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("saysCobweb", { ...ABOUT, room: "4" }),
+      words.line("getsCobwebSwept", ABOUT),
+      words.line("getsCobwebSweptLate", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. There's a cobweb over my bed. I can't sleep under that.",
+      "Oh, it's gone! I can breathe again.",
+      "Oh, it's gone. It had started to feel like family.",
+    ],
+    [
+      "Hola, llamo de la habitación 4. Hay una telaraña sobre mi cama. Así no puedo dormir.",
+      "¡Ah, ya no está! Vuelvo a respirar.",
+      "Ah, ya no está. Empezaba a ser de la familia.",
+    ],
+  ])
+})
+
 it("has a guest call for a coffee, and thank who brings it", () => {
   const said = LOCALES.map((each) => {
     const words = createWords(each)
