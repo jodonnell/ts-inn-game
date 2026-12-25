@@ -40,6 +40,10 @@ const searchParams = () => new URLSearchParams(window.location.search)
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
 
+/** What is to go wrong in a game alone, as asked for in the address of a dev build. */
+const troubleAskedFor = () =>
+  import.meta.env.MODE === "production" ? null : searchParams().get("trouble")
+
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
   isBrowserTest() ? window.__newGameTestBroker : undefined
@@ -208,6 +212,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    trouble: troubleAskedFor(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

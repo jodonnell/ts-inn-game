@@ -10,6 +10,7 @@ import { createAutosave, type Autosave } from "./autosave"
 import type { Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
 import { createLocalGame, type Game } from "./localGame"
+import { createTrouble } from "./trouble"
 import type { Memory } from "./memory"
 import {
   hostRoom,
@@ -112,6 +113,8 @@ type MenuOptions = Readonly<{
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
+  /** What goes wrong in a game alone, on demand: see trouble.ts. */
+  trouble?: string | null
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
@@ -137,6 +140,7 @@ const setAddress = (code: string) => {
 export const createMenu = ({
   controls,
   seed,
+  trouble = null,
   memory,
   openTransport,
   reload,
@@ -276,7 +280,10 @@ export const createMenu = ({
 
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
-    const game = createLocalGame({ seed: seed(), scene: true, from, players })
+    const game = createLocalGame({
+      ...{ seed: seed(), scene: true, from, players },
+      bring: createTrouble(trouble),
+    })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
     isSaved = from !== undefined && alone.keep(from)

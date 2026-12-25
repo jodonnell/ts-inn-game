@@ -51,6 +51,8 @@ type LocalGameOptions = LoopTime &
     from?: GameState
     /** It goes on while the page is hidden, as somebody else plays in it too. */
     keepsGoing?: boolean
+    /** What becomes of each new state, for a trouble on demand: see trouble.ts. */
+    bring?: (state: GameState) => GameState
     /** Where each player's input comes from, by player id. */
     players: Readonly<Record<string, InputSource>>
   }>
@@ -61,6 +63,7 @@ export const createLocalGame = ({
   scene,
   from,
   players,
+  bring = (state) => state,
   ...time
 }: LocalGameOptions): Game => {
   let current =
@@ -104,7 +107,7 @@ export const createLocalGame = ({
       )
       skipsScene = false
       previous = current
-      current = tick(innWorld, current, { ...gone, ...taken })
+      current = bring(tick(innWorld, current, { ...gone, ...taken }))
       watchers.tell(current)
     },
   })
