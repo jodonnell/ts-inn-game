@@ -12,8 +12,8 @@ import type { World } from "./world"
 
 type Rehearse = (world: World, players: readonly string[]) => GameState
 
-/** Two early guests of this game come down before 7:30 AM. */
-const SEED = 1
+/** Two early guests of this game come out before 7:30 AM, one of them for a coffee. */
+const SEED = 11
 
 /** A Monday, for who works to go to work too early. */
 const DAY = 3

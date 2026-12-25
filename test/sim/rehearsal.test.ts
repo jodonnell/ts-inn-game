@@ -24,6 +24,18 @@ it("begins a game as players get up on the morning after the clocks went back", 
   expect(tick(world, state, {}).step).toBe(state.step + 1)
 })
 
+it("has two of them come out too early, one of them for a coffee", () => {
+  let state = rehearsalOf(world, "clocks", ["p1"])!
+  const plans = new Map<string, string>()
+  while (minutesOf(state) % DAY < CONFIG.coffee.from) {
+    for (const { id, hourOff, plan } of state.guests)
+      if (hourOff === "about" && !plans.has(id)) plans.set(id, plan)
+    state = tick(world, state, {})
+  }
+  expect(plans.size).toBeGreaterThan(1)
+  expect([...plans.values()]).toContain("getCoffee")
+})
+
 it("knows of no other trouble", () => {
   expect(rehearsalOf(world, "nothing", ["p1"])).toBeUndefined()
 })
