@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { bedIdOf } from "@/src/sim/betterBeds"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -30,6 +31,8 @@ const CLOSING = Object.keys(world.guestRooms).filter(
   (room) => world.guestRooms[room].closesOn !== undefined,
 )
 const [first, second] = CLOSING
+/** The better beds of all rooms */
+const BEDS = Object.keys(world.guestRooms).map(bedIdOf)
 const DAY_CLOSED = world.guestRooms[first].closesOn!
 const [cheap, dear] = CONFIG.repair.prices
 const { price: shoes } = CONFIG.shop.runningShoes
@@ -50,7 +53,7 @@ const shopping = (
   return {
     ...evening,
     closedRooms: CLOSING,
-    innOwns: innItemsIn(CONFIG),
+    innOwns: [...innItemsIn(CONFIG), ...BEDS],
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),

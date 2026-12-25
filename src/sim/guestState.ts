@@ -109,6 +109,8 @@ export type Booking = Readonly<{
   cameLater?: true
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
+  /** It had a better bed as they were given it: see betterBeds.ts. It is missing if not. */
+  fineBed?: true
   /** They could choose their room themselves, and have said which. */
   asked: boolean
   /** They were given another room after their first. */

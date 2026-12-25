@@ -1380,4 +1380,10 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Faster washer) It washes in an hour in place of two, from the next load on. The dryer is as before. Default: so.
 - (Faster washer) It can wake who sleeps in Rooms 1 and 2, one in two over a whole wash: in the evening, and by day who has
   a hangover. That costs a star, once a stay. The old washer wakes nobody. It has no sound of its own yet. Default: so.
+- (Better beds) The shop has one at a time, for the rooms in their order, and none for a boarded-up room. Choose the
+  room? Default: no, as with repairs.
+- (Better beds) Whoever is given the key from then on pays 15 more for each night, also if they moved there from another
+  room. Who sleeps there already pays as before. Default: so.
+- (Better beds) They mind more as follows: once anything has bothered them, it costs one star more, once a stay, and the
+  report says "They expected more for what they paid". A stay with nothing wrong is as good as in any other bed. Default: so.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

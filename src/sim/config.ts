@@ -18,7 +18,7 @@ export type {
   TraitId,
 } from "./config/guests"
 export type { ExtraId } from "./config/chores"
-export type { InnItemId, ItemId } from "./config/money"
+export type { BedId, InnItemId, ItemId } from "./config/money"
 export type { HeardFar, TimeRange } from "./config/ranges"
 
 /** The same, but nothing in it can be changed, however deep. */

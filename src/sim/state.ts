@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -550,7 +550,7 @@ export type GameState = Readonly<{
    */
   reopensOn: Readonly<Record<string, number>>
   /** What the inn has bought for all players, in that order: see shop.ts. */
-  innOwns: readonly InnItemId[]
+  innOwns: readonly (InnItemId | BedId)[]
   /**
    * Since which step nobody has been by each door that is open, by its id. It is missing
    * until doors shut themselves: see doorClosers.ts.

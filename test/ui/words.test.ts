@@ -113,6 +113,9 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
     )
+    // Or with a better bed in it
+    for (const id of ["offerRoom5", "offerMaster"] as const)
+      expect(words.choice(id, null, 123)).toMatch(/\. 123\.$/)
     // Any other is offered in the same words.
     const five = { room: "5", price: one }
     expect(words.choice("offerRoom", five)).toBe(
@@ -1035,6 +1038,7 @@ describe.each([
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
+      "They expected more for what they paid.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1075,6 +1079,7 @@ describe.each([
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
+      "Esperaba más por lo que pagó.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1119,7 +1124,7 @@ describe.each([
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
         ...["lateWish", "noCoffee"],
-        ...["madeUp", "notMadeUp"],
+        ...["madeUp", "notMadeUp", "expectedMore"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

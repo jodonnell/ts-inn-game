@@ -273,6 +273,9 @@ export type Language = Readonly<{
   shop: Texts<ShopId>
   /** What each thing in it does. */
   aboutItem: Texts<ItemId | InnItemId | ExtraId>
+  /** The same for a better bed, which names its room, and what it does. */
+  betterBed: string
+  aboutBetterBed: string
   /** What Sally is paid more for something, and the same once it is agreed on. */
   aDay: string
   untilTakenBack: string

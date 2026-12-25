@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, type Scene } from "three"
-import { CONFIG, type InnItemId } from "@/src/sim/config"
+import { bedIdOf } from "@/src/sim/betterBeds"
+import { CONFIG } from "@/src/sim/config"
+import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
 import { shownIn } from "./looking"
 import { builtInn, find, game, hall, lobby } from "./shownInn"
@@ -11,12 +13,21 @@ import { quietInn as world } from "../quietInn"
  * What the inn has bought and one can see: see upgrades.ts in src/render.
  */
 
+type Thing = GameState["innOwns"][number]
+
 /** What each is called in the picture, and where somebody is who sees it. */
-const SEEN: readonly (readonly [InnItemId, string, Place])[] = [
+const SEEN: readonly (readonly [Thing, string, Place])[] = [
   ["tipJar", "tip jar", lobby],
+  ...Object.keys(world.guestRooms).map(
+    (room) =>
+      [
+        ...([bedIdOf(room), `${room}: bed crown`] as const),
+        world.guestRooms[room].guestDestination,
+      ] as const,
+  ),
 ]
 
-const showing = (innOwns: readonly InnItemId[], place: Place) => {
+const showing = (innOwns: readonly Thing[], place: Place) => {
   const { scene, show } = builtInn()
   show(still(game({ ann: place }, { innOwns })), "ann")
   return scene

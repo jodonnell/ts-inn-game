@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { bedIdOf } from "@/src/sim/betterBeds"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import { createWords, LOCALES } from "@/src/ui/words"
 
@@ -16,6 +18,15 @@ describe.each(LOCALES)("the words for things in the shop in %s", (locale) => {
       expect(text).toMatch(/\S/)
       // Nothing is left to be filled in, nor is it an id without any words.
       expect(text).not.toMatch(/[{}]|undefined|NaN|^choice\.|^aboutItem\./)
+    }
+  })
+
+  it("say which room a better bed is for, and what a night in it costs more", () => {
+    for (const [room, { keySlot }] of Object.entries(innWorld.guestRooms)) {
+      expect(words.item(bedIdOf(room))).toContain(` ${keySlot.label}`)
+      expect(words.aboutItem(bedIdOf(room))).toContain(
+        `$${CONFIG.betterBed.perNight} `,
+      )
     }
   })
 

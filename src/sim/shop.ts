@@ -1,4 +1,5 @@
-import type { Config, ExtraId, InnItemId, ItemId } from "./config"
+import { nextBed } from "./betterBeds"
+import type { BedId, Config, ExtraId, InnItemId, ItemId } from "./config"
 import {
   changeExtra,
   endIdOf,
@@ -20,7 +21,7 @@ import type { World } from "./world"
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
-export type WareId = ItemId | InnItemId | RepairId | ExtraId | EndId
+export type WareId = ItemId | InnItemId | BedId | RepairId | ExtraId | EndId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -33,7 +34,7 @@ export type Ware =
     }>
   | Readonly<{
       kind: "inn"
-      id: InnItemId
+      id: InnItemId | BedId
       price: number
       /** Whether the inn has it already. */
       isOwned: boolean
@@ -64,7 +65,7 @@ type Shop = Pick<
 export const itemsIn = ({ shop }: Config): readonly ItemId[] =>
   Object.keys(shop) as ItemId[]
 
-/** And everything for the inn, but for repairs. */
+/** And everything for the inn, but for beds and repairs. */
 export const innItemsIn = ({ innShop }: Config): readonly InnItemId[] =>
   Object.keys(innShop) as InnItemId[]
 
@@ -79,6 +80,7 @@ export const waresFor = (
   config: Config,
 ): readonly Ware[] => {
   const repair = nextRepair(world, state, config)
+  const bed = nextBed(world, state)
   const day = player.inBed ?? 0
   return [
     ...itemsIn(config).map((id) => ({
@@ -89,6 +91,14 @@ export const waresFor = (
       ...{ kind: "inn" as const, id, price: config.innShop[id].price },
       isOwned: state.innOwns.includes(id),
     })),
+    ...(bed
+      ? [
+          {
+            ...{ kind: "inn" as const, id: bed, isOwned: false },
+            price: config.betterBed.price,
+          },
+        ]
+      : []),
     // Nobody has met her before that.
     ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
       const isAgreed = hasExtraOn(state, extra, day + 1)

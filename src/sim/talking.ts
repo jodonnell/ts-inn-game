@@ -1,3 +1,4 @@
+import { hasBetterBed } from "./betterBeds"
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
@@ -52,6 +53,11 @@ export type Outcome = Readonly<{
 export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
   ...{ offerOther: otherRoomFor, offerRoom: roomToOffer },
 }
+
+/** Those that always name the same room, with what a night in it costs. */
+export const FIXED_OFFERS = {
+  ...{ offerRoom5: ROOM_5, offerMaster: MASTER_BEDROOM },
+} as const satisfies Partial<Record<SaidId, string>>
 
 /**
  * Whether a condition of an answer to a guest is met. A room is free if nobody
@@ -267,7 +273,7 @@ export const keyToGive = (
  * Gives a guest the key that `keyToGive` says, and its room. If they had
  * another, its key goes back on the rack. They pay as they check out.
  */
-const handKey = <T extends Handover>(
+const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
   state: T,
   playerId: string,
   guest: Guest,
@@ -277,9 +283,12 @@ const handKey = <T extends Handover>(
   const room = keyToGive(state, playerId, guest.id, kept)
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
+  const { fineBed: _, ...before } = setOff(guest)
+  void _
   const settled: Guest = {
-    ...setOff(guest),
+    ...before,
     room,
+    ...(hasBetterBed(state, room) && { fineBed: true }),
     moved: guest.room !== null,
   }
   return {
@@ -299,7 +308,9 @@ const handKey = <T extends Handover>(
  * changes nothing if someone else whose tap was settled before it is talking to
  * the guest now.
  */
-export const startTalk = <T extends Handover & Pick<GameState, "players">>(
+export const startTalk = <
+  T extends Handover & Pick<GameState, "players" | "innOwns">,
+>(
   state: T,
   playerId: string,
   guestId: string,

@@ -283,9 +283,9 @@ export const es: Language = {
   },
   choice: {
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
-    offerRoom5: "Tengo la habitación 5 para usted. 50.",
+    offerRoom5: "Tengo la habitación 5 para usted. {{price}}.",
     offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
-    offerMaster: "Tengo la habitación principal para usted. 90.",
+    offerMaster: "Tengo la habitación principal para usted. {{price}}.",
     letThemChoose: "Puede elegir usted.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
     getItReady: "Voy a prepararla.",
@@ -377,6 +377,9 @@ export const es: Language = {
     fullDays: "Desde mañana, de 7 a 19 h.",
     coffeeBreaks: "Con una taza va un {{percentFaster}} % más rápido.",
   },
+  betterBed: "Cama mejor, habitación {{room}}",
+  aboutBetterBed:
+    "${{perNight}} más por noche, de huéspedes más quisquillosos.",
   aDay: "{{amount}} al día",
   untilTakenBack: "{{amount}} al día, hasta que lo anules.",
   repairRoom: "Reparar la habitación {{room}}",
@@ -406,6 +409,7 @@ export const es: Language = {
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",
     notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
+    expectedMore: "Esperaba más por lo que pagó.",
   },
   stars: "{{stars}} de 5 estrellas",
   checkingOut:

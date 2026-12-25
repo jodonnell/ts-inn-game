@@ -1,3 +1,4 @@
+import { bedIdOf } from "./betterBeds"
 import { eventsIn } from "./check/events"
 import { guestIn, isReason } from "./check/guests"
 import {
@@ -84,7 +85,14 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
-    innOwns: setOf(keyOf(config.innShop)),
+    innOwns: setOf(
+      keyOf<GameState["innOwns"][number]>({
+        ...config.innShop,
+        ...Object.fromEntries(
+          Object.keys(world.guestRooms).map((room) => [bedIdOf(room), 0]),
+        ),
+      }),
+    ),
     ajar: maybe(areOf(doorsIn(world), isStep)),
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),

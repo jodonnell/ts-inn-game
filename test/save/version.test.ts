@@ -248,6 +248,7 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].fineBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
@@ -871,6 +872,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     guests: known.guests.map((each) => ({
       ...each,
       heardWasher: true as const,
+      fineBed: true as const,
     })),
   }
   const longDays: GameState = {

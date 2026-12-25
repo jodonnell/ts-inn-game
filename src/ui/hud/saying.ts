@@ -1,9 +1,15 @@
+import { hasBetterBed, priceOfNight } from "@/src/sim/betterBeds"
 import type { Config } from "@/src/sim/config"
-import { DIALOGUE, type LineId, type SaidId } from "@/src/sim/dialogue"
+import {
+  DIALOGUE,
+  type ChoiceId,
+  type LineId,
+  type SaidId,
+} from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
 import { billOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
+import { FIXED_OFFERS, OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
@@ -33,6 +39,8 @@ export type ToldHud = Told &
   Readonly<{
     about: AboutGuest
     other: OtherRoom | null
+    /** What the answers name that always offer the same room, if it isn't as usual. */
+    prices?: Partial<Record<ChoiceId, number>>
     /** The phone that the guest is on, unless they are there. */
     phone?: Rect
     /** Where they stand, if they are no guest. */
@@ -71,16 +79,32 @@ export type SaidHud = Readonly<{
 }> &
   (
     | Readonly<{ line: LineId; about: AboutGuest }>
-    | Readonly<{ choice: SaidId; other: OtherRoom | null }>
+    | Readonly<{ choice: SaidId; other: OtherRoom | null; price?: number }>
   )
 
 /** A room that is offered to a guest, by its name. */
 const offered = (
   world: World,
+  state: GameState,
   room: string | null | undefined,
-  { roomPrices }: Config,
+  config: Config,
 ): OtherRoom | null =>
-  room ? { room: numberOf(world, room), price: roomPrices[room] } : null
+  room
+    ? { room: numberOf(world, room), price: priceOfNight(state, room, config) }
+    : null
+
+/** What a night costs that an answer offers which always names the same room, if more. */
+const dearer = (
+  state: GameState,
+  choice: SaidId,
+  config: Config,
+): number | undefined => {
+  const offers: Partial<Record<SaidId, string>> = FIXED_OFFERS
+  const room = offers[choice]
+  return room !== undefined && hasBetterBed(state, room)
+    ? priceOfNight(state, room, config)
+    : undefined
+}
 
 export const toldFor = (
   world: World,
@@ -96,11 +120,16 @@ export const toldFor = (
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
+  const prices = told.choices.flatMap((id) => {
+    const price = dearer(state, id, config)
+    return price === undefined ? [] : [[id, price] as const]
+  })
   return {
     ...told,
     ...phoneOf(world, told.line),
     about: aboutOf(world, guest, config),
-    other: offered(world, rooms.find(Boolean), config),
+    other: offered(world, state, rooms.find(Boolean), config),
+    ...(prices.length > 0 && { prices: Object.fromEntries(prices) }),
   }
 }
 
@@ -145,8 +174,15 @@ export const saidBy = (
   if (!said || !isSeen(place)) return theirs
   const { choice, since } = said
   const room = answered?.room
-  const other = offered(world, room, config)
-  return [...theirs, { by: { kind: "player", id }, choice, since, other }]
+  const other = offered(world, state, room, config)
+  const price = dearer(state, choice, config)
+  return [
+    ...theirs,
+    {
+      ...{ by: { kind: "player", id }, choice, since, other },
+      ...(price !== undefined && { price }),
+    },
+  ]
 }
 
 /** The door of a room that is first on the way to another. */

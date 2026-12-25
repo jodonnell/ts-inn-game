@@ -6,6 +6,9 @@ export type ItemId = "runningShoes" | "keyRing"
 export type InnItemId =
   "bigCoffeeMachine" | "doorClosers" | "tipJar" | "fasterWasher"
 
+/** Or a better bed for one of its rooms, by the room's name: see betterBeds.ts. */
+export type BedId = `bed:${string}`
+
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
   ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
@@ -70,6 +73,11 @@ export const MONEY = {
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: INN_SHOP,
+  /**
+   * What a better bed costs, for one room at a time, and how much more a night in it does:
+   * see betterBeds.ts.
+   */
+  betterBed: { price: 70, perNight: 15 },
   /**
    * What it costs to repair the first room that the storm has closed, and the second,
    * whichever they are: see repairs.ts. And how many things and patches of mud lie on

@@ -20,9 +20,13 @@ import { isTalkedTo } from "./standing"
 
 /** What all the nights of a guest cost, in the room they have, if any. */
 const fullPriceOf = (
-  { room, cameOn, checksOut }: Guest,
-  { roomPrices }: Config,
-): number => (room === null ? 0 : (checksOut - cameOn) * roomPrices[room])
+  { room, cameOn, checksOut, fineBed }: Guest,
+  { roomPrices, betterBed }: Config,
+): number =>
+  room === null
+    ? 0
+    : (checksOut - cameOn) *
+      (roomPrices[room] + (fineBed ? betterBed.perNight : 0))
 
 /** What they would pay for them now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>

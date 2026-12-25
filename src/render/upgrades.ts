@@ -1,12 +1,16 @@
 import type { BufferGeometry } from "three"
-import type { InnItemId } from "@/src/sim/config"
+import { bedOf } from "@/src/sim/beds"
+import { bedIdOf } from "@/src/sim/betterBeds"
+import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import type { Point, World } from "@/src/sim/world"
 import { TOPS } from "./furniture"
 import {
   ball,
+  block,
   BRASS,
   cover,
+  cutout,
   glazed,
   join,
   mixed,
@@ -70,9 +74,52 @@ const tipJar = (): BufferGeometry[] => [
   cover(ball({ x: 0.02, z: 0 }, 0.27, 0.035, 0x6f9a6a, 0.6), "plain", 0),
 ]
 
+const DRAPE = 0x8b2f3a
+/** How high the drapes over a better bed hang from, clear of its headboard. */
+const CROWN = 1.6
+
+/** Drapes that part from a gilded crown to both posts of a headboard, over a bed so wide. */
+const bedCrown = (width: number): BufferGeometry[] => {
+  const middle = width / 2
+  const drape = (side: -1 | 1) => {
+    const at = (out: number, up: number) => [middle + side * out, up] as const
+    const corners = [
+      at(0.03, CROWN),
+      at(0.2, CROWN),
+      at(middle - 0.12, 1.3),
+      at(middle - 0.02, 0.92),
+      at(middle - 0.2, 0.92),
+      at(middle - 0.36, 1.22),
+      at(0.03, CROWN - 0.12),
+    ]
+    // Seen from the south, whichever side it is on
+    return cutout(
+      side === 1 ? corners.toReversed() : corners,
+      0.05,
+      0.05,
+      DRAPE,
+    )
+  }
+  return [
+    cover(drape(-1), "plain", 0),
+    cover(drape(1), "plain", 0),
+    polished(
+      block(
+        { x: middle - 0.26, z: 0.02, width: 0.52, depth: 0.16 },
+        CROWN - 0.03,
+        0.09,
+        BRASS,
+      ),
+    ),
+    ...[-0.2, 0, 0.2].map((out) =>
+      polished(ball({ x: middle + out, z: 0.1 }, CROWN + 0.1, 0.05, BRASS)),
+    ),
+  ]
+}
+
 /** What one sees of something the inn has, and where: in tiles from the corner of a room. */
 type Seen = Readonly<{
-  id: InnItemId
+  id: GameState["innOwns"][number]
   name: string
   room: string
   at: Point
@@ -81,13 +128,31 @@ type Seen = Readonly<{
   shapes: () => BufferGeometry[]
 }>
 
-const ALL: readonly Seen[] = [
+const IN_ROOMS: readonly Seen[] = [
   {
     // On the desk, between the bell and the post
     ...{ id: "tipJar", name: "tip jar", room: "lobby" },
     ...{ at: { x: 5.6, y: 7.65 }, height: TOPS.desk, shapes: tipJar },
   },
 ]
+
+/** The same over the bed of each guest room, for once that is a better one. */
+const overBeds = (world: World, { unitsPerTile }: Config): readonly Seen[] =>
+  Object.keys(world.guestRooms).flatMap((room) => {
+    const bed = bedOf(world, room)
+    if (!bed) return []
+    const corner = world.rooms[room]
+    return [
+      {
+        ...{ id: bedIdOf(room), name: `${room}: bed crown`, room, height: 0 },
+        at: {
+          x: (bed.x - corner.x) / unitsPerTile,
+          y: (bed.y - corner.y) / unitsPerTile,
+        },
+        shapes: () => bedCrown(bed.width / unitsPerTile),
+      },
+    ]
+  })
 
 /** Builds all of it, and shows what the inn has by now. */
 export const createUpgradeViews = ({
@@ -97,7 +162,8 @@ export const createUpgradeViews = ({
   materialOf,
   meshOf,
 }: Stage) => {
-  const views = ALL.flatMap(({ id, name, room, at, height, shapes }) => {
+  const all = [...IN_ROOMS, ...overBeds(world, config)]
+  const views = all.flatMap(({ id, name, room, at, height, shapes }) => {
     const corner = world.rooms[room] as World["rooms"][string] | undefined
     if (!corner) return []
     const { unitsPerTile } = config
