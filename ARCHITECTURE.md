@@ -300,6 +300,8 @@ next door is up too. Once somebody has been brought one, whoever is up next door
 and drinks any rings for one too, and so does who is next door to them, three times in a row at most and once a day for each
 room. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
 if they are about to leave, or have only just called. It costs them happiness once if nobody ever takes the call (`leftOut`).
+`?trouble=coffee-envy` in the address begins a game just before that, and saves none of it (`rehearsal.ts`). The game as it is
+built for players doesn't know it.
 
 ### Sally
 
