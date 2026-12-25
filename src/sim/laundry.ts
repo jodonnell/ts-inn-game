@@ -104,6 +104,16 @@ const nowIn = (
   config: Config,
 ) => timeOf({ step: cutSince(power) ?? step, playFrom }, config)
 
+/** For how many minutes a machine runs, which is less for the washer that can be bought. */
+const minutesFor = (
+  { innOwns }: Pick<GameState, "innOwns">,
+  machine: Machine,
+  { linen, innShop }: Config,
+): number =>
+  machine === "washer" && innOwns.includes("fasterWasher")
+    ? innShop.fasterWasher.washes
+    : linen[MACHINES[machine].minutes]
+
 /** Whether a machine has something in it that isn't done yet. */
 export const isRunning = (
   state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
@@ -343,7 +353,7 @@ export const stockIn = (
  * done comes out: in hand as much as they can hold, and the rest at their feet. The towels
  * come out as one lot. It changes nothing if someone settled before them has used the machine.
  */
-const tapMachine = <T extends Stocked>(
+const tapMachine = <T extends Stocked & Pick<GameState, "innOwns">>(
   world: World,
   state: T,
   machine: Machine,
@@ -351,7 +361,7 @@ const tapMachine = <T extends Stocked>(
   config: Config,
 ): T => {
   if (!machineTapOf(state, machine, by, config)) return state
-  const { takes, gives, minutes } = MACHINES[machine]
+  const { takes, gives } = MACHINES[machine]
   const put = handsOf(state, by.id, takes)
   const linen = put.sheets.reduce((left, id) => without(left, id), state.linen)
   const others = put.towels.reduce(
@@ -370,7 +380,7 @@ const tapMachine = <T extends Stocked>(
   const next: Load | null = isPut
     ? {
         ...{ sheets: put.sheets.length, towels: countOf(put.towels) },
-        until: now + config.linen[minutes],
+        until: now + minutesFor(state, machine, config),
       }
     : null
   const kept = keptBy(state, machine, by.id)
@@ -404,7 +414,7 @@ const tapMachine = <T extends Stocked>(
 }
 
 /** The state after a player's tap in the laundry, in the step after its own. */
-export const tapLaundry = <T extends Stocked>(
+export const tapLaundry = <T extends Stocked & Pick<GameState, "innOwns">>(
   world: World,
   state: T,
   tap: LaundryTap,

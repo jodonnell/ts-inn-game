@@ -1,6 +1,8 @@
 import { isAsleep } from "./beds"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
+import { hearsAtNight } from "./earplugs"
 import { isSomebodyIn, toldToGetOut } from "./intruding"
 import { numberIn, randomBelow } from "./random"
 import { nearestInReach } from "./reach"
@@ -140,7 +142,10 @@ const singOn = (
   }
 }
 
-type Around = Pick<GameState, "step" | "players" | "guests" | "random">
+type Around = Pick<
+  GameState,
+  "step" | "playFrom" | "players" | "guests" | "random" | "innOwns"
+>
 
 /** The guest rooms whose doors somebody has just passed, but for their own. */
 const roomsPassed = (
@@ -181,30 +186,31 @@ const voicesAt = (
     }),
   )
 
-/** What they shout, whom it wakes. */
-export const WOKEN_BY_SONG = [
+/** What they shout, whom that wakes, or anything else that isn't in their room. */
+export const WOKEN_BY_NOISE = [
   ...(["triesToSleep", "asksTheTime"] as const),
 ] as const satisfies readonly LineId[]
 
-export const isShoutedAtSong = (line: LineId): boolean =>
-  WOKEN_BY_SONG.some((each) => each === line)
+export const isShoutedAtNoise = (line: LineId): boolean =>
+  WOKEN_BY_NOISE.some((each) => each === line)
 
 /**
  * Somebody who was asleep, and sits up and shouts: at whoever is there, if anybody
  * is, to get out.
  */
-const wakeUp = (
+export const wokenBy = (
+  heard: "heardSinging" | "heardWasher" | "heardKaraoke",
   guest: Guest,
   isSomebodyThere: boolean,
   step: number,
 ): Guest => ({
-  ...{ ...guest, doing: { upset: 0 }, heardSinging: true },
+  ...{ ...guest, doing: { upset: 0 }, [heard]: true },
   ...(guest.hungover && { wantedQuiet: true }),
   says: {
     line: isSomebodyThere
       ? toldToGetOut(guest)
       : // As good as by chance, as nobody comes by at a set step
-        WOKEN_BY_SONG[step % WOKEN_BY_SONG.length],
+        WOKEN_BY_NOISE[step % WOKEN_BY_NOISE.length],
     since: step,
   },
 })
@@ -217,20 +223,24 @@ const wakeUp = (
 export const stepSinging = (
   world: World,
   before: GameState["guests"],
-  { step, players, guests, random: drawnBefore }: Around,
+  state: Around,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
+  const { step, players, guests } = state
+  const now = timeOf(state, config)
   const voices = voicesAt(world, before, guests)
-  let random = drawnBefore
+  let { random } = state
   const next = guests.map((guest) => {
     const { tipsy, place, room } = guest
     const voice = voices.get(room ?? "")
     if (voice && room !== null && isAsleep(guest)) {
       const drawn = randomBelow(random, 100)
       random = drawn.random
-      const wakes = drawn.value < config.singing.wakes[voice]
+      const percent = config.singing.wakes[voice]
+      const wakes = drawn.value < hearsAtNight(state, percent, now, config)
       if (!wakes) return guest
-      return wakeUp(guest, isSomebodyIn(world, players, room), step)
+      const isSomebodyThere = isSomebodyIn(world, players, room)
+      return wokenBy("heardSinging", guest, isSomebodyThere, step)
     }
     if (!tipsy) return guest
     if (roomAt(world, place) === room) return calmedDown(guest)

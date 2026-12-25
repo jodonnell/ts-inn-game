@@ -1,5 +1,5 @@
 import { timeOf } from "./clock"
-import type { Config, ExtraId } from "./config"
+import type { AnyExtraId, Config } from "./config"
 import type { LineId } from "./dialogue"
 import { hasExtraOn } from "./extras"
 import { isAtCoffee } from "./pot"
@@ -31,7 +31,13 @@ export const GRUMBLES = {
 export const OF_EXTRAS = {
   fullDays: { given: "worksFullDays", taken: "worksShortDays" },
   coffeeBreaks: { given: "mayHaveCoffee", taken: "losesCoffee" },
-} as const satisfies Record<ExtraId, Record<"given" | "taken", LineId>>
+  gum: { given: "chewsGum", taken: "losesGum" },
+} as const satisfies Record<AnyExtraId, Record<"given" | "taken", LineId>>
+
+/** What she says besides on a day with gum, whatever she is up to. */
+export const GUM = [
+  ...(["gumSticks", "gumIsNoCigarette"] as const),
+] as const satisfies readonly LineId[]
 
 /** What she says in front of an empty coffee machine: see pickMeUp.ts. */
 export const NOBODY_MADE_ANY = [
@@ -41,7 +47,7 @@ export const NOBODY_MADE_ANY = [
 /** Sally as she says so of the first of these from a step on, and has the others left to say. */
 export const tellOf = (
   state: Pick<GameState, "extras">,
-  [extra, ...others]: readonly ExtraId[],
+  [extra, ...others]: readonly AnyExtraId[],
   { tells: _, ...before }: Maid,
   here: NonNullable<Maid["here"]>,
   since: number,
@@ -98,7 +104,8 @@ export const grumble = (state: GameState, maid: Maid, config: Config): Maid => {
   // Another may have spoken to her in the same step: she answers both at once.
   if (!here || here.says?.since === since) return maid
   if (maid.tells) return tellOf(state, maid.tells, maid, here, since)
-  const lines = grumblesNow(state, here, config).filter(
+  const ofGum = hasExtraOn(state, "gum", maid.day) ? GUM : []
+  const lines = [...grumblesNow(state, here, config), ...ofGum].filter(
     (line) => line !== here.says?.line,
   )
   // As good as by chance, as nobody presses at a set step

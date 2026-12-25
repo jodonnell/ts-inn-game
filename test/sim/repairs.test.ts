@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { bedIdOf } from "@/src/sim/betterBeds"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -30,6 +31,8 @@ const CLOSING = Object.keys(world.guestRooms).filter(
   (room) => world.guestRooms[room].closesOn !== undefined,
 )
 const [first, second] = CLOSING
+/** The better beds of all rooms */
+const BEDS = Object.keys(world.guestRooms).map(bedIdOf)
 const DAY_CLOSED = world.guestRooms[first].closesOn!
 const [cheap, dear] = CONFIG.repair.prices
 const { price: shoes } = CONFIG.shop.runningShoes
@@ -50,7 +53,7 @@ const shopping = (
   return {
     ...evening,
     closedRooms: CLOSING,
-    innOwns: innItemsIn(CONFIG),
+    innOwns: [...innItemsIn(CONFIG), ...BEDS],
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),
@@ -84,18 +87,19 @@ const rested = (start: GameState, id = "ann") => {
   return state
 }
 
-/** What can be agreed on with her, on any evening. */
-const SALLYS = extrasIn(CONFIG)
-/** What each can buy for themselves, in the order it is shown. */
-const OWN = itemsIn(CONFIG).toSorted(
-  (one, other) => CONFIG.shop[one].price - CONFIG.shop[other].price,
-)
+/** What can be agreed on with her, on any evening: gum isn't in the shop yet. */
+const SALLYS = extrasIn(CONFIG).filter((id) => id !== "gum")
+/** What a player can buy for themselves with so much money, in the order it is shown. */
+const ownFor = (money: number) =>
+  itemsIn(CONFIG)
+    .filter((id) => CONFIG.shop[id].price <= money)
+    .toSorted((one, other) => CONFIG.shop[one].price - CONFIG.shop[other].price)
 
 describe("the repair of a room in the shop", () => {
   it("is on offer for one room at a time, the second at a higher price", () => {
     const start = shopping(cheap + dear)
     expect(choicesOf(start)).toEqual([
-      ...["goodNight", ...OWN, ...SALLYS, repair(first)],
+      ...["goodNight", ...ownFor(cheap + dear), ...SALLYS, repair(first)],
     ])
     const one = step(start, { ann: repair(first) })
     expect(moneyOf(one)).toBe(dear)
@@ -115,14 +119,13 @@ describe("the repair of a room in the shop", () => {
 
   it("isn't on offer while no room is closed, nor without the money", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
-    expect(choicesOf(open)).toEqual([...["goodNight", ...OWN, ...SALLYS]])
+    expect(choicesOf(open)).toEqual(["goodNight", ...ownFor(1000), ...SALLYS])
     const poor = shopping(cheap - 1)
-    const tooDear = itemsIn(CONFIG).filter(
-      (id) => CONFIG.shop[id].price >= cheap,
-    )
-    expect(choicesOf(poor)).toEqual(
-      choicesOf(open)?.filter((id) => !tooDear.some((each) => each === id)),
-    )
+    expect(choicesOf(poor)).toEqual([
+      "goodNight",
+      ...ownFor(cheap - 1),
+      ...SALLYS,
+    ])
     expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
   })
 

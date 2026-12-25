@@ -9,6 +9,7 @@ import {
 } from "@/src/net/messages"
 import { createToken } from "@/src/net/rooms"
 import { CONFIG } from "@/src/sim/config"
+import { endIdOf, extrasIn } from "@/src/sim/extras"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
@@ -59,8 +60,9 @@ it("reads an input and its number", () => {
     "goOn",
     "payMortgage",
     "goodNight",
-    ...[...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
-    ...["fullDays", "end:fullDays", "coffeeBreaks", "end:coffeeBreaks"],
+    ...itemsIn(CONFIG),
+    ...innItemsIn(CONFIG),
+    ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
     ...Object.keys(innWorld.guestRooms).map((room) => `repair:${room}`),
   ]) {
     const answer = { ...input, choice }

@@ -2,7 +2,7 @@ import type { Config } from "./config"
 import { MASTER_BEDROOM, type LineId } from "./dialogue"
 import { endingAt, endingStartOf, VISITOR, type EndingPart } from "./ending"
 import { wrongIn } from "./faults"
-import { keyCarriedBy } from "./keys"
+import { keysCarriedBy } from "./keys"
 import { saidByLeader } from "./morningAfter"
 import { ringsBy } from "./ringing"
 import { withChanged } from "./shared"
@@ -41,7 +41,7 @@ export const waitsAt = (
 
 /** Whether a player has their key in hand. */
 export const hasTheirKey = (keys: Keys, playerId: string) =>
-  keyCarriedBy(keys, playerId) === MASTER_BEDROOM
+  keysCarriedBy(keys, playerId).includes(MASTER_BEDROOM)
 
 /** Whether someone could talk to them from here, as to a guest who waits. */
 export const canReachThem = (

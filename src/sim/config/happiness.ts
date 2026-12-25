@@ -36,6 +36,10 @@ export const HAPPINESS = {
     hungover: -1,
     /** Somebody who came home singing woke them. It counts once. */
     heardSinging: -1,
+    /** The same for the loud washer that the inn has bought. */
+    heardWasher: -1,
+    /** And for the karaoke machine. */
+    heardKaraoke: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -66,6 +70,8 @@ export const HAPPINESS = {
     luggageLate: -1,
     /** Nobody brought it down as they left, so they had to. */
     carriedLuggage: -1,
+    /** On top of all else that bothered them, for who pays for a better bed. Once. */
+    expectedMore: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

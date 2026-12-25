@@ -9,6 +9,7 @@ import { answersWithInteract } from "./interaction"
 import { sumOf } from "./money"
 import { roomsToGiveIn } from "./openRooms"
 import { repairIdOf } from "./repairs"
+import { bedIdOf } from "./betterBeds"
 import {
   buyableFor,
   innItemsIn,
@@ -33,7 +34,7 @@ const roomsLeftWith = (
 
 /** How a day went, for whoever goes to bed at the end of it. */
 export type DayReport = Readonly<{
-  /** The money that guests paid on it, and on all days until then. */
+  /** The money that guests paid and machines earned on it, and on all days until then. */
   taken: number
   takenInAll: number
   /** Who checked out on it, in the order they did. */
@@ -52,13 +53,15 @@ export const dayReportOf = (
   config: Config,
 ): DayReport => {
   const onDay = paidOn(state, day, config)
+  const { earned } = state
   return {
-    taken: sumOf(onDay),
+    taken: sumOf(onDay) + (earned?.day === day ? earned.onDay : 0),
     takenInAll:
       state.takenBefore +
       sumOf(
         state.payments.filter((each) => dayPaid(state, each, config) <= day),
-      ),
+      ) +
+      (earned?.inAll ?? 0),
     checkedOut: onDay.map(({ room, amount, fullPrice, stars, reasons }) => ({
       ...{ room, amount, fullPrice, stars, reasons },
     })),
@@ -85,7 +88,10 @@ export const isPageChoice = (
   const all: readonly string[] = [
     ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
     ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
-    ...Object.keys(guestRooms).map(repairIdOf),
+    ...Object.keys(guestRooms).flatMap((room) => [
+      bedIdOf(room),
+      repairIdOf(room),
+    ]),
   ]
   return all.includes(choice)
 }

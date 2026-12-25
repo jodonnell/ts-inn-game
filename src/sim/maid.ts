@@ -58,7 +58,7 @@ const planDay = (state: GameState, now: number, config: Config): Maid => {
     ? config.maid.extras.fullDays
     : config.maid
   const tells = extrasIn(config).filter(
-    (id) => state.extras[id].includes(day) || maid.tells?.includes(id),
+    (id) => state.extras[id]?.includes(day) || maid.tells?.includes(id),
   )
   const { shift: _, ...before } = maid
   void _
@@ -117,9 +117,12 @@ const smoke = (
     return walk(world, state, here, spot, config)
   if (smokes === "onWay") {
     const { value, random } = numberIn(config.maid.smokes, state.maid.random)
+    const lasts = hasExtraOn(state, "gum", state.maid.day)
+      ? Math.round((value * config.maid.extras.gum.smokesPercent) / 100)
+      : value
     // If she isn't due yet, she makes the most of it.
     const from = state.maid.shift?.from ?? 0
-    const until = Math.max(from, Math.floor(now) + value)
+    const until = Math.max(from, Math.floor(now) + lasts)
     const maid = { ...state.maid, random, here: { ...here, smokes: until } }
     return { ...state, maid }
   }

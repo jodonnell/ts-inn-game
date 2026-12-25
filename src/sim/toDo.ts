@@ -1,3 +1,4 @@
+import { isCatOn } from "./cat"
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { suiteOf } from "./housework"
@@ -53,7 +54,7 @@ const leftIn = (
       })),
   )
   const beds = world.rooms[own].fixtures.filter(
-    ({ id }) => !state.fixtures[id].done,
+    ({ id }) => !state.fixtures[id].done || isCatOn(state, id),
   )
   const isRailToDo =
     bathroom !== undefined &&

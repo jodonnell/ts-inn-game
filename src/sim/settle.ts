@@ -1,11 +1,12 @@
 import { cartLeftBy, tapCart } from "./cart"
 import { payBill } from "./checkingOut"
+import { shooCat } from "./cat"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
-import { tapKey, withoutKeyOf } from "./keys"
+import { tapKey, withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
 import { plead } from "./mice"
@@ -58,6 +59,7 @@ type Shared = Pick<
   | "phone"
   | "payments"
   | "takenBefore"
+  | "earned"
   | "spent"
   | "paidUp"
   | "fixtures"
@@ -66,6 +68,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "cat"
 >
 
 /**
@@ -84,7 +87,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart } = state
+  const { extras, takenBefore, luggage, cart, earned, cat } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -178,20 +181,22 @@ export const settle = (
           return current
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
+        case "shoo":
+          return shooCat(current, did, state, config)
         case "payMortgage":
           return payEvening(current, did.day, config)
         case "buy":
           return buy(world, current, player.id, did, config)
-        // They hang up their key, and put down what they carry.
+        // They hang up their keys, and put down what they carry.
         case "leave":
           return {
             ...current,
-            keys: withoutKeyOf(current.keys, player.id),
+            keys: withoutKeysOf(current.keys, player.id),
             ...withoutLitterOf(world, current, player, config),
             cart: cartLeftBy(world, current, player, config),
           }
         default:
-          return { ...current, keys: tapKey(current.keys, did, player.id) }
+          return { ...current, keys: tapKey(current.keys, did, player) }
       }
     },
     {
@@ -199,6 +204,8 @@ export const settle = (
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
       ...{ luggage, cart },
+      ...(earned && { earned }),
+      ...(cat && { cat }),
       players: stepped.map(({ player }) => player),
     },
   )

@@ -2,9 +2,15 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { ItemHud, ShopHud } from "./hud/evening"
 import { CONFIG } from "@/src/sim/config"
+import { isBedId } from "@/src/sim/betterBeds"
 import { isBought } from "@/src/sim/shop"
 import { Gold, sizeFor } from "./brass"
-import { RepairPicture, SHELF_PICTURES, WARE_PICTURES } from "./shopPictures"
+import {
+  BedPicture,
+  RepairPicture,
+  SHELF_PICTURES,
+  WARE_PICTURES,
+} from "./shopPictures"
 import { MANY_PRESSES } from "./menuKeys"
 import { SIGN } from "./ReportSign"
 import { Sign, Takings, units } from "./Sign"
@@ -24,7 +30,9 @@ const BUTTON_WIDTH = 212
 
 const pictureOf = (item: ItemHud) => {
   if (item.kind === "repair") return <RepairPicture />
-  const Picture = WARE_PICTURES[item.kind === "extra" ? item.extra : item.id]
+  const id = item.kind === "extra" ? item.extra : item.id
+  if (isBedId(id)) return <BedPicture />
+  const Picture = WARE_PICTURES[id]
   return <Picture />
 }
 

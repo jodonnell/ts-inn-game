@@ -18,6 +18,7 @@ import {
   type Guest,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { WRAPPERS } from "@/src/sim/wrappers"
 import { blownTo, WIND } from "@/src/sim/wind"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
@@ -171,6 +172,7 @@ const runDown = () => {
 
 /** Of version 14, as a save writes it */
 const SHAPE = [
+  "ajar.hallway/lobby: number",
   "arrivals.came: number",
   "arrivals.day: number",
   "arrivals.due[]: number",
@@ -189,6 +191,9 @@ const SHAPE = [
   "cart.room: string",
   "cart.x: number",
   "cart.y: number",
+  "cat.on: string",
+  "cat.random: number",
+  "cat.until: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -202,8 +207,12 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "earned.day: number",
+  "earned.inAll: number",
+  "earned.onDay: number",
   "extras.coffeeBreaks[]: number",
   "extras.fullDays[]: number",
+  "extras.gum[]: number",
   "fire.fed: number",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.linen: string",
@@ -271,9 +280,12 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].fineBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
+  "guests[][12].heardKaraoke: boolean",
   "guests[][12].heardSinging: boolean",
+  "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
@@ -305,6 +317,9 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].snack.day: number",
+  "guests[][12].snack.dropsAt: number",
+  "guests[][12].snack.left: string",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -457,6 +472,9 @@ const SHAPE = [
   "mud[][4]: string",
   "mud[][5].work: number",
   "paidUp: number",
+  "parrot.heard: string",
+  "parrot.says.line: string",
+  "parrot.says.since: number",
   "payments[][0]: string",
   "payments[][1]: string",
   "payments[][2]: number",
@@ -922,6 +940,26 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ ...guest, cookies: true, bathrobes: true },
     })),
   }
+  const ajar = { "hallway/lobby": step }
+  const closing: GameState = { ...known, innOwns: ["doorClosers"], ajar }
+  const snacked = {
+    ...{ ...known, earned: { inAll: 8, day: 0, onDay: 8 } },
+    guests: known.guests.map((each) => ({
+      ...each,
+      snack: { day: 0, left: WRAPPERS[0] },
+    })),
+  }
+  // What wakes them, costs them or is with them since the shop sells it
+  const bothering = {
+    ...known,
+    guests: known.guests.map((each) => ({
+      ...each,
+      heardWasher: true as const,
+      heardKaraoke: true as const,
+      fineBed: true as const,
+      snack: { day: 0, dropsAt: step },
+    })),
+  }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
     maid: { ...sally.maid, tells: ["fullDays"] },
@@ -931,6 +969,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{ ...sally, extras: { fullDays: [], coffeeBreaks: [1] } },
     maid: { ...sally.maid, here },
   }
+  const repeats = { line: "machineIsEmpty", since: step } as const
+  const parroting = {
+    ...known,
+    parrot: { heard: repeats.line, says: repeats },
+  }
+  const purring = { ...known, cat: { random: 1, on: "bed-1", until: DAY } }
+  const gumDay = { ...sally, extras: { ...sally.extras, gum: [1] } }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
@@ -942,6 +987,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       withLuggage,
       cartLeft,
     ],
+    ...[closing, bothering, snacked, gumDay, parroting, purring],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -972,7 +1018,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 91,
+    version: 92,
     runDown: ["52, e77962796d9e", "61, 0f0173900e95"],
     shape: SHAPE,
     counter: {
@@ -1003,12 +1049,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "assigned",
       "assignedToday",
       "bringAMop",
+      "buysSnack",
       "callsOut",
       "callsOutAngry",
       "cannotSeeMyHand",
       "charmingPlace",
       "checksOut",
       "checksOutAgain",
+      "chewsGum",
       "choosesMaster",
       "coldAndTired",
       "comeBackLater",
@@ -1025,6 +1073,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doorWasOpen",
       "dressedToDance",
       "dutyCalls",
+      "eyesFollowMe",
       "findsRoomMadeUp",
       "findsRoomNotMadeUp",
       "fiveMoreMinutes",
@@ -1048,6 +1097,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goodbyeHappy",
       "goodbyeUnhappy",
       "gooseBitMe",
+      "gumIsNoCigarette",
+      "gumSticks",
       "hadToGetOut",
       "hasBadBack",
       "hasBusToCatch",
@@ -1064,6 +1115,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isOnHerBreak",
       "isThatAGoose",
       "isThatToLieThere",
+      "isThatYou",
       "isTheDarkExtra",
       "isTooBright",
       "isWettest",
@@ -1078,6 +1130,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "looksOutLast",
       "looksOutToo",
       "losesCoffee",
+      "losesGum",
       "lovesMornings",
       "machineIsEmpty",
       "mayHaveCoffee",
@@ -1153,6 +1206,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "waterEverywhere",
       "whatAreYouDoing",
       "whatDidIMiss",
+      "whatDidItCost",
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",

@@ -127,6 +127,10 @@ export type LineId =
   | "saysHello"
   | "asksToPass"
   | "isNoBother"
+  /** Of the portrait of the manager. */
+  | "isThatYou"
+  | "eyesFollowMe"
+  | "whatDidItCost"
   | "hums"
   | "humsAgain"
   /** The same, with a clue to what they are like: see clues.ts. */
@@ -172,6 +176,10 @@ export type LineId =
   | "worksFullDays"
   | "worksShortDays"
   /** The same once she may drink coffee, and may no more, and as she finds none: see pickMeUp.ts. */
+  | "chewsGum"
+  | "losesGum"
+  | "gumSticks"
+  | "gumIsNoCigarette"
   | "mayHaveCoffee"
   | "losesCoffee"
   | "noCoffeeNoHurry"
@@ -195,6 +203,8 @@ export type LineId =
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
   /** Said as they see something lie on the floor: see minding.ts. */
+  /** In front of the vending machine: see snacks.ts. */
+  | "buysSnack"
   | "isThatToLieThere"
   | "somebodyCouldTrip"
   | "doesNobodyTidy"
@@ -520,6 +530,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   saysHello: plain(15),
   asksToPass: plain(12),
   isNoBother: plain(22),
+  isThatYou: plain(27),
+  eyesFollowMe: plain(23),
+  whatDidItCost: plain(25),
   hums: { ...plain(14, 25), isHummed: true },
   humsAgain: { ...plain(14, 25), isHummed: true },
   lovesMornings: plain(25),
@@ -559,6 +572,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   // From the front door to behind the desk too
   worksFullDays: shouted(31, 30, 26),
   worksShortDays: shouted(31, 40, 29),
+  chewsGum: shouted(27, 32),
+  losesGum: shouted(26, 30),
+  gumSticks: plain(35),
+  gumIsNoCigarette: plain(27),
   mayHaveCoffee: shouted(33, 32, 21),
   losesCoffee: shouted(28, 32, 32),
   noCoffeeNoHurry: shouted(29),
@@ -596,6 +613,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsCoffeeLate: plain(15, 24),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
+  buysSnack: plain(15),
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),

@@ -17,7 +17,7 @@ import { pieceOf } from "../luggage"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
-import { amountFor, moneyOf } from "../money"
+import { amountFor, moneyOf, tipFor } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
@@ -67,6 +67,9 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.phone.day <= today &&
     state.maid.day <= today &&
     state.paidUp <= today &&
+    (state.earned?.day ?? 0) <= today &&
+    (state.parrot?.says?.since ?? 0) <= step &&
+    state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
   )
@@ -155,6 +158,14 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
         doors[doorOf(world, room)?.id ?? ""] &&
         (doorLeft === "noticed" || doorLeft <= step)),
   )
+
+/** Only an open door is about to shut itself. */
+const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
+  Object.entries(ajar).every(([id, since]) => doors[id] && since <= step)
+
+/** The cat only lies on a bed that is made. */
+const isCatRight: Rule = (_, { cat, fixtures }) =>
+  cat?.on === undefined || fixtures[cat.on].done
 
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
@@ -371,7 +382,11 @@ const areTakingsRight: Rule = (_, state, config) => {
     payers.size === payments.length &&
     payments.every(
       ({ paidAt, amount, fullPrice, stars }) =>
-        paidAt <= step && amount === amountFor(fullPrice, stars, config),
+        paidAt <= step &&
+        // They may have paid before there was a jar for a tip.
+        [0, tipFor(state, stars, config)].includes(
+          amount - amountFor(fullPrice, stars, config),
+        ),
     ) &&
     guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
   )
@@ -454,7 +469,7 @@ const areExtrasRight: Rule = (_, state, config) => {
       ),
     ) &&
     (maid.tells ?? []).every((id) =>
-      extras[id].some((day) => day <= maid.day),
+      extras[id]?.some((day) => day <= maid.day),
     ) &&
     (!coffee ||
       (hasExtraOn(state, "coffeeBreaks", maid.day) &&
@@ -479,7 +494,8 @@ const RULES: readonly Rule[] = [
     areHandsRight,
   ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
+  isCatRight,
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

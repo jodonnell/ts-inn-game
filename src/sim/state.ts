@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { ExtraId, InnItemId, ItemId } from "./config"
+import type { AnyExtraId, BedId, ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -379,7 +379,7 @@ export type Guest = Readonly<{ id: string }> &
 export type Payment = Readonly<{
   guest: string
   room: string
-  /** What they paid, which goes by their stars: see `amountFor` in money.ts. */
+  /** What they paid, which goes by their stars: see `amountFor` in money.ts. A tip is in it. */
   amount: number
   /** What their nights cost, whatever their stars. */
   fullPrice: number
@@ -436,7 +436,7 @@ export type Maid = Readonly<{
    * What was agreed on or taken back, and she has yet to say to a player what she thinks of
    * it, one after another. It is missing once there is none.
    */
-  tells?: readonly ExtraId[]
+  tells?: readonly AnyExtraId[]
   /** Where she is, and what she does. It is missing while she isn't there. */
   here?: Readonly<{
     place: Place
@@ -574,18 +574,45 @@ export type GameState = Readonly<{
    */
   reopensOn: Readonly<Record<string, number>>
   /** What the inn has bought for all players, in that order: see shop.ts. */
-  innOwns: readonly InnItemId[]
+  innOwns: readonly (InnItemId | BedId)[]
+  /**
+   * The parrot in the lobby: the last complaint that it has heard, until it has repeated that,
+   * and what it says since when. It is missing until it has heard any: see parrot.ts.
+   */
+  parrot?: Readonly<{ heard?: LineId; says?: NonNullable<Guest["says"]> }>
+  /**
+   * The cat: the bed that it sleeps on, by its id, if it does, and until when by the clock,
+   * or until when it does something else. It is missing until the inn has one: see cat.ts.
+   */
+  cat?: Readonly<{
+    /** The state of its own random number generator. */
+    random: number
+    on?: string
+    until: number
+  }>
+  /**
+   * Since which step nobody has been by each door that is open, by its id. It is missing
+   * until doors shut themselves: see doorClosers.ts.
+   */
+  ajar?: Readonly<Record<string, number>>
   /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
-   * them on she does, from the second not any more, and so on by turns. See extras.ts.
+   * them on she does, from the second not any more, and so on by turns. That of gum is
+   * missing until it has been agreed on. See extras.ts.
    */
-  extras: Readonly<Record<ExtraId, readonly number[]>>
+  extras: Readonly<Record<ExtraId, readonly number[]>> &
+    Readonly<{ gum?: readonly number[] }>
   phone: Phone
   maid: Maid
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
   /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */
   takenBefore: number
+  /**
+   * What machines have earned besides, such as one for snacks, in all and on the last day on
+   * which they did. It is missing until they have: see snacks.ts.
+   */
+  earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What of that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */

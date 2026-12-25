@@ -109,6 +109,8 @@ export type Booking = Readonly<{
   cameLater?: true
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
+  /** It had a better bed as they were given it: see betterBeds.ts. It is missing if not. */
+  fineBed?: true
   /** They could choose their room themselves, and have said which. */
   asked: boolean
   /** They were given another room after their first. */
@@ -313,6 +315,12 @@ export type Speech = Readonly<{
    */
   lastOutburst?: Outburst
   /**
+   * The last day on which they came by the vending machine. If they bought anything, it has
+   * the step at which they drop its wrapper, and then which that was: see snacks.ts. It is
+   * missing until they have.
+   */
+  snack?: Readonly<{ day: number; dropsAt?: number; left?: string }>
+  /**
    * They are still to tell a player they pass that the door of their room was open. It is
    * missing otherwise.
    */
@@ -399,6 +407,10 @@ export type Memories = Readonly<{
    * until then, and stays.
    */
   heardSinging?: true
+  /** The same for the loud washer: see racket.ts. */
+  heardWasher?: true
+  /** And for the karaoke machine. */
+  heardKaraoke?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

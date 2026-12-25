@@ -2,6 +2,7 @@ import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
+import type { ShooTap } from "./cat"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
 import { canChat, type ChatTap } from "./grumbling"
@@ -83,6 +84,7 @@ export type Did =
   | CalmTap
   | ChatTap
   | CartTap
+  | ShooTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>

@@ -12,6 +12,7 @@ export type Person = Readonly<{
 }>
 
 export const SALLY_THERE = { kind: "maid", id: SALLY } as const
+export const PARROT_THERE = { kind: "parrot", id: "parrot" } as const
 /** Who has reserved a room: see visitor.ts. */
 export const VISITOR_THERE = { kind: "visitor", id: VISITOR } as const
 

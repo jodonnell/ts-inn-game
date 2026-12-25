@@ -8,7 +8,7 @@ import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import { innItemsIn } from "@/src/sim/shop"
 import type { Wrong } from "@/src/sim/state"
-import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
+import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
 import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
@@ -116,6 +116,9 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
     )
+    // Or with a better bed in it
+    for (const id of ["offerRoom5", "offerMaster"] as const)
+      expect(words.choice(id, null, 123)).toMatch(/\. 123\.$/)
     // Any other is offered in the same words.
     const five = { room: "5", price: one }
     expect(words.choice("offerRoom", five)).toBe(
@@ -137,7 +140,7 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   })
 
   it("have a guest who is walked in on, or woken by a song, shout with three marks", () => {
-    for (const line of [...OUTBURSTS, ...WOKEN_BY_SONG])
+    for (const line of [...OUTBURSTS, ...WOKEN_BY_NOISE])
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )
@@ -1054,6 +1057,8 @@ describe.each([
       "Noise in their room woke them up.",
       "They were hungover, and wanted quiet.",
       "Somebody came home singing, and woke them up.",
+      "The washer rattled, and woke them up.",
+      "Somebody sang karaoke in the lobby, and woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1067,6 +1072,7 @@ describe.each([
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
+      "They expected more for what they paid.",
       "Their luggage was in their room in no time.",
       "Their luggage came very late, or not at all.",
       "They had to carry their luggage down themselves.",
@@ -1098,6 +1104,8 @@ describe.each([
       "Le despertó el ruido en su habitación.",
       "Tenía resaca y quería tranquilidad.",
       "Alguien volvió cantando y le despertó.",
+      "El traqueteo de la lavadora le despertó.",
+      "Alguien cantó en el karaoke del vestíbulo y le despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1111,6 +1119,7 @@ describe.each([
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
+      "Esperaba más por lo que pagó.",
       "Su equipaje llegó a su habitación enseguida.",
       "Su equipaje llegó muy tarde, o nunca.",
       "Tuvo que bajar su equipaje sin ayuda.",
@@ -1151,6 +1160,8 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
+          "heardWasher",
+          "heardKaraoke",
           "ignored",
           "sawLitter",
           "sawCobwebs",
@@ -1159,7 +1170,7 @@ describe.each([
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
         ...["lateWish", "noCoffee"],
-        ...["madeUp", "notMadeUp"],
+        ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],
       ] as const

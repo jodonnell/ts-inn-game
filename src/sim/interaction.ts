@@ -7,6 +7,7 @@ import {
   pushingTapOf,
   type CartTap,
 } from "./cart"
+import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
@@ -107,6 +108,7 @@ export type TapTarget =
   | CartTap
   | BasketFullTap
   | NeedsHandsTap
+  | ShooTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -122,17 +124,17 @@ export type Interactions = Readonly<{
 const hooksFor = (
   world: World,
   state: GameState,
-  { id, place }: Player,
+  player: Player,
   config: Config,
 ) =>
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
-    const isHere = keySlot.room === roomAt(world, place)
-    const tap = isHere ? keyTapAt(state.keys, room, id) : null
+    const isHere = keySlot.room === roomAt(world, player.place)
+    const tap = isHere ? keyTapAt(state.keys, room, player) : null
     const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
     const staysThere =
       tap?.kind === "takeKey" &&
       (isKept ||
-        hasSuitcase(state, id) ||
+        hasSuitcase(state, player.id) ||
         !canBeGiven(world, state, room, config))
     return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
@@ -246,8 +248,8 @@ const keptBackTapOf = (
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
- * machine, in the evening the bed that players sleep in, and Sally with empty hands: the
- * nearest of them. What is in hand is put down when there is nothing else to tap, all of it
+ * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
+ * empty hands: the nearest of them. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
  *
@@ -331,9 +333,10 @@ const tapTarget = (
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
   const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
+  const cats = catsIn(world, state, room)
   const near = [
     ...[...doors, ...stock, ...can, ...machine, ...beds, ...sally],
-    ...cart,
+    ...[...cart, ...cats],
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap

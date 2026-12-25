@@ -549,9 +549,303 @@ const Bathrobe = () => (
   </svg>
 )
 
+/** Three keys on one big ring. */
+const KeyRing = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <circle cx="75" cy="36" r="29" fill="none" strokeWidth="13" />
+      <path
+        d="M75 7A29 29 0 1 1 74 7"
+        fill="none"
+        stroke="#f0be57"
+        strokeWidth="5"
+      />
+      <path
+        d="M46 56L30 92M34 84L44 88M75 66V104M75 96H86M104 56L120 92M116 84L106 88"
+        fill="none"
+        strokeWidth="13"
+      />
+      <path
+        d="M46 56L30 92M34 84L44 88M75 66V104M75 96H86M104 56L120 92M116 84L106 88"
+        fill="none"
+        stroke="#b9b2a4"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
+/** A door with an arm at its top that pulls it shut. */
+const DoorCloser = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M44 26H112V106H44Z" fill="#7a4a2a" strokeWidth="5" />
+      <path d="M56 54H100V96H56Z" fill="#8f5a35" strokeWidth="4" />
+      <path d="M58 12H98V28H58Z" fill="#b9b2a4" strokeWidth="5" />
+      <path d="M78 20L118 8L136 20" fill="none" strokeWidth="8" />
+      <circle cx="102" cy="70" r="5" fill="#f0be57" strokeWidth="3" />
+      <path
+        d="M12 82H34M24 72L34 82L24 92"
+        fill="none"
+        stroke="#85262c"
+        strokeWidth="6"
+      />
+    </g>
+  </svg>
+)
+
+/** A glass jar with coins and a note in it. */
+const TipJar = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M58 34L66 6L98 14L92 38Z" fill="#9fb98a" strokeWidth="5" />
+      <path
+        d="M44 30H106V42Q116 48 116 60V94Q116 104 104 104H46Q34 104 34 94V60Q34 48 44 42Z"
+        fill="#dfeaea"
+        strokeWidth="5"
+      />
+      <circle cx="58" cy="88" r="12" fill="#f0be57" strokeWidth="4" />
+      <circle cx="84" cy="90" r="12" fill="#f0be57" strokeWidth="4" />
+      <circle cx="98" cy="74" r="11" fill="#f0be57" strokeWidth="4" />
+      <circle cx="70" cy="70" r="12" fill="#f0be57" strokeWidth="4" />
+      <path d="M42 30H108" fill="none" strokeWidth="9" />
+    </g>
+  </svg>
+)
+
+/** A washer that shakes. */
+const Washer = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M36 8H114V104H36Z" fill="#fff6dc" strokeWidth="5" />
+      <path d="M36 26H114" fill="none" strokeWidth="4" />
+      <path d="M46 17H62" fill="none" stroke="#3f86ad" strokeWidth="6" />
+      <circle cx="102" cy="17" r="4" fill="#85262c" strokeWidth="3" />
+      <circle cx="75" cy="64" r="28" fill="#b9b2a4" strokeWidth="5" />
+      <circle cx="75" cy="64" r="19" fill="#3f86ad" strokeWidth="4" />
+      <path
+        d="M60 66Q68 56 75 66T90 66"
+        fill="none"
+        stroke="#fff6dc"
+        strokeWidth="5"
+      />
+      <path
+        d="M22 30Q14 40 22 50T22 70M128 30Q136 40 128 50T128 70"
+        fill="none"
+        stroke="#b98a4a"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
+/** A machine with rows of snacks behind its glass. */
+const VendingMachine = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M34 6H116V104H34Z" fill="#85262c" strokeWidth="5" />
+      <path d="M44 16H88V78H44Z" fill="#fff6dc" strokeWidth="4" />
+      <path d="M44 37H88M44 58H88" fill="none" strokeWidth="4" />
+      <path
+        d="M54 24V31M66 24V31M78 24V31"
+        fill="none"
+        stroke="#f0be57"
+        strokeWidth="8"
+      />
+      <path
+        d="M54 45V52M66 45V52M78 45V52"
+        fill="none"
+        stroke="#3f86ad"
+        strokeWidth="8"
+      />
+      <path
+        d="M54 66V72M66 66V72M78 66V72"
+        fill="none"
+        stroke="#85262c"
+        strokeWidth="8"
+      />
+      <path
+        d="M97 22H107M97 32H107"
+        fill="none"
+        stroke="#f0be57"
+        strokeWidth="6"
+      />
+      <path d="M44 88H88V97H44Z" fill="#2b1a12" strokeWidth="4" />
+    </g>
+  </svg>
+)
+
+/** Two foam plugs on a string. */
+const Earplugs = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M36 66Q30 108 75 100T114 66"
+        fill="none"
+        stroke="#3f86ad"
+        strokeWidth="5"
+      />
+      <path
+        d="M22 34Q22 12 38 12T54 34L50 66H26Z"
+        fill="#f0be57"
+        strokeWidth="5"
+      />
+      <path
+        d="M96 34Q96 12 112 12T128 34L124 66H100Z"
+        fill="#f0be57"
+        strokeWidth="5"
+      />
+      <path d="M28 52H48M102 52H122" fill="none" strokeWidth="4" />
+    </g>
+  </svg>
+)
+
+/** Somebody in uniform in a heavy gilded frame. */
+const Portrait = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M30 4H120V106H30Z" fill="#f0be57" strokeWidth="5" />
+      <path d="M43 16H107V94H43Z" fill="#5d6b52" strokeWidth="4" />
+      <path d="M50 94Q50 70 75 70T100 94Z" fill="#85262c" strokeWidth="4" />
+      <circle cx="75" cy="50" r="16" fill="#e8b48a" strokeWidth="4" />
+      <path
+        d="M59 48Q58 30 75 30T91 48Q75 38 59 48Z"
+        fill="#5a3220"
+        strokeWidth="4"
+      />
+      <path d="M68 60Q75 65 82 60" fill="none" strokeWidth="3" />
+      <path
+        d="M75 78V79M75 87V88"
+        fill="none"
+        stroke="#f0be57"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
+/** A parrot on its perch. */
+const Parrot = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M24 88H126" fill="none" strokeWidth="10" />
+      <path d="M24 88H126" fill="none" stroke="#b98a4a" strokeWidth="4" />
+      <path d="M66 76L46 108L78 90Z" fill="#3f86ad" strokeWidth="5" />
+      <path
+        d="M88 10Q54 8 52 46T82 86Q108 76 106 40Q106 14 88 10Z"
+        fill="#4f9a5b"
+        strokeWidth="5"
+      />
+      <path
+        d="M56 42Q48 74 78 82Q88 60 56 42Z"
+        fill="#3f86ad"
+        strokeWidth="4"
+      />
+      <path
+        d="M100 22Q126 24 116 48Q108 38 98 40Z"
+        fill="#f0be57"
+        strokeWidth="5"
+      />
+      <circle cx="90" cy="28" r="4" fill="#2b1a12" strokeWidth="2" />
+      <path d="M78 86V94M90 84V94" fill="none" strokeWidth="5" />
+    </g>
+  </svg>
+)
+
+/** A cat asleep, curled up. */
+const Cat = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M22 78Q22 36 74 36T130 78Q130 102 76 102T22 78Z"
+        fill="#d98a45"
+        strokeWidth="5"
+      />
+      <path
+        d="M70 38Q74 50 70 58M88 38Q94 50 90 60M106 46Q112 54 108 64"
+        fill="none"
+        stroke="#8a4a22"
+        strokeWidth="5"
+      />
+      <path d="M126 82Q112 104 62 96" fill="none" strokeWidth="15" />
+      <path
+        d="M126 82Q112 104 62 96"
+        fill="none"
+        stroke="#d98a45"
+        strokeWidth="6"
+      />
+      <path
+        d="M18 62L20 38L34 48H48L62 38L64 62Q62 82 41 82T18 62Z"
+        fill="#d98a45"
+        strokeWidth="5"
+      />
+      <path
+        d="M27 62Q31 67 35 62M47 62Q51 67 55 62M38 71H44"
+        fill="none"
+        strokeWidth="4"
+      />
+      <path
+        d="M76 6H90L76 22H90M100 12H110L100 24H110"
+        fill="none"
+        strokeWidth="4"
+      />
+    </g>
+  </svg>
+)
+
+/** A microphone, with notes about it. */
+const Microphone = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M64 50L26 100L38 108L80 62Z" fill="#4a4a52" strokeWidth="5" />
+      <circle cx="84" cy="38" r="25" fill="#b9b2a4" strokeWidth="5" />
+      <path
+        d="M68 22L102 54M62 38L84 62M84 14L108 38"
+        fill="none"
+        strokeWidth="3"
+      />
+      <path d="M66 52L74 60" fill="none" stroke="#f0be57" strokeWidth="9" />
+      <path d="M122 58V88M122 58L138 54V80" fill="none" strokeWidth="5" />
+      <circle cx="116" cy="90" r="6" fill="#85262c" strokeWidth="4" />
+      <circle cx="132" cy="82" r="6" fill="#85262c" strokeWidth="4" />
+      <path d="M32 8V32" fill="none" strokeWidth="5" />
+      <circle cx="26" cy="34" r="6" fill="#85262c" strokeWidth="4" />
+    </g>
+  </svg>
+)
+
+/** A bed with a crown over it, and drapes. */
+const FineBed = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M18 82Q36 56 58 18H92Q114 56 132 82"
+        fill="none"
+        strokeWidth="17"
+      />
+      <path
+        d="M18 82Q36 56 58 18H92Q114 56 132 82"
+        fill="none"
+        stroke="#85262c"
+        strokeWidth="8"
+      />
+      <path
+        d="M56 22L52 4L66 12L75 2L84 12L98 4L94 22Z"
+        fill="#f0be57"
+        strokeWidth="4"
+      />
+      <path d="M46 74V46Q75 34 104 46V74Z" fill="#7a4a2a" strokeWidth="5" />
+      <path d="M54 74V60H96V74Z" fill="#fff6dc" strokeWidth="4" />
+      <path d="M34 72H116V100H34Z" fill="#3f86ad" strokeWidth="5" />
+      <path d="M34 82H116" fill="none" stroke="#fff6dc" strokeWidth="5" />
+      <path d="M38 100V107M112 100V107" fill="none" strokeWidth="7" />
+    </g>
+  </svg>
+)
+
 type Picture = () => ReactElement
 
-/** Of all that is for sale but repairs. */
+/** Of all that is for sale but repairs and better beds. */
 export const WARE_PICTURES: Readonly<
   Record<ItemId | InnItemId | ExtraId, Picture>
 > = {
@@ -559,6 +853,7 @@ export const WARE_PICTURES: Readonly<
   betterMop: Mop,
   runningShoes: Shoe,
   basket: Basket,
+  keyRing: KeyRing,
   longCord: LongCord,
   properPlunger: Plunger,
   fuseLabels: LabelledFuses,
@@ -572,10 +867,20 @@ export const WARE_PICTURES: Readonly<
   lobbySofa: Sofa,
   deskCookies: Cookies,
   bathrobes: Bathrobe,
+  doorClosers: DoorCloser,
+  tipJar: TipJar,
+  fasterWasher: Washer,
+  vendingMachine: VendingMachine,
+  earplugs: Earplugs,
+  portrait: Portrait,
+  parrot: Parrot,
+  cat: Cat,
+  karaoke: Microphone,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,
 }
 export const RepairPicture = Hammer
+export const BedPicture = FineBed
 
 export const SHELF_PICTURES: Readonly<Record<ShelfId, Picture>> = {
   own: Manager,

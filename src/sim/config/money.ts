@@ -1,7 +1,8 @@
 /* What guests pay, what the inn costs, and the report on it. */
 
 /** What the shop sells to each player for themselves: see shop.ts. */
-export type ItemId = "goodBroom" | "betterMop" | "basket" | "runningShoes"
+export type ItemId =
+  "goodBroom" | "betterMop" | "basket" | "runningShoes" | "keyRing"
 
 /**
  * And what it sells to the inn, for all of them: what each costs, and the numbers of what
@@ -38,8 +39,65 @@ const INN_SHOP = {
   deskCookies: { price: 40, stars: 1 },
   /** How many more stars a room is worth that was made up while they were out: see makingUp.ts */
   bathrobes: { price: 70, stars: 1 },
-} satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
+  /** After how many steps with nobody by it an open door shuts itself: see doorClosers.ts */
+  // 5 seconds, 3 before a guest minds
+  doorClosers: { price: 60, shutsAfter: 100 },
+  /** What who gives the most stars leaves in it, besides what they pay: see money.ts */
+  tipJar: { price: 40, tip: 5 },
+  /** For how many minutes it runs, in place of `linen.washes` in chores.ts */
+  // Rooms 1 and 2 are near it, and one in two there wakes from a wash.
+  fasterWasher: {
+    ...{ price: 90, washes: 60 },
+    /**
+     * Who sleeps within so many tiles can wake from it, as likely as this in percent,
+     * each time that so many minutes have gone by: see racket.ts.
+     */
+    loud: { withinTiles: 16, every: 10, percent: 10 },
+  },
+  /**
+   * What a snack out of it costs, how likely each guest is to want one who comes so near on a
+   * day, in percent, and after how many steps they drop the wrapper: see snacks.ts.
+   */
+  // 2 to 5 seconds
+  vendingMachine: {
+    ...{ price: 100, sells: 8, percent: 80, withinTiles: 5 },
+    eats: { from: 40, to: 101 },
+  },
+  /**
+   * How likely noise at night is to wake guests, in percent of what it was, between which
+   * times that is, in minutes after midnight, and how likely one is to miss their alarm, in
+   * percent: see earplugs.ts.
+   */
+  // From 9 PM to 9 AM
+  earplugs: {
+    ...{ price: 60, percent: 50, missesAlarm: 40 },
+    night: { from: 21 * 60, until: 9 * 60 },
+  },
+  /** It hangs in the lobby, and does nothing at all. */
+  portrait: { price: 500 },
+  /** From how many tiles it hears what guests complain of: see parrot.ts */
+  parrot: { price: 80, hearsWithin: 8 },
+  /** For how many minutes it sleeps on a bed, and is up in between: see cat.ts */
+  // A minute and a half to three, and one to two
+  cat: {
+    price: 90,
+    naps: { from: 150, to: 300 },
+    prowls: { from: 100, to: 200 },
+  },
+  /**
+   * Between which times it is on each evening, in minutes after midnight, and what it takes in
+   * for each hour of that: see karaoke.ts. And whom it wakes, as for the washer.
+   */
+  // From 8 to 11 PM. Rooms 1 and 2 are near it, and nobody there sleeps through it.
+  karaoke: {
+    ...{ price: 150, from: 20 * 60, until: 23 * 60, takes: 15 },
+    loud: { withinTiles: 28, every: 30, percent: 100 },
+  },
+} satisfies Record<string, Readonly<{ price: number; [more: string]: unknown }>>
 export type InnItemId = keyof typeof INN_SHOP
+
+/** Or a better bed for one of its rooms, by the room's name: see betterBeds.ts. */
+export type BedId = `bed:${string}`
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -82,12 +140,19 @@ export const MONEY = {
     runningShoes: { price: 100, percentFaster: 15 },
     /** How many small things one can carry in it at once: see `hasRoomFor` in loose.ts */
     basket: { price: 60, holds: 3 },
+    /** For more than one key at a time: see keys.ts */
+    keyRing: { price: 50 },
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: INN_SHOP,
   /** How many things on a shelf of the shop are seen at once: the rest is on its next pages. */
   // With letters that can be read in the smallest window
   shelf: { perPage: 3 },
+  /**
+   * What a better bed costs, for one room at a time, and how much more a night in it does:
+   * see betterBeds.ts.
+   */
+  betterBed: { price: 70, perNight: 15 },
   /**
    * What it costs to repair the first room that the storm has closed, and the second,
    * whichever they are: see repairs.ts. And how many things and patches of mud lie on

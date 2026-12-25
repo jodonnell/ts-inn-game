@@ -16,6 +16,8 @@ export type Reason =
   | "woken"
   | "hungover"
   | "heardSinging"
+  | "heardWasher"
+  | "heardKaraoke"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
@@ -34,6 +36,7 @@ export type Reason =
   | "luggageLate"
   | "carriedLuggage"
   | "cookies"
+  | "expectedMore"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -45,7 +48,8 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
-  const { heardSinging, noCoffee, doorLeftOpen, luggageCame } = guest
+  const { heardSinging, heardWasher, heardKaraoke, noCoffee } = guest
+  const { doorLeftOpen, luggageCame } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
@@ -60,6 +64,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [woken > 0 && "woken", woken * stars.woken],
     [wantedQuiet === true && "hungover", stars.hungover],
     [heardSinging === true && "heardSinging", stars.heardSinging],
+    [heardWasher === true && "heardWasher", stars.heardWasher],
+    [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],
@@ -81,12 +87,20 @@ const causesOf = (guest: Guest, config: Config) => {
   const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],
   )
+  // Who pays for a better bed minds more, whatever it is that bothers them.
+  const mindsMore = guest.fineBed && counted.some(({ change }) => change < 0)
+  const all = mindsMore
+    ? [
+        ...counted,
+        { reason: "expectedMore" as const, change: stars.expectedMore },
+      ]
+    : counted
   // They make up for what was wrong, and nobody is happier only for them.
-  const lost = counted.reduce((sum, { change }) => sum - Math.min(0, change), 0)
+  const lost = all.reduce((sum, { change }) => sum - Math.min(0, change), 0)
   const madeGood = guest.cookies ? Math.min(innShop.deskCookies.stars, lost) : 0
   return madeGood > 0
-    ? [...counted, { reason: "cookies" as const, change: madeGood }]
-    : counted
+    ? [...all, { reason: "cookies" as const, change: madeGood }]
+    : all
 }
 
 /**

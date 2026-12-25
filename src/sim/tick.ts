@@ -2,6 +2,7 @@ import { stepArrivals } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
+import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
@@ -9,6 +10,7 @@ import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepDoorClosers } from "./doorClosers"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -20,6 +22,7 @@ import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
+import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
 import { stepMaid } from "./maid"
 import { sumUpTakings } from "./money"
@@ -33,9 +36,11 @@ import { stepOutings } from "./outings"
 import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
+import { stepParrot } from "./parrot"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
+import { stepRacket } from "./racket"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -45,6 +50,7 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepWishes } from "./wishes"
+import { stepSnacks } from "./snacks"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -151,8 +157,12 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
+  stepRacket,
+  stepKaraoke,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
+  stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
+  stepDoorClosers,
   (world, state, config, { before, pressed }) => ({
     guests: stepLeftOpen(world, before, pressed, state, config),
   }),
@@ -177,6 +187,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
+  (world, state, config, { before }) =>
+    stepParrot(world, before, state, config),
+  stepCat,
   stepMaid,
   stepMorning,
   (_, state, config) => wakeUp(state, config),

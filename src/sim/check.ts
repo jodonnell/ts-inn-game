@@ -1,3 +1,5 @@
+import { bedOf } from "./beds"
+import { bedIdOf } from "./betterBeds"
 import { eventsIn } from "./check/events"
 import { guestIn, isReason } from "./check/guests"
 import {
@@ -18,12 +20,15 @@ import {
   isMinute,
   isRandom,
   isDay,
+  where,
 } from "./check/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
+import type { LineId } from "./dialogue"
+import { REPEATS } from "./parrot"
 import type { Fire, GameState, Payment } from "./state"
 import type { World } from "./world"
 
@@ -41,6 +46,25 @@ import type { World } from "./world"
 
 /** What each world and config are checked with, as it takes long to put together. */
 const CHECKS = new WeakMap<World, WeakMap<Config, Is<GameState>>>()
+
+/** The doors of an inn, by their ids. */
+const doorsIn = ({ rooms }: World): ReadonlySet<string> =>
+  new Set(
+    Object.values(rooms).flatMap(({ doors }) => doors.map(({ id }) => id)),
+  )
+
+/** The beds of guests, by their ids. */
+const bedsOf = (world: World) =>
+  Object.fromEntries(
+    Object.keys(world.guestRooms).flatMap((room) => {
+      const bed = bedOf(world, room)
+      return bed ? [[bed.id, 0]] : []
+    }),
+  )
+
+/** Whether it is something that the parrot repeats. */
+const isRepeated: Is<LineId> = (data): data is LineId =>
+  REPEATS.some((line) => line === data)
 
 /** Whether each part of a state is right by itself. */
 const stateIn = (world: World, config: Config): Is<GameState> => {
@@ -75,14 +99,51 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
     }),
+    earned: maybe(
+      where(
+        recordOf<NonNullable<GameState["earned"]>>({
+          inAll: whole(0, MOST_MONEY),
+          day: isDay,
+          onDay: whole(0, MOST_MONEY),
+        }),
+        ({ inAll, onDay }) => onDay <= inAll,
+      ),
+    ),
     paidUp: whole(-1, MOST_DAYS),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
-    innOwns: setOf(keyOf(config.innShop)),
+    innOwns: setOf(
+      keyOf<GameState["innOwns"][number]>({
+        ...config.innShop,
+        ...Object.fromEntries(
+          Object.keys(world.guestRooms).map((room) => [bedIdOf(room), 0]),
+        ),
+      }),
+    ),
+    parrot: maybe(
+      recordOf<NonNullable<GameState["parrot"]>>({
+        heard: maybe(isRepeated),
+        says: maybe(
+          recordOf<NonNullable<NonNullable<GameState["parrot"]>["says"]>>({
+            line: isRepeated,
+            since: isStep,
+          }),
+        ),
+      }),
+    ),
+    cat: maybe(
+      recordOf<NonNullable<GameState["cat"]>>({
+        random: isRandom,
+        on: maybe(keyOf(bedsOf(world))),
+        until: isMinute,
+      }),
+    ),
+    ajar: maybe(areOf(doorsIn(world), isStep)),
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),
       coffeeBreaks: listOf(isDay),
+      gum: maybe(listOf(isDay)),
     }),
     ...thingsIn(world, config),
     ...eventsIn(world, config),

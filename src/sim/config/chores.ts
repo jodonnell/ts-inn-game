@@ -6,6 +6,11 @@ const MUD_PATCH: Rect = { x: -1200, y: -800, width: 2400, height: 1200 }
 
 /** What Sally can be paid for besides her wage: see extras.ts. */
 export type ExtraId = "fullDays" | "coffeeBreaks"
+/**
+ * The same with what the shop doesn't sell yet, as its page has no picture for it. Once it
+ * has one, that goes among the others.
+ */
+export type AnyExtraId = ExtraId | "gum"
 
 const EXTRAS = {
   /** What it costs more for each day, and when she comes and goes then */
@@ -36,8 +41,10 @@ const EXTRAS = {
     // Half a minute of play or so
     looksAgain: 60,
   },
+  /** For how much of `smokes` she does each time then, in percent. */
+  gum: { perDay: 10, smokesPercent: 50 },
 } satisfies Record<
-  ExtraId,
+  AnyExtraId,
   Readonly<{ perDay: number; [more: string]: unknown }>
 >
 

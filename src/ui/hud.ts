@@ -29,6 +29,7 @@ import {
   criedIn,
   grumbledBy,
   askedFor,
+  repeatedBy,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
@@ -211,6 +212,7 @@ export const hudOf = (
           ),
           ...grumbledBy(current, isSeen, config),
           ...askedFor(world, current, isSeen, config),
+          ...repeatedBy(world, current, isSeen, config),
         ],
     chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),

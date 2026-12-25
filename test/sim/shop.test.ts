@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
+import { bedIdOf, nextBed } from "@/src/sim/betterBeds"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
@@ -207,7 +208,8 @@ describe("the shelves of the shop", () => {
     ...CONFIG,
     innShop: { ...CONFIG.innShop, ...Object.fromEntries(things) },
   }
-  const names = Object.keys(full.innShop)
+  /** One of the better beds is there, too: they come one after another. */
+  const names = [...Object.keys(full.innShop), nextBed(inn, shopping(0))]
   const leavesIn = (state: GameState, id = "ann", config = CONFIG) =>
     leavesFor(
       inn,
@@ -304,7 +306,9 @@ describe("the shelves of the shop", () => {
     const equipped = { ...rich, players: [{ ...ann, owns: ALL_OWN }, bob] }
     expect(lit(equipped, "ann")).toEqual(["inn"])
     expect(lit(equipped, "bob")).toEqual(["own", "inn"])
-    expect(lit({ ...equipped, innOwns: ALL_OF_INN }, "ann")).toEqual([])
+    const beds = Object.keys(inn.guestRooms).map(bedIdOf)
+    const innOwns = [...ALL_OF_INN, ...beds]
+    expect(lit({ ...equipped, innOwns }, "ann")).toEqual([])
   })
 
   it("are worth a look for what is paid by the day only on its first evening, until it is agreed on", () => {

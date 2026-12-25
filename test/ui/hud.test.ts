@@ -5,6 +5,8 @@ import { asSeen } from "@/src/sim/uproar"
 import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
 import { stepsIn } from "@/src/sim/clock"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { spotOf } from "@/src/sim/upgradeSpots"
+import { bedIdOf } from "@/src/sim/betterBeds"
 import { amountFor } from "@/src/sim/money"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
@@ -928,6 +930,28 @@ describe("a conversation", () => {
   })
 })
 
+describe("what the parrot repeats", () => {
+  const says = { line: "machineIsEmpty", since: 5 } as const
+  const hudWith = (step: number) => {
+    const state = gameWith(
+      { ann: { place: BY_GUEST }, cat: { place: IN_ROOM_1 } },
+      { guests: [], innOwns: ["parrot"], parrot: { says }, step },
+    )
+    return ["ann", "cat"].map((id) => hudFor(state, id)?.saying)
+  }
+
+  it("is heard in the lobby where it sits, until it is said", () => {
+    const { area } = spotOf(innWorld, "parrot")!
+    const [here, elsewhere] = hudWith(says.since)
+    expect(here).toMatchObject([
+      { by: { kind: "parrot" }, ...says, at: middleOf(area) },
+    ])
+    expect(elsewhere).toEqual([])
+    const [later] = hudWith(says.since + lineSteps(says.line, CONFIG))
+    expect(later).toEqual([])
+  })
+})
+
 describe("an answer that a player gives", () => {
   const since = 5
   /** The guest's reply, which begins once the answer has been said. */
@@ -1020,6 +1044,36 @@ describe("an answer that a player gives", () => {
     )
     expect(hudFor(offered)?.saying).toContainEqual({
       ...{ ...answer, choice: "offerRoom", other },
+    })
+  })
+
+  it("names what a room with a better bed costs, whichever answer offers it", () => {
+    const { perNight } = CONFIG.betterBed
+    const beds = { innOwns: [bedIdOf("room-1"), bedIdOf("room-2")] } as const
+    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-5" }
+    const asked = { ...talk, line: "needsRoom" } as const
+    const step = askedAt("needsRoom", asked.since)
+    const asks = (change: Partial<GameState>) =>
+      hudFor(
+        gameWith(
+          { ann: { place: BY_GUEST, talk: asked } },
+          { guests: [guest, pat], step, ...change },
+        ),
+      )?.told
+    expect(asks({})).not.toHaveProperty("prices")
+    const { other, prices } = asks(beds)!
+    const usual = CONFIG.roomPrices
+    expect(other?.price).toBe(usual["room-2"] + perNight)
+    expect(prices).toEqual({ offerMaster: usual["room-1"] + perNight })
+    const offered = gameWith(
+      {
+        ann: { place: BY_GUEST, talk, said: { choice: "offerMaster", since } },
+      },
+      { ...beds, step: since + 1 },
+    )
+    expect(hudFor(offered)?.saying).toContainEqual({
+      ...{ ...answer, choice: "offerMaster" },
+      price: usual["room-1"] + perNight,
     })
   })
 

@@ -1,9 +1,15 @@
+import { hasBetterBed, priceOfNight } from "@/src/sim/betterBeds"
 import type { Config } from "@/src/sim/config"
-import { DIALOGUE, type LineId, type SaidId } from "@/src/sim/dialogue"
+import {
+  DIALOGUE,
+  type ChoiceId,
+  type LineId,
+  type SaidId,
+} from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
 import { billOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
+import { FIXED_OFFERS, OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
@@ -18,6 +24,7 @@ import {
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
 import {
+  PARROT_THERE,
   SALLY_THERE,
   VISITOR_THERE,
   areaOf,
@@ -27,12 +34,15 @@ import {
 } from "./places"
 import { heardAt } from "@/src/sim/hearing"
 import { isSaidBy } from "@/src/sim/speech"
+import { spotOf } from "@/src/sim/upgradeSpots"
 
 /** What a guest tells a player, and all there is to say about it. */
 export type ToldHud = Told &
   Readonly<{
     about: AboutGuest
     other: OtherRoom | null
+    /** What the answers name that always offer the same room, if it isn't as usual. */
+    prices?: Partial<Record<ChoiceId, number>>
     /** The phone that the guest is on, unless they are there. */
     phone?: Rect
     /** Where they stand, if they are no guest. */
@@ -58,7 +68,7 @@ const phoneOf = ({ phone }: World, line: LineId) =>
  * guest, or the answer a player gave, or something kind they said.
  */
 export type SaidHud = Readonly<{
-  by: Person | typeof VISITOR_THERE
+  by: Person | typeof VISITOR_THERE | typeof PARROT_THERE
   since: number
   /** Where they stand who say it, if they are nobody of the inn. */
   at?: Place
@@ -71,16 +81,32 @@ export type SaidHud = Readonly<{
 }> &
   (
     | Readonly<{ line: LineId; about: AboutGuest }>
-    | Readonly<{ choice: SaidId; other: OtherRoom | null }>
+    | Readonly<{ choice: SaidId; other: OtherRoom | null; price?: number }>
   )
 
 /** A room that is offered to a guest, by its name. */
 const offered = (
   world: World,
+  state: GameState,
   room: string | null | undefined,
-  { roomPrices }: Config,
+  config: Config,
 ): OtherRoom | null =>
-  room ? { room: numberOf(world, room), price: roomPrices[room] } : null
+  room
+    ? { room: numberOf(world, room), price: priceOfNight(state, room, config) }
+    : null
+
+/** What a night costs that an answer offers which always names the same room, if more. */
+const dearer = (
+  state: GameState,
+  choice: SaidId,
+  config: Config,
+): number | undefined => {
+  const offers: Partial<Record<SaidId, string>> = FIXED_OFFERS
+  const room = offers[choice]
+  return room !== undefined && hasBetterBed(state, room)
+    ? priceOfNight(state, room, config)
+    : undefined
+}
 
 export const toldFor = (
   world: World,
@@ -96,11 +122,16 @@ export const toldFor = (
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
+  const prices = told.choices.flatMap((id) => {
+    const price = dearer(state, id, config)
+    return price === undefined ? [] : [[id, price] as const]
+  })
   return {
     ...told,
     ...phoneOf(world, told.line),
     about: aboutOf(world, guest, config),
-    other: offered(world, rooms.find(Boolean), config),
+    other: offered(world, state, rooms.find(Boolean), config),
+    ...(prices.length > 0 && { prices: Object.fromEntries(prices) }),
   }
 }
 
@@ -145,8 +176,15 @@ export const saidBy = (
   if (!said || !isSeen(place)) return theirs
   const { choice, since } = said
   const room = answered?.room
-  const other = offered(world, room, config)
-  return [...theirs, { by: { kind: "player", id }, choice, since, other }]
+  const other = offered(world, state, room, config)
+  const price = dearer(state, choice, config)
+  return [
+    ...theirs,
+    {
+      ...{ by: { kind: "player", id }, choice, since, other },
+      ...(price !== undefined && { price }),
+    },
+  ]
 }
 
 /** The door of a room that is first on the way to another. */
@@ -225,6 +263,22 @@ export const grumbledBy = (
   // She speaks of no room or bill of her own.
   const about = ABOUT_NOBODY
   return isSeen(place) ? [{ by: SALLY_THERE, ...says, about }] : []
+}
+
+/** What the parrot repeats, for whoever is in a room in view. */
+export const repeatedBy = (
+  world: World,
+  { parrot, step }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] => {
+  const says = parrot?.says
+  const perch = spotOf(world, "parrot", config)
+  if (!says || !perch || isSaidBy(says, step, config)) return []
+  const at = middleOf(perch.area)
+  return isSeen(at)
+    ? [{ by: PARROT_THERE, ...says, at, about: ABOUT_NOBODY }]
+    : []
 }
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */

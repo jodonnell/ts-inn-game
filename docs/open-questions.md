@@ -1608,3 +1608,65 @@ the Mac.
   that. Sheets and towels are moved on as soon as rooms need more than there are on the shelves, but with four and five rooms
   a load still waits for some 90 to 170 seconds a day while a free room lacks it, as something else comes first.
   Default: to be compared with a real game after 4.2.
+
+## Upgrades with a rule of their own
+
+Built overnight on 2026-12-25, on a branch of their own, as in 4.3 and 4.4 of `docs/outer-loop-plan.md`. All prices and
+numbers are first guesses in `CONFIG.innShop`, and none has been played.
+
+- (Door closers) An open door shuts itself 5 seconds after the last player has gone from it, on either side, and a guest
+  minds after 8. It does so softly and wakes nobody. All doors have one, those of bathrooms and the front door too.
+  Default: so.
+- (Door closers) A player who is further away in the same room doesn't keep it open. Default: so.
+- (Tip jar) The tip is in what a guest pays, so the report has it in "They paid $15 more", and not by itself. What they
+  say that they pay at the desk is without it. Whoever brought the children on the first day tips too. Default: so.
+- (Key ring) It holds the keys of all rooms. It is one player's own, like the shoes, and each can buy one. Default: so.
+- (Key ring) Who has several keys gives a guest the first, by the number of its room, that the guest can have, and not the
+  one that they have just offered. The hint for screen readers says which. Should an offer decide it? Default: later.
+- (Faster washer) It washes in an hour in place of two, from the next load on. The dryer is as before. Default: so.
+- (Faster washer) It can wake who sleeps in Rooms 1 and 2, one in two over a whole wash: in the evening, and by day who has
+  a hangover. That costs a star, once a stay. The old washer wakes nobody. It has no sound of its own yet. Default: so.
+- (Better beds) The shop has one at a time, for the rooms in their order, and none for a boarded-up room. Choose the
+  room? Default: no, as with repairs.
+- (Better beds) Whoever is given the key from then on pays 15 more for each night, also if they moved there from another
+  room. Who sleeps there already pays as before. Default: so.
+- (Better beds) They mind more as follows: once anything has bothered them, it costs one star more, once a stay, and the
+  report says "They expected more for what they paid". A stay with nothing wrong is as good as in any other bed. Default: so.
+- (Vending machine) It stands at the lobby's end of the hallway, against the wall. A guest who walks past it buys a snack for 8 on four days of five, once a day. With five
+  guests that is some 32 a day. They don't stop for it, and only say so. Default: so.
+- (Vending machine) They drop the wrapper 2 to 5 seconds later, in the lobby or the hallway. There are six wrappers. Other
+  guests mind them like all that lies on a floor. Any bin takes them. Sally doesn't pick them up. Default: so.
+- (Vending machine) What it earns is in the report's "Taken in today", with no line of its own. Default: so.
+- (Earplugs) From 9 PM to 9 AM all that wakes who sleeps does so half as often: doors, running, songs, and the washer.
+  Default: so.
+- (Earplugs) Two in five sleep through their alarm. Who works then stays in all day, and the room can't be made up. Who
+  checks out sleeps until they have had enough, which can be until noon. Default: so.
+- (Earplugs) They were also to miss the phone, but nobody ever rings a guest: only guests ring the desk. So nothing comes of
+  that. Default: later, if players can call up to a room.
+- (Gum) All of its rule is there, but the shop doesn't sell it yet: its page needs a picture for each thing that Sally is
+  paid more for, and it is being reworked. Once it has one for `gum`, that goes into `ExtraId` in
+  `src/sim/config/chores.ts`, and `hasPicture` in `src/sim/shop.ts` goes. Default: so.
+- (Gum) She has it all day, agreed on and taken back like her coffee, for 10 more a day. She complains as she first comes
+  in with it and without it, and in between to who speaks to her. Default: so.
+- (Gum) If she isn't due yet as she smokes on the first morning, she still does until she is. Default: so.
+- (Portrait) It hangs on the left wall behind the desk. Guests who pass a player in the lobby have three more things to
+  say, as likely as any other. They cost and win nothing. Default: so.
+- (Portrait) It shows the manager in the bellhop's uniform, whichever player buys it. Default: so.
+- (Parrot) It sits on the front desk and hears within 8 tiles, which is most of the lobby. It repeats a complaint once, to
+  the next guest or player who comes into the lobby, and it costs nobody a star. Default: so.
+- (Parrot) It keeps to complaints with no room or bill in them. That a bed wasn't made it doesn't repeat, as that has
+  other words by what was wrong. Sally coming in doesn't set it off. Default: so.
+- (Cat) It lies down on any guest's bed that is made, in a room with nobody in it and that no player sees into, for 2.5 to
+  5 hours of the clock, and also at night. It is never seen on its way: closed doors don't stop it. Default: so.
+- (Cat) A room with it on the bed counts as one whose bed isn't made: for guests, for the report, and for Sally, who doesn't
+  touch it. A press beside the bed shoos it off, with the bed still made. Default: so.
+- (Cat) Its other side is to be mice. They only come on the first day, before anything can be bought, so for now the cat
+  only costs. Once later days have mice, it should keep them out: `mice` in the state, and `panic.ts`. Default: later.
+- (Karaoke) It is on from 8 to 11 PM and takes in 15 for each hour, 45 an evening, as long as anybody stays at the inn.
+  Nobody is seen singing. What it takes in after players have gone to bed isn't in their report, but in the sum of all
+  that was taken in on the next. Default: so.
+- (Karaoke) Who sleeps in Rooms 1 and 2 wakes every half an hour until it is over, or half as often with earplugs. It costs
+  a star, once a stay. Most guests are still up then, but for early birds. Default: so.
+- (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
+- (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
+- SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.

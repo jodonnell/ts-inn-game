@@ -1,3 +1,4 @@
+import { priceOfNight } from "@/src/sim/betterBeds"
 import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
 import {
   eveningBill,
@@ -29,12 +30,13 @@ import { nameOf, numberOf } from "./places"
 /** What is left undone, with each room by what it is called. */
 const namedIn = (
   world: World,
+  state: GameState,
   { undone, binsLeft }: Pick<DayReport, "undone" | "binsLeft">,
-  { roomPrices }: Config,
+  config: Config,
 ) => ({
   undone: undone.map((room) => ({
     ...nameOf(world, room),
-    price: roomPrices[room],
+    price: priceOfNight(state, room, config),
   })),
   binsLeft: binsLeft.map((room) => nameOf(world, room)),
 })
@@ -61,7 +63,7 @@ export const reportFor = (
   if (pageOf(player) !== "report") return null
   const report = dayReportOf(world, state, inBed, config)
   return {
-    ...{ ...report, ...namedIn(world, report, config) },
+    ...{ ...report, ...namedIn(world, state, report, config) },
     revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
       ...{ ...each, room: numberOf(world, each.room) },

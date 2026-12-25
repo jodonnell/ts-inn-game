@@ -1,3 +1,4 @@
+import { hasBetterBed } from "./betterBeds"
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
@@ -12,7 +13,7 @@ import {
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
-import { keyCarriedBy } from "./keys"
+import { keysCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
 import { isReserved } from "./reserved"
@@ -52,6 +53,11 @@ export type Outcome = Readonly<{
 export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
   ...{ offerOther: otherRoomFor, offerRoom: roomToOffer },
 }
+
+/** Those that always name the same room, with what a night in it costs. */
+export const FIXED_OFFERS = {
+  ...{ offerRoom5: ROOM_5, offerMaster: MASTER_BEDROOM },
+} as const satisfies Partial<Record<SaidId, string>>
 
 /**
  * Whether a condition of an answer to a guest is met. A room is free if nobody
@@ -246,8 +252,8 @@ const setOff = (
 type Handover = Pick<GameState, "keys" | "guests" | "closedRooms">
 
 /**
- * The room whose key a player's tap at a guest would give them: the one the
- * player carries, if the guest wants a room and nobody has that one, nor is it kept or closed.
+ * The room whose key a player's tap at a guest would give them: the first that the
+ * player carries, if the guest wants a room, which nobody has, and is neither kept nor closed.
  */
 export const keyToGive = (
   { keys, guests, closedRooms }: Handover,
@@ -256,22 +262,22 @@ export const keyToGive = (
   kept: readonly string[] = [],
 ): string | null => {
   const plan = guests.find(({ id }) => id === guestId)?.plan
-  const room = keyCarriedBy(keys, playerId)
-  if ((plan !== "wait" && plan !== "complain") || room === undefined) {
-    return null
-  }
-  const isToBeHad =
-    !kept.includes(room) &&
-    !closedRooms.includes(room) &&
-    !isTaken(guests, room)
-  return isToBeHad ? room : null
+  if (plan !== "wait" && plan !== "complain") return null
+  return (
+    keysCarriedBy(keys, playerId).find(
+      (room) =>
+        !kept.includes(room) &&
+        !closedRooms.includes(room) &&
+        !isTaken(guests, room),
+    ) ?? null
+  )
 }
 
 /**
  * Gives a guest the key that `keyToGive` says, and its room. If they had
  * another, its key goes back on the rack. They pay as they check out.
  */
-const handKey = <T extends Handover>(
+const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
   state: T,
   playerId: string,
   guest: Guest,
@@ -281,9 +287,12 @@ const handKey = <T extends Handover>(
   const room = keyToGive(state, playerId, guest.id, kept)
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
+  const { fineBed: _, ...before } = setOff(guest)
+  void _
   const settled: Guest = {
-    ...setOff(guest),
+    ...before,
     room,
+    ...(hasBetterBed(state, room) && { fineBed: true }),
     moved: guest.room !== null,
   }
   return {
@@ -303,7 +312,9 @@ const handKey = <T extends Handover>(
  * changes nothing if someone else whose tap was settled before it is talking to
  * the guest now.
  */
-export const startTalk = <T extends Handover & Pick<GameState, "players">>(
+export const startTalk = <
+  T extends Handover & Pick<GameState, "players" | "innOwns">,
+>(
   state: T,
   playerId: string,
   guestId: string,

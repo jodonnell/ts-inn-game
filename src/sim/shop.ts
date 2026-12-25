@@ -1,4 +1,12 @@
-import type { Config, ExtraId, InnItemId, ItemId } from "./config"
+import { nextBed } from "./betterBeds"
+import type {
+  AnyExtraId,
+  BedId,
+  Config,
+  ExtraId,
+  InnItemId,
+  ItemId,
+} from "./config"
 import {
   changeExtra,
   endIdOf,
@@ -22,7 +30,7 @@ import type { World } from "./world"
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
-export type WareId = ItemId | InnItemId | RepairId | ExtraId | EndId
+export type WareId = ItemId | InnItemId | BedId | RepairId | AnyExtraId | EndId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -35,7 +43,7 @@ export type Ware =
     }>
   | Readonly<{
       kind: "inn"
-      id: InnItemId
+      id: InnItemId | BedId
       price: number
       /** Whether the inn has it already. */
       isOwned: boolean
@@ -62,6 +70,7 @@ type Shop = Pick<
   GameState,
   | "payments"
   | "takenBefore"
+  | "earned"
   | "spent"
   | "players"
   | "closedRooms"
@@ -75,7 +84,7 @@ type Shop = Pick<
 export const itemsIn = ({ shop }: Config): readonly ItemId[] =>
   Object.keys(shop) as ItemId[]
 
-/** And everything for the inn, but for repairs. */
+/** And everything for the inn, but for beds and repairs. */
 export const innItemsIn = ({ innShop }: Config): readonly InnItemId[] =>
   Object.keys(innShop) as InnItemId[]
 
@@ -86,6 +95,8 @@ export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
 const byPrice = <T extends Readonly<{ price: number }>>(
   wares: readonly T[],
 ): T[] => wares.toSorted((one, other) => one.price - other.price)
+/** Whether the page of the shop has a picture for something that Sally is paid more for. */
+const hasPicture = (id: AnyExtraId): id is ExtraId => id !== "gum"
 
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
@@ -95,6 +106,7 @@ export const waresFor = (
   config: Config,
 ): readonly Ware[] => {
   const repair = nextRepair(world, state, config)
+  const bed = nextBed(world, state)
   const day = player.inBed ?? 0
   return [
     ...byPrice(
@@ -103,14 +115,25 @@ export const waresFor = (
         isOwned: hasItem(player, id),
       })),
     ),
-    ...byPrice(
-      innItemsIn(config).map((id) => ({
+    ...byPrice([
+      ...innItemsIn(config).map((id) => ({
         ...{ kind: "inn" as const, id, price: config.innShop[id].price },
         isOwned: state.innOwns.includes(id),
       })),
-    ),
+      ...(bed
+        ? [
+            {
+              ...{ kind: "inn" as const, id: bed, isOwned: false },
+              price: config.betterBed.price,
+            },
+          ]
+        : []),
+    ]),
     // Nobody has met her before that.
-    ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
+    ...(day >= config.maid.firstDay
+      ? extrasIn(config).filter(hasPicture)
+      : []
+    ).map((extra) => {
       const isAgreed = hasExtraOn(state, extra, day + 1)
       return {
         ...{ kind: "extra" as const, extra, isAgreed },
@@ -163,7 +186,7 @@ export const priceOf = (ware: Ware): number =>
  * There always is for what is paid by the day, so that is only new on its first evening.
  */
 export const isWorthALook = (
-  state: Pick<Shop, "payments" | "takenBefore" | "spent">,
+  state: Pick<Shop, "payments" | "takenBefore" | "earned" | "spent">,
   player: Player,
   ware: Ware,
   { maid }: Config,

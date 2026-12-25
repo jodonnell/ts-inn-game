@@ -97,6 +97,7 @@ export const tapMarkOf = (
     case "leaveCoffee":
     case "leaveTowel":
     case "stripBed":
+    case "shoo":
     case "needsLinen": {
       const bed = here.fixtures.find(({ id }) => id === tap.bed)!
       return { kind: "bed", id: bed.id, area: areaOf(bed) }

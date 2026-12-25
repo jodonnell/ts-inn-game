@@ -2,17 +2,21 @@ import i18next from "i18next"
 import type { Seat } from "@/src/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Clock } from "@/src/sim/clock"
+import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
 import {
   CONFIG,
-  type ExtraId,
+  type BedId,
+  type AnyExtraId,
   type InnItemId,
   type ItemId,
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import { innWorld } from "@/src/sim/rooms"
 import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
+import { FIXED_OFFERS } from "@/src/sim/talking"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -73,6 +77,9 @@ const BEFORE: Readonly<Partial<Record<ItemId | InnItemId, number>>> = {
   spareLinen: CONFIG.linen.spares,
   bigCoffeeMachine: CONFIG.coffee.holds,
 }
+/** Whether an answer always offers the same room. */
+const isFixedOffer = (id: SaidId): id is keyof typeof FIXED_OFFERS =>
+  Object.hasOwn(FIXED_OFFERS, id)
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
 
@@ -99,8 +106,14 @@ export const createWords = (locale: Locale) => {
     sentences,
     /** All that a guest says at once, as the box shows it. */
     line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
-    choice: (id: SaidId, other: OtherRoom | null) =>
-      i18n.t(`choice.${id}`, { ...other }),
+    /** `price` is for an answer that always offers the same room, if it isn't as usual. */
+    choice: (id: SaidId, other: OtherRoom | null, price?: number) =>
+      i18n.t(`choice.${id}`, {
+        ...(isFixedOffer(id) && {
+          price: price ?? CONFIG.roomPrices[FIXED_OFFERS[id]],
+        }),
+        ...other,
+      }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
     /** Money that is to be spent. */
@@ -125,13 +138,20 @@ export const createWords = (locale: Locale) => {
       i18n.t("shelfPage", { shelf: i18n.t(`shelf.${id}`), ...at }),
     shelfWithNews: (id: ShelfId) =>
       i18n.t("shelfWithNews", { shelf: i18n.t(`shelf.${id}`) }),
-    item: (id: ItemId | InnItemId | ExtraId) => i18n.t(`choice.${id}`),
-    aboutItem: (id: ItemId | InnItemId) =>
-      i18n.t(`aboutItem.${id}`, {
-        ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
-        before: BEFORE[id],
-      }),
-    aboutExtra: (id: ExtraId) =>
+    item: (id: ItemId | InnItemId | BedId | AnyExtraId) =>
+      isBedId(id)
+        ? i18n.t("betterBed", {
+            room: innWorld.guestRooms[roomOfBed(id)].keySlot.label,
+          })
+        : i18n.t(`choice.${id}`),
+    aboutItem: (id: ItemId | InnItemId | BedId) =>
+      isBedId(id)
+        ? i18n.t("aboutBetterBed", { perNight: CONFIG.betterBed.perNight })
+        : i18n.t(`aboutItem.${id}`, {
+            ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
+            before: BEFORE[id],
+          }),
+    aboutExtra: (id: AnyExtraId) =>
       i18n.t(`aboutItem.${id}`, { ...CONFIG.maid.extras[id] }),
     /** What is paid for something on each evening. */
     aDay: (amount: number) => i18n.t("aDay", { amount: money(amount) }),
