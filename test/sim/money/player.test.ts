@@ -92,6 +92,17 @@ describe("a player who plays by rules", () => {
     expect(rooms.some((room) => isMended(end, room))).toBe(true)
   })
 
+  it("fetches what a room to be given lacks from the lobby, however careless", () => {
+    const state = quiet(12)
+    const thing = inn.rooms[ROOM].litter.find(({ kind }) => kind === "pillow")!
+    const at = { kind: "floor", ...inn.desk } as const
+    const start = { ...state, litter: { ...state.litter, [thing.id]: at } }
+    const isDone = ({ litter }: GameState) =>
+      litter[thing.id].kind === "putAway"
+    const end = play(start, isDone, { level: LEVELS.careless })
+    expect(isDone(end)).toBe(true)
+  })
+
   it("gives a guest at the desk a room that is ready", () => {
     const state = quiet(12)
     const start = { ...state, guests: [asks(state)] }

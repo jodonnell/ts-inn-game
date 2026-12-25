@@ -203,6 +203,42 @@ const dayTable = (runs: readonly Run[]) =>
     }),
   )
 
+/** What a day after Saturday is like with more rooms, or with more help. */
+const roomsTable = (runs: readonly Run[]) =>
+  table(
+    [
+      ...["Player", "Rooms", "Games", "Slept in", "Paid a day"],
+      ...["At full price", "Stars", "Gave up", "Turned away", "Rooms undone"],
+      "Seconds with nothing to do",
+    ],
+    forLevels(runs, (level) =>
+      [
+        ...ROOMS.map((rooms) => `${rooms} rooms`),
+        `${MOST} rooms, fullDays`,
+        `${MOST} rooms, everything`,
+      ].flatMap((variant) => {
+        const games = runsOf(runs, level, variant)
+        if (games.length === 0) return []
+        const all = games.flatMap(({ evenings }) => evenings.slice(1))
+        const of = (value: (evening: Evening) => number) => mean(all.map(value))
+        const stars = all.flatMap((each) => each.stars)
+        return [
+          [
+            ...[level, variant, `${games.length} games`],
+            of((each) => each.slept).toFixed(1),
+            round(of((each) => each.taken)),
+            round(of((each) => each.fullPrice)),
+            stars.length > 0 ? mean(stars).toFixed(1) : "-",
+            of((each) => each.gaveUp).toFixed(1),
+            of((each) => each.turnedAway).toFixed(1),
+            of((each) => each.undone).toFixed(1),
+            round(of((each) => each.idle)),
+          ],
+        ]
+      }),
+    ),
+  )
+
 const reasonTable = (runs: readonly Run[]) => {
   const levels = LEVEL_IDS.filter((level) =>
     runs.some((run) => run.level === level),
@@ -389,6 +425,8 @@ export const tablesOf = (runs: readonly Run[]): string =>
     shortTable(runs),
     `### What a day brings\n\nWith ${FEWEST} rooms and nothing bought, the mean of a day.`,
     dayTable(runs),
+    "### What more rooms bring\n\nThe mean of a day from Sunday to Wednesday.",
+    roomsTable(runs),
     `### Why guests pay less\n\nHow many of those who checked out from Sunday to Wednesday told of each, with ${FEWEST} rooms and nothing bought.`,
     reasonTable(runs),
     "### What each thing is worth\n\nEach given for nothing on Saturday evening, against the same games without it. The bills for Sally's extras are in it. After ± is twice the standard error: with (?) it could be chance.",

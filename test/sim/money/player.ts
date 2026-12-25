@@ -333,7 +333,7 @@ class Head {
             () => this.rooms(),
             ...(level.tidies
               ? [() => this.strays(), () => this.housework(undefined)]
-              : []),
+              : [() => this.strays((id) => this.isLackedBy(id))]),
             () => this.repairs(),
           ]),
       () => (isBedtime(state, CONFIG) ? this.bed() : []),
@@ -739,7 +739,7 @@ class Head {
   }
 
   /** Things that lie about where no guest lives. */
-  private strays(): readonly Chore[] {
+  private strays(isIt: (id: string) => boolean = () => true): readonly Chore[] {
     const { world, state } = this
     return Object.keys(world.rooms)
       .filter((room) => suiteOf(world, room) === undefined)
@@ -747,12 +747,13 @@ class Head {
         litterIn(world, state, room, CONFIG)
           .filter(
             ({ id }) =>
+              isIt(id) &&
               // Those wait for a machine there.
-              !this.isCloset(room) ||
-              !(
-                Object.hasOwn(state.linen, id) ||
-                Object.hasOwn(state.towels, id)
-              ),
+              (!this.isCloset(room) ||
+                !(
+                  Object.hasOwn(state.linen, id) ||
+                  Object.hasOwn(state.towels, id)
+                )),
           )
           .map(({ id }) => ({
             key: `stray ${id}`,
@@ -768,6 +769,14 @@ class Head {
             } satisfies Aim,
           })),
       )
+  }
+
+  /** Whether it is of a room that nobody can have for as long as it lies there. */
+  private isLackedBy(id: string): boolean {
+    const { world, state } = this
+    if (!Object.hasOwn(state.litter, id)) return false
+    const { room } = thingOf(world, id)
+    return canBeGiven(world, state, room) && !isTaken(state.guests, room)
   }
 
   private isCloset(room: string): boolean {

@@ -58,5 +58,6 @@ describe("the summary of games", () => {
     const tables = tablesOf([...first, ...runs("3 rooms", [0, 100])])
     expect(tables).toContain("2 games")
     expect(tables).toContain("Sunday")
+    expect(tables).toContain("### What more rooms bring")
   })
 })
