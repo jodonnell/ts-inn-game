@@ -462,6 +462,18 @@ export type Troubles = Readonly<{
   mouseAt?: number
 }>
 
+/** The foam out of the washer: see foam.ts and foamSpreads.ts. */
+export type Foam = Readonly<{
+  /** The step in which the washer began to foam. */
+  since: number
+  /** The step in which it was stopped. It is missing until then. */
+  stopped?: number
+  /** How many steps of work stopping it has had. It is missing at none. */
+  work?: number
+  /** The patches there are, and how many steps of work each has had. */
+  spots: Readonly<Record<string, number>>
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -558,6 +570,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** There is none at most times. */
+  foam: Foam | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

@@ -1,6 +1,8 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { foamSpotsOf } from "../foam"
 import type {
+  Foam,
   Goose,
   GooseState,
   Arrivals,
@@ -23,6 +25,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  areOf,
   perId,
   listOf,
   setOf,
@@ -59,6 +62,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "foam"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -178,6 +182,20 @@ export const eventsIn = (
       ),
   )
 
+  const isFoam = where(
+    recordOf<Foam>({
+      since: isStep,
+      stopped: maybe(isStep),
+      work: maybe(whole(1, config.foam.stopSteps - 1)),
+      spots: areOf(
+        idsOf(foamSpotsOf(world)),
+        whole(0, config.foam.mopSteps - 1),
+      ),
+    }),
+    ({ since, stopped, work }) =>
+      stopped === undefined || (stopped >= since && work === undefined),
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -223,6 +241,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    foam: orNull(isFoam),
     phone: isPhone,
     maid: isMaid,
   }

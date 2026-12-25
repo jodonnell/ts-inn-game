@@ -5,6 +5,7 @@ import { isRising, isUpset } from "@/src/sim/beds"
 import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { foamSpotsOf } from "@/src/sim/foam"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -62,7 +63,7 @@ const shapeOf = (states: readonly GameState[]) =>
           state: unknown
         }
         return fieldsIn(saved).map((field) =>
-          field.replace(/^(webs|boards)\.[\w-]+/, "$1[]"),
+          field.replace(/^(webs|boards|foam\.spots)\.[\w-]+/, "$1[]"),
         )
       }),
     ),
@@ -198,6 +199,10 @@ const SHAPE = [
   "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.cups: number",
   "fixtures.coffee-machine.done: boolean",
+  "foam.since: number",
+  "foam.spots[]: number",
+  "foam.stopped: number",
+  "foam.work: number",
   "goose.after.id: string",
   "goose.after.kind: string",
   "goose.does: string",
@@ -889,8 +894,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const [{ id: spot }] = foamSpotsOf(innWorld)
+  const foamy = [{ work: 1 }, { stopped: step }].map((washer) => ({
+    ...known,
+    foam: { since: step, ...washer, spots: { [spot]: 1 } },
+  }))
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, ...foamy],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +933,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

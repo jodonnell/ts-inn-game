@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { foamSpotsOf, isInFoam, SOAPY_WASHER, startFoam } from "@/src/sim/foam"
+import { workOn } from "@/src/sim/jobs"
+import { innWorld as world } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { frozenTick } from "./frozen"
+import { at, DAY, HOUR, NOBODY_COMES } from "./saturday"
+import { HOLD, PRESS } from "./states"
+
+const { foam: rules } = CONFIG
+const spots = foamSpotsOf(world)
+const CLOSET = spots[0].room
+const washer = world.rooms[CLOSET].furniture.find(
+  ({ kind }) => kind === "washer",
+)!
+const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
+/** Far from all of it, */
+const AWAY = middleOf(world.rooms["manager-room"].floors[0])
+/** before the washer, */
+const AT_WASHER: Place = {
+  x: washer.x + washer.width / 2,
+  y: washer.y + washer.height + CONFIG.playerHalfSize + 1,
+}
+const quiet: GameState = at(
+  {
+    ...{ ...game, ...NOBODY_COMES, guests: [], mud: [] },
+    keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
+    // Drawn already
+    troubles: { random: 0, day: 2 },
+    players: ["ann", "bob"].map((id) => ({ id, place: AWAY })),
+  },
+  2 * DAY + 12 * HOUR,
+)
+const foaming = startFoam(world, quiet)
+const withAnn = (state: GameState, place: Place): GameState => ({
+  ...state,
+  players: state.players.map((each) =>
+    each.id === "ann" ? { ...each, place } : each,
+  ),
+})
+const goOn = (from: GameState, steps: number) => {
+  let state = from
+  for (let i = 0; i < steps; i += 1) state = frozenTick(world, state)
+  return state
+}
+const idsIn = ({ foam }: GameState) => Object.keys(foam?.spots ?? {})
+/** Holds E until something is so. */
+const holds = (from: GameState, isSo: (state: GameState) => boolean) => {
+  let state = frozenTick(world, from, { ann: PRESS })
+  for (let i = 0; !isSo(state); i += 1) {
+    if (i > 400) throw new Error("It never came to that")
+    state = frozenTick(world, state, { ann: HOLD })
+  }
+  return state
+}
+
+describe("the foam", () => {
+  it("creeps out from the washer, and under the door along the hallway", () => {
+    const soon = goOn(foaming, rules.grows.running)
+    expect(idsIn(soon)).toEqual([spots[0].id])
+    const later = goOn(foaming, rules.grows.running * 20)
+    expect(idsIn(later)).toHaveLength(20)
+    const rooms = idsIn(later).map((id) => spots.find((s) => s.id === id)!.room)
+    expect(new Set(rooms)).toEqual(new Set([CLOSET, "hallway"]))
+  })
+
+  it("hides the floor where it is, and only there", () => {
+    const soon = goOn(foaming, rules.grows.running)
+    expect(isInFoam(world, soon, middleOf(spots[0]))).toBe(true)
+    expect(isInFoam(world, soon, middleOf(spots.at(-1)!))).toBe(false)
+    expect(isInFoam(world, quiet, middleOf(spots[0]))).toBe(false)
+  })
+
+  it("comes no more once the washer is stopped, but spreads more slowly", () => {
+    const full = goOn(foaming, rules.grows.running * 12)
+    const stopped = holds(
+      withAnn(full, AT_WASHER),
+      ({ foam }) => foam?.stopped !== undefined,
+    )
+    const count = idsIn(stopped).length
+    const later = goOn(withAnn(stopped, AWAY), rules.grows.running * 6)
+    const more = idsIn(later).length - count
+    expect(more).toBeGreaterThan(0)
+    expect(more).toBeLessThan(6)
+  })
+
+  it("is mopped up a patch at a time, and gone once all of it is", () => {
+    const foam = {
+      ...{ since: quiet.step, stopped: quiet.step },
+      spots: { [spots.at(-1)!.id]: 0 },
+    }
+    const last = withAnn({ ...quiet, foam }, middleOf(spots.at(-1)!))
+    expect(holds(last, (state) => state.foam === null).foam).toBeNull()
+  })
+
+  it("goes by itself in the end, if nobody does anything", () => {
+    const { lasts, thinsAfter, most, thins } = rules
+    const longest = lasts + thinsAfter + (most + 1) * thins
+    expect(goOn(foaming, longest).foam).toBeNull()
+    const many = goOn(foaming, lasts)
+    expect(idsIn(many).length).toBeLessThanOrEqual(most)
+  })
+
+  it("is kept by a save, and only as it can be", () => {
+    const full = goOn(foaming, rules.grows.running * 3)
+    expect(readSave(writeSave(full), { world })).toMatchObject({
+      ...{ ok: true, state: { foam: full.foam } },
+    })
+    expect(readSave(writeSave(quiet), { world })).toMatchObject({
+      ...{ ok: true, state: { foam: null } },
+    })
+    const foam = full.foam!
+    for (const wrong of [
+      { ...foam, since: full.step + 1 },
+      { ...foam, stopped: foam.since - 1 },
+      { ...foam, spots: { "foam-street-0-0": 0 } },
+      { ...foam, spots: { [spots[0].id]: rules.mopSteps } },
+      { ...foam, work: rules.stopSteps },
+    ])
+      expect(stateOf({ ...full, foam: wrong }, world)).toBeNull()
+  })
+
+  it("is seen to be worked on", () => {
+    const soon = withAnn(goOn(foaming, rules.grows.running), AT_WASHER)
+    const next = frozenTick(world, soon, { ann: PRESS })
+    expect(workOn(next, SOAPY_WASHER)).toBe(1)
+    const [id] = idsIn(soon)
+    const mopped = { ...soon, foam: { ...soon.foam!, spots: { [id]: 7 } } }
+    expect(workOn(mopped, id)).toBe(7)
+  })
+
+  it("is only in rooms where one can walk", () => {
+    for (const spot of spots)
+      expect(roomAt(world, middleOf(spot))).toBe(spot.room)
+  })
+})

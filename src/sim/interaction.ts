@@ -276,6 +276,8 @@ export const canAct = (
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
  *
+ * A washer that foams is stopped ahead of mopping up around it: see foam.ts.
+ *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -305,7 +307,13 @@ export const interactionsOf = (
       config,
     ),
   )
-  const needed = flood ?? near
+  // Mopping around it is for nothing while it runs.
+  const washer = nearestInReach(
+    player.place,
+    jobs.filter(({ type }) => type === "washer"),
+    config,
+  )
+  const needed = flood ?? washer ?? near
   if (needed) return { tap, hold: needed }
   if (tap && tap.kind !== "putDown") return { tap, hold: null }
   // Beside the guest who talks to them, a press is to answer.

@@ -568,6 +568,8 @@ export const en: Language = {
     fuses: "Put the power back on",
     web: "Sweep away the cobweb",
     board: "Repair the floorboard",
+    foam: "Mop up the foam",
+    washer: "Stop the washer",
   },
   working: {
     mud: "Cleaning up",
@@ -578,6 +580,8 @@ export const en: Language = {
     fuses: "Seeing to the fuses",
     web: "Sweeping",
     board: "Repairing",
+    foam: "Mopping",
+    washer: "Stopping the washer",
   },
   weekday: {
     friday: "Friday",

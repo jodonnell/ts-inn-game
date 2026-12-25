@@ -4,6 +4,7 @@ import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
+import { foamSpotsOf } from "@/src/sim/foam"
 import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
@@ -459,6 +460,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   fire: butUsual(state.fire, NOT_BEGUN),
   webs: orNothing(state.webs),
   boards: orNothing(state.boards),
+  foam: state.foam ?? undefined,
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -555,6 +557,19 @@ const standingSpotsIn = (
 
 const squaredDistance = (one: Place, other: Place) =>
   (one.x - other.x) ** 2 + (one.y - other.y) ** 2
+
+/** The foam of a save, but for any on a spot that this inn doesn't have any more. */
+const foamInInn = (world: World, saved: unknown) => {
+  if (saved === undefined) return null
+  const { spots, ...foam } = asRecord(saved)
+  const ids = new Set(foamSpotsOf(world).map(({ id }) => id))
+  return {
+    ...foam,
+    spots: Object.fromEntries(
+      Object.entries(asRecord(spots)).filter(([id]) => ids.has(id)),
+    ),
+  }
+}
 
 type Patch = Place & Readonly<{ width: number; height: number }>
 
@@ -678,6 +693,7 @@ export const placedInInn =
           brokenIn(world).has(id),
         ),
       ),
+      foam: foamInInn(world, state.foam),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},

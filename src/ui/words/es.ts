@@ -566,6 +566,8 @@ export const es: Language = {
     fuses: "Volver a dar la luz",
     web: "Quitar la telaraña",
     board: "Reparar la tabla",
+    foam: "Fregar la espuma",
+    washer: "Parar la lavadora",
   },
   working: {
     mud: "Limpiando",
@@ -576,6 +578,8 @@ export const es: Language = {
     fuses: "Arreglando los fusibles",
     web: "Quitando la telaraña",
     board: "Reparando la tabla",
+    foam: "Fregando",
+    washer: "Parando la lavadora",
   },
   weekday: {
     friday: "Viernes",
