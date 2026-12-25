@@ -23,6 +23,7 @@ import type { GameMenuOptions } from "./ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
 import { preloadMorningMood } from "./ui/morningMood"
 import { preloadMusic } from "./ui/music"
+import { taxiDay } from "./sim/taxiDay"
 import { createPictures } from "./ui/pictures"
 import { createWords, localeOf } from "./ui/words"
 
@@ -39,6 +40,23 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** The events that a new game can begin with, by the name of each in the address. */
+const EVENTS = { vanished: taxiDay }
+
+/**
+ * What a new game alone begins with for `?event=vanished`, to try that out: a morning just
+ * before it. It is missing for any other name, and in a real build.
+ */
+export const eventOf = (
+  name: string | null,
+  mode: string = import.meta.env.MODE,
+) => {
+  if (mode === "production" || !name || !Object.hasOwn(EVENTS, name))
+    return undefined
+  const begin = EVENTS[name as keyof typeof EVENTS]
+  return (seed: number) => begin(innWorld, { seed, players: [PLAYERS[1]] })
+}
 
 /** It is missing outside browser tests, for the usual one. */
 const testBroker = () =>
@@ -208,6 +226,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    startsFrom: eventOf(searchParams().get("event")),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

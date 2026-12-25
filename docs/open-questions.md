@@ -1277,9 +1277,19 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- On 15 days of a hundred, with neither rain nor a mouse, a taxi comes between 7:30 and 8:30 AM for a guest who has
+  vanished. If nobody checks out on that day, nothing happens. Default: so.
+- That taxi waits for two hours, which is 77 seconds. To be seen in play. Default: so.
+- It is only heard, and told of in the corner. It isn't drawn. Default: so.
+- Who has vanished isn't drawn either until they are found: only what they mumble is there to see, over where they are.
+  Default: so, until somebody draws feet that stick out.
+- They hide in wardrobes, baths, the luggage cart, the coat stand, behind the settee, or in the players' own bed. Never in
+  a room that another guest has, as nobody should have to walk in on others. Default: so.
+- A place that was searched in vain can't be searched again. Default: so.
+- Found in time, they just check out, with no tip. Missing it costs a star. Default: so.
+- So nothing goes wrong on 30 to 45 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 89, no upgrade. Default: so.
+- SAVE_VERSION 89, and 90 for who has vanished, no upgrade. Default: so.
 
 ## The game from day to day
 

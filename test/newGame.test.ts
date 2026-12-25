@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import type { Mesh, OrthographicCamera, Scene } from "three"
-import { startGame } from "@/src/newGame"
+import { eventOf, startGame } from "@/src/newGame"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createWords, LOCALES } from "@/src/ui/words"
@@ -243,7 +243,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(37)
+      expect(Howl.all).toHaveLength(38)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -792,6 +792,19 @@ describe("startGame", () => {
     vi.stubEnv("MODE", "production")
     await start()
     expect(window.__newGameTestApi).toBeUndefined()
+  })
+
+  it("begins with a guest's taxi on its way with ?event=vanished, but not in a real build", async () => {
+    const taxi = async () => {
+      window.history.replaceState(null, "", "/?new&e2e=1&event=vanished")
+      await start()
+      const at = window.__newGameTestApi?.getState().troubles.taxiAt
+      await stop()
+      return at
+    }
+    expect(await taxi()).toBeGreaterThan(0)
+    expect(eventOf("vanished", "production")).toBeUndefined()
+    expect(eventOf("nothing", "test")).toBeUndefined()
   })
 
   it("leaves nothing behind when the game ends", async () => {

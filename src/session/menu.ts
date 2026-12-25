@@ -113,6 +113,8 @@ type MenuOptions = Readonly<{
   /** Makes up the seed of a game. */
   seed: () => number
   memory: Memory
+  /** Makes up what a new game alone begins with, instead of its first evening. */
+  startsFrom?: (seed: number) => GameState
   openTransport: (code: string) => Transport
   reload: () => void
   onChange: (view: MenuView) => void
@@ -138,6 +140,7 @@ export const createMenu = ({
   controls,
   seed,
   memory,
+  startsFrom,
   openTransport,
   reload,
   onChange,
@@ -286,10 +289,11 @@ export const createMenu = ({
       { keep: alone.keep, hasMoved: alone.isTaken },
     )
   }
+  const playAnew = () => playAlone(startsFrom?.(seed()))
   const startOrAsk = (again: Again = {}) => {
     const save = alone.read()
     if (save) show({ kind: "anew", save, ...again })
-    else playAlone()
+    else playAnew()
   }
   const startHosting = () => {
     room?.leave()
@@ -379,7 +383,7 @@ export const createMenu = ({
       if (save.ok) saves.keep(save.state, save.game)
       else saves.giveUp()
       if (isTogether) startHosting()
-      else playAlone()
+      else playAnew()
     },
     /** Goes on with the saved game. */
     continueGame() {
