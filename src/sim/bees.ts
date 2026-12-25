@@ -2,6 +2,7 @@ import { isNight } from "./bedtime"
 import { MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
 import { isUsedCup } from "./cups"
+import { isInSuite } from "./intruding"
 import { numberIn, randomBelow } from "./random"
 import {
   FAR_PER_TILE,
@@ -11,7 +12,7 @@ import {
   reachedFrom,
   wayTo,
 } from "./scurrying"
-import type { Bees, GameState } from "./state"
+import type { Bees, GameState, Guest } from "./state"
 import { insideFrontDoor } from "./ways"
 import { isInStreet, type Place, type World } from "./world"
 
@@ -32,6 +33,14 @@ export const releaseBees = (world: World, state: GameState): GameState => {
   const { random } = randomBelow(state.step, 2 ** 31)
   return { ...state, bees: { place, random, rests: 0 } }
 }
+
+/** Whether bees are in the room of a guest, or its bathroom. */
+export const hasBeesAtHome = (
+  world: World,
+  { bees }: Pick<GameState, "bees">,
+  { room }: Pick<Guest, "room">,
+): boolean =>
+  bees !== undefined && room !== null && isInSuite(world, room, bees.place)
 
 const withoutBees = ({ bees: _, ...state }: GameState): GameState => {
   void _

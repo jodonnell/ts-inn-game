@@ -141,6 +141,8 @@ export const CREATURES = {
     /** For how many steps they stay where they have got to */
     // 2 to 6 seconds
     rests: { from: 40, to: 120 },
+    /** How near they sting a guest, in tiles from the middle of the swarm */
+    stingTiles: 1.25,
     /** At which minute of the day they have had enough */
     leavesAt: 18 * 60 + 30,
   },

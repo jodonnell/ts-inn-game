@@ -3,6 +3,7 @@ import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
+import { stepBeeScare, stepStings } from "./beeScare"
 import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
@@ -135,6 +136,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepBeeScare,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -153,6 +155,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
+  (world, state, config) => ({ guests: stepStings(world, state, config) }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   (world, state, config, { before, pressed }) => ({
     guests: stepLeftOpen(world, before, pressed, state, config),

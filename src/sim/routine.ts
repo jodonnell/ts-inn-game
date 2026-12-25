@@ -15,7 +15,7 @@ import { isSleptIn } from "./morningAfter"
 import type { Seat } from "./seats"
 import type { GameState, Guest } from "./state"
 import { minutesToWalk } from "./ways"
-import type { World } from "./world"
+import { roomAt, type World } from "./world"
 import { isInTalk } from "./standing"
 
 /*
@@ -46,6 +46,7 @@ export type Around = Pick<
   | "players"
   | "guests"
   | "mice"
+  | "bees"
   | "phone"
   | "random"
 >
@@ -125,7 +126,7 @@ export const isFree = (
  * The seats for somebody that nobody sits or sleeps in, or is on the way to. Those who work
  * need room for a laptop, which a chess table hasn't, and leave seats for others.
  */
-const seatsFor = (
+export const seatsFor = (
   world: World,
   around: Around,
   { shift }: Guest,
@@ -176,7 +177,11 @@ export const nextFor = (
     (isDone || doing === "working") && wantsCoffee(world, guest, now, config)
   if (!isThirsty && !wantsOut && !(shift && isDone)) return { does: "staysIn" }
 
-  const free = seatsFor(world, around, guest, config)
+  const { bees } = around
+  const isBeset =
+    bees !== undefined &&
+    roomAt(world, bees.place) === roomAt(world, world.desk)
+  const free = isBeset ? [] : seatsFor(world, around, guest, config)
   const seatsWithTime = (isForCoffee: boolean) =>
     free.filter((seat) =>
       hasTimeFor(world, guest, seat, now, config, isForCoffee),
