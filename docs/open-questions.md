@@ -2137,7 +2137,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   guests that is some 32 a day. They don't stop for it, and only say so. Default: so.
 - (Vending machine) They drop the wrapper 2 to 5 seconds later, in the lobby or the hallway. There are six wrappers. Other
   guests mind them like all that lies on a floor. Any bin takes them. Sally doesn't pick them up. Default: so.
-- (Vending machine) What it earns is in the report's "Taken in today", with no line of its own. Default: so.
+- (Vending machine) What it earns is in the amount of the day in the report, with no line of its own. Default: so.
 - (Earplugs) From 9 PM to 9 AM all that wakes who sleeps does so half as often: doors, running, songs, and the washer.
   Default: so.
 - (Earplugs) Two in five sleep through their alarm. Who works then stays in all day, and the room can't be made up. Who
@@ -2505,7 +2505,7 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (Choir) There are five singers, and they go by themselves about two hours of the clock later, which is 80 seconds. A
   player alone who only walks has them all out in about 35. Default: so, to be seen in play.
 - (Choir) Up to one guest may wake for the choir to still leave its tip of $40. Default: so.
-- (Choir) The tip is in the money at once, and in "Taken in today" in the report of the evening, with no line of its own.
+- (Choir) The tip is in the money at once, and in the amount of the day in the report of the evening, with no line of its own.
   Default: so.
 - (Choir) Whom it wakes minds it as they do a guest who comes home singing, once a stay. The report says "A choir rehearsed
   in the lobby, and woke them up." Default: so.
@@ -2718,3 +2718,16 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - They are drawn with both shoes on, and stand on both legs. Default: so, as it is only a small event.
 - The money of a shoe is a tip, in a list of its own (`rewards`), with a line in the report. Its words are only about a shoe:
   another event with tips needs a `what` there. Default: so.
+
+## Feedback from playing with two
+
+- Room 5 is still the one that is offered if it is ready, or if no other room is. Default: so.
+- The key of a closed room has boards across it, as its door has, and no words: a sign is wider than the space between
+  two hooks. Default: so.
+- The report always tells who checks out on the next day, at the plain price of their nights. What they really pay goes by
+  how happy they are, and isn't told. Default: so.
+- A cobweb is swept from 1.75 tiles away, and a floorboard repaired from less than half a tile. Boards that nobody gets
+  right beside are still repaired from a whole tile. Default: so.
+- Guests phone about their luggage up to 45 minutes before they would have called out for it, and still call out if
+  nobody answers, or the line is taken. Edgar doesn't answer that call. Default: so.
+- The lamps for the key rack cost $20. A room that is reserved or closed isn't lit. Default: so.
