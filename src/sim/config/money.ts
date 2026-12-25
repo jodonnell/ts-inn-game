@@ -15,6 +15,15 @@ const PAYS_PERCENT: Readonly<Record<number, number>> = {
   ...{ 1: 25, 2: 50, 3: 80, 4: 100, 5: 120 },
 }
 
+/** Each has a price, and whatever else its own rule goes by. */
+const INN_SHOP = {
+  /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
+  bigCoffeeMachine: { price: 80, holds: 8 },
+} satisfies Record<
+  InnItemId,
+  Readonly<{ price: number; [more: string]: unknown }>
+>
+
 export const MONEY = {
   /**
    * What a night in each room costs, by the name of its map. The words in
@@ -42,10 +51,7 @@ export const MONEY = {
     runningShoes: { price: 200, percentFaster: 15 },
   },
   /** What each thing costs that it sells to the inn, and does. */
-  innShop: {
-    /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
-    bigCoffeeMachine: { price: 80, holds: 8 },
-  },
+  innShop: INN_SHOP,
   /**
    * What it costs to repair the first room that the storm has closed, and the second,
    * whichever they are: see repairs.ts. And how many things and patches of mud lie on

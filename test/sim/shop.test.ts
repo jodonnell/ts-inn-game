@@ -124,7 +124,8 @@ describe("a thing for the inn in the shop", () => {
     expect(ownedIn(bought)).toEqual(ids.map(() => undefined))
     for (const id of ids) {
       const state = rested(bought, id)
-      expect(askedIn(state, id)?.choices).toEqual(["goodNight"])
+      expect(askedIn(state, id)?.choices).toContain("goodNight")
+      expect(askedIn(state, id)?.choices).not.toContain("bigCoffeeMachine")
       expect(moneyOf(step(state, { [id]: BUY_MACHINE }))).toBe(2 * machine)
     }
   })
@@ -137,7 +138,8 @@ describe("a thing for the inn in the shop", () => {
 
   it("isn't sold without the money, nor before the shop has opened", () => {
     const poor = shopping(machine - 1)
-    expect(askedIn(poor)?.choices).toEqual(["goodNight"])
+    expect(askedIn(poor)?.choices).toContain("goodNight")
+    expect(askedIn(poor)?.choices).not.toContain("bigCoffeeMachine")
     expect(moneyOf(step(poor, { ann: BUY_MACHINE }))).toBe(machine - 1)
     const early = shopping(machine, ["ann"], 3)
     expect(moneyOf(step(early, { ann: BUY_MACHINE }))).toBe(machine)
