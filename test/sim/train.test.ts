@@ -3,6 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
+import { dayReportOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { stepTrain } from "@/src/sim/train"
@@ -101,6 +102,22 @@ describe("the train that all who leave on a day take", () => {
       { trainOn: 1, mouseAt },
     ])
       expect(stateOf(of(wrong), world)).toBeNull()
+  })
+})
+
+describe("the report on the evening before", () => {
+  const { fromDay } = rules
+  const told = (trainOn?: number) => {
+    const state = evening(fromDay, 3)
+    const troubles = { ...state.troubles, ...(trainOn && { trainOn }) }
+    return dayReportOf(world, { ...state, troubles }, fromDay, CONFIG).forTrain
+  }
+
+  it("tells how many want to be on the train of the next day, if there is one", () => {
+    expect(told(fromDay + 1)).toBe(3)
+    expect(told()).toBe(0)
+    // That of the morning is gone.
+    expect(told(fromDay)).toBe(0)
   })
 })
 

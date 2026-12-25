@@ -14,7 +14,7 @@ const SAMPLE: ReportHud = {
     },
   ],
   undone: [{ room: "2", isMaster: false, price: 50 }],
-  binsLeft: [],
+  ...{ binsLeft: [], forTrain: 0 },
   revealed: { stars: [1], taken: 50, isAllShown: true, canClose: true },
 }
 

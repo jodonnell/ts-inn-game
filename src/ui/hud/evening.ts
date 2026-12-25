@@ -37,7 +37,7 @@ const namedIn = (
 })
 
 /** The report on the day, with each room by what it is called. */
-export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
+export type ReportHud = Pick<DayReport, "taken" | "takenInAll" | "forTrain"> &
   Readonly<{
     checkedOut: readonly (CheckedOut &
       Pick<DayReport["checkedOut"][number], "fullPrice" | "reasons">)[]

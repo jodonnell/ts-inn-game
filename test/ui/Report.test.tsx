@@ -226,6 +226,25 @@ describe("the reveal of the report", () => {
     },
   )
 
+  it("warns below all else of the train of the next day, and only then", async () => {
+    const { show } = await mount(since(steps))
+    const lines = () =>
+      [...dialog()!.querySelectorAll(".train")].map((each) => each.textContent)
+    expect(lines()).toEqual([])
+    const today = since(steps)
+    const guests = today.guests.map((guest) => ({
+      ...{ ...guest, plan: "stay" as const, checksOut: 1 },
+    }))
+    const troubles = { ...today.troubles, trainOn: 1 }
+    await show({ ...today, guests, troubles })
+    expect(lines()).toEqual([
+      `${guests.length} guests take the 9:15 train.`,
+      "They'll be at the desk at 8:50, in a hurry.",
+    ])
+    const last = dialog()!.querySelector(".paper")!.lastElementChild!
+    expect(last.textContent).toBe(lines().at(-1))
+  })
+
   it("isn't closed by a tap beside the button", async () => {
     const { show } = await mount(since(steps))
     fireEvent.click(dialog()!)

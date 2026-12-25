@@ -357,6 +357,8 @@ export const en: Language = {
   },
   report: {
     undone: "Left undone",
+    tomorrow: "Tomorrow",
+    lineForTrain: "They'll be at the desk at 8:50, in a hurry.",
     title: "End of the day",
     taken: "Taken in today",
     takenInAll: "In all so far",
@@ -442,6 +444,7 @@ export const en: Language = {
   notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
   masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
   binLeft: "Room {{room}}'s bin wasn't emptied.",
+  forTrain: "{{guests}} guests take the 9:15 train.",
   masterBinLeft: "The master bedroom's bin wasn't emptied.",
   tap: {
     talk: "Talk",

@@ -11,6 +11,7 @@ import { roomsToGiveIn } from "./openRooms"
 import { repairIdOf } from "./repairs"
 import { buyableFor, innItemsIn, itemsIn, type WareId } from "./shop"
 import { toldTo } from "./talking"
+import { leavingOn } from "./train"
 import type { World } from "./world"
 
 /** The guest rooms that can be given, with this left undone in them, on this day. */
@@ -35,6 +36,8 @@ export type DayReport = Readonly<{
   undone: readonly string[]
   /** Those that only lack an empty bin to be fully clean. */
   binsLeft: readonly string[]
+  /** How many take the train of the next day: see train.ts. None if there is no train. */
+  forTrain: number
 }>
 
 /** It is worked out from what the state keeps, and never kept itself. */
@@ -55,6 +58,8 @@ export const dayReportOf = (
     })),
     undone: roomsLeftWith(world, state, "room", day),
     binsLeft: roomsLeftWith(world, state, "bin", day),
+    forTrain:
+      state.troubles.trainOn === day + 1 ? leavingOn(state, day + 1).length : 0,
   }
 }
 
