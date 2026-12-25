@@ -740,6 +740,24 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins shortly before the hiccups of a later day, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=hiccups")
+    await start()
+    expect(stateNow()!.troubles.hiccupsAt).toBeDefined()
+    expect(stateNow()!.players).toHaveLength(1)
+  })
+
+  it("begins as ever in what is built for players, whatever is asked", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=hiccups")
+    await start()
+    await vi.waitFor(() =>
+      expect(document.querySelector("canvas")).not.toBeNull(),
+    )
+    await skipScene()
+    expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
@@ -1024,6 +1042,16 @@ describe("startGame", () => {
       await deliver()
       expect(screen.getByRole("status").textContent).toMatch(/older version/)
       host.close()
+    })
+
+    it("begins shortly before the hiccups for both, if asked to", async () => {
+      const address = "/?new&e2e=1&seat=1&event=hiccups"
+      window.history.replaceState(null, "", address)
+      await start()
+      await openOther(2)
+      await vi.waitFor(() => expect(stateNow()).toBeDefined())
+      expect(stateNow()!.troubles.hiccupsAt).toBeDefined()
+      expect(stateNow()!.players).toHaveLength(2)
     })
 
     it("leaves the seat when the game is stopped", async () => {

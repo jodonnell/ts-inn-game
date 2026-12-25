@@ -36,6 +36,14 @@ const goosed = (["player", "guest"] as const).map((kind): GameState => ({
 }))
 states.push(...goosed)
 
+/** A guest with the hiccups has seen one of them. */
+const [hiccuper, ...others] = played[0].guests
+const hiccups = { until: 0, seen: [{ player: "ann", at: 0 }] }
+states.push({
+  ...played[0],
+  guests: [{ ...hiccuper, hiccups }, ...others],
+})
+
 /** The same with each name in it changed for the other, wherever it stands. */
 const renamed = (state: GameState) => {
   const text = JSON.stringify(state).replace(/ann|bob/g, (name) =>

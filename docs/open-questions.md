@@ -1277,9 +1277,24 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 30 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+### Hiccups
+
+- On 15 days of a hundred, on none of which there is anything else, somebody gets the hiccups between 9:15 and 10 PM: the
+  first guest who is up in their room with nothing to do, or else who sits in the lobby. If nobody is up until 90 minutes
+  later, nobody does. Default: so.
+- They have them down in the lobby and not in their room, for players to have room to creep up on them. The hiccups are
+  heard all over the inn, through any door. Default: so.
+- The hiccups wake each guest once at most, for one star, whatever else wakes them. Default: so.
+- Only running is heard, and no doors. Light or dark makes no difference to what they see. Default: so.
+- Water comes from nowhere: it is no thing to fetch and carry. It can only be given while they are wary. Should it be
+  fetched from a tap? Default: later.
+- Scaring them away is worth a star. No other guest minds the shout. Default: so.
+- Nothing new is drawn or heard: it shows by what they say. A jolt and a sound for each hiccup? Default: later.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
