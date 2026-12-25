@@ -9,6 +9,7 @@ import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { writeSave } from "@/src/save/format"
+import { isTruckToCome } from "@/src/sim/garbage"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { asleepAt } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
@@ -243,7 +244,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(37)
+      expect(Howl.all).toHaveLength(38)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -740,6 +741,25 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins before the garbage truck comes, if asked to", async () => {
+    const address = "/?new&e2e=1&event=garbage"
+    window.history.replaceState(null, "", address)
+    await start()
+    expect(isTruckToCome(stateNow()!, CONFIG)).toBe(true)
+    expect(stateNow()!.players).toHaveLength(1)
+  })
+
+  it("begins as ever in what is built for players, whatever is asked", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=garbage")
+    await start()
+    await vi.waitFor(() =>
+      expect(document.querySelector("canvas")).not.toBeNull(),
+    )
+    await skipScene()
+    expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
@@ -1024,6 +1044,16 @@ describe("startGame", () => {
       await deliver()
       expect(screen.getByRole("status").textContent).toMatch(/older version/)
       host.close()
+    })
+
+    it("begins before the garbage truck comes for both, if asked to", async () => {
+      const address = "/?new&e2e=1&seat=1&event=garbage"
+      window.history.replaceState(null, "", address)
+      await start()
+      await openOther(2)
+      await vi.waitFor(() => expect(stateNow()).toBeDefined())
+      expect(isTruckToCome(stateNow()!, CONFIG)).toBe(true)
+      expect(stateNow()!.players).toHaveLength(2)
     })
 
     it("leaves the seat when the game is stopped", async () => {
