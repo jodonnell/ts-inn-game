@@ -17,6 +17,7 @@ import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
+import { isTryOut, tryOut } from "./sim/tryOut"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -56,6 +57,14 @@ const seatOf = (text: string | null): Seat | null =>
 
 /** Window 1 runs the rules for both. */
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
+
+/** What to try out, from just before it: only while developing. See tryOut.ts in src/sim. */
+const triedOut = (players: readonly string[]): GameState | undefined => {
+  const id = searchParams().get("try")
+  return import.meta.env.MODE !== "production" && isTryOut(id)
+    ? tryOut(innWorld, id, players)
+    : undefined
+}
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
@@ -208,6 +217,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    beginWith: triedOut([PLAYERS[1]]),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -235,6 +245,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      from: triedOut(Object.values(PLAYERS)),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {

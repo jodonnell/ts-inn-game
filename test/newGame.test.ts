@@ -740,6 +740,12 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins just before what is to be tried out, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&try=trevor")
+    await start()
+    expect(stateNow()?.guests).toMatchObject([{ named: "percy" }])
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false

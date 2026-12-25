@@ -6,12 +6,18 @@ import type { StateMessage } from "@/src/net/messages"
 import { createWindowTransport } from "@/src/net/windows"
 import type { InputSource } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
-import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
+import {
+  PLAYERS,
+  startSeat,
+  type Seat,
+  type SeatView,
+} from "@/src/session/seat"
 import { createEars } from "@/src/session/sounds"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { tryOut } from "@/src/sim/tryOut"
 import { roomAt } from "@/src/sim/world"
 import type { Asked } from "@/src/sim/report"
 import { createFakeChannels } from "../net/fakeChannel"
@@ -52,11 +58,13 @@ const openWindow = async (
     isFree = true,
     transport,
     scene = false,
+    from,
   }: {
     seed?: number
     isFree?: boolean
     transport?: Transport
     scene?: boolean
+    from?: GameState
   } = {},
 ) => {
   const frames = fakeFrames()
@@ -87,7 +95,7 @@ const openWindow = async (
   const stop = startSeat({
     seat,
     seed: () => seed,
-    scene,
+    ...{ scene, from },
     controls,
     claim: async () => (isFree ? release : null),
     openTransport: () =>
@@ -811,6 +819,14 @@ describe("a seat", () => {
     one.stop()
     expect(one.release).toHaveBeenCalledOnce()
     expect(channels.count()).toBe(0)
+  })
+
+  it("can begin with another state than a new game's", async () => {
+    const from = tryOut(innWorld, "trevor", Object.values(PLAYERS))
+    const one = await openWindow(1, { from })
+    await openWindow(2)
+    channels.deliver()
+    expect(one.state().guests.map(({ named }) => named)).toEqual(["percy"])
   })
 
   it("is given back even if that comes before it is there", async () => {
