@@ -350,6 +350,15 @@ it("has a player know what they think of children", () => {
   ).toEqual(["Never. Again.", "Nunca. Más."])
 })
 
+it("has a player know how to be rid of a raccoon", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("openForRaccoon", null)),
+  ).toEqual([
+    "The front door has to be open!",
+    "¡Hay que abrir la puerta de la calle!",
+  ])
+})
+
 it("has a player whom the goose is after say what it does, and what to do", () => {
   const said = LOCALES.map((each) =>
     (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>
@@ -1109,6 +1118,7 @@ describe.each([
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
+      "They saw a raccoon in the rubbish.",
       "A goose bit them.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
@@ -1148,6 +1158,7 @@ describe.each([
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
+      "Vio un mapache en la basura.",
       "Le mordió un ganso.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
@@ -1194,7 +1205,7 @@ describe.each([
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        ...["mouse", "mouseGoneAtOnce", "sawMouse", "sawRaccoon", "gooseBit"],
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const

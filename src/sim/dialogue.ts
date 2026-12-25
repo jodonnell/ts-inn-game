@@ -100,6 +100,7 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  | "sawRaccoon"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -309,8 +310,12 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
+/** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
+export type RaccoonWordId = "openForRaccoon"
+
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId | RaccoonWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -498,6 +503,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
+  sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),

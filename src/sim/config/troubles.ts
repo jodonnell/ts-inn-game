@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The raccoon that does, on days with neither rain nor the mouse. */
+    raccoon: {
+      /** It does on so many days of a hundred, */
+      percent: 12,
+      /** at one of these times, in minutes after midnight. */
+      // Hours before it would leave by itself
+      comes: { from: 9 * 60, to: 15 * 60 },
+    },
   },
 }

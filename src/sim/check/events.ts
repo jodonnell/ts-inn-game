@@ -7,6 +7,7 @@ import type {
   Call,
   GameState,
   Mouse,
+  Raccoon,
   MouseState,
   Maid,
   Power,
@@ -51,6 +52,7 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "raccoon"
       | "power"
       | "wind"
       | "visit"
@@ -71,6 +73,21 @@ export const eventsIn = (
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const { moves, holds, digSteps, openSteps } = config.raccoon
+  const isRaccoon = recordOf<Raccoon>({
+    place: isPlace,
+    random: isRandom,
+    way: maybe(isWay),
+    flees: maybe(isTrue),
+    sits: whole(
+      0,
+      Math.max(moves.sits.to, moves.breath.to, digSteps, openSteps),
+    ),
+    loot: whole(0, holds),
+    does: maybe(keyOf({ digs: 0, opens: 0 })),
+    leaves: maybe(isTrue),
+  })
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -168,12 +185,14 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      raccoonAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, raccoonAt }) =>
+      [rain, mouseAt, raccoonAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, raccoonAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -211,6 +230,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    raccoon: maybe(isRaccoon),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

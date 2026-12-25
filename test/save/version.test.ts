@@ -273,6 +273,7 @@ const SHAPE = [
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
   "guests[][12].sawMouse: boolean",
+  "guests[][12].sawRaccoon: boolean",
   "guests[][12].says.line: string",
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
@@ -470,6 +471,18 @@ const SHAPE = [
   "power.out: number",
   "power.work: number",
   "power: null",
+  "raccoon.does: string",
+  "raccoon.flees: boolean",
+  "raccoon.leaves: boolean",
+  "raccoon.loot: number",
+  "raccoon.place.room: string",
+  "raccoon.place.x: number",
+  "raccoon.place.y: number",
+  "raccoon.random: number",
+  "raccoon.sits: number",
+  "raccoon.way[].room: string",
+  "raccoon.way[].x: number",
+  "raccoon.way[].y: number",
   "random: number",
   "reopensOn.room-5: number",
   "spent.mortgage: number",
@@ -488,6 +501,7 @@ const SHAPE = [
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
+  "troubles.raccoonAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
@@ -889,8 +903,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const [walker, ...others] = known.guests
+  const raccoonComes: GameState = {
+    ...{ ...known, guests: [{ ...walker, sawRaccoon: true }, ...others] },
+    troubles: { ...known.troubles, raccoonAt: DAY },
+    raccoon: {
+      ...{ place, random: 1, sits: 1, way: [place], flees: true },
+      ...{ loot: 1, does: "digs", leaves: true },
+    },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, raccoonComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +946,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1061,6 +1084,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassignedToday",
       "regretsComing",
       "sawMouse",
+      "sawRaccoon",
       "saysBinIsFull",
       "saysCobweb",
       "saysHello",

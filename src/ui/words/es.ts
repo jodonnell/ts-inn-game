@@ -123,6 +123,7 @@ export const es: Language = {
     getItOut: ["¡SÁQUELO! ¡SÁQUELO!"],
     mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],
+    sawRaccoon: ["¡AAAH! ¡UN MAPACHE!", "¡Abra la puerta y échelo a la calle!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
     mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
@@ -344,6 +345,7 @@ export const es: Language = {
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    openForRaccoon: "¡Hay que abrir la puerta de la calle!",
   },
   report: {
     undone: "Quedó pendiente",
@@ -413,6 +415,7 @@ export const es: Language = {
     mouse: "Había un ratón en su habitación.",
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     sawMouse: "Vio un ratón suelto por la posada.",
+    sawRaccoon: "Vio un mapache en la basura.",
     gooseBit: "Le mordió un ganso.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",

@@ -120,6 +120,7 @@ export const en: Language = {
     getItOut: ["GET IT OUT! GET IT OUT!"],
     mouseComes: ["AAAAH! IT'S AFTER ME!"],
     sawMouse: ["EEEEEK! A MOUSE!"],
+    sawRaccoon: ["AAAH! A RACCOON!", "Open the front door! Chase it out!"],
     gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
     mouseOut: ["Is it gone?", "Finally. Thank you."],
     mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
@@ -350,6 +351,7 @@ export const en: Language = {
     ouch: "OWWW! My behind!",
     itFollowsMe: "It follows me! To the front door!",
     shutTheDoor: "It's out! Quick, shut the door!",
+    openForRaccoon: "The front door has to be open!",
   },
   report: {
     undone: "Left undone",
@@ -419,6 +421,7 @@ export const en: Language = {
     mouse: "There was a mouse in their room.",
     mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
     sawMouse: "They saw a mouse running about the inn.",
+    sawRaccoon: "They saw a raccoon in the rubbish.",
     gooseBit: "A goose bit them.",
     lateWish: "What they asked for came late, or not at all.",
     noCoffee: "They came for a coffee, and the machine was empty.",

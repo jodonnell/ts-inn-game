@@ -100,7 +100,7 @@ const shoutOfFlood = (
 }
 
 /** Where a mouse runs that comes in by the front door: as far into the lobby as it gets. */
-const wayIn = (
+export const wayIn = (
   world: World,
   { doors }: GameState,
   from: Place,
