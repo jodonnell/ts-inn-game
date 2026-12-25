@@ -1,7 +1,7 @@
 import { Group } from "three"
 import { bucketUnder } from "@/src/sim/buckets"
-import { leakSpots } from "@/src/sim/leaks"
-import { secondsOf, type Frame } from "./frame"
+import { DROP, leakSpots, roundsOf } from "@/src/sim/leaks"
+import type { Frame } from "./frame"
 import { RUG_HEIGHT } from "./rugs"
 import { ON_BED } from "./beds"
 import { join, rod, type Corner3 } from "./shapes"
@@ -18,9 +18,6 @@ import { drop } from "./toolShapes"
 
 /** From how high a drop comes, in tiles: out of the dark over the lamps. */
 const FROM = 3
-/** How long one falls, and how long after it the ring is seen, in seconds. */
-const FALLS = 0.55
-const EVERY = 0.8
 /** How far the ring spreads. */
 const RING = { from: 0.06, to: 0.3 }
 /** How high the water of a bucket is that a drop falls into. */
@@ -31,10 +28,9 @@ export const dropAt = (
   share: number,
   floor: number,
 ): Readonly<{ y: number; ring: number | null }> => {
-  const since = share * EVERY
-  if (since < FALLS)
-    return { y: FROM - (FROM - floor) * (since / FALLS) ** 2, ring: null }
-  const spread = (since - FALLS) / (EVERY - FALLS)
+  if (share < DROP.lands)
+    return { y: FROM - (FROM - floor) * (share / DROP.lands) ** 2, ring: null }
+  const spread = (share - DROP.lands) / (1 - DROP.lands)
   return { y: floor, ring: RING.from + (RING.to - RING.from) * spread }
 }
 
@@ -78,7 +74,7 @@ export const createLeaksView = ({ world, config, meshOf }: Stage) => {
     const { leaks } = current
     for (const [id, { falling, spreading }] of views)
       if (!Object.hasOwn(leaks, id)) falling.visible = spreading.visible = false
-    const seconds = secondsOf(frame, config)
+    const step = current.step + frame.alpha
     Object.entries(leaks).forEach(([id, wait], i) => {
       const spot = spots.get(id)
       if (!spot) return
@@ -90,8 +86,7 @@ export const createLeaksView = ({ world, config, meshOf }: Stage) => {
       const under = spot.bed === undefined ? RUG_HEIGHT : ON_BED
       const hasBucket = bucketUnder(current, spot, config) !== undefined
       const floor = under + (hasBucket ? IN_BUCKET : 0.02)
-      // Not all of them at once
-      const share = reducedMotion ? 0.4 : (seconds / EVERY + i * 0.37) % 1
+      const share = reducedMotion ? 0.4 : roundsOf(step, i) % 1
       const { y, ring } = dropAt(share, floor)
       const { x, z } = toSpace(spot, 0, config)
       falling.visible = isSeen && ring === null

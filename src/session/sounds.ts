@@ -57,6 +57,7 @@ export type Sound =
   | "powerOn"
   | "bus"
   | "drain"
+  | "drip"
   | "childrenBurst"
   | "children"
   | "snore"
@@ -147,7 +148,7 @@ export const createEars = ({
   const { hearMice, hearGoose, hearBites } = createAnimalEars({
     ...{ listener, play, config },
   })
-  const { floodHeard, hearDrain } = createWaterEars({
+  const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
@@ -342,6 +343,7 @@ export const createEars = ({
       play("sigh")
     hearGoose(last, state)
     hearDrain(last, state)
+    hearDrips(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.

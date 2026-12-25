@@ -38,6 +38,16 @@ export type LeakSpot = Place &
     bed?: string
   }>
 
+/**
+ * How many steps there are from one drop to the next, and after what share of them it lands,
+ * for all who draw it or hear it. Each leak is so much of a round behind the one before.
+ */
+export const DROP = { everySteps: 16, lands: 0.69, behind: 0.37 }
+
+/** How many rounds a leak has gone by a step, given which one of them it is. */
+export const roundsOf = (step: number, index: number): number =>
+  step / DROP.everySteps + index * DROP.behind
+
 /** Worked out once for each world, as it never changes. */
 const known = new WeakMap<World, readonly LeakSpot[]>()
 
