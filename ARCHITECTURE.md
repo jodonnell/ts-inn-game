@@ -61,7 +61,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day, and on fewer a snowball fight does (`snowAt`). No more than that goes
+  wrong on a day.
+- **A snowball fight** (`snowballs.ts`, `snowFight` in the state while there is one) is four neighbors, who are no guests.
+  They throw open the front door, run about the lobby, and throw at whoever is there. Whom a ball hits drops what they
+  carry, and a guest minds it once a stay (`snowed`). Where a ball lands there can be slush, which is mud by another look
+  (`isSlush`). What players do about it is in `snowTaps.ts`: with the front door open they throw back, and two hits send
+  one home. With it shut nobody gets more snow, and each goes home once told to. All go by themselves after two hours of the clock.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -454,6 +460,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
   plays the whole story with every ending, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
-- With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+- With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose. `?trouble=snowballs` puts a new game,
+  in which that comes in after a few seconds, in the place of the saved one, to go on with alone (`src/trouble.ts`).
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

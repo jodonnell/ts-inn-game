@@ -1277,9 +1277,19 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- On 12 days of a hundred, on which nothing else goes wrong, a snowball fight comes in by the front door between 10 AM and
+  5 PM. Default: so.
+- Nothing outside is drawn as snowy, and the season doesn't matter: the neighbors bring their snow along. Should it lie
+  before the door on such a day? Default: later.
+- A player's snowball always hits, and two send a neighbor home. Theirs go to where somebody stood, so one can step aside.
+  Whom they hit drops what they carry, and isn't held up. Default: so.
+- With the front door shut, the neighbors inside have two balls each left, and go home as they are told to with E, one by
+  one. Who was still outside gives up at once. Default: so.
+- A guest who is hit is a star less happy, once a stay. Default: so.
+- Half of the snowballs leave slush, up to 8 patches at once. It is mopped like mud, and its hint says mud too. Default: so.
+- So nothing goes wrong on 33 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 89, no upgrade. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
