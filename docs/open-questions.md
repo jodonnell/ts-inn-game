@@ -1289,7 +1289,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## The guest who won't leave
 
-- It is one of the events of later days, from Sunday on: the first who is to check out once it has begun, between 7 and
+- It is one of the events of later days, from Sunday on, as Saturday begins too late for it: the first who is to check out once it has begun, between 7 and
   8 AM, if they are alone in their room. If nobody checks out that day, nothing comes of it. Default: so.
 - What they love is a coffee, or a fresh towel for who drinks none. The card on their door shows it, as if they had
   called. Default: so.
@@ -1304,7 +1304,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## The secret reviewer
 
-- One of the events of later days, from Sunday on: the first new guest after it has begun, between 8 and 10 AM, is a
+- One of the events of later days, from Sunday on, as Saturday begins too late for it: the first new guest after it has begun, between 8 and 10 AM, is a
   secret reviewer, for one night. If nobody new comes that day, nor does the reviewer. Default: so.
 - They carry a red notebook, say one of two lines in passing, and "I'll write that down" as something bothers them. The
   first two are clues like those to other secrets, so somebody unhappy gives none. Nobody announces that reviewers exist:
@@ -1316,7 +1316,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## The guest who has vanished
 
-- One of the events of later days, from Sunday on, but never with a guest who won't leave: a taxi comes between 7:30 and
+- One of the events of later days, from Sunday on, as Saturday begins too late for it, but never with a guest who won't leave: a taxi comes between 7:30 and
   8:30 AM for a guest who has vanished. If nobody checks out on that day, nothing happens. Default: so.
 - That taxi waits for two hours, which is 77 seconds. To be seen in play. Default: so.
 - It is only heard, and told of in the corner. It isn't drawn. Default: so.
@@ -1331,7 +1331,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## The plumber whom nobody has called
 
-- One of the events of later days, from Sunday on: between 10 AM and 3 PM a plumber whom nobody has called comes to the
+- One of the events of later days, from noon on Saturday on: between 10 AM and 3 PM a plumber whom nobody has called comes to the
   desk. `?event=fake-plumber` and `?event=real-plumber` begin a game as he comes in. Default: so.
 - He is real 25 times of a hundred. A fake has a good answer to one of the three questions, so one alone doesn't
   tell. Default: so.
@@ -1344,7 +1344,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## The valuer whom the bank sends
 
-- One of the events of later days, from Sunday on, but never with the plumber: he comes between 10 AM and 3 PM. Default:
+- One of the events of later days, from noon on Saturday on, but never with the plumber: he comes between 10 AM and 3 PM. Default:
   so.
 - Five good things stand in the lobby and the hallway from the morning of that day, and are gone the next. Nobody says
   where they come from. Should they be there on all days, or be bought in the shop? Default: later.
@@ -1357,7 +1357,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## The health inspector
 
-- One of the events of later days, from Sunday on, but never with the plumber or the valuer: they come between 10 AM and
+- One of the events of later days, from noon on Saturday on, but never with the plumber or the valuer: they come between 10 AM and
   2 PM. Default: so.
 - They look at the lobby, the supply closet and the two nearest guest rooms with nobody in them, and at all of the hallway
   on the way. They leave out bathrooms, the manager's room and any room with a guest in it. Default: so.
