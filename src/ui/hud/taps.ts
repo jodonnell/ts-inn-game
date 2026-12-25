@@ -5,7 +5,7 @@ import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
 import type { Machine, Shelf } from "@/src/sim/laundry"
-import { litterIn, type TidiedInto } from "@/src/sim/litter"
+import { lyingIn, type TidiedInto } from "@/src/sim/litter"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
@@ -131,13 +131,20 @@ export const tapMarkOf = (
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
+    case "tryKey":
+    case "askAtDoor":
+    case "keyIsStuck": {
+      const { door: id } = state.lockedIn!
+      const door = here.doors.find((each) => each.id === id)!
+      return { kind: "door", id, area: door }
+    }
     case "door": {
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }
     }
     // Where it lies now
     case "pickUp": {
-      const lying = litterIn(world, state, room)
+      const lying = lyingIn(world, state, room)
       const thing = lying.find(({ id }) => id === tap.id)!
       return { kind: "litter", id: thing.id, area: thing }
     }
@@ -171,7 +178,7 @@ export const hintFor = (
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {
-      const lying = litterIn(world, state, roomAt(world, player.place))
+      const lying = lyingIn(world, state, roomAt(world, player.place))
       const { kind } = lying.find(({ id }) => id === tap.id)!
       return { kind: "pickUp", thing: kind }
     }

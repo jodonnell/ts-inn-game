@@ -16,6 +16,7 @@ import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf } from "../money"
+import { OLD_KEYS } from "../oldKeys"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
@@ -153,8 +154,13 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
         (doorLeft === "noticed" || doorLeft <= step)),
   )
 
-/** Only who is locked in is stuck, in their bathroom, behind a shut door. */
-const isLockRight: Rule = (world, { step, guests, doors, lockedIn }) =>
+/**
+ * Only who is locked in is stuck, in their bathroom, behind a shut door, and all of the old
+ * keys are about then.
+ */
+const isLockRight: Rule = (world, { step, guests, doors, lockedIn, oldKeys }) =>
+  Object.keys(oldKeys).length === (lockedIn ? OLD_KEYS.length : 0) &&
+  Object.keys(oldKeys).every((id) => OLD_KEYS.some((key) => key === id)) &&
   guests.filter(({ plan }) => plan === "stuck").length === (lockedIn ? 1 : 0) &&
   (lockedIn === null ||
     guests.some(
@@ -165,7 +171,8 @@ const isLockRight: Rule = (world, { step, guests, doors, lockedIn }) =>
         bathroomDoorOf(world, room)?.id === lockedIn.door &&
         world.guestRooms[room].bathroom === findRoom(world, place) &&
         !doors[lockedIn.door] &&
-        lockedIn.since <= step,
+        lockedIn.since <= (lockedIn.jams ?? step) &&
+        (lockedIn.jams ?? lockedIn.since) <= step,
     ))
 
 /** One phone, which rings for one guest or has one on it, if there is any. */
@@ -297,10 +304,10 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Who is there carries one thing at a time, or sheets and towels. */
 const areHandsRight: Rule = (_, state) => {
-  const { litter, bags, towels, cups, linen } = state
+  const { litter, bags, towels, cups, linen, oldKeys } = state
   const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
     Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  const carriers = [litter, bags, cups].flatMap(carriersOf)
+  const carriers = [litter, bags, cups, oldKeys].flatMap(carriersOf)
   const ofLinen = carriersOf(linen)
   const ofTowels = carriersOf(towels)
   const playerIds = idsOf(state.players)

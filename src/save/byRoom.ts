@@ -458,6 +458,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
   lockedIn: state.lockedIn ?? undefined,
+  oldKeys: orNothing(
+    looseByRoom(world, state.oldKeys, () => CONFIG.lockedIn.keySize),
+  ),
   webs: orNothing(state.webs),
   boards: orNothing(state.boards),
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
@@ -680,6 +683,7 @@ export const placedInInn =
         ),
       ),
       lockedIn: state.lockedIn ?? null,
+      oldKeys: thingsInInn(state.oldKeys),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},

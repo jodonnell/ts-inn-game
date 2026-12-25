@@ -90,6 +90,13 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /** Shouted by one who is locked in, of the mark on the lock: see lockedIn.ts. */
+  | "moonOnLock"
+  | "starOnLock"
+  | "heartOnLock"
+  | "cloverOnLock"
+  /** And of an old key that doesn't fit. */
+  | "wrongKey"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -491,6 +498,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  moonOnLock: criedOut(29),
+  starOnLock: criedOut(33),
+  heartOnLock: criedOut(31, 9),
+  cloverOnLock: criedOut(30, 12),
+  wrongKey: criedOut(11, 22),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

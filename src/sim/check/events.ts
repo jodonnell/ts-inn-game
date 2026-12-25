@@ -15,6 +15,7 @@ import type {
   Troubles,
   Visit,
 } from "../state"
+import type { Mark } from "../oldKeys"
 import { frontDoorOf } from "../visitor"
 import type { World } from "../world"
 import {
@@ -184,6 +185,8 @@ export const eventsIn = (
     guest: isId,
     door: isId,
     since: isStep,
+    mark: keyOf<Mark>({ moon: 0, star: 0, heart: 0, clover: 0 }),
+    jams: maybe(isStep),
   })
 
   const isSmoking: Is<"onWay" | number> = (data) =>

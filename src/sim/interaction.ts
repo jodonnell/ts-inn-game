@@ -12,12 +12,13 @@ import {
   canPickUp,
   canToEmptyIn,
   hasOnlyLaundry,
-  litterIn,
+  lyingIn,
   placesFor,
   putDownTapOf,
   takeOutTapOf,
   type LitterTap,
 } from "./litter"
+import { lockTapOf, type LockTap } from "./lockedIn"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
@@ -64,6 +65,7 @@ export type TapTarget =
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
+  | LockTap
   | PhoneTap
   | HushTap
   | GreetTap
@@ -195,7 +197,7 @@ const tapTarget = (
     if (swap) return swap
   }
   if (isLaundry) {
-    const lying = litterIn(world, state, room, config).filter(({ id }) =>
+    const lying = lyingIn(world, state, room, config).filter(({ id }) =>
       canPickUp(state, id, player.id),
     )
     const thing = nearestInReach(place, lying, config)
@@ -230,7 +232,9 @@ const tapTarget = (
   if (guest) return guest.tap
   if (hush) return hush
   const doors = world.rooms[room].doors.flatMap((door) => {
-    const tap = doorTapOf(world, door, state, config)
+    const tap =
+      lockTapOf(state, door.id, player.id, config) ??
+      doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []
   })
   const stock = isLaundry ? stockIn(world, state, player.id, room, config) : []

@@ -12,6 +12,9 @@ export type Carriables = Pick<
   "litter" | "bags" | "towels" | "cups" | "linen"
 >
 
+/** The same with the old keys, which are no rubbish to anybody: see oldKeys.ts. */
+export type InHand = Carriables & Pick<GameState, "oldKeys">
+
 type ById<T> = Readonly<Record<string, T>>
 
 /** Whether something is in the hands of a player, or of Sally. */

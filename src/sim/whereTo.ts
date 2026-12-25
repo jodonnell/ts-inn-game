@@ -15,6 +15,7 @@ import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { strippedIn } from "./linen"
 import { isClosed } from "./openRooms"
+import { oldKeyOf } from "./oldKeys"
 import { isRailBare } from "./towels"
 import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
@@ -177,6 +178,21 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** The way to the door that is locked with a guest behind it, for who has an old key. */
+const toLock = (
+  world: World,
+  state: GameState,
+  { id }: Player,
+  here: string,
+): WhereTo | null => {
+  const { lockedIn, guests } = state
+  if (!lockedIn || oldKeyOf(state, id) === undefined) return null
+  const room = guests.find((guest) => guest.id === lockedIn.guest)?.room
+  if (!room) return null
+  const door = here === room ? lockedIn.door : doorTowards(world, here, [room])
+  return { goals: [], door }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -189,6 +205,8 @@ export const whereItGoes = (
   const here = roomAt(world, player.place)
   if (all.length === 0)
     return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+  const lock = toLock(world, state, player, here)
+  if (lock) return lock
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Both sheets and towels may go in one machine.

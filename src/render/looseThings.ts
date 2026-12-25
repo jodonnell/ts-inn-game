@@ -3,6 +3,7 @@ import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
+import { OLD_KEYS } from "@/src/sim/oldKeys"
 import type { GameState, Linen, Loose, Whereabouts } from "@/src/sim/state"
 import { roomAt, type Litter, type Point } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
@@ -17,6 +18,7 @@ import {
   wetTowels,
 } from "./linen"
 import { litterShape } from "./litter"
+import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
 import { toSpace } from "./space"
 import type { Stage } from "./stage"
@@ -88,6 +90,7 @@ export const createLooseThings = (
   const bags = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
+  const oldKeys = new Map<string, Mesh>()
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -167,6 +170,12 @@ export const createLooseThings = (
     ...{ shape: shapes.cup, size: config.coffee.cupSize },
     fromHand: CUP_FROM_HAND,
   }
+  const oldKeyKinds = new Map(
+    OLD_KEYS.map((id): [string, LooseKind] => [
+      id,
+      { shape: oldKeyShape(id), size: config.lockedIn.keySize },
+    ]),
+  )
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
@@ -203,6 +212,10 @@ export const createLooseThings = (
     {
       ...{ loose: state.cups, meshes: cups },
       kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
+    },
+    {
+      ...{ loose: state.oldKeys, meshes: oldKeys },
+      kindOf: (id) => oldKeyKinds.get(id)!,
     },
     ...(
       [
@@ -250,6 +263,7 @@ export const createLooseThings = (
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapes.emptyCup],
       ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
+      ...[...oldKeyKinds.values()].map(({ shape }) => shape),
     ],
   }
 }

@@ -9,6 +9,7 @@ import type { PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import type { KeyTap } from "./keys"
 import { greet } from "./kindWords"
+import type { LockTap } from "./lockedIn"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
@@ -51,6 +52,7 @@ export type Did =
   | TalkTap
   | HandlingTap
   | DoorTap
+  | LockTap
   | PhoneTap
   | HushTap
   | CalmTap

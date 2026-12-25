@@ -12,6 +12,7 @@ import type {
 } from "./guestState"
 import type { ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
+import type { Mark } from "./oldKeys"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
 
@@ -469,6 +470,13 @@ export type LockedIn = Readonly<{
   door: string
   /** The step of the first state in which they are. */
   since: number
+  /** What is on the lock, and on the old key that fits: see oldKeys.ts. */
+  mark: Mark
+  /**
+   * The step of the first state in which another was stuck in it, the last time. It is
+   * missing until one has been.
+   */
+  jams?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -569,6 +577,8 @@ export type GameState = Readonly<{
   troubles: Troubles
   /** It is null while nobody is. */
   lockedIn: LockedIn | null
+  /** The old keys that lie about meanwhile, by their ids. There are none at other times. */
+  oldKeys: Readonly<Record<string, Loose>>
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

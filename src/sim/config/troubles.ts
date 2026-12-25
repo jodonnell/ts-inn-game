@@ -42,5 +42,10 @@ export const TROUBLES = {
     /** After so many minutes the door gives way by itself. */
     // Two and a half minutes
     givesWayAfter: 240,
+    /** How big each of the old keys is on a floor: see oldKeys.ts. */
+    keySize: { width: 3200, height: 1600 },
+    /** For how many steps one that doesn't fit is stuck in the lock. */
+    // 4 seconds
+    stuckSteps: 80,
   },
 }

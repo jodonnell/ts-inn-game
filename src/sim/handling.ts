@@ -17,7 +17,7 @@ import {
   throwAway,
   type LitterTap,
 } from "./litter"
-import type { Carriables } from "./loose"
+import type { InHand } from "./loose"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import type { World } from "./world"
@@ -37,7 +37,7 @@ export type HandlingTap =
   | NeedsTap
   | LaundryTap
 
-type Handled = Carriables &
+type Handled = InHand &
   Pick<
     GameState,
     "bins" | "cans" | "guests" | "fixtures" | "laundry" | "innOwns"
