@@ -286,16 +286,16 @@ describe("a surprise party", () => {
   })
 
   it("waits for a guest who can be surprised, comes once, and ends", () => {
-    const event = "surprise-party"
-    // As it begins in this game, all are out.
-    const start = laterDay(world, { seed: 2, players: ["ann"], event })
-    expect(start.party).toBeNull()
-    expect(stateOf(start, world)).toBe(start)
-    const waits = run(start, ({ partyWaits }) => partyWaits !== null)
-    expect(stateOf(waits, world)).toBe(waits)
-    const read = readSave(writeSave(waits), { world })
-    expect(read.ok && read.state.partyWaits).toBe(waits.partyWaits)
-    const come = run(waits, ({ party }) => party !== null)
+    const { guests, ...others } = afternoon()
+    const unwell = guests.map((guest) => ({
+      ...guest,
+      hungover: true as const,
+    }))
+    const start = { ...others, guests: unwell }
+    const waits = steps(awaitParty(world, start, CONFIG), 100)
+    expect(waits.party).toBeNull()
+    expect(waits.partyWaits).not.toBeNull()
+    const come = run({ ...waits, guests }, ({ party }) => party !== null)
     expect(come.partyWaits).toBeNull()
     expect(stateOf(come, world)).toBe(come)
     const left = run(come, isGone)
@@ -303,6 +303,26 @@ describe("a surprise party", () => {
       expect(party).toBeNull()
       return step >= left.step + 1000
     })
+  })
+
+  it.each([1, 2, 3, 4, 5, 6])(
+    "comes soon in any game made to try it out: seed %i",
+    (seed) => {
+      const event = "surprise-party"
+      const start = laterDay(world, { seed, players: ["ann"], event })
+      expect(start.party).toBeNull()
+      expect(stateOf(start, world)).toBe(start)
+      const come = run(start, ({ party }) => party !== null)
+      const seconds = (come.step - start.step) / CONFIG.stepsPerSecond
+      expect(seconds).toBeLessThan(60)
+    },
+  )
+
+  it("is still to come in a save made as it begins", () => {
+    const begun = awaitParty(world, afternoon(), CONFIG)
+    expect(stateOf(begun, world)).toBe(begun)
+    const read = readSave(writeSave(begun), { world })
+    expect(read.ok && read.state.partyWaits).toBe(begun.partyWaits)
   })
 
   it("doesn't come any more if nobody can be surprised for long", () => {

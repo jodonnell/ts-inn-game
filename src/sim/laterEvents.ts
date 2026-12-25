@@ -1,10 +1,10 @@
 import { startNap } from "./naps"
 import { startFeud } from "./notSpeaking"
-import { withAllIn, withLongerStays } from "./notSpeakingDay"
 import { stopBus } from "./bus"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { awaitParty } from "./surpriseParty"
+import { withAllIn, withLongerStays } from "./triedOut"
 import { hasUpgrade } from "./upgrades"
 import { askForWedding } from "./wedding"
 
@@ -59,6 +59,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // The first two fill the lobby. And who has fallen out may be the guest to be surprised.
     notWith: ["tour-bus", "nap-convention", "not-speaking"],
     start: awaitParty,
+    tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
   },
   {
     // Somebody asks in the morning to hold theirs in the lobby: see wedding.ts.
