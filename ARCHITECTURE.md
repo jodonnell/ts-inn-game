@@ -62,6 +62,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
   front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+- **The 9:15 train** (`train.ts`) is one of these too, but is drawn at 8 PM on the evening before (`trainOn`), if at least
+  two leave the next day, so that the report can warn of it. Who gets up to check out on that day has a train to catch
+  (`trainAt`): they set off by how far they have to the desk, for all to be in line by 8:50, and run. At 9:15 all who are
+  there and aren't being served leave the key and the money, as after a long wait. Who comes down later has missed it
+  and has time. A development build with `?event=train` begins on such an evening (`trainEve.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

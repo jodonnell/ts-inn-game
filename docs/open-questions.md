@@ -1281,6 +1281,21 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## The 9:15 train
+
+- It comes on 30 of a hundred days on which at least two leave, from Sunday on, and nothing else goes wrong then. How often
+  two leave on the same day in real play isn't measured. Default: so.
+- It is drawn at 8 PM. Who gets a room after that, and leaves the next day, takes it too. Default: so.
+- Behind the desk one has to press E, or step along it, for who stands further down the line: they don't begin by
+  themselves from there. Four can be served alone in time by who keeps at it, and three by who only stands there.
+  With five it is close. Default: so.
+- Who isn't served in time loses one star, for a long wait, and leaves all their money by those stars. There is no reason
+  of its own in the report. Default: so, as in the draft.
+- Being walked away from costs them no patience, as they all wait until 9:15. It still costs a star, as ever. Default: so.
+- Who is being served at 9:15 is served to the end. Who only comes down later just checks out. Default: so.
+- No train is seen or heard. Default: so.
+- SAVE_VERSION 91, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
