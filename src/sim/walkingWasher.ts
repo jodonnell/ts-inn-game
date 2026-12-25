@@ -49,12 +49,15 @@ const beforeDoor = (world: World, room: string, config: Config): Place => {
 
 /** The washer as it begins to do something else, in this step. */
 const begin = (
-  { way: _, until: __, ...walker }: Walker,
+  { way: _, until: __, ...before }: Walker,
   does: Walker["does"],
   since: number,
   more: Partial<Walker> = {},
 ): Walker => {
   void [_, __]
+  // What its plug has had of work is nothing to its cord.
+  const { work, ...others } = before
+  const walker = does === "off" || work === undefined ? others : before
   return { ...walker, does, since, ...more }
 }
 
@@ -329,7 +332,13 @@ const act = (
     }
   if (does !== "walks") return { walker: goOn(world, walker, step, config) }
   const { place, way } = goAlong(walker.place, walker.way ?? [], speed)
-  if (way.length > 0) return { walker: { ...walker, place, way } }
+  if (way.length > 0) {
+    const next = { ...walker, place, way }
+    // Nobody shuts it in once it has set off.
+    return walker.door === undefined
+      ? { walker: next, opens: wayOutOf(world)!.id }
+      : { walker: next }
+  }
   const there = { ...walker, place }
   return {
     walker:
@@ -379,6 +388,7 @@ export const stepWalker = (
   return {
     ...others,
     ...(walker && { walker }),
-    ...(opens !== undefined && { doors: { ...state.doors, [opens]: true } }),
+    ...(opens !== undefined &&
+      !state.doors[opens] && { doors: { ...state.doors, [opens]: true } }),
   }
 }

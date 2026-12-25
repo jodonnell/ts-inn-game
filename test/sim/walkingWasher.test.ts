@@ -67,6 +67,14 @@ describe("the washer that walks", () => {
     expect(states.at(-1)!.doors[door]).toBe(true)
   })
 
+  it("opens the door of the closet again if somebody shuts it on its way out", () => {
+    const [{ id }] = world.rooms[CLOSET].doors
+    const isLeaving = ({ walker }: GameState) => walker?.does === "walks"
+    const leaves = play(before(inLobby), isLeaving).at(-1)!
+    const shut = { ...leaves, doors: { ...leaves.doors, [id]: false } }
+    expect(tick(world, shut, {}).doors[id]).toBe(true)
+  })
+
   it("goes from door to door, bangs at each for a while, and never leaves the hallway", () => {
     const out = play(before(inLobby), isInHallway).at(-1)!
     let count = 0
@@ -286,6 +294,12 @@ describe("the washer with its plug out", () => {
     const states = hold({ ...start, walker }, [], 5)
     expect(states[1].walker!.does).not.toBe("off")
     expect(states.at(-1)!.walker!.does).toBe("off")
+    // Nobody has its cord for having pulled at its plug.
+    const pulled = { ...walker, work: rules.plugSteps - 1 }
+    const players = start.players.map((each) => ({ ...each, workIn: 0 }))
+    const next = hold({ ...start, walker: pulled, players }, [], 4)
+    expect(next.at(-1)!.walker!.does).toBe("off")
+    expect(next.at(-1)!.walker!.work).toBeUndefined()
   })
 
   it("stands there until somebody takes it by the cord, and then follows them", () => {
