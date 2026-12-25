@@ -11,6 +11,7 @@ import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { laterDay } from "@/src/sim/laterDay"
 import { innWorld as world } from "@/src/sim/rooms"
+import { wokenBy } from "@/src/sim/singing"
 import { happinessOf, reasonsOf } from "@/src/sim/stays"
 import type { BrokenBed, GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -364,6 +365,30 @@ describe("with no new bed", () => {
     expect(happinessOf(guest)).toBeLessThan(happinessOf(owner(start, start)))
     for (const state of [...there, ...states].filter((_, i) => i % 50 === 0))
       expect(stateOf(state, world)).toBe(state)
+  })
+
+  it("has its guest sleep on in the manager's through what wakes others there", () => {
+    const start = broken()
+    const there = play(
+      start,
+      () => ({}),
+      (state) => {
+        const { plan, doing } = owner(start, state)
+        return plan === "takesBed" && doing === "sleeping"
+      },
+      stepsIn(2 * rules.atMost, CONFIG),
+    ).at(-1)!
+    const { step } = there
+    const guest = owner(start, there)
+    const woken = withGuest(
+      ...([there, guest.id] as const),
+      wokenBy("heardSinging", guest, false, step),
+    )
+    const next = tick(world, woken, {})
+    expect(owner(start, next).doing).toBe("sleeping")
+    // They have heard it, and mind it.
+    expect(owner(start, next).heardSinging).toBe(true)
+    expect(stateOf(next, world)).toBe(next)
   })
 
   it("has its guest wait for the breakfast that they ordered all the same", () => {
