@@ -1283,10 +1283,19 @@ describe("Sally, in a state from outside", () => {
     const { firstDay } = CONFIG.maid
     const today = firstDay + 3
     const evening = at(now, today * DAY + 21 * HOUR)
-    const having = (fullDays: unknown) =>
-      read(copy({ ...evening, extras: { fullDays } }))
+    const extrasWith = (id: string, days: unknown) => ({
+      ...{ fullDays: [], coffeeBreaks: [], [id]: days },
+    })
+    const having = (days: unknown) => {
+      const [hours, coffee] = ["fullDays", "coffeeBreaks"].map((id) =>
+        read(copy({ ...evening, extras: extrasWith(id, days) })),
+      )
+      // Whatever it is that she is paid more for
+      expect(hours === null).toBe(coffee === null)
+      return hours
+    }
     for (const right of [[], [today + 1], [firstDay + 1, today, today + 1]])
-      expect(having(right)?.extras).toEqual({ fullDays: right })
+      expect(having(right)?.extras).toEqual(extrasWith("fullDays", right))
     for (const wrong of [
       ...[[today + 2], [firstDay], [today, today], [today + 1, today]],
       ...[["soon"], [today - 0.5], today, {}, null],
@@ -1298,18 +1307,51 @@ describe("Sally, in a state from outside", () => {
   it("has something to say of other hours only once she has them", () => {
     const telling = (
       fullDays: readonly number[],
-      tells: unknown = "fullDays",
+      tells: unknown = ["fullDays"],
     ) =>
       read(
         copy({
-          ...{ ...at(now, 3 * DAY), extras: { fullDays } },
+          ...{ ...at(now, 3 * DAY), extras: { fullDays, coffeeBreaks: [2] } },
           maid: { random: 1, day: 2, tells },
         }),
       )
     expect(telling([2])).not.toBeNull()
     expect(telling([])).toBeNull()
     expect(telling([3])).toBeNull()
-    expect(telling([2], "wings")).toBeNull()
+    expect(telling([2], ["wings"])).toBeNull()
+    expect(telling([2], ["fullDays", "coffeeBreaks"])).not.toBeNull()
+    expect(telling([2], ["fullDays", "fullDays"])).toBeNull()
+    expect(telling([2], [])).toBeNull()
+  })
+
+  it("has had a coffee, or found none, only on a day for which it is agreed on", () => {
+    const today = 2
+    const noon = today * DAY + 12 * HOUR
+    const { lasts, looksAgain } = CONFIG.maid.extras.coffeeBreaks
+    const having = (coffee: unknown, coffeeBreaks = [today]) =>
+      read(
+        copy({
+          ...{ ...at(now, noon), extras: { fullDays: [], coffeeBreaks } },
+          maid: {
+            ...{ random: 1, day: today, here: { place, coffee } },
+            shift: { from: noon - HOUR, until: noon + HOUR },
+          },
+        }),
+      )
+    for (const right of [
+      ...[undefined, { had: true, until: noon + lasts }],
+      ...[{ had: true, until: noon - HOUR }],
+      { had: false, until: noon + looksAgain },
+    ])
+      expect(having(right)).not.toBeNull()
+    for (const wrong of [
+      ...[{ had: true }, { until: noon }, { had: 1, until: noon }, "strong"],
+      ...[{ had: true, until: noon + lasts + 1 }],
+      { had: false, until: noon + looksAgain + 1 },
+    ])
+      expect(having(wrong)).toBeNull()
+    expect(having({ had: true, until: noon }, [])).toBeNull()
+    expect(having({ had: true, until: noon }, [today + 1])).toBeNull()
   })
 
   it("has things in hand only while she is there", () => {

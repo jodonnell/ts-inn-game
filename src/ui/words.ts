@@ -113,7 +113,8 @@ export const createWords = (locale: Locale) => {
         ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
         before: CONFIG.coffee.holds,
       }),
-    aboutExtra: (id: ExtraId) => i18n.t(`aboutItem.${id}`),
+    aboutExtra: (id: ExtraId) =>
+      i18n.t(`aboutItem.${id}`, { ...CONFIG.maid.extras[id] }),
     /** What is paid for something on each evening. */
     aDay: (amount: number) => i18n.t("aDay", { amount: money(amount) }),
     untilTakenBack: (amount: number) =>

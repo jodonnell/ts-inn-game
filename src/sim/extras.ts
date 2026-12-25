@@ -18,7 +18,10 @@ export const extrasIn = ({ maid }: Config): readonly ExtraId[] =>
   Object.keys(maid.extras) as ExtraId[]
 
 /** As a game starts. */
-export const NO_EXTRAS: GameState["extras"] = { fullDays: [] }
+export const NO_EXTRAS: GameState["extras"] = {
+  fullDays: [],
+  coffeeBreaks: [],
+}
 
 /** What is picked in the shop to take one back. */
 export type EndId = `end:${ExtraId}`

@@ -118,7 +118,7 @@ describe("createGame", () => {
       stormHit: {},
       reopensOn: {},
       innOwns: [],
-      extras: { fullDays: [] },
+      extras: { fullDays: [], coffeeBreaks: [] },
     })
   })
 

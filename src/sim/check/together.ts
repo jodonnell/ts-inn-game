@@ -4,6 +4,7 @@ import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
+import { hasExtraOn } from "../extras"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
@@ -358,11 +359,15 @@ const areRepairsRight: Rule = (_, state, config) => {
 
 /**
  * What Sally is paid more for changes once a day at most, after her first and until the
- * next one. She only speaks of it once it has.
+ * next one. She only speaks of it once it has, and only helps herself to coffee on a day
+ * for which it is agreed on.
  */
 const areExtrasRight: Rule = (_, state, config) => {
   const { extras, maid } = state
-  const today = dayOf(timeOf(state, config), config)
+  const now = timeOf(state, config)
+  const today = dayOf(now, config)
+  const { lasts, looksAgain } = config.maid.extras.coffeeBreaks
+  const coffee = maid.here?.coffee
   return (
     Object.values(extras).every((days) =>
       days.every(
@@ -370,7 +375,12 @@ const areExtrasRight: Rule = (_, state, config) => {
           day > (days[i - 1] ?? config.maid.firstDay) && day <= today + 1,
       ),
     ) &&
-    (!maid.tells || extras[maid.tells].some((day) => day <= maid.day))
+    (maid.tells ?? []).every((id) =>
+      extras[id].some((day) => day <= maid.day),
+    ) &&
+    (!coffee ||
+      (hasExtraOn(state, "coffeeBreaks", maid.day) &&
+        coffee.until <= now + (coffee.had ? lasts : looksAgain)))
   )
 }
 

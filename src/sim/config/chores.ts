@@ -5,7 +5,7 @@ import type { Rect } from "../world"
 const MUD_PATCH: Rect = { x: -1200, y: -800, width: 2400, height: 1200 }
 
 /** What Sally can be paid for besides her wage: see extras.ts. */
-export type ExtraId = "fullDays"
+export type ExtraId = "fullDays" | "coffeeBreaks"
 
 const EXTRAS = {
   /** What it costs more for each day, and when she comes and goes then */
@@ -14,6 +14,27 @@ const EXTRAS = {
     perDay: 50,
     comes: { from: 7 * 60 + 20, to: 8 * 60 },
     goes: { from: 17 * 60 + 45, to: 18 * 60 + 30 },
+  },
+  /** The coffee that she helps herself to in the lobby: see pickMeUp.ts. */
+  coffeeBreaks: {
+    perDay: 20,
+    /** By how much more she gets done in a step with a cup, walking and working, */
+    percentFaster: 50,
+    /** and for how many minutes. */
+    // Nearly two minutes of play
+    lasts: 180,
+    /** How many tiles she walks at most to the machine as she goes for one. */
+    // From the near end of the hallway. From a room it would cost her too much.
+    withinTiles: 20,
+    /** How many steps she takes to drink it there, */
+    // 3 seconds
+    drinkSteps: 60,
+    /** and at most waits for a guest at the machine, or somebody who makes some. */
+    // 5 seconds, and making some takes 3
+    waitSteps: 100,
+    /** After how many minutes she looks again if there was none. */
+    // Half a minute of play or so
+    looksAgain: 60,
   },
 } satisfies Record<
   ExtraId,

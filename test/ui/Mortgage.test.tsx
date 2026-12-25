@@ -93,7 +93,7 @@ describe("the mortgage over the game", () => {
   })
 
   it("tells what a full day of hers costs, on the evening of each", async () => {
-    const extras = { fullDays: [2, 3] }
+    const extras = { fullDays: [2, 3], coffeeBreaks: [] }
     const { show } = await mount({ ...game(0, { day: 2 }), extras })
     expect(dialog().textContent).toContain("Staff: Sally-$80")
     await show({ ...game(0, { day: 3 }), extras })

@@ -41,7 +41,7 @@ export type Equipped = Figure &
     phone?: Object3D
     /** Their laptop, seen only while they are down for work. */
     laptop?: Laptop
-    /** Their cup, seen only while there is coffee in it. */
+    /** The cup of a guest or of the maid, seen only while there is coffee in it. */
     cup?: Object3D
     cigarette?: Cigarette
   }>
@@ -85,8 +85,9 @@ export const createFigurePool = (make: MakeProps) => {
   const makeMaid = (): Equipped => {
     const figure = makeFigure(shapes.maid)
     const cigarette = make.cigarette()
-    figure.mesh.add(cigarette.group)
-    return { ...withTools(figure), cigarette }
+    const cup = make.cup()
+    figure.mesh.add(cigarette.group, cup)
+    return { ...withTools(figure), cigarette, cup }
   }
   const withTools = (figure: Figure): Equipped => {
     const tools = createTools(make.tools)

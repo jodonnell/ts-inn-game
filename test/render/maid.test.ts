@@ -1,16 +1,21 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Vector3 } from "three"
+import { Vector3, type SkinnedMesh } from "three"
 import { deedOf } from "@/src/render/doing"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { SALLY } from "@/src/sim/housework"
 import { carriedBy } from "@/src/sim/litter"
+import { NO_EXTRAS } from "@/src/sim/extras"
+import { createMoving } from "@/src/render/moving"
+import { JOINTS } from "@/src/render/figures"
+import { isWithin } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, roomAt } from "@/src/sim/world"
 import { DAY, HOUR } from "../sim/saturday"
-import { dayWith, emptyInn, playUntil } from "../sim/sallysDay"
+import { MACHINE, withCups } from "../sim/coffeeTime"
+import { dayWith, emptyInn, playUntil, withMess } from "../sim/sallysDay"
 import { shownIn } from "./looking"
 import { still } from "./still"
 
@@ -69,6 +74,60 @@ describe("what Sally is seen doing", () => {
   })
 })
 
+/** A day on which she may have coffee, with so many cups in the machine as it begins. */
+const coffeeDay = (cups: number) => {
+  const day = CONFIG.maid.firstDay + 1
+  const start: GameState = {
+    ...withCups(withMess(emptyInn(day, 9 * HOUR), [ROOM]), cups),
+    extras: { ...NO_EXTRAS, coffeeBreaks: [day] },
+  }
+  return playUntil(start, day * DAY + 13 * HOUR)
+}
+const withCup = coffeeDay(1)
+const without = coffeeDay(0)
+const atMachine = (states: readonly GameState[]) =>
+  states.filter(isBusyAtMachine)
+const isBusyAtMachine = ({ maid }: GameState) => maid.here?.busy?.id === MACHINE
+
+describe("what Sally is seen doing at the coffee machine", () => {
+  const machine = world.rooms[roomAt(world, world.desk)].fixtures.find(
+    ({ id }) => id === MACHINE,
+  )!
+
+  it("is filling a cup, and then drinking it", () => {
+    const deeds = atMachine(withCup).map(deed)
+    expect(deeds[0]).toMatchObject({ pose: "fillCup", cup: "fills" })
+    expect(deeds.at(-1)).toMatchObject({ pose: "stand", cup: "sips" })
+    const since = deeds.findIndex(({ cup }) => cup === "sips")
+    expect(deeds.slice(since).every(({ cup }) => cup === "sips")).toBe(true)
+  })
+
+  it("is being cross with it if it is empty, with no cup", () => {
+    const deeds = atMachine(without).map(deed)
+    expect(deeds.length).toBeGreaterThan(20)
+    for (const { pose, cup, towards } of deeds) {
+      expect(pose).toBe("cross")
+      expect(cup).toBeUndefined()
+      expect(isWithin(towards!, machine)).toBe(true)
+    }
+  })
+})
+
+describe("how fast Sally is drawn", () => {
+  it("is as fast as she walks by the rules, with a coffee or without", () => {
+    const { speedOf } = createMoving(world, CONFIG)
+    const { speed, extras } = CONFIG.maid
+    const quick = (speed * (100 + extras.coffeeBreaks.percentFaster)) / 100
+    const who = { kind: "maid", id: SALLY } as const
+    const her = { id: SALLY, place: world.desk }
+    for (const each of [speed, quick]) {
+      expect(speedOf(who, her, each)).toBe(each)
+      // Straight lines are rounded, and round a corner she comes less far.
+      expect(speedOf(who, her, each - 2)).toBe(each)
+    }
+  })
+})
+
 describe("Sally in the picture", () => {
   const inn = createInnScene(world)
   afterAll(() => inn.dispose())
@@ -110,6 +169,38 @@ describe("Sally in the picture", () => {
         roomAt(world, hereIn(state).place) === "hallway",
     )
     expect(shownIn(show(walks))).not.toContain(name)
+  })
+
+  it("has a cup only while she drinks from it", () => {
+    const cup = `${SALLY}: cup`
+    const [first] = atMachine(withCup)
+    const later = withCup.slice(withCup.indexOf(first))
+    expect(shownIn(show(first))).toContain(cup)
+    expect(shownIn(show(atMachine(withCup).at(-1)!))).toContain(cup)
+    const goesOn = later.find((state) => !isBusyAtMachine(state))!
+    expect(shownIn(show(goesOn))).not.toContain(cup)
+    expect(shownIn(show(atMachine(without)[0]))).not.toContain(cup)
+  })
+
+  it("walks upright for as long as her coffee lasts, and else bent over", () => {
+    /** How far her head is ahead of her feet, with reduced motion: so at once. */
+    const leansIn = (state: GameState) => {
+      const { place } = hereIn(state)
+      const players = [{ ...state.players[0], place }]
+      inn.show(still({ ...state, players }), "ann", true)
+      const mesh = inn.scene.getObjectByName(SALLY) as SkinnedMesh
+      mesh.updateWorldMatrix(true, true)
+      const head = mesh.skeleton.bones[JOINTS.indexOf("head")]
+      return mesh.worldToLocal(head.getWorldPosition(new Vector3())).z
+    }
+    const has = withCup.find((state) => {
+      const { coffee, busy } = state.maid.here ?? {}
+      return coffee?.had && !busy
+    })!
+    const { coffee: _, ...here } = hereIn(has)
+    void _
+    const hasNone = { ...has, maid: { ...has.maid, here } }
+    expect(leansIn(has)).toBeLessThan(leansIn(hasNone) - 0.05)
   })
 
   it("makes nothing new while the game goes on", () => {

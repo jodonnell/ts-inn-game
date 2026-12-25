@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { NO_EXTRAS } from "@/src/sim/extras"
 import { NO_INPUT } from "@/src/sim/input"
 import { moneyOf, payEvening, wagesOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
@@ -26,7 +27,7 @@ const { fullDays } = CONFIG.maid.extras
 const fullWage = wage + fullDays.perDay
 /** The state with her hours changing on these days. */
 const changingOn = (...fullDays: readonly number[]) => ({
-  extras: { fullDays },
+  extras: { ...NO_EXTRAS, fullDays },
 })
 
 /** The evening of a day, with this much money and nothing paid for yet. */

@@ -416,8 +416,11 @@ export type Maid = Readonly<{
   day: number
   /** When she does on that day. It is missing until her first day, and once she has gone. */
   shift?: Shift
-  /** What was agreed on or taken back, and she has yet to say to a player what she thinks of it. */
-  tells?: ExtraId
+  /**
+   * What was agreed on or taken back, and she has yet to say to a player what she thinks of
+   * it, one after another. It is missing once there is none.
+   */
+  tells?: readonly ExtraId[]
   /** Where she is, and what she does. It is missing while she isn't there. */
   here?: Readonly<{
     place: Place
@@ -429,6 +432,11 @@ export type Maid = Readonly<{
     busy?: Readonly<{ id: string; steps: number }>
     /** That she goes out to smoke, and once she does, until when by the clock. */
     smokes?: "onWay" | number
+    /**
+     * The last time that she went for a coffee, if she has: whether she had one, and
+     * until when by the clock it lasts, or she doesn't look for one again.
+     */
+    coffee?: Readonly<{ had: boolean; until: number }>
     /** What she last said to a player, since the step it begins: see grumbling.ts. */
     says?: Guest["says"]
   }>

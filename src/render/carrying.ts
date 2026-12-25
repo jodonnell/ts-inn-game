@@ -1,5 +1,6 @@
 import type { Guest } from "@/src/sim/state"
 import { isAtWork } from "@/src/sim/stays"
+import type { Deed } from "./doing"
 import { nearing, smooth } from "./easing"
 import type { Equipped } from "./figurePool"
 import { CARRYING, CUP_AT, isSippingAt, LIFT_CUP, withCup } from "./holding"
@@ -7,7 +8,8 @@ import { mixParts } from "./limbs"
 import type { Stance } from "./stance"
 
 /*
- * The laptop and the cup of coffee that guests go about and sit in the lobby with.
+ * The laptop and the cup of coffee that guests go about and sit in the lobby with, and the
+ * cup that Sally has at the machine.
  */
 
 /** Who goes to work takes their laptop under an arm in so many seconds. */
@@ -36,18 +38,21 @@ export const withNothing = (): Carrying => ({
   sitsWithCup: undefined,
 })
 
-/** Shows what a guest has with them, and has them take it up or put it away. */
+/** Shows what a guest has with them, or Sally's cup, and has them take it up or put it away. */
 export const showCarried = (
   was: Carrying,
   { laptop, cup }: Equipped,
   /** Nobody else has any of it. */
   guest: Guest | null,
   {
+    mug,
     isSeated,
     seconds,
     passed,
     isCalm,
   }: Readonly<{
+    /** What Sally does with a cup, if she has one. */
+    mug: Deed["cup"]
     /** They sit in the lobby, and have sat down. */
     isSeated: boolean
     /** The picture's time, and how long after the one before it is. */
@@ -70,16 +75,17 @@ export const showCarried = (
     over(TAKE_LAPTOP),
   )
 
-  const hasCup = guest?.cup !== undefined
+  const hasCup = guest?.cup !== undefined || mug !== undefined
   if (cup) cup.visible = hasCup
   was.drinks = nearing(was.drinks, hasCup ? 1 : 0, passed, over(TAKE_CUP))
   if (!hasCup || !isSeated) was.sitsWithCup = undefined
   else was.sitsWithCup ??= seconds
   const { sitsWithCup = Infinity } = was
-  const isSipping = !isCalm && isSippingAt(seconds - sitsWithCup)
+  const isSipping =
+    !isCalm && (mug === "sips" || isSippingAt(seconds - sitsWithCup))
   was.sips = nearing(was.sips, isSipping ? 1 : 0, passed, over(LIFT_CUP))
   // It is taken from where it was filled.
-  const isFilling = hasCup && guest.plan === "atMachine"
+  const isFilling = mug === "fills" || (hasCup && guest?.plan === "atMachine")
   was.fills = nearing(was.fills, isFilling ? 1 : 0, passed, over(LIFT_CUP))
 }
 

@@ -7,6 +7,7 @@ import {
   type Controls,
 } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
+import { NO_EXTRAS } from "@/src/sim/extras"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Player } from "@/src/sim/state"
@@ -193,7 +194,7 @@ describe("the shop over the game", () => {
       change: Partial<Player> = {},
     ): GameState => ({
       ...game(0, { inBed: firstDay, ...change }),
-      extras: { fullDays },
+      extras: { ...NO_EXTRAS, fullDays },
     })
     const sally = () => screen.getByRole("button", { name: /^Sally/ })
 
@@ -236,6 +237,47 @@ describe("the shop over the game", () => {
       await show(met([firstDay + 1]))
       expect(sally().textContent).toBe("Anular")
       expect(dialog().textContent).toContain("$50 al día, hasta que lo anules.")
+    })
+  })
+
+  describe("with coffee for Sally", () => {
+    const { firstDay } = CONFIG.maid
+    const met = (coffeeBreaks: readonly number[] = []): GameState => ({
+      ...game(0, { inBed: firstDay }),
+      extras: { ...NO_EXTRAS, coffeeBreaks },
+    })
+    const coffee = () => screen.getByRole("button", { name: /Sally, / })
+
+    it("offers it by what it costs a day, and has it taken back", async () => {
+      const { show } = await mount(met())
+      expect(dialog().textContent).toContain("Coffee for Sally")
+      expect(dialog().textContent).toContain("With a cup she is 50% faster.")
+      expect(coffee().textContent).toBe("$20 a day")
+      fireEvent.click(coffee())
+      expect(await show(met([firstDay + 1]))).toBe("coffeeBreaks")
+      expect(coffee().textContent).toBe("Take back")
+      expect(dialog().textContent).toContain(
+        "$20 a day, until you take it back.",
+      )
+      fireEvent.click(coffee())
+      expect(await show(met())).toBe("end:coffeeBreaks")
+    })
+
+    it("has a picture of its own", async () => {
+      await mount(met())
+      const pictures = [...dialog().querySelectorAll(".item svg")].map(
+        ({ innerHTML }) => innerHTML,
+      )
+      expect(pictures.length).toBeGreaterThan(3)
+      expect(new Set(pictures).size).toBe(pictures.length)
+    })
+
+    it("is in Spanish too", async () => {
+      await mount(met(), "es")
+      expect(dialog().textContent).toContain("Café para Sally")
+      expect(dialog().textContent).toContain(
+        "Con una taza va un 50 % más rápido.",
+      )
     })
   })
 

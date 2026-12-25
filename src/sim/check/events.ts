@@ -24,11 +24,13 @@ import {
   recordOf,
   perId,
   listOf,
+  setOf,
   maybe,
   orNull,
   where,
   whole,
   keyOf,
+  isBoolean,
   isTrue,
   isId,
   isStep,
@@ -154,7 +156,9 @@ export const eventsIn = (
       random: isRandom,
       day: whole(-1, MOST_DAYS),
       shift: maybe(where(isShift, ({ from, until }) => from < until)),
-      tells: maybe(keyOf(config.maid.extras)),
+      tells: maybe(
+        where(setOf(keyOf(config.maid.extras)), ({ length }) => length > 0),
+      ),
       here: maybe(
         recordOf<NonNullable<Maid["here"]>>({
           place: isPlace,
@@ -162,6 +166,7 @@ export const eventsIn = (
           room: maybe(keyOf(world.guestRooms)),
           busy: maybe(recordOf({ id: isId, steps: whole(1, MOST_STEPS) })),
           smokes: maybe(isSmoking),
+          coffee: maybe(recordOf({ had: isBoolean, until: isMinute })),
           says: maybe(isSaid),
         }),
       ),

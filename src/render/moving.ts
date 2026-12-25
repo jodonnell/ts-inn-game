@@ -67,7 +67,12 @@ export const createMoving = (world: World, config: Config) => {
       ),
     /** The speed someone goes at who came so far in a step: walls can stop them. */
     speedOf({ kind }: Who, person: Player | Guest, came: number) {
-      if (kind === "maid") return config.maid.speed
+      if (kind === "maid") {
+        const { speed, extras } = config.maid
+        const { percentFaster } = extras.coffeeBreaks
+        const quick = (speed * (100 + percentFaster)) / 100
+        return came > (speed + quick) / 2 ? quick : speed
+      }
       if (kind === "visitor") return came
       const { playerSpeed, running } = config
       if ("plan" in person) return paceOf(person, config)

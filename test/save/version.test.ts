@@ -95,6 +95,7 @@ const numbers = () => {
   } = CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
   const { restless, fire, power, arrivals, linen, cobweb, board } = CONFIG
+  const { maid } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -130,6 +131,10 @@ const numbers = () => {
     mindsSteps: minds.steps,
     shabbyLooks: CONFIG.shabby.looks,
     linenOf: linen,
+    sallysCoffee: [
+      maid.extras.coffeeBreaks.lasts,
+      maid.extras.coffeeBreaks.looksAgain,
+    ],
     newGuests: {
       ...{ onFirst: arrivals.onFirst, comes: arrivals.comes },
       ...{ apart: arrivals.apart, later: arrivals.later },
@@ -177,6 +182,7 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "extras.coffeeBreaks[]: number",
   "extras.fullDays[]: number",
   "fire.fed: number",
   "fixtures.bed-1.done: boolean",
@@ -385,6 +391,8 @@ const SHAPE = [
   "maid.day: number",
   "maid.here.busy.id: string",
   "maid.here.busy.steps: number",
+  "maid.here.coffee.had: boolean",
+  "maid.here.coffee.until: number",
   "maid.here.place.room: string",
   "maid.here.place.x: number",
   "maid.here.place.y: number",
@@ -399,7 +407,7 @@ const SHAPE = [
   "maid.random: number",
   "maid.shift.from: number",
   "maid.shift.until: number",
-  "maid.tells: string",
+  "maid.tells[]: string",
   "mice.room-3.place.room: string",
   "mice.room-3.place.x: number",
   "mice.room-3.place.y: number",
@@ -854,12 +862,17 @@ it("has a new version whenever older saves may not fit any more", () => {
   const paidFor = { ...boardedUp, reopensOn }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const longDays: GameState = {
-    ...{ ...sally, extras: { fullDays: [1] } },
-    maid: { ...sally.maid, tells: "fullDays" },
+    ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
+    maid: { ...sally.maid, tells: ["fullDays"] },
+  }
+  const here = { ...sally.maid.here!, coffee: { had: true, until: DAY } }
+  const coffeeDay = {
+    ...{ ...sally, extras: { fullDays: [], coffeeBreaks: [1] } },
+    maid: { ...sally.maid, here },
   }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor, equipped, longDays],
+    ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -890,7 +903,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 84,
+    version: 85,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -988,8 +1001,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "looksOut",
       "looksOutLast",
       "looksOutToo",
+      "losesCoffee",
       "lovesMornings",
       "machineIsEmpty",
+      "mayHaveCoffee",
       "mouse",
       "mouseComes",
       "mouseIsHuge",
@@ -1006,6 +1021,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",
+      "noCoffeeNoHurry",
       "noIWas",
       "noRush",
       "nobodyBeforeCoffee",
@@ -1069,6 +1085,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWait",
       "willWaitLonger",
       "willWaitUntilReady",
+      "wontMakeAny",
       "wontMind",
       "worksFullDays",
       "worksShortDays",
@@ -1122,6 +1139,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         ...{ size: { width: 2400, height: 1800 }, spares: 2 },
         ...{ washes: 120, dries: 60 },
       },
+      sallysCoffee: [180, 60],
       looks: 9,
       mudEvery: 6000,
       mudPatches: 4,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { extrasIn } from "@/src/sim/extras"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { litterIn } from "@/src/sim/litter"
@@ -82,11 +83,14 @@ const rested = (start: GameState, id = "ann") => {
   return state
 }
 
+/** What can be agreed on with her, on any evening. */
+const SALLYS = extrasIn(CONFIG)
+
 describe("the repair of a room in the shop", () => {
   it("is on offer for one room at a time, the second at a higher price", () => {
     const start = shopping(cheap + dear)
     expect(choicesOf(start)).toEqual([
-      ...["goodNight", "runningShoes", "fullDays", repair(first)],
+      ...["goodNight", "runningShoes", ...SALLYS, repair(first)],
     ])
     const one = step(start, { ann: repair(first) })
     expect(moneyOf(one)).toBe(dear)
@@ -95,7 +99,7 @@ describe("the repair of a room in the shop", () => {
     expect(choicesOf(next)).not.toContain(repair(first))
     const both = rested(step(next, { ann: repair(second) }))
     expect(moneyOf(both)).toBe(0)
-    expect(choicesOf(both)).toEqual(["goodNight", "fullDays"])
+    expect(choicesOf(both)).toEqual(["goodNight", ...SALLYS])
   })
 
   it("costs as much whichever room is first", () => {
@@ -106,11 +110,9 @@ describe("the repair of a room in the shop", () => {
 
   it("isn't on offer while no room is closed, nor without the money", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
-    expect(choicesOf(open)).toEqual([
-      ...["goodNight", "runningShoes", "fullDays"],
-    ])
+    expect(choicesOf(open)).toEqual(["goodNight", "runningShoes", ...SALLYS])
     const poor = shopping(cheap - 1)
-    expect(choicesOf(poor)).toEqual(["goodNight", "fullDays"])
+    expect(choicesOf(poor)).toEqual(["goodNight", ...SALLYS])
     expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
   })
 

@@ -59,7 +59,7 @@ it("reads an input and its number", () => {
     "goodNight",
     "runningShoes",
     "bigCoffeeMachine",
-    ...["fullDays", "end:fullDays"],
+    ...["fullDays", "end:fullDays", "coffeeBreaks", "end:coffeeBreaks"],
     ...Object.keys(innWorld.guestRooms).map((room) => `repair:${room}`),
   ]) {
     const answer = { ...input, choice }

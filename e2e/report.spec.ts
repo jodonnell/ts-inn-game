@@ -167,7 +167,7 @@ const expectThingsApart = async (page: Page) => {
         return isInside && texts.every((right) => right <= price.left)
       }),
     )
-  expect(isApart).toEqual([true, true, true, true])
+  expect(isApart).toEqual([true, true, true, true, true])
 }
 
 for (const [width, height] of [
@@ -209,6 +209,7 @@ for (const [width, height] of [
     await expect(report(page)).toContainText("Zapatillas de correr")
     await expect(report(page)).toContainText("Cafetera más grande")
     await expect(report(page)).toContainText("Sally, jornada completa")
+    await expect(report(page)).toContainText("Café para Sally")
     await expect(report(page)).toContainText("Reparar la habitación 4")
     for (const box of await report(page).getByRole("button").all()) {
       const { x, y, ...size } = (await box.boundingBox())!

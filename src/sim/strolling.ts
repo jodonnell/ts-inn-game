@@ -4,7 +4,7 @@ import type { Around } from "./guests"
 import type { Walked } from "./mud"
 import type { GameState, Guest } from "./state"
 import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
-import { placeOf, roomAt, type Place, type World } from "./world"
+import { distance, placeOf, roomAt, type Place, type World } from "./world"
 
 /*
  * How whoever goes by themselves gets anywhere in the inn: guests, and Sally too.
@@ -79,6 +79,46 @@ const walkInRoom = (
   const door = world.rooms[here].doors.find((each) => each.to.room === to)
   if (!door?.doorway) return { ...walked, place: beyond }
   return { ...walked, through: { from: here, to, shut: false } }
+}
+
+/** The place beyond the door that somebody is walking through. */
+const beyondOf = (
+  { rooms }: World,
+  { from, to }: NonNullable<Guest["through"]>,
+): Place =>
+  placeOf(rooms, rooms[from].doors.find((door) => door.to.room === to)!.to)
+
+/**
+ * How far it is to anywhere in the inn by the way that `walkToGoal` leads, or Infinity if
+ * none does. So it gets less with every step of that way, but for those that doors take.
+ */
+export const lengthOfWay = (
+  world: World,
+  { place, through }: Pick<Guest, "place" | "through">,
+  goal: Place,
+  config: Config,
+): number => {
+  let [at, far] = [place, 0]
+  const goTo = (next: Place) => {
+    far += distance(at, next)
+    at = next
+  }
+  if (through) goTo(beyondOf(world, through))
+  const there = roomAt(world, goal)
+  for (;;) {
+    const here = roomAt(world, at)
+    const passage =
+      here === there ? undefined : passageTowards(world, here, there)
+    if (here !== there && !passage) return Infinity
+    const end = passage?.at ?? goal
+    while (distance(at, end) > 0) {
+      const to = viaTurn(world, at, end)
+      const next = roundThings(world, here, at, to, config)
+      goTo(distance(at, next) > 0 ? next : end)
+    }
+    if (!passage) return far
+    goTo(passage.beyond)
+  }
 }
 
 /**

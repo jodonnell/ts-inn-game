@@ -169,6 +169,11 @@ export type LineId =
   /** The first thing she says to a player once she works full days, and short ones again. */
   | "worksFullDays"
   | "worksShortDays"
+  /** The same once she may drink coffee, and may no more, and as she finds none: see pickMeUp.ts. */
+  | "mayHaveCoffee"
+  | "losesCoffee"
+  | "noCoffeeNoHurry"
+  | "wontMakeAny"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -537,6 +542,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   // From the front door to behind the desk too
   worksFullDays: shouted(31, 30, 26),
   worksShortDays: shouted(31, 40, 29),
+  mayHaveCoffee: shouted(33, 32, 21),
+  losesCoffee: shouted(28, 32, 32),
+  noCoffeeNoHurry: shouted(29),
+  wontMakeAny: shouted(20, 32),
   asksForTowel: {
     sentences: [31, 28],
     choices: [

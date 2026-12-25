@@ -1,6 +1,6 @@
 import { isInSeat, isUpset } from "@/src/sim/beds"
 import { childrenAt } from "@/src/sim/children"
-import { playStepAt } from "@/src/sim/clock"
+import { playStepAt, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { faultsIn } from "@/src/sim/faults"
@@ -17,6 +17,7 @@ import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
+import { isAtCoffee } from "@/src/sim/pot"
 import { isAghast } from "@/src/sim/uproar"
 import { isWaiting, saidByVisitor } from "@/src/sim/visit"
 import { visitorAt } from "@/src/sim/visitor"
@@ -71,6 +72,8 @@ export type Deed = Readonly<{
   from?: Point
   /** The hand that does it, if only one does. */
   hand?: Side
+  /** What Sally does with the cup in her hand, while she has one. */
+  cup?: "fills" | "sips"
   /** How they are with reduced motion in place of a pose that is too sudden. */
   calm?: PoseName
   /** How many seconds ahead of others they are with it, if at all. */
@@ -390,9 +393,35 @@ const POSE_FOR: Readonly<Record<Task["kind"], PoseName>> = {
   ...{ makeBed: "makeBed", mop: "scrub", pickUp: "stoop", seeTo: "refill" },
 }
 
+/** Sally at the coffee machine: with a cup, cross as there is none, or waiting. */
+const atCoffeeMachine = (
+  world: World,
+  state: GameState,
+  here: NonNullable<GameState["maid"]["here"]>,
+  config: Config,
+): Doing => {
+  const { place, busy, coffee } = here
+  const machine = world.rooms[roomAt(world, place)].fixtures.find(
+    ({ id }) => id === busy?.id,
+  )
+  const at = {
+    ...STANDING,
+    towards: machine ? edgeOf(machine, place) : null,
+  }
+  const now = timeOf(state, config)
+  if (!coffee || now >= coffee.until) return at
+  if (!coffee.had) return { ...at, pose: "cross" }
+  const { drinkSteps } = config.maid.extras.coffeeBreaks
+  return (busy?.steps ?? 0) < drinkSteps / 2
+    ? { ...at, pose: "fillCup", cup: "fills" }
+    : { ...at, cup: "sips" }
+}
+
 const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   const { here } = state.maid
   if (typeof here?.smokes === "number") return { ...STANDING, pose: "smoke" }
+  if (here && isAtCoffee(world, here))
+    return atCoffeeMachine(world, state, here, config)
   const task = here?.busy && taskOf(world, state, here.room, config)
   if (!task) return STANDING
   const pose = POSE_FOR[task.kind]

@@ -1,6 +1,12 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
+import {
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type ReactElement,
+} from "react"
 import type { Controls } from "@/src/session/controls"
 import type { ItemHud, ShopHud } from "./hud/evening"
+import type { ExtraId } from "@/src/sim/config"
 import { isBought } from "@/src/sim/shop"
 import { sizeFor } from "./brass"
 import { Sign, Takings, units } from "./Sign"
@@ -101,14 +107,54 @@ const LongDay = () => (
   </svg>
 )
 
-const pictureOf = ({ kind }: ItemHud) => {
-  switch (kind) {
+/** A mug that steams, with the lines of the shoe behind it. */
+const QuickCup = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M66 32Q58 24 66 16T66 4M86 32Q78 24 86 16T86 4M106 32Q98 24 106 16T106 4"
+        fill="none"
+        stroke="#b9a78c"
+        strokeWidth="6"
+      />
+      <path
+        d="M118 56Q144 52 141 71T115 88"
+        fill="none"
+        stroke="#2b1a12"
+        strokeWidth="17"
+      />
+      <path
+        d="M118 56Q144 52 141 71T115 88"
+        fill="none"
+        stroke="#3f86ad"
+        strokeWidth="7"
+      />
+      <path
+        d="M48 42H122V84Q122 104 102 104H68Q48 104 48 84Z"
+        fill="#3f86ad"
+        strokeWidth="5"
+      />
+      <ellipse cx="85" cy="43" rx="37" ry="9" fill="#5a3220" strokeWidth="5" />
+      <path d="M12 56H36M4 74H34M12 92H36" stroke="#b98a4a" strokeWidth="6" />
+    </g>
+  </svg>
+)
+
+const EXTRAS: Readonly<Record<ExtraId, () => ReactElement>> = {
+  fullDays: LongDay,
+  coffeeBreaks: QuickCup,
+}
+
+const pictureOf = (item: ItemHud) => {
+  switch (item.kind) {
     case "own":
       return <Shoe />
     case "inn":
       return <CoffeeMachine />
-    case "extra":
-      return <LongDay />
+    case "extra": {
+      const Picture = EXTRAS[item.extra]
+      return <Picture />
+    }
     case "repair":
       return <Hammer />
   }

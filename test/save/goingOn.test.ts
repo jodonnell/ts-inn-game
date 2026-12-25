@@ -5,9 +5,12 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { litterIn } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
+import { withCups } from "../sim/coffeeTime"
 import { frozenTick } from "../sim/frozen"
 import type { Story } from "../sim/play"
+import { emptyInn } from "../sim/sallysDay"
 import { hears, planIs, playAlone, playTogether, type Moment } from "./stories"
 
 /** The same game after it was saved and loaded. */
@@ -96,5 +99,58 @@ describe("a game loaded again goes on as if it never stopped", () => {
       return [begun, bySelf]
     })
     expect(ends[1]).toStrictEqual(ends[0])
+  })
+})
+
+describe("Sally at the coffee machine goes on as if the game never stopped", () => {
+  const { firstDay, extras } = CONFIG.maid
+  const day = firstDay + 1
+  const { machine, beside } = innWorld.coffee!
+  /** Somebody makes coffee, or there is some, as Sally comes to the machine. */
+  const play = (isEmpty: boolean) => {
+    const inn = emptyInn(day, 12 * 60)
+    const noon = day * 24 * 60 + 12 * 60
+    const state: GameState = {
+      ...withCups(inn, isEmpty ? 0 : 2),
+      extras: { ...inn.extras, coffeeBreaks: [day] },
+      players: [{ ...inn.players[0], place: beside }],
+      maid: {
+        ...{ ...inn.maid, day },
+        shift: { from: noon - 60, until: noon + 300 },
+        here: { place: beside },
+      },
+    }
+    const inputs = ({ step }: GameState): Inputs => {
+      const interactPressed = step === state.step
+      const input = { ...NO_INPUT, interactPressed, interactHeld: true }
+      return isEmpty ? { ann: input } : {}
+    }
+    return (from = state, steps = 200) => {
+      const states = [from]
+      for (let i = 0; i < steps; i += 1)
+        states.push(tick(innWorld, states[i], inputs(states[i])))
+      return states
+    }
+  }
+
+  it.each([
+    ["in the middle of a cup", false, extras.coffeeBreaks.drinkSteps],
+    ["as she waits for somebody to make some", true, 40],
+  ])("%s", (_, isEmpty, steps) => {
+    const goOn = play(isEmpty)
+    const states = goOn()
+    const from = states.findIndex(
+      ({ maid }) =>
+        maid.here?.busy?.id === machine &&
+        maid.here.busy.steps === Math.floor(steps / 2),
+    )
+    expect(from).toBeGreaterThan(0)
+    expect(states[from].maid.here?.coffee?.had).toBe(isEmpty ? undefined : true)
+    const loaded = goOn(reloaded(states[from]))
+    const rest = goOn(states[from])
+    loaded.forEach((each, i) => expect(each).toStrictEqual(rest[i]))
+    // And that is to the end of it
+    expect(loaded.at(-1)!.maid.here?.coffee?.had).toBe(true)
+    expect(loaded.at(-1)!.maid.here?.busy?.id).not.toBe(machine)
   })
 })

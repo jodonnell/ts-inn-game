@@ -492,7 +492,10 @@ it("says what the inn has bought, once it has", () => {
 it("says what was agreed on with Sally, once anything has been", () => {
   const { firstDay } = CONFIG.maid
   const evening = emptyInn(firstDay + 1, 21 * HOUR)
-  const state: GameState = { ...evening, extras: { fullDays: [firstDay + 1] } }
+  const state: GameState = {
+    ...evening,
+    extras: { fullDays: [firstDay + 1], coffeeBreaks: [firstDay + 2] },
+  }
   expect(savedGame().state).not.toHaveProperty("extras")
   const saved = JSON.parse(writeSave(state)) as { state: unknown }
   expect(saved.state).toHaveProperty("extras", state.extras)
@@ -720,8 +723,10 @@ it.each([
   82,
   // The last in which Sally worked no full days
   83,
+  // The last in which she had no coffee
+  84,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(84)
+  expect(SAVE_VERSION).toBe(85)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

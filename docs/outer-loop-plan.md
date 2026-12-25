@@ -81,10 +81,12 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 - [x] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
       taken back on any evening, and she has something to say about that.
       _Measured with five dirty rooms and nobody else cleaning: 1 room on a short day, and 2 or 3 on a full one._
-- [ ] 3.2b **Sally may drink coffee**, for 20 more each day, agreed and taken back like her full days, and with or without
+- [x] 3.2b **Sally may drink coffee**, for 20 more each day, agreed and taken back like her full days, and with or without
       them. A cup makes her walk and work half as fast again for some three hours of the inn. She takes one from the
       machine as she comes in, and another when it wears off, so it empties sooner. With none left she is as slow as ever,
       and says so. She never makes any herself. _The user's idea._
+      _Measured with five dirty rooms and nobody else cleaning: 20% more done on a short day with one cup, 16% on a full
+      one with three, as she smokes as long as ever. With an empty machine it is nothing._
 - [ ] 3.3 **A basket**, to carry three things instead of one.
 
 ### A lot to buy, most of it cheap

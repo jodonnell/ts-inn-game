@@ -2,6 +2,7 @@ import { timeOf } from "./clock"
 import type { Config, ExtraId } from "./config"
 import type { LineId } from "./dialogue"
 import { hasExtraOn } from "./extras"
+import { isAtCoffee } from "./pot"
 import type { GameState, Maid, Player } from "./state"
 import { roomAt, type Rect, type World } from "./world"
 import { isSaidBy } from "./speech"
@@ -29,30 +30,40 @@ export const GRUMBLES = {
 /** What she thinks of each such thing once she has it, and once she has it no more. */
 export const OF_EXTRAS = {
   fullDays: { given: "worksFullDays", taken: "worksShortDays" },
+  coffeeBreaks: { given: "mayHaveCoffee", taken: "losesCoffee" },
 } as const satisfies Record<ExtraId, Record<"given" | "taken", LineId>>
 
-/** Sally as she says so from a step on, which she does once. */
+/** What she says in front of an empty coffee machine: see pickMeUp.ts. */
+export const NOBODY_MADE_ANY = [
+  ...(["noCoffeeNoHurry", "wontMakeAny"] as const),
+] as const satisfies readonly LineId[]
+
+/** Sally as she says so of the first of these from a step on, and has the others left to say. */
 export const tellOf = (
   state: Pick<GameState, "extras">,
-  extra: ExtraId,
-  { tells: _, ...maid }: Maid,
+  [extra, ...others]: readonly ExtraId[],
+  { tells: _, ...before }: Maid,
   here: NonNullable<Maid["here"]>,
   since: number,
 ): Maid => {
   void _
+  const maid = { ...before, ...(others.length > 0 && { tells: others }) }
   const { given, taken } = OF_EXTRAS[extra]
   const line = hasExtraOn(state, extra, maid.day) ? given : taken
   return { ...maid, here: { ...here, says: { line, since } } }
 }
 
-/** Sally, if she is in a room, as something to tap there. */
+/**
+ * Sally, if she is in a room, as something to tap there: but not while she is at the
+ * coffee machine, where she would be in the way of who pours some, or makes more.
+ */
 export const maidIn = (
   world: World,
   { maid: { here } }: Pick<GameState, "maid">,
   room: string,
   config: Config,
 ): readonly (Rect & Readonly<{ tap: ChatTap }>)[] =>
-  here && roomAt(world, here.place) === room
+  here && !isAtCoffee(world, here) && roomAt(world, here.place) === room
     ? [{ ...bodyOf(here, config), tap: { kind: "chat" } }]
     : []
 

@@ -1338,3 +1338,27 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2) Seen in review, and older than this: in five of six games a save didn't load back to exactly the same state. In the
   two that were looked into, it was a guest's place on Friday at 5:41 PM. The cause isn't known. Default: left as it is,
   to be looked into apart from this plan.
+- (3.2b) Sally's coffee is called "Coffee for Sally" in the shop, "$20 a day", and can be agreed on without her full days.
+  She is paid for it on every such day, also if nobody made any. Default: so.
+- (3.2b) She goes for a cup only with free hands, between two tasks, and if she has at most 20 tiles to
+  walk to the machine. That is from the lobby, what is next to it and the near end of the hallway, and from no guest
+  room nor the supply closet. So once one wears off elsewhere, she is slow until she next comes that way. Default: so.
+- (3.2b) A cup lasts for 3 hours, and drinking it takes 3 seconds. She has none in the last hour and a half before she
+  goes. It doesn't make her cigarettes shorter. Default: so.
+- (3.2b) If the machine is empty, she says so in front of it once, and is heard as far as the desk. From an hour later on she
+  has a cup as soon as she comes through the lobby and there is some, and else makes no way for it. Default: so.
+- (3.2b) If several want the last cup in the same step, a player gets it before a guest, and a guest before Sally. She
+  waits for who is making some or is at the machine, but for 5 seconds at most. Default: so.
+- (3.2b) While she is at the machine she can't be spoken to, as she would hide it from who pours or makes coffee. Default:
+  so.
+- (3.2b) One sees that she has had her coffee by her pace, and by her walking upright and not bent over. There is no sign
+  over her head. Default: so.
+- (3.2b) If both her hours and her coffee have changed, she speaks of her hours as she first comes in, and of the coffee the
+  next time she does, or to who speaks to her. Default: so.
+- (3.2b) Measured over 40 days each, with five rooms to make up that nobody else cleans. A short day: 1.0 room without
+  coffee, 1.1 with it, 1.0 with an empty machine. A full day: 2.4, 2.8 and 2.4. In single tasks that is 16 to 19% more with
+  it. She drinks one cup on a short day, and three on a full one. So on short days it hardly pays. Worth 20 a day?
+  Default: as asked, to be seen in play.
+- (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
+  one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
+- (3.2b) SAVE_VERSION 85, no upgrade. Default: so.

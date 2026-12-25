@@ -32,6 +32,8 @@ import { toSpace, type SpacePoint } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { SALLY } from "@/src/sim/housework"
+import { timeOf } from "@/src/sim/clock"
+import { isPerkedUp } from "@/src/sim/pickMeUp"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 
@@ -378,13 +380,20 @@ export const createCrowd = (
     const { phone, cigarette, tools } = figure
     if (phone) phone.visible = isPhoneSeen(offFeet)
     const { isSeated, reads } = offFeet
-    showCarried(member.carrying, figure, guest, { ...now, passed, isSeated })
+    showCarried(member.carrying, figure, guest, {
+      ...{ ...now, passed, isSeated, mug: deed.cup },
+    })
     if (lying) layDown(mesh, lying)
     const hasNothing = !guest || (guest.cup === undefined && !isAtWork(guest))
     const isLookingRound = isSeated && reads === 0 && hasNothing
     const isAtRest =
       isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)
-    const isBent = who.kind === "maid" && (isOnFoot || pose === "stand")
+    // Not while her coffee lasts, so that one sees whether she has had any
+    const { here: her } = current.maid
+    const isPerky =
+      her !== undefined && isPerkedUp(her, timeOf(current, config))
+    const isBent =
+      who.kind === "maid" && !isPerky && (isOnFoot || pose === "stand")
     const bendsIn = isCalm ? 0 : BEND
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
     const held = withHabits(member, lying?.stance ?? stance, {

@@ -16,6 +16,8 @@ import { OF_EXTRAS, tellOf } from "./grumbling"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
 import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
+import { helpHerself, speedOfHers, stepsDoneIn, wayToCoffee } from "./pickMeUp"
+import { isAtCoffee } from "./pot"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
 import { roomAt, type Place, type World } from "./world"
@@ -34,7 +36,8 @@ import { isSaidBy } from "./speech"
  * She turns over one room after another, by herself: see housework.ts. After each she
  * smokes out front, and now and then before it is done, but never with anything in
  * hand. When it is time to go she finishes the room she is on. With no room to do she
- * mops up mud and sees to the laundry, and with none of that either she smokes.
+ * mops up mud and sees to the laundry, and with none of that either she smokes. On some
+ * days she stops for a coffee in between: see pickMeUp.ts.
  *
  * She has random numbers of her own, so that she changes nothing else that is drawn.
  */
@@ -54,14 +57,16 @@ const planDay = (state: GameState, now: number, config: Config): Maid => {
   const { comes, goes } = hasExtraOn(state, "fullDays", day)
     ? config.maid.extras.fullDays
     : config.maid
-  const changed = extrasIn(config).find((id) => state.extras[id].includes(day))
+  const tells = extrasIn(config).filter(
+    (id) => state.extras[id].includes(day) || maid.tells?.includes(id),
+  )
   const { shift: _, ...before } = maid
   void _
   const from = numberIn(comes, before.random)
   const until = numberIn(goes, from.random)
   return {
     ...{ ...before, day, random: until.random },
-    ...(changed && { tells: changed }),
+    ...(tells.length > 0 && { tells }),
     shift: { from: midnight + from.value, until: midnight + until.value },
   }
 }
@@ -83,7 +88,8 @@ const walk = (
   goal: Place,
   config: Config,
 ): GameState => {
-  const pace = { ...config, guestSpeed: config.maid.speed }
+  const guestSpeed = speedOfHers(here, timeOf(state, config), config)
+  const pace = { ...config, guestSpeed }
   const { place, through, doors } = walkToGoal(world, state, here, goal, pace)
   const { through: _, busy: __, ...rest } = here
   void [_, __]
@@ -145,7 +151,9 @@ const work = (
   const { busy, ...here } = before
   if (here.through || !isAtTask(world, here.place, task, config))
     return walk(world, state, here, spotFor(world, task, config), config)
-  const steps = (busy?.id === task.id ? busy.steps : 0) + 1
+  const steps =
+    (busy?.id === task.id ? busy.steps : 0) +
+    stepsDoneIn(state.step, here, timeOf(state, config), config)
   if (steps < task.steps)
     return withHer(state, { ...here, busy: { id: task.id, steps } })
   const done = withHer(task.done(state, here.place), here)
@@ -210,6 +218,14 @@ const stepHere = (
   const here: Here = isOver ? { ...others, smokes: "onWay" } : before
   const isLate = now >= until
   const isLastRoom = now >= until - config.maid.windsDown
+  const cup =
+    held === undefined
+      ? wayToCoffee(world, state, here, { now, until }, config)
+      : undefined
+  if (cup && (here.through || !isAt(here.place, cup)))
+    return walk(world, state, here, cup, config)
+  if (cup || isAtCoffee(world, here))
+    return helpHerself(world, state, here, now, config)
   if (held === undefined && here.smokes !== undefined && !isLate)
     return smoke(world, state, here, spot, now, config)
   if (held === undefined && here.room === undefined && isLate) {
@@ -287,11 +303,10 @@ const lookingAround = (
     here.through === undefined &&
     world.wayOut !== undefined &&
     through.from === roomAt(world, world.wayOut)
-  const { tells } = state.maid
-  if (hasComeIn && tells && isHeard(world, state, here.place))
+  if (hasComeIn && state.maid.tells && isHeard(world, state, here.place))
     return {
       ...state,
-      maid: tellOf(state, tells, state.maid, here, state.step),
+      maid: tellOf(state, state.maid.tells, state.maid, here, state.step),
     }
   const isAfterThem =
     haveJustPaid(state, config) || isMessLeft(world, state, config)
