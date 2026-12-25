@@ -124,6 +124,11 @@ export const stepBellAsks = (
   around: Around,
   config: Config,
 ): Pick<GameState, "guests" | "bins"> => {
+  // At most times there is nothing to work out.
+  const isQuiet =
+    !around.bell &&
+    !around.guests.some(({ asks, says }) => asks || says?.line === GIVES_UP)
+  if (isQuiet) return { guests: around.guests, bins: around.bins }
   const now = timeAfter(around, config)
   const asker = nextToAsk(world, around, now, config)
   const guests = around.guests.map((each): Guest => {

@@ -46,6 +46,10 @@ export const stepBellHeard = (
   config: Config,
 ): GameState["guests"] => {
   const { step, bell } = after
+  const isShout = ({ says }: Guest) =>
+    says !== undefined && BELL_SHOUTS.some((line) => line === says.line)
+  // At most times there is nothing to work out.
+  if (!bell && !after.guests.some(isShout)) return after.guests
   const guests = shared(
     after.guests,
     after.guests.map((guest) => withoutSaid(guest, BELL_SHOUTS, step, config)),
