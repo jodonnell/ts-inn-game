@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
 import { rehearsalOf } from "@/src/sim/rehearsal"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -21,6 +22,24 @@ it("begins a game with the night porter in his room, just before the phone rings
     expect(steps).toBeLessThan(LONGEST)
   }
   expect(stateOf(state, world)).toBe(state)
+})
+
+it("comes to an end by itself with nobody playing: he checks out, and nobody is stuck", () => {
+  let state = rehearsalOf(world, "edgar", ["p1"])!
+  let answered = 0
+  let wasOnCall = false
+  const { checksOut } = state.guests.find(({ named }) => named)!
+  const last = (checksOut + 1) * CONFIG.stepsPerDay
+  while (state.guests.some(({ named }) => named)) {
+    state = tick(world, state, {})
+    const isOnCall = state.guests.some(({ onCall }) => onCall)
+    if (isOnCall && !wasOnCall) answered += 1
+    wasOnCall = isOnCall
+    if (state.step % 100 === 0 && stateOf(state, world) === null)
+      expect.fail(`No such game at step ${state.step}`)
+    expect(state.step).toBeLessThan(last)
+  }
+  expect(answered).toBeGreaterThan(1)
 })
 
 it("knows of no other trouble", () => {

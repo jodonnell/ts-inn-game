@@ -1277,9 +1277,17 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 30 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 89, no upgrade. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+- (Edgar) On 15 days of a hundred, with neither rain nor a mouse, the first who comes in is Edgar Lumley, for two nights. On a
+  day on which nobody comes in, or if he is turned away, there is nothing of it. Default: so.
+- (Edgar) He sets off after 5 seconds of ringing, and is slower than a player who walks. From Room 2 he takes about 16
+  seconds to the phone, which rings for 28. From the furthest rooms he may be too late. Default: so.
+- (Edgar) He promises one thing besides, a coffee, a towel or clean sheets, but never what there is none of left. The guest
+  waits for it only once they have what they asked for, and then has as long for it as for any wish. Default: so.
+- (Edgar) If players bring too late what he promised, it costs the guest's stars as if they had asked for it. Default: so.
+- (Edgar) He never rings himself, and can't be talked out of it. Nor does a player on the phone hear him. Default: so.
 
 ## The game from day to day
 

@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others the first who comes in is Edgar (`edgar`), see below.
+  No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -294,6 +295,19 @@ Others call about something that is wrong with their room (`roomWishes.ts`), suc
 moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`). Whoever puts it right by the usual rules, that is what they wanted, and nothing more is kept of it.
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
+
+### Who else answers the phone
+
+Edgar Lumley was a night porter for forty years (`porter.ts`). He is a guest with a name (`named`, and `CONFIG.named` for
+what others have drawn), a look of his own and two nights. Once the phone has rung for a moment he comes down to it (`toPhone`),
+and takes the call if it still rings as he gets there (`onPhone`, `onCall`). A player who is there first has it, and he goes back up.
+As he hangs up, who called has what they asked for as `wants`, and something else that players can bring as `promised`:
+`withWishGranted` makes that their next wish. The card on their door has one after the other. He keeps in `tells` what he promised
+until a player is near enough to hear it, at the desk for a while and then anywhere. If who called can't talk on, the call
+comes again as any other does.
+
+`?trouble=edgar` in the address begins a game with him in Room 2, just before the phone rings, and saves none of it
+(`rehearsal.ts`). The game as it is built for players doesn't know it.
 
 ### Sally
 
