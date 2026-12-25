@@ -61,7 +61,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others two guests stop speaking to each other
+  (`notSpeakingAt`). No more than that goes wrong on a day.
+- **Two who aren't speaking** (`notSpeaking.ts`) sit down as far apart in the lobby as they can, and are `feud` in the state
+  until it is over. They speak to each other only through players: each talk is one half of a message (`messages.ts`),
+  heard from the one or told to the other, by turns. Any player can tell what another has heard. The right answer is
+  the message word for word, and `warmth` counts those against the others. They make up at `closeAt`, or have had
+  enough at `coldAt` or once it is `until`. If one is called away it ends with nothing lost or won. To try it out,
+  `?event=not-speaking` has a development build begin shortly before it (`notSpeakingDay.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

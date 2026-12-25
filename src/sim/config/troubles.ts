@@ -43,7 +43,8 @@ export const TROUBLES = {
       /** from one of these times on, in minutes after midnight, */
       begins: { from: 10 * 60, to: 13 * 60 },
       /** as soon as two can come down within so many minutes of it. */
-      waits: 4 * 60,
+      // In a small inn most may be out until the afternoon.
+      waits: 7 * 60,
       /** For how many minutes it goes on at most, and for how many both must have time. */
       // 2 and a half minutes, and one and a quarter: a message takes about 20 seconds
       lasts: 4 * 60,

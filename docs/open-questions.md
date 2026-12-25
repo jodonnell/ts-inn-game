@@ -1397,3 +1397,16 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## Two who aren't speaking (event 41)
+
+- On 10 days of a hundred, with neither rain nor a mouse, from between 10 AM and 1 PM on, as soon as two guests can
+  come down within 7 hours. In a small inn they may all be out or hungover: then nothing comes of it. Default: so.
+- "Word for word" is meant as it says: the right answer is the message as it was said, and the two others are nearly it.
+  There are six messages, always the same and in the same order, and then the first again. Default: so.
+- They can be heard again as often as one likes, and a message is known to all players once one has heard it. Default: so.
+- Three more right than wrong and they make up, a star more for each. Two more wrong than right, or 4 hours, and they
+  give up, a star less for each, also if nobody ever talked to them. Default: so.
+- Walking off from one of them costs nothing. Default: so, as they wait on.
+- Which two it is has nothing to do with who they are, and they needn't have come together. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
