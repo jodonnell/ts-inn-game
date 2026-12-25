@@ -259,7 +259,10 @@ describe("a mouse on a later day", () => {
       expect(comes).toBeLessThan(rules.comes.to)
     }
     const calm = days.filter(
-      ({ troubles }) => !troubles.rain && troubles.mouseAt === undefined,
+      ({ troubles }) =>
+        !troubles.rain &&
+        troubles.mouseAt === undefined &&
+        troubles.singersAt === undefined,
     )
     expect(calm.length).toBeGreaterThan(days.length / 4)
   })
@@ -298,6 +301,24 @@ describe("a mouse on a later day", () => {
     for (const wrong of [{ mouseAt: mouseAt + DAY }, { rain }]) {
       const troubles = { ...state.troubles, ...wrong }
       expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})
+
+describe("two singers on a later day", () => {
+  const { twoSingers: rules } = CONFIG.troubles
+
+  it("go out on some evenings without rain or a mouse, as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.singersAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const goes = troubles.singersAt! - troubles.day * DAY
+      expect(goes).toBeGreaterThanOrEqual(rules.goes.from)
+      expect(goes).toBeLessThan(rules.goes.to)
     }
   })
 })

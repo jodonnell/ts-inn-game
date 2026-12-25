@@ -38,6 +38,16 @@ export const TROUBLES = {
     },
     /** The two who come home from the same party, singing: see duet.ts. */
     twoSingers: {
+      /** They go out on so many days of a hundred, on which nothing else goes wrong, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight, */
+      // Before anybody goes to bed
+      goes: { from: 19 * 60, to: 20 * 60 },
+      /** or up to so many minutes later, once there are two who can, */
+      within: 60,
+      /** and are back in the street at one of these the next morning. */
+      // Players get up at 6 AM, and early birds do soon after, but others only from 7 on
+      back: { from: 6 * 60 + 10, to: 6 * 60 + 25 },
       /** How many minutes the second is behind the first. */
       // 6 seconds
       apart: 10,

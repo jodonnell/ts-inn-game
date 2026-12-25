@@ -1277,9 +1277,18 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- On 15 days of a hundred, on which nothing else goes wrong, two guests go out at about 7 PM and come home the next
+  morning at 6:10 to 6:25 AM, singing in turns. Late at night, when others do, players are mostly in bed and could do nothing
+  about it. Default: so.
+- If only one of the two is hushed, they begin again after 4 seconds, unless a player is within 2 tiles. Hushed within that
+  time, both are quiet for good. There is no reward for it besides guests who sleep on. Default: so.
+- They wake each guest whose door they pass on 60 of a hundred times each, and not 35 as one alone. It still costs each
+  guest at most one star, once a stay. Default: so.
+- Any two of the guests can go, whatever they are here for, if a third stays. If there are none within an hour, nothing
+  happens on that day. Both have a hangover afterwards. Default: so.
+- So nothing goes wrong on 30 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
-- SAVE_VERSION 89, no upgrade. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

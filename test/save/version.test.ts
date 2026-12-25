@@ -494,6 +494,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.singersAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -894,8 +895,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const singersGo: GameState = {
+    ...known,
+    troubles: { ...known.troubles, singersAt: DAY },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, singersGo],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],

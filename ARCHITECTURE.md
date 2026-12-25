@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others two guests go out in the evening (`singersAt`) and
+  come home singing the next morning (`twoSingers.ts`). No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -160,6 +161,10 @@ guest asleep behind a door that they pass in the hallway can wake from it, by ch
 little, once a stay (`heardSinging`). A song is heard further than talk, through every shut door on the way, by the
 first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
 one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
+Two who were at the same party (`duet`, with the id of the other and when they are back) come home one behind the other
+and sing the lines in turns (`duet.ts`). Each wakes others more easily. If only one of them was asked, they begin again a
+few seconds later, for as long as the other still sings and no player walks beside them. Once both are quiet at the same
+time they stay so, and each stops in their own room at the latest.
 The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
 and still have their room and key. Nobody goes while a mouse is in their room, or is
 still to come: they go late then, or not at all, as does who sleeps past it.

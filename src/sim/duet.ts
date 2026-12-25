@@ -1,3 +1,4 @@
+import { dayOf } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import { isNear } from "./reach"
@@ -17,6 +18,15 @@ import { isInStreet, roomAt, type World } from "./world"
 /** Whether a guest is out with another at this time, until they come home together. */
 export const isOutWithOther = ({ duet }: Guest, now: number): boolean =>
   duet !== undefined && now < duet.back
+
+/** Whether they are, or are only just back from it on the day after. */
+export const isOutAllNight = (
+  guest: Guest,
+  now: number,
+  config: Config,
+): boolean =>
+  isOutWithOther(guest, now) ||
+  (guest.duet !== undefined && guest.decided !== dayOf(now, config))
 
 /** The other of two, for as long as they are drunk and on their way home too. */
 export const otherOf = (

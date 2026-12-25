@@ -11,7 +11,11 @@ import { lineSteps } from "@/src/sim/speech"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
+import { stepsIn } from "@/src/sim/clock"
+import { isOut } from "@/src/sim/outings"
+import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 import { PRESS } from "./states"
+import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { bothOf, duetWakesBy, NEIGHBORS, nightOfTwo } from "./twoSingers"
 
 /*
@@ -199,5 +203,117 @@ describe("two who come home from the same party", () => {
       guest.duet ? { ...guest, duet: { ...guest.duet, back: -1 } } : guest,
     )
     expect(stateOf({ ...start, guests }, world)).toBeNull()
+  })
+})
+
+describe("two who go out together on a later day", () => {
+  const { twoSingers: rules, fromDay } = CONFIG.troubles
+  const day = fromDay
+  const singersAt = day * DAY + rules.goes.from
+  /** An evening on which all are up in their rooms, a moment before it is time. */
+  const evening = (rooms = 5): GameState => {
+    const state = at(fridayNight(world), singersAt - 1)
+    const guests = state.guests.slice(0, rooms).map((guest) => ({
+      ...{ ...onlyResting(outOfBed(guest)), ...awakeSince(singersAt - 300) },
+      ...{ ...atEase, doing: "reading" as const, decided: day },
+      ...{ cameOn: 0, checksOut: day + 2 },
+    }))
+    const keys = Object.fromEntries(
+      Object.entries(state.keys).filter(
+        ([, by]) =>
+          typeof by === "object" && guests.some(({ id }) => id === by.id),
+      ),
+    )
+    const onRack = Object.fromEntries(
+      Object.keys(state.keys).map((room) => [room, "rack" as const]),
+    )
+    const troubles = { random: 1, day, singersAt }
+    return { ...state, guests, keys: { ...onRack, ...keys }, troubles }
+  }
+  const outOf = ({ guests }: GameState) => guests.filter(({ duet }) => duet)
+  const start = evening()
+  /** The night, by whose end both are in bed again. */
+  const states = [start]
+  while (
+    outOf(states.at(-1)!).length === 0 ||
+    !outOf(states.at(-1)!).every(isAsleep)
+  ) {
+    if (states.length > stepsIn(DAY, CONFIG)) throw new Error("Not in bed")
+    states.push(tick(world, states.at(-1)!, {}))
+  }
+
+  it("are two of those who stay, who leave at once and have each other", () => {
+    const left = states.find((state) => outOf(state).length > 0)!
+    expect(minutesOf(left)).toBeGreaterThanOrEqual(singersAt)
+    expect(minutesOf(left)).toBeLessThan(singersAt + 1)
+    const [one, other, ...more] = outOf(left)
+    expect(more).toEqual([])
+    expect([one.duet!.with, other.duet!.with]).toEqual([other.id, one.id])
+    const isOutBy = (minutes: number) =>
+      outOf(states.find((state) => minutesOf(state) >= minutes)!).every(isOut)
+    expect(isOutBy(singersAt + 2 * HOUR)).toBe(true)
+  })
+
+  it("come back once players are up in the morning, while others sleep", () => {
+    const back = states.findIndex((state) =>
+      outOf(state).some(({ plan }) => plan === "comeBack"),
+    )
+    const minutes = minutesOf(states[back]) - (day + 1) * DAY
+    expect(minutes).toBeGreaterThan(CONFIG.bedtime.wakeAt)
+    expect(minutes).toBeLessThan(rules.back.to + 1)
+    const both = states.find(
+      ({ guests }) => guests.filter(({ tipsy }) => tipsy?.voice).length === 2,
+    )
+    expect(both).toBeDefined()
+  })
+
+  it("leave their rooms as they are, and aren't told that nobody made them up", () => {
+    const { guests } = states.at(-1)!
+    for (const guest of outOf({ ...start, guests }))
+      expect(guest.notMadeUp ?? guest.madeUp).toBeUndefined()
+  })
+
+  it("is right in a save all the time", () => {
+    for (const state of states.filter((_, i) => i % 97 === 0))
+      expect(stateOf(state, world), `${minutesOf(state)}`).toBe(state)
+  })
+
+  it("don't go if fewer than three guests stay, as nobody could be woken", () => {
+    const few = play(evening(2), (state) => minutesOf(state) > singersAt + 5)
+    expect(outOf(few.at(-1)!)).toEqual([])
+  })
+
+  it("go a bit later if one of them is still busy, but not much later", () => {
+    const busy = (until: number) => {
+      const start = evening(3)
+      const guests = start.guests.map((guest) => ({
+        ...guest,
+        wants: { what: "towel" as const, since: start.step },
+        calledAt: singersAt - 1,
+      }))
+      const plays = play(
+        { ...start, guests },
+        (state) => minutesOf(state) > until,
+      ).at(-1)!
+      const free = plays.guests.map(({ wants: _, ...guest }) => {
+        void _
+        return guest
+      })
+      return tick(world, { ...plays, guests: free }, {}, QUIET)
+    }
+    expect(outOf(busy(singersAt + 10))).toHaveLength(2)
+    expect(outOf(busy(singersAt + rules.within))).toEqual([])
+  })
+
+  it("must be to go on the day it is drawn for, with no other trouble", () => {
+    expect(stateOf(start, world)).toBe(start)
+    for (const wrong of [
+      { singersAt: singersAt + DAY },
+      { mouseAt: singersAt - 60 },
+      { rain: { from: singersAt - 60, until: singersAt + 60 } },
+    ]) {
+      const troubles = { ...start.troubles, ...wrong }
+      expect(stateOf({ ...start, troubles }, world)).toBeNull()
+    }
   })
 })
