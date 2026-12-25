@@ -797,6 +797,10 @@ export const es: Language = {
     getsLuggageSoon: ["¡Mi equipaje, tan pronto!", "Muchísimas gracias."],
     getsLuggage: ["Ah, mi equipaje.", "Gracias."],
     getsLuggageLate: ["Oh, mi equipaje.", "Casi me compro ropa nueva."],
+    phonesLuggageDown: [
+      "Hola, llamo de la habitación {{room}}.",
+      "¿Alguien puede bajar mi equipaje?",
+    ],
     asksLuggageDown: ["¿Alguien puede bajar mi equipaje?"],
     asksLuggageDownAgain: ["¡Mi equipaje no baja solo!"],
     getsLuggageDown: ["¿Ya está todo abajo?", "Qué amable."],

@@ -117,6 +117,73 @@ describe("a guest on their last morning", () => {
   })
 })
 
+describe("a guest who phones the desk for their luggage to go down", () => {
+  const { ringMinutes } = CONFIG.phone
+  const FIRST = -asksBefore - ringMinutes
+  const DESK = world.counter!.behind
+  const BY_PHONE = {
+    x: middleOf(world.phone!).x,
+    y: DESK.y + DESK.height - CONFIG.playerHalfSize - 1,
+  }
+  const ringsFor = ({ phone }: GameState) => phone.rings?.by
+  const ringing = (change: Partial<Guest> = {}) =>
+    playUntil(
+      withPlayerAt(
+        morning(FIRST - 2, UPSTAIRS, {
+          ...{ doing: "reading", busyUntil: GOES + 5 * HOUR },
+          ...change,
+        }),
+        BY_PHONE,
+      ),
+      (state) => ringsFor(state) === OWNER,
+    ).at(-1)!
+
+  it("rings before they would call out, and asks for it once that is answered", () => {
+    const state = ringing()
+    expect(stateOf(state, world)).toBe(state)
+    expect(owner(state)).not.toHaveProperty("asksDown")
+    const taken = tick(world, state, { ann: TAP })
+    expect(playerOf(taken).talk).toMatchObject({
+      ...{ guest: OWNER, line: "phonesLuggageDown" },
+    })
+    const heard = playUntil(taken, (each) => "asksDown" in owner(each))
+    for (const each of heard) {
+      expect(owner(each).says?.line).not.toBe("asksLuggageDown")
+      expect(stateOf(each, world)).toBe(each)
+    }
+    const later = play(heard.at(-1)!, 100)
+    expect(later.map(ringsFor)).not.toContain(OWNER)
+  })
+
+  it("calls out for it as ever if nobody answers", () => {
+    const states = playUntil(ringing(), (each) => "asksDown" in owner(each))
+    const last = states.at(-1)!
+    expect(ringsFor(last)).toBeUndefined()
+    expect(owner(last)).toMatchObject({ says: { line: "asksLuggageDown" } })
+    const minutes = minutesOf(last) - GOES
+    expect(minutes).toBeLessThan(-asksBefore + ringMinutes)
+  })
+
+  it("doesn't ring with all of it down there", () => {
+    const from = morning(FIRST - 2, DOWN, { doing: "reading" })
+    const states = play(from, stepsIn(ringMinutes, CONFIG))
+    expect(states.map(ringsFor)).not.toContain(OWNER)
+  })
+
+  it("never rings in their sleep", () => {
+    const from = morning(FIRST - 2, UPSTAIRS, { doing: "sleeping" })
+    const calls = play(from, stepsIn(ringMinutes, CONFIG)).filter(
+      (each) => ringsFor(each) === OWNER,
+    )
+    for (const each of calls) expect(owner(each).doing).not.toBe("sleeping")
+  })
+
+  it("hangs up once all of it is down there", () => {
+    const state = { ...ringing(), luggage: DOWN }
+    expect(ringsFor(play(state, 2).at(-1)!)).toBeUndefined()
+  })
+})
+
 describe("luggage that is to go down", () => {
   it("can be picked up in the room, and is shown to go to the lobby", () => {
     const state = withPlayerAt(asked(), IN_ROOM)

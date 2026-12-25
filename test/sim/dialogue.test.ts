@@ -153,6 +153,7 @@ describe("the dialogue", () => {
       ...[...MINDS, "notMyLuggage"],
       ...OF_KEEPSAKES,
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
+      "phonesLuggageDown",
       ...Object.values(THANKS_FOR_LUGGAGE),
       "buysSnack",
       ...SHOUTS,

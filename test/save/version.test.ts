@@ -2779,6 +2779,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "percyGetsKey",
       "percyLeaves",
       "percySettlesIn",
+      "phonesLuggageDown",
       "plannerAsks",
       "plumberAtWork",
       "plumberDone",

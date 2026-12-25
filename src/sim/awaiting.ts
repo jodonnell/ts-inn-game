@@ -9,6 +9,7 @@ import { isBusy, isLooking } from "./minding"
 import { shared } from "./shared"
 import { withoutSaid } from "./speech"
 import type { GameState, Guest } from "./state"
+import { isInTalk } from "./standing"
 import { isStayingOn } from "./stays"
 import type { World } from "./world"
 
@@ -16,7 +17,8 @@ import type { World } from "./world"
  * What guests do with their luggage, and think of it. They put it down in the lobby as they
  * come in, and take it along as they leave, wherever it is by then. So none is ever left
  * behind. Once they have settled in they wait for it, and ask for it more and more rudely.
- * On their last day they ask for it to be brought down, and in the end do that themselves.
+ * On their last day they phone the desk for it to be brought down, or call out if nobody
+ * answers, and in the end do that themselves.
  */
 
 /** What they say while they wait, one after another, and then the last again and again. */
@@ -145,9 +147,62 @@ const waitFor = (
   return { ...waiting, says: { line, since: step } }
 }
 
+const piecesOf = (luggage: GameState["luggage"], { id: owner }: Guest) =>
+  Object.keys(luggage).filter((id) => pieceOf(id)?.owner === owner)
+
+/** From then on they wait for it down there, and no more for it to come up. */
+export const askingDown = (guest: Guest, step: number): Guest => {
+  const { awaitsLuggage, ...asking } = { ...guest, asksDown: step }
+  const isLate = awaitsLuggage !== undefined
+  return { ...asking, ...(isLate && { luggageCame: "late" as const }) }
+}
+
+/** Whether a guest has yet to ask for luggage to be brought down that isn't there. */
+const isToAskDown = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  own: readonly string[],
+  config: Config,
+): boolean => {
+  const { asksDown, checkOutAt, plan, luggageDown } = guest
+  if (plan !== "stay" || checkOutAt === undefined || own.length === 0)
+    return false
+  if (asksDown !== undefined || luggageDown) return false
+  const guests = state.guests.map((each) =>
+    each.id === guest.id ? askingDown(guest, state.step) : each,
+  )
+  return !isAllThere(world, { ...state, guests }, own, config)
+}
+
+/**
+ * Whether a guest means to phone the desk for their luggage to be brought down. They try that
+ * for as long as the phone rings, before they would call out for it. `isOnIt` is for who
+ * rings already.
+ */
+export const phonesForLuggage = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  config: Config,
+  isOnIt = false,
+): boolean => {
+  const { checkOutAt, doing, named } = guest
+  // One answers it himself: see porter.ts.
+  if (checkOutAt === undefined || named === "edgar") return false
+  if (doing !== "reading" && doing !== "working" && !isOnIt) return false
+  const callsOut = checkOutAt - config.luggage.asksBefore
+  const now = timeOf(state, config)
+  if (now < callsOut - config.phone.ringMinutes) return false
+  if (now >= callsOut && !isOnIt) return false
+  const own = piecesOf(state.luggage, guest)
+  return isToAskDown(world, state, guest, own, config)
+}
+
 /**
  * A guest after a step of their last day, on which they ask for their luggage to be brought
- * down to the lobby, if any isn't there. They wait for that a little: see checkingOut.ts.
+ * down to the lobby, if any isn't there and nobody has heard them on the phone. They wait
+ * for that a little: see checkingOut.ts.
  */
 const askDown = (
   world: World,
@@ -164,14 +219,12 @@ const askDown = (
   const canSpeak = isLooking(world, state, guest) && !isUpset(guest.doing)
   if (since === undefined) {
     const isTime = timeOf(state, config) >= checkOutAt - asksBefore
-    if (plan !== "stay" || !isTime) return guest
-    const { awaitsLuggage, ...asking } = { ...guest, asksDown: step }
-    const guests = state.guests.map((each) => (each === guest ? asking : each))
-    if (isAllThere(world, { ...state, guests }, own, config)) return guest
-    const isLate = awaitsLuggage !== undefined
+    const isOnPhone =
+      state.phone.rings?.by === guest.id || isInTalk(state.players, guest.id)
+    if (!isTime || isOnPhone) return guest
+    if (!isToAskDown(world, state, guest, own, config)) return guest
     return {
-      ...asking,
-      ...(isLate && { luggageCame: "late" as const }),
+      ...askingDown(guest, step),
       ...(canSpeak && { says: { line: ASKS_DOWN[0], since: step } }),
     }
   }
@@ -199,10 +252,9 @@ export const stepLuggage = (
   config: Config,
 ): Pick<GameState, "luggage" | "guests"> => {
   const luggage = moved(world, state, config)
-  const ids = Object.keys(luggage)
   const now = { ...state, luggage }
   const guests = state.guests.map((guest) => {
-    const own = ids.filter((id) => pieceOf(id)?.owner === guest.id)
+    const own = piecesOf(luggage, guest)
     const waited = waitFor(world, now, guest, own, config)
     const guests = now.guests.map((each) => (each === guest ? waited : each))
     const then = { ...now, guests }

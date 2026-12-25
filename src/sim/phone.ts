@@ -6,6 +6,7 @@ import {
   timeOf,
   todayOf,
 } from "./clock"
+import { askingDown, phonesForLuggage } from "./awaiting"
 import { ASKS_TO_BOOK, CALLER } from "./booked"
 import { chillyFor, isCozy, isTurnOf } from "./cold"
 import { isWebOverBed } from "./cobwebs"
@@ -43,6 +44,8 @@ const ASKS = {
 } as const satisfies Record<Want, LineId>
 /** And of a coffee, once the room next door has had one: see envy.ts. */
 const ENVIES = "enviesCoffee" satisfies LineId
+/** And of their luggage, to be brought down on their last day: see awaiting.ts. */
+const ASKS_DOWN = "phonesLuggageDown" satisfies LineId
 /** What they say in place of the first when they freeze, in turns: see cold.ts. */
 export const COLD_ASKS = [
   ...(["wearsFourTowels", "seesTheirBreath", "wearsTheCurtains"] as const),
@@ -120,7 +123,9 @@ export const takeCall = <
     rings && call?.what && asksOnPhone(call, call.what, caller, rings, isChilly)
   const booking = who && ASKS_TO_BOOK[who]
   const line: LineId | undefined =
-    rings?.by === OWNER ? "leftShoe" : (booking ?? asked)
+    rings?.by === OWNER
+      ? "leftShoe"
+      : (booking ?? asked ?? (caller && !call ? ASKS_DOWN : undefined))
   if (!rings || !line) return state
   const talk = { guest: rings.by, line, since }
   return {
@@ -188,13 +193,6 @@ export const canCall = (
   !guest.wants &&
   (envies !== undefined || isFreeToCall(guest, now, config, apart))
 
-type Around = Pick<
-  GameState,
-  | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "innOwns" | "bins" | "webs" | "troubles" | "geyser")
-  | "fire"
->
-
 /** What a guest may ask for now: only what players have a way to do. */
 export const mayWantOf = (
   world: World,
@@ -247,7 +245,7 @@ export const mayWantOf = (
 export const stepPhone = (
   world: World,
   before: Phone,
-  after: Around,
+  after: GameState,
   config: Config,
 ): Pick<GameState, "phone" | "players" | "guests" | "bins"> => {
   const { step } = after
@@ -331,7 +329,11 @@ export const stepPhone = (
     const isOver = step >= rings.since + stepsIn(ringMinutes, config)
     // Who phones from outside can do so for as long as it rings.
     const canRing =
-      rings.by === CALLER || (caller !== undefined && canBeOnPhone(caller))
+      rings.by === CALLER ||
+      (caller !== undefined &&
+        canBeOnPhone(caller) &&
+        (calls.some(({ by }) => by === caller.id) ||
+          phonesForLuggage(world, after, caller, config, true)))
     if (isOver || !canRing) {
       miss(rings.by)
       rings = undefined
@@ -364,6 +366,12 @@ export const stepPhone = (
       last = what
       calls = calls.filter(({ by }) => by !== caller.id)
     }
+    if (talk.line === ASKS_DOWN && isAsked(talk, step, config))
+      guests = guests.map((guest) =>
+        guest === caller && guest.asksDown === undefined
+          ? askingDown(guest, step)
+          : guest,
+      )
     // What they want has been said all the same.
     return isLeft ? withoutTalk(player) : player
   })
@@ -429,6 +437,18 @@ export const stepPhone = (
     calls = calls.map((each) => (each === call ? known : each))
     rings = { by, since: step }
     break
+  }
+
+  const isLineFree =
+    !rings && !players.some(isOnPhone) && !guests.some(({ onCall }) => onCall)
+  const withLuggage = isLineFree
+    ? guests.find((guest) => phonesForLuggage(world, after, guest, config))
+    : undefined
+  if (withLuggage) {
+    const { id: by } = withLuggage
+    // It is all that they call about from then on.
+    calls = calls.filter((call) => call.by !== by)
+    rings = { by, since: step }
   }
 
   const phone = {

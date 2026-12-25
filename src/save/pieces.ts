@@ -156,6 +156,12 @@ const SELDOM = [
   ...words("wet", "wetInk"),
 ]
 
+/**
+ * What came to the lists of the game after codes were made with them. Theirs come last, for
+ * each code from before to stand for the same as it did.
+ */
+const ADDED: readonly string[] = words("phonesLuggageDown")
+
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */
 const OF_GAME = [
   ...words(...Object.keys(DIALOGUE), ...Object.keys(CONFIG.stars)),
@@ -166,14 +172,16 @@ const OF_GAME = [
     `${room}-towels`,
     `${room}-pillow`,
   ]).map((id) => `"${id}":`),
-]
+].filter((piece) => !ADDED.includes(piece))
 
 /** Each piece with its character, the longest first, as others may be part of it. */
 const PIECES = [
   ...SHORTEST.map((long, i) => ({ long, short: String.fromCharCode(i) })),
-  ...[...new Set([...SHORT, ...SELDOM, ...OF_GAME])].map((long, i) => ({
-    ...{ long, short: String.fromCharCode(0x80 + i) },
-  })),
+  ...[...new Set([...SHORT, ...SELDOM, ...OF_GAME, ...ADDED])].map(
+    (long, i) => ({
+      ...{ long, short: String.fromCharCode(0x80 + i) },
+    }),
+  ),
 ].toSorted((one, other) => other.long.length - one.long.length)
 
 /** The same JSON without any character that stands for a piece, if somebody's name has one. */

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { lengthened, shortened } from "@/src/save/pieces"
 import { writeSave } from "@/src/save/format"
@@ -23,4 +24,17 @@ it("has a character for each piece that no other has, in one or two bytes", () =
     expect(shortened(piece)).toHaveLength(1)
     expect(lengthened(shortened(`${piece}${piece}7`))).toBe(`${piece}${piece}7`)
   }
+})
+
+it("still reads the codes of before anything was added to what is said and sold", () => {
+  const all = Array.from({ length: 0x800 }, (_, at) => String.fromCharCode(at))
+  const first = all.slice(
+    0,
+    all.findLastIndex((each) => lengthened(each) === '"room-5-pillow":') + 1,
+  )
+  const pieces = createHash("sha256").update(first.map(lengthened).join())
+  expect([first.length, pieces.digest("hex").slice(0, 12)]).toEqual([
+    1372,
+    "5d1068aa9088",
+  ])
 })

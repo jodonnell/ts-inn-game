@@ -388,6 +388,15 @@ const isBrokenBedRight: Rule = (_, state) => {
 const isShoeCall = ({ phone, shoe }: GameState) =>
   phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
 
+/** Or for one who wants their luggage brought down: see awaiting.ts. */
+const isLuggageCall = ({ phone, guests }: GameState) =>
+  guests.some(
+    ({ id, checkOutAt, asksDown }) =>
+      id === phone.rings?.by &&
+      checkOutAt !== undefined &&
+      asksDown === undefined,
+  )
+
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
   const { step, players, guests } = state
@@ -411,7 +420,8 @@ const isPhoneRight: Rule = (world, state, config) => {
     (rings === undefined ||
       ((callers.includes(rings.by) ||
         rings.by === CALLER ||
-        isShoeCall(state)) &&
+        isShoeCall(state) ||
+        isLuggageCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
     onPhone.length <= (world.phone ? 1 : 0) &&

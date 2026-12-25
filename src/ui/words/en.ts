@@ -758,6 +758,10 @@ export const en: Language = {
     getsLuggageSoon: ["My luggage, already!", "Thank you so much."],
     getsLuggage: ["Ah, my luggage.", "Thank you."],
     getsLuggageLate: ["Oh, my luggage.", "I'd nearly bought new clothes."],
+    phonesLuggageDown: [
+      "Hello, I'm in Room {{room}}.",
+      "Could somebody take my luggage down?",
+    ],
     asksLuggageDown: ["Could somebody take my luggage down?"],
     asksLuggageDownAgain: ["My luggage won't walk down by itself!"],
     getsLuggageDown: ["It's all down there?", "How kind of you."],

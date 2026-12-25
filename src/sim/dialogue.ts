@@ -656,6 +656,7 @@ export type LineId =
   | "getsLuggageLate"
   /** Said on their last day, for it to be brought down, and once it is. */
   | "asksLuggageDown"
+  | "phonesLuggageDown"
   | "asksLuggageDownAgain"
   | "getsLuggageDown"
   /** Asked at their door while the hot water is short: see hotWater.ts. */
@@ -1815,6 +1816,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsLuggage: plain(15, 10),
   getsLuggageLate: plain(15, 30),
   asksLuggageDown: plain(36),
+  phonesLuggageDown: {
+    sentences: [31, 33],
+    choices: [
+      { id: "seeToIt", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
   asksLuggageDownAgain: plain(37),
   getsLuggageDown: plain(20, 16),
   asksToShower: {
