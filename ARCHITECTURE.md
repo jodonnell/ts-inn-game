@@ -262,6 +262,9 @@ to bed and shut it. A player who runs near them, or shuts a door there, wakes th
 While they are about, the night goes by no faster than the day (`isNight` in `bedtime.ts`), so who is in bed is told of it
 and can get up. With empty hands the doors on the way to them glow, and in the hallway that of their room (`whereTo.ts`).
 
+`?trouble=sleepwalker` in the address begins a game just before all that, with the player in bed, and saves none of it
+(`rehearsal.ts`). The game as it is built for players doesn't know it.
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
