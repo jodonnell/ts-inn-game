@@ -9,6 +9,8 @@ The tests are at the end. Those of findings fail on purpose: put one in `test/hu
 
 ## In a line each
 
+Fixed since, on 2026-12-25: 1, 2 and 3.
+
 1. A guest in a repaired Room 4 or 5 stays one night only, even if they came for two (medium)
 2. A friend who drops out in a doorway holds up a guest, or Sally, with no way out (medium: rare, but costly)
 3. In dry weather every new guest says that the road is under water and that they are soaked (medium: only words, but every day)
