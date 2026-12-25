@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others a bat
+  comes to a guest's bedroom in the evening (`batAt`, see below). No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +250,18 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The bat
+
+On some later evenings a bat comes to the bedroom of a guest who is in (`bat.ts`). What the guest does is what they do for a
+mouse, by `stepScene` in `panic.ts`: what is a mouse's or a bat's own, such as what they scream and what it costs, is in
+`fears.ts`. The bat flies about the lamps of its room (`flyToLight`). While those are out it goes to the nearest room that
+is lit (`isLampLit` in `bats.ts`), by the ways of the mouse, so through open doors only. The street is always lit, and there
+it is gone. Who runs near it, or another guest who shouts, drives it back, further from the street. While it is about, and
+only then, E by a lamp puts out all of its room, or lights them again: `GameState.bat` keeps which are out, so all are lit
+once it has gone. It goes by itself after a few hours, unseen if it can, or as everybody is in bed.
+`?trouble=bat` in the address of a development build has one come within seconds, in a game alone, also on the first day
+(`onDemand.ts`). Tests use `withTroubleSoon` there, or `bringBat`.
 
 ### When all goes wrong at once
 

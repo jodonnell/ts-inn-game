@@ -1397,3 +1397,19 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## The bat
+
+- It comes on 15 days of a hundred, with neither rain nor a mouse, so nothing goes wrong on 30. Default: so.
+- It comes between 6:30 and 7:30 PM, not in the middle of the night: players can go to bed from 8 PM on, and would never meet
+  it. If no guest is in their room, it waits for one for an hour and a half, and else doesn't come. Default: so.
+- Lamps can be put out only while it is about, all of a room at once, with E within two tiles of one. As a rule for every day
+  it would be in the way of doors and beds. Default: so.
+- A room in which all sleep is dark to it, and so is every room in a power cut. The street never is. Default: so.
+- Its guest stays in the hallway until it is out of their room. They don't leave the inn or ask for another room. Default: so.
+- That costs a star after 81 seconds and another after 131. Out within 50 it pleases them. Default: so, to be seen in play.
+- Once it is out of the room, leading it out of the front door brings nothing but peace. Others who see it shriek, which costs
+  no star, and drives it back. A tip for it? Default: none.
+- By itself it is gone after four and a half hours, nearly three minutes of play. Default: so.
+- Its sounds are the squeak of the mouse and a rustle, and lamps click as doors do. Default: so, until it has its own.
+- SAVE_VERSION 90, no upgrade. Default: so.
