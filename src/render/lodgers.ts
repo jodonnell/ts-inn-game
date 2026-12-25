@@ -1,6 +1,13 @@
 import type { BufferGeometry } from "three"
-import { lump } from "./bodies"
-import { plainClothes, scratchyBrow, softBrow, spottedDress } from "./clothes"
+import { lump, withBody, withCoat } from "./bodies"
+import {
+  bowTie,
+  plainClothes,
+  STAGE_RED,
+  scratchyBrow,
+  softBrow,
+  spottedDress,
+} from "./clothes"
 import { brows, strokes, wisps, type Head, type HeadLook } from "./heads"
 import { BRASS, polished, rod, spindle } from "./shapes"
 import { SIDES, signOf } from "./stance"
@@ -19,9 +26,11 @@ export type Lodger = Readonly<{
   day: (skin: number) => BufferGeometry[]
 }>
 
+const FELT = 0x26232c
+
 /**
  * Each guest but the walk-in from the storm: first those who sleep at the inn from the
- * start, and then who comes in later. The state says who has which: see `look` in
+ * start, then who comes in later, and last those with a name, in config/named.ts. The state says who has which: see `look` in
  * state.ts.
  */
 export const LODGERS: readonly Lodger[] = [
@@ -363,5 +372,82 @@ export const LODGERS: readonly Lodger[] = [
     },
     night: 0x9a6f8c,
     day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
+  },
+  {
+    // Percy Vale, the magician, in a tailcoat and a hat that somebody has sat on
+    head: {
+      ...{ skin: 0xd9b48a, size: [0.345, 0.306, 0.325], pear: 0.02 },
+      lumps: [
+        [1, -0.3, 0.2, 0.045, 0.06],
+        [-1, -0.2, 0.2, 0.045, 0.06],
+        [0, 0.1, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.164, pupil: 0.21 },
+      mouth: { wide: 0.14, open: 0.13, hang: 0.03 },
+      teeth: [[0.03, 0.054, 0.062, 0.04]],
+    },
+    top: (head) => {
+      const [x, y, z] = head.on([0.12, 1, -0.05])
+      const hat = [
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0, 0],
+            [0.225, 0],
+            [0.23, 0.014],
+            [0.135, 0.022],
+            [0.13, 0.07],
+            [0.142, 0.15],
+            [0.134, 0.158],
+            [0, 0.16],
+          ],
+          ...([FELT, 20] as const),
+        ),
+        // Its band, of the same red as the bow ties of the two
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0.133, 0.024],
+            [0.139, 0.028],
+            [0.137, 0.058],
+            [0.13, 0.062],
+          ],
+          ...([STAGE_RED, 20] as const),
+        ),
+      ]
+      return [
+        ...brows(head, softBrow(0.206, 0.024), ...([0.014, FELT] as const)),
+        ...hat.map((shape) => shape.rotateZ(-0.16).translate(x, y - 0.05, z)),
+        // A thin moustache, turned up at its ends
+        ...SIDES.map((side) =>
+          rod(
+            [
+              head.on([signOf(side) * 0.06, -0.12, 1], 0.012),
+              head.on([signOf(side) * 0.3, -0.16, 0.95], 0.014),
+              head.on([signOf(side) * 0.5, 0.02, 0.85], 0.02),
+            ],
+            ...([0.013, FELT, 6] as const),
+          ),
+        ),
+      ]
+    },
+    night: 0x5a4a86,
+    day: (skin) => [
+      ...plainClothes(0x33303c, 0x3a3740, 0xf4ead8)(skin),
+      ...withBody(bowTie(STAGE_RED)),
+      // Its tails, down behind the knees
+      ...withCoat(
+        SIDES.map((side) =>
+          lump(
+            [signOf(side) * 0.05, 0.27, -0.085],
+            [0.046, 0.14, 0.02],
+            0x33303c,
+            {
+              ...{ sides: 9, rings: 7 },
+            },
+          ),
+        ),
+      ),
+    ],
   },
 ]

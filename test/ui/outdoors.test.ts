@@ -20,7 +20,7 @@ const peakOf = (samples: readonly number[]) =>
 const jumpsIn = (samples: readonly number[]) =>
   samples.map((each, i) => Math.abs(each - samples.at(i - 1)!))
 
-describe.each(["air", "crickets"])("the %s", (name) => {
+describe.each(["air", "crickets", "bees"])("the %s", (name) => {
   const samples = listenTo(name)
 
   it("lasts a few seconds, and is never clipped", () => {

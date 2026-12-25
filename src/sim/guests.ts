@@ -24,6 +24,7 @@ import type { Place, World } from "./world"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
 import { isTalkedTo } from "./standing"
+import { isDown } from "./slipping"
 
 /** What guests see and change as they go about their plans. */
 export type Around = Pick<
@@ -54,11 +55,13 @@ export type Around = Pick<
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
- * so does one who upsets them. Whom the goose has just bitten hops first.
+ * so does one who upsets them. Whom the goose has just bitten hops first, and
+ * who has slipped sits there.
  */
-const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
+const isWalking = (guest: Guest, { players, step }: Around, config: Config) => {
   const { id, plan, bitten } = guest
-  if (bitten && bitten.steps < goose.hopSteps) return false
+  if (bitten && bitten.steps < config.goose.hopSteps) return false
+  if (isDown(guest, step, config)) return false
   const isOnTheirWay =
     plan === "comeIn" ||
     plan === "walk" ||

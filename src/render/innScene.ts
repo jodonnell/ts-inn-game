@@ -53,7 +53,10 @@ import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
+import { createHenView } from "./henView"
 import { createMice } from "./mice"
+import { createRaccoons } from "./raccoons"
+import { createSwarmView } from "./swarm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -155,9 +158,10 @@ export const createInnScene = (
 
   const showDrips = createDripsView(stage, crowd.standingAt)
   const mice = createMice(world, config, personMaterial)
+  const raccoons = createRaccoons(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  inn.add(mice.group, raccoons.group, geese.group, flood.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -210,10 +214,12 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const glint = createGlintView(stage)
+  const hen = createHenView(stage)
   const leaves = createLeavesView(stage)
+  const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mud.shape, ...looseThings.spares])
+  for (const shape of [...mud.shapes, ...hen.spares, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -305,7 +311,10 @@ export const createInnScene = (
       glint.show(frame, shown, reducedMotion)
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
+      raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      hen.show(frame, shown, seconds, reducedMotion)
+      swarm.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -349,7 +358,18 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
+        ...[
+          crowd,
+          children,
+          mice,
+          raccoons,
+          geese,
+          goalMarks,
+          leaves,
+          swarm,
+          flood,
+          glint,
+        ],
       ]
       for (const each of all) {
         each.dispose()

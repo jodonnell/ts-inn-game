@@ -12,6 +12,7 @@ import { happinessOf, isOnOuting, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { minutesToWalk } from "@/src/sim/ways"
 import { roomAt } from "@/src/sim/world"
+import { stepTroubles } from "@/src/sim/troubles"
 import {
   at,
   DAY,
@@ -85,8 +86,21 @@ const timesOf = (
     .filter((state, i) => i > 0 && isSo(state) && !isSo(states[i - 1]))
     .map(minutesOf)
 
-// From Friday to Tuesday morning
-const start = longStay(2)
+const { fromDay } = CONFIG.troubles
+/** The same game with numbers by which nothing comes on Sunday or Monday, as it may. */
+const undisturbed = (game: GameState): GameState => {
+  for (let random = 1; ; random += 1) {
+    const start = { ...game, troubles: { ...game.troubles, random } }
+    const days = [fromDay, fromDay + 1].reduce<GameState[]>((all, day) => {
+      const morning = at(all.at(-1) ?? start, day * DAY + newDay + 1)
+      return [...all, { ...morning, ...stepTroubles(world, morning, CONFIG) }]
+    }, [])
+    if (days.every(({ troubles }) => troubles.due.length === 0)) return start
+  }
+}
+
+// From Friday to Tuesday morning, without a mouse that would keep somebody in
+const start = undisturbed(longStay(2))
 const states = until(
   world,
   start,

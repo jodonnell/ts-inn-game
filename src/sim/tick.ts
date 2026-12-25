@@ -6,12 +6,16 @@ import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
+import { stepBeeScare, stepStings } from "./beeScare"
+import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
 import { stepGoose } from "./goose"
+import { stepGooseReturns } from "./gooseReturns"
+import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
 import { disturbGuests, startleGuests } from "./intruding"
@@ -39,17 +43,21 @@ import { stepMice } from "./panic"
 import { stepParrot } from "./parrot"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
+import { stepRaccoon } from "./raccoon"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
+import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
+import { stepSlipping } from "./slipping"
 import { stepSinging } from "./singing"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
+import { stepTrevor } from "./trevor"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
@@ -142,8 +150,11 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCoffee,
   stepDays,
   stepMice,
+  (world, state, config, { before }) =>
+    stepTrevor(world, before.players, state, config),
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  stepBeeScare,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -166,6 +177,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepRacket,
   stepKaraoke,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
+  (world, state, config) => ({ guests: stepStings(world, state, config) }),
   stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,
@@ -190,6 +202,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
+  (world, state, config) => ({ guests: stepRustling(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
@@ -202,6 +215,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   stepTrouble,
+  stepGooseReturns,
 ]
 
 /**
@@ -251,10 +265,11 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const after = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  return stepHen(world, stepSlipping(world, state, after, config), config)
 }
 
 /**
@@ -268,7 +283,10 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const chased = stepGoose(world, played, config)
+  const chased = [stepGoose, stepBees, stepRaccoon].reduce(
+    (now, step) => step(world, now, config),
+    played,
+  )
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   let next = stepEnding(world, struck, config)
   if (!isNight(state)) return next

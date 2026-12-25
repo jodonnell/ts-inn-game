@@ -59,7 +59,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
+  begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
@@ -94,6 +94,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
+- **The hen** (`hen.ts`) gets about by the rules of the mouse, with numbers of her own (`config/hen.ts`), but strolls through
+  the lobby and the hallway by herself. `hen` in the state has where she is and the eggs that lie about, and is missing while
+  there is neither. Players drive her out of the front door, or she goes home in the evening. An egg goes in a player's
+  pocket (`eggs.ts`), and at the front desk becomes `eggMoney`, which `moneyOf` counts. Who steps on one breaks it
+  (`slipping.ts`): any guest who walks, and a player who runs, who is down as after a bite. What is left of it is one of the
+  patches of `mud`, and only its id says that it is an egg.
+- **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
+  their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
+  their event begins (`expects` in the state, `percy.ts`), and not if nobody comes in on it.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -329,6 +338,41 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+On some later nights another comes for rubbish (`rubbishMouse.ts`): unseen, to the guest with the most of it in their bin,
+on their floors and in bags there, and to nobody if there is none. It is `nesting` in `mice`, by the name of any guest
+room, until the morning. Then that guest bursts out by the same rules as a player passes, or by themselves in the end. If
+the rubbish is taken out before, it is gone as it came, and they never know. Nobody has it twice in a stay.
+The evening before, the guest to whom it would come says through their door that something rustles (`rustling.ts`).
+A mouse that comes by day (`bringMouse`) is there beside that one, by the name of another room if it has to.
+
+### The raccoon
+
+On some later days a raccoon runs in by the front door (`raccoon.ts`), with rubbish of the street. `GameState.raccoon` is
+there only while it is. It runs from players by the rules of the mouse (`stepMouse`, with numbers of its own), so they
+herd it, and it is gone for good once it is out of the front door. That it never opens itself. While nobody is near it opens
+any other door on its way to the fullest bin, digs out what is in it (`loot`), and drops that as it runs about: things of the inn
+that had been thrown away, which are picked up like any others. In the evening it leaves by itself, whoever is in its way.
+Guests who see it shout what helps and mind it, once a stay. In `src/render/` it has a shape of its own on the joints of the
+mouse (`raccoon.ts`, `raccoons.ts`).
+
+### The bees
+
+A swarm (`bees` in the state, missing while there is none) gets about on the same grid as the mouse (`bees.ts`), and through
+open doors only, so players steer it with doors. It likes guest rooms. It goes after any cup of coffee that a player carries
+or has put down, if it smells it, so it can be led out of the front door. Out there it is gone for good. It never goes out by
+itself until the evening, when shut doors don't hold it. Players in its middle are slower and yelp.
+Who is up in a room with bees runs down to a seat in the lobby, by the rules of `sitting.ts`, and stays there until they are
+out of it. Who sits in the lobby goes up instead (`beeScare.ts`). Who is close to them is stung once a stay (`stung`).
+`swarm.ts` in `src/render/` draws all the bees as one mesh, which it writes anew for each picture.
+
+### Trevor
+
+Percy Vale, a magician, has a mouse, Trevor, who gets out once in a game (`trevor.ts`): by day, while Percy is up in his
+room. Percy runs about in the hallway and cries for him, by the rules of `panic.ts`. Trevor is `trevor` in the state, not
+one of the `mice`. He gets about as they do, but is tame (`stepTame` in `scurrying.ts`): he comes to who stands or walks,
+and runs only from who runs, for the front door as any mouse. Back in Percy's room he sits until Percy is there too. Out in
+the street he is gone for good, which costs Percy three stars. If nobody sees to him he is back by the next day. Others
+who see him mind him as a mouse. Only his bow tie tells him apart, of the red of Percy's own.
 
 ### When all goes wrong at once
 
@@ -342,6 +386,10 @@ bites a guest, stalks the nearest person along the ways of the mouse, hisses, an
 before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
 it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
 before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
+On a later day on which it is out there (`gooseReturns.ts`, and in the state), guests leave the front door open behind them. It honks in
+the street while that is open, and once it has stood open for an hour on end it comes in (`bringBackGoose`). Until its first
+bite of that day it wants only whom it bit last (`grudge` in the state), if they are up and about, also behind shut doors.
+It has had enough after some hours.
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.

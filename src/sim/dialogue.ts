@@ -48,6 +48,11 @@ export type LineId =
   | "reassignedToday"
   | "isBetterToday"
   | "settledInToday"
+  /** Said in place of others by Percy Vale, the magician: see named.ts. */
+  | "percyArrives"
+  | "percyGetsKey"
+  | "percySettlesIn"
+  | "percyLeaves"
   /** The same for "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -86,6 +91,7 @@ export type LineId =
   | "leafInMyMouth"
   | "doorAgain"
   | "isThatAGoose"
+  | "knowsMyWalk"
   | "didItBite"
   | "lightAgain"
   /** Shouted by one whose toilet runs over: see pileUp.ts. */
@@ -97,13 +103,34 @@ export type LineId =
   | "mouseIsHuge"
   | "mouseLookedAtMe"
   | "mouseOnMyFoot"
+  /** The same of one that came for the rubbish: see rubbishMouse.ts. */
+  | "mouseHasNapkin"
+  | "mouseInMyBin"
+  /** and said through their door the evening before. */
+  | "binRustles"
   /** The same to a player who presses at them, */
   | "getItOut"
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Of bees in their room, and of one that has stung them: see beeScare.ts. */
+  | "beesInMyRoom"
+  | "beesStungMe"
+  | "sawRaccoon"
+  /** Cried by Percy Vale after his mouse, who is out: see trevor.ts. */
+  | "trevorIsOut"
+  | "notTheLady"
+  | "wearsABowTie"
+  /** The same to a player who presses at him, */
+  | "trevorFollows"
+  /** and once he has him back, unharmed or chased in, or never will. */
+  | "trevorIsHome"
+  | "trevorWasChased"
+  | "trevorIsGone"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
+  /** By one who has slipped on an egg: see slipping.ts. */
+  | "slippedOnEgg"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -327,16 +354,32 @@ export type HushId = "keepItDown"
  * once the children have left: see morningAfter.ts.
  */
 export type OwnWordId =
-  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
+  | "andStayOut"
+  | "theDoor"
+  | "andStayShut"
+  | "theLights"
+  | "neverAgain"
+  // As they slip on one: see slipping.ts
+  | "anEgg"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
- * out in the street with the front door open: see goose.ts.
+ * out in the street with the front door open: see goose.ts. On a later day, as it honks
+ * out there, and as it comes back for them: see gooseReturns.ts.
  */
-export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
+export type GooseWordId =
+  "ouch" | "itFollowsMe" | "shutTheDoor" | "wasThatAHonk" | "itsHerAgain"
+
+/** What a player says of bees, as they come in and as one stings them: see bees.ts. */
+export type BeeWordId = "beesLikeSugar" | "beeOuch"
+
+/** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
+export type RaccoonWordId = "openForRaccoon"
 
 /** All that a player can have over their head. */
-export type SaidId = ChoiceId | KindWordId | HushId | OwnWordId | GooseWordId
+export type SaidId =
+  | (ChoiceId | KindWordId | HushId | OwnWordId)
+  | (GooseWordId | BeeWordId | RaccoonWordId)
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -486,6 +529,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   reassignedToday: plain(31, 28, 16),
   isBetterToday: plain(19, 27),
   settledInToday: plain(24, 26),
+  percyArrives: { ...NEEDS_ROOM, sentences: [21, 18, 24] },
+  percyGetsKey: plain(21, 11, 21),
+  percySettlesIn: plain(25, 24),
+  percyLeaves: plain(18, 6, 11),
   turnedAwayFull: { ...plain(14, 12), outcome: "turnAway" },
   getOut: shouted(24),
   getOutAgain: shouted(19),
@@ -513,6 +560,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leafInMyMouth: shouted(27),
   doorAgain: shouted(45),
   isThatAGoose: shouted(20),
+  knowsMyWalk: shouted(28, 18),
   didItBite: shouted(39),
   lightAgain: shouted(26),
   toiletRunsOver: criedOut(30),
@@ -522,10 +570,24 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
   mouseOnMyFoot: screamed(21),
+  mouseHasNapkin: screamed(22, 26),
+  mouseInMyBin: screamed(22),
+  binRustles: shouted(35, 27),
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
+  beesInMyRoom: screamed(29),
+  beesStungMe: { ...plain(16, 39), isShouted: true, isPanicked: true },
+  sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
+  trevorIsOut: screamed(17),
+  notTheLady: screamed(25),
+  wearsABowTie: screamed(28),
+  trevorFollows: screamed(30),
+  trevorIsHome: shouted(22, 30),
+  trevorWasChased: shouted(37),
+  trevorIsGone: shouted(36, 27, 19),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
+  slippedOnEgg: shouted(15, 35),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

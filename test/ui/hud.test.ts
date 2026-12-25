@@ -95,6 +95,10 @@ it("has the word for a bite by whom the goose has just bitten, in view", () => {
     annHas,
     { kind: "guest", id: guest.id },
   ])
+  // An egg doesn't bite.
+  const by = { ...bitten, by: "egg" } as const
+  const slips = gameWith({ ann: { place: BY_GUEST, bitten: by } }, {})
+  expect(hudFor(slips)?.chomped).toEqual([])
   // It is there only for a moment, and not through walls.
   const later = gameWith(
     { ann: { place: BY_GUEST, bitten: { ...bitten, left: 1 } } },

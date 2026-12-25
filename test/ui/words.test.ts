@@ -356,6 +356,30 @@ it("has a player know what they think of children", () => {
   ).toEqual(["Never. Again.", "Nunca. Más."])
 })
 
+it("has a player know the goose again, and what keeps it out", () => {
+  const said = LOCALES.map((each) =>
+    (["wasThatAHonk", "itsHerAgain"] as const).map((id) =>
+      createWords(each).choice(id, null),
+    ),
+  )
+  expect(said).toEqual([
+    ["Was that a HONK? Shut the front door!", "It's her! She remembers me!"],
+    [
+      "¿Eso ha sido un GRAZNIDO? ¡A cerrar la puerta!",
+      "¡Es ella! ¡Se acuerda de mí!",
+    ],
+  ])
+})
+
+it("has a player know how to be rid of a raccoon", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("openForRaccoon", null)),
+  ).toEqual([
+    "The front door has to be open!",
+    "¡Hay que abrir la puerta de la calle!",
+  ])
+})
+
 it("has a player whom the goose is after say what it does, and what to do", () => {
   const said = LOCALES.map((each) =>
     (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>
@@ -559,6 +583,19 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
       ...["Cambiar las sábanas por las usadas"],
       ...["Dejar las sábanas y llevarte las usadas"],
     ],
+  ])
+})
+
+it("tells what E does with the eggs of the hen", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return (["takeEgg", "leaveEggs"] as const).map((kind) =>
+      words.tap({ kind }),
+    )
+  })
+  expect(said).toEqual([
+    ["Pick up the egg", "Leave the eggs at the desk"],
+    ["Recoger el huevo", "Dejar los huevos en el mostrador"],
   ])
 })
 
@@ -1147,7 +1184,12 @@ describe.each([
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
+      "They saw a raccoon in the rubbish.",
+      "Percy Vale has Trevor back, and with him an act.",
+      "Trevor is gone. Percy Vale has no act without him.",
       "A goose bit them.",
+      "They slipped on an egg.",
+      "A bee stung them.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1194,7 +1236,12 @@ describe.each([
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
+      "Vio un mapache en la basura.",
+      "Percy Vale recuperó a Trevor, y con él su número.",
+      "Trevor se fue. Sin él, Percy Vale no tiene número.",
       "Le mordió un ganso.",
+      "Resbaló con un huevo.",
+      "Le picó una abeja.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1248,7 +1295,17 @@ describe.each([
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        ...[
+          "mouse",
+          "mouseGoneAtOnce",
+          "sawMouse",
+          "sawRaccoon",
+          "trevorHome",
+          "trevorGone",
+          "gooseBit",
+          "slipped",
+          "stung",
+        ],
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

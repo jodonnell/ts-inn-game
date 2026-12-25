@@ -52,11 +52,13 @@ const openWindow = async (
     isFree = true,
     transport,
     scene = false,
+    begin,
   }: {
     seed?: number
     isFree?: boolean
     transport?: Transport
     scene?: boolean
+    begin?: Parameters<typeof startSeat>[0]["begin"]
   } = {},
 ) => {
   const frames = fakeFrames()
@@ -87,7 +89,7 @@ const openWindow = async (
   const stop = startSeat({
     seat,
     seed: () => seed,
-    scene,
+    ...{ scene, begin },
     controls,
     claim: async () => (isFree ? release : null),
     openTransport: () =>
@@ -828,5 +830,23 @@ describe("a seat", () => {
     await Promise.resolve()
     expect(release).toHaveBeenCalledOnce()
     expect(openTransport).not.toHaveBeenCalled()
+  })
+})
+
+describe("a game of two windows that begins with something else than a new one", () => {
+  it("is that one for both, who both are there", async () => {
+    const step = 500
+    const begin = (players: readonly string[]) => ({
+      ...createGame(innWorld, { seed: 1, players }),
+      step,
+    })
+    const one = await openWindow(1, { begin })
+    const two = await openWindow(2)
+    play(2 * CONFIG.stepsPerSecond, one, two)
+    for (const { state } of [one, two]) {
+      expect(state().step).toBeGreaterThan(step)
+      const away = state().players.map((player) => player.away)
+      expect(away).toEqual([undefined, undefined])
+    }
   })
 })

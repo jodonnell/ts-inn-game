@@ -1,4 +1,5 @@
 import { isUpset } from "./beds"
+import { hasBeesAtHome } from "./bees"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
 import { timeAfter } from "./clock"
 import type { Config } from "./config"
@@ -121,6 +122,7 @@ const sitsUntil = (
 /** Somebody who sits there, until it is time to go back up. */
 const sitOn = (
   world: World,
+  around: Around,
   guest: Guest,
   seat: Seat,
   now: number,
@@ -135,7 +137,9 @@ const sitOn = (
       random: drawn.random,
     }
   }
-  if (now < busyUntil) return { guest, random }
+  // Nor while there are bees in their room
+  if (now < busyUntil || hasBeesAtHome(world, around, guest))
+    return { guest, random }
   // To go on with their day from there, once they are back
   return {
     guest: withoutCup({
@@ -167,7 +171,7 @@ export const stepSitting = (
     const { random } = around
     const seat = seatWith(world, guest.seat)
     if (guest.plan === "sit" && seat)
-      return sitOn(world, guest, seat, now, config, random)
+      return sitOn(world, around, guest, seat, now, config, random)
     if (guest.plan !== "stay") return { guest, random }
     if (isOnBreak(guest, now)) {
       const drawn = numberIn(config.worksHere.breaks, random)

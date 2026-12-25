@@ -65,6 +65,47 @@ export const CREATURES = {
     // About half a second
     breath: { from: 6, to: 14 },
   },
+  /** How a raccoon gets about, and what it does with rubbish: see raccoon.ts. */
+  raccoon: {
+    /** In place of the same numbers of a mouse. It is slower, and bolder. */
+    // 84 px a second, and 170: less than who runs, and more than who walks
+    moves: {
+      ...{ speed: 420, fleeSpeed: 850, frightTiles: 2.5, fleesTiles: 8 },
+      /** It would rather be out of anywhere than in it. */
+      outTiles: { fromRoom: 4, fromElsewhere: 6 },
+      // 0.5 to 1.5 seconds, and about half a second
+      ...{ sits: { from: 10, to: 30 }, breath: { from: 8, to: 14 } },
+    },
+    /** How much rubbish it has with it at most, and as it comes in from the street. */
+    holds: 3,
+    brings: 2,
+    /** How many steps it takes to get something out of a bin, and to open a door. */
+    // 1.5 seconds, and 2
+    digSteps: 30,
+    openSteps: 40,
+    /** It drops something every so many steps while it runs about. */
+    dropEvery: 25,
+    /** How far it goes at once with rubbish to drop, in tiles. */
+    roams: { from: 5, to: 16 },
+    /** From when on it leaves by itself, in minutes after midnight. */
+    // 7 PM
+    leavesAt: 19 * 60,
+  },
+  /** The mouse of the magician, who is tame: see trevor.ts and scurrying.ts. */
+  trevor: {
+    /** He gets out at a time that is divided by so many minutes, */
+    // Up to 19 seconds after Percy is in his room
+    every: 30,
+    /** between these, in minutes after midnight. */
+    // For players to have the time to lead him back
+    hours: { from: 9 * 60, to: 20 * 60 },
+    /** From how many tiles he comes to somebody who doesn't run, and how near. */
+    followsTiles: 8,
+    besideTiles: 1.25,
+    /** How many steps Percy catches his breath for between two cries. */
+    // 2 seconds
+    breathSteps: 40,
+  },
   /**
    * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
    * goes so far in a step in each mood, and distances are in tiles.
@@ -126,5 +167,32 @@ export const CREATURES = {
     runsSteps: 200,
     // 5 seconds
     hidesSteps: 100,
+  },
+  /** The bees that come in on some later days: see bees.ts. */
+  bees: {
+    /** How far they drift in a step: slower than anybody walks */
+    // 70 px a second
+    speed: 350,
+    /** And after something sweet: a little slower than who walks ahead with it */
+    // 104 px a second
+    sweetSpeed: 520,
+    /** From how far off they smell that, in tiles along their way, and how often in steps */
+    smellTiles: 14,
+    smellsEvery: 10,
+    /** How many times of a hundred they drift to a guest room, if one is open. */
+    likesRooms: 75,
+    /** For how many steps they stay where they have got to */
+    // 2 to 6 seconds
+    rests: { from: 40, to: 120 },
+    /** How near they sting a guest, in tiles from the middle of the swarm */
+    stingTiles: 1.25,
+    /** How near they slow a player down, in tiles, and to what percent of their speed. */
+    slowTiles: 1.25,
+    slowPercent: 55,
+    /** Every so many steps who is as near as that yelps. */
+    // 6 seconds
+    stingsEvery: 120,
+    /** At which minute of the day they have had enough */
+    leavesAt: 18 * 60 + 30,
   },
 }

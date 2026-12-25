@@ -25,6 +25,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { createHenEars } from "./sounds/hen"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -46,6 +47,9 @@ export type Sound =
   | "goose"
   | "chomp"
   | "yelp"
+  | "cluck"
+  | "cackle"
+  | "splat"
   | "birds"
   | "voice"
   | "hum"
@@ -75,6 +79,8 @@ export type Loop =
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
   | "flood"
+  /** A swarm of bees, while there is one. */
+  | "bees"
   /** The air outdoors when it doesn't rain, */
   | "air"
   /** and the crickets on such a night. */
@@ -144,9 +150,9 @@ export const createEars = ({
 
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
-  const { hearMice, hearGoose, hearBites } = createAnimalEars({
-    ...{ listener, play, config },
-  })
+  const animals = createAnimalEars({ world, listener, play, config })
+  const { hearMice, hearRaccoon, hearGoose, hearBites, beesHeard } = animals
+  const hearHen = createHenEars({ listener, play })
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -299,6 +305,7 @@ export const createEars = ({
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))
+    loop("bees", isSilent ? 0 : beesHeard(state))
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
@@ -338,12 +345,14 @@ export const createEars = ({
       play(now.doors[door] ? opens : shuts)
     }
     hearMice(last, state)
+    hearRaccoon(last, state)
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     hearGoose(last, state)
     hearDrain(last, state)
     hearBites(last, state)
+    hearHen(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!

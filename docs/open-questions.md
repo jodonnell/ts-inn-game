@@ -1500,7 +1500,7 @@ The plan is `docs/outer-loop-plan.md`.
   that is made in an inn with other cobwebs has them mixed up, unless SAVE_VERSION rises with those. Default: so, as a test
   asks for that whenever there are others, and it would do no harm.
 - Codes start with INN2 now, as they have one character in place of each of 32 names of fields. A code from before is
-  called older, and one of these is newer to a game from before. Default: so.
+  called older, and one of these is newer to a game from before. Default: so. **Since then with INN3: see below.**
 - Measured on days 1, 2, 3, 5 and 10, in four games in which players see to everything and three of a full inn that nobody
   cleans: the longest code went from 2525 characters to 1545 in the first, and from 2028 to 1856 in the others. Neither
   grows from day to day any more. More could still be saved in guests, who take some 100 characters each. Default: enough.
@@ -1707,3 +1707,99 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+## Animals of later days
+
+- (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day
+  at most. The numbers are `troubles.goose` in `src/sim/config/troubles.ts`. Default: so.
+- (goose) Guests always shut doors that they have opened, so the front door would never stand open. On a day on which it is out
+  there they leave that one open, until it has come in or it is evening. Sally still shuts it. Default: so.
+- (goose) The hour counts from when it is out there, and starts anew each time the door is shut. It is 38 seconds. Default: so.
+- (goose) Nobody sees it in the street before it comes in: it is heard, and a player says so. Default: so.
+- (goose) It wants only whom it bit last until its first bite of that day, whoever that gets, and then goes for all, as ever. A
+  guest whom it bit last can be bitten once more, and minds it no more for that. Default: so.
+- (goose) The first guest whom it bites on a day gives a star less, as on the first day. None does if somebody whom it bit on
+  an earlier day is still there. Default: so.
+- (goose) On a later day it struts out by itself after three hours, about 2 minutes, or at 7:15 PM. Default: so.
+- (goose) SAVE_VERSION 90 to 92, no upgrade. Default: so.
+
+## Hen (event 28)
+
+- She comes on some days for which no rain is planned, from noon on Saturday on, between 9 AM and 1 PM, and goes home at
+  6:30 PM. She lays about every 48 minutes, and stops while six eggs lie about. Default: so, to be judged in play.
+- There is no kitchen yet, so eggs are only taken at the front desk, for $3 each. Should a kitchen take them for more?
+  Default: the desk alone.
+- Eggs go in a pocket and need no free hand, so that they can be picked up in passing. Nothing on the player shows how many
+  they have, but the desk is marked while they do. Default: so.
+- Only players who run slip, and it costs them no stars: they are down for 1.2 seconds, drop what they carry, and their
+  eggs are gone. Every guest who walks over one slips, and minds it once a stay. Sally steps over them. Default: so.
+- She pushes open shut doors as she goes home, the front door too, and leaves them open, as the goose does. Default: so.
+- What is left of her eggs on the floor is cleared away overnight. Eggs in a pocket keep. Default: so.
+- What eggs bring in counts as money at once, but isn't in the evening's report, which is about guests. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+- (Bees) They come on some days, on none for which rain is planned, between 9 AM and 3 PM. Default: so.
+- (Bees) The sweet thing is a cup of coffee, which has far too much sugar in it, rather than something new to carry. A
+  player says so as they come in, and so does who is stung. Default: so.
+- (Bees) They don't fly out by themselves through an open front door before 6:30 PM: a guest who goes out would let them out by
+  chance. Default: so.
+- (Bees) Players are slowed to 55% among them and yelp, but drop nothing and lose nothing. A guest who is stung gives a star less,
+  once. Running from them costs nothing. Default: so.
+- (Bees) Who sleeps, has a hangover and drinks no coffee, waits for something they asked for, or checks out that day stays in
+  their room with them, and can be stung there if they are awake. So does who finds no free seat. Default: so.
+- (Bees) Sally and new guests at the desk take no notice, but for being stung. Sally isn't. Default: so.
+- (Bees) SAVE_VERSION 90, no upgrade. Default: so.
+
+## Raccoon
+
+- On some days for which no rain is planned a raccoon comes in between 9 AM and 3 PM, shut door or not, and
+  leaves by itself at 7 PM. Default: so.
+- It opens every door but the front door, those of rooms with guests in them too, and leaves them open. Nobody is blamed
+  for that. Should it stay out of rooms where somebody sleeps? Default: no.
+- Doors stay as they are left, so nobody has to hold the front door for it: one opens it, and drives it out alone or with
+  a second player. Default: so.
+- What it drops is rubbish of any open room of the inn, picked by chance. That room isn't ready until it is thrown away
+  again. Bags, the big can and rubbish on the floor don't interest it. Default: so.
+- What it carries isn't drawn, only what it has dropped. Default: so.
+- Measured with a bot that only drives it, with all doors open: out in 12 to 32 seconds. Default: to be seen in play.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
+## The mouse that comes for rubbish
+
+- It comes in the night after some days, whatever else was on them, between 2 and 3:30 AM. Default: so.
+- With a cat in the inn it stays away, as every mouse of later days does, and nothing rustles. Default: so.
+- Each thing in a bin or on a floor of the room and its bathroom counts the same, and a bag as much as a full bin. Default: so.
+- It only comes to a guest, so rubbish in a room without one brings none, however much. Default: so.
+- One thing is enough if nobody has more. Should it take more than that? Default: no.
+- That guest says from 7 PM on that something rustles, every 45 minutes (28 seconds) while they are up in their room. It
+  is heard near their door only. Nothing else tells of it: not the report either. Default: so.
+- They burst out from 6:30 AM on as a player passes, and at 8:30 by themselves. Default: so.
+- Rubbish taken out in the morning, before they burst out, still sends it away. Default: so.
+- Nobody has one in their room twice in a stay. The next guest with the most rubbish has it then. Default: so.
+- It costs and pays what the first mouse did, and the report has the same words for it. Default: so.
+- A mouse that comes in by day is there beside it. Players can't tell them apart. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
+## Trevor escapes
+
+- Percy Vale is to come on some day for which no rain is planned. He takes the place of the first new guest of that day,
+  and if nobody comes in on it, he doesn't either until his next turn. Default: so.
+- He may be there beside any other animal, and so may Trevor beside any other mouse. The one that comes for rubbish passes
+  by Percy's room, and a cat of the inn doesn't mind Trevor. Default: so.
+- He comes back on another day only if Trevor hasn't been out yet, as when he got no room. Default: once in a game.
+- Trevor follows whoever stands or walks near him, and runs from who runs. So he is led, and not driven, but driving him
+  into the room works too: Percy is only less gracious. Default: so.
+- His tell is a small red bow tie, as Percy has one. Percy cries that he wears one, and says to who presses at him that
+  they are to walk. Default: so.
+- Back with Percy: a star more. Out of the front door: three less. Nobody sees to him: nothing, and he is back by the next
+  day. Is that too kind? Default: so.
+- Other guests who see him lose a star as with any mouse, whoever's he is. Default: so.
+- Percy's name is in his first words and in the report's reasons, and nowhere else. Default: so.
+- His sleeve that moves, and his lines for a complaint and at night, but "Not the lady!", aren't in. Default: left out.
+- SAVE_VERSION 91, no upgrade. Default: so.
+
+## Save codes with animals in them
+
+- What animals leave in the state made codes of long games up to 2072 characters long, over the 2000 that a message
+  takes. So 64 more names of fields have a character of their own in a code, which now starts with INN3. Default: so.
+- What later days have brought is kept by the whole names of the events, some 12 characters of a code each. With a few
+  dozen events that alone may be too long. Should a save have a number or a short word for each? Default: later.

@@ -78,7 +78,7 @@ export const arrivalsFor = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
-  | "luggage"
+  | ("luggage" | "expects")
 > &
   Givable
 
@@ -135,9 +135,10 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
 
 /**
  * Somebody who comes in now, with all drawn that they are like: another personality
- * and another reason than others who came in during play and are still there.
+ * and another reason than others who came in during play and are still there. If somebody
+ * with a name is to come, it is them.
  */
-const newcomer = (
+export const newcomer = (
   place: Place,
   state: Around,
   config: Config,
@@ -172,7 +173,9 @@ const newcomer = (
       others.map((each) => each.purpose),
     ),
   )
-  const [trait] = traits
+  const named = state.expects
+  const own = named ? config.named[named] : undefined
+  const trait = own?.trait ?? traits[0]
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
   const checksOut = today + draw(nights)
@@ -182,6 +185,7 @@ const newcomer = (
     cameLater: true,
     look: lookFor(guests, came, config),
     ...{ personality, trait, purpose },
+    ...(named && { named, ...own }),
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },
@@ -197,22 +201,29 @@ const newcomer = (
   return { guest: all.guests[0], random: all.random }
 }
 
+type Changed = Pick<
+  GameState,
+  "guests" | "arrivals" | "random" | "luggage" | "expects"
+>
+
 /** The guests after a step, with who comes in it at the end of the street. */
 export const stepArrivals = (
   world: World,
   state: Around,
   config: Config,
-): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
+): Changed => {
   const { step, playFrom, guests, luggage } = state
   const now = timeAfter({ step, playFrom }, config)
   const planned = planDay(world, state, now, config)
   const { arrivals } = planned
+  // Who was to come on the day before, but found no room, does so no more.
+  const expects = arrivals.day === state.arrivals.day ? state.expects : null
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
-    return { guests, luggage, ...planned }
+    return { guests, luggage, expects, ...planned }
   const { guest, random } = newcomer(
     world.wayOut,
-    { ...state, ...planned },
+    { ...state, ...planned, expects },
     config,
   )
   const came = arrivals.came + 1
@@ -227,6 +238,7 @@ export const stepArrivals = (
       ...{ ...state, random, guests: [...guests, guest] },
       luggage: { ...luggage, ...brought },
       arrivals: { ...arrivals, came, due },
+      expects: null,
     },
     config,
   )

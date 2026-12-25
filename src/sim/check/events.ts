@@ -2,12 +2,17 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Bees,
   Goose,
+  GooseReturns,
   GooseState,
+  Egg,
+  Hen,
   Arrivals,
   Call,
   GameState,
   Mouse,
+  Raccoon,
   MouseState,
   Maid,
   Power,
@@ -24,7 +29,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
-  perId,
+  areOf,
   listOf,
   setOf,
   maybe,
@@ -51,7 +56,11 @@ export const eventsIn = (
   Fields<GameState>,
   | (
       | "mice"
-      | "goose"
+      | ("goose" | "grudge" | "gooseReturns")
+      | ("trevor" | "expects")
+      | "hen"
+      | "bees"
+      | "raccoon"
       | "power"
       | "wind"
       | "visit"
@@ -68,10 +77,58 @@ export const eventsIn = (
     random: isRandom,
     way: maybe(isWay),
     flees: maybe(isTrue),
+    nested: maybe(isTrue),
     sits: whole(0, Math.max(sits.to, breath.to)),
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
-    data === "notYet" || data === "gone" || isMouse(data)
+    data === "notYet" || data === "nesting" || data === "gone" || isMouse(data)
+
+  const { sits: henSits, breath: henBreath } = config.hen.moves
+  const isHen = where(
+    recordOf<Hen>({
+      bird: maybe(
+        recordOf<NonNullable<Hen["bird"]>>({
+          place: isPlace,
+          random: isRandom,
+          way: maybe(isWay),
+          flees: maybe(isTrue),
+          sits: whole(0, Math.max(henSits.to, henBreath.to)),
+          lays: isMinute,
+          goesHome: maybe(isTrue),
+        }),
+      ),
+      laid: whole(0, MOST_IN_LIST),
+      eggs: listOf(recordOf<Egg>({ id: isId, place: isPlace })),
+    }),
+    ({ eggs }) => idsOf(eggs).size === eggs.length,
+  )
+  const isBees = recordOf<Bees>({
+    place: isPlace,
+    random: isRandom,
+    rests: whole(0, config.bees.rests.to),
+    way: maybe(isWay),
+    smells: maybe(isTrue),
+    leaves: maybe(isTrue),
+  })
+  const { moves, holds, digSteps, openSteps } = config.raccoon
+  const isRaccoon = recordOf<Raccoon>({
+    place: isPlace,
+    random: isRandom,
+    way: maybe(isWay),
+    flees: maybe(isTrue),
+    sits: whole(
+      0,
+      Math.max(moves.sits.to, moves.breath.to, digSteps, openSteps),
+    ),
+    loot: whole(0, holds),
+    does: maybe(keyOf({ digs: 0, opens: 0 })),
+    leaves: maybe(isTrue),
+  })
+
+  const isTrevor: Is<NonNullable<GameState["trevor"]>> = (
+    data,
+  ): data is NonNullable<GameState["trevor"]> =>
+    data === "home" || data === "gone" || isMouse(data)
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -86,6 +143,17 @@ export const eventsIn = (
     way: maybe(isWay),
     door: maybe(isId),
   })
+  const isBackSince = where(
+    recordOf<Exclude<GooseReturns, string>>({
+      openSince: maybe(isStep),
+      inSince: maybe(isStep),
+    }),
+    // One of the two, or else it only waits
+    ({ openSince, inSince }) =>
+      (openSince === undefined) !== (inSince === undefined),
+  )
+  const isGooseReturns: Is<GooseReturns> = (data): data is GooseReturns =>
+    data === "waits" || isBackSince(data)
   /** It comes by the front door, so not to an inn without one. */
   const isGoose: Is<GooseState> = (data): data is GooseState =>
     data === "notYet" ||
@@ -212,12 +280,22 @@ export const eventsIn = (
   )
 
   return {
-    mice: perId(
-      Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
-        mouse ? [[room, isMouseState]] : [],
-      ),
+    mice: where(
+      areOf(new Set(Object.keys(world.guestRooms)), isMouseState),
+      // One may have come for the rubbish in any other room: see rubbishMouse.ts.
+      (mice) =>
+        Object.entries(world.guestRooms).every(
+          ([room, { mouse }]) => !mouse || Object.hasOwn(mice, room),
+        ),
     ),
+    trevor: maybe(isTrevor),
+    expects: orNull(keyOf(config.named)),
     goose: isGoose,
+    grudge: orNull(isPerson),
+    gooseReturns: orNull(isGooseReturns),
+    hen: maybe(isHen),
+    bees: maybe(isBees),
+    raccoon: maybe(isRaccoon),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

@@ -1,4 +1,4 @@
-import type { PersonalityId, PurposeId, TraitId } from "./config"
+import type { NamedId, PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
@@ -12,6 +12,8 @@ import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
 
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
+  /** Who they are, if they have a name: see named.ts. It is missing for all others. */
+  named?: NamedId
   /**
    * What they look like, by the number of their look: see people.ts in src/render. 0 is
    * that of the walk-in of the opening.
@@ -420,11 +422,19 @@ export type Memories = Readonly<{
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
+  /** A bee has stung them: see beeScare.ts. It is missing until one has, and stays. */
+  stung?: true
+  /** They have seen a raccoon about. */
+  sawRaccoon?: true
+  /** What has become of Percy's mouse: see trevor.ts. It is missing until something has. */
+  trevor?: "home" | "gone"
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
    */
   gooseBit?: "first" | "later"
+  /** The step in which they last slipped on an egg. It is missing until they have, and stays. */
+  slipped?: number
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.

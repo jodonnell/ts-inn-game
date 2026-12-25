@@ -14,6 +14,7 @@ import type {
   FixtureState,
   GameState,
   Guest,
+  Hen,
   Loose,
   Luggage,
   Mud,
@@ -220,6 +221,16 @@ const withPlaces = <From, To>(
   ...(thing.way && { way: thing.way.map(change) }),
 })
 
+/** The hen and her eggs, with each place as `change` has it. */
+const henWithPlaces = (
+  { bird, eggs, ...hen }: Hen,
+  change: (place: Place) => Place,
+) => ({
+  ...hen,
+  ...(bird && { bird: withPlaces(bird, change) }),
+  eggs: eggs.map((egg) => ({ ...egg, place: change(egg.place) })),
+})
+
 /**
  * A guest as what each has, where they are, all else there is to say, and then their
  * meters: how tired they are, how much they want to get out, and how much a coffee if
@@ -267,7 +278,7 @@ const CAN_BE_SO = [
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
-  ...(["leavesMess", "tellsOfDoor", "passed"] as const),
+  ...(["leavesMess", "tellsOfDoor", "passed", "stung", "sawRaccoon"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -555,6 +566,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
         : mouse,
     ]),
   ),
+  ...(isLoose(state.trevor) && {
+    trevor: withPlaces(state.trevor, (place) => byRoom(world, place)),
+  }),
   // Nothing is said of it until it has come.
   goose: isLooseGoose(state.goose)
     ? withPlaces(state.goose, (place) => byRoom(world, place))
@@ -568,6 +582,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
       Object.keys(call).length === 1 ? call.at : call,
     ),
   },
+  grudge: state.grudge ?? undefined,
+  gooseReturns: state.gooseReturns ?? undefined,
+  expects: state.expects ?? undefined,
+  hen: state.hen && henWithPlaces(state.hen, (at) => byRoom(world, at)),
+  ...(state.bees && {
+    bees: withPlaces(state.bees, (place) => byRoom(world, place)),
+  }),
+  ...(state.raccoon && {
+    raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
+  }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -799,6 +823,10 @@ export const placedInInn =
       players: (state.players as readonly Placed[]).map(withPlace),
       guests,
       mice: miceInInn(world, state.mice),
+      ...(typeof state.trevor === "object" &&
+        state.trevor !== null && {
+          trevor: withPlaces(state.trevor as Placed, (at) => inInn(world, at)),
+        }),
       goose:
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
@@ -809,6 +837,21 @@ export const placedInInn =
           typeof call === "number" ? { at: call } : call,
         ),
       },
+      grudge: state.grudge ?? null,
+      gooseReturns: state.gooseReturns ?? null,
+      expects: state.expects ?? null,
+      ...(state.hen !== undefined && {
+        hen: henWithPlaces(state.hen as Hen, (at) =>
+          inInn(world, at as RoomPlace),
+        ),
+      }),
+      ...(typeof state.bees === "object" &&
+        state.bees !== null && {
+          bees: withPlaces(state.bees as Placed, (at) => inInn(world, at)),
+        }),
+      ...(state.raccoon !== undefined && {
+        raccoon: withPlaces(state.raccoon as Placed, (at) => inInn(world, at)),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
