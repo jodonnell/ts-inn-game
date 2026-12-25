@@ -170,7 +170,8 @@ export const thingsIn = (
         done: isBoolean,
         work: whole(0, workSteps - 1),
         linen: maybe(keyOf({ used: 0, none: 0 })),
-        cups: maybe(whole(1, config.coffee.holds)),
+        // How many it can hold goes by what the inn has: see together.ts.
+        cups: maybe(whole(1, MOST_IN_LIST)),
       }),
       // Only a bed has linen, and a used one isn't made before it is stripped.
       // There is coffee in a machine for as long as there are cups of it.

@@ -1,11 +1,14 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { ItemHud, ShopHud } from "./hud/evening"
+import { sizeFor } from "./brass"
 import { Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
 
-/** How high the line of each thing is. */
-const HIGH = 170
+/** How high each thing is: five of them fit on a sign that can still be read. */
+const HIGH = 124
+/** How wide the text of each can be, beside its picture and its price. */
+const TEXT_WIDTH = 510
 
 /** A running shoe from its side, with lines behind it for how fast it is. */
 const Shoe = () => (
@@ -54,6 +57,35 @@ const Hammer = () => (
   </svg>
 )
 
+/** A cup under a machine with its beans on top. */
+const CoffeeMachine = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M46 26L40 5H110L104 26Z" fill="#7a4a2a" strokeWidth="5" />
+      <path d="M32 26H118V54H32Z" fill="#85262c" strokeWidth="5" />
+      <path d="M32 54H56V92H32Z" fill="#85262c" strokeWidth="5" />
+      <path d="M24 90H126V105H24Z" fill="#b9b2a4" strokeWidth="5" />
+      <path d="M78 54H98V62H78Z" fill="#b9b2a4" strokeWidth="4" />
+      <path d="M88 63V70" stroke="#5a3220" strokeWidth="5" />
+      <path d="M104 74Q116 72 114 80T102 84" fill="none" strokeWidth="4" />
+      <path d="M72 70H104L100 90H76Z" fill="#fff6dc" strokeWidth="4" />
+      <circle cx="50" cy="40" r="5" fill="#f0be57" strokeWidth="3" />
+      <path d="M66 40H104" stroke="#f0be57" strokeWidth="6" />
+    </g>
+  </svg>
+)
+
+const pictureOf = ({ kind }: ItemHud) => {
+  switch (kind) {
+    case "own":
+      return <Shoe />
+    case "inn":
+      return <CoffeeMachine />
+    case "repair":
+      return <Hammer />
+  }
+}
+
 /** What it is called, and what it does. */
 const textsOf = (item: ItemHud, words: Words) =>
   item.kind === "repair"
@@ -70,7 +102,7 @@ type ItemProps = Readonly<{
 const Item = ({ item, isMarked, words, controls }: ItemProps) => {
   const { id, price, missing, canBuy } = item
   const { name, about } = textsOf(item, words)
-  const isOwned = item.kind === "own" && item.isOwned
+  const isOwned = item.kind !== "repair" && item.isOwned
   const button = useRef<HTMLButtonElement>(null)
   // The one with the focus is always the marked one.
   useLayoutEffect(() => {
@@ -79,10 +111,16 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
   const label = isOwned ? words.shop("yours") : words.money(price)
   return (
     <div className="item" style={{ height: units(HIGH) }}>
-      {item.kind === "repair" ? <Hammer /> : <Shoe />}
-      <dt>{name}</dt>
-      <dd className="about">{about}</dd>
-      {missing > 0 && <dd className="missing">{words.missing(missing)}</dd>}
+      {pictureOf(item)}
+      <dt style={{ fontSize: units(sizeFor(name, 50, TEXT_WIDTH, 0.46)) }}>
+        {name}
+      </dt>
+      <dd
+        className="about"
+        style={{ fontSize: units(sizeFor(about, 38, TEXT_WIDTH, 0.43)) }}
+      >
+        {about}
+      </dd>
       <dd className="price">
         <button
           ref={button}
@@ -94,6 +132,9 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
         >
           {label}
         </button>
+        {missing > 0 && (
+          <span className="missing">{words.missing(missing)}</span>
+        )}
       </dd>
     </div>
   )

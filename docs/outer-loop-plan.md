@@ -73,9 +73,9 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 
 ### Things that save you
 
-- [ ] 3.1a **The coffee machine holds 4 cups.** Then somebody has to make more, as in the morning. On every day, the first
+- [x] 3.1a **The coffee machine holds 4 cups.** Then somebody has to make more, as in the morning. On every day, the first
       one too. *The user's change; it was to be a machine that fills itself.*
-- [ ] 3.1b **The shop sells things for the inn** besides those for one player, paid once even if two players buy at the same
+- [x] 3.1b **The shop sells things for the inn** besides those for one player, paid once even if two players buy at the same
       moment. **A bigger coffee machine** is the first: it holds 8 cups instead of 4. It can be made better again later.
 - [ ] 3.2 **Sally works full days**, 7 AM to 7 PM, for 80 instead of 30. She is as slow as ever, and still smokes. It can be
       taken back on any evening, and she has something to say about that.

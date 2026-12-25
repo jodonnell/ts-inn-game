@@ -94,10 +94,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
     closedRooms: ___________,
     stormHit: ____________,
     reopensOn: _____________,
+    innOwns: ______________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
-  void [__________, ___________, ____________, _____________]
+  void [__________, ___________, ____________, _____________, ______________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -477,6 +478,14 @@ it("says on which day a repaired room is open again, once any is paid for", () =
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+it("says what the inn has bought, once it has", () => {
+  const state: GameState = { ...game, innOwns: ["bigCoffeeMachine"] }
+  expect(savedGame().state).not.toHaveProperty("innOwns")
+  const saved = JSON.parse(writeSave(state)) as { state: unknown }
+  expect(saved.state).toHaveProperty("innOwns", state.innOwns)
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
 it("says how full the big can is, and nothing of it while it is empty", () => {
   const savedOf = (state: GameState) =>
     (JSON.parse(writeSave(state)) as { state: object }).state
@@ -694,8 +703,10 @@ it.each([
   80,
   // The last in which coffee lasted all day
   81,
+  // The last in which the shop had nothing for the inn but repairs
+  82,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(82)
+  expect(SAVE_VERSION).toBe(83)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

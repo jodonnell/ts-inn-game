@@ -215,6 +215,7 @@ export const workOn = (
 }
 
 type Jobs = Pick<GameState, "fixtures" | "mud">
+type Worked = Jobs & Pick<GameState, "innOwns">
 
 /** How much work a job has had after a step in which these were worked on. */
 export const workAfter = (
@@ -232,7 +233,7 @@ export const workAfter = (
  */
 export const stepJobs = (
   world: World,
-  { fixtures, mud }: Jobs,
+  { fixtures, mud, innOwns }: Worked,
   worked: readonly string[],
   config: Config,
 ): Jobs => {
@@ -241,7 +242,9 @@ export const stepJobs = (
     if (fixture.done) return fixture
     const work = workAfter(worked, id, fixture.work)
     if (work >= workSteps)
-      return type === "coffee" ? freshPot(config) : { done: true, work: 0 }
+      return type === "coffee"
+        ? freshPot({ innOwns }, config)
+        : { done: true, work: 0 }
     return work === fixture.work ? fixture : { ...fixture, work }
   }
   const stepMud = (patch: Mud): Mud => {

@@ -461,6 +461,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
+  innOwns: state.innOwns.length > 0 ? state.innOwns : undefined,
   // Mostly there are none.
   cans: orNothing(butUsual(state.cans, emptyIn(world, "can"))),
   bags: orNothing(
@@ -676,6 +677,7 @@ export const placedInInn =
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
+      innOwns: state.innOwns ?? [],
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       cans: {
         ...emptyIn(world, "can"),

@@ -15,6 +15,7 @@ import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
+import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
 import type { GameState, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
@@ -355,13 +356,18 @@ const areRepairsRight: Rule = (_, state, config) => {
   )
 }
 
+/** The coffee machine has no more in it than it holds. */
+const isCoffeeRight: Rule = ({ coffee }, state, config) =>
+  coffee === undefined ||
+  (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
+
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  areRepairsRight,
+  ...[areRepairsRight, isCoffeeRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

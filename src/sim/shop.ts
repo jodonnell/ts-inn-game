@@ -1,4 +1,4 @@
-import type { Config, ItemId } from "./config"
+import type { Config, InnItemId, ItemId } from "./config"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -7,11 +7,11 @@ import type { World } from "./world"
 /*
  * The shop, which players can buy from before they go to sleep, all with the money of the
  * inn. Some of it is for whoever buys it, once and for good. The rest is for the inn, and
- * is bought once for all players.
+ * is bought once for all players: things that it has for good, and repairs.
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
-export type WareId = ItemId | RepairId
+export type WareId = ItemId | InnItemId | RepairId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -22,16 +22,27 @@ export type Ware =
       /** Whether this player has it already. */
       isOwned: boolean
     }>
+  | Readonly<{
+      kind: "inn"
+      id: InnItemId
+      price: number
+      /** Whether the inn has it already. */
+      isOwned: boolean
+    }>
   | (Readonly<{ kind: "repair" }> & Repair)
 
 type Shop = Pick<
   GameState,
-  "payments" | "spent" | "players" | "closedRooms" | "reopensOn"
+  "payments" | "spent" | "players" | "closedRooms" | "reopensOn" | "innOwns"
 >
 
 /** Everything for one player that it ever has. */
 export const itemsIn = ({ shop }: Config): readonly ItemId[] =>
   Object.keys(shop) as ItemId[]
+
+/** And everything for the inn, but for repairs. */
+export const innItemsIn = ({ innShop }: Config): readonly InnItemId[] =>
+  Object.keys(innShop) as InnItemId[]
 
 export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
   owns?.includes(item) ?? false
@@ -39,7 +50,7 @@ export const hasItem = ({ owns }: Pick<Player, "owns">, item: ItemId) =>
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
-  state: Pick<Shop, "closedRooms" | "reopensOn">,
+  state: Pick<Shop, "closedRooms" | "reopensOn" | "innOwns">,
   player: Player,
   config: Config,
 ): readonly Ware[] => {
@@ -49,9 +60,17 @@ export const waresFor = (
       ...{ kind: "own" as const, id, price: config.shop[id].price },
       isOwned: hasItem(player, id),
     })),
+    ...innItemsIn(config).map((id) => ({
+      ...{ kind: "inn" as const, id, price: config.innShop[id].price },
+      isOwned: state.innOwns.includes(id),
+    })),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
   ]
 }
+
+/** Whether there is nothing more to pay for it. */
+export const isBought = (ware: Ware): boolean =>
+  ware.kind !== "repair" && ware.isOwned
 
 /** What of that they can buy now. */
 export const buyableFor = (
@@ -61,8 +80,19 @@ export const buyableFor = (
   config: Config,
 ): readonly Ware[] =>
   waresFor(world, state, player, config).filter(
-    (ware) =>
-      !(ware.kind === "own" && ware.isOwned) && ware.price <= moneyOf(state),
+    (ware) => !isBought(ware) && ware.price <= moneyOf(state),
+  )
+
+/**
+ * The players once something is bought for all of them. What another in the shop is about
+ * to press may be gone or something else by now, so nobody there can press for a moment.
+ */
+const heldBack = (
+  players: readonly Player[],
+  { closeSteps }: Config,
+): readonly Player[] =>
+  players.map((each) =>
+    each.page === "shop" ? { ...each, reads: closeSteps } : each,
   )
 
 /** The same with what a player has bought on the evening of a day, but not yet paid for. */
@@ -71,7 +101,7 @@ const withWare = <T extends Shop>(
   playerId: string,
   ware: Ware,
   day: number,
-  { closeSteps }: Config,
+  config: Config,
 ): T => {
   switch (ware.kind) {
     case "own":
@@ -83,14 +113,17 @@ const withWare = <T extends Shop>(
             : each,
         ),
       }
+    case "inn":
+      return {
+        ...state,
+        innOwns: [...state.innOwns, ware.id],
+        players: heldBack(state.players, config),
+      }
     case "repair":
       return {
         ...state,
         reopensOn: { ...state.reopensOn, [ware.room]: day + 1 },
-        // The next repair is in its place at once, so nobody can press for a moment.
-        players: state.players.map((each) =>
-          each.page === "shop" ? { ...each, reads: closeSteps } : each,
-        ),
+        players: heldBack(state.players, config),
       }
   }
 }

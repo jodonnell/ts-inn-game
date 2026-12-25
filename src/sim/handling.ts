@@ -31,7 +31,10 @@ export type HandlingTap =
   | LaundryTap
 
 type Handled = Carriables &
-  Pick<GameState, "bins" | "cans" | "guests" | "fixtures" | "laundry">
+  Pick<
+    GameState,
+    "bins" | "cans" | "guests" | "fixtures" | "laundry" | "innOwns"
+  >
 
 /**
  * The state after such a tap by somebody at a place, in the step after `before`. It changes

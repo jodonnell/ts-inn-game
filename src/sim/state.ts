@@ -10,7 +10,7 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { ItemId } from "./config"
+import type { InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -539,6 +539,8 @@ export type GameState = Readonly<{
    * room's name. It stays here, as each is repaired once: see repairs.ts.
    */
   reopensOn: Readonly<Record<string, number>>
+  /** What the inn has bought for all players, in that order: see shop.ts. */
+  innOwns: readonly InnItemId[]
   phone: Phone
   maid: Maid
   /** Oldest first. */

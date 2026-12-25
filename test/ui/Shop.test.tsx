@@ -62,6 +62,15 @@ const mount = async (state: GameState, locale: Locale = "en") => {
 const dialog = () => screen.getByRole("dialog")
 const shoes = () => screen.getByRole("button", { name: /^Running shoes/ })
 const leave = () => screen.getByRole("button", { name: "Goodnight" })
+/** Goes there with the arrows, past all that is between it and the way out. */
+const goUpTo = async (button: HTMLElement, show: () => Promise<unknown>) => {
+  const all = screen.getAllByRole("button").length
+  for (let i = 0; i < all && document.activeElement !== button; i += 1) {
+    down.push("answerUp")
+    await show()
+  }
+  expect(document.activeElement).toBe(button)
+}
 const key = (name: string) => () => fireEvent.keyDown(window, { key: name })
 
 describe("the shop over the game", () => {
@@ -89,9 +98,7 @@ describe("the shop over the game", () => {
     expect(document.activeElement).toBe(leave())
     press()
     expect(await show(game(price))).toBe("goodNight")
-    down.push("answerUp")
-    await show(game(price))
-    expect(document.activeElement).toBe(shoes())
+    await goUpTo(shoes(), () => show(game(price)))
     press()
     expect(await show(game(price))).toBe("runningShoes")
   })
@@ -117,8 +124,7 @@ describe("the shop over the game", () => {
 
   it("says what is theirs, and marks the way out again", async () => {
     const { show } = await mount(game(2 * price))
-    down.push("answerUp")
-    await show(game(2 * price))
+    await goUpTo(shoes(), () => show(game(2 * price)))
     const owns = ["runningShoes"] as const
     await show({
       ...game(2 * price, { owns }),
@@ -143,6 +149,40 @@ describe("the shop over the game", () => {
     expect(dialog().querySelector("h2")!.textContent).toBe("La tienda")
     expect(dialog().textContent).toContain("Zapatillas de correr")
     expect(screen.getByRole("button", { name: "Buenas noches" })).not.toBeNull()
+  })
+
+  describe("with a bigger coffee machine for the inn", () => {
+    const { price } = CONFIG.innShop.bigCoffeeMachine
+    const machine = () =>
+      screen.getByRole("button", { name: /^Bigger coffee machine/ })
+
+    it("says what it does and costs, and sells it", async () => {
+      const { show } = await mount(game(price))
+      expect(dialog().textContent).toContain("Holds 8 cups instead of 4.")
+      expect(machine().textContent).toBe(`$${price}`)
+      fireEvent.click(machine())
+      expect(await show(game(price))).toBe("bigCoffeeMachine")
+    })
+
+    it("is theirs once it is bought, whoever has bought it", async () => {
+      const state = game(2 * price)
+      await mount({ ...state, innOwns: ["bigCoffeeMachine"] })
+      expect(machine().textContent).toBe("Yours")
+      expect(machine().getAttribute("aria-disabled")).toBe("true")
+      expect(shoes().textContent).not.toBe("Yours")
+    })
+
+    it("says how much is missing for it", async () => {
+      await mount(game(price - 10))
+      expect(dialog().textContent).toContain("You need $10 more.")
+      expect(machine().getAttribute("aria-disabled")).toBe("true")
+    })
+
+    it("is in Spanish too", async () => {
+      await mount(game(price), "es")
+      expect(dialog().textContent).toContain("Cafetera más grande")
+      expect(dialog().textContent).toContain("Hace 8 tazas en vez de 4.")
+    })
   })
 
   describe("with closed rooms", () => {

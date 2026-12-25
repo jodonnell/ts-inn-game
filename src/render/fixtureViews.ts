@@ -1,5 +1,6 @@
 import { Mesh, type BufferGeometry, type Material } from "three"
 import { wayToDesk } from "@/src/sim/beds"
+import { cupsHeld } from "@/src/sim/pot"
 import type { GameState, Laundry, Whereabouts } from "@/src/sim/state"
 import type { Fixture } from "@/src/sim/world"
 import { areaOf } from "./areas"
@@ -50,9 +51,9 @@ export const createFixtureViews = (
       return meshOf(shapeOf(i / LEVELS), `${id}: ${left}`, own)
     })
     roomOf(map).group.add(...looks)
-    shown.push(({ fixtures: states }) => {
-      const { cups = 0 } = states[id]
-      const level = Math.ceil((LEVELS * cups) / config.coffee.holds)
+    shown.push((state) => {
+      const { cups = 0 } = state.fixtures[id]
+      const level = Math.ceil((LEVELS * cups) / cupsHeld(state, config))
       looks.forEach((look, i) => {
         look.visible = i === level
       })

@@ -11,7 +11,7 @@ export const allDone = (
     Object.keys(fixtures).map((id) => [
       id,
       id === innWorld.coffee!.machine
-        ? freshPot(CONFIG)
+        ? freshPot({ innOwns: [] }, CONFIG)
         : { done: true, work: 0 },
     ]),
   )

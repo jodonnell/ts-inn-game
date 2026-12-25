@@ -90,9 +90,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
 - **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
   `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
+  What the inn has bought for good is in `innOwns`. As anything is bought for the inn, nobody in the shop can press
+  anything for a moment.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
-  names its room, and as one is bought nobody in the shop can press anything for a moment, so nobody buys the next by
-  mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
+  names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
   next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
   before it is drawn who comes on it, or at once if it is paid for after that. It is filthy: the only way mud gets into
   a guest room. Sally mops it there only while no guest is in.
@@ -191,7 +192,7 @@ the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As
 it happens in that one step: they want none for hours, and are a little less tired. Who finds none says so, and minds
 once a stay (`noCoffee`). With a hangover they come down for this alone. The machine is empty as each day begins, until a
 player makes coffee. Then it has so many `cups` (`pot.ts`), one less with each that a guest or a player takes, and with the
-last it is empty again. One that a player brings back goes in again, if there is room. Nobody
+last it is empty again. How many goes by the best machine that the inn has bought (`cupsHeld`). One that a player brings back goes in again, if there is room. Nobody
 goes before 7:30 AM (`from`), nor before 10 AM on the first day (`firstFrom`), for players to have had the time to make it.
 What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
 keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or

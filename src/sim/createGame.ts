@@ -107,6 +107,7 @@ export const createGame = (
     closedRooms: [],
     stormHit: {},
     reopensOn: {},
+    innOwns: [],
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
     // And another for her

@@ -180,6 +180,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es", FULLEST_SHOP)
     await expect(report(page)).toContainText("Zapatillas de correr")
+    await expect(report(page)).toContainText("Cafetera más grande")
     await expect(report(page)).toContainText("Reparar la habitación 4")
     for (const box of await report(page).getByRole("button").all()) {
       const { x, y, ...size } = (await box.boundingBox())!
@@ -200,7 +201,7 @@ for (const [width, height] of [
           })
         }),
       )
-    expect(isInside).toEqual([true, true])
+    expect(isInside).toEqual([true, true, true])
   })
 }
 

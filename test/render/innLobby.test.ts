@@ -208,6 +208,17 @@ describe("what players judge a room by", () => {
     expect(looks.at(-1)).toBe(`${id}: full`)
     // Each cup less is to be seen.
     expect(new Set(looks).size).toBe(holds)
+    // The same for a bigger one
+    const { holds: more } = CONFIG.innShop.bigCoffeeMachine
+    const looksWith = (cups: number) => {
+      const machine = { done: true, work: 0, cups }
+      const fixtures = { ...start.fixtures, [id]: machine }
+      show(still({ ...start, fixtures, innOwns: ["bigCoffeeMachine"] }), "ann")
+      return shownIn(scene).filter((name) => name.startsWith(`${id}: `))
+    }
+    expect(looksWith(more)).toEqual([`${id}: full`])
+    expect(looksWith(holds)).not.toEqual([`${id}: full`])
+    expect(looksWith(1)).not.toEqual([`${id}: empty`])
   })
 
   it("is what lies on its floor, until it is picked up", () => {

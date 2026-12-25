@@ -121,7 +121,7 @@ export const serveTapOf = (
 const withoutCupOf = (cups: Cups, playerId: string): Cups =>
   without(cups, cupOf(cups, playerId))
 
-type Tapped = Pick<GameState, "cups" | "guests" | "fixtures">
+type Tapped = Pick<GameState, "cups" | "guests" | "fixtures" | "innOwns">
 
 /** The same with something done to the coffee machine. */
 const withMachine = <T extends Tapped>(
@@ -161,7 +161,9 @@ export const tapCup = <T extends Tapped>(
   if (tap.kind === "returnCup") {
     const back = { ...state, cups: withoutCupOf(cups, playerId) }
     return hasCup(state, playerId)
-      ? withMachine(world, back, (machine) => withCupBack(machine, config))
+      ? withMachine(world, back, (machine) =>
+          withCupBack(machine, state, config),
+        )
       : back
   }
   const isWanted = guests.some(

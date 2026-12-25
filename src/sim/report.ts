@@ -8,7 +8,7 @@ import { answersWithInteract } from "./interaction"
 import { sumOf } from "./money"
 import { roomsToGiveIn } from "./openRooms"
 import { repairIdOf } from "./repairs"
-import { buyableFor, itemsIn, type WareId } from "./shop"
+import { buyableFor, innItemsIn, itemsIn, type WareId } from "./shop"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
@@ -73,7 +73,7 @@ export const isPageChoice = (
   choice: string,
 ): choice is PageChoiceId => {
   const all: readonly string[] = [
-    ...[...Object.values(CLOSES), ...itemsIn(CONFIG)],
+    ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
     ...Object.keys(guestRooms).map(repairIdOf),
   ]
   return all.includes(choice)

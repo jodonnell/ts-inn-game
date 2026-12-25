@@ -473,6 +473,22 @@ describe("stateOf", () => {
     expect(having({ done: true, work: 0, cups: 1 }, "bed-3")).toBeNull()
   })
 
+  it("takes what the inn owns if the shop has it, once each, and as many cups as go with it", () => {
+    const { machine } = innWorld.coffee!
+    const owning = (innOwns: unknown, cups = 1) => {
+      const pot = { done: true, work: 0, cups }
+      const fixtures = { ...game.fixtures, [machine]: pot }
+      return read(copy({ ...game, innOwns, fixtures }))
+    }
+    const { holds } = CONFIG.innShop.bigCoffeeMachine
+    expect(owning([], holds)).toBeNull()
+    expect(owning(["bigCoffeeMachine"], holds)).not.toBeNull()
+    expect(owning(["bigCoffeeMachine"], holds + 1)).toBeNull()
+    const twice = ["bigCoffeeMachine", "bigCoffeeMachine"]
+    for (const wrong of [twice, ["wings"], "bigCoffeeMachine", {}, undefined])
+      expect(owning(wrong)).toBeNull()
+  })
+
   it("takes what a player owns if the shop has it, once each", () => {
     const owning = (owns: unknown) =>
       read({ ...game, players: [{ ...ann, owns }, bob] })

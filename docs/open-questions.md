@@ -755,6 +755,7 @@ The plan is `docs/done/list4.md`.
 - (4) Somebody sits in the lobby for 41% of Friday from 8 AM to 9 PM now, and for 25% of both days. Default: so.
 - (4) SAVE_VERSION 44 and VERSION 55. Default: so.
 - (5) Coffee is made once a day, and then never runs out: see "Coffee every morning". One in five drinks none. Most have one a day, three of four before 1 PM. Nobody goes for one after 5 PM. Default: so.
+  **Since 2026-12-24 (3.1a of the outer loop): 4 cups, and then somebody has to make more.**
 - (5) Who finds it empty says so and loses a star, once a stay. On the first day nobody comes until an hour of the inn after the
   report is closed, so the first one minds after 50 seconds at the earliest. Default: so.
 - (5) The report doesn't say that the machine is empty. Should it? Default: no.
@@ -1306,3 +1307,17 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.1a) The coffee in the machine and the beans on top sink with each cup. There is no number to read. Default: so.
 - (3.1a) What is left in the evening is gone in the morning, as before. Default: so.
 - (3.1a) SAVE_VERSION 82, no upgrade. Default: so.
+- (3.1b) The bigger machine holds 8 cups from the next pot on, also one that is made later on the same evening. What is in
+  the old one isn't doubled. Default: so.
+- (3.1b) As anything is bought for the inn, nobody in the shop can press anything for 0.7 seconds, as with a repair, so
+  that a friend who was about to buy it too doesn't close the shop instead. Default: so.
+- (3.1b) The machine in the lobby is no larger to look at. A pot of 4 cups looks half full in the bigger one. Default: so.
+- (3.1b) The entries of the shop are lower than before, with what is missing under the price, so that five fit. In the
+  smallest window that is tested, 480 by 320, the small letters are about 9 pixels high, and would be 7 or 8 with five.
+  Default: so.
+- (3.1b) SAVE_VERSION 83, no upgrade. Default: so.
+- (3.1a) A cup poured in the evening can be put back in the morning, so that there is one in the machine until it is taken.
+  Default: so.
+- (3.1b) Measured, with a guest in each room: about 4 cups a day with three rooms, and 5 with five. So the bigger machine
+  saves about one refill a day, of 3 seconds, and now and then a guest who finds it empty. Worth 80? Default: as asked,
+  to be seen in play.

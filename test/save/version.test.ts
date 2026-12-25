@@ -310,6 +310,7 @@ const SHAPE = [
   "guests[][8]: null",
   "guests[][8]: string",
   "guests[][9]: string",
+  "innOwns[]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
   "keys.room-3.id: string",
@@ -849,9 +850,10 @@ it("has a new version whenever older saves may not fit any more", () => {
   const boardedUp = { ...known, closedRooms: ["room-5"], stormHit }
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
+  const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor],
+    ...[boardedUp, paidFor, equipped],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -882,7 +884,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 82,
+    version: 83,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

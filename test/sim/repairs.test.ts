@@ -34,7 +34,10 @@ const { price: shoes } = CONFIG.shop.runningShoes
 const { markers } = world.rooms["manager-room"]
 const repair = (room: string) => `repair:${room}`
 
-/** The evening after the storm, with everybody in the shop and this much money. */
+/**
+ * The evening after the storm, with everybody in the shop and this much money. The inn
+ * has all else that the shop has for it.
+ */
 const shopping = (
   money: number,
   ids: readonly string[] = ["ann"],
@@ -45,6 +48,7 @@ const shopping = (
   return {
     ...evening,
     closedRooms: CLOSING,
+    innOwns: ["bigCoffeeMachine"],
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),

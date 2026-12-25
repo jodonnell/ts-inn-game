@@ -1,6 +1,6 @@
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
-import type { ItemId } from "@/src/sim/config"
+import type { InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
@@ -271,7 +271,7 @@ export type Language = Readonly<{
   letters: readonly [Letter, Letter, Letter]
   shop: Texts<ShopId>
   /** What each thing in it does. */
-  aboutItem: Texts<ItemId>
+  aboutItem: Texts<ItemId | InnItemId>
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string

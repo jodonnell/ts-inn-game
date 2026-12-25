@@ -12,6 +12,7 @@ import {
   orNull,
   isWhole,
   whole,
+  keyOf,
   isId,
   isStep,
   isMinute,
@@ -77,6 +78,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
+    innOwns: setOf(keyOf(config.innShop)),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

@@ -8,11 +8,11 @@ import {
   wagesOf,
 } from "@/src/sim/money"
 import type { RepairId } from "@/src/sim/repairs"
-import { buyableFor, waresFor } from "@/src/sim/shop"
+import { buyableFor, isBought, waresFor } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { stepsIn } from "@/src/sim/clock"
-import type { Config, ItemId } from "@/src/sim/config"
+import type { Config, InnItemId, ItemId } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { CheckedOut, RoomName, Undone } from "../words"
@@ -100,6 +100,7 @@ export const mortgageFor = (
 /** Something in the shop, with the number of the room if it is a repair. */
 export type ItemHud = (
   | Readonly<{ kind: "own"; id: ItemId; isOwned: boolean }>
+  | Readonly<{ kind: "inn"; id: InnItemId; isOwned: boolean }>
   | Readonly<{ kind: "repair"; id: RepairId; room: string }>
 ) &
   Readonly<{
@@ -126,9 +127,8 @@ export const shopFor = (
   const canClose = player.reads === 0
   const buyable = buyableFor(world, state, player, config)
   const items = waresFor(world, state, player, config).map((ware): ItemHud => {
-    const isOwned = ware.kind === "own" && ware.isOwned
     const about = {
-      missing: isOwned ? 0 : Math.max(0, ware.price - money),
+      missing: isBought(ware) ? 0 : Math.max(0, ware.price - money),
       canBuy: canClose && buyable.some(({ id }) => id === ware.id),
     }
     return ware.kind === "repair"

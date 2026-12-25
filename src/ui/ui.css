@@ -1590,50 +1590,53 @@
 .paper .item {
   align-items: center;
   align-content: center;
-  grid-template-columns: calc(var(--u) * 190) 1fr auto;
+  box-sizing: border-box;
+  grid-template-columns: calc(var(--u) * 150) 1fr auto;
   grid-auto-flow: column;
-  row-gap: calc(var(--u) * 10);
+  row-gap: calc(var(--u) * 8);
+}
+
+.paper .item + .item {
+  border-top: max(1px, var(--u) * 2) solid rgb(185 138 74 / 55%);
 }
 
 .item > svg {
-  width: calc(var(--u) * 160);
-  grid-row: 1 / span 3;
+  width: calc(var(--u) * 130);
+  grid-row: 1 / span 2;
 }
 
 .item > dt,
-.item > .about,
-.item > .missing {
+.item > .about {
   grid-column: 2;
-}
-
-.item > dt {
-  font-size: calc(var(--u) * 52);
 }
 
 .item > .about {
   color: #6b4836;
-  font-size: calc(var(--u) * 34);
-}
-
-.item > .missing {
-  color: #7d2430;
-  font-size: calc(var(--u) * 34);
 }
 
 .item > .price {
-  grid-row: 1 / span 3;
+  display: grid;
+  grid-row: 1 / span 2;
   grid-column: 3;
+  justify-items: end;
+  row-gap: calc(var(--u) * 4);
+}
+
+/* Under the price */
+.item .missing {
+  color: #7d2430;
+  font-size: calc(var(--u) * 32);
 }
 
 .item button {
   min-width: calc(var(--u) * 180);
-  padding: calc(var(--u) * 16) calc(var(--u) * 24);
-  border: max(1px, var(--u) * 6) solid #b97a26;
-  border-radius: calc(var(--u) * 18);
+  padding: calc(var(--u) * 10) calc(var(--u) * 20);
+  border: max(1px, var(--u) * 5) solid #b97a26;
+  border-radius: calc(var(--u) * 16);
   background: #1d4a35;
   color: #fbe3b8;
   font: inherit;
-  font-size: calc(var(--u) * 48);
+  font-size: calc(var(--u) * 46);
   cursor: pointer;
 }
 

@@ -11,8 +11,10 @@ import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight } from "./saturday"
 
 const { price, percentFaster } = CONFIG.shop.runningShoes
+const { price: machine } = CONFIG.innShop.bigCoffeeMachine
 const { markers } = inn.rooms["manager-room"]
 const BUY = { ...NO_INPUT, choice: "runningShoes" }
+const BUY_MACHINE = { ...NO_INPUT, choice: "bigCoffeeMachine" }
 
 /** The first evening, with everybody in the shop and this much money. */
 const shopping = (money: number, ids = ["ann"], reads = 0): GameState => {
@@ -64,17 +66,21 @@ describe("the shop", () => {
 
   it("sells running shoes once to each, and has leaving marked first", () => {
     const start = shopping(3 * price)
-    expect(askedIn(start)?.choices).toEqual(["goodNight", "runningShoes"])
+    const choices = askedIn(start)?.choices
+    expect(choices?.[0]).toBe("goodNight")
+    expect(choices).toContain("runningShoes")
     const bought = step(start, { ann: BUY })
     expect(ownedIn(bought)).toEqual([["runningShoes"]])
     expect(moneyOf(bought)).toBe(2 * price)
-    expect(askedIn(bought)).toEqual({ line: "shop", choices: ["goodNight"] })
+    expect(askedIn(bought)?.choices).toContain("goodNight")
+    expect(askedIn(bought)?.choices).not.toContain("runningShoes")
     expect(moneyOf(step(bought, { ann: BUY }))).toBe(2 * price)
   })
 
   it("sells nothing there isn't the money for, nor before it has opened", () => {
     const poor = shopping(price - 1)
-    expect(askedIn(poor)?.choices).toEqual(["goodNight"])
+    expect(askedIn(poor)?.choices).toContain("goodNight")
+    expect(askedIn(poor)?.choices).not.toContain("runningShoes")
     expect(ownedIn(step(poor, { ann: BUY }))).toEqual([undefined])
     const early = shopping(price, ["ann"], 3)
     expect(ownedIn(step(early, { ann: BUY }))).toEqual([undefined])
@@ -97,6 +103,61 @@ describe("the shop", () => {
     for (const away of ["briefly", "forGood"] as const)
       state = step(state, { ann: { ...NO_INPUT, away } })
     expect(ownedIn(step(state, {}))).toEqual([["runningShoes"]])
+  })
+})
+
+describe("a thing for the inn in the shop", () => {
+  const IDS = ["ann", "bob"]
+  const rested = (start: GameState, id: string) => {
+    let state = start
+    while (askedIn(state, id)?.choices.length === 0) state = step(state, {})
+    return state
+  }
+
+  it.each([[["ann"]], [IDS]])("is bought once for all of %o", (ids) => {
+    const start = shopping(3 * machine, ids)
+    for (const id of ids)
+      expect(askedIn(start, id)?.choices).toContain("bigCoffeeMachine")
+    const bought = step(start, { [ids.at(-1)!]: BUY_MACHINE })
+    expect(moneyOf(bought)).toBe(2 * machine)
+    // It is nobody's own.
+    expect(ownedIn(bought)).toEqual(ids.map(() => undefined))
+    for (const id of ids) {
+      const state = rested(bought, id)
+      expect(askedIn(state, id)?.choices).toEqual(["goodNight"])
+      expect(moneyOf(step(state, { [id]: BUY_MACHINE }))).toBe(2 * machine)
+    }
+  })
+
+  it("is paid once if two buy it at the same moment", () => {
+    const both = { ann: BUY_MACHINE, bob: BUY_MACHINE }
+    const bought = step(shopping(3 * machine, IDS), both)
+    expect(moneyOf(bought)).toBe(2 * machine)
+  })
+
+  it("isn't sold without the money, nor before the shop has opened", () => {
+    const poor = shopping(machine - 1)
+    expect(askedIn(poor)?.choices).toEqual(["goodNight"])
+    expect(moneyOf(step(poor, { ann: BUY_MACHINE }))).toBe(machine - 1)
+    const early = shopping(machine, ["ann"], 3)
+    expect(moneyOf(step(early, { ann: BUY_MACHINE }))).toBe(machine)
+  })
+
+  it("leaves the shoes of who buys those in the same step", () => {
+    const start = shopping(machine + price, IDS)
+    const bought = step(start, { ann: BUY_MACHINE, bob: BUY })
+    expect(moneyOf(bought)).toBe(0)
+    expect(ownedIn(bought)).toEqual([undefined, ["runningShoes"]])
+  })
+
+  it("holds back all in the shop for a moment, as another may be about to press for it", () => {
+    const bought = step(shopping(3 * machine, IDS), { ann: BUY_MACHINE })
+    for (const id of IDS) {
+      const pressed = step(bought, {
+        [id]: { ...NO_INPUT, choice: "goodNight" },
+      })
+      expect(pressed.players.find((each) => each.id === id)?.page).toBe("shop")
+    }
   })
 })
 
