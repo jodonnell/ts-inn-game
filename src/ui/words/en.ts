@@ -223,6 +223,11 @@ export const en: Language = {
     ],
     comesTomorrow: ["Wonderful.", "See you tomorrow, then."],
     asksElsewhere: ["A pity.", "I'll ask somewhere else."],
+    hasBooked: ["I phoned yesterday.", "You were keeping a room for me."],
+    turnedAwayBooked: [
+      "But I phoned!",
+      "And here I thought you wrote it down.",
+    ],
     getsTowel: ["Oh, the towel!", "Thank you so much."],
     getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
     asksForCoffee: [
@@ -309,6 +314,7 @@ export const en: Language = {
     seeToIt: "Oh dear. I'll see to it.",
     onMyWay: "I'm on my way!",
     keepRoom: "I'll keep Room {{room}} for you.",
+    giveBooked: "Welcome! It's Room {{room}}.",
     noRoomTomorrow: "I'm sorry, we're full tomorrow.",
     rightWithYou: "I'll be right with you.",
     goOn: "Continue",

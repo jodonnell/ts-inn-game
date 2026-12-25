@@ -220,6 +220,11 @@ export const es: Language = {
     ],
     comesTomorrow: ["Estupendo.", "Pues hasta mañana."],
     asksElsewhere: ["Qué lástima.", "Preguntaré en otro sitio."],
+    hasBooked: ["Llamé ayer.", "Me guardaba usted una habitación."],
+    turnedAwayBooked: [
+      "¡Pero si llamé!",
+      "Y yo creyendo que lo había apuntado.",
+    ],
     getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
     getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
     asksForCoffee: [
@@ -306,6 +311,7 @@ export const es: Language = {
     seeToIt: "Vaya. Ahora lo arreglo.",
     onMyWay: "¡Voy enseguida!",
     keepRoom: "Le guardo la habitación {{room}}.",
+    giveBooked: "¡Adelante! Es la habitación {{room}}.",
     noRoomTomorrow: "Lo siento, mañana estamos completos.",
     rightWithYou: "Enseguida estoy con usted.",
     goOn: "Continuar",

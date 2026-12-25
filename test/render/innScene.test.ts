@@ -212,6 +212,28 @@ describe("the inn's scene", () => {
     expect(seenOn(CONFIG.stepsPerDay)).toBe("walls")
   })
 
+  it("has one at the key of any other room that somebody has booked", () => {
+    const { scene, show } = namedInn()
+    const others = Object.entries(innWorld.guestRooms).filter(
+      ([room]) => room !== RESERVED,
+    )
+    for (const [room, { keySlot }] of others) {
+      const middle = (keySlot.x + keySlot.width / 2) / CONFIG.unitsPerTile
+      // Once no room is reserved for the ending any more
+      const start = game({ ann: lobby }, { step: CONFIG.stepsPerDay })
+      const kept = { who: "planner", room, at: 0 } as const
+      const seenWith = (bookings: GameState["bookings"]) => {
+        show(still({ ...start, bookings }), "ann")
+        const z = cornerOf("lobby").z + 4.1
+        return [0.4, 0.5, 0.55, 0.6].map((y) =>
+          seenAt(scene, { x: middle, y, z }),
+        )
+      }
+      expect(seenWith({ ...start.bookings, kept })).toContain("reserved sign")
+      expect(seenWith(start.bookings)).not.toContain("reserved sign")
+    }
+  })
+
   it("has the number of each guest room over its door, and its name on it", () => {
     const { hallway } = innWorld.rooms
     const { scene, show } = namedInn()

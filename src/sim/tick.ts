@@ -1,4 +1,4 @@
-import { stepArrivals } from "./arrivals"
+import { stepArrivals, stepBooked } from "./arrivals"
 import { stepBookings } from "./bookings"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
@@ -133,6 +133,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,
+  stepBooked,
 ]
 
 /** And what happens after they have walked, with the step counted. These are in order too. */

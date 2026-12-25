@@ -1,4 +1,5 @@
 import { MASTER_BEDROOM, ROOM_5 } from "./dialogue"
+import { roomBookedFor } from "./booked"
 import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { wrongIn } from "./faults"
@@ -50,23 +51,27 @@ export const otherRoomFor = (world: World, state: Rooms): string | null =>
  * master bedroom, which has an answer of its own. One that is ready comes first.
  */
 export const roomToOffer = (world: World, state: Rooms): string | null => {
-  if (!isTaken(state.guests, ROOM_5) && canBeGiven(world, state, ROOM_5))
-    return null
+  const isFree = (room: string) =>
+    !isTaken(state.guests, room) && !isReserved(world, state, room)
+  if (isFree(ROOM_5) && canBeGiven(world, state, ROOM_5)) return null
   const free = roomsToGiveIn(world, state).filter(
-    (room) => room !== MASTER_BEDROOM && !isTaken(state.guests, room),
+    (room) => room !== MASTER_BEDROOM && isFree(room),
   )
   const ready = free.find((room) => wrongIn(world, state, room) === null)
   return ready ?? free[0] ?? null
 }
 
-/** Whether no room is left for anybody. */
+/** Whether no room is left for anybody, or for this guest, who may have booked one. */
 export const isFull = (
   world: World,
   guests: readonly Guest[],
   when: WhenOpen,
+  guestId = "",
 ) =>
   roomsToGiveIn(world, when).every(
-    (room) => isTaken(guests, room) || isReserved(world, when, room),
+    (room) =>
+      isTaken(guests, room) ||
+      (isReserved(world, when, room) && roomBookedFor(when, guestId) !== room),
   )
 
 /**

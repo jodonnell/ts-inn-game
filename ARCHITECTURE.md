@@ -276,6 +276,13 @@ By day, but for the first, one who is up in their room may ring the phone at the
 what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
 does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
 change nothing else that is drawn.
+On some evenings from Saturday on somebody phones from outside (`bookings.ts`), on the same line, by an id that is no guest's
+(`CALLER` in `booked.ts`). They ask for a room for the next day and say what they pay: who may ask, and all that sets
+them apart, is in `config/bookings.ts`. A yes keeps a room for them (`bookings.kept`): one that nobody has, or else one
+whose guest leaves by then. `isReserved` tells of it wherever it matters, so nobody else is offered it, and its key
+stays on its hook, with a sign, until they are there. One less is drawn of those who come that day, and `stepBooked` in `arrivals.ts` has
+them come. They are guests like all others then, but for `booked`, which says who they are. The room is kept until they have one, or have left, or
+until their day is over.
 What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
 them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
 of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the

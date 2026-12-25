@@ -1362,3 +1362,29 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (5.1) Built as a prototype on a branch of its own, before the game was played as it is. Default: not merged yet.
+- (5.1) Somebody phones on six days in ten, between 5 and 7 PM, or until 8 PM if the line is busy or somebody waits at
+  the desk. It is `src/sim/config/bookings.ts`. Default: so.
+- (5.1) They get a room that nobody has by then. If there is none, they get one whose guest checks out by the next day, or in a
+  full inn, which is a good one, nobody would ever phone. Default: so.
+- (5.1) Which room it is is settled as the phone rings, and the player hears it in their own answer. Default: so.
+- (5.1) A room that is empty as somebody says yes stays empty that night too, though a guest who comes late could have
+  had it. Default: so, as the user asked for it to be kept from then on.
+- (5.1) Nobody phones while a room is still kept for who phoned the day before. Default: so.
+- (5.1) A call has no second try, and who hears nothing after their question for an hour of the inn hangs up. Default: so.
+- (5.1) There is one who has nothing wrong with them, for it to be worth listening: they go to bed at ten, stay for one night and
+  pay 20% more. Default: so.
+- (5.1) They come between noon and 5 PM. Check-out is over by 11 AM, so there is an hour at least to make up the room.
+  Default: so.
+- (5.1) A sign "Reserved" hangs at the key, as at that of the master bedroom on Friday, and the key can't be taken before
+  they are there. There is no note besides. Default: so.
+- (5.1) At the desk they can also be handed the key of any other room, which frees the one that was kept. Default: so.
+- (5.1) If their room is still taken as they come, they are offered others as anybody is, and lose patience as fast.
+  Turned away they complain, but it costs nothing. Should it? Default: no.
+- (5.1) A kept room is free again as soon as they have another, have had enough of waiting, or were turned away, and at
+  4 AM after their day at the latest. Default: so.
+- (5.1) If the room closes meanwhile they come all the same, and ask as anybody does. In the inn as it is that can't
+  happen, as the storm closes its rooms before they could be kept. Default: so.
+- (5.1) The price is told as "I'd pay 60", for a stay that wins 4 stars. It goes up and down by their stars as for all.
+  Default: so.
+- (5.1) SAVE_VERSION 86, no upgrade. Default: so.

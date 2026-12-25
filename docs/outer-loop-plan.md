@@ -159,7 +159,7 @@ First of all, as they are small. They need a rule of their own each, so the pric
 
 Until now there is much to buy, but little to decide. Who is short of money says yes to people they shouldn't.
 
-- [ ] 5.1 **Somebody asks on the phone for a room for tomorrow**, and says what they are like and what they pay. Yes or no.
+- [x] 5.1 **Somebody asks on the phone for a room for tomorrow**, and says what they are like and what they pay. Yes or no.
       Yes keeps an open, free room for them, for all players. No costs nothing. Nobody who answers: they ask elsewhere.
 - [ ] 5.2 **The hen party.** Three women in one room for one night, for three times its price. They come home late and drunk,
       sing, keep their neighbors awake, and leave the room a ruin. Those neighbors pay less for it, by their stars.

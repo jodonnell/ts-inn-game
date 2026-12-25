@@ -7,7 +7,8 @@ import { isRubbish, litterIn, thingOf } from "./litter"
 import { isLoose } from "./mice"
 import { isMorningAfter } from "./morningAfter"
 import { isClosing } from "./openRooms"
-import { isReserved } from "./reserved"
+import { withoutRoom } from "./booked"
+import { isReservedByWorld } from "./reserved"
 import type { GameState } from "./state"
 import { isOn, type Place, type World } from "./world"
 
@@ -69,7 +70,7 @@ const canClose = (
   config: Config,
 ): boolean =>
   !isTaken(state.guests, room) &&
-  !isReserved(world, state, room, config) &&
+  !isReservedByWorld(world, state, room, config) &&
   !isMorningAfter(world, state, config) &&
   state.players.every(({ inBed, away }) => away || inBed === undefined) &&
   !isAnybodyThere(world, state, room, config)
@@ -194,6 +195,7 @@ const close = (
     keys: { ...state.keys, [room]: "rack" },
     ...(door !== undefined && { doors: { ...state.doors, [door]: false } }),
     closedRooms: [...state.closedRooms, room],
+    bookings: withoutRoom(state.bookings, room),
     stormHit: { ...state.stormHit, [room]: state.step },
   }
 }

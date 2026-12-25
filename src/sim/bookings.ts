@@ -5,13 +5,15 @@ import { roomToKeep } from "./freeRooms"
 import { isOnPhone } from "./phone"
 import { numberIn, randomBelow } from "./random"
 import { shared } from "./shared"
-import type { Bookings, GameState } from "./state"
+import type { Bookings, GameState, Guest } from "./state"
 import type { World } from "./world"
 
 /*
  * On some evenings somebody phones from outside, and asks for a room for the next day.
  * They say what they are like and what they pay, and get a yes or no. After a yes a room
- * is kept for them. If nobody answers, or hangs up on them, they ask elsewhere: nobody
+ * is kept for them, and nobody else is offered it or gets its key. They come on that day,
+ * see arrivals.ts, and say so at the desk. If the room isn't free or ready by then, or has
+ * closed, they wait and complain as anybody else does. If nobody answers, or hangs up on them, they ask elsewhere: nobody
  * phones twice.
  *
  * They ring the same phone as guests do, by an id of their own, so that how long it
@@ -44,16 +46,26 @@ const planCall = (
   }
 }
 
-/** Without a room that is kept once it is closed, or the day is over for which it was. */
+/** Whether who booked a room is there and still after it: they have none, and don't leave. */
+export const isAfterIt = (guest: Guest | undefined): boolean =>
+  guest?.room === null && guest.plan !== "leave"
+
+/**
+ * Without a room that is kept once the day is over for which it was, or whoever it is for
+ * has a room, be it that or another, has had enough of waiting, or was turned away.
+ */
 const withoutOver = (
   bookings: Bookings,
-  { closedRooms }: Pick<GameState, "closedRooms">,
+  { guests }: Pick<GameState, "guests">,
   today: number,
   config: Config,
 ): Bookings => {
   const { kept, ...others } = bookings
   const isOver =
-    kept && (closedRooms.includes(kept.room) || dayOf(kept.at, config) < today)
+    kept &&
+    (dayOf(kept.at, config) < today ||
+      (kept.guest !== undefined &&
+        !isAfterIt(guests.find(({ id }) => id === kept.guest))))
   return isOver ? others : bookings
 }
 

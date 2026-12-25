@@ -421,10 +421,12 @@ export type Bookings = Readonly<{
    */
   call?: Readonly<{ at: number; who: CallerId; room?: string }>
   /**
-   * The room that is kept for somebody who was told yes, and when they come. It is
-   * missing if there is none.
+   * The room that is kept for somebody who was told yes, and when they come. `guest` is
+   * their id from when they have. It is missing if there is none, and again once they
+   * have a room or are gone, whichever it is. They come all the same if the room has
+   * closed meanwhile: only `room` is missing then.
    */
-  kept?: Readonly<{ who: CallerId; room: string; at: number }>
+  kept?: Readonly<{ who: CallerId; room?: string; at: number; guest?: string }>
 }>
 
 /** Sally, who cleans the inn: see maid.ts. */

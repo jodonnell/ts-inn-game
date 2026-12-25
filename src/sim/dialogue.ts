@@ -183,6 +183,9 @@ export type LineId =
   | "plannerAsks"
   | "comesTomorrow"
   | "asksElsewhere"
+  /** Said at the desk by one of them the next day, and if there is no room after all. */
+  | "hasBooked"
+  | "turnedAwayBooked"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -262,6 +265,8 @@ export type ChoiceId =
   /** To who phones for a room for the next day: see bookings.ts. */
   | "keepRoom"
   | "noRoomTomorrow"
+  /** The same as they come for it. */
+  | "giveBooked"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -317,6 +322,7 @@ export type Condition =
   | "mustStay"
   | "mayLeave"
   | "canKeep"
+  | "hasBooked"
 
 export type Line = Readonly<{
   /**
@@ -373,6 +379,7 @@ type Answered = Omit<Line, "sentences">
 const NEEDS_ROOM: Answered = {
   choices: [
     { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
+    { id: "giveBooked", next: "willWait", when: "hasBooked" },
     { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
     { id: "offerRoom", next: "willWait", when: "hasRoom" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
@@ -590,6 +597,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   plannerAsks: { ...ASKS_FOR_TOMORROW, sentences: [40, 35, 29] },
   comesTomorrow: { ...plain(10, 23), isByPhone: true },
   asksElsewhere: { ...plain(12, 25), isByPhone: true },
+  hasBooked: { ...NEEDS_ROOM, sentences: [19, 31] },
+  turnedAwayBooked: { ...plain(15, 36), outcome: "turnAway" },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

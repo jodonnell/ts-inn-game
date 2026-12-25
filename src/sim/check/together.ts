@@ -1,6 +1,6 @@
 import { newGuestId } from "../arrivals"
 import { CALLER } from "../booked"
-import { isOnLine } from "../bookings"
+import { isAfterIt, isOnLine } from "../bookings"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
@@ -20,7 +20,7 @@ import { amountFor, moneyOf } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
-import type { GameState, Power, Whereabouts } from "../state"
+import type { GameState, Guest, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
@@ -180,9 +180,11 @@ const isPhoneRight: Rule = (world, state, config) => {
  * could get, and says nothing but that. A room is kept from one day to the next.
  */
 const areBookingsRight: Rule = (_, state, config) => {
-  const { bookings, players, closedRooms } = state
+  const { bookings, players, guests, closedRooms } = state
   const { call, kept, day } = bookings
   const today = dayOf(timeOf(state, config), config)
+  const isTheirs = (guest: Guest) =>
+    guest.id === kept?.guest && guest.booked === kept.who && isAfterIt(guest)
   const lines = players.flatMap(({ talk }) =>
     talk?.guest === CALLER ? [talk.line] : [],
   )
@@ -191,8 +193,10 @@ const areBookingsRight: Rule = (_, state, config) => {
     lines.every((line) => DIALOGUE[line].isByPhone) &&
     (!call || dayOf(call.at, config) === day) &&
     (!kept ||
-      (!closedRooms.includes(kept.room) &&
-        [today, today + 1].includes(dayOf(kept.at, config))))
+      ((kept.room === undefined || !closedRooms.includes(kept.room)) &&
+        [today, today + 1].includes(dayOf(kept.at, config)) &&
+        (kept.guest === undefined || guests.some(isTheirs)))) &&
+    guests.every(({ booked, cameLater }) => !booked || cameLater)
   )
 }
 

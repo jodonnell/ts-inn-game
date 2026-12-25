@@ -20,9 +20,15 @@ import { isTalkedTo } from "./standing"
 
 /** What all the nights of a guest cost, in the room they have, if any. */
 const fullPriceOf = (
-  { room, cameOn, checksOut }: Guest,
-  { roomPrices }: Config,
-): number => (room === null ? 0 : (checksOut - cameOn) * roomPrices[room])
+  { room, cameOn, checksOut, booked }: Guest,
+  { roomPrices, bookings: { callers } }: Config,
+): number => {
+  if (room === null) return 0
+  // Who has phoned pays as they said.
+  const percent = booked === undefined ? 100 : callers[booked].pays
+  const nights = checksOut - cameOn
+  return Math.round((nights * roomPrices[room] * percent) / 100)
+}
 
 /** What they would pay for them now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>

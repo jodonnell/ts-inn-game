@@ -169,7 +169,8 @@ export const eventsIn = (
     ),
     kept: maybe(
       recordOf<NonNullable<Bookings["kept"]>>({
-        ...{ at: isMinute, who: isCaller, room: isGuestRoom },
+        ...{ at: isMinute, who: isCaller, room: maybe(isGuestRoom) },
+        guest: maybe(isId),
       }),
     ),
   })

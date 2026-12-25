@@ -173,6 +173,7 @@ const SHAPE = [
   "bookings.call.who: string",
   "bookings.day: number",
   "bookings.kept.at: number",
+  "bookings.kept.guest: string",
   "bookings.kept.room: string",
   "bookings.kept.who: string",
   "bookings.random: number",
@@ -236,6 +237,7 @@ const SHAPE = [
   "guests[][12].bitten.way[].room: string",
   "guests[][12].bitten.way[].x: number",
   "guests[][12].bitten.way[].y: number",
+  "guests[][12].booked: string",
   "guests[][12].busyUntil: number",
   "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
@@ -880,8 +882,13 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   // Somebody phones for a room for tomorrow, and one is kept for somebody.
   const asks = { who: "planner", room: "room-1", at: DAY } as const
+  const expected = { ...asks, guest: "guest-1" }
   const booked: GameState = {
-    ...{ ...known, bookings: { random: 1, day: 1, call: asks, kept: asks } },
+    ...{
+      ...known,
+      bookings: { random: 1, day: 1, call: asks, kept: expected },
+    },
+    guests: known.guests.map((each) => ({ ...each, booked: "planner" })),
   }
   const states = [
     booked,
@@ -990,6 +997,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "gooseBitMe",
       "hadToGetOut",
       "hasBadBack",
+      "hasBooked",
       "hasBusToCatch",
       "hasReservation",
       "headHurts",
@@ -1078,6 +1086,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "triesToSleep",
       "tryTheFuseBox",
       "turnedAway",
+      "turnedAwayBooked",
       "turnedAwayFull",
       "turnedAwayToday",
       "upForHours",
