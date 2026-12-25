@@ -16,6 +16,7 @@ import {
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"
+import { clockSpots } from "@/src/sim/alarmClocks"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
@@ -781,6 +782,28 @@ describe("the phone at the desk", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(ringFor("dan", [ringing])).toEqual([0])
+  })
+})
+
+describe("an alarm clock", () => {
+  const room = "room-3"
+  const all = clockSpots(innWorld, room, CONFIG).map(() => ({ at: 0 }))
+  const ringing = {
+    ...gameWith({ ann: { place: IN_HALLWAY }, bob: { place: innWorld.desk } }),
+    clocks: {
+      ...{ by: "kevin", room, day: 0 },
+      all: all.with(5, { at: 0, rings: 1 } as (typeof all)[number]),
+    },
+  }
+
+  it("is heard while it rings, less from further away, and else not", () => {
+    const quiet = { ...ringing, clocks: { ...ringing.clocks, all } }
+    const [near, far] = ["ann", "bob"].map((id) =>
+      loudnessOf("alarm", id, [ringing, quiet]),
+    )
+    expect(near[0]).toBeGreaterThan(far[0])
+    expect(far[0]).toBeGreaterThan(0)
+    expect([near[1], far[1]]).toEqual([0, 0])
   })
 })
 
