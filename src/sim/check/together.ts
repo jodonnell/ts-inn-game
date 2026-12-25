@@ -151,6 +151,10 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
         (doorLeft === "noticed" || doorLeft <= step)),
   )
 
+/** Only an open door is about to shut itself. */
+const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
+  Object.entries(ajar).every(([id, since]) => doors[id] && since <= step)
+
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
   const { step, players, guests } = state
@@ -395,7 +399,7 @@ const RULES: readonly Rule[] = [
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

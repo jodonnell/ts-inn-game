@@ -1362,3 +1362,14 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## Upgrades with a rule of their own
+
+Built overnight on 2026-12-25, on a branch of their own, as in 4.3 and 4.4 of `docs/outer-loop-plan.md`. All prices and
+numbers are first guesses in `CONFIG.innShop`, and none has been played.
+
+- (Door closers) An open door shuts itself 5 seconds after the last player has gone from it, on either side, and a guest
+  minds after 8. It does so softly and wakes nobody. All doors have one, those of bathrooms and the front door too.
+  Default: so.
+- (Door closers) A player who is further away in the same room doesn't keep it open. Default: so.
+- SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

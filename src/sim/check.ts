@@ -42,6 +42,12 @@ import type { World } from "./world"
 /** What each world and config are checked with, as it takes long to put together. */
 const CHECKS = new WeakMap<World, WeakMap<Config, Is<GameState>>>()
 
+/** The doors of an inn, by their ids. */
+const doorsIn = ({ rooms }: World): ReadonlySet<string> =>
+  new Set(
+    Object.values(rooms).flatMap(({ doors }) => doors.map(({ id }) => id)),
+  )
+
 /** Whether each part of a state is right by itself. */
 const stateIn = (world: World, config: Config): Is<GameState> => {
   const known = CHECKS.get(world)?.get(config)
@@ -79,6 +85,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
     innOwns: setOf(keyOf(config.innShop)),
+    ajar: maybe(areOf(doorsIn(world), isStep)),
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),
       coffeeBreaks: listOf(isDay),

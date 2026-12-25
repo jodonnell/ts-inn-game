@@ -304,6 +304,7 @@ export const es: Language = {
     goodNight: "Buenas noches",
     runningShoes: "Zapatillas de correr",
     bigCoffeeMachine: "Cafetera más grande",
+    doorClosers: "Cierrapuertas",
     fullDays: "Sally, jornada completa",
     coffeeBreaks: "Café para Sally",
     goodMorning: "¡Buenos días!",
@@ -366,6 +367,7 @@ export const es: Language = {
   aboutItem: {
     runningShoes: "Te mueves un {{percentFaster}} % más rápido.",
     bigCoffeeMachine: "Hace {{holds}} tazas en vez de {{before}}.",
+    doorClosers: "Las puertas abiertas se cierran solas.",
     fullDays: "Desde mañana, de 7 a 19 h.",
     coffeeBreaks: "Con una taza va un {{percentFaster}} % más rápido.",
   },

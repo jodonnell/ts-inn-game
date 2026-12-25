@@ -552,6 +552,11 @@ export type GameState = Readonly<{
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly InnItemId[]
   /**
+   * Since which step nobody has been by each door that is open, by its id. It is missing
+   * until doors shut themselves: see doorClosers.ts.
+   */
+  ajar?: Readonly<Record<string, number>>
+  /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
    * them on she does, from the second not any more, and so on by turns. See extras.ts.
    */

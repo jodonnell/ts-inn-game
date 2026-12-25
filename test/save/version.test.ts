@@ -158,6 +158,7 @@ const rooms = () =>
 
 /** Of version 14, as a save writes it */
 const SHAPE = [
+  "ajar.hallway/lobby: number",
   "arrivals.came: number",
   "arrivals.day: number",
   "arrivals.due[]: number",
@@ -861,6 +862,8 @@ it("has a new version whenever older saves may not fit any more", () => {
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
+  const ajar = { "hallway/lobby": step }
+  const closing: GameState = { ...known, innOwns: ["doorClosers"], ajar }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
     maid: { ...sally.maid, tells: ["fullDays"] },
@@ -873,6 +876,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
+    ...[closing],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -903,7 +907,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 85,
+    version: 86,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
