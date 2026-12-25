@@ -13,6 +13,7 @@ import { happinessOf, reasonsOf } from "@/src/sim/stays"
 import type { GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
+import { whereItGoes } from "@/src/sim/whereTo"
 import {
   distance,
   middleOf,
@@ -285,6 +286,34 @@ describe("the spare bed", () => {
     expect(woken.length).toBeGreaterThan(0)
     expect(woken[0].says?.line).toBe("whatIsThatNoise")
     expect(wokenBy(["ann", "bob"])).toEqual([])
+  })
+})
+
+describe("where the spare bed goes", () => {
+  const whereFor = (state: GameState) =>
+    whereItGoes(world, state, playerOf(state), CONFIG)
+
+  it("glows for who has hold of it, or else the door towards there", () => {
+    const start = broken()
+    const { room, spare } = start.brokenBed!
+    const held = { ...start.brokenBed!, heldBy: ["ann"] }
+    const inCloset = { ...placed(start, { ann: spare }), brokenBed: held }
+    const [closetDoor] = world.rooms["supply-closet"].doors
+    expect(whereFor(inCloset)).toEqual({ goals: [], door: closetDoor.id })
+    const { guestDestination } = world.guestRooms[room]
+    expect(whereFor(placed(inCloset, { ann: guestDestination }))).toEqual({
+      ...{ goals: [{ kind: "bed", id: bedIn(start).id }], door: null },
+    })
+  })
+
+  it("shows who has empty hands the door towards it", () => {
+    const start = broken()
+    const { room } = start.brokenBed!
+    const { hallwayEntrance } = world.guestRooms[room]
+    const [closetDoor] = world.rooms["supply-closet"].doors
+    expect(whereFor(placed(start, { ann: hallwayEntrance })).door).toBe(
+      closetDoor.id,
+    )
   })
 })
 
