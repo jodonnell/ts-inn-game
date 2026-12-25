@@ -40,8 +40,7 @@ export const inn = (
   players?: Parameters<typeof morning>[0] & object,
 ): GameState => ({
   ...morning({
-    ...players,
-    ...{ rooms: ROOMS, minutes },
+    ...{ rooms: ROOMS, ...players, minutes },
     change: { decided: Math.floor(minutes / DAY), ...change },
   }),
   ...{ ...NOBODY_COMES, ...ALL_REPAIRED, ...OPEN },
