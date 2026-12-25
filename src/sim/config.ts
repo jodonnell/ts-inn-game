@@ -4,6 +4,7 @@ import { CREATURES } from "./config/creatures"
 import { GUESTS } from "./config/guests"
 import { HAPPINESS } from "./config/happiness"
 import { LUGGAGE } from "./config/luggage"
+import { KEEPSAKES } from "./config/keepsakes"
 import { MONEY } from "./config/money"
 import { PLAYERS } from "./config/players"
 import { RING } from "./config/ring"
@@ -50,6 +51,7 @@ const NUMBERS = {
   ...FOAM,
   ...WASHER,
   ...SNOW,
+  ...KEEPSAKES,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

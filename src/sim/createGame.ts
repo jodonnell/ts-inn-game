@@ -87,6 +87,7 @@ export const createGame = (
     bags: {},
     towels: {},
     cups: {},
+    keepsakes: {},
     linen: {},
     luggage: {},
     cart: cartAtHome(world, CONFIG),
@@ -97,6 +98,7 @@ export const createGame = (
     stormIn: null,
     wind: null,
     visit: null,
+    shoe: null,
     webs: {},
     boards: {},
     keys: Object.fromEntries(
@@ -125,6 +127,7 @@ export const createGame = (
     foam: null,
     leaks: {},
     buckets: {},
+    brokenBed: null,
     payments: [],
     takenBefore: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },

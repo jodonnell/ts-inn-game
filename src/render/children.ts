@@ -29,12 +29,17 @@ import type { ChildLeft } from "@/src/sim/morningPlan"
 
 /** They are so much smaller than a grown-up, but for their heads. */
 const SIZE = 0.62
-const HEAD_SIZE = 1.22
+export const HEAD_SIZE = 1.22
 
 /** Someone small who runs with their arms up, and waves them about. */
-const runningAt = (ran: number, pace: number, which: number): Stance => {
-  const steps = ran / (SIZE * strideOf(pace / SIZE))
-  const stance = walkAt(steps, pace / SIZE)
+export const runningAt = (
+  ran: number,
+  pace: number,
+  which: number,
+  size = SIZE,
+): Stance => {
+  const steps = ran / (size * strideOf(pace / size))
+  const stance = walkAt(steps, pace / size)
   const armAt = (side: Side): Arm => {
     const waves = Math.sin(2 * Math.PI * steps + which + signOf(side))
     return {

@@ -2,7 +2,10 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { foamSpotsOf } from "../foam"
 import { LATER_EVENTS } from "../laterEvents"
+import { roomOfShoe } from "../shoe"
+import { KEEPSAKES } from "../keepsakes"
 import type {
+  BrokenBed,
   Fighter,
   Foam,
   Goose,
@@ -21,6 +24,9 @@ import type {
   Phone,
   Ring,
   Seance,
+  Toddler,
+  Shoe,
+  Priscilla,
   Troubles,
   Visit,
   Walker,
@@ -29,7 +35,7 @@ import { smokingStove } from "../smoke"
 import { frontDoorOf } from "../visitor"
 import { rainOn } from "../weather"
 import { isWhereWasherGoes } from "../washer"
-import type { World } from "../world"
+import { isInStreet, type World } from "../world"
 import {
   type Is,
   type Fields,
@@ -76,7 +82,8 @@ export const eventsIn = (
     )
   | ("troubles" | "ring" | "foam" | "walker")
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
-  | "snowFight"
+  | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
+  | ("thiefWaits" | "shoe" | "priscilla" | "priscillaWaits")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -206,6 +213,33 @@ export const eventsIn = (
     ({ calls }) => world.phone !== undefined || calls.length === 0,
   )
 
+  const { prints, printEvery, rests } = config.toddler
+  /** They never get out on the street, and somebody has their hand only if they are held. */
+  const isToddler = where(
+    recordOf<Toddler>({
+      place: isPlace,
+      home: keyOf(world.guestRooms),
+      does: keyOf<Toddler["does"]>({
+        runs: 0,
+        giggles: 0,
+        held: 0,
+        goesHome: 0,
+      }),
+      random: isRandom,
+      since: isStep,
+      rests: whole(0, rests.to),
+      prints: whole(0, prints),
+      far: whole(0, printEvery * config.unitsPerTile),
+      way: maybe(isWay),
+      by: maybe(isId),
+      brought: maybe(isTrue),
+    }),
+    ({ place, does, by, brought }) =>
+      !isInStreet(world, place) &&
+      (does === "held") === (by !== undefined) &&
+      (brought === undefined || does === "goesHome"),
+  )
+
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
   const isArrivals = ({ day, came, due }: Arrivals) => {
     const { onFirst, later, ...first } = config.arrivals
@@ -324,6 +358,44 @@ export const eventsIn = (
     ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
   )
 
+  const isBrokenBed = where(
+    recordOf<BrokenBed>({
+      ...{ guest: isId, room: keyOf(world.guestRooms), since: isStep },
+      ...{ spare: isPlace, heldBy: setOf(isId) },
+      ...{ takes: maybe(isTrue), goesHome: maybe(isTrue) },
+    }),
+    ({ heldBy, takes, goesHome }) =>
+      heldBy.length <= (takes ? 0 : 2) && (takes || !goesHome) === true,
+  )
+
+  /** It is still to be told of, or has been. */
+  const isShoe = where(
+    recordOf<Shoe>({
+      id: isId,
+      look: whole(0, config.arrivals.looks - 1),
+      ringsAt: maybe(isMinute),
+      missed: maybe(whole(1, config.shoe.tries - 1)),
+      told: maybe(isStep),
+      asked: maybe(isTrue),
+      left: maybe(isStep),
+      says: maybe(isSaid),
+    }),
+    ({ id, ringsAt, missed, told, asked, left, says }) =>
+      roomOfShoe(world, id) !== undefined &&
+      (told === undefined
+        ? ringsAt !== undefined && !(asked ?? left ?? says)
+        : ringsAt === undefined && missed === undefined),
+  )
+
+  const isPriscilla = recordOf<Priscilla>({
+    guest: isId,
+    since: isMinute,
+    lays: maybe(whole(0, KEEPSAKES.length - 1)),
+    took: where(setOf(isId), ({ length }) => length <= config.keepsakes.takers),
+    wants: maybe(isTrue),
+    asked: maybe(isTrue),
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -358,6 +430,8 @@ export const eventsIn = (
     ),
     goose: isGoose,
     snowFight: maybe(isSnowFight),
+    toddler: maybe(isToddler),
+    toddlerWaits: maybe(isMinute),
     power: orNull(isPower),
     smoke: orNull(isSmoke),
     wind: orNull(isWind),
@@ -379,6 +453,12 @@ export const eventsIn = (
     stormIn: orNull(isStormIn),
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),
+    brokenBed: orNull(isBrokenBed),
+    bedWaits: maybe(isMinute),
+    thiefWaits: maybe(isMinute),
+    shoe: orNull(isShoe),
+    priscilla: maybe(isPriscilla),
+    priscillaWaits: maybe(isMinute),
     phone: isPhone,
     maid: isMaid,
   }

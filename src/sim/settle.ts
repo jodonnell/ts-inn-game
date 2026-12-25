@@ -3,6 +3,7 @@ import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import { tellTime } from "./clocksBack"
 import type { Config } from "./config"
+import { accuse } from "./confronting"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
@@ -15,10 +16,13 @@ import { hasSuitcase } from "./luggage"
 import { plead } from "./mice"
 import { payEvening } from "./money"
 import { takeCall } from "./phone"
+import { meetOwner } from "./shoe"
+import { apologize } from "./shoeSorry"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
 import { tapTeeth } from "./teeth"
 import { hushFight, throwBack } from "./snowTaps"
+import { takeHold } from "./spareBed"
 import type { GameState } from "./state"
 import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
@@ -34,6 +38,7 @@ import {
 } from "./talking"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { catchToddler } from "./toddler"
 import type { World } from "./world"
 
 /*
@@ -55,6 +60,7 @@ type Shared = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "keepsakes"
   | "linen"
   | "luggage"
   | "cart"
@@ -68,6 +74,8 @@ type Shared = Pick<
   | "payments"
   | "takenBefore"
   | "earned"
+  | "tips"
+  | "shoe"
   | "spent"
   | "paidUp"
   | "fixtures"
@@ -80,6 +88,8 @@ type Shared = Pick<
   | "ring"
   | "seance"
   | "snowFight"
+  | "toddler"
+  | "brokenBed"
 >
 
 /**
@@ -99,7 +109,8 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, ring } = state
-  const { buckets, leaks, snowFight } = state
+  const { buckets, leaks, snowFight, toddler } = state
+  const { brokenBed, tips, shoe, keepsakes } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -146,6 +157,8 @@ export const settle = (
               ...([did.kind === "mayShower", step + 1] as const),
             ),
           }
+        case "accuse":
+          return accuse(current, did.guest)
         case "hush":
           return {
             ...current,
@@ -175,8 +188,18 @@ export const settle = (
         case "takeTeeth":
         case "showTeeth":
           return tapTeeth(current, did, player.id)
+        case "catch":
+          return {
+            ...current,
+            toddler: catchToddler(current.toddler, player.id),
+          }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
+        case "apologize":
+          return apologize(current, did, player.id, step + 1)
+        case "giveShoe":
+        case "askToWait":
+          return meetOwner(current, did, player.id, step + 1, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -204,6 +227,7 @@ export const settle = (
         case "binFull":
         case "needsLinen":
         case "needsTowels":
+        case "takeShoe":
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
@@ -212,6 +236,7 @@ export const settle = (
         case "hangTowels":
         case "setBucket":
         case "emptyBucket":
+        case "giveKeepsake":
         case "pourCoffee":
         case "returnCup":
         case "giveCoffee":
@@ -226,6 +251,12 @@ export const settle = (
         case "basketFull":
         case "needsHands":
           return current
+        case "holdBed":
+        case "letGoOfBed":
+          return {
+            ...current,
+            brokenBed: takeHold(current.brokenBed, did, player.id),
+          }
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -250,12 +281,14 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart, ring },
+      ...{ luggage, cart, ring, brokenBed, shoe, keepsakes },
+      ...(tips && { tips }),
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...{ buckets, leaks },
       ...(state.seance && { seance: state.seance }),
       ...(snowFight && { snowFight }),
+      ...(toddler && { toddler }),
       players: stepped.map(({ player }) => player),
     },
   )

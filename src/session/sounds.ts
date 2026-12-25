@@ -23,6 +23,7 @@ import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
+import { createBedEars } from "./sounds/bed"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { hearSnow } from "./sounds/snow"
@@ -157,6 +158,7 @@ export const createEars = ({
     ...{ listener, play, config },
   })
   const hearWasher = createWasherEars(listener, play)
+  const { hearBed } = createBedEars({ listener, play })
   const { floodHeard, hearDrain, hearGeyser, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -361,6 +363,7 @@ export const createEars = ({
       play("sigh")
     hearGoose(last, state)
     hearWasher(last, state)
+    hearBed(last, state)
     hearDrain(last, state)
     hearGeyser(last, state)
     hearDrips(last, state)

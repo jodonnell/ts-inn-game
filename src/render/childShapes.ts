@@ -4,6 +4,7 @@ import {
   bodice,
   cuff,
   hand,
+  LEG,
   limbs,
   lump,
   onCut,
@@ -64,6 +65,8 @@ type Look = Readonly<{
   shoes: number
   /** The colour of the one on their back. */
   backpack?: number
+  /** The colour of the stripes round their pajamas. */
+  stripes?: number
 }>
 
 /** Hair all over the back and the top, down to the ears. */
@@ -212,6 +215,39 @@ export const LOOKS: readonly Look[] = [
   },
 ]
 
+/** The one who runs off from bedtime, in striped pajamas, and with muddy feet. */
+export const TODDLER: Look = {
+  ...{ skin: 0xf2bd98, hair: 0xd9964a, top: curls, wears: "jumper" },
+  ...{ cloth: 0xf3ead6, trousers: 0xf3ead6, stripes: 0x3f7fc4 },
+  shoes: 0x5a3a22,
+}
+
+/** Bands round the chest, the arms and the legs. */
+const stripesOf = (color: number) => ({
+  body: [0.36, 0.44, 0.52, 0.6, 0.67].map((height) =>
+    piece(
+      TUMMY,
+      [18, 1],
+      (u, v) => [(2 * u - 1) * Math.PI, lerp(height, height + 0.035, v)],
+      ...([0.006, color] as const),
+    ),
+  ),
+  /** Round an arm or a leg, at these heights. */
+  round: (x: number, wide: number, heights: readonly number[]) =>
+    heights.map((height) =>
+      spindle(
+        { x, z: 0 },
+        [
+          [wide * 0.9, height],
+          [wide, height + 0.003],
+          [wide, height + 0.027],
+          [wide * 0.9, height + 0.03],
+        ],
+        ...([color, 10] as const),
+      ),
+    ),
+})
+
 const backpackOf = (color: number) => {
   const strap = shade(color, 0.7)
   return [
@@ -238,6 +274,8 @@ const backpackOf = (color: number) => {
 
 export const makeChild = (look: Look) => {
   const { skin, hair, cloth, wears, trousers, backpack } = look
+  const stripes =
+    look.stripes === undefined ? undefined : stripesOf(look.stripes)
   const head = makeHead({
     ...{ skin, size: [0.365, 0.325, 0.325], pear: 0.1 },
     lumps: [
@@ -268,13 +306,18 @@ export const makeChild = (look: Look) => {
         ...([0.005, shade(cloth, isCoat ? 0.8 : 1.35)] as const),
       ),
     ]),
+    ...withBody(stripes?.body ?? []),
     ...withBody(backpack === undefined ? [] : backpackOf(backpack)),
     ...limbs(ARM, (x, sign) => [
       sleeve(x, 0.05, cloth),
-      cuff(x, 0.053, shade(cloth, 0.8)),
+      cuff(x, 0.053, look.stripes ?? shade(cloth, 0.8)),
+      ...(stripes?.round(x, 0.053, [ARM.bends - 0.06, ARM.bends + 0.03]) ?? []),
       ...hand(x, sign, skin),
     ]),
     ...trouserLegs(trousers, 0.05),
+    ...(stripes
+      ? limbs(LEG, (x) => stripes.round(x, 0.053, [0.09, 0.17, 0.25]))
+      : []),
     ...shoes(look.shoes, isCoat ? 0.9 : 0.3, 1.12),
     ...withHead([
       ...head.shapes,

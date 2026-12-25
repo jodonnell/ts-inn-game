@@ -172,12 +172,14 @@ const refugeFrom = (
 const goUp = (world: World, guest: Guest): Guest => {
   const isDown =
     guest.plan === "goSit" ||
+    guest.plan === "goSteal" ||
     guest.plan === "sit" ||
     guest.plan === "stand" ||
     guest.plan === "toProtest" ||
     guest.plan === "protest" ||
     guest.plan === "getCoffee" ||
     guest.plan === "atMachine" ||
+    guest.plan === "potter" ||
     isAboutShower(guest)
   // Who is in a doorway gets through it first.
   if (!isDown || guest.through) return guest

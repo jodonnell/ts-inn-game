@@ -8,6 +8,7 @@ import {
 } from "@/src/sim/awaiting"
 import { CLUES } from "@/src/sim/clues"
 import { CLAIMS, WHEN_TOLD } from "@/src/sim/clocksBack"
+import { BED_SHOUTS } from "@/src/sim/brokenBed"
 import { CONFIG } from "@/src/sim/config"
 import { OF_STORM } from "@/src/sim/fedUp"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
@@ -25,9 +26,16 @@ import { IN_STREET, LEAVING } from "@/src/sim/smokedOut"
 import { SEANCE_LINES } from "@/src/sim/seance"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
-import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import {
+  DOOR_REMARKS,
+  EXCUSES,
+  PORTRAIT_REMARKS,
+  REMARKS,
+} from "@/src/sim/passingBy"
+import { OF_KEEPSAKES } from "@/src/sim/priscilla"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { RING_LINES } from "@/src/sim/stepRing"
+import { MUMBLES } from "@/src/sim/sleepwalking"
 
 /** All that is shouted at somebody who stays, one after another. */
 const shoutsWhileThere = () => {
@@ -45,6 +53,7 @@ describe("the dialogue", () => {
       ...["waitsForKey", "asksForPromised", "asksIfReady"],
       // In place of those, by who comes in by day
       "needsRoomByDay",
+      "comesToDie",
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",
@@ -52,6 +61,8 @@ describe("the dialogue", () => {
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
       ...OUTBURSTS,
+      ...MUMBLES,
+      ...["wokeInHallway", "whoIsInMyBed"],
       ...shoutsWhileThere(),
       ...MOUSE_SCREAMS,
       ...RING_LINES,
@@ -61,14 +72,20 @@ describe("the dialogue", () => {
       // While the hot water is short: see hotWater.test.ts
       ...["asksToShower", ...ABOUT_SHOWER],
       ...["washerWakes", "washerKnocks", "washerPasses"],
+      ...["toddlerRanOff", "toddlerIsBack", "toddlerWoreOut"],
+      ...[...BED_SHOUTS, "bedIsHere", "bedIsHereLate", "takesYourBed"],
+      "whatIsThatNoise",
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
       ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
+      ...["leftShoe", "cameForShoe", "waitsForShoe"],
+      ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...[...MINDS, "notMyLuggage"],
+      ...OF_KEEPSAKES,
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
       ...Object.values(THANKS_FOR_LUGGAGE),
       "buysSnack",
@@ -91,8 +108,7 @@ describe("the dialogue", () => {
       ...[...CLAIMS, ...WHEN_TOLD, "foundOutTheTime"],
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
-      ...DOOR_REMARKS,
-      ...PORTRAIT_REMARKS,
+      ...[...DOOR_REMARKS, ...PORTRAIT_REMARKS, ...EXCUSES],
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
@@ -105,6 +121,8 @@ describe("the dialogue", () => {
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
       ...OF_STORM,
+      // By a guest who is stopped: see confronting.test.ts
+      ...["whatIsIt", "isCaught", "goodbyeWithLoot"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

@@ -93,7 +93,7 @@ export type Leaving = Readonly<{
 /** How far that morning is, or null while players sleep, and once that door is shut. */
 export const leavingOf = (
   world: World,
-  state: When & Pick<GameState, "players">,
+  state: When & Pick<GameState, "players" | "guests">,
   config: Config,
 ): Leaving | null => {
   const now = nowIn(world, state, 0, config)

@@ -2,6 +2,7 @@ import {
   isInBed,
   isOffFeet,
   isRising,
+  isSleepwalking,
   isUpset,
   wayToBed,
   wayToDesk,
@@ -13,6 +14,7 @@ import { wrongIn } from "./faults"
 import { hasLuggageInHand } from "./luggage"
 import { asksAt, showerSpotOf } from "./hotWater"
 import { isInScene } from "./mice"
+import { spotFor } from "./loot"
 import { trackMud } from "./mud"
 import { restingAt } from "./meters"
 import { paceOf } from "./hangovers"
@@ -41,6 +43,7 @@ export type Around = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "keepsakes"
   | "linen"
   | "luggage"
   | "doors"
@@ -73,12 +76,14 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "getCoffee" ||
     plan === "goSit" ||
     plan === "toProtest" ||
+    plan === "goSteal" ||
     plan === "goUp" ||
     plan === "toAsk" ||
     plan === "toShower" ||
     plan === "toGripe" ||
     plan === "getOut" ||
     plan === "goIn" ||
+    plan === "potter" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -153,16 +158,19 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat } = guest
+  const { plan, room, seat, thief, pottersTo } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "getOut")
     return spotInStreet(world, state.guests.indexOf(guest), config)
+  if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (room !== null && (plan === "toAsk" || plan === "toGripe"))
     return asksAt(world, room, config)
   if (room !== null && plan === "toShower")
     return showerSpotOf(world, room, config)
+  if (plan === "goSteal" && thief?.goes)
+    return spotFor(world, thief.goes, config) ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (
     plan === "comeIn" ||
@@ -263,8 +271,8 @@ const stepGuest = (
     return changeTo(rise(world, state, guest, guest.doing, config))
   if (!isWalking(guest, state, config)) return state
   if (isStoppedShort(world, state, guest, config)) return state
-  // They have run already: see panic.ts.
-  if (isInScene(guest.doing)) return state
+  // They have run already, or walked in their sleep: see panic.ts and sleepwalking.ts.
+  if (isInScene(guest.doing) || isSleepwalking(guest.doing)) return state
 
   // Who has settled in goes to bed first, if there is one.
   const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null

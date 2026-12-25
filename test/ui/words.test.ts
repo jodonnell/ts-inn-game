@@ -1120,7 +1120,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush", "tellTime"] as const),
+          ...(["greet", "calm", "catch", "hush", "tellTime"] as const),
           ...(["takeTeeth", "showTeeth"] as const),
           ...(["throwSnow", "hushFight"] as const),
         ] as const
@@ -1242,6 +1242,9 @@ describe.each([
       "The lights went out during their séance.",
       "They held a séance, and it went well.",
       "A snowball hit them, indoors.",
+      "Their runaway toddler was brought back to bed.",
+      "Nobody caught their runaway toddler.",
+      "You took them for a thief.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "They were an hour early, and nobody told them.",
@@ -1253,6 +1256,8 @@ describe.each([
       "They had to carry their luggage down themselves.",
       "But there were cookies at the desk.",
       "There were bathrobes in it, too.",
+      "Their bed broke, and they had another in no time.",
+      "Their bed broke, and nobody brought another.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1304,6 +1309,9 @@ describe.each([
       "Se fue la luz en plena sesión de espiritismo.",
       "Su sesión de espiritismo salió bien.",
       "Le dieron con una bola de nieve, y dentro.",
+      "Le devolvieron al peque fugado para dormir.",
+      "Nadie atrapó a su peque fugado.",
+      "Se le acusó de robar.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Iba una hora adelantado y nadie se lo dijo.",
@@ -1315,6 +1323,8 @@ describe.each([
       "Tuvo que bajar su equipaje sin ayuda.",
       "Pero había galletas en recepción.",
       "Y además había albornoces.",
+      "Se le rompió la cama y enseguida tuvo otra.",
+      "Se le rompió la cama y nadie le llevó otra.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1365,10 +1375,12 @@ describe.each([
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "inFoam", "wetBed"],
         ...["gooseBit", "wetSlippers", "coldShower"],
         ...["smokedOut", "sawGhost", "goodSeance", "snowed"],
+        ...["toddlerBack", "toddlerLate", "accused"],
         ...["lateWish", "noCoffee", "hourEarly"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],
+        ...["newBedSoon", "noNewBed"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

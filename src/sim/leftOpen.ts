@@ -1,3 +1,4 @@
+import { isSleepwalking } from "./beds"
 import type { Config } from "./config"
 import { doorOf, isInDoorway } from "./doors"
 import { isSomebodyIn } from "./intruding"
@@ -83,7 +84,10 @@ const doorLeftIn = (
 
 /** Whether a guest is in their room, and has eyes for its door. */
 const seesDoor = (world: World, { room, place, doing }: Guest) =>
-  roomAt(world, place) === room && doing !== "sleeping" && !isUpForMouse(doing)
+  roomAt(world, place) === room &&
+  doing !== "sleeping" &&
+  !isSleepwalking(doing) &&
+  !isUpForMouse(doing)
 
 /** The guests at the end of a step, some of whom find their door left open. */
 export const stepLeftOpen = (

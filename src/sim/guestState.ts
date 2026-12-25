@@ -3,7 +3,7 @@ import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
-import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
+import type { Wrong, Doing, Loot, Outing, Shift, Wish, Tipsy } from "./state"
 
 /*
  * What the state holds of a guest, by what it is about. In the state, and in a save, it is
@@ -144,13 +144,15 @@ export type Doings = Readonly<{
    * seat in the lobby, to sit there, and up again: see sitting.ts. On a day of storms
    * they stand about there if none is free: see stormIn.ts. Or they go to the desk to
    * complain of it all together: see fedUp.ts. On the way there
-   * they may fetch a coffee from the machine: see coffee.ts. While the hot water is
+   * they may fetch a coffee from the machine: see coffee.ts. A thief goes for something
+   * of the inn, and up again with it: see thief.ts. While the hot water is
    * short they go to their door to ask whether they may shower, do so, and may come out
    * again to complain that it is cold: see hotWater.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. The smoke in the lobby has them get out to the street, stand outside, and go
-   * back in to their room: see smokedOut.ts. Who comes in from the street to ask for one walks to the desk first: see
+   * back in to their room: see smokedOut.ts. Or they potter about the hallway for a moment,
+   * to a place of their own: see priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts.
    */
   plan:
@@ -165,10 +167,12 @@ export type Doings = Readonly<{
     | "getCoffee"
     | "atMachine"
     | "goSit"
+    | "goSteal"
     | "sit"
     | "stand"
     | "toProtest"
     | "protest"
+    | "potter"
     | "goUp"
     | "toAsk"
     | "asks"
@@ -184,6 +188,13 @@ export type Doings = Readonly<{
     | "bringKey"
     | "checkOut"
     | "leave"
+    /** Their bed is broken, and they have the manager's: see brokenBed.ts. */
+    | "takesBed"
+  /**
+   * Where they are to walk in the hallway, from when they are about to: see priscilla.ts.
+   * It is missing otherwise.
+   */
+  pottersTo?: Place
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
@@ -412,6 +423,23 @@ export type Bothers = Readonly<{
   helpedAt?: number
 }>
 
+/** What they take of the inn. */
+export type Thieving = Readonly<{
+  /**
+   * They are a thief: what they have in their room, and from when on they go for more,
+   * in minutes since the game's first midnight. It is missing for all others.
+   */
+  thief?: Readonly<{
+    took: Readonly<Record<Loot, number>>
+    nextAt: number
+    /** What they are on their way to take, and then what they have in hand. */
+    goes?: Loot
+    carries?: Loot
+    /** A player has caught them, and they take nothing any more. */
+    caught?: true
+  }>
+}>
+
 /** What has moved their happiness for good: see stays.ts. */
 export type Memories = Readonly<{
   /** There were cookies at the desk as they came. It is missing if there were none. */
@@ -492,6 +520,8 @@ export type Memories = Readonly<{
   goodSeance?: true
   /** A snowball has hit them: see snowballs.ts. It is missing until one has, and stays. */
   snowed?: true
+  /** The toddler they look after ran off, and was brought back, or came back late. */
+  toddler?: "back" | "late"
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
@@ -513,8 +543,26 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /**
+   * They have found somebody who walks in their sleep in their bed. It is missing until
+   * they have, and stays.
+   */
+  foundInBed?: true
+  /** A player has asked whether they are a thief, and they aren't. It is missing otherwise. */
+  accused?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
   /** The water of a geyser stood at their door, or at their feet: see geyser.ts. */
   wetSlippers?: true
+  /**
+   * Their bed broke, and how soon another came: see brokenBed.ts. `at` is the step of the
+   * first state in which it was there, or in which they gave up on it. It is missing
+   * until then, and stays.
+   */
+  newBed?: Readonly<{ at: number; came: "soon" | "late" | "never" }>
+  /**
+   * They gave their belongings away, and had all of them back in time, or not: see
+   * priscilla.ts. It is missing until then, and stays.
+   */
+  keepsakes?: "back" | "lost"
 }>

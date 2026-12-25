@@ -9,6 +9,7 @@ import {
   sheetsSign,
   suitcaseSign,
   showerSign,
+  shoeSign,
   towelSign,
   webSign,
 } from "./signs"
@@ -134,3 +135,8 @@ export const wantsSheetsSign = (
 export const inShowerSign = (
   door: Readonly<{ middle: number; wall: number }>,
 ) => cardOn(door, showerSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x4f8a4c }))
+
+/** The same while somebody who left wants a shoe back that is in there. */
+export const wantedShoeSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) => cardOn(door, shoeSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))

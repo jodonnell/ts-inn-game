@@ -23,6 +23,7 @@ import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { TeethTap } from "./teeth"
+import type { CatchToddlerTap } from "./toddler"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
@@ -30,6 +31,9 @@ import { go, rest } from "./running"
 import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
 import { saysInSnow, type SnowTap } from "./snowTaps"
+import { pace, type SpareTap } from "./spareBed"
+import type { OwnerTap } from "./shoe"
+import type { SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -92,10 +96,14 @@ export type Did =
   | SootheTap
   | CalmTap
   | TeethTap
+  | CatchToddlerTap
   | ChatTap
   | CartTap
   | ShooTap
   | CatchTap
+  | SpareTap
+  | OwnerTap
+  | SorryTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -147,7 +155,10 @@ export const stepPlayer = (
     playerSpeed === null
       ? go(
           ...([world, state.doors, player] as const),
-          ...([wades ? withoutRunning(input) : input, config] as const),
+          ...pace(
+            ...([state, player] as const),
+            ...([wades ? withoutRunning(input) : input, config] as const),
+          ),
         )
       : go(world, state.doors, player, withoutRunning(input), {
           ...{ ...config, playerSpeed },

@@ -5,6 +5,7 @@ import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
 import { isInTheWay, looksOut, type LookingOut } from "./lookingOut"
 import { isOut } from "./outings"
+import { withOwner } from "./shoeOwner"
 import type { GameState, Guest } from "./state"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
@@ -194,7 +195,7 @@ const known = new WeakMap<GameState, GameState>()
 
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
- * and as it is at any other time.
+ * with whose shoe it is while they come by for it, and as it is at any other time.
  */
 export const asSeen = (
   world: World,
@@ -202,7 +203,7 @@ export const asSeen = (
   config: Config,
 ): GameState => {
   const now = endingAt(state, 0, config)
-  if (now?.part !== "children") return state
+  if (now?.part !== "children") return withOwner(world, state, config)
   const before = known.get(state)
   if (before) return before
   const seen = seenIn(world, state, { state, seconds: now.seconds, config })

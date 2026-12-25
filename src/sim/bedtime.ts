@@ -5,6 +5,7 @@ import { isEndingOver } from "./ending"
 import type { Inputs, PlayerInput } from "./input"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
+import { strayOf } from "./sleepwalking"
 import type { GameState, Player } from "./state"
 import { roomAt, type Furniture, type Place, type World } from "./world"
 
@@ -23,11 +24,16 @@ const BEDS: readonly Furniture["kind"][] = ["bed", "daybed"]
 /** The bed in a room for the next who goes to sleep there, if any is left. */
 export const freeBedIn = (
   world: World,
-  { players }: Pick<GameState, "players">,
+  {
+    players,
+    brokenBed,
+  }: Pick<GameState, "players"> & Partial<Pick<GameState, "brokenBed">>,
   room: string,
 ): Furniture | undefined => {
   const taken = players.filter(({ inBed }) => inBed !== undefined).length
-  return world.rooms[room].furniture.find(({ kind }) => kind === BEDS[taken])
+  // With a guest in the first, they squeeze into the second.
+  const next = brokenBed?.takes ? "daybed" : BEDS[taken]
+  return world.rooms[room].furniture.find(({ kind }) => kind === next)
 }
 
 type Evening = Pick<GameState, "step" | "playFrom" | "visit">
@@ -50,7 +56,9 @@ export const isBedtime = (state: Evening, config: Config): boolean =>
 /** The tap that goes to bed, for someone in reach of one that is free. */
 export const bedtimeTapOf = (
   world: World,
-  state: Evening & Pick<GameState, "players">,
+  state: Evening &
+    Pick<GameState, "players"> &
+    Partial<Pick<GameState, "brokenBed">>,
   place: Place,
   config: Config,
 ): BedtimeTap | null => {
@@ -77,17 +85,22 @@ export const goToBed = (
   return { ...rested, inBed: day, reads: steps }
 }
 
-const getUp = (before: Player): Player => {
+/** The player once they are up again. */
+export const getUp = (before: Player): Player => {
   const { inBed: _, reads: __, page: ___, ...player } = before
   void [_, __, ___]
   return player
 }
 
+type Sleeping = Pick<GameState, "players" | "guests">
+
 /**
  * Whether everybody who is there is in bed and has closed all pages, and somebody is.
- * Then nobody can get up before the morning.
+ * Then nobody can get up before the morning. But while a guest is about in their sleep, it
+ * goes by no faster than the day, and players can get up to see to them.
  */
-export const isNight = ({ players }: Pick<GameState, "players">): boolean => {
+export const isNight = ({ players, guests }: Sleeping): boolean => {
+  if (strayOf({ guests })) return false
   const there = players.filter(({ away }) => !away)
   return (
     there.length > 0 &&
@@ -99,7 +112,7 @@ export const isNight = ({ players }: Pick<GameState, "players">): boolean => {
 
 /** A step of someone in bed: until it is night, they can get up again. */
 export const stepInBed = (
-  state: Pick<GameState, "players">,
+  state: Sleeping,
   player: Player,
   { interactPressed }: PlayerInput,
 ): Player => (interactPressed && !isNight(state) ? getUp(player) : player)

@@ -19,6 +19,7 @@ import {
 } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
+import { strayOf } from "@/src/sim/sleepwalking"
 import { stepsIn } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
@@ -48,6 +49,8 @@ export type ReportHud = Pick<DayReport, "taken" | "takenInAll" | "forTrain"> &
       Pick<DayReport["checkedOut"][number], "fullPrice" | "reasons">)[]
     undone: readonly Undone[]
     binsLeft: readonly RoomName[]
+    /** What was paid for something else. It is missing if nothing was. */
+    tips?: number
     /** What of it is revealed so far. */
     revealed: Revealed
   }>
@@ -61,9 +64,10 @@ export const reportFor = (
   const { reads, inBed } = player
   if (reads === undefined || inBed === undefined) return null
   if (pageOf(player) !== "report") return null
-  const report = dayReportOf(world, state, inBed, config)
+  const { tips, ...report } = dayReportOf(world, state, inBed, config)
   return {
     ...{ ...report, ...namedIn(world, state, report, config) },
+    ...(tips > 0 && { tips }),
     revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
       ...{ ...each, room: numberOf(world, each.room) },
@@ -173,9 +177,10 @@ export const shopFor = (
 /**
  * - reading: they have the report on the day open, or what comes after it
  * - waiting: they are in bed, and somebody else isn't
+ * - disturbed: a guest is about in their sleep, and the night waits for that
  * - night: everybody is, and it goes by
  */
-export type InBedHud = "reading" | "waiting" | "night"
+export type InBedHud = "reading" | "waiting" | "disturbed" | "night"
 
 export const inBedFor = (
   state: GameState,
@@ -183,6 +188,7 @@ export const inBedFor = (
 ): InBedHud | null => {
   if (inBed === undefined) return null
   if (reads !== undefined) return "reading"
+  if (strayOf(state)) return "disturbed"
   return isNight(state) ? "night" : "waiting"
 }
 

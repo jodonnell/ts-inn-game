@@ -1,4 +1,5 @@
-import { isInSeat, isUpset } from "@/src/sim/beds"
+import { isInSeat, isSleepwalking, isUpset } from "@/src/sim/beds"
+import { lootInHand, type Loot } from "@/src/sim/loot"
 import { childrenAt } from "@/src/sim/children"
 import { playStepAt, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
@@ -209,6 +210,7 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
   runsToTrain: "cross",
+  ...{ isInsulted: "cross", isCaught: "slump" },
 }
 
 /** Where the nearest of some people is, but for players whose window is gone. */
@@ -420,6 +422,12 @@ const doneByGuest = (
     const pose = isLoud ? "scold" : "shiver"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
+  if (isSleepwalking(doing)) {
+    if (doing.sleepwalks !== "wakes") return { ...STANDING, pose: "sleepwalk" }
+    const isJumping = doing.steps < STARTLED_SECONDS * config.stepsPerSecond
+    const pose = isJumping ? "jolt" : "aghast"
+    return { ...STANDING, pose, towards: nearestTo(place, players) }
+  }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }
   return STANDING
 }
@@ -481,6 +489,16 @@ const appalledBy = (
     ...{ ...STANDING, pose: "aghast", towards: nearest?.place ?? null },
     ahead: 0.23 * all.indexOf(id),
   }
+}
+
+const STOLEN = {
+  ...{ towel: "towel", sheets: "cleanLinen", mug: "cup" },
+} as const satisfies Record<Loot, Carried>
+
+/** What a guest who is a thief has in hand. */
+const stolenBy = (guest: Guest): Carried | null => {
+  const loot = lootInHand(guest)
+  return loot ? STOLEN[loot] : null
 }
 
 /** What someone has in hand besides a key, if anything. */
@@ -552,8 +570,9 @@ export const deedOf = (
           config,
         )
       : STANDING
-    // Their own luggage, on their way in or out
-    return { ...doing, holdsKey, holds: heldBy(world, state, id) }
+    // Their own luggage, on their way in or out, or what a thief has
+    const holds = heldBy(world, state, id) ?? (guest ? stolenBy(guest) : null)
+    return { ...doing, holdsKey, holds }
   }
   const player = state.players.find((each) => each.id === id)
   if (player && isInUproar) {

@@ -18,7 +18,7 @@ import { SNORES_EVERY } from "@/src/sim/morningPlan"
 const { left: LONG } = leavingOf(
   innWorld,
   {
-    ...{ playFrom: 0, visit: { served: 1 }, players: [] },
+    ...{ playFrom: 0, visit: { served: 1 }, players: [], guests: [] },
     step:
       CONFIG.stepsPerDay +
       stepsIn(CONFIG.bedtime.wakeAt - CONFIG.startMinute, CONFIG),

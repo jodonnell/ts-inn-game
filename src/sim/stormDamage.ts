@@ -154,7 +154,7 @@ const withThingsOut = (
   room: string,
   config: Config,
 ): GameState => {
-  const { bags, cups, linen, towels, laundry } = state
+  const { bags, cups, keepsakes, linen, towels, laundry } = state
   const { bathroom } = world.guestRooms[room]
   const suite = [room, ...(bathroom === undefined ? [] : [bathroom])]
   const inside = new Set(
@@ -173,6 +173,8 @@ const withThingsOut = (
     luggage,
     litter: litterSorted(world, state, room, inside),
     ...{ bags: except(bags, inside), cups: except(cups, inside) },
+    // She is told that it is safe, and has it back.
+    keepsakes: except(keepsakes, inside),
     ...{ linen: except(linen, inside), towels: except(towels, inside) },
     laundry: {
       ...laundry,

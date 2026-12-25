@@ -1,5 +1,12 @@
 import type { Config } from "./config"
-import type { Doing, GameState, Guest, Rising, Upset } from "./state"
+import type {
+  Doing,
+  GameState,
+  Guest,
+  Rising,
+  Sleepwalking,
+  Upset,
+} from "./state"
 import { isStuckIn } from "./walking"
 import { middleOf, type Place, type Rect, type World } from "./world"
 
@@ -23,6 +30,11 @@ export const isRising = (doing: Doing | undefined): doing is Rising =>
 export const isUpset = (doing: Doing | undefined): doing is Upset =>
   typeof doing === "object" && "upset" in doing
 
+/** Whether someone walks in their sleep, or is on their way back from that. */
+export const isSleepwalking = (
+  doing: Doing | undefined,
+): doing is Sleepwalking => typeof doing === "object" && "sleepwalks" in doing
+
 /** What someone does, or goes back to if a player walked in on them. */
 export const beforeUpset = (doing: Doing | undefined): Doing | undefined =>
   (isUpset(doing) && doing.then) || doing
@@ -31,6 +43,8 @@ export const beforeUpset = (doing: Doing | undefined): Doing | undefined =>
 export const isInBed = ({ doing }: Pick<Guest, "doing">): boolean => {
   if (isRising(doing)) return doing.from === "bed"
   if (isUpset(doing)) return !doing.then || isInBed({ doing: doing.then })
+  // In somebody else's
+  if (isSleepwalking(doing)) return doing.sleepwalks === "lies"
   return doing === "sleeping" || doing === "reading"
 }
 

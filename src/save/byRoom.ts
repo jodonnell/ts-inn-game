@@ -235,9 +235,11 @@ const withPlaces = <From, To>(
  * mostly not at all.
  */
 const guestToRow = (world: World, guest: Guest) => {
-  const { place, tired, restless, craving, bitten, ...given } = guest
+  const { place, tired, restless, craving, bitten, ...said } = guest
+  const { pottersTo, ...given } = said
   const rest = {
     ...given,
+    ...(pottersTo && { pottersTo: byRoom(world, pottersTo) }),
     ...(bitten && {
       bitten: withPlaces(bitten, (each) => byRoom(world, each)),
     }),
@@ -278,7 +280,8 @@ const CAN_BE_SO = [
   ...(["leavesMess", "tellsOfDoor", "passed"] as const),
   ...(["coldShower", "inFoam", "washerBanged"] as const),
   ...(["wetBed", "wetSlippers", "shelters", "coopedUp"] as const),
-  ...(["sawGhost", "goodSeance", "snowed"] as const),
+  ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
+  "foundInBed",
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -719,6 +722,17 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ),
     },
   }),
+  ...(state.toddler && {
+    toddler: withPlaces(state.toddler, (place) => byRoom(world, place)),
+  }),
+  // Nothing is said of a shoe that nobody misses, or a broken bed while there is none.
+  shoe: state.shoe ?? undefined,
+  brokenBed: state.brokenBed
+    ? {
+        ...state.brokenBed,
+        spare: byRoom(world, state.brokenBed.spare),
+      }
+    : undefined,
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -774,6 +788,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ),
   ),
   cups: orNothing(looseByRoom(world, state.cups, () => CONFIG.coffee.cupSize)),
+  keepsakes: orNothing(
+    looseByRoom(world, state.keepsakes, () => CONFIG.keepsakes.size),
+  ),
   linen: orNothing(
     Object.fromEntries(
       Object.entries(
@@ -831,6 +848,13 @@ const snowFightInInn = (world: World, saved: unknown) => {
       withPlaces(each as Placed, (place) => inInn(world, place)),
     )
   return { ...fight, fighters: placed(fighters), balls: placed(balls) }
+}
+
+/** The broken bed of a save, with the spare one where it is in this inn, or null if none is. */
+const brokenBedInInn = (world: World, saved: unknown) => {
+  if (typeof saved !== "object" || saved === null) return null
+  const { spare } = saved as Readonly<{ spare: RoomPlace }>
+  return { ...saved, spare: inInn(world, spare) }
 }
 
 /** How far apart the spots are that somebody stuck may be put on. */
@@ -950,9 +974,12 @@ export const placedInInn =
       place: standingSpot(each.place.room, inInn(world, each.place)),
     })
     const guests = asList(state.guests).map((saved) => {
-      const { bitten, ...guest } = guestOfRow(saved)
+      const { bitten, pottersTo, ...guest } = guestOfRow(saved)
       const each = {
         ...guest,
+        ...(pottersTo && {
+          pottersTo: inInn(world, pottersTo as unknown as RoomPlace),
+        }),
         ...(bitten && {
           bitten: withPlaces(bitten as Readonly<{ back?: RoomPlace }>, (at) =>
             inInn(world, at),
@@ -1002,6 +1029,11 @@ export const placedInInn =
       ...(state.snowFight !== undefined && {
         snowFight: snowFightInInn(world, state.snowFight),
       }),
+      ...(state.toddler !== undefined && {
+        toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
+      }),
+      brokenBed: brokenBedInInn(world, state.brokenBed),
+      shoe: state.shoe ?? null,
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
@@ -1031,6 +1063,7 @@ export const placedInInn =
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
+      keepsakes: thingsInInn(state.keepsakes),
       linen: thingsInInn(state.linen),
       luggage: thingsInInn(state.luggage),
       cart:

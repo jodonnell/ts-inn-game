@@ -18,8 +18,10 @@ import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
+import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
+import { spareAreaOf } from "@/src/sim/spareBed"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
 import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
@@ -87,6 +89,8 @@ export const tapMarkOf = (
     case "unload":
     case "setBucket":
     case "emptyBucket":
+    case "catch":
+    case "letGoOfBed":
       return null
     case "takeCart":
       return cartMark(state, config)
@@ -97,6 +101,11 @@ export const tapMarkOf = (
         ? { kind: "litter", id: thing.id, area: thing }
         : cartMark(state, config)
     }
+    case "holdBed":
+      return {
+        ...{ kind: "bed", id: "spare-bed" },
+        area: spareAreaOf(state.brokenBed!, config),
+      }
     case "putBack":
     case "leaveCoffee":
     case "leaveTowel":
@@ -122,6 +131,8 @@ export const tapMarkOf = (
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)
+    case "takeShoe":
+      return pieceMark("wardrobe")
     case "hangBack":
     case "takeUsedTowels":
     case "hangTowels":
@@ -135,6 +146,9 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "askToWait":
+    case "giveShoe":
+      return { kind: "guest", id: OWNER }
     case "takeTeeth":
       return {
         ...{ kind: "litter", id: "teeth" },
@@ -144,12 +158,14 @@ export const tapMarkOf = (
     case "throwSnow":
       return { kind: "fighter", id: tap.fighter }
     case "showTeeth":
+    case "apologize":
     case "hush":
     case "tellTime":
     case "soothe":
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":
+    case "giveKeepsake":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":

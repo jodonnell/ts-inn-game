@@ -219,6 +219,19 @@ describe("a room that people are asleep in", () => {
     expect(isDark(middleOf(world.guestRooms[TWO].bathroom!))).toBe(true)
   })
 
+  it("stays dark while one of them is about in their sleep", () => {
+    const guests = game.guests.map((guest): Guest =>
+      guest.room === TWO
+        ? {
+            ...{ ...guest, place: IN_HALLWAY },
+            doing: { sleepwalks: "about", steps: 0 },
+          }
+        : guest,
+    )
+    showFrom(IN_HALLWAY, { guests })
+    expect(isDark(middleOf(TWO))).toBe(true)
+  })
+
   /** The same, with those who sleep there out for a while. */
   const goneOut = game.guests.map((guest): Guest => {
     const { doing: _, ...gone } = guest

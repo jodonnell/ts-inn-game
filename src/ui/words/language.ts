@@ -50,6 +50,7 @@ export type TapHint =
         | "catchRing"
         | "takeTeeth"
         | "showTeeth"
+        | "catch"
         | "chat"
         | "hush"
         | "tellTime"
@@ -58,6 +59,13 @@ export type TapHint =
         | "soothe"
         | "goToBed"
         | "shoo"
+        | "holdBed"
+        | "letGoOfBed"
+        | "takeShoe"
+        | "apologize"
+        | "giveShoe"
+        | "askToWait"
+        | "giveKeepsake"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -334,6 +342,9 @@ export type Language = Readonly<{
   luggageDown: string
   newAtDesk: string
   fedUpAtDesk: string
+  shoeWaitedFor: string
+  /** What was paid for something other than a stay, in the report on the day. */
+  tips: string
   checkedOut: string
   stormGotInto: string
   /** In the morning after it was paid for. */
@@ -388,6 +399,8 @@ export type Language = Readonly<{
   bedtime: string
   bedWaiting: string
   bedWaitingFor: string
+  /** That somebody is up who walks in their sleep. */
+  bedDisturbed: string
   getUp: string
   needsWebGL: string
   waitingFor: string

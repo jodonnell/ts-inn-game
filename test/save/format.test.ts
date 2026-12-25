@@ -95,6 +95,10 @@ it("says which version of saves it is, and where everybody is by their room", ()
     boards: ________,
     goose: _________,
     pileUp: __________,
+    tips: noTips,
+    shoe: noShoe,
+    priscilla: noPriscilla,
+    priscillaWaits: noWait,
     closedRooms: ___________,
     stormHit: ____________,
     reopensOn: _____________,
@@ -116,6 +120,12 @@ it("says which version of saves it is, and where everybody is by their room", ()
     seanceBy,
     lightsBackAt,
     snowFight,
+    toddler,
+    toddlerWaits,
+    brokenBed,
+    bedWaits,
+    thiefWaits,
+    keepsakes: noKeepsakes,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
@@ -126,9 +136,13 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [_______________________, ________________________]
   void _________________________
   expect([leaks, buckets]).toEqual([{}, {}])
-  expect([smoke, stormIn]).toEqual([null, null])
-  const missing = [seance, seanceBy, lightsBackAt, snowFight]
+  expect([smoke, stormIn, brokenBed]).toEqual([null, null, null])
+  const missing = [
+    ...[seance, seanceBy, lightsBackAt, snowFight],
+    ...[toddler, toddlerWaits, bedWaits, thiefWaits],
+  ]
   expect(missing.every((each) => each === undefined)).toBe(true)
+  void [noTips, noShoe, noPriscilla, noWait, noKeepsakes]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(

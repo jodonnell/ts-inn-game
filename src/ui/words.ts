@@ -167,6 +167,8 @@ export const createWords = (locale: Locale) => {
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
+    shoeWaitedFor: () => i18n.t("shoeWaitedFor"),
+    tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
     fedUpAtDesk: () => i18n.t("fedUpAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
@@ -229,6 +231,7 @@ export const createWords = (locale: Locale) => {
     /** Said to who is in bed, while the other player is still up. */
     bedWaiting: (name: string) =>
       i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),
+    bedDisturbed: () => i18n.t("bedDisturbed"),
     getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */

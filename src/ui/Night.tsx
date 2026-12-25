@@ -27,9 +27,13 @@ export const Night = ({
         <p className="how-late">
           <time>{words.time(clock)}</time>
         </p>
-        {inBed === "waiting" && (
+        {inBed !== "night" && (
           <>
-            <p role="status">{words.bedWaiting(friend)}</p>
+            <p role="status">
+              {inBed === "disturbed"
+                ? words.bedDisturbed()
+                : words.bedWaiting(friend)}
+            </p>
             <p>
               <kbd>E</kbd> {words.getUp()}
             </p>

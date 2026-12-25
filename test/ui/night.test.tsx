@@ -4,7 +4,7 @@ import { act, render } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import type { GameState, Player } from "@/src/sim/state"
+import type { GameState, Guest, Player } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
@@ -112,6 +112,27 @@ describe("the night", () => {
     )
     expect(await said("es", "Bob")).toEqual([
       ...["22:00", "Esperando a que Bob se acueste", "E Levantarse"],
+    ])
+  })
+
+  it("says that somebody is about in their sleep, and how to get up", async () => {
+    const state = evening({ ann: inBed })
+    const [guest] = state.guests
+    const walks: Guest = {
+      ...{ ...guest, plan: "stay", room: "room-1" },
+      doing: { sleepwalks: "about", steps: 0 },
+    }
+    const about = { ...state, guests: [walks] }
+    expect(hudFor(about).inBed).toBe("disturbed")
+    const said = async (locale: Locale) =>
+      [...(await mount(about, locale)).querySelectorAll(".in-bed p")].map(
+        (each) => each.textContent,
+      )
+    expect(await said("en")).toEqual([
+      ...["22:00", "Somebody is walking about in the hallway", "E Get up"],
+    ])
+    expect(await said("es")).toEqual([
+      ...["22:00", "Alguien anda por el pasillo", "E Levantarse"],
     ])
   })
 

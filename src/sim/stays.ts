@@ -25,6 +25,7 @@ export type Reason =
   | "sawCobwebs"
   | "sawBrokenFloor"
   | "doorLeftOpen"
+  | "foundInBed"
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
@@ -37,6 +38,9 @@ export type Reason =
   | "sawGhost"
   | "goodSeance"
   | "snowed"
+  | "toddlerBack"
+  | "toddlerLate"
+  | "accused"
   | "lateWish"
   | "noCoffee"
   | "hourEarly"
@@ -51,6 +55,10 @@ export type Reason =
   | "expectedMore"
   | "ringBack"
   | "ringLost"
+  | "newBedSoon"
+  | "noNewBed"
+  | "keepsakesBack"
+  | "keepsakesLost"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -66,6 +74,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { noCoffee, doorLeftOpen, luggageCame, wetSlippers, inFoam } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit, smokedOut } = guest
   const { coldShower, wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
+  const { foundInBed, newBed, accused, keepsakes } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -87,6 +96,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],
     [sawBrokenFloor === true && "sawBrokenFloor", stars.sawBrokenFloor],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
+    [foundInBed === true && "foundInBed", stars.foundInBed],
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],
@@ -99,6 +109,9 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
     [snowed === true && "snowed", stars.snowed],
+    [guest.toddler === "back" && "toddlerBack", stars.toddlerBack],
+    [guest.toddler === "late" && "toddlerLate", stars.toddlerLate],
+    [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [mindsHour(guest) && "hourEarly", stars.hourEarly],
@@ -111,6 +124,10 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.luggageDown === "carried" && "carriedLuggage", stars.carriedLuggage],
     [guest.ring === "back" && "ringBack", stars.ringBack],
     [guest.ring === "lost" && "ringLost", stars.ringLost],
+    [newBed?.came === "soon" && "newBedSoon", stars.newBedSoon],
+    [newBed?.came === "never" && "noNewBed", stars.noNewBed],
+    [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
+    [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]
   const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],
@@ -177,16 +194,18 @@ export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
 export const isFetchingCoffee = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "getCoffee" || plan === "atMachine"
 
-/** Whether a guest has come down to the lobby for a while, or is on the way. */
+/** Whether a guest has come down to the lobby, the closet or the hallway, or is on the way. */
 export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
   const { plan } = guest
   return (
     isFetchingCoffee(guest) ||
     plan === "goSit" ||
+    plan === "goSteal" ||
     plan === "sit" ||
     plan === "stand" ||
     plan === "toProtest" ||
     plan === "protest" ||
+    plan === "potter" ||
     plan === "goUp"
   )
 }
@@ -211,6 +230,7 @@ export const isAboutShower = ({ plan }: Pick<Guest, "plan">): boolean =>
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" ||
+  guest.plan === "takesBed" ||
   isOnOuting(guest) ||
   isDownstairs(guest) ||
   isAboutShower(guest) ||

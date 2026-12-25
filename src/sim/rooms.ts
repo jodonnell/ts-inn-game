@@ -914,7 +914,11 @@ const supplyCloset: RoomPlan = {
     ],
     onTop: [],
   },
-  markers: { entrance: { x: 6, y: 3 } },
+  markers: {
+    entrance: { x: 6, y: 3 },
+    // In front of the shelves, but out of reach from where those are used
+    "spare-bed": { x: 3.5, y: 4.4 },
+  },
   doors: [
     {
       ...box(5, 1, 2, 1),

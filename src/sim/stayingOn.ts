@@ -7,7 +7,7 @@ import type { World } from "./world"
  * The inn with nobody who leaves within two days, for an event to be tried out that needs
  * many guests: see `tryOut` in laterEvents.ts.
  */
-export const stayOn = (
+export const stayTwoDays = (
   _: World,
   state: GameState,
   config: Config,

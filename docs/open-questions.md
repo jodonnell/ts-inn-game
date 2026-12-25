@@ -1450,6 +1450,63 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - It rains as hard as in the storm of the first day, but without lightning, as that is part of its story. Default: so.
 - With six from the street and four of the inn, two of them can look alike, as there are eight looks. Default: so.
 
+## The sleepwalker
+
+- On some days a guest gets up asleep between 1:45 and 2:15 AM in the night after it, whatever the weather. Default: so.
+- `?event=sleepwalker` begins a game a few minutes before it, with the players in bed. Default: so.
+- Most players are in bed by then, and the night took 4 seconds. Now it goes by at the pace of the day for as long as the
+  sleepwalker is about, half a minute or so. Who is in bed is told that somebody is walking about, and may get up with E
+  or stay there and let it happen. Should it get them up by itself? Default: no.
+- Who goes to bed again after it gets the report on the day once more, as ever. Default: so.
+- They go into rooms where a guest sleeps, and into no empty one, also if its door is open. Should they lie down there
+  too, so that one can park them there for the night? Default: later.
+- With all doors shut they open one themselves, after 10 seconds in front of it, or it would never come to a scene. A
+  door that is open is taken first. If it is shut ahead of them, they stop, and begin again. Default: so.
+- Only a door that is shut near them wakes them, and not one that is opened, or nobody could let them in. They shut
+  their own behind them. Default: so.
+- To run or shut a door within four tiles always wakes them, with no luck in it. Default: so.
+- Whoever finds them in their bed minds it by one star. The sleepwalker minds being woken by two, as anybody, however it
+  came to that. Default: so.
+- Nobody knows of it who was led home in time, and so nobody says thanks. Should Sally hear of it? Default: later.
+
+## A bed that breaks
+
+- It breaks on some later days, whatever the weather, and never in the night of a sleepwalker. Default: so.
+- At midnight players are often in bed. The crash gets them up, but for who still reads the report on their day, and they
+  can go back to bed at once, which opens that report again. Default: so.
+- It breaks under somebody who is alone in their room and in bed. If nobody is by midnight, it waits for that until 3 AM, and
+  then there is none. Default: so.
+- The guest stays in what is left of the bed and shouts. They mind nobody who comes in, also for a while after. Default: so.
+- E takes hold of the spare bed, and lets go of it. Who has hold of it can open doors, but do nothing else. Whoever doesn't
+  hold it isn't in its way, and it isn't in theirs. Default: so.
+- One who drags it walks at two fifths of the usual pace, and each step within 3 tiles of a sleeper's door wakes them with a
+  chance of 1%. Being woken costs as much as ever, 2 stars. Too hard for one alone? Default: so, to be seen in play.
+- With another within 75 minutes of the clock the guest is pleased, by 1 star. Later than that it changes nothing. With none
+  after 2 hours, or 3 while somebody has hold of it, it costs 2 stars. Default: so.
+- They then have the manager's bed until 6 AM, and players share the daybed. The spare bed can't be brought any more, and is
+  gone from where it was. Default: so.
+- The spare bed is in the closet only while one is broken, and nobody has to carry the broken one away. Default: so.
+- The crash and the bumps are the slam of a door, played lower. Default: so, until there is a sound for it.
+- Earplugs don't help against a bed that is dragged past, as its chance in a step is too small to halve. Default: so.
+
+## Priscilla Oake
+
+What a guest gives away in the evening and wants back in the morning: see `src/sim/priscilla.ts`.
+
+- It is on some later days, whatever the weather. Default: so.
+- She is the first new guest of that day. If nobody new comes, one of those who are there does the same, with lines that
+  fit anybody. If she is sent away or has no room by the evening, another does. Default: so.
+- She stays for one more night if she would have left in the morning, and pays for it. Default: so.
+- Three others take one thing each, so two are left in the hallway. Players can carry them all off before, which saves them
+  the way in the morning. Default: so.
+- What a guest took lies on the floor of their room. From 7 AM they mind nobody who comes for it, but one who is asleep
+  can still wake from the door, as ever. Default: so.
+- All of it by 10 AM is a star more, and anything missing a star less, however little. There is no tip. Default: so.
+- What isn't back by then is gone, also out of a player's hands. Default: so.
+- With empty hands, players are shown the door towards the nearest thing that is missing. Default: so.
+- Nothing of hers goes in a basket: it takes empty hands, as a cup does. Default: so.
+- Her name is nowhere to be read yet, as guests have none in the game. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
@@ -1885,3 +1942,53 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Smoke) Being driven out costs a guest one star, once a stay. Default: so.
 - (Smoke) Who waits, complains or checks out at the desk stays there in the smoke, and Sally works on. Default: so.
 - (Smoke) It makes no sound of its own. Default: none.
+- (42) A toddler runs off on some later days, whatever the weather, between 6 and 7:30 PM, or up to an hour later if no
+  guest is up in their room before. Default: so.
+- (42) Whose toddler it is isn't said: one of the guests who are up in their room looks after them for the evening, and
+  nobody sees them at any other time. Default: so.
+- (42) They are caught with E from a tile and a half away, whatever one has in hand, and then walk along by themselves. One
+  who runs with them doesn't lose them. Default: so.
+- (42) Brought back they are worth a star, and it costs one if they come home by themselves after two hours of the clock,
+  75 seconds. If somebody has them by the hand, they have twice as long. Default: so.
+- (42) They leave 8 muddy prints at most, in the lobby and the hallway. They wake nobody, and have no laugh of their own to
+  be heard yet: only their guest's shouts are. Default: so.
+
+## Thief (event 46)
+
+- One of the guests is a thief on some days, from Sunday on, whatever the weather. It
+  is settled between 9 AM and 1 PM who, by chance, among those who are awake in their rooms. Never is it somebody who works
+  from the lobby, or is here to party. If nobody can be one by the end of that day, none is. Default: so.
+- They take towels, sheets and mugs from the coffee machine, at most 3, 1 and 2 of them, between 8 AM and 10 PM, half an hour to
+  an hour apart. The last towel and the last sheets stay on their shelves, so that players can always go on. Mugs are never
+  short: there is no count of them in the game. Default: so.
+- Nothing is said of it before players see somebody with a towel, or an emptier shelf. The thief has an excuse for it in
+  passing. Should Sally or the report give a hint? Default: no.
+- As soon as anything is missing, every guest who walks about or sits in the lobby is marked and can be asked, so that
+  the mark tells nobody apart. It also tells that something is up. Default: so. In their rooms nobody can be asked.
+- The first answer is the harmless one, as it is marked, so pressing E twice insults nobody.
+- Being asked for nothing costs a star, once a stay. The thief who is caught gives everything back at once, onto the
+  shelves without a walk, stays on, and pays as ever. Default: so. A tip or a fine would be easy to add.
+- Who isn't caught checks out as they planned, a day or more later. They then carry the first of it in hand, and say that
+  they haven't taken a thing: the last chance to ask them. If they get away, the inn pays 6 for a towel, 15 for sheets and
+  4 for a mug, at once and never more than it has. No page says so yet: only the money is less. Should the report?
+  Default: no, to be decided.
+
+## The shoe (docs/day-events.md, event 13)
+
+- On some days from Sunday on, whatever the weather, somebody rings about a shoe between 10 AM and 1 PM. Default: so.
+- `?event=shoe` begins a game half an hour before it: one guest has left that morning, the others stay on, and the shoes
+  of their rooms are in the wardrobes. Default: so.
+- It is any shoe that is in its wardrobe, of an occupied room if there is one. Whether whoever rings has really stayed there
+  isn't looked up, nor are they drawn as somebody who did. Default: so.
+- A call that nobody takes comes again after 20 minutes, three times in all. Then nothing comes of it, and it costs nothing.
+  Default: so.
+- They come by 2 and a half hours after the call and wait for an hour, which are 94 and 38 seconds. Any player without the
+  shoe can ask them once to wait 45 minutes more. Default: so.
+- It is worth 10, and to miss it costs nothing. Default: so, as the brief has it.
+- There is no knocking. Who is up and startled forgives it if a player beside them says that it is for a shoe. That also takes
+  back what an earlier intrusion cost. Who was woken doesn't forgive. Default: so.
+- The shoe can't be thrown out, as no shoe can. If Sally or a guest leaves it on the floor meanwhile, it is picked up there.
+  Default: so.
+- They are drawn with both shoes on, and stand on both legs. Default: so, as it is only a small event.
+- The money of a shoe is a tip, in a list of its own (`tips`), with a line in the report. Its words are only about a shoe:
+  another event with tips needs a `what` there. Default: so.

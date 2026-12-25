@@ -100,10 +100,12 @@ export const isLikely = (guest: Guest) => {
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (guest.seat !== undefined || isDownstairs(guest)) {
     if (!isSeatLikely(guest)) return false
-  } else if (doing !== undefined && plan !== "stay") return false
+  } else if (doing !== undefined && plan !== "stay" && plan !== "takesBed")
+    return false
   if (isInSeat(guest) && !isDownstairs(guest)) return false
   // Nobody sleeps on their way, but for who goes back to bed after the smoke, nor once they are up to check out.
-  if (guest.abed && plan !== "stay" && !isOutForSmoke(guest)) return false
+  const isForNight = plan === "stay" || plan === "takesBed"
+  if (guest.abed && !isForNight && !isOutForSmoke(guest)) return false
   if (guest.abed && guest.checkOutAt !== undefined) return false
   if (isOutForSmoke(guest) && !guest.smokedOut) return false
   if (wasHere && !isStayingOn(guest) && !isGoing) return false
@@ -189,6 +191,14 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     case "toProtest":
     case "protest":
       return seat !== undefined && doing === undefined
+    case "goSteal":
+      return (
+        seat === undefined &&
+        doing === undefined &&
+        guest.thief?.goes !== undefined
+      )
+    case "potter":
+      return seat === undefined && doing === undefined
     case "sit":
       return seat !== undefined && doing === "sitting"
     case "goUp":

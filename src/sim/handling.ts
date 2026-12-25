@@ -1,6 +1,7 @@
 import { tapBucket, type BucketTap } from "./bucketTaps"
 import type { Config } from "./config"
 import { tapCup, type CupTap } from "./cups"
+import { giveKeepsake, type GiveKeepsakeTap } from "./keepsakes"
 import { tapLaundry, type LaundryTap } from "./laundry"
 import {
   stripBed,
@@ -19,6 +20,7 @@ import {
   type LitterTap,
 } from "./litter"
 import type { Carriables, Carrier } from "./loose"
+import { tapShoe, type TakeShoeTap } from "./shoe"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import type { World } from "./world"
@@ -38,6 +40,8 @@ export type HandlingTap =
   | NeedsTap
   | LaundryTap
   | BucketTap
+  | TakeShoeTap
+  | GiveKeepsakeTap
 
 type Handled = Carriables &
   Pick<
@@ -90,6 +94,8 @@ export const handle = <T extends Handled>(
     case "needsLinen":
     case "needsTowels":
       return state
+    case "takeShoe":
+      return tapShoe(state, tap, by.id)
     case "takeTowel":
     case "returnTowel":
     case "giveTowel":
@@ -97,6 +103,8 @@ export const handle = <T extends Handled>(
     case "takeUsedTowels":
     case "hangTowels":
       return tapTowel(world, state, tap, by, step, config)
+    case "giveKeepsake":
+      return giveKeepsake(state, tap, by.id, step + 1)
     case "pourCoffee":
     case "returnCup":
     case "giveCoffee":

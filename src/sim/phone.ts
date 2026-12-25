@@ -14,6 +14,7 @@ import { isBothered } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared, withChanged } from "./shared"
+import { OWNER } from "./shoe"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
 import { isAsked, withoutTalk } from "./talking"
@@ -74,8 +75,10 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
 ): T => {
   const { rings, ...phone } = state.phone
   const what = phone.calls.find(({ by }) => by === rings?.by)?.what
-  if (!rings || !what) return state
-  const talk = { guest: rings.by, line: ASKS[what], since }
+  const line: LineId | undefined =
+    rings?.by === OWNER ? "leftShoe" : what && ASKS[what]
+  if (!rings || !line) return state
+  const talk = { guest: rings.by, line, since }
   return {
     ...state,
     phone,
@@ -210,7 +213,8 @@ export const stepPhone = (
   }
 
   if (before.rings && !rings) miss(before.rings.by)
-  if (rings) {
+  // That one is up to stepShoe.ts, as is who talks to them.
+  if (rings && rings.by !== OWNER) {
     const caller = guestWith(rings.by)
     const isOver = step >= rings.since + stepsIn(ringMinutes, config)
     if (isOver || !caller || !canBeOnPhone(caller)) {
@@ -221,7 +225,7 @@ export const stepPhone = (
 
   players = players.map((player) => {
     const { talk } = player
-    if (!talk || !isOnPhone(player)) return player
+    if (!talk || !isOnPhone(player) || talk.guest === OWNER) return player
     const caller = guestWith(talk.guest)
     if (!caller || !canBeOnPhone(caller)) return withoutTalk(player)
     const what = askedForIn(talk.line)

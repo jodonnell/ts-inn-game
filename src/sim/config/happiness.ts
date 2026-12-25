@@ -52,6 +52,8 @@ export const HAPPINESS = {
     sawBrokenFloor: -1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
+    /** They found somebody in their bed who walks in their sleep. It counts once. */
+    foundInBed: -1,
     /** A mouse in their room, once for each time in `panic` that it was there. */
     mouse: -1,
     /** It was out again in no time. */
@@ -76,6 +78,11 @@ export const HAPPINESS = {
     goodSeance: 1,
     /** A snowball has hit them, in the inn. It counts once. */
     snowed: -1,
+    /** A player brought back the toddler they look after, or nobody did. */
+    toddlerBack: 1,
+    toddlerLate: -1,
+    /** A player took them for a thief. It counts once. */
+    accused: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They came for a coffee, and there was none. It counts once. */
@@ -97,6 +104,12 @@ export const HAPPINESS = {
     /** Their ring was got out of the drain, or is gone for good: see ring.ts. */
     ringBack: 1,
     ringLost: -1,
+    /** Their bed broke, and there was another soon, or none all night. */
+    newBedSoon: 1,
+    noNewBed: -2,
+    /** They had all back that they gave away, or not all of it: see priscilla.ts. */
+    keepsakesBack: 1,
+    keepsakesLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

@@ -48,6 +48,7 @@ import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
 import { createLights } from "./lights"
 import { createChildrenView } from "./children"
+import { createToddler } from "./toddler"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
@@ -62,6 +63,7 @@ import { createGeese } from "./geese"
 import { createMice } from "./mice"
 import { createSmokeView } from "./smoke"
 import { createTeethView } from "./teeth"
+import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -155,6 +157,8 @@ export const createInnScene = (
   inn.add(crowd.group, crowd.spares)
   const children = createChildrenView(world, personMaterial, config)
   inn.add(children.group)
+  const toddler = createToddler(world, config, personMaterial)
+  inn.add(toddler.group)
 
   const showBeds = createBedViews(stage, crowd, conditionIn)
   const showFixtures = createFixtureViews(
@@ -166,10 +170,12 @@ export const createInnScene = (
 
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
+  const spareBed = createSpareBedView(world, config, material)
   const flood = createFloodView(world, (water) => lights.light(water), config)
   const ring = createRingView(world, personMaterial(), config)
   const smoke = createSmokeView(world, config)
-  inn.add(mice.group, geese.group, flood.group, ring.mesh, smoke.group)
+  inn.add(mice.group, geese.group, spareBed.mesh, flood.group)
+  inn.add(ring.mesh, smoke.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -183,7 +189,7 @@ export const createInnScene = (
 
   const hooks = hooksIn(stage, roomNames)
   const cart = createCartView(stage, crowd.pusherOf)
-  const looseThings = createLooseThings(stage, crowd.keyOf, props, {
+  const looseThings = createLooseThings(stage, crowd.handOf, props, {
     ...{ hooks, piecesOn: cart.piecesOn },
   })
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
@@ -325,6 +331,7 @@ export const createInnScene = (
       crowd.show(withAll, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
       children.show(current, alpha, shown, reducedMotion)
+      toddler.show(frame, shown, seconds, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       showGeysers(frame, shown, reducedMotion)
       smoke.show(frame, shown, reducedMotion)
@@ -336,6 +343,7 @@ export const createInnScene = (
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       ring.show(frame, shown, reducedMotion)
+      spareBed.show(frame, shown, seconds)
       showMachines(frame, shown, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -380,8 +388,8 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, smoke],
-        ...[glint, ring],
+        ...[crowd, children, toddler, mice, geese, goalMarks, leaves, flood],
+        ...[smoke, glint, ring],
       ]
       for (const each of all) {
         each.dispose()

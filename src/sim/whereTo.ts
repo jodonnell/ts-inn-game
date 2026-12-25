@@ -1,4 +1,4 @@
-import { isInBed } from "./beds"
+import { bedOf, isInBed } from "./beds"
 import { isToBeMended } from "./blackout"
 import { goesTo } from "./bringing"
 import { hasCart, onCart } from "./cart"
@@ -13,8 +13,10 @@ import {
   type PlaceTap,
   type TidiedInto,
 } from "./litter"
+import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
+import { strayOf, type Walker } from "./sleepwalking"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { heldOf } from "./loose"
 import { strippedIn } from "./linen"
@@ -27,7 +29,8 @@ import { roomAt, type World } from "./world"
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
- * to the fuse box while the power is out.
+ * to the fuse box while the power is out, to the spare bed while one is broken, and what
+ * to do about who walks in their sleep, or to what a guest wants back.
  */
 
 /**
@@ -126,6 +129,8 @@ const goalsFor = (
     roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
+  if (Object.hasOwn(state.keepsakes, id))
+    return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
     const { is } = state.linen[id]
     if (is !== "clean")
@@ -161,6 +166,32 @@ const goalsFor = (
   return hasCup(state, player.id)
     ? orBack((room) => wantedIn(world, state, room, "coffee"), placed)
     : placed
+}
+
+/** Who gave something away and wants it back now, if they are in a room. */
+const toGiver = (
+  world: World,
+  { priscilla, guests }: GameState,
+  room: string,
+): Goal[] => {
+  const her = guests.find(({ id }) => id === priscilla?.guest)
+  return priscilla?.wants && her && roomAt(world, her.place) === room
+    ? [{ kind: "guest", id: her.id }]
+    : []
+}
+
+/** Where there is more of that, for who has nothing in hand. */
+const toKeepsakes = (
+  world: World,
+  { priscilla, keepsakes }: GameState,
+  here: string,
+): WhereTo => {
+  if (!priscilla?.wants) return NOWHERE
+  const rooms = Object.values(keepsakes).flatMap((thing) =>
+    thing.kind === "floor" ? [roomAt(world, thing)] : [],
+  )
+  const isHere = rooms.length === 0 || rooms.includes(here)
+  return isHere ? NOWHERE : { goals: [], door: doorTowards(world, here, rooms) }
 }
 
 /** The rooms that anything can be brought to. */
@@ -210,6 +241,63 @@ const toCircle = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/**
+ * The way to who is about in their sleep, and in the hallway the door of their own room,
+ * for who is to lead them there.
+ */
+const toWalker = (
+  world: World,
+  { room, place }: Walker,
+  here: string,
+): WhereTo => {
+  const hallway = roomAt(world, world.guestRooms[room].hallwayEntrance)
+  if (here === hallway)
+    return { goals: [], door: doorTowards(world, here, [room]) }
+  const there = roomAt(world, place)
+  // Whoever is in there with them has to lead them out first.
+  const to = here === there ? hallway : there
+  return { goals: [], door: doorTowards(world, here, [to]) }
+}
+
+/**
+ * Where the spare bed is, for who is to fetch it, or the broken one, for who has hold of
+ * that: null if neither is anything to them.
+ */
+const forBrokenBed = (
+  world: World,
+  { brokenBed, doors }: GameState,
+  { id }: Player,
+  here: string,
+): WhereTo | null => {
+  if (!brokenBed || brokenBed.takes) return null
+  const { heldBy, room, spare } = brokenBed
+  if (!heldBy.includes(id))
+    return { goals: [], door: doorTowards(world, here, [roomAt(world, spare)]) }
+  const bed = bedOf(world, room)
+  const isInView = roomsInView(world, doors, here).includes(room)
+  return {
+    goals: bed && isInView ? [{ kind: "bed", id: bed.id }] : [],
+    door: doorTowards(world, here, [room]),
+  }
+}
+
+/** The way out to whose shoe it is, who is there or still to come: see shoe.ts. */
+const toOwner = (
+  world: World,
+  state: GameState,
+  here: string,
+  config: Config,
+): WhereTo => {
+  if (!world.wayOut) return NOWHERE
+  const street = roomAt(world, world.wayOut)
+  const isInView = roomsInView(world, state.doors, here).includes(street)
+  const isThere = ownerAt(world, state, config) !== null
+  return {
+    goals: isInView && isThere ? [{ kind: "guest", id: OWNER }] : [],
+    door: here === street ? null : doorTowards(world, here, [street]),
+  }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -228,10 +316,15 @@ export const whereItGoes = (
   if (homes.length > 0 || isPushing)
     return { goals: [], door: doorTowards(world, here, homes) }
   if (state.seance?.teeth.by === player.id) return toCircle(world, state, here)
-  if (all.length === 0)
-    return isToBeMended(state, config) || state.seance?.loose
-      ? toFuseBox(world, state, here)
-      : NOWHERE
+  if (all.length === 0) {
+    if (isToBeMended(state, config) || state.seance?.loose)
+      return toFuseBox(world, state, here)
+    const forBed = forBrokenBed(world, state, player, here)
+    if (forBed) return forBed
+    const stray = strayOf(state)
+    if (stray) return toWalker(world, stray, here)
+    return toKeepsakes(world, state, here)
+  }
   const [bucket] = heldOf(state.buckets, player.id) ?? []
   // It is seen where it drips, and only the way there isn't.
   if (bucket !== undefined) {
@@ -242,6 +335,7 @@ export const whereItGoes = (
       door: isHere ? null : doorTowards(world, here, there),
     }
   }
+  if (hasWantedShoe(state, player)) return toOwner(world, state, here, config)
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Several things may go in one machine, or in one bin.

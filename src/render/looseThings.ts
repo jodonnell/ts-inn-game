@@ -2,8 +2,10 @@ import { Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
+import { KEEPSAKES, keepsakeIdOf } from "@/src/sim/keepsakes"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
+import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
 import type {
   GameState,
@@ -26,6 +28,7 @@ import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
+import { keepsakeShape } from "./keepsakes"
 import {
   cleanLinen,
   foldedTowel,
@@ -79,8 +82,8 @@ export const spotOn = (
 
 export const createLooseThings = (
   { world, config, inn, material, meshOf, materialOf }: Stage,
-  /** Where a key is in the hand of someone who can be seen: see `Crowd`. */
-  keyOf: Crowd["keyOf"],
+  /** Where a key would be in the hand of someone who can be seen: see `Crowd`. */
+  handOf: Crowd["handOf"],
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
   {
     hooks,
@@ -123,6 +126,14 @@ export const createLooseThings = (
   const bags = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
+  /** And for what a guest has given away, of which there is one each. */
+  const keepsakes = new Map<string, Mesh>()
+  const keepsakeKinds = Object.fromEntries(
+    KEEPSAKES.map((kind) => [
+      keepsakeIdOf(kind),
+      { shape: keepsakeShape(kind), size: config.keepsakes.size },
+    ]),
+  )
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -169,11 +180,14 @@ export const createLooseThings = (
         baskets.set(player.id, mesh)
         inn.add(mesh)
       }
-      const hand = keyOf({ kind: "player", id: player.id })
+      const hand = handOf({ kind: "player", id: player.id })
       mesh.visible = hand !== null
       if (hand) mesh.position.copy(hand).add(BASKET_FROM_HAND)
     }
   }
+
+  /** The guests who are there, by their ids: they carry luggage, loot, and what one gave away. */
+  let guestIds: ReadonlySet<string> = new Set()
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -206,8 +220,7 @@ export const createLooseThings = (
       return
     }
     const hand =
-      at.kind === "carried" &&
-      keyOf({ kind: holderOf(mesh.name, at.by), id: at.by })
+      at.kind === "carried" && handOf({ kind: holderOf(at.by), id: at.by })
     mesh.visible = Boolean(hand)
     if (!hand) return
     mesh.material = material
@@ -218,10 +231,10 @@ export const createLooseThings = (
       .add(index === undefined ? fromHand : placeInBasket(index, inBasket))
   }
 
-  /** Who has something with this id in hand, of whom guests only have their own luggage. */
-  const holderOf = (id: string, by: string) => {
+  /** Who has something in hand, by the id of whoever it is. */
+  const holderOf = (by: string) => {
     if (by === SALLY) return "maid"
-    return pieceOf(id)?.owner === by ? "guest" : "player"
+    return guestIds.has(by) ? "guest" : "player"
   }
 
   /** A bucket for each of the ways that one looks, by how full it is. */
@@ -331,6 +344,26 @@ export const createLooseThings = (
     }
   }
 
+  /** The state with what thieves have in hand among all else that is carried. */
+  const withStolen = (state: GameState): GameState =>
+    state.guests.reduce((all, guest): GameState => {
+      const loot = lootInHand(guest)
+      if (!loot) return all
+      const id = `taken by ${guest.id}`
+      const at = { kind: "carried", by: guest.id, is: "clean" } as const
+      switch (loot) {
+        case "towel":
+          return {
+            ...all,
+            towels: { ...all.towels, [id]: { ...at, count: 1 } },
+          }
+        case "sheets":
+          return { ...all, linen: { ...all.linen, [id]: at } }
+        case "mug":
+          return { ...all, cups: { ...all.cups, [id]: at } }
+      }
+    }, state)
+
   /** All that there can be several of, and is now. */
   const looseIn = (state: GameState): readonly LooseThings[] => [
     {
@@ -352,6 +385,10 @@ export const createLooseThings = (
           fromHand: BUCKET_FROM_HAND,
         }
       },
+    },
+    {
+      ...{ loose: state.keepsakes, meshes: keepsakes },
+      kindOf: (id) => keepsakeKinds[id],
     },
     ...(
       [
@@ -378,7 +415,9 @@ export const createLooseThings = (
       showThing(mesh, thing.id, state.litter[thing.id], thing, maps, own)
     }
     const onCart = piecesOn(state)
-    for (const each of looseIn(state)) showLoose(each, maps, own, onCart)
+    guestIds = new Set(state.guests.map(({ id }) => id))
+    for (const each of looseIn(withStolen(state)))
+      showLoose(each, maps, own, onCart)
   }
 
   /** Everything of these that lies on a floor. */
@@ -406,6 +445,7 @@ export const createLooseThings = (
         suitcase[0].shape,
         holdall[0].shape,
       ]),
+      ...Object.values(keepsakeKinds).map(({ shape }) => shape),
     ],
   }
 }

@@ -40,6 +40,7 @@ import {
   checkingOutFor,
   luggageDownFor,
   haveClocksGoneBackFor,
+  isShoeWaitedFor,
   repairedFor,
   stormGotIntoFor,
 } from "./hud/news"
@@ -91,6 +92,8 @@ export type Hud = Readonly<{
   isNewAtDesk: boolean
   /** People complain there of a day indoors, where this player can't see them. */
   isFedUpAtDesk: boolean
+  /** Whose shoe it is waits out front, where this player can't see them. */
+  isShoeWaitedFor: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -186,6 +189,7 @@ export const hudOf = (
     isFedUpAtDesk: current.guests.some(
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
+    isShoeWaitedFor: isShoeWaitedFor(world, current, isSeen, config),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     repaired: repairedFor(world, current, config),
