@@ -15,5 +15,20 @@ export const TROUBLES = {
     some: { first: 55, rises: 5, most: 90 },
     /** And on so many of those days a second thing does, if there is one that fits. */
     two: { first: 30, rises: 5, most: 60 },
+    /** The goose that comes back, if the front door is left open: see gooseReturns.ts. */
+    goose: {
+      /** It comes in once the front door has stood open for so many minutes. */
+      // 38 seconds
+      comesAfter: 60,
+      /** Meanwhile it honks every so many minutes, */
+      // 7.5 seconds
+      honksEvery: 12,
+      /** and after so many a player says what to do about it. */
+      // 16 seconds, which leaves 22 to get there
+      warnsAfter: 25,
+      /** It leaves by itself so many minutes after it has come in, or in the evening. */
+      // 2 minutes
+      stays: 3 * 60,
+    },
   },
 }

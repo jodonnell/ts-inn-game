@@ -244,6 +244,10 @@ const SHAPE = [
   "goose.way[].x: number",
   "goose.way[].y: number",
   "goose: string",
+  "gooseReturns.inSince: number",
+  "gooseReturns.openSince: number",
+  "grudge.id: string",
+  "grudge.kind: string",
   "guests[][0]: string",
   "guests[][10]: number",
   "guests[][11]: number",
@@ -990,8 +994,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  const gooseWaits: GameState = { ...known, gooseReturns: { openSince: 1 } }
+  const gooseIsBack: GameState = { ...known, gooseReturns: { inSince: 1 } }
   const states = [
-    mouseComes,
+    ...[mouseComes, gooseWaits, gooseIsBack],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1142,6 +1148,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isTooBright",
       "isWettest",
       "justWhatINeeded",
+      "knowsMyWalk",
       "leafInMyMouth",
       "leaveMeAlone",
       "leavesKey",

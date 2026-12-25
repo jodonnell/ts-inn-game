@@ -112,6 +112,7 @@ export const es: Language = {
     leafInMyMouth: ["¡Tengo una hoja en la boca!"],
     doorAgain: ["¡OTRA VEZ NO! ¡Que alguien cierre esa puerta!"],
     isThatAGoose: ["¿Eso es... un GANSO?"],
+    knowsMyWalk: ["Es ella. No la mire.", "Conoce mis andares."],
     didItBite: ["¿¡Ese ganso acaba de MORDER a alguien!?"],
     lightAgain: ["¡LUZ! ¡Ay, gracias a Dios!"],
     toiletRunsOver: ["¡EL VÁTER! ¡SE DESBORDA!"],
@@ -392,6 +393,8 @@ export const es: Language = {
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    wasThatAHonk: "¿Eso ha sido un GRAZNIDO? ¡A cerrar la puerta!",
+    itsHerAgain: "¡Es ella! ¡Se acuerda de mí!",
   },
   report: {
     undone: "Quedó pendiente",

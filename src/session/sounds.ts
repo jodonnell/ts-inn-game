@@ -145,7 +145,7 @@ export const createEars = ({
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
   const { hearMice, hearGoose, hearBites } = createAnimalEars({
-    ...{ listener, play, config },
+    ...{ world, listener, play, config },
   })
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },

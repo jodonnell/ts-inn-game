@@ -1007,6 +1007,25 @@ describe("the goose", () => {
     for (const loudness of behind) expect(loudness).toBeLessThan(0.4)
   })
 
+  it("honks in the street on a later day while the front door is open", () => {
+    const waits = (step: number, openSince?: number) =>
+      about(step, "gone", {
+        gooseReturns: { ...(openSince !== undefined && { openSince }) },
+      })
+    const heard = heardBy("ann", [
+      waits(0),
+      ...steps.map((step) => waits(step, 1)),
+    ])
+    expect(heard.flat()).toEqual(["goose"])
+    expect(heard[1]).toEqual(["goose"])
+    expect(
+      heardBy(
+        "ann",
+        steps.map((step) => waits(step)),
+      ).flat(),
+    ).toEqual([])
+  })
+
   it("bangs at a door over and over", () => {
     const bangs = heardAs("bangs").filter((sound) => sound === "slam")
     expect(bangs.length).toBeGreaterThan(1)

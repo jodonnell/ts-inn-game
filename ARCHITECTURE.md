@@ -59,7 +59,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from Sunday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
+  begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
@@ -342,6 +342,10 @@ bites a guest, stalks the nearest person along the ways of the mouse, hisses, an
 before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
 it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
 before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
+On a later day on which it is out there (`gooseReturns.ts`, and in the state), guests leave the front door open behind them. It honks in
+the street while that is open, and once it has stood open for an hour on end it comes in (`bringBackGoose`). Until its first
+bite of that day it wants only whom it bit last (`grudge` in the state), if they are up and about, also behind shut doors.
+It has had enough after some hours.
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.

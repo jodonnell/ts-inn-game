@@ -3,6 +3,7 @@ import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
   Goose,
+  GooseReturns,
   GooseState,
   Arrivals,
   Call,
@@ -51,7 +52,7 @@ export const eventsIn = (
   Fields<GameState>,
   | (
       | "mice"
-      | "goose"
+      | ("goose" | "grudge" | "gooseReturns")
       | "power"
       | "wind"
       | "visit"
@@ -218,6 +219,17 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    grudge: orNull(isPerson),
+    gooseReturns: orNull(
+      where(
+        recordOf<GooseReturns>({
+          openSince: maybe(isStep),
+          inSince: maybe(isStep),
+        }),
+        ({ openSince, inSince }) =>
+          openSince === undefined || inSince === undefined,
+      ),
+    ),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

@@ -1,8 +1,10 @@
 import type { Config } from "@/src/sim/config"
 import { isLooseGoose } from "@/src/sim/goose"
+import { honksOutside } from "@/src/sim/gooseReturns"
 import { isLoose } from "@/src/sim/mice"
 import type { GameState } from "@/src/sim/state"
-import type { Place } from "@/src/sim/world"
+import { frontDoorOf } from "@/src/sim/visitor"
+import type { Place, World } from "@/src/sim/world"
 import type { Play } from "../sounds"
 import type { Heard, Listener } from "./listener"
 
@@ -42,6 +44,7 @@ const CALL = { stormsIn: 4, hisses: 6, charges: 7 }
 const HONKS = [0, 1, 2]
 
 type AnimalEarsOptions = Readonly<{
+  world: World
   listener: Listener
   play: Play
   config: Config
@@ -49,6 +52,7 @@ type AnimalEarsOptions = Readonly<{
 
 /** The mice, and the goose with whom it bites. */
 export const createAnimalEars = ({
+  world,
   listener: { loudnessAt },
   play,
   config,
@@ -71,9 +75,19 @@ export const createAnimalEars = ({
   /** How loud the goose, or whom it bites, is at a place. */
   const gooseLoudness = (state: GameState, at: Place) =>
     loudnessAt(state, at, HEARS_GOOSE)
+  /** It honks out in the street while the front door is open: see gooseReturns.ts. */
+  const hearHonksOutside = (last: GameState, state: GameState) => {
+    const count = honksOutside(state, config)
+    const street = frontDoorOf(world)?.to
+    if (!street || count <= honksOutside(last, config)) return
+    const outside = world.rooms[street.room].markers[street.marker]
+    const loudness = gooseLoudness(state, outside)
+    if (loudness > 0)
+      play("goose", { loudness, syllable: HONKS[count % HONKS.length] })
+  }
   const hearGoose = (last: GameState, state: GameState) => {
     const { goose } = state
-    if (!isLooseGoose(goose)) return
+    if (!isLooseGoose(goose)) return hearHonksOutside(last, state)
     const loudness = gooseLoudness(state, goose.place)
     if (loudness === 0) return
     const { does, since } = goose
