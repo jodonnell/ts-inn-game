@@ -24,7 +24,7 @@ describe("the man who minds everything", () => {
   })(guest)
 
   it("pays double", () => {
-    expect(priceFor("fussy", ROOM, CONFIG)).toBe(2 * roomPrices[ROOM])
+    expect(priceFor(settled, "fussy", ROOM, CONFIG)).toBe(2 * roomPrices[ROOM])
   })
 
   it("minds each thing twice as much as others do", () => {

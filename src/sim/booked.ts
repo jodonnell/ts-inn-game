@@ -1,3 +1,4 @@
+import { priceOfNight } from "./betterBeds"
 import type { CallerId, Config } from "./config"
 import type { LineId } from "./dialogue"
 import type { Bookings, GameState } from "./state"
@@ -56,10 +57,11 @@ export const isBookedGuestHere = ({ bookings }: Booked): boolean =>
 
 /** What somebody who books a room pays for all of their nights there, if they are happy. */
 export const priceFor = (
+  state: Pick<GameState, "innOwns">,
   who: CallerId,
   room: string,
-  { bookings: { callers }, roomPrices }: Config,
+  config: Config,
 ): number => {
-  const { pays, nights } = callers[who]
-  return Math.round((nights * roomPrices[room] * pays) / 100)
+  const { pays, nights } = config.bookings.callers[who]
+  return Math.round((nights * priceOfNight(state, room, config) * pays) / 100)
 }

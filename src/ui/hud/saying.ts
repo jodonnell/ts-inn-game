@@ -63,13 +63,13 @@ const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
 /** What the words of who phones from outside say of them: what they would pay, and where. */
 const aboutCaller = (
   world: World,
-  { bookings }: GameState,
+  state: GameState,
   config: Config,
 ): AboutGuest | undefined => {
-  const { who, room } = bookings.call ?? {}
+  const { who, room } = state.bookings.call ?? {}
   return who && room !== undefined
     ? {
-        ...{ bill: priceFor(who, room, config), wrong: null },
+        ...{ bill: priceFor(state, who, room, config), wrong: null },
         room: numberOf(world, room),
       }
     : undefined

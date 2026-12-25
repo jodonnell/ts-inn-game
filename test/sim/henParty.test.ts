@@ -36,7 +36,9 @@ describe("the hen party", () => {
     const called = taken(evening(), { config: everyDay(HENS) })
     expect(called.players[0].talk?.line).toBe("hensAsk")
     for (const room of ROOMS)
-      expect(priceFor(HENS, room, CONFIG)).toBe(3 * CONFIG.roomPrices[room])
+      expect(priceFor(evening(), HENS, room, CONFIG)).toBe(
+        3 * CONFIG.roomPrices[room],
+      )
   })
 
   it("has one of them stand at the desk for all three, who says so", () => {
@@ -167,7 +169,7 @@ describe("the night of the hen party", () => {
     it("they still pay for all three, by their stars", () => {
       const gone = when(morning, ({ payments }) => payments.length > 0)
       const [paid] = gone.payments
-      expect(paid.fullPrice).toBe(priceFor(HENS, THEIRS, CONFIG))
+      expect(paid.fullPrice).toBe(priceFor(settled, HENS, THEIRS, CONFIG))
     })
   })
 })

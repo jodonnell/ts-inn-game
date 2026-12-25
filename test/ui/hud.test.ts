@@ -1752,6 +1752,12 @@ describe("the phone at the front desk", () => {
       ...{ ...said, phone: area, other: { room: "3" } },
       choices: ["keepRoom", "noRoomTomorrow"],
     })
+    // A better bed there costs them more as well.
+    const { perNight } = CONFIG.betterBed
+    const fine: GameState = { ...asks, innOwns: [bedIdOf(kept)] }
+    expect(hudFor(fine)?.told?.about.bill).toBe(
+      ((CONFIG.roomPrices[kept] + perNight) * pays) / 100,
+    )
     const begun = { ...asks, step: 6 }
     expect(hudFor(begun)?.saying).toMatchObject([{ ...said, phone: area }])
     expect(hudFor(begun, "bob")?.saying).toMatchObject([said])
