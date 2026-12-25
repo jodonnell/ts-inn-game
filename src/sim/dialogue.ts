@@ -182,6 +182,12 @@ export type LineId =
   | "notesLitter"
   | "notesWeb"
   | "notesBoard"
+  /** As a player holds them up, and once that works no more: see stalling.ts. */
+  | "inspectorChats"
+  | "inspectorChatsOn"
+  | "inspectorDrinks"
+  | "inspectorSeesThrough"
+  | "inspectorHadCoffee"
   /** And at the end, whether the inn has passed. */
   | "inspectorPasses"
   | "inspectorFines"
@@ -577,6 +583,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   notesLitter: plain(21),
   notesWeb: plain(21),
   notesBoard: plain(23),
+  inspectorChats: plain(36, 42, 33),
+  inspectorChatsOn: plain(27, 23, 30),
+  inspectorDrinks: plain(27, 32, 7),
+  inspectorSeesThrough: plain(34),
+  inspectorHadCoffee: plain(32),
   inspectorPasses: shouted(24, 38, 20),
   inspectorFines: shouted(35, 25),
   asksForTowel: {

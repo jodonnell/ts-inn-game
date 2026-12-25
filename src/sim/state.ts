@@ -467,6 +467,9 @@ export type Troubles = Readonly<{
 /** What the health inspector writes down: something of these. */
 export type Finding = keyof Config["inspector"]["fines"]
 
+/** How players hold the inspector up: see stalling.ts. */
+export type Stall = keyof Config["inspector"]["stalls"]
+
 /** The health inspector, while they are there: see inspector.ts. */
 export type Inspector = Readonly<{
   place: Place
@@ -480,6 +483,10 @@ export type Inspector = Readonly<{
   noted: readonly string[]
   /** For how many steps they still write. It is missing while they don't. */
   writes?: number
+  /** What holds them up, and for how many steps still. It is missing if nothing does. */
+  stalled?: Readonly<{ by: Stall; left: number }>
+  /** How often each has. It is missing until one has. */
+  stalls?: Readonly<Partial<Record<Stall, number>>>
   /** What they last said, since the step it begins. */
   says?: Guest["says"]
 }>

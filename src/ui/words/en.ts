@@ -218,6 +218,23 @@ export const en: Language = {
     notesLitter: ["Does that live there?"],
     notesWeb: ["Cobwebs. Occupied."],
     notesBoard: ["That board moved."],
+    inspectorChats: [
+      "A question? Nobody ever asks.",
+      "I once closed a hospital over a spoon.",
+      "Let me tell you about the spoon.",
+    ],
+    inspectorChatsOn: [
+      "Where was I? The spoon.",
+      "It wasn't even a soup spoon.",
+      "I still see it at night.",
+    ],
+    inspectorDrinks: [
+      "For me? I really shouldn't.",
+      "I'll just check its temperature.",
+      "Slowly.",
+    ],
+    inspectorSeesThrough: ["You're stalling. It's on page two."],
+    inspectorHadCoffee: ["One is a coffee. Two is a bribe."],
     inspectorPasses: [
       "I found next to nothing.",
       "I don't know what to do with my hands.",
@@ -467,6 +484,8 @@ export const en: Language = {
     greet: "Say something kind",
     calm: "Calm them down",
     chat: "Talk to Sally",
+    stallInspector: "Ask the inspector something",
+    offerCoffee: "Offer the inspector the coffee",
     hush: "Ask them to keep it down",
     binFull: "The bin is full",
     takeOut: "Take out the bag",

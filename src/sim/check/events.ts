@@ -187,7 +187,7 @@ export const eventsIn = (
       ),
   )
 
-  const { fines, looksSteps, writesSteps, mostFine } = config.inspector
+  const { fines, looksSteps, writesSteps, mostFine, stalls } = config.inspector
   const isInspector = recordOf<Inspector>({
     place: isPlace,
     through: maybe(isThrough),
@@ -195,6 +195,21 @@ export const eventsIn = (
     looks: maybe(whole(1, looksSteps - 1)),
     noted: setOf(isId),
     writes: maybe(whole(1, writesSteps)),
+    stalled: maybe(
+      where(
+        recordOf<NonNullable<Inspector["stalled"]>>({
+          by: keyOf(stalls),
+          left: whole(1, MOST_STEPS),
+        }),
+        ({ by, left }) => left <= stalls[by].steps,
+      ),
+    ),
+    stalls: maybe(
+      recordOf<NonNullable<Inspector["stalls"]>>({
+        chat: maybe(whole(1, stalls.chat.times)),
+        coffee: maybe(whole(1, stalls.coffee.times)),
+      }),
+    ),
     says: maybe(isSaid),
   })
   const isInspection = recordOf<Inspection>({

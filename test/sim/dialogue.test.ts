@@ -76,6 +76,8 @@ describe("the dialogue", () => {
       ...QUARREL,
       // By the health inspector
       ...["inspectorComes", ...Object.values(NOTES)],
+      ...["inspectorChats", "inspectorChatsOn", "inspectorDrinks"],
+      ...["inspectorSeesThrough", "inspectorHadCoffee"],
       ...Object.values(VERDICTS),
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>

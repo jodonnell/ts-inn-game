@@ -18,10 +18,13 @@ import { roomAt, type Place, type Rect, type World } from "./world"
  * inn: first the lobby, then the supply closet, and then the nearest guest rooms that
  * nobody is in, with all that is on the way. What they see they write down, each thing
  * once, and what has been cleaned or picked up by the time they get there they don't see.
- * Back in the lobby they say what it costs, and leave.
+ * Players can hold them up for a while: see stalling.ts. Back in the lobby they say what it costs, and leave.
  *
  * They are no guest. They follow from the state alone, and draw nothing by chance.
  */
+
+/** The id of the inspector, for what goes by who somebody is. */
+export const INSPECTOR = "inspector"
 
 /** One who has seen nothing yet. */
 export const NEW_INSPECTOR = {
@@ -221,6 +224,13 @@ export const stepInspector = (
     if (through || !isAt(place, wayOut)) return walk(wayOut)
     // Said outright, as what a rule leaves out stays as it was: see `follow` in tick.ts.
     return { ...state, inspector: null }
+  }
+  if (inspector.stalled) {
+    const { stalled, ...rest } = inspector
+    const left = stalled.left - 1
+    return withThem(
+      left > 0 ? { ...rest, stalled: { ...stalled, left } } : rest,
+    )
   }
   if (inspector.writes !== undefined) {
     const { writes, ...rest } = inspector

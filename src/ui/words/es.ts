@@ -218,6 +218,23 @@ export const es: Language = {
     notesLitter: ["¿Eso vive ahí?"],
     notesWeb: ["Telarañas. Habitadas."],
     notesBoard: ["Esa tabla se ha movido."],
+    inspectorChats: [
+      "¿Una pregunta? Nadie pregunta nunca.",
+      "Una vez cerré un hospital por una cuchara.",
+      "Le voy a contar lo de la cuchara.",
+    ],
+    inspectorChatsOn: [
+      "¿Por dónde iba? La cuchara.",
+      "Ni siquiera era sopera.",
+      "Todavía la veo por las noches.",
+    ],
+    inspectorDrinks: [
+      "¿Para mí? No debería.",
+      "Solo comprobaré la temperatura.",
+      "Despacio.",
+    ],
+    inspectorSeesThrough: ["Me está entreteniendo. Página dos."],
+    inspectorHadCoffee: ["Uno es un café. Dos, un soborno."],
     inspectorPasses: [
       "No he encontrado casi nada.",
       "No sé qué hacer con las manos.",
@@ -468,6 +485,8 @@ export const es: Language = {
     greet: "Decir algo amable",
     calm: "Intentar calmarle",
     chat: "Hablar con Sally",
+    stallInspector: "Preguntar algo a quien inspecciona",
+    offerCoffee: "Ofrecer el café a quien inspecciona",
     hush: "Pedirle que baje la voz",
     binFull: "La papelera está llena",
     takeOut: "Sacar la bolsa",
