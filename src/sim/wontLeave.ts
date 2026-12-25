@@ -95,7 +95,7 @@ const isBare = (
 const givesInTo = (
   world: World,
   state: Around,
-  { wontLeave, wants, room }: Guest,
+  { wontLeave, wants, room, checksOut }: Guest,
   now: number,
   config: Config,
 ): "coaxed" | "carriedOut" | "gaveIn" | null => {
@@ -103,7 +103,7 @@ const givesInTo = (
   if (isSettled && !wants) return "coaxed"
   if (isSettled && room !== null && isBare(world, state, room))
     return "carriedOut"
-  const evening = dayOf(now, config) * MINUTES_PER_DAY + config.wontLeave.until
+  const evening = checksOut * MINUTES_PER_DAY + config.wontLeave.until
   return now >= evening ? "gaveIn" : null
 }
 

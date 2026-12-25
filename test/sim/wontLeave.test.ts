@@ -168,6 +168,11 @@ describe("a guest who won't leave", () => {
     expect(states.at(-1)!.keys[room]).toBe("rack")
   })
 
+  it("gives in after a night too, if somebody kept them in a talk until then", () => {
+    const morning = at(holding, 2 * DAY + 6 * HOUR)
+    expect(guestIn(step(morning))?.wontLeave).toBe("gaveIn")
+  })
+
   it("doesn't mind who comes in", () => {
     const outside = world.guestRooms[room].hallwayEntrance
     const visited = step(besideThem(step(withAnnAt(holding, outside))))
