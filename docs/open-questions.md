@@ -1282,6 +1282,9 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - What only comes in the course of something else holds up nobody's turn. Default: so.
 - An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
+- Saturday has two of these: of the things and people the shoe, the toddler and Priscilla, with one of the last two at most. The user
+  wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. The
+  sleepwalker, the broken bed and the thief come from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
@@ -2697,7 +2700,8 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 
 ## The shoe (docs/day-events.md, event 13)
 
-- On some days from noon on Saturday on, whatever the weather, somebody rings about a shoe between 10 AM and 1 PM. Default: so.
+- On some days from Saturday on, whatever the weather, somebody rings about a shoe between 10 AM and 1 PM, and on Saturday
+  from noon on. Default: so.
 - `?event=shoe` begins a game half an hour before it: one guest has left that morning, the others stay on, and the shoes
   of their rooms are in the wardrobes. Default: so.
 - It is any shoe that is in its wardrobe, of an occupied room if there is one. Whether whoever rings has really stayed there

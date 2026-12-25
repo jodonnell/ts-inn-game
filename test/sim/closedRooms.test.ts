@@ -23,7 +23,7 @@ import { dusted } from "../dusted"
 import { quietInn as world } from "../quietInn"
 import { isFullyClean } from "@/src/sim/faults"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
-import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf, NO_TROUBLE } from "./saturday"
 import { allDone } from "./allDone"
 
 const ROOMS = Object.keys(world.guestRooms)
@@ -468,6 +468,7 @@ it.each([
     ...night,
     // Drawn anew who comes on Saturday
     arrivals: { day: 0, came: 0, due: [] },
+    troubles: { ...NO_TROUBLE.troubles, day: 1 },
     guests: night.guests.filter((guest) => !isTheirs(guest)),
     ...{ closedRooms: closed, keys: { ...night.keys, ...keys } },
   }

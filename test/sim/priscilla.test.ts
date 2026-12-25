@@ -252,8 +252,15 @@ describe("the guests who help themselves", () => {
 })
 
 describe("the morning after", () => {
-  const start = priscillasEvening(world, { seed: 1, players: ["ann"] })
-  const tomorrow = (start.troubles.day + 1) * MINUTES_PER_DAY
+  const evening = priscillasEvening(world, { seed: 1, players: ["ann"] })
+  const { day } = evening.troubles
+  const tomorrow = (day + 1) * MINUTES_PER_DAY
+  const begun = untilSo(evening, ({ priscilla }) => priscilla !== undefined)
+  // Nothing else is to come on the day after.
+  const start: GameState = {
+    ...begun.at(-1)!,
+    troubles: { ...evening.troubles, day: day + 1, due: [] },
+  }
   const states = untilSo(
     start,
     (state) =>

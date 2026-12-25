@@ -1,3 +1,4 @@
+import { saidAside } from "./aside"
 import { bedOf, isInBed, isUpset } from "./beds"
 import type { Config } from "./config"
 import { nearest, isInReach } from "./reach"
@@ -68,8 +69,7 @@ export const apologize = <T extends Pick<GameState, "guests" | "players">>(
 ): T => ({
   ...state,
   guests: withChanged(state.guests, guest, (each) => forgiving(each, since)),
-  players: withChanged(state.players, by, (player) => ({
-    ...player,
-    said: { choice: "sorryForShoe", since },
-  })),
+  players: withChanged(state.players, by, (player) =>
+    saidAside(player, "sorryForShoe", since),
+  ),
 })

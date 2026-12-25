@@ -23,7 +23,7 @@ import { tick } from "@/src/sim/tick"
 import { findRoom, middleOf } from "@/src/sim/world"
 import { FLOOR, stepTo, waysFrom } from "./bots"
 import { by, inn, KITCHEN, MORNING, HUNGRY } from "./breakfastTime"
-import { DAY, HOUR, minutesOf } from "./saturday"
+import { DAY, HOUR, minutesOf, NO_TROUBLE } from "./saturday"
 import { HOLD, PRESS } from "./states"
 
 /*
@@ -129,6 +129,7 @@ it("can be done by one player, who loses no tray and serves everybody", () => {
   )
   let state: GameState = {
     ...start,
+    troubles: { ...NO_TROUBLE.troubles, day: MORNING },
     guests: start.guests.map((guest, i) => {
       const [what, hour] = ORDERS[i]
       return { ...guest, breakfast: { what, by: morning + hour * HOUR } }

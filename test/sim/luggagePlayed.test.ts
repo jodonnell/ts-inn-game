@@ -1,3 +1,4 @@
+import { dayOf } from "@/src/sim/clock"
 import { expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { cartOnFloor, onCart } from "@/src/sim/cart"
@@ -13,7 +14,7 @@ import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { findRoom, isOn, middleOf, type Place } from "@/src/sim/world"
 import { allDone } from "./allDone"
-import { fridayNight, minutesOf, DAY } from "./saturday"
+import { fridayNight, minutesOf, DAY, NO_TROUBLE } from "./saturday"
 import { TAP } from "./states"
 
 /*
@@ -74,6 +75,7 @@ it("luggage is never lost, stranded or doubled", () => {
   const night = fridayNight(world, { seed: SEED, players: PLAYERS })
   let state: GameState = {
     ...{ ...night, arrivals: { day: 0, came: 0, due: [] }, stormHit: {} },
+    ...NO_TROUBLE,
   }
   const from = minutesOf(state)
   /** All pieces that each guest came with. */
@@ -145,8 +147,11 @@ it("luggage is never lost, stranded or doubled", () => {
         brought.get(id)?.length &&
         !state.guests.some((guest) => guest.id === id),
     ).length
+    // As if only that day had been drawn, as in a game
+    const day = dayOf(minutesOf(state), CONFIG)
+    const each = { ...state, troubles: { ...state.troubles, day } }
     if (i % 40 === 0) {
-      expect(stateOf(state, world)).toBe(state)
+      expect(stateOf(each, world)).toBe(each)
       seen.closed = Math.max(seen.closed, state.closedRooms.length)
       for (const { luggageCame } of state.guests) {
         if (luggageCame === "soon" || luggageCame === "inTime")
@@ -154,7 +159,7 @@ it("luggage is never lost, stranded or doubled", () => {
       }
     }
     if (i % 2000 === 0) {
-      const read = readSave(writeSave(state))
+      const read = readSave(writeSave(each))
       expect(read.ok && read.state.luggage).toEqual(state.luggage)
     }
   }
