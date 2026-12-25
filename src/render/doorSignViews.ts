@@ -1,4 +1,4 @@
-import type { BufferGeometry, Material, Object3D } from "three"
+import { Box3, type BufferGeometry, type Material, type Object3D } from "three"
 import { hasItsNumber, numberOn } from "@/src/sim/numbers"
 import type { GameState } from "@/src/sim/state"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
@@ -9,9 +9,8 @@ import {
   doorName,
   doorSigns,
   fullBinSign,
-  frontDoorSign,
+  lowDoorSign,
   hangingNumber,
-  ON_LEAF,
   OVER_DOOR,
   inShowerSign,
   makeUpRoomSign,
@@ -112,20 +111,19 @@ export const createDoorSignViews = (
       return hook ? [{ ...hook, middle, wall, id, facing }] : []
     })
     const room = roomOf(map)
-    // Nothing is over a door in a wall at the front, as that wall is low: all is
-    // on the side of its leaf that is seen.
+    // A door in a wall at the front stands in a low wall: its number is on its frame, to be
+    // read while it is open too, and its cards are on the side of its leaf that is seen.
     for (const door of signed.filter(({ facing }) => facing === "north")) {
       const leaf = room.leafOf(door.id)
-      const { x, z } = leaf.position
-      const at = { ...door, wall: z }
       const own = materialOf(map)
-      const sign = frontDoorSign(at).translate(-x, 0, -z)
-      const signs = meshOf(sign, "door signs", own)
-      leaf.add(signs)
+      hangCards(leaf, { ...door, wall: leaf.position.z }, own)
+      const { frame } = room.standingDoors.find(({ id }) => id === door.id)!
+      const wall = new Box3().setFromObject(frame).max.z
+      const signs = meshOf(lowDoorSign({ ...door, wall }), "door signs", own)
+      frame.add(signs)
       usual.push(signs)
-      const { height, out } = ON_LEAF
-      hangNumbers(leaf, door.room, [door.middle - x, height, out], own)
-      hangCards(leaf, at, own)
+      const at = [door.middle, OVER_DOOR.height, wall] as const
+      hangNumbers(frame, door.room, at, own)
     }
     const doors = signed.filter(({ facing }) => facing === "south")
     if (doors.length === 0) continue

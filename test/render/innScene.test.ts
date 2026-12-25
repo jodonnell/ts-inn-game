@@ -73,13 +73,30 @@ const leavesOf = (scene: Scene, id: string) => {
   return leaves
 }
 
-/** The leaf of a door that has its number on it. */
+/** The leaf of a door that cards hang on. */
 const signedLeafOf = (scene: Scene, id: string) => {
   const leaf = leavesOf(scene, id).find((each) =>
-    each.getObjectByName("door signs"),
+    each.getObjectByName("do not disturb"),
   )
-  if (!leaf) throw new Error(`No leaf of ${id} has a number`)
+  if (!leaf) throw new Error(`No leaf of ${id} has cards`)
   return leaf
+}
+
+/** The number of a guest room over its low door, on the frame of that, if it has one. */
+const numberOverLow = (
+  scene: Scene,
+  { x, width }: Readonly<{ x: number; width: number }>,
+) => {
+  const middle = (x + width / 2) / CONFIG.unitsPerTile
+  const found: Object3D[] = []
+  scene.updateMatrixWorld()
+  scene.traverse((each) => {
+    if (each.name !== "door signs" || each.parent?.name !== "frame") return
+    const box = new Box3().setFromObject(each)
+    if (Math.abs(box.getCenter(new Vector3()).x - middle) < 0.1)
+      found.push(each)
+  })
+  return found
 }
 
 const ROOM_PARTS = [
@@ -331,13 +348,11 @@ describe("the inn's scene", () => {
             ...[middleOf(door), 1.72, door.y / CONFIG.unitsPerTile + 0.14],
           ])
         }
-        // A door in the front wall is low: its number is on its leaf.
-        const leaf = signedLeafOf(scene, door.id)
-        const { min, max } = new Box3().setFromObject(
-          leaf.getObjectByName("door signs")!,
-        )
+        // A door in the front wall is low: its number is on its frame.
+        const [number] = numberOverLow(scene, door)
+        const { min, max } = new Box3().setFromObject(number)
         const back = [(min.x + max.x) / 2, (min.y + max.y) / 2, min.z]
-        return cornersNear("door signs", back, leaf)
+        return cornersNear("door signs", back, number)
       }
       const atKey = cornersNear("key rack", [
         ...[
@@ -355,7 +370,7 @@ describe("the inn's scene", () => {
     }
   })
 
-  it("has the number of each guest room on its low door in the hallway's front wall, seen from the hallway", () => {
+  it("has the number of each guest room on its low door in the hallway's front wall, seen from the hallway while that is open too", () => {
     const { scene, show } = builtInn()
     const { hallway } = innWorld.rooms
     const low = hallway.doors.filter(({ facing }) => facing === "north")
@@ -363,18 +378,19 @@ describe("the inn's scene", () => {
     expect(low.some(({ to }) => !(to.room in innWorld.guestRooms))).toBe(true)
     for (const door of low) {
       // Not right behind the door, which one would see through
-      show(still(game({ ann: hall, bob: room3 })), "ann")
-      scene.updateMatrixWorld()
-      const signs = leavesOf(scene, door.id).flatMap(
-        (leaf) => leaf.getObjectByName("door signs") ?? [],
-      )
+      const state = game({ ann: hall, bob: room3 })
+      const signs = numberOverLow(scene, door)
       if (!(door.to.room in innWorld.guestRooms)) {
         expect(signs, door.to.room).toEqual([])
         continue
       }
       expect(signs, door.to.room).toHaveLength(1)
       const middle = new Box3().setFromObject(signs[0]).getCenter(new Vector3())
-      expect(seenAt(scene, middle), door.to.room).toBe("door signs")
+      for (const isOpen of [false, true]) {
+        const doors = { ...state.doors, [door.id]: isOpen }
+        show(still({ ...state, doors }), "ann")
+        expect(seenAt(scene, middle), door.to.room).toBe("door signs")
+      }
     }
   })
 

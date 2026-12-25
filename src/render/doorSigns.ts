@@ -19,9 +19,8 @@ import {
  * hang out.
  */
 
-/** Where the number is over a door, and on the leaf of one in a wall at the front. */
+/** Where the number is over a door. */
 export const OVER_DOOR = { height: 1.72, out: 0.14 }
-export const ON_LEAF = { height: 1.25, out: 0.055 }
 
 /**
  * What tells guest rooms apart from the hallway, at doors that face south: the
@@ -37,17 +36,14 @@ export const doorSigns = (
     ),
   )
 
-/**
- * The number of a guest room on the leaf of a door in a wall at the front, over
- * its lower panels, as over its key. The side that the camera sees is `wall`.
- */
-export const frontDoorSign = ({
+/** The number over a door in a low wall, on the front of its frame, which is at `wall`. */
+export const lowDoorSign = ({
   middle,
   wall,
   color,
   label,
 }: Signed & Readonly<{ middle: number; wall: number }>) =>
-  join(numberPlate(label, [middle, ON_LEAF.height, wall + ON_LEAF.out], color))
+  join(numberPlate(label, [middle, OVER_DOOR.height, wall], color))
 
 /** The number of a guest room by itself, from the middle of its back, to hang on any door. */
 export const hangingNumber = ({ color, label }: Signed) =>
