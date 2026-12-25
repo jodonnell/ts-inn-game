@@ -186,6 +186,7 @@ export const en: Language = {
       "♪ …good night, good night… ♪",
     ],
     saysSorry: ["Shhh… sorry!"],
+    isTheOther: ["I'm the other one."],
     ohMyBack: ["Oh, my back."],
     goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
     youShouldSeeWhatTheyLeave: ["You should see what they leave behind."],

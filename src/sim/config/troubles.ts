@@ -15,5 +15,16 @@ export const TROUBLES = {
     some: { first: 55, rises: 5, most: 90 },
     /** And on so many of those days a second thing does, if there is one that fits. */
     two: { first: 30, rises: 5, most: 60 },
+    /** The two who come home from the same party, singing: see twoSingers.ts. */
+    twoSingers: {
+      /** They go out up to so many minutes after it is time, once there are two who can, */
+      within: 60,
+      /** and are back in the street at one of these the next morning. */
+      // Players get up at 6 AM, and early birds do soon after, but others only from 7 on
+      back: { from: 6 * 60 + 10, to: 6 * 60 + 25 },
+      /** How many minutes the second is behind the first. */
+      // 6 seconds
+      apart: 10,
+    },
   },
 }

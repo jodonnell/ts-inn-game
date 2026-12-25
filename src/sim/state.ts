@@ -580,6 +580,11 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /**
+   * Until when two of the guests may still go out together, in minutes since the game's
+   * first midnight. It is missing but for a while on some evenings: see twoSingers.ts.
+   */
+  singersGo?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

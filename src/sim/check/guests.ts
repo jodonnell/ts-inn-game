@@ -207,6 +207,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         lasts: whole(0, MINUTES_PER_DAY),
       }),
     ),
+    duet: maybe(
+      recordOf<NonNullable<Guest["duet"]>>({ with: isId, back: isMinute }),
+    ),
     walked: maybe(isTrue),
     shift: maybe(isShift),
     wants: maybe(

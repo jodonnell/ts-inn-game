@@ -240,6 +240,11 @@ guest asleep behind a door that they pass in the hallway can wake from it, by ch
 little, once a stay (`heardSinging`). A song is heard further than talk, through every shut door on the way, by the
 first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
 one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
+On some later days two guests go out in the evening, as soon as two can (`twoSingers.ts`), and are back the next morning.
+Two who were at the same party (`duet`, with the id of the other and when they are back) come home one behind the other
+and sing the lines in turns (`duet.ts`). Each wakes others more easily. If only one of them was asked, they begin again a
+few seconds later, for as long as the other still sings and no player walks beside them. Once both are quiet at the same
+time they stay so, and each stops in their own room at the latest.
 The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
 and still have their room and key. Nobody goes while a mouse is in their room, or is
 still to come: they go late then, or not at all, as does who sleeps past it.

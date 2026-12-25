@@ -1,5 +1,6 @@
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
+import { awaitTwoToGo } from "./twoSingers"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -18,5 +19,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // A cat of the inn keeps it out: see cat.ts.
     start: (world, state, config) =>
       hasUpgrade(state, "cat") ? state : bringMouse(world, state, config),
+  },
+  {
+    // They come home, and sing, only on the morning after.
+    id: "two-singers",
+    ...{ weight: 1, fromDay: 2 },
+    // Before anybody goes to bed
+    comes: { from: 19 * 60, to: 20 * 60 },
+    dry: true,
+    start: awaitTwoToGo,
   },
 ]

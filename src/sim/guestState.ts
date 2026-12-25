@@ -222,6 +222,12 @@ export type Schedule = Readonly<{
    * once they are out.
    */
   outing?: Outing
+  /**
+   * They go, or went, to a party with this other guest, by their id, and are back at
+   * this time, in minutes since the game's first midnight: see duet.ts. It stays for the
+   * rest of their stay.
+   */
+  duet?: Readonly<{ with: string; back: number }>
   /** They have been for a walk on the day they decided for. It is missing otherwise. */
   walked?: true
   /**

@@ -1287,6 +1287,16 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
+- On some dry days two guests go out together between 7 and 8 PM and come home the next
+  morning at 6:10 to 6:25 AM, singing in turns. Late at night, when others do, players are mostly in bed and could do nothing
+  about it. Default: so.
+- If only one of the two is hushed, they begin again after 4 seconds, unless a player is within 2 tiles. Hushed within that
+  time, both are quiet for good. There is no reward for it besides guests who sleep on. Default: so.
+- They wake each guest whose door they pass on 60 of a hundred times each, and not 35 as one alone. It still costs each
+  guest at most one star, once a stay. Default: so.
+- Any two of the guests can go, whatever they are here for, if a third stays. If there are none within an hour, nothing
+  happens on that day. Both have a hangover afterwards. Default: so.
+- `?event=two-singers` begins before they go out, so to hear them one goes to bed, or waits, until the next morning. Default: so.
 
 ## The game from day to day
 

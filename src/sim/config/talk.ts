@@ -30,6 +30,16 @@ export const TALK = {
       /** so many steps after that. */
       after: { from: 80, to: 160 },
     },
+    /** Two who come home from the same party: see duet.ts. */
+    // One has 4 seconds to get from the first to the other
+    duet: {
+      /** How likely each of them is to wake one whose door they pass, in percent. */
+      wakes: 60,
+      /** So many steps after one was asked, they begin again if the other still sings, */
+      beginsAgain: 80,
+      /** unless a player is no further from them than this, in tiles. */
+      besideTiles: 2,
+    },
     /** How far a song is heard, and how much less one is that is sung softly. */
     // From the end of the hallway to the lobby, and through the manager's door
     heard: {

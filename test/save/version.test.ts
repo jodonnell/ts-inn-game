@@ -29,6 +29,7 @@ import {
   untilSo,
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
+import { nightOfTwo } from "../sim/twoSingers"
 import { aTowel, towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
 
@@ -281,6 +282,8 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].duet.back: number",
+  "guests[][12].duet.with: string",
   "guests[][12].fineBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
@@ -522,6 +525,7 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "singersGo: number",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -830,6 +834,8 @@ it("has a new version whenever older saves may not fit any more", () => {
     EAGER,
   ).slice(-2)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
+  // Two come home together.
+  const two = nightOfTwo(innWorld, { players: ["ann"] })
   // And somebody new comes in from the street.
   const start = createGame(innWorld, { seed: 1, players: ["ann"] })
   const comesIn = until(
@@ -990,8 +996,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  const singersGo: GameState = { ...known, singersGo: DAY }
   const states = [
-    mouseComes,
+    ...[mouseComes, singersGo],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1005,7 +1012,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[closing, bothering, snacked, gumDay, parroting, purring],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
-    ...[comesIn, atWork, ...coffees, ...rested, ...sung],
+    ...[comesIn, atWork, ...coffees, ...rested, ...sung, two],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
     ...[askedToSkip(), ...playTogether().history, inBed, shops, kept],
@@ -1139,6 +1146,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isThatToLieThere",
       "isThatYou",
       "isTheDarkExtra",
+      "isTheOther",
       "isTooBright",
       "isWettest",
       "justWhatINeeded",

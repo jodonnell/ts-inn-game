@@ -68,7 +68,7 @@ describe("the dialogue", () => {
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
-      ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
+      ...[...SONG.loudly, ...SONG.softly, "saysSorry", "isTheOther"],
       ...WOKEN_BY_NOISE,
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
