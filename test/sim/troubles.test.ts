@@ -67,6 +67,16 @@ describe("what goes wrong on later days", () => {
     }
   })
 
+  it("begins at noon on Saturday, the second day", () => {
+    const saturdays = Array.from(
+      { length: 100 },
+      (_, seed) => drawnOn(seed, [1])[0],
+    )
+    const times = miceOn(saturdays)
+    expect(times.length).toBeGreaterThan(20)
+    expect(Math.min(...times)).toBeGreaterThanOrEqual(DAY + 12 * HOUR)
+  })
+
   it("is drawn once a day, and the same in the same game", () => {
     const [first, ...others] = drawnOn(1)
     expect(first.troubles.day).toBe(DAYS[0])
@@ -77,11 +87,14 @@ describe("what goes wrong on later days", () => {
     expect(miceOn(drawnOn(2))).not.toEqual(miceOn(drawnOn(1)))
   })
 
-  it("has something on some days and nothing on others", () => {
-    const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
-    const quiet = days.filter(({ troubles }) => troubles.due.length === 0)
-    expect(quiet.length).toBeGreaterThan(5)
-    expect(quiet.length).toBeLessThan(days.length / 2)
+  it("has something on each day, and mostly two things", () => {
+    const counts = [1, 2, 3]
+      .flatMap((seed) => drawnOn(seed))
+      .map(({ troubles }) => troubles.due.length)
+    expect(Math.min(...counts)).toBe(1)
+    expect(Math.max(...counts)).toBe(2)
+    const two = counts.filter((count) => count === 2)
+    expect(two.length).toBeGreaterThan(counts.length / 2)
   })
 
   it("can be told the evening before", () => {
@@ -92,7 +105,8 @@ describe("what goes wrong on later days", () => {
       expect(comingTomorrow(evenings[i], CONFIG)).toEqual(troubles.due)
     })
     const friday = createGame(world, { seed: 1, players: ["ann"] })
-    expect(comingTomorrow(friday, CONFIG)).toEqual([])
+    const late = { ...CONFIG, troubles: { ...rules, fromDay: 2 } }
+    expect(comingTomorrow(friday, late)).toEqual([])
   })
 
   it("is kept by a save, and must be of its day", () => {
@@ -107,6 +121,8 @@ describe("what goes wrong on later days", () => {
     expect(stateOf(fine, world)).toBe(fine)
     const read = readSave(writeSave(fine), { world })
     expect(read).toMatchObject({ ok: true, state: { troubles: fine.troubles } })
+    // The code of a long game has no room for the names of all that was seen.
+    expect(writeSave(fine)).not.toContain('"mouse"')
     for (const wrong of [
       of({ day: 2 }),
       of({ due: [{ id: "nope", at: DAY + 600 }] }),
@@ -200,14 +216,18 @@ describe("the list of what may go wrong", () => {
       )
   })
 
-  it("never has a bed break on the night of a sleepwalker", () => {
-    const both = ["sleepwalker", "broken-bed"]
-    const nights = [1, 2, 3, 4, 5]
+  it.each([
+    // Both get players out of bed.
+    ["sleepwalker", "broken-bed"],
+    // Both fill the same evening.
+    ["toddler", "priscilla"],
+  ])("never has %s and %s on the same day", (...both) => {
+    const days = [1, 2, 3, 4, 5]
       .flatMap((seed) => drawnOn(seed))
       .map((state) => both.filter((id) => dueIn(state, id) !== undefined))
     for (const id of both)
-      expect(nights.some((ids) => ids.includes(id))).toBe(true)
-    expect(nights.filter((ids) => ids.length > 1)).toEqual([])
+      expect(days.some((ids) => ids.includes(id))).toBe(true)
+    expect(days.filter((ids) => ids.length > 1)).toEqual([])
   })
 
   it.each(LATER_EVENTS)(
@@ -230,6 +250,8 @@ describe("the list of what may go wrong", () => {
     const asked = withAsked(night, id, day, CONFIG)
     expect(asked.troubles.day).toBe(day)
     expect(stateOf(asked, world)).toBe(asked)
+    const read = readSave(writeSave(asked), { world })
+    expect(read).toMatchObject({ state: { troubles: asked.troubles } })
     // Nothing else is drawn for that day.
     const { troubles } = tick(world, asked, {})
     expect(troubles).toEqual(asked.troubles)
@@ -268,6 +290,8 @@ describe("the list of what may go wrong", () => {
 
   it("can't be asked for anything on the first days", () => {
     const night = fridayNight(world)
-    expect(() => withAsked(night, "mouse", 1, CONFIG)).toThrow("day")
+    expect(() => withAsked(night, "mouse", rules.fromDay - 1, CONFIG)).toThrow(
+      "day",
+    )
   })
 })

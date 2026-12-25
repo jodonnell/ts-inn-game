@@ -571,6 +571,134 @@ const visitor = () => {
   ])
 }
 
+/** Dungarees over a checked shirt with its sleeves rolled up, and a belt of tools. */
+const workClothes = (skin: number) => {
+  const [denim, shirt, leather] = [0x3f5f86, 0xc8683a, 0x6b4226]
+  const seam = shade(denim, 0.72)
+  return [
+    ...withBody([
+      bodice(SUIT, shirt),
+      neckline(SUIT, 0.69, 0.76, 0.3, 0.008, skin),
+      // Up to his waist all round, and the bib
+      piece(
+        SUIT,
+        [14, 1],
+        (u, v) => [(2 * u - 1) * Math.PI, lerp(0.325, 0.47, v)],
+        ...([0.007, denim] as const),
+      ),
+      piece(
+        SUIT,
+        [5, 3],
+        (u, v) => [(2 * u - 1) * lerp(0.95, 0.72, v), lerp(0.46, 0.65, v)],
+        ...([0.009, denim] as const),
+      ),
+      pocket(SUIT, 0, 0.6, seam),
+      // The straps, over his shoulders and crossed behind
+      ...SIDES.flatMap((side) => {
+        const sign = signOf(side)
+        const strap = (from: number, to: number, low: number) =>
+          piece(
+            SUIT,
+            [1, 4],
+            (u, v) => [
+              sign * lerp(from, to, v) + (u - 0.5) * 0.3,
+              lerp(low, 0.735, v),
+            ],
+            ...([0.011, seam] as const),
+          )
+        return [
+          strap(0.55, 0.62, 0.64),
+          strap(Math.PI - 0.1, Math.PI - 0.75, 0.46),
+        ]
+      }),
+      ...[-0.55, 0.55].flatMap((by) => buttons(SUIT, [0.635], by)),
+      // What he has on his belt
+      piece(
+        SUIT,
+        [14, 1],
+        (u, v) => [(2 * u - 1) * Math.PI, lerp(0.4, 0.432, v)],
+        ...([0.016, leather] as const),
+      ),
+      ...[1.35, -1.35].map((round) =>
+        lump(onCut(SUIT, round, 0.375, 0.02), [0.036, 0.05, 0.03], leather, {
+          ...{ turn: round, sides: 8, rings: 6 },
+        }),
+      ),
+    ]),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.042, shirt),
+      cuff(x, 0.046, shade(shirt, 0.75), 0.034),
+      ...hand(x, sign, skin),
+    ]),
+    ...trouserLegs(denim, 0.044),
+    ...shoes(0x8a5a2a, 0.3, 1.06),
+  ]
+}
+
+/** A cap put on back to front, down to his brows. */
+const workCap = ({ on }: Head) => {
+  const [x, y, z] = on([0, 1, -0.05])
+  const cloth = 0x2f6b4f
+  return [
+    lump([x, y - 0.05, z], [0.255, 0.125, 0.25], cloth, {
+      ...{ sides: 13, rings: 6 },
+    }),
+    lump([x, y - 0.1, z - 0.24], [0.15, 0.022, 0.13], shade(cloth, 0.8), {
+      ...{ sides: 9, rings: 4 },
+    }),
+    lump([x, y + 0.072, z], [0.02, 0.014, 0.02], shade(cloth, 0.8), {
+      ...{ sides: 7, rings: 5 },
+    }),
+  ]
+}
+
+/** Lyle, who is late and has his reasons: unshaven, with sleepy brows. */
+const lyle = () => {
+  const skin = 0xd99a6c
+  const stubble = shade(skin, 0.72)
+  return join([
+    ...workClothes(skin),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.345, 0.35, 0.325], pear: 0.1 },
+        lumps: [
+          [1, -0.55, 0.3, 0.05, 0.06],
+          [-1, -0.55, 0.3, 0.05, 0.06],
+          [0, -1, 0.6, 0.06, 0.05],
+          [0.1, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.152, pupil: 0.21 },
+        mouth: { wide: 0.165, open: 0.1, hang: 0.02 },
+        teeth: [
+          [-0.045, 0.05, 0.05, 0.05],
+          [0.03, 0.062, 0.055, -0.03],
+        ],
+      },
+      top: (head) => [
+        ...brows(
+          head,
+          softBrow(0.186, -0.004),
+          ...([0.014, 0x5a3a26] as const),
+        ),
+        ...strokes(
+          head,
+          [-0.27, -0.24].flatMap((up, row) =>
+            [0.05, 0.11, 0.17].map(
+              (side) =>
+                [
+                  [side + 0.012 * row, up + side * 0.35],
+                  [side + 0.012 * row + 0.004, up + side * 0.35 - 0.016],
+                ] as const,
+            ),
+          ),
+          ...([0.0045, stubble] as const),
+        ),
+        ...workCap(head),
+      ],
+    }),
+  ])
+}
+
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
@@ -586,6 +714,8 @@ export type PeopleShapes = Readonly<{
   dressed: readonly BufferGeometry[]
   /** Sally, who cleans. */
   maid: BufferGeometry
+  /** Lyle, who sweeps cobwebs and repairs floorboards. */
+  handyman: BufferGeometry
   /** Who has reserved a room, in the ending of the first day. */
   visitor: BufferGeometry
 }>
@@ -607,6 +737,7 @@ export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
   maid: sally(),
   visitor: visitor(),
+  handyman: lyle(),
   guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
   sleepers: LODGERS.map((each) =>
     join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),

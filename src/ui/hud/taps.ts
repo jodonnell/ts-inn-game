@@ -1,6 +1,7 @@
 import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
+import { MADE_ON, type KitchenPiece } from "@/src/sim/cooking"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
@@ -42,6 +43,7 @@ export type Mark =
         | "cart"
         | Shelf
         | Machine
+        | KitchenPiece
         | TidiedInto
         | Job["type"]
       id: string
@@ -72,7 +74,9 @@ export const tapMarkOf = (
 ): Mark | null => {
   const room = roomAt(world, player.place)
   const here = world.rooms[room]
-  const pieceMark = (kind: Shelf | Machine | TidiedInto): Mark => {
+  const pieceMark = (
+    kind: Shelf | Machine | KitchenPiece | TidiedInto,
+  ): Mark => {
     const piece = here.furniture.find((each) => each.kind === kind)!
     return { kind, id: room, area: areaOf(piece) }
   }
@@ -151,6 +155,8 @@ export const tapMarkOf = (
     case "giveSheets":
     case "giveCoffee":
     case "giveKeepsake":
+    case "serveBreakfast":
+    case "notOrdered":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":
@@ -175,6 +181,16 @@ export const tapMarkOf = (
       const machine = here.fixtures.find((fixture) => fixture.id === id)!
       return { kind: "coffee", id, area: areaOf(machine) }
     }
+    case "cook":
+    case "scrape":
+    case "plate":
+      return pieceMark(MADE_ON[tap.course])
+    case "takeTray":
+    case "returnTray":
+    case "notWashed":
+      return pieceMark("trays")
+    case "toWash":
+      return pieceMark("sink")
     case "goToBed": {
       const bed = freeBedIn(world, state, room)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }
@@ -239,6 +255,10 @@ export const hintFor = (
     case "takeKey":
     case "returnKey":
       return { kind: tap.kind, ...nameOf(world, tap.room) }
+    case "cook":
+    case "scrape":
+    case "plate":
+      return { kind: tap.kind, course: tap.course }
     default:
       return { kind: tap.kind }
   }

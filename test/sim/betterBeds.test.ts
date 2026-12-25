@@ -37,7 +37,7 @@ describe("a better bed in the shop", () => {
     change: Partial<GameState> = {},
   ): GameState => ({
     ...emptyInn(EVENING, 22 * HOUR),
-    innOwns: innItemsIn(CONFIG),
+    ...{ innOwns: innItemsIn(CONFIG), kitchen: { opensOn: 0 } },
     players: [
       {
         ...{ id: "ann", place: world.rooms["manager-room"].markers["by-bed"] },
@@ -89,7 +89,7 @@ describe("a better bed in the shop", () => {
       expect(isPageChoice(world, bedIdOf(room))).toBe(true)
     expect(isPageChoice(world, bedIdOf("lobby"))).toBe(false)
     const read = (innOwns: readonly string[]) =>
-      stateOf({ ...shopping(0), innOwns } as GameState, world)
+      stateOf({ ...shopping(0), innOwns, kitchen: null } as GameState, world)
     expect(read([bedIdOf(first)])).not.toBeNull()
     expect(read([bedIdOf("lobby")])).toBeNull()
   })

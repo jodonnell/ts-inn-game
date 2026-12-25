@@ -62,13 +62,13 @@ const doorsFor = (world: World, doors: GameState["doors"]) => {
 }
 
 /** All that they can open on their way home. */
-const allButStreet = (world: World, state: GameState) =>
+const allButStreet = (world: World, state: GameState, config: Config) =>
   doorsFor(
     world,
     Object.fromEntries(
       Object.keys(state.doors).map((id) => [
         id,
-        !isBoardedUp(world, state, id),
+        !isBoardedUp(world, state, id, config),
       ]),
     ),
   )
@@ -300,7 +300,7 @@ type Did = Readonly<{ toddler: Toddler; opens?: string }>
 const trotHome = (around: Around, toddler: Toddler): Did | null => {
   const { world, state, floor, config } = around
   const { place, home } = toddler
-  const doors = allButStreet(world, state)
+  const doors = allButStreet(world, state, config)
   const end = floor.cellAt(world.guestRooms[home].guestDestination)
   const found =
     toddler.way ??

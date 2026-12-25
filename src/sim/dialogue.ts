@@ -220,6 +220,24 @@ export type LineId =
   | "losesCoffee"
   | "noCoffeeNoHurry"
   | "wontMakeAny"
+  /** The same as Lyle is hired and as he is let go, and all that morning: see handyman.ts. */
+  | "hiredLyle"
+  | "gotRidOfLyle"
+  | "toldYouSo"
+  | "hearsNoLyle"
+  | "wouldHaveSatAbout"
+  /** Said by Sally to Lyle, */
+  | "seesLyle"
+  | "isThatWork"
+  | "missedOne"
+  | "stillFirstJob"
+  | "walksAroundIt"
+  /** and by Lyle to her: see feud.ts. */
+  | "isAPleasure"
+  | "isCalledFloor"
+  | "leftItForHer"
+  | "stillFirstRoom"
+  | "justFixedThat"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -238,6 +256,19 @@ export type LineId =
   | "leavesWithoutShoe"
   /** Said by one whose room it is in, to who walked in on them for it. */
   | "forgivesForShoe"
+  /** The same by who phones from outside for a room, and to a yes or no: see bookings.ts. */
+  | "plannerAsks"
+  | "hensAsk"
+  | "fussyAsks"
+  | "thermosAsks"
+  | "comesTomorrow"
+  | "asksElsewhere"
+  /** Said at the desk by one of them the next day, and if there is no room after all. */
+  | "hasBooked"
+  | "hensArrive"
+  | "fussyArrives"
+  | "thermosArrives"
+  | "turnedAwayBooked"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -257,6 +288,13 @@ export type LineId =
   /** Said as a player brings clean sheets, in time or late: see linen.ts. */
   | "getsSheets"
   | "getsSheetsLate"
+  /** Said as a player brings their breakfast, by how it is: see serving.ts. */
+  | "lovesBreakfast"
+  | "breakfastIsBurnt"
+  | "breakfastIsLate"
+  | "breakfastIsCold"
+  /** Said once it hasn't come for too long: see breakfast.ts. */
+  | "givesUpOnBreakfast"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -355,6 +393,11 @@ export type ChoiceId =
   | "bringSheets"
   | "lookForShoe"
   | "onMyWay"
+  /** To who phones for a room for the next day: see bookings.ts. */
+  | "keepRoom"
+  | "noRoomTomorrow"
+  /** The same as they come for it. */
+  | "giveBooked"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -413,6 +456,8 @@ export type Condition =
   | "masterIsFree"
   | "mustStay"
   | "mayLeave"
+  | "canKeep"
+  | "hasBooked"
 
 export type Line = Readonly<{
   /**
@@ -471,12 +516,21 @@ type Answered = Omit<Line, "sentences">
 const NEEDS_ROOM: Answered = {
   choices: [
     { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
+    { id: "giveBooked", next: "willWait", when: "hasBooked" },
     { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
     { id: "offerRoom", next: "willWait", when: "hasRoom" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
     { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
   ],
+}
+
+const ASKS_FOR_TOMORROW: Answered = {
+  choices: [
+    { id: "keepRoom", next: "comesTomorrow", when: "canKeep" },
+    { id: "noRoomTomorrow", next: "asksElsewhere" },
+  ],
+  isByPhone: true,
 }
 
 const COMPLAINT: Answered = {
@@ -686,6 +740,21 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   losesCoffee: shouted(28, 32, 32),
   noCoffeeNoHurry: shouted(29),
   wontMakeAny: shouted(20, 32),
+  hiredLyle: shouted(30, 8, 40),
+  gotRidOfLyle: shouted(30, 41),
+  toldYouSo: shouted(39, 14),
+  hearsNoLyle: shouted(17, 13),
+  wouldHaveSatAbout: shouted(27, 34),
+  seesLyle: shouted(13),
+  isThatWork: shouted(36),
+  missedOne: shouted(33),
+  stillFirstJob: shouted(30),
+  walksAroundIt: shouted(25),
+  isAPleasure: shouted(28),
+  isCalledFloor: shouted(37),
+  leftItForHer: shouted(25),
+  stillFirstRoom: shouted(35),
+  justFixedThat: shouted(44),
   asksForTowel: {
     sentences: [31, 28],
     choices: [
@@ -749,6 +818,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leavesWithoutShoe: plain(21, 45),
   forgivesForShoe: plain(25, 33),
   comesForShoe: { ...plain(14, 40), isByPhone: true },
+  plannerAsks: { ...ASKS_FOR_TOMORROW, sentences: [40, 35, 29] },
+  hensAsk: { ...ASKS_FOR_TOMORROW, sentences: [44, 38, 44] },
+  fussyAsks: { ...ASKS_FOR_TOMORROW, sentences: [41, 39, 37] },
+  thermosAsks: { ...ASKS_FOR_TOMORROW, sentences: [41, 43, 29] },
+  comesTomorrow: { ...plain(10, 23), isByPhone: true },
+  asksElsewhere: { ...plain(12, 25), isByPhone: true },
+  hasBooked: { ...NEEDS_ROOM, sentences: [19, 31] },
+  hensArrive: { ...NEEDS_ROOM, sentences: [41, 41] },
+  fussyArrives: { ...NEEDS_ROOM, sentences: [34, 41] },
+  thermosArrives: { ...NEEDS_ROOM, sentences: [40, 43] },
+  turnedAwayBooked: { ...plain(15, 36), outcome: "turnAway" },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),
@@ -761,6 +841,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsCobwebSweptLate: plain(14, 35),
   getsSheets: plain(21, 24),
   getsSheetsLate: plain(16, 30),
+  lovesBreakfast: plain(22, 29),
+  breakfastIsBurnt: plain(17, 11),
+  breakfastIsLate: plain(14, 24),
+  breakfastIsCold: plain(16, 30),
+  givesUpOnBreakfast: plain(17, 24),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
   buysSnack: plain(15),

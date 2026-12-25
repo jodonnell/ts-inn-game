@@ -864,6 +864,24 @@ const Gum = () => (
 type Picture = () => ReactElement
 
 /** Of all that is for sale but repairs and better beds. */
+/** A pan with a fried egg in it, seen from above. */
+const Pan = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M96 44L142 18" strokeWidth="17" />
+      <path d="M106 38L141 19" stroke="#85262c" strokeWidth="8" />
+      <circle cx="58" cy="62" r="42" fill="#6b6560" strokeWidth="5" />
+      <circle cx="58" cy="62" r="33" fill="#3a3532" strokeWidth="0" />
+      <path
+        d="M40 50Q50 36 66 44Q84 44 82 60Q88 76 70 80Q56 90 44 78Q30 68 40 50Z"
+        fill="#fff6dc"
+        strokeWidth="4"
+      />
+      <circle cx="60" cy="61" r="10" fill="#f0be57" strokeWidth="4" />
+    </g>
+  </svg>
+)
+
 export const WARE_PICTURES: Readonly<
   Record<ItemId | InnItemId | ExtraId, Picture>
 > = {
@@ -894,12 +912,29 @@ export const WARE_PICTURES: Readonly<
   parrot: Parrot,
   cat: Cat,
   karaoke: Microphone,
+  kitchen: Pan,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,
   gum: Gum,
 }
+/** A broom across a hammer. */
+const Tools = () => (
+  <svg viewBox="0 0 110 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M94 12L46 66" stroke="#2b1a12" strokeWidth="13" />
+      <path d="M94 12L46 66" stroke="#c08a4a" strokeWidth="6" />
+      <path d="M52 56L64 68L36 102L10 80Z" fill="#f0be57" strokeWidth="5" />
+      <path d="M44 72L24 90M52 78L36 96" stroke="#b97a26" strokeWidth="4" />
+      <path d="M28 30L88 94" stroke="#2b1a12" strokeWidth="15" />
+      <path d="M28 30L88 94" stroke="#85262c" strokeWidth="7" />
+      <path d="M8 34L36 8L48 20L22 46Z" fill="#b9b2a4" strokeWidth="5" />
+    </g>
+  </svg>
+)
+
 export const RepairPicture = Hammer
 export const BedPicture = FineBed
+export const LylePicture = Tools
 
 export const SHELF_PICTURES: Readonly<Record<ShelfId, Picture>> = {
   own: Manager,

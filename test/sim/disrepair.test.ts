@@ -15,8 +15,9 @@ const rooms = Object.entries(world.rooms)
 const isIndoors = ({ floors }: RoomMap) =>
   floors.every(({ kind }) => kind !== "street")
 const indoors = rooms.filter(([, room]) => isIndoors(room))
+const TILED = ["bathroom", "kitchen", "street"]
 const isBoarded = ({ floors }: RoomMap) =>
-  floors.some(({ kind }) => kind !== "bathroom" && kind !== "street")
+  floors.some(({ kind }) => !TILED.includes(kind))
 
 /** Whether somebody can stand anywhere in a room to reach this. */
 const canBeReached = (name: string, thing: Parameters<typeof isInReach>[1]) => {

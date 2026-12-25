@@ -23,6 +23,7 @@ import {
   fridayNight,
   HOUR,
   minutesOf,
+  NO_TROUBLE,
   NOBODY_COMES,
   until,
 } from "./saturday"
@@ -863,7 +864,11 @@ describe("players who make up the room of who is out", () => {
     const players = [{ id: "ann", place }]
     const next = at(
       withGuestIn(
-        { ...back, players, guests: back.guests.map(outOfBed) },
+        {
+          ...{ ...back, players },
+          troubles: { ...NO_TROUBLE.troubles, day: 1 },
+          guests: back.guests.map(outOfBed),
+        },
         ...([FRONT, change] as const),
       ),
       DAY + 9 * HOUR - 1,
@@ -921,7 +926,7 @@ describe.each([1, 2, 3])(
     const alone = withoutSally(world)
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
-      ...{ ...game, mud: [], mice: { "room-3": "gone" } },
+      ...{ ...game, ...NO_TROUBLE, mud: [], mice: { "room-3": "gone" } },
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({
@@ -983,8 +988,12 @@ describe.each([1, 2, 3])(
     })
 
     it("makes states that others take", () => {
-      for (const state of states.filter((_, i) => i % 500 === 0))
+      // As in a game, where nothing is drawn yet for a day that is far off
+      const { troubles } = game
+      for (const each of states.filter((_, i) => i % 500 === 0)) {
+        const state = { ...each, troubles }
         expect(stateOf(state, world)).toBe(state)
+      }
     })
   },
 )

@@ -12,6 +12,7 @@ import {
   setOf,
   maybe,
   orNull,
+  where,
   isWhole,
   whole,
   keyOf,
@@ -20,16 +21,16 @@ import {
   isMinute,
   isRandom,
   isDay,
-  where,
 } from "./check/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
+import { trayIdsOf } from "./cooking"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type { Fire, GameState, Payment, Tip } from "./state"
+import type { Fire, GameState, Kitchen, Payment, Tip } from "./state"
 import type { World } from "./world"
 
 /*
@@ -144,6 +145,24 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       }),
     ),
     ajar: maybe(areOf(doorsIn(world), isStep)),
+    kitchen: orNull(
+      recordOf<Kitchen>({
+        opensOn: isDay,
+        toast: maybe(isStep),
+        eggs: maybe(isStep),
+        eaten: maybe(
+          where(
+            areOf(
+              new Set(trayIdsOf(config)),
+              recordOf({ room: isGuestRoom, until: isMinute }),
+            ),
+            (eaten) => Object.keys(eaten).length > 0,
+          ),
+        ),
+        sink: maybe(whole(1, config.breakfast.trays)),
+        work: maybe(whole(1, config.breakfast.washing.workSteps - 1)),
+      }),
+    ),
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),
       coffeeBreaks: listOf(isDay),

@@ -1,3 +1,4 @@
+import { keepRoom } from "./bookings"
 import { cartLeftBy, tapCart } from "./cart"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
@@ -55,6 +56,7 @@ type Shared = Pick<
   | "towels"
   | "cups"
   | "keepsakes"
+  | "trays"
   | "linen"
   | "luggage"
   | "cart"
@@ -75,10 +77,10 @@ type Shared = Pick<
   | "closedRooms"
   | "reopensOn"
   | "innOwns"
+  | "kitchen"
   | "extras"
-  | "cat"
-  | "toddler"
-  | "brokenBed"
+  | ("cat" | "toddler" | "brokenBed")
+  | ("bookings" | "handyman")
 >
 
 /**
@@ -93,12 +95,14 @@ export const settle = (
   config: Config,
 ): Shared => {
   const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
+  const { trays } = state
   const { doors, guests, maid, phone, payments, spent, paidUp, fixtures } =
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat, toddler } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
   const { brokenBed, tips, shoe, keepsakes } = state
+  const { handyman, kitchen, toddler } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -126,6 +130,8 @@ export const settle = (
             ...([did.guest, taker, step + 1, config, kept] as const),
           )
         }
+        case "keeps":
+          return { ...current, bookings: keepRoom(current.bookings, config) }
         case "told":
           return answer(current, did.guest, "told")
         case "unanswered":
@@ -196,6 +202,15 @@ export const settle = (
         case "returnCup":
         case "giveCoffee":
         case "leaveCoffee":
+        case "cook":
+        case "scrape":
+        case "plate":
+        case "takeTray":
+        case "returnTray":
+        case "toWash":
+        case "notWashed":
+        case "serveBreakfast":
+        case "notOrdered":
           return handle(world, current, did, player, state, config)
         case "takeCart":
         case "leaveCart":
@@ -234,10 +249,23 @@ export const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
+      ...{
+        cans,
+        cups,
+        trays,
+        linen,
+        laundry,
+        fixtures,
+        maid,
+        spent,
+        paidUp,
+        visit,
+      },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
       ...{ luggage, cart, brokenBed, shoe, keepsakes },
       ...(tips && { tips }),
+      ...{ bookings, kitchen },
+      ...(handyman && { handyman }),
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...(toddler && { toddler }),

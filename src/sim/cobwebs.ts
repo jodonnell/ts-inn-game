@@ -49,6 +49,16 @@ export const isWebOverBed = (
   return !(Object.hasOwn(webs, web.id) && "backAt" in webs[web.id])
 }
 
+/** Until when a web is gone that is swept now, and the random numbers after that. */
+export const sweptUntil = (
+  now: number,
+  random: number,
+  { cobweb }: Config,
+): Readonly<{ backAt: number; random: number }> => {
+  const waits = numberIn(cobweb.comesBack, random)
+  return { backAt: Math.floor(now) + waits.value, random: waits.random }
+}
+
 /**
  * The webs after a step, given what was worked on, and the time then. None is
  * back while a player is in its room, who would see it appear, unless their window is gone.
@@ -60,7 +70,7 @@ export const stepWebs = (
   now: number,
   config: Config,
 ): Pick<GameState, "webs" | "random"> => {
-  const { workSteps, comesBack } = config.cobweb
+  const { workSteps } = config.cobweb
   const all = websOf(world)
   const isSeen = (id: string) =>
     players.some(
@@ -80,9 +90,9 @@ export const stepWebs = (
       if (work === 0) return []
       if (work < workSteps)
         return [[id, work === web.work ? web : { ...web, work }]]
-      const waits = numberIn(comesBack, drawn)
-      drawn = waits.random
-      return [[id, { backAt: Math.floor(now) + waits.value }]]
+      const { backAt, random } = sweptUntil(now, drawn, config)
+      drawn = random
+      return [[id, { backAt }]]
     },
   )
   return { webs: shared(webs, Object.fromEntries(after)), random: drawn }

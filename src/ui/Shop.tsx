@@ -7,6 +7,7 @@ import { isBought } from "@/src/sim/shop"
 import { Gold, sizeFor } from "./brass"
 import {
   BedPicture,
+  LylePicture,
   RepairPicture,
   SHELF_PICTURES,
   WARE_PICTURES,
@@ -30,6 +31,7 @@ const BUTTON_WIDTH = 212
 
 const pictureOf = (item: ItemHud) => {
   if (item.kind === "repair") return <RepairPicture />
+  if (item.kind === "hire") return <LylePicture />
   const id = item.kind === "extra" ? item.extra : item.id
   if (isBedId(id)) return <BedPicture />
   const Picture = WARE_PICTURES[id]
@@ -48,6 +50,13 @@ const textsOf = (item: ItemHud, words: Words) => {
           ? words.untilTakenBack(item.perDay)
           : words.aboutExtra(item.extra),
       }
+    case "hire":
+      return {
+        name: words.lyle("name"),
+        about: item.isAgreed
+          ? words.untilLetGo(item.perDay)
+          : words.lyle("about"),
+      }
     default:
       return { name: words.item(item.id), about: words.aboutItem(item.id) }
   }
@@ -57,6 +66,8 @@ const textsOf = (item: ItemHud, words: Words) => {
 const labelOf = (item: ItemHud, words: Words) => {
   if (item.kind === "extra")
     return item.isAgreed ? words.shop("takeBack") : words.aDay(item.perDay)
+  if (item.kind === "hire")
+    return item.isAgreed ? words.lyle("letGo") : words.aDay(item.perDay)
   return isBought(item) ? words.shop("yours") : words.money(item.price)
 }
 

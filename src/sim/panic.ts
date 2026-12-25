@@ -43,6 +43,7 @@ type Around = Pick<
   | "players"
   | "guests"
   | "maid"
+  | "handyman"
   | "doors"
   | "mice"
   | "fixtures"
@@ -51,8 +52,10 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "keepsakes"
+  | "trays"
   | "linen"
   | "closedRooms"
+  | "kitchen"
 >
 type Changed = Pick<GameState, "guests" | "doors" | "mice">
 

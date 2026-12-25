@@ -757,7 +757,7 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
-  it.each(["nope&day=3", "mouse&day=1", "mouse&day=soon"])(
+  it.each(["nope&day=3", "mouse&day=0", "mouse&day=soon"])(
     "still begins if what is asked for makes no sense: %s",
     async (asked) => {
       const warn = vi.spyOn(console, "warn").mockReturnValue()

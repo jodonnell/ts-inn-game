@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { bedOf, wayToBed } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
+import { stepCat } from "@/src/sim/cat"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
@@ -93,6 +94,10 @@ describe("the cat", () => {
     const inside = world.guestRooms[ROOM].interiorEntrance
     const seen = { ...only, players: [{ id: "ann", place: inside }] }
     expect(step(seen).cat?.on).toBeUndefined()
+    const lyle = { hired: [], random: 1, day, here: { place: inside } }
+    expect(stepCat(world, only, CONFIG).cat?.on).toBe(BED)
+    const worked = { ...only, handyman: lyle }
+    expect(stepCat(world, worked, CONFIG).cat?.on).toBeUndefined()
     const closed = { ...only, closedRooms: [ROOM] }
     expect(frozenTick(world, closed).cat?.on).toBeUndefined()
   })

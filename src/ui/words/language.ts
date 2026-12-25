@@ -3,8 +3,10 @@ import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
+import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
-import type { Wrong } from "@/src/sim/state"
+import type { ServeTap } from "@/src/sim/serving"
+import type { Cooked, Course, Dish, Wrong } from "@/src/sim/state"
 import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
@@ -66,7 +68,13 @@ export type TapHint =
         | LaundryTap["kind"]
         | NeedsTap["kind"]
         | NeedsTowelsTap["kind"]
+        | "takeTray"
+        | "returnTray"
+        | "toWash"
+        | "notWashed"
+        | ServeTap["kind"]
     }>
+  | Readonly<{ kind: "cook" | "scrape" | "plate"; course: Course }>
   | Readonly<{
       kind: AboutRoom
       room: string
@@ -129,7 +137,18 @@ export type ReportId =
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
-  "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
+  "title" | "due" | "have" | "today" | "wages" | "lyle" | "before" | "paid"
+
+/** That the handyman is late on a day, or doesn't come, and on which day that is. */
+export type LyleNews = Readonly<{ turnsUp: "late" | "never"; day: number }>
+
+/** What is said of the handyman where he is hired. */
+export type LyleId = "name" | "about" | "letGo"
+
+/** What is said on the note about breakfast. */
+export type KitchenId =
+  | ("breakfast" | "late" | Cooked | "raw")
+  | ("onTray" | "hot" | "cold" | "needsBothHands" | "noTrays")
 
 /** What is said in the shop besides its things. */
 export type ShopId =
@@ -290,7 +309,7 @@ export type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  choice: Texts<Exclude<SaidId, EndId>>
+  choice: Texts<Exclude<SaidId, EndId | HireId>>
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
@@ -313,6 +332,11 @@ export type Language = Readonly<{
   /** What Sally is paid more for something, and the same once it is agreed on. */
   aDay: string
   untilTakenBack: string
+  /** The handyman, who is for hire there, and what he costs once he is hired. */
+  lyle: Texts<LyleId>
+  untilLetGo: string
+  /** What he lets everybody know in the morning if he is late, or doesn't come. */
+  lyleExcuses: Readonly<Record<LyleNews["turnsUp"], readonly string[]>>
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
@@ -332,6 +356,11 @@ export type Language = Readonly<{
   stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
+  /** On the morning on which it opens. */
+  kitchenNew: string
+  /** On the note about breakfast. */
+  kitchen: Texts<KitchenId>
+  dish: Texts<Dish>
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string

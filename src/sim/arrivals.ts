@@ -1,3 +1,4 @@
+import { isBooked } from "./booked"
 import {
   MINUTES_PER_DAY,
   dayOf,
@@ -20,7 +21,7 @@ import { roomsToGiveIn, type Givable } from "./openRooms"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
 import { settleRestless } from "./restless"
-import type { Arrivals, GameState, Guest } from "./state"
+import type { Arrivals, Bookings, GameState, Guest } from "./state"
 import { insideFrontDoor } from "./ways"
 import { hasUpgrade } from "./upgrades"
 import type { Place, World } from "./world"
@@ -30,7 +31,8 @@ import type { Place, World } from "./world"
  * desk, as the walk-in of the opening does. When each comes is drawn as the game
  * starts for the first day, and for every other as it begins: one for each room that can
  * be given and is free by its evening, and at times one more. What they are like is drawn
- * as they come.
+ * as they come. A room that somebody has booked for that day isn't for them, and who has
+ * comes besides them: see bookings.ts.
  */
 
 /** Somebody who hopes for a room, before anything has come of it. */
@@ -79,7 +81,7 @@ type Around = Pick<
   GameState,
   | "troubles"
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
-  | "luggage"
+  | ("luggage" | "bookings")
 > &
   Givable
 
@@ -98,6 +100,7 @@ const planDay = (
   const then = { ...state, step: step + 1 }
   const free = roomsToGiveIn(world, then, config).filter(
     (room) =>
+      !isBooked(state, room) &&
       !guests.some((guest) => guest.room === room && guest.checksOut > day),
   )
   const extra = numberIn(later.extra, random)
@@ -147,12 +150,14 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
 
 /**
  * Somebody who comes in now, with all drawn that they are like: another personality
- * and another reason than others who came in during play and are still there.
+ * and another reason than others who came in during play and are still there. Who has booked a
+ * room stays for as long as they said.
  */
 const newcomer = (
   place: Place,
   state: Around,
   config: Config,
+  booked?: NonNullable<Bookings["kept"]>["who"],
 ): Readonly<{ guest: Guest; random: number }> => {
   const { step, playFrom, guests, arrivals, innOwns } = state
   const { random: drawnBefore } = state
@@ -170,7 +175,12 @@ const newcomer = (
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
   const others = guests.filter(({ cameLater }) => cameLater)
-  const personality = pick(
+  const {
+    nights: books,
+    nature = {},
+    fillsUp,
+  } = booked ? config.bookings.callers[booked] : {}
+  const anyPersonality = pick(
     unlike(
       Object.keys(config.personalities) as PersonalityId[],
       others.map((each) => each.personality),
@@ -178,23 +188,28 @@ const newcomer = (
   )
   const { traits, random: afterTrait } = traitsFor(1, random, config)
   random = afterTrait
-  const purpose = pick(
+  const anyPurpose = pick(
     unlike(
       Object.keys(config.purposes) as PurposeId[],
       others.map((each) => each.purpose),
     ),
   )
-  const [trait] = traits
+  // All is drawn for each, so that the rest is the same whoever comes.
+  const { trait = traits[0], purpose = anyPurpose } = nature
+  const { personality = anyPersonality } = nature
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
-  const isPriscilla = isPriscillaToCome(state, now, today, config)
-  const planned = today + draw(nights)
+  const isPriscilla =
+    booked === undefined && isPriscillaToCome(state, now, today, config)
+  const stays = draw(nights)
+  const planned = today + (books ?? stays)
   // She wants to be there in the morning: see priscilla.ts.
   const checksOut = isPriscilla ? Math.max(planned, today + 2) : planned
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
     cameLater: true,
+    ...(booked && { booked }),
     look: isPriscilla ? config.keepsakes.look : lookFor(guests, came, config),
     ...{ personality, trait },
     // Nothing takes her out in the evening.
@@ -210,8 +225,28 @@ const newcomer = (
   const outside = comingIn({ innOwns }, guest, playStep, config, random)
   const settled = settleWork([outside.guest], outside.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config, at)
-  const all = settleRestless(thirsty.guests, thirsty.random, config)
+  const { full, rises } = config.coffee
+  const craving = { level: full, at, rises: rises.to - 1 }
+  const ready = fillsUp
+    ? thirsty.guests.map((each) => ({ ...each, craving }))
+    : thirsty.guests
+  const all = settleRestless(ready, thirsty.random, config)
   return { guest: all.guests[0], random: all.random }
+}
+
+/** The luggage there is once somebody new has come, with what they have in hand. */
+const withTheirs = (
+  world: World,
+  { luggage, random }: Pick<Around, "luggage" | "random">,
+  { id }: Guest,
+  now: number,
+  config: Config,
+): GameState["luggage"] => {
+  const isBrought =
+    world.luggage !== undefined && dayOf(now, config) >= config.luggage.fromDay
+  return isBrought
+    ? { ...luggage, ...arrivingLuggage(id, random, config) }
+    : luggage
 }
 
 /** The guests after a step, with who comes in it at the end of the street. */
@@ -233,18 +268,38 @@ export const stepArrivals = (
     config,
   )
   const came = arrivals.came + 1
-  const hasLuggage =
-    world.luggage !== undefined && dayOf(now, config) >= config.luggage.fromDay
-  const brought = hasLuggage
-    ? arrivingLuggage(guest.id, state.random, config)
-    : {}
   return stepArrivals(
     world,
     {
       ...{ ...state, random, guests: [...guests, guest] },
-      luggage: { ...luggage, ...brought },
+      luggage: withTheirs(world, state, guest, now, config),
       arrivals: { ...arrivals, came, due },
     },
     config,
   )
+}
+
+/** The same with who has booked a room, once it is time for them to come. */
+export const stepBooked = (
+  world: World,
+  state: Around,
+  config: Config,
+): Pick<
+  GameState,
+  "guests" | "arrivals" | "random" | "luggage" | "bookings"
+> => {
+  const { guests, arrivals, random, luggage, bookings } = state
+  const { kept } = bookings
+  const now = timeAfter(state, config)
+  const isDue = kept && now >= kept.at
+  if (!isDue || kept.guest !== undefined || !world.wayOut)
+    return { guests, arrivals, random, luggage, bookings }
+  const came = newcomer(world.wayOut, state, config, kept.who)
+  return {
+    guests: [...guests, came.guest],
+    luggage: withTheirs(world, state, came.guest, now, config),
+    arrivals: { ...arrivals, came: arrivals.came + 1 },
+    random: came.random,
+    bookings: { ...bookings, kept: { ...kept, guest: came.guest.id } },
+  }
 }

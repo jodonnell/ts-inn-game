@@ -3,6 +3,7 @@ import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { endIdOf, extrasIn } from "./extras"
 import { leftUndoneIn } from "./faults"
+import { LETS_GO, LYLE } from "./hiring"
 import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
 import { answersWithInteract } from "./interaction"
@@ -93,6 +94,7 @@ export const isPageChoice = (
   const all: readonly string[] = [
     ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
     ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
+    ...[LYLE, LETS_GO],
     ...Object.keys(guestRooms).flatMap((room) => [
       bedIdOf(room),
       repairIdOf(room),

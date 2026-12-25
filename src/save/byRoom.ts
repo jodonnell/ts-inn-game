@@ -6,6 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
@@ -103,10 +104,36 @@ const USUAL_GUEST = {
 /** What is so for the fire while nobody puts wood on it. */
 const NOT_BEGUN = { work: 0 }
 
-/** What is so of later days while nothing has gone wrong on any. */
-const NO_TROUBLES = { due: [], seen: [] } satisfies Partial<
-  GameState["troubles"]
->
+/** One for each event of later days, in the order of their list. */
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+/** What went wrong on later days, by letters, as a long game has seen them all. */
+const troublesByLetter = ({ due, seen, ...rest }: GameState["troubles"]) => {
+  const letterOf = (event: string) =>
+    LETTERS[LATER_EVENTS.findIndex(({ id }) => id === event)]
+  return {
+    ...rest,
+    due: orNothing(due.map(({ id, at }) => [letterOf(id), at])),
+    seen: seen.map(letterOf).join("") || undefined,
+  }
+}
+
+const troublesOfLetters = (data: unknown) => {
+  const { due = [], seen = "", ...rest } = asRecord(data)
+  const idOf = (letter: unknown) => {
+    const event = LATER_EVENTS[LETTERS.indexOf(String(letter))]
+    if (!event) throw new Error(`No event has the letter ${String(letter)}`)
+    return event.id
+  }
+  return {
+    ...rest,
+    due: asList(due).map((each) => {
+      const [letter, at] = asList(each, 2)
+      return { id: idOf(letter), at }
+    }),
+    seen: [...String(seen)].map(idOf),
+  }
+}
 
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
@@ -196,7 +223,8 @@ const withPlaces = <From, To>(
 /**
  * A guest as what each has, where they are, all else there is to say, and then their
  * meters: how tired they are, how much they want to get out, and how much a coffee if
- * they drink any.
+ * they drink any. Those say how long after the first they were as they say, as that is
+ * mostly not at all.
  */
 const guestToRow = (world: World, guest: Guest) => {
   const { place, tired, restless, craving, bitten, ...said } = guest
@@ -214,10 +242,10 @@ const guestToRow = (world: World, guest: Guest) => {
   )
   return [
     ...GUEST_ROW.map((field) => guest[field]),
-    ...[room, x, y, Object.fromEntries(others)],
+    ...[room, x, y, withSoAsNumber(Object.fromEntries(others))],
     ...[tired.level, tired.at, tired.rises, tired.falls],
     ...[restless, craving].flatMap((each) =>
-      each ? [each.level, each.at, each.rises] : [],
+      each ? [each.level, each.at - tired.at, each.rises] : [],
     ),
   ]
 }
@@ -229,19 +257,62 @@ const GUEST_LENGTHS = [OF_GUEST + 11, OF_GUEST + 14]
 /** What a row says of a guest elsewhere than among all else. */
 const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
 
+/**
+ * All that can be so of a guest, or not, of what isn't said in a row. A save says it in one
+ * number, which has a bit for each in this order. To change that takes a new version of
+ * saves. Any other is said by its name, so a new one needn't be here.
+ */
+const CAN_BE_SO = [
+  ...(["asked", "moved", "wet", "wasHere", "cameLater"] as const),
+  ...(["worksHere", "abed", "walked", "hungover", "fineBed"] as const),
+  ...(["sawMouse", "sawCobwebs", "sawBrokenFloor", "sawLitter"] as const),
+  ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
+  ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
+  ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
+  ...(["leavesMess", "tellsOfDoor", "passed"] as const),
+] satisfies readonly (keyof Guest)[]
+
+/** The same of a guest, with that as a number, if anything is so. */
+const withSoAsNumber = (guest: Readonly<Record<string, unknown>>) => {
+  const isIn = (field: string) =>
+    guest[field] === true && CAN_BE_SO.some((each) => each === field)
+  const is = CAN_BE_SO.reduce(
+    (sum, field, i) => (isIn(field) ? sum + 2 ** i : sum),
+    0,
+  )
+  const others = Object.entries(guest).filter(([field]) => !isIn(field))
+  return { ...Object.fromEntries(others), ...(is > 0 && { is }) }
+}
+
+/** What is so by such a number. It throws for one that says anything else, or nothing. */
+const soByNumber = (is: unknown) => {
+  if (is === undefined) return {}
+  const number = Number(is)
+  const isOne = Number.isInteger(is) && number > 0
+  if (!isOne || number >= 2 ** CAN_BE_SO.length) throw new Error("Not so")
+  return Object.fromEntries(
+    CAN_BE_SO.flatMap((field, i) =>
+      Math.floor(number / 2 ** i) % 2 === 1 ? [[field, true]] : [],
+    ),
+  )
+}
+
 /** The same guest again, still by their room. It throws for a row of another length. */
 const guestOfRow = (saved: unknown) => {
   const row = asList(saved, ...GUEST_LENGTHS)
   const [room, x, y, others, ...meters] = row.slice(OF_GUEST)
   const [level, at, rises, falls] = meters
   const from = (first: number) => ({
-    ...{ level: meters[first], at: meters[first + 1] },
+    // What is no number is refused by the check of the state.
+    ...{ level: meters[first], at: Number(at) + Number(meters[first + 1]) },
     rises: meters[first + 2],
   })
+  const { is, ...said } = othersIn(others, [...NOT_OTHERS, ...CAN_BE_SO])
   const guest = {
     ...{
       ...USUAL_GUEST,
-      ...othersIn(others, NOT_OTHERS),
+      ...said,
+      ...soByNumber(is),
       ...named(GUEST_ROW, row),
     },
     place: { room, x, y } as RoomPlace,
@@ -478,6 +549,15 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     }),
   },
+  ...(state.handyman?.here && {
+    handyman: {
+      ...state.handyman,
+      here: {
+        ...state.handyman.here,
+        place: byRoom(world, state.handyman.here.place),
+      },
+    },
+  }),
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -503,6 +583,13 @@ export const placedByRoom = (world: World, state: GameState) => ({
         spare: byRoom(world, state.brokenBed.spare),
       }
     : undefined,
+  phone: {
+    ...state.phone,
+    // Of most calls there is only to say when they come.
+    calls: state.phone.calls.map((call) =>
+      Object.keys(call).length === 1 ? call.at : call,
+    ),
+  },
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -525,11 +612,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
-  troubles: {
-    ...state.troubles,
-    due: orNothing(state.troubles.due),
-    seen: orNothing(state.troubles.seen),
-  },
+  troubles: troublesByLetter(state.troubles),
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -540,6 +623,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
   innOwns: state.innOwns.length > 0 ? state.innOwns : undefined,
+  kitchen: state.kitchen ?? undefined,
   extras: Object.values(state.extras).some((days) => days.length > 0)
     ? state.extras
     : undefined,
@@ -561,6 +645,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
   cups: orNothing(looseByRoom(world, state.cups, () => CONFIG.coffee.cupSize)),
   keepsakes: orNothing(
     looseByRoom(world, state.keepsakes, () => CONFIG.keepsakes.size),
+  ),
+  trays: orNothing(
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.trays, () => CONFIG.breakfast.traySize),
+      ).map(([id, at]) => {
+        const { toast, eggs, since, used } = state.trays[id]
+        return [id, { ...at, toast, eggs, since, used }]
+      }),
+    ),
   ),
   linen: orNothing(
     Object.fromEntries(
@@ -734,12 +828,16 @@ export const placedInInn =
         : withPlace(each)
     })
     const { here, ...maid } = asRecord(state.maid)
+    const him = asRecord(state.handyman ?? {})
     return {
       ...state,
       maid: {
         ...maid,
         ...(here !== undefined && { here: withPlace(here as Placed) }),
       },
+      ...(him.here !== undefined && {
+        handyman: { ...him, here: withPlace(him.here as Placed) },
+      }),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
@@ -760,6 +858,12 @@ export const placedInInn =
       }),
       brokenBed: brokenBedInInn(world, state.brokenBed),
       shoe: state.shoe ?? null,
+      phone: {
+        ...asRecord(state.phone),
+        calls: asList(asRecord(state.phone).calls).map((call) =>
+          typeof call === "number" ? { at: call } : call,
+        ),
+      },
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
@@ -776,9 +880,10 @@ export const placedInInn =
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
+      kitchen: state.kitchen ?? null,
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
-      troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
+      troubles: troublesOfLetters(state.troubles),
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),
@@ -787,6 +892,7 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       keepsakes: thingsInInn(state.keepsakes),
+      trays: thingsInInn(state.trays),
       linen: thingsInInn(state.linen),
       luggage: thingsInInn(state.luggage),
       cart:

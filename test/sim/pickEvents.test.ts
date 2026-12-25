@@ -82,25 +82,41 @@ describe("picking what a later day brings", () => {
     expect(heavy).toBeLessThan(200)
   })
 
-  it("brings more as days go on, and never more than two", () => {
-    const events = named(..."abcdefghijklmnopqrstuvwxyz")
-    const onDay = (day: number) =>
-      Array.from({ length: 400 }, (_, seed) =>
-        daysOf(events, 1, seed * 1000, day).flat(),
-      )
-    const early = onDay(fromDay)
-    const late = onDay(fromDay + 20)
-    const quiet = (days: typeof early) => days.filter((due) => !due.length)
-    const double = (days: typeof early) =>
-      days.filter((due) => due.length === 2)
-    expect(quiet(early).length).toBeGreaterThan(quiet(late).length)
-    expect(quiet(late).length).toBeGreaterThan(0)
-    expect(double(early).length).toBeLessThan(double(late).length)
-    expect(double(early).length).toBeGreaterThan(0)
-    for (const due of [...early, ...late]) {
-      expect(due.length).toBeLessThanOrEqual(2)
-      expect(new Set(idsOn(due)).size).toBe(due.length)
+  it("brings two every day, from the first on, and never more", () => {
+    for (const due of daysOf(named(..."abcdefghijklmnopqrstuvwxyz"), 13)) {
+      expect(due.length).toBe(2)
+      expect(new Set(idsOn(due)).size).toBe(2)
     }
+  })
+
+  it("brings one if no other fits", () => {
+    const events = [anEvent("dog", { notWith: ["hen"] }), anEvent("hen")]
+    for (const due of daysOf(events, 20)) expect(due.length).toBe(1)
+  })
+
+  it("can bring less, by the numbers of the inn", () => {
+    const events = named(..."abcdefghijklmnopqrstuvwxyz")
+    const counts = (troubles: Partial<typeof CONFIG.troubles>) => {
+      const config = {
+        ...CONFIG,
+        troubles: { ...CONFIG.troubles, ...troubles },
+      }
+      const days = Array.from({ length: 400 }, (_, seed) =>
+        pickEvents(
+          events,
+          fromDay,
+          { random: seed * 1000, seen: [], due: [] },
+          config,
+        ),
+      )
+      return [0, 1, 2].map(
+        (count) => days.filter(({ due }) => due.length === count).length,
+      )
+    }
+    expect(counts({ some: 0 })).toEqual([400, 0, 0])
+    expect(counts({ two: 0 })).toEqual([0, 400, 0])
+    for (const count of counts({ some: 60, two: 50 }))
+      expect(count).toBeGreaterThan(50)
   })
 
   it("never has two on a day of which either can't go with the other", () => {
@@ -112,6 +128,47 @@ describe("picking what a later day brings", () => {
       .filter(({ length }) => length === 2)
       .map((due) => idsOn(due).toSorted().join())
     expect([...new Set(pairs)]).toEqual(["goose,hen"])
+  })
+})
+
+describe("the first day on which something may come", () => {
+  const { fromTime } = CONFIG.troubles
+  const dayAt = (minutes: number) => fromDay * DAY + minutes
+  const timesOf = (event: LaterEvent, day = fromDay) =>
+    Array.from({ length: 200 }, (_, seed) =>
+      daysOf([event], 1, seed * 1000, day).flat(),
+    ).flatMap((due) => due.map(({ at }) => at))
+  const morning = { from: fromTime - 4 * HOUR, to: fromTime }
+
+  it("has it come from its hour on, also what may come sooner on others", () => {
+    const comes = { from: fromTime - 3 * HOUR, to: fromTime + 3 * HOUR }
+    const event = anEvent("day", { comes })
+    const times = timesOf(event)
+    expect(times.length).toBeGreaterThan(50)
+    expect(Math.min(...times)).toBeGreaterThanOrEqual(dayAt(fromTime))
+    expect(Math.max(...times)).toBeLessThan(dayAt(comes.to))
+    const next = timesOf(event, fromDay + 1)
+    expect(Math.min(...next)).toBeLessThan(dayAt(DAY + fromTime))
+  })
+
+  it("has nothing that comes only before that hour, which waits a day", () => {
+    const event = anEvent("morning", { comes: morning })
+    expect(timesOf(event)).toEqual([])
+    expect(timesOf(event, fromDay + 1).length).toBeGreaterThan(50)
+    expect(firstDayOf([event], "morning", CONFIG)).toBe(fromDay + 1)
+  })
+
+  it("holds for what is asked for, unless that never comes so late", () => {
+    const drawn: Drawn = { random: 1, seen: [], due: [] }
+    const comes = { from: 0, to: fromTime + 1 }
+    const events = [
+      anEvent("day", { comes }),
+      anEvent("morning", { comes: morning }),
+    ]
+    const askedAt = (id: string) =>
+      pickAsked(events, id, fromDay, drawn, CONFIG).due[0].at
+    expect(askedAt("day")).toBe(dayAt(fromTime))
+    expect(askedAt("morning")).toBeLessThan(dayAt(fromTime))
   })
 })
 
@@ -188,23 +245,25 @@ describe("asking for an event", () => {
 
   it("brings just that one, whatever its first day is, and counts it as seen", () => {
     const events = [anEvent("a", { fromDay: 50 }), ...named("b")]
-    const { due, seen } = pickAsked(events, "a", 3, drawn)
+    const { due, seen } = pickAsked(events, "a", 3, drawn, CONFIG)
     expect(idsOn(due)).toEqual(["a"])
     expect(due[0].at).toBeGreaterThanOrEqual(3 * DAY + 9 * HOUR)
     expect(due[0].at).toBeLessThan(3 * DAY + 18 * HOUR)
     expect(seen).toEqual(["b", "a"])
-    expect(pickAsked(events, "b", 3, drawn).seen).toEqual(["b"])
+    expect(pickAsked(events, "b", 3, drawn, CONFIG).seen).toEqual(["b"])
   })
 
   it("brings what it comes in the course of too", () => {
     const comes = { in: "rain", after: { from: 60, to: 180 } }
     const events = [anEvent("power", { comes }), ...named("rain")]
-    expect(idsOn(pickAsked(events, "power", 3, drawn).due)).toEqual([
+    expect(idsOn(pickAsked(events, "power", 3, drawn, CONFIG).due)).toEqual([
       ...["rain", "power"],
     ])
   })
 
   it("fails for one that isn't in the list", () => {
-    expect(() => pickAsked(named("a"), "nope", 3, drawn)).toThrow("nope")
+    expect(() => pickAsked(named("a"), "nope", 3, drawn, CONFIG)).toThrow(
+      "nope",
+    )
   })
 })

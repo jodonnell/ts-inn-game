@@ -904,6 +904,55 @@
   text-wrap: balance;
 }
 
+/* Under the menu's button, on the side that the plaque leaves free */
+.breakfast {
+  position: absolute;
+  top: 3.2rem;
+  right: 0.75rem;
+  max-width: min(22em, 60%);
+  padding: 0.5em 0.8em 0.6em;
+  font-size: 0.85em;
+}
+
+.breakfast h2 {
+  margin: 0 0 0.2em;
+  font-size: 1.1em;
+}
+
+.breakfast ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breakfast li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7em;
+}
+
+.breakfast p {
+  margin: 0.2em 0 0;
+}
+
+.breakfast time {
+  font-variant-numeric: tabular-nums;
+}
+
+.breakfast li[data-how="good"],
+.breakfast li[data-how="hot"] {
+  color: #2f6b34;
+  font-weight: 700;
+}
+
+.breakfast li[data-late="true"],
+.breakfast li[data-how="burnt"],
+.breakfast li[data-how="cold"],
+.breakfast em {
+  color: #a3261f;
+  font-weight: 700;
+}
+
 /* Clear of the staff's texts, and of what skips the opening scene */
 .hud:has(.skip) .news {
   top: auto;

@@ -45,7 +45,7 @@ export const strayOf = ({
   })
 
 type Around = Pick<Everything, "step" | "playFrom" | "players" | "guests"> &
-  Pick<Everything, "doors" | "maid" | "closedRooms">
+  Pick<Everything, "doors" | "maid" | "handyman" | "closedRooms" | "kitchen">
 type Moved = Readonly<{ guest: Guest; doors: GameState["doors"] }>
 
 const without = ({ says: _, ...guest }: Guest): Guest => {

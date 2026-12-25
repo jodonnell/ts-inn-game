@@ -211,7 +211,7 @@ describe("the shop over the game", () => {
       await mount(all(0))
       expect(tabs().map(({ ariaLabel }) => ariaLabel)).toEqual([
         ...["For you", "For the inn"],
-        ...[expect.stringMatching(/^Sally/), "Repairs"],
+        ...[expect.stringMatching(/^Staff/), "Repairs"],
       ])
       const pictures = tabs().map((tab) => tab.querySelector("svg")!.innerHTML)
       expect(new Set(pictures).size).toBe(pictures.length)
@@ -258,7 +258,7 @@ describe("the shop over the game", () => {
           .filter((tab) => tab.querySelector(".news-mark"))
           .map(({ ariaLabel }) => ariaLabel)
       expect(lit()).toContain("For you: something new you can pay for")
-      expect(lit()).toContain("Sally: something new you can pay for")
+      expect(lit()).toContain("Staff: something new you can pay for")
       expect(lit()).not.toContain("Repairs: something new you can pay for")
       await show({ ...all(0), players: game(0, { inBed: 2 }).players })
       expect(lit()).toEqual([])
@@ -306,7 +306,7 @@ describe("the shop over the game", () => {
       expect(tabs().map(({ ariaLabel }) => ariaLabel)).toEqual([
         "Para ti: hay algo nuevo que puedes pagar",
         "Para la posada: hay algo nuevo que puedes pagar",
-        "Sally: hay algo nuevo que puedes pagar",
+        "Personal: hay algo nuevo que puedes pagar",
         "Reparaciones: hay algo nuevo que puedes pagar",
       ])
     })
@@ -318,15 +318,16 @@ describe("the shop over the game", () => {
       const shop = shopFor(innWorld, state, ann, config)!
       controls.takeInput(askedOf(innWorld, state, "ann", config))
       render(<Shop {...{ shop, controls }} words={createWords("en")} />)
-      open("Sally")
-      const pages = extrasIn(CONFIG).length
+      open("Staff")
+      // Besides what Sally is paid more for, Lyle is there.
+      const pages = extrasIn(CONFIG).length + 1
       expect(pages).toBeGreaterThan(1)
       expect(items().length).toBe(1)
-      expect(shelf("Sally").textContent).toContain(`1/${pages}`)
+      expect(shelf("Staff").textContent).toContain(`1/${pages}`)
       const first = items()[0].textContent
       fireEvent.click(screen.getByRole("button", { name: "Next page" }))
-      expect(shelf("Sally").textContent).toContain(`2/${pages}`)
-      expect(screen.getByText(`Sally, page 2 of ${pages}`)).not.toBeNull()
+      expect(shelf("Staff").textContent).toContain(`2/${pages}`)
+      expect(screen.getByText(`Staff, page 2 of ${pages}`)).not.toBeNull()
       expect(items()[0].textContent).not.toBe(first)
       expect(shelf("For you").textContent).not.toContain("/")
     })
@@ -466,6 +467,19 @@ describe("the shop over the game", () => {
     })
   })
 
+  it.each<[Locale, string, string]>([
+    ["en", "A kitchen", "Serves breakfast. It opens tomorrow."],
+    ["es", "Una cocina", "Sirve desayunos. Abre mañana."],
+  ])("has the kitchen in %s", async (locale, name, about) => {
+    const { price } = CONFIG.innShop.kitchen
+    const { show } = await mount(game(price), locale)
+    const button = buttonOf(name)
+    expect(dialog().textContent).toContain(about)
+    expect(button.ariaLabel).toBe(`${name}, $${price}`)
+    fireEvent.click(button)
+    expect(await show(game(price))).toBe("kitchen")
+  })
+
   describe("with Sally, whom they have met", () => {
     const { firstDay } = CONFIG.maid
     /** That evening, with full days agreed on or not. */
@@ -480,7 +494,7 @@ describe("the shop over the game", () => {
 
     it("offers her full days by what they cost a day, also without any money", async () => {
       const { show } = await mount(met())
-      open("Sally")
+      open("Staff")
       expect(dialog().textContent).toContain("Sally works full days")
       expect(dialog().textContent).toContain("From tomorrow, 7 AM to 7 PM.")
       expect(sally().textContent).toBe(`$${FULL_DAYS.perDay} a day`)
@@ -491,7 +505,7 @@ describe("the shop over the game", () => {
 
     it("has them taken back there, but not by a press meant for the other", async () => {
       const { show } = await mount(met())
-      open("Sally")
+      open("Staff")
       const agreed = [firstDay + 1]
       await show(met(agreed, { reads: CONFIG.closeSteps }))
       expect(sally().textContent).toBe("Take back")
@@ -508,12 +522,12 @@ describe("the shop over the game", () => {
 
     it("isn't there before", async () => {
       await mount(game(price))
-      expect(screen.queryByRole("tab", { name: /^Sally/ })).toBeNull()
+      expect(screen.queryByRole("tab", { name: /^Staff/ })).toBeNull()
     })
 
     it("is in Spanish too", async () => {
       const { show } = await mount(met(), "es")
-      open("Sally")
+      open("Personal")
       expect(dialog().textContent).toContain("Sally, jornada completa")
       expect(dialog().textContent).toContain("Desde mañana, de 7 a 19 h.")
       expect(sally().textContent).toBe(`$${FULL_DAYS.perDay} al día`)
@@ -536,7 +550,7 @@ describe("the shop over the game", () => {
 
     it("offers it by what it costs a day, and has it taken back", async () => {
       const { show } = await mount(met())
-      open("Sally")
+      open("Staff")
       expect(dialog().textContent).toContain("Coffee for Sally")
       expect(dialog().textContent).toContain("With a cup she is 50% faster.")
       expect(coffee().textContent).toBe(`$${COFFEE.perDay} a day`)
@@ -552,7 +566,7 @@ describe("the shop over the game", () => {
 
     it("has a picture of its own", async () => {
       await mount(met())
-      const pictures = ["For you", "For the inn", "Sally"].flatMap((name) => {
+      const pictures = ["For you", "For the inn", "Staff"].flatMap((name) => {
         open(name)
         return [...dialog().querySelectorAll(".item svg")].map(
           ({ innerHTML }) => innerHTML,
@@ -565,7 +579,7 @@ describe("the shop over the game", () => {
 
     it("is in Spanish too", async () => {
       await mount(met(), "es")
-      open("Sally")
+      open("Personal")
       expect(dialog().textContent).toContain("Café para Sally")
       expect(dialog().textContent).toContain(
         "Con una taza va un 50\u00a0% más rápido.",

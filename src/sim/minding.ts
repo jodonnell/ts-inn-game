@@ -41,6 +41,7 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "keepsakes"
+  | "trays"
   | "linen"
   | "luggage"
 >
@@ -68,7 +69,7 @@ const isMinded = (
   const { minds, unitsPerTile } = config
   const { room, place } = guest
   // One of them had it.
-  if (lying.kind === "emptyCup") return false
+  if (lying.kind === "emptyCup" || lying.kind === "usedTray") return false
   // It was in their own hands a moment ago.
   if (lying.id === guest.snack?.left) return false
   // They might like to have it.

@@ -26,8 +26,9 @@ export const CURTAINS: Readonly<
   bathroom: [0xf3ead3, 0x8c9457],
   manager: [0x59622f, 0xd9a24a],
   lobby: BURGUNDY,
-  // It has no windows: as the lobby's, if it ever has
+  // These have no windows: as the lobby's, if they ever have
   street: BURGUNDY,
+  kitchen: BURGUNDY,
 }
 
 /** How far curtains hang from the wall, to clear the sill of a window. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, Vector3, type Object3D, type Scene } from "three"
-import { doorOf } from "@/src/sim/doors"
+import { doorOf, kitchenDoorOf } from "@/src/sim/doors"
+import type { GameState } from "@/src/sim/state"
 import { seenAt, shownIn } from "./looking"
 import { builtInn, find, game, hall } from "./shownInn"
 import { still } from "./still"
@@ -71,6 +72,19 @@ describe("the boards across the door of a closed room", () => {
       expect(max.x).toBeLessThanOrEqual(frame.boundingBox!.max.x)
     }
   })
+})
+
+it("has boards across the kitchen's door too, until that is open", () => {
+  const { scene, show } = builtInn()
+  const { id, to } = kitchenDoorOf(world)!
+  const lobby = world.rooms[to.room].markers[to.marker]
+  const isBoarded = (kitchen: GameState["kitchen"]) => {
+    show(still(game({ ann: lobby }, { kitchen })), "ann")
+    return shownIn(scene).includes(`planks ${id}`)
+  }
+  expect([null, { opensOn: 1 }, { opensOn: 0 }].map(isBoarded)).toEqual([
+    ...[true, true, false],
+  ])
 })
 
 it("asks nobody to make up a closed room, by a card on its door", () => {

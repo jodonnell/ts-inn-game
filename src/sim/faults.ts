@@ -13,6 +13,7 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "keepsakes"
+  | "trays"
   | "linen"
   | "cat"
 >

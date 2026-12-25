@@ -64,11 +64,12 @@ export const shooCat = <T extends Pick<GameState, "cat">>(
 
 /** The beds that it could lie down on now. */
 const bedsForIt = (world: World, state: GameState): readonly string[] => {
-  const { players, guests, maid, doors, closedRooms, fixtures } = state
+  const { players, guests, maid, handyman, doors, closedRooms, fixtures } =
+    state
   const seen = players
     .filter(({ away, inBed }) => !away && inBed === undefined)
     .flatMap(({ place }) => roomsInView(world, doors, roomAt(world, place)))
-  const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const everybody = [...players, ...guests, maid.here, handyman?.here]
   return Object.keys(world.guestRooms).flatMap((room) => {
     const bed = bedOf(world, room)
     const isFree =
@@ -76,7 +77,7 @@ const bedsForIt = (world: World, state: GameState): readonly string[] => {
       fixtures[bed.id].done &&
       !closedRooms.includes(room) &&
       !seen.includes(room) &&
-      !everybody.some(({ place }) => isInSuite(world, room, place))
+      !everybody.some((each) => each && isInSuite(world, room, each.place))
     return isFree ? [bed.id] : []
   })
 }

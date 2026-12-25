@@ -18,12 +18,13 @@ import { hasUpgrade } from "./upgrades"
  * All that a later day may bring. To add an event, add one entry here, and nothing
  * elsewhere needs to know of it: see pickEvents.ts for what each field says, and how it is
  * picked. What the event does then has a file of its own, and its other numbers are in
- * config/.
+ * config/. Saves go by the place of an event in this list, so add new ones at its end, and
+ * raise SAVE_VERSION if any other moves.
  */
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
     id: "mouse",
-    ...{ weight: 1, fromDay: 2 },
+    ...{ weight: 1, fromDay: 1 },
     // While guests are up, to see it
     comes: { from: 9 * 60, to: 18 * 60 },
     dry: true,
@@ -45,6 +46,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     id: "toddler",
     ...{ weight: 1, fromDay: 2 },
     comes: { from: 18 * 60, to: 19 * 60 + 30 },
+    // Each has players run all over the inn in the same evening.
+    notWith: ["priscilla"],
     start: startToddler,
     tryOut: { prepare: stayOn },
   },
@@ -76,6 +79,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 2 },
     // Before players can go to bed
     comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
+    notWith: ["toddler"],
     start: startPriscilla,
     tryOut: { prepare: withPriscilla },
   },

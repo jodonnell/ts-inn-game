@@ -6,20 +6,26 @@ import { findRoom, type Place, type World } from "./world"
 
 /*
  * What can be in somebody's hands or lie about: the things that lay on a floor at first, and
- * bags, towels, cups, linen, the luggage of guests and what one of them gives away, which
- * come and go. The state keeps
- * each kind by itself, by their ids. What a tap does with them is in litter.ts, towels.ts,
- * cups.ts and linen.ts.
+ * bags, towels, cups, trays, linen, the luggage of guests and what one of them gives away,
+ * which come and go. The state keeps each kind by itself, by their ids. What a tap does with
+ * them is in litter.ts, towels.ts, cups.ts, cooking.ts and linen.ts.
  *
  * Somebody has one thing in hand, or sheets and towels. Who has bought a basket has
  * several small ones in it: whatever lay on a floor at first, sheets and towels. Bags, cups,
- * what a guest gives away and luggage don't go in there, and take both hands.
+ * trays, what a guest gives away and luggage don't go in there, and take both hands.
  */
 
 /** Where all that can be carried is. */
 export type Carriables = Pick<
   GameState,
-  "litter" | "bags" | "towels" | "cups" | "keepsakes" | "linen" | "luggage"
+  | "litter"
+  | "bags"
+  | "towels"
+  | "cups"
+  | "keepsakes"
+  | "trays"
+  | "linen"
+  | "luggage"
 >
 
 /** What a thing is one of, by the names of a state. */
@@ -50,7 +56,7 @@ export const allHeldOf = <T extends Whereabouts>(
 
 const KINDS: readonly LooseKind[] = [
   ...(["litter", "bags", "towels", "cups", "keepsakes"] as const),
-  ...(["linen", "luggage"] as const),
+  ...(["trays", "linen", "luggage"] as const),
 ]
 /** What everything is one of that somebody has in hand. */
 export const kindsHeldBy = (things: Carriables, playerId: string) =>
@@ -61,10 +67,7 @@ export const kindsHeldBy = (things: Carriables, playerId: string) =>
 export const hasBasket = (by: Pick<Player, "owns">) => hasItem(by, "basket")
 /** Whether something is small enough for a basket. */
 export const goesInBasket = (kind: LooseKind) =>
-  kind !== "bags" &&
-  kind !== "cups" &&
-  kind !== "keepsakes" &&
-  kind !== "luggage"
+  kind === "litter" || kind === "linen" || kind === "towels"
 
 /** Whether somebody can have things of all these kinds in hand at once. */
 export const canHold = (

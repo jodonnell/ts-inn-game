@@ -6,15 +6,14 @@
 export const TROUBLES = {
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
-    // Sunday. On Saturday the children leave, two rooms close and everybody checks out.
-    fromDay: 2,
-    /**
-     * On so many days of a hundred something goes wrong, from the first of them on. With
-     * each day after it that `rises`, up to the `most` it can be.
-     */
-    some: { first: 55, rises: 5, most: 90 },
+    fromDay: 1,
+    /** And on that day none before this time, in minutes after midnight. */
+    // On Saturday morning the children leave, two rooms close and everybody checks out.
+    fromTime: 12 * 60,
+    /** On so many days of a hundred something goes wrong. */
+    some: 100,
     /** And on so many of those days a second thing does, if there is one that fits. */
-    two: { first: 30, rises: 5, most: 60 },
+    two: 100,
   },
   /** How somebody gets about who walks in their sleep: see sleepwalking.ts. */
   sleepwalk: {
