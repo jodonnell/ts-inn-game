@@ -41,37 +41,46 @@ export const rubbishIn = (
 
 type Around = Rubbish & Pick<GameState, "guests" | "mice" | "closedRooms">
 
-/** Whether it can come to a guest: they are in their room, and had none in it yet. */
-const canHaveIt = (
+/** The guests with rubbish in their room who had no mouse yet, who has the most first. */
+const withRubbish = (
   world: World,
   state: Around,
-  { room, plan, place, seat, doing, mouseSteps }: Guest,
+  config: Config,
+): readonly Guest[] =>
+  state.guests
+    .filter(
+      ({ room, mouseSteps }) =>
+        room !== null &&
+        mouseSteps === undefined &&
+        !isClosed(world, state, room),
+    )
+    .map((guest) => ({
+      guest,
+      much: rubbishIn(world, state, guest.room!, config),
+    }))
+    .filter(({ much }) => much > 0)
+    .toSorted((one, other) => other.much - one.much)
+    .map(({ guest }) => guest)
+
+/** The room with the most rubbish that a guest has, or null if none has any. */
+export const mostRubbishIn = (
+  world: World,
+  state: Around,
+  config: Config,
+): string | null => withRubbish(world, state, config)[0]?.room ?? null
+
+/** Whether it can come to a guest now: they are in their room, with no other in there. */
+const canHaveIt = (
+  world: World,
+  { mice }: Around,
+  { room, plan, place, seat, doing }: Guest,
 ): boolean =>
   room !== null &&
   plan === "stay" &&
   seat === undefined &&
   roomAt(world, place) === room &&
-  mouseSteps === undefined &&
   !isBothered(doing) &&
-  !isLoose(state.mice[room]) &&
-  !isClosed(world, state, room)
-
-/** The room of a guest with the most rubbish in it, or null if none has any. */
-export const mostRubbishIn = (
-  world: World,
-  state: Around,
-  config: Config,
-): string | null => {
-  const [first] = state.guests
-    .filter((guest) => canHaveIt(world, state, guest))
-    .map(({ room }) => ({
-      room,
-      much: rubbishIn(world, state, room!, config),
-    }))
-    .filter(({ much }) => much > 0)
-    .toSorted((one, other) => other.much - one.much)
-  return first?.room ?? null
-}
+  !isLoose(mice[room])
 
 /** The mouse comes in at night, unseen, to where there is the most for it. */
 export const nestInRubbish = (
@@ -79,8 +88,10 @@ export const nestInRubbish = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const room = mostRubbishIn(world, state, config)
-  if (room === null) return state
+  const room = withRubbish(world, state, config).find((guest) =>
+    canHaveIt(world, state, guest),
+  )?.room
+  if (!room) return state
   return { ...state, mice: { ...state.mice, [room]: "nesting" } }
 }
 

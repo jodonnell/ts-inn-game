@@ -14,6 +14,7 @@ import { tick } from "@/src/sim/tick"
 import { distance, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { COMES, MORNING, mouseNight, NIGHT } from "./mouseNight"
 import { at, DAY, minutesOf } from "./saturday"
+import { atEase, awakeSince } from "./tired"
 
 const [HOME] = Object.keys(mouseNight().mice)
 const [ONE, OTHER] = Object.keys(world.guestRooms).filter(
@@ -189,5 +190,66 @@ describe("the guest whose rubbish it is in", () => {
       keys: { ...keys, [ONE]: "rack" as const },
     }
     expect(after(empty, 1).mice[ONE]).toBe("gone")
+  })
+})
+
+describe("the evening before it comes", () => {
+  const { rustles } = CONFIG.troubles.rubbishMouse
+  /** The evening, with everybody up and reading in bed. */
+  const evening = (
+    bins: GameState["bins"],
+    minutes = rustles.from,
+    change: Partial<GameState> = {},
+  ): GameState => {
+    const state = at(mouseNight(bins, change), NIGHT * DAY + minutes)
+    const now = NIGHT * DAY + minutes
+    const calm = { restless: { ...atEase.restless!, at: now - 1 } }
+    return {
+      ...state,
+      guests: state.guests.map(({ abed: _, craving: __, ...guest }) => {
+        void [_, __]
+        return {
+          ...{ ...guest, ...awakeSince(NIGHT * DAY + 12 * 60), ...calm },
+          ...{ doing: "reading", busyUntil: (NIGHT + 1) * DAY },
+        }
+      }),
+    }
+  }
+  /** Who says that something rustles, in all states of so many minutes. */
+  const heardIn = (start: GameState, minutes = 2 * rustles.every) => {
+    const heard = new Set<string | null>()
+    let state = start
+    for (let i = 0; i < stepsIn(minutes, CONFIG); i += 1) {
+      state = tick(world, state, {})
+      for (const { says, room } of state.guests)
+        if (says?.line === "binRustles") heard.add(room)
+    }
+    return [...heard]
+  }
+
+  it("the guest to whom it would come hears something in their rubbish", () => {
+    expect(heardIn(evening({ [ONE]: 1, [OTHER]: 3 }))).toEqual([OTHER])
+  })
+
+  it("nobody does in a clean inn, by day, or before a night without it", () => {
+    expect(heardIn(evening({}))).toEqual([])
+    const early = rustles.from - 2 * rustles.every - 1
+    expect(heardIn(evening({ [ONE]: 3 }, early))).toEqual([])
+    const troubles = { random: 1, day: NIGHT }
+    expect(heardIn(evening({ [ONE]: 3 }, rustles.from, { troubles }))).toEqual(
+      [],
+    )
+  })
+
+  it("they say it now and then, and are quiet in between", () => {
+    const start = evening({ [ONE]: 3 })
+    let state = start
+    const says: (string | undefined)[] = []
+    for (let i = 0; i < stepsIn(rustles.every, CONFIG); i += 1) {
+      state = tick(world, state, {})
+      says.push(state.guests.find(({ room }) => room === ONE)!.says?.line)
+    }
+    expect(says).toContain("binRustles")
+    expect(says).toContain(undefined)
   })
 })

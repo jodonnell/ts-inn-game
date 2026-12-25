@@ -254,6 +254,8 @@ On some later nights another comes for rubbish (`rubbishMouse.ts`): unseen, to t
 on their floors and in bags there, and to nobody if there is none. It is `nesting` in `mice`, by the name of any guest
 room, until the morning. Then that guest bursts out by the same rules as a player passes, or by themselves in the end. If
 the rubbish is taken out before, it is gone as it came, and they never know. Nobody has it twice in a stay.
+The evening before, the guest to whom it would come says through their door that something rustles (`rustling.ts`).
+A mouse that comes by day (`bringMouse`) is there beside that one, by the name of another room if it has to.
 
 ### When all goes wrong at once
 

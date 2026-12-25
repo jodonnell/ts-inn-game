@@ -119,6 +119,10 @@ export const en: Language = {
     mouseOnMyFoot: ["IT RAN OVER MY FOOT!"],
     mouseHasNapkin: ["IT HAS A NAPKIN!", "WHY DOES IT HAVE A NAPKIN?!"],
     mouseInMyBin: ["IT'S LIVING IN MY BIN!"],
+    binRustles: [
+      "Something's rustling in my rubbish.",
+      "Could somebody take it out?",
+    ],
     getItOut: ["GET IT OUT! GET IT OUT!"],
     mouseComes: ["AAAAH! IT'S AFTER ME!"],
     sawMouse: ["EEEEEK! A MOUSE!"],
