@@ -1,3 +1,4 @@
+import { letBatIn, stepBat } from "./bat"
 import { stepArrivals } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
@@ -146,6 +147,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCoffee,
   stepDays,
   stepMice,
+  (world, state, config, { before }) =>
+    stepBat(world, before.players, state, config),
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepTroubles,
@@ -260,7 +263,7 @@ const stepPlay = (
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
-  return stepTwoSingers(after, config)
+  return letBatIn(world, stepTwoSingers(after, config), config)
 }
 
 /**

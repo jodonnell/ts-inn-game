@@ -123,6 +123,16 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** The same for a bat in their room, and by who sees one: see bat.ts. */
+  | "bat"
+  | "batInMyHair"
+  | "batLovesMyLamp"
+  | "notSleepingInThere"
+  | "putOutTheLight"
+  | "batComes"
+  | "sawBat"
+  | "batOut"
+  | "batOutAtOnce"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -476,7 +486,7 @@ const shouted = (...sentences: readonly number[]): Line => ({
   isShouted: true,
 })
 
-/** Of a mouse, heard far through the hallway. */
+/** Of a mouse or a bat, heard far through the hallway. */
 const screamed = (...sentences: readonly number[]): Line => ({
   ...plain(...sentences),
   ...{ isShouted: "alarm", isPanicked: true },
@@ -571,6 +581,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
+  bat: screamed(17),
+  batInMyHair: screamed(17),
+  batLovesMyLamp: screamed(30),
+  notSleepingInThere: screamed(26),
+  putOutTheLight: screamed(39),
+  batComes: screamed(23),
+  sawBat: { ...plain(22), isShouted: true, isPanicked: true },
+  batOut: shouted(10, 22),
+  batOutAtOnce: shouted(15, 30),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),

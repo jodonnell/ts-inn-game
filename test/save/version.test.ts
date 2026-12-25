@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { SAVE_VERSION, writeSave } from "@/src/save/format"
+import { awaitBat, bringBat } from "@/src/sim/bat"
 import { isRising, isUpset } from "@/src/sim/beds"
 import { brokenIn } from "@/src/sim/boards"
 import { isBroken } from "@/src/sim/disrepair"
@@ -117,6 +118,7 @@ const numbers = () => {
     rates: Object.values(traits).map(({ rises, falls }) => [rises, falls]),
     patience: Object.fromEntries(patience) as unknown,
     ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
+    batSits: [CONFIG.bat.wings.sits, CONFIG.bat.wings.breath],
     yelpSteps: CONFIG.goose.yelpSteps,
     mouseCostsMore: panic.costsMoreAfter,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
@@ -181,6 +183,18 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
+  "bat.dark[]: string",
+  "bat.flies.place.room: string",
+  "bat.flies.place.x: number",
+  "bat.flies.place.y: number",
+  "bat.flies.random: number",
+  "bat.flies.sits: number",
+  "bat.flies.way[].room: string",
+  "bat.flies.way[].x: number",
+  "bat.flies.way[].y: number",
+  "bat.seenBy[]: string",
+  "bat.until: number",
+  "batComesBy: number",
   "bins.room-1: number",
   "bins.room-3: number",
   "bins.room-5: number",
@@ -254,6 +268,8 @@ const SHAPE = [
   "guests[][12].answer: string",
   "guests[][12].asksDown: number",
   "guests[][12].awaitsLuggage: number",
+  "guests[][12].bat.outAt: number",
+  "guests[][12].bat.steps: number",
   "guests[][12].bathrobes: boolean",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
@@ -1023,8 +1039,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     guests: known.guests.map((guest) => ({ ...guest, wasCold: true })),
   }
+  const batComes = awaitBat(innWorld, known, CONFIG)
+  // It flies about the lamps of a room, and others are out.
+  const withBat = bringBat(innWorld, known, CONFIG)
+  const dark = { ...withBat, bat: { ...withBat.bat!, dark: ["hallway"] } }
+  const bats = until(innWorld, dark, ({ bat }) => bat?.flies.way !== undefined)
+  const ledOut: GameState = {
+    ...{ ...known, bat: { ...withBat.bat!, seenBy: [known.guests[0].id] } },
+    guests: known.guests.map((guest) => ({
+      ...guest,
+      bat: { steps: 1, outAt: step },
+    })),
+  }
   const states = [
-    ...[mouseComes, singersGo, early, freezing],
+    ...[mouseComes, singersGo, early, freezing, batComes, ...bats, ledOut],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1097,6 +1125,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bat",
+      "batComes",
+      "batInMyHair",
+      "batLovesMyLamp",
+      "batOut",
+      "batOutAtOnce",
       "boardIsLoose",
       "bringAMop",
       "buysSnack",
@@ -1223,15 +1257,18 @@ it("has a new version whenever older saves may not fit any more", () => {
       "notMovingTillSpring",
       "notMyLuggage",
       "notOneCobweb",
+      "notSleepingInThere",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
+      "putOutTheLight",
       "putWoodOnTheFire",
       "putsFeetUp",
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "sawBat",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
@@ -1324,6 +1361,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       backToSleepMinutes: 10,
       closeSteps: 14,
       inspectSteps: 72,
+      batSits: [
+        { from: 1, to: 8 },
+        { from: 10, to: 20 },
+      ],
       mouseSits: [
         { from: 10, to: 40 },
         { from: 6, to: 14 },

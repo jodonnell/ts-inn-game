@@ -1,4 +1,5 @@
 import { EARLY_GUEST } from "./arrivals"
+import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import type { LaterEvent } from "./pickEvents"
@@ -47,8 +48,17 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 15 * 60, to: 16 * 60 },
     // It snows all the while.
     dry: true,
-    // By a good fire nobody is in their room to go out from.
-    notWith: ["two-singers"],
+    // By a good fire nobody is in their room, to go out from or to flee.
+    notWith: ["two-singers", "bat"],
     start: chilled,
+  },
+  {
+    // It comes once somebody is in their room.
+    id: "bat",
+    ...{ weight: 1, fromDay: 2 },
+    // As it gets dark, with a while to go until players can go to bed at 8 PM
+    comes: { from: 18 * 60 + 30, to: 19 * 60 + 30 },
+    dry: true,
+    start: awaitBat,
   },
 ]

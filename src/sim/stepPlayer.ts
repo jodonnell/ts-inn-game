@@ -1,3 +1,4 @@
+import type { LampTap } from "./bats"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
@@ -85,6 +86,7 @@ export type Did =
   | ChatTap
   | CartTap
   | ShooTap
+  | LampTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>

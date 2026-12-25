@@ -66,6 +66,7 @@ export const createGame = (
       ),
     ),
     goose: "notYet",
+    bat: null,
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
         room.litter.map(({ id, x, y, startsAway }) => [

@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Bat,
   Goose,
   GooseState,
   Arrivals,
@@ -52,6 +53,7 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "bat"
       | "power"
       | "wind"
       | "visit"
@@ -60,19 +62,30 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
-  | "singersGo"
+  | ("singersGo" | "batComesBy")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
-  const { sits, breath } = config.mouse
-  const isMouse = recordOf<Mouse>({
-    place: isPlace,
-    random: isRandom,
-    way: maybe(isWay),
-    flees: maybe(isTrue),
-    sits: whole(0, Math.max(sits.to, breath.to)),
-  })
+  const isMouseOf = ({
+    sits,
+    breath,
+  }: Pick<Config["mouse"], "sits" | "breath">) =>
+    recordOf<Mouse>({
+      place: isPlace,
+      random: isRandom,
+      way: maybe(isWay),
+      flees: maybe(isTrue),
+      sits: whole(0, Math.max(sits.to, breath.to)),
+    })
+  const isMouse = isMouseOf(config.mouse)
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const isBat = recordOf<Bat>({
+    flies: isMouseOf(config.bat.wings),
+    until: isMinute,
+    dark: setOf(keyOf(world.rooms)),
+    seenBy: setOf(isId),
+  })
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -232,6 +245,8 @@ export const eventsIn = (
     ),
     troubles: isTroubles,
     singersGo: maybe(isMinute),
+    batComesBy: maybe(isMinute),
+    bat: orNull(isBat),
     phone: isPhone,
     maid: isMaid,
   }

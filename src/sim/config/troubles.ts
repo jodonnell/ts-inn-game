@@ -53,6 +53,11 @@ export const TROUBLES = {
       shoutEvery: 25,
       praiseEvery: 40,
     },
+    /** The bat in a guest's bedroom: see bat.ts. */
+    bat: {
+      /** It comes once somebody is in their room, if that is within so many minutes. */
+      waits: 90,
+    },
   },
   /** How somebody who came far too early waits for a room. */
   earlyGuest: {

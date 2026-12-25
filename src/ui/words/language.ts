@@ -50,6 +50,8 @@ export type TapHint =
         | "hush"
         | "goToBed"
         | "shoo"
+        | "lightLamps"
+        | "putOutLamps"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]

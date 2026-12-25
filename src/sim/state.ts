@@ -126,6 +126,18 @@ export type Mouse = Readonly<{
   sits: number
 }>
 
+/** The bat that is about on an evening: see bat.ts. */
+export type Bat = Readonly<{
+  /** Where it is, and flies to. It gets about as a mouse does, but in the air. */
+  flies: Mouse
+  /** When it finds its own way out, in minutes since the game's first midnight. */
+  until: number
+  /** The rooms whose lamps players have put out for it. They are lit once it is gone. */
+  dark: readonly string[]
+  /** The ids of the guests who have shrieked at it, but for those whose room it was in. */
+  seenBy: readonly string[]
+}>
+
 /** Somebody in the inn, by their id. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
 
@@ -507,6 +519,8 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is null while there is none. */
+  bat: Bat | null
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -585,6 +599,11 @@ export type GameState = Readonly<{
    * first midnight. It is missing but for a while on some evenings: see twoSingers.ts.
    */
   singersGo?: number
+  /**
+   * Until when a bat may still come, in minutes since the game's first midnight, as soon as
+   * somebody is in their room. It is missing but for a while on some evenings: see bat.ts.
+   */
+  batComesBy?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

@@ -344,6 +344,17 @@ Whoever is nearest as it runs out of the front door calls something after it (`m
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
 
+### The bat
+
+On some later evenings a bat comes to the bedroom of a guest who is in (`bat.ts`). What the guest does is what they do for a
+mouse, by `stepScene` in `panic.ts`: what is a mouse's or a bat's own, such as what they scream and what it costs, is in
+`fears.ts`. The bat flies about the lamps of its room (`flyToLight`). While those are out it goes to the nearest room that
+is lit (`isLampLit` in `bats.ts`), by the ways of the mouse, so through open doors only. The street is always lit, and there
+it is gone. Who runs near it, or another guest who shouts, drives it back, further from the street. While it is about, and
+only then, E by a lamp puts out all of its room, or lights them again: `GameState.bat` keeps which are out, so all are lit
+once it has gone. It goes by itself after a few hours, unseen if it can, or as everybody is in bed.
+Its event only has it wait for somebody to be in their room (`batComesBy`). Tests use `bringBat` to have one at once.
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts

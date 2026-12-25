@@ -1,6 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
-import { isGoneAtOnce, mouseCostsOf } from "./mice"
+import { BAT, MOUSE } from "./fears"
 import type { Guest, Wrong } from "./state"
 
 /**
@@ -26,6 +26,8 @@ export type Reason =
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
+  | "bat"
+  | "batOutAtOnce"
   | "gooseBit"
   | "lateWish"
   | "wasCold"
@@ -54,7 +56,8 @@ const causesOf = (guest: Guest, config: Config) => {
   const { doorLeftOpen, luggageCame } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
   const { longWaitSteps, stars, innShop } = config
-  const mouseCosts = mouseCostsOf(guest, config)
+  const mouseCosts = MOUSE.costsOf(guest, config)
+  const batCosts = BAT.costsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
   const causes: readonly (readonly [Reason | false | null, number])[] = [
@@ -74,8 +77,13 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawBrokenFloor === true && "sawBrokenFloor", stars.sawBrokenFloor],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
-    [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
+    [
+      MOUSE.isOverAtOnce(guest, config) && "mouseGoneAtOnce",
+      stars.mouseGoneAtOnce,
+    ],
     [sawMouse === true && "sawMouse", stars.sawMouse],
+    [batCosts > 0 && "bat", batCosts * stars.bat],
+    [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [lateWish === true && "lateWish", stars.lateWish],
     [guest.wasCold === true && "wasCold", stars.wasCold],
