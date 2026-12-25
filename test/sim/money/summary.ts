@@ -51,6 +51,13 @@ export const statsOf = (all: readonly number[]): Stats => {
 const netOf = ({ money, owed }: Evening) => money - owed
 const worthOf = (evening: Evening) => netOf(evening) + evening.toCome
 
+/** The same on the last evening of a game. */
+const lastNetOf = (evenings: readonly Evening[]) => netOf(evenings.at(-1)!)
+const lastWorthOf = (evenings: readonly Evening[]) => worthOf(evenings.at(-1)!)
+/** For how many seconds a day a player had nothing to do, after the first evening. */
+const idleOf = (evenings: readonly Evening[]) =>
+  mean(evenings.slice(1).map(({ idle }) => idle))
+
 const runsOf = (runs: readonly Run[], level: LevelId, variant: string) =>
   runs.filter((each) => each.level === level && each.variant === variant)
 
@@ -62,14 +69,14 @@ export const compare = (
   level: LevelId,
   variant: string,
   other: string,
-  valueOf = worthOf,
+  valueOf = lastWorthOf,
 ): Compared => {
   const others = new Map(
     runsOf(runs, level, other).map(({ seed, evenings }) => [seed, evenings]),
   )
   const all = runsOf(runs, level, variant).flatMap(({ seed, evenings }) => {
     const without = others.get(seed)
-    return without ? [valueOf(evenings.at(-1)!) - valueOf(without.at(-1)!)] : []
+    return without ? [valueOf(evenings) - valueOf(without)] : []
   })
   return { ...statsOf(all), better: all.filter((each) => each > 0).length }
 }
@@ -84,9 +91,9 @@ const LEVEL_IDS: readonly LevelId[] = ["attentive", "average", "careless"]
 const round = (value: number) => String(Math.round(value))
 const signed = (value: number) =>
   value > 0 ? `+${round(value)}` : round(value)
+const mean = (all: readonly number[]) => statsOf(all).mean
 const share = (part: number, whole: number) =>
   whole === 0 ? "-" : `${Math.round((100 * part) / whole)}%`
-const mean = (all: readonly number[]) => statsOf(all).mean
 
 const table = (
   head: readonly string[],
@@ -168,7 +175,7 @@ const dayTable = (runs: readonly Run[]) =>
     [
       ...["Player", "Day", "Games", "Paid", "At full price", "Lost to stars"],
       ...["Stars", "Rooms slept in", "Turned away", "Gave up", "Rooms undone"],
-      ...["Mud left"],
+      ...["Mud left", "Seconds with nothing to do", "Pots of coffee"],
     ],
     forLevels(runs, (level) => {
       const games = whole(runs, level, `${FEWEST} rooms`)
@@ -188,6 +195,8 @@ const dayTable = (runs: readonly Run[]) =>
             of((each) => each.gaveUp).toFixed(1),
             of((each) => each.undone).toFixed(1),
             of((each) => each.mud).toFixed(1),
+            round(of((each) => each.idle)),
+            of((each) => each.pots).toFixed(1),
           ],
         ]
       })
@@ -250,13 +259,15 @@ const worthTable = (runs: readonly Run[]) => {
   ) => {
     const found = compare(runs, level, variant, other)
     if (found.count === 0) return []
-    const cash = compare(runs, level, variant, other, netOf)
+    const cash = compare(runs, level, variant, other, lastNetOf)
+    const time = compare(runs, level, variant, other, idleOf)
     const each = found.mean / EARNING_DAYS
     return [
       [
         ...[level, what, rooms, `${found.count} games`],
         perDay > 0 ? `${perDay} a day` : price > 0 ? String(price) : "-",
         ...[difference(cash), difference(found), signed(each)],
+        difference(time),
         `${found.better} of ${found.count}`,
         perDay > 0
           ? found.mean > 0
@@ -271,7 +282,8 @@ const worthTable = (runs: readonly Run[]) => {
   return table(
     [
       ...["Player", "Given", "Rooms", "Games", "Price", "Cash by Wednesday"],
-      ...["With nights still to be paid", "A day", "Better in"],
+      ...["With nights still to be paid", "A day"],
+      ...["Seconds a day with nothing to do", "Money better in"],
       "Days until it is back, or worth its pay",
     ],
     forLevels(runs, (level) => [

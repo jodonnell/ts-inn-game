@@ -50,6 +50,8 @@ const TIRED = { most: CONFIG.running.steps - 10, rested: 40 }
 export class Worker {
   private readonly ways: Walkways
   private isResting = false
+  /** The doors that they are about to open. */
+  private readonly opening = new Set<string>()
   /** The doors of guests that they have opened, and still know of. */
   private readonly opened = new Set<string>()
   /** How often they couldn't shut each, as somebody stood in it. */
@@ -214,6 +216,24 @@ export class Worker {
     isCalled: (state: GameState) => boolean,
     inHaste: boolean,
   ): Doing<boolean> {
+    // The way to it leads through itself, as they have been pushed into a corner.
+    if (this.opening.has(id)) {
+      yield* this.stepAside()
+      return true
+    }
+    this.opening.add(id)
+    try {
+      return yield* this.openFrom(id, isCalled, inHaste)
+    } finally {
+      this.opening.delete(id)
+    }
+  }
+
+  private *openFrom(
+    id: string,
+    isCalled: (state: GameState) => boolean,
+    inHaste: boolean,
+  ): Doing<boolean> {
     // The first shut one on the way leads out of where they get without it.
     const here = this.world.rooms[this.room].doors.some(
       (each) => each.id === id,
@@ -362,14 +382,18 @@ export class Worker {
       const now = this.self.place
       still = now.x === place.x && now.y === place.y ? still + 1 : 0
       if (still > 3 && this.self.puffs === undefined) {
-        // Caught at a corner: a step or two to one side or the other, as anybody would
-        const sides = [-1, 0, 1] as const
-        const pick = () => sides[Math.floor(this.chance() * 3)]
-        const aside = { ...NO_INPUT, moveX: pick(), moveY: pick() }
-        for (let i = 0; i < 3; i += 1) yield aside
+        yield* this.stepAside()
         return
       }
     }
+  }
+
+  /** Caught at a corner: a step or two to one side or the other, as anybody would. */
+  private *stepAside(): Doing {
+    const sides = [-1, 0, 1] as const
+    const pick = () => sides[Math.floor(this.chance() * 3)]
+    const aside = { ...NO_INPUT, moveX: pick(), moveY: pick() }
+    for (let i = 0; i < 3; i += 1) yield aside
   }
 
   /** Where the straight part of a way ends that one of its spots is on. */

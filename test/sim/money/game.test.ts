@@ -21,6 +21,7 @@ const rich = (state: GameState): GameState => ({
     },
   ],
 })
+const DAY_SECONDS = CONFIG.stepsPerDay / CONFIG.stepsPerSecond
 const NOTHING = { buys: [], from: SATURDAY } as const
 
 const played = playEvenings(rich(evening()), {
@@ -39,6 +40,15 @@ describe("a game that is counted", () => {
     expect(saturday.money).toBe(1000 - 2 * perDay - CONFIG.maid.wage)
     expect(sunday.day).toBe(SATURDAY + 1)
     expect(sunday.money).toBeLessThan(saturday.money)
+  })
+
+  it("tells how long its player had nothing to do, and how often they made coffee", () => {
+    const [saturday, sunday] = played.evenings
+    // It began in the evening, and only what is by day counts.
+    expect(saturday.idle).toBe(0)
+    expect(sunday.idle).toBeGreaterThan(60)
+    expect(sunday.idle).toBeLessThan((14 / 24) * DAY_SECONDS)
+    expect([saturday.pots, sunday.pots]).toEqual([0, 1])
   })
 
   it("goes on from an evening just as it would have, whatever is bought then", () => {

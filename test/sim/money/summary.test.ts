@@ -6,6 +6,7 @@ const evening = (day: number, more: Partial<Evening> = {}): Evening => ({
   ...{ day, money: 0, owed: 0, taken: 100, fullPrice: 200, toCome: 0 },
   ...{ prices: [200], stars: [2], reasons: ["sawCobwebs"], bought: [] },
   ...{ rooms: 3, slept: 3, undone: 0, mud: 0, turnedAway: 0, gaveUp: 0 },
+  ...{ idle: 100, pots: 1 },
   ...more,
 })
 /** Runs over two seeds, in which a variant ends with so much. */

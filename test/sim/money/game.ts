@@ -4,12 +4,14 @@ import {
   type InnItemId,
   type ItemId,
 } from "@/src/sim/config"
+import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { hasExtraOn } from "@/src/sim/extras"
 import type { PlayerInput } from "@/src/sim/input"
 import { amountFor, eveningBill, moneyOf } from "@/src/sim/money"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { dayReportOf } from "@/src/sim/report"
 import { innWorld as inn } from "@/src/sim/rooms"
+import { isBehindCounter } from "@/src/sim/standing"
 import type { GameState, Payment } from "@/src/sim/state"
 import { isStayingOn, starsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
@@ -49,6 +51,10 @@ export type Evening = Readonly<{
   /** Who left without a room: turned away, or tired of waiting. */
   turnedAway: number
   gaveUp: number
+  /** For how many seconds of play they waited at the desk by day with nothing to do. */
+  idle: number
+  /** How often they made coffee. */
+  pots: number
   /** What was bought or agreed on then. */
   bought: readonly Buy[]
 }>
@@ -69,15 +75,45 @@ export type GameToPlay = Readonly<{
 
 export const PLAYER = "ann"
 
+/** What is counted from one evening to the next. */
+const NONE = { turnedAway: 0, gaveUp: 0, idle: 0, pots: 0 }
+
+/** From when until when a day is counted for which they are up in any case. */
+const BY_DAY = { from: CONFIG.bedtime.wakeAt, to: CONFIG.bedtime.from }
+
+/** Whether a player stands behind the desk and does nothing, by day. */
+const isIdle = (state: GameState, input: PlayerInput): boolean => {
+  const [{ place, talk, inBed }] = state.players
+  const minute = minutesIntoDay(timeOf(state, CONFIG), CONFIG)
+  return (
+    minute >= BY_DAY.from &&
+    minute < BY_DAY.to &&
+    inBed === undefined &&
+    talk === undefined &&
+    isBehindCounter(inn, place) &&
+    input.moveX === 0 &&
+    input.moveY === 0 &&
+    !input.interactHeld
+  )
+}
+
+const isPotMade = (before: GameState, after: GameState) => {
+  const id = inn.coffee?.machine
+  return (
+    id !== undefined && !before.fixtures[id].done && after.fixtures[id].done
+  )
+}
+
 const eveningOf = (
   state: GameState,
   day: number,
-  left: Readonly<{ turnedAway: number; gaveUp: number }>,
+  counted: typeof NONE,
 ): Omit<Evening, "bought"> => {
   const { taken, checkedOut, undone } = dayReportOf(inn, state, day, CONFIG)
   const staying = state.guests.filter(isStayingOn)
   return {
-    ...{ day, money: moneyOf(state), taken, ...left },
+    ...{ day, money: moneyOf(state), taken, ...counted },
+    idle: counted.idle / CONFIG.stepsPerSecond,
     owed: eveningBill(state, day, CONFIG).left,
     fullPrice: checkedOut.reduce((sum, each) => sum + each.fullPrice, 0),
     prices: checkedOut.map(({ fullPrice }) => fullPrice),
@@ -132,19 +168,27 @@ export const playEvenings = (
     )
   let player = playerFor(-1)
   const shops: GameState[] = []
-  let left = { turnedAway: 0, gaveUp: 0 }
+  let counted = NONE
+  const add = (more: Partial<typeof NONE>) => {
+    counted = Object.fromEntries(
+      Object.entries(counted).map(([key, value]) => [
+        key,
+        value + (more[key as keyof typeof NONE] ?? 0),
+      ]),
+    ) as typeof NONE
+  }
   const step = () => {
     const before = seen.state
     const value = player.next().value as PlayerInput
     seen.state = tick(inn, before, { [PLAYER]: value })
+    if (isIdle(before, value)) add({ idle: 1 })
+    if (isPotMade(before, seen.state)) add({ pots: 1 })
     for (const guest of seen.state.guests) {
       if (guest.plan !== "leave" || guest.room !== null) continue
       const was = before.guests.find(({ id }) => id === guest.id)
       if (was?.plan === "leave") continue
       const isTired = guest.says?.line === "givesUp"
-      left = isTired
-        ? { ...left, gaveUp: left.gaveUp + 1 }
-        : { ...left, turnedAway: left.turnedAway + 1 }
+      add(isTired ? { gaveUp: 1 } : { turnedAway: 1 })
     }
   }
   for (;;) {
@@ -153,8 +197,8 @@ export const playEvenings = (
     const day = shop.players[0].inBed!
     shops.push(shop)
     player = playerFor(day)
-    const evening = eveningOf(shop, day, left)
-    left = { turnedAway: 0, gaveUp: 0 }
+    const evening = eveningOf(shop, day, counted)
+    counted = NONE
     while (isInShop(seen.state)) step()
     const bought = boughtSince(shop, seen.state, day)
     evenings.push({ ...evening, bought })

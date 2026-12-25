@@ -101,8 +101,14 @@ const lay = (world: World, config: Config): Walkways => {
       }),
     ),
   )
+  // Who only leans on a shut door can walk on along it.
   const doors = places.map(
-    (place) => inn.find((door) => isTouching(door, place, config))?.id,
+    (place) =>
+      inn.find(
+        (door) =>
+          isTouching(door, place, config) &&
+          isStuckIn(world, { ...allOpen, [door.id]: false }, place, config),
+      )?.id,
   )
 
   const spotAt = ({ x, y }: Place): Spot => {

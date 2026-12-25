@@ -56,6 +56,15 @@ describe("the ways of a person through the inn", () => {
     expect(out).toEqual([])
   })
 
+  it("need a door only where nobody can stand while it is shut", () => {
+    const wrong = ways.places.filter((at, spot) => {
+      const id = ways.doors[spot]
+      const shut = { ...allOpen, ...(id !== undefined && { [id]: false }) }
+      return id !== undefined && !isStuckIn(inn, shut, at, CONFIG)
+    })
+    expect(wrong).toEqual([])
+  })
+
   it("lead on by the doors that are told of, and not through others", () => {
     const [name] = Object.keys(inn.guestRooms)
     const door = inn.rooms.hallway.doors.find(({ to }) => to.room === name)!

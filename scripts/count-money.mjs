@@ -38,9 +38,15 @@ const REPORT = join(ROOT, "docs/money-count.md")
 /** One of the workers: plays what it is told to, and tells of each game. */
 const work = async (built) => {
   const { count } = await import(built)
+  process.on("disconnect", () => process.exit())
   process.on("message", ({ level, seed }) => {
-    count(level, seed, (run) => process.send({ run }))
-    process.send({ isDone: true })
+    try {
+      count(level, seed, (run) => process.send({ run }))
+      process.send({ isDone: true })
+    } catch (error) {
+      // One game that goes wrong is left out, and told of, but doesn't end the count.
+      process.send({ isDone: true, failed: String(error) })
+    }
   })
   process.send({ isDone: true })
 }
@@ -118,10 +124,13 @@ const play = (jobs, workers, built, games) => {
       let job
       // Only whole sets are written, so that --goes-on knows what is missing.
       let runs = []
-      child.on("message", ({ run, isDone }) => {
+      child.on("message", ({ run, isDone, failed }) => {
         if (run) runs.push(run)
         if (!isDone) return
-        if (job) {
+        if (failed) {
+          console.error(`Left out: ${job.level}, seed ${job.seed}: ${failed}`)
+          process.exitCode = 1
+        } else if (job) {
           appendFileSync(
             games,
             runs.map((each) => `${JSON.stringify(each)}\n`).join(""),
