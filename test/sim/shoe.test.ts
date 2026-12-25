@@ -8,16 +8,19 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { OWNER } from "@/src/sim/shoe"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stepTroubles } from "@/src/sim/troubles"
+import { interactionsOf } from "@/src/sim/interaction"
 import { askedAt } from "./heard"
 import { at, DAY, minutesOf } from "./saturday"
 import {
   BY_PHONE,
+  BY_WARDROBE,
   beforeShoe,
   isRinging,
   playUntil,
   RINGS_AT,
   ROOM,
   SHOE,
+  toldOf,
   step,
 } from "./shoeDay"
 import { playerOf, PRESS } from "./states"
@@ -127,5 +130,33 @@ describe("the call about a shoe", () => {
       expect(stateOf({ ...told, shoe: wrong }, world)).toBeNull()
     const elsewhere = { ...told.troubles, shoeAt: RINGS_AT + DAY }
     expect(stateOf({ ...told, troubles: elsewhere }, world)).toBeNull()
+  })
+})
+
+const tapOf = (state: GameState, id = "ann") =>
+  interactionsOf(world, state, playerOf(state, id), CONFIG).tap
+
+describe("the shoe in the wardrobe", () => {
+  const there = beforeShoe({ ann: BY_WARDROBE, bob: BY_WARDROBE })
+  const wanted = toldOf(there)
+
+  it("is only for who has been told of it", () => {
+    expect(tapOf(there)?.kind).not.toBe("takeShoe")
+    expect(tapOf(wanted)).toEqual({ kind: "takeShoe", id: SHOE, room: ROOM })
+  })
+
+  it("is taken with E by one of two, and can be put back", () => {
+    const taken = step(wanted, { ann: PRESS, bob: PRESS })
+    expect(taken.litter[SHOE]).toEqual({ kind: "carried", by: "ann" })
+    expect(stateOf(taken, world)).toBe(taken)
+    expect(tapOf(taken, "bob")?.kind).not.toBe("takeShoe")
+    expect(tapOf(taken)?.kind).toBe("tidyAway")
+    const back = step(step(taken), { ann: PRESS })
+    expect(back.litter[SHOE]).toEqual({ kind: "putAway" })
+  })
+
+  it("stays there while one has something else in hand", () => {
+    const bags = { "bag-room-2-1": { kind: "carried", by: "ann" } } as const
+    expect(tapOf({ ...wanted, bags })?.kind).not.toBe("takeShoe")
   })
 })

@@ -458,6 +458,7 @@ export const en: Language = {
     goToBed: "Go to bed",
     greet: "Say something kind",
     calm: "Calm them down",
+    takeShoe: "Take the shoe out of the wardrobe",
     chat: "Talk to Sally",
     hush: "Ask them to keep it down",
     binFull: "The bin is full",

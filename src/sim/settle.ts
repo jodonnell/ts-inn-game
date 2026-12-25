@@ -150,6 +150,7 @@ export const settle = (
         case "binFull":
         case "needsLinen":
         case "needsTowels":
+        case "takeShoe":
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":

@@ -22,6 +22,7 @@ import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
+import { wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -70,6 +71,7 @@ export type TapTarget =
   | CalmTap
   | ChatTap
   | BedtimeTap
+  | ShoeTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -206,6 +208,7 @@ const tapTarget = (
     const hasNoTowels = !towelsOfPlayer(state, player.id)
     const toEmpty = [
       ...(isEmpty && bin && bag ? [{ ...bin, tap: bag }] : []),
+      ...(isEmpty ? wardrobeToOpenIn(world, state, room) : []),
       ...(hasNoSheets ? toStripIn(world, state, room) : []),
       ...(hasNoTowels ? usedOnRailIn(world, state, room) : []),
       ...(isEmpty

@@ -3,7 +3,7 @@ import { isClosed } from "./openRooms"
 import { randomBelow } from "./random"
 import type { GameState, Player } from "./state"
 import { isStayingOn } from "./stays"
-import type { Litter, World } from "./world"
+import type { Litter, Rect, World } from "./world"
 
 /*
  * The shoe that somebody who left has forgotten, on some later days: see troubles.ts. It
@@ -25,6 +25,41 @@ export const roomOfShoe = ({ rooms }: World, id: string): string | undefined =>
 /** Whether a player is on the phone with them. */
 export const isWithOwner = ({ talk }: Pick<Player, "talk">): boolean =>
   talk?.guest === OWNER
+
+/** What a tap with empty hands does at the wardrobe with the shoe in it. */
+export type TakeShoeTap = Readonly<{
+  kind: "takeShoe"
+  id: string
+  room: string
+}>
+export type ShoeTap = TakeShoeTap
+
+/** The wardrobe of a room, if the shoe that somebody has been told of is in it. */
+export const wardrobeToOpenIn = (
+  world: World,
+  { shoe, litter }: Pick<GameState, "shoe" | "litter">,
+  room: string,
+): (Rect & Readonly<{ tap: TakeShoeTap }>)[] => {
+  if (shoe?.told === undefined || litter[shoe.id].kind !== "putAway") return []
+  if (roomOfShoe(world, shoe.id) !== room) return []
+  const tap = { kind: "takeShoe", id: shoe.id, room } as const
+  return world.rooms[room].furniture
+    .filter(({ kind }) => kind === "wardrobe")
+    .map((wardrobe) => ({ ...wardrobe, tap }))
+}
+
+/**
+ * The state after such a tap. It changes nothing if someone settled before them has left
+ * it nothing to do.
+ */
+export const tapShoe = <T extends Pick<GameState, "litter">>(
+  state: T,
+  { id }: ShoeTap,
+  by: string,
+): T =>
+  state.litter[id].kind === "putAway"
+    ? { ...state, litter: { ...state.litter, [id]: { kind: "carried", by } } }
+    : state
 
 /** The shoes in the wardrobes of these rooms. */
 const shoesIn = (

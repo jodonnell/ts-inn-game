@@ -3,7 +3,15 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { hudOf } from "@/src/ui/hud"
-import { beforeShoe, isRinging, playUntil, ROOM, step } from "../sim/shoeDay"
+import {
+  beforeShoe,
+  BY_WARDROBE,
+  isRinging,
+  playUntil,
+  ROOM,
+  step,
+  toldOf,
+} from "../sim/shoeDay"
 import { PRESS } from "../sim/states"
 
 const hudFor = (current: GameState) =>
@@ -16,4 +24,10 @@ it("has the words of who has left a shoe come out of the phone, with their old r
   expect(told).toMatchObject({ line: "leftShoe", about: { room } })
   expect(told!.phone).toBeDefined()
   expect(saying).toMatchObject([{ line: "leftShoe", about: { room } }])
+})
+
+it("says what E does at its wardrobe, and marks that", () => {
+  const { tap, marks } = hudFor(toldOf(beforeShoe({ ann: BY_WARDROBE })))
+  expect(tap).toEqual({ kind: "takeShoe" })
+  expect(marks).toMatchObject([{ kind: "wardrobe", id: ROOM }])
 })

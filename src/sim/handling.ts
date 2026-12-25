@@ -18,6 +18,7 @@ import {
   type LitterTap,
 } from "./litter"
 import type { Carriables } from "./loose"
+import { tapShoe, type ShoeTap } from "./shoe"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import type { World } from "./world"
@@ -36,6 +37,7 @@ export type HandlingTap =
   | SwapSheetsTap
   | NeedsTap
   | LaundryTap
+  | ShoeTap
 
 type Handled = Carriables &
   Pick<
@@ -84,6 +86,8 @@ export const handle = <T extends Handled>(
     case "needsLinen":
     case "needsTowels":
       return state
+    case "takeShoe":
+      return tapShoe(state, tap, by.id)
     case "takeTowel":
     case "returnTowel":
     case "giveTowel":

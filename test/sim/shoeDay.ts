@@ -60,6 +60,32 @@ export const beforeShoe = (
   return start
 }
 
+const WARDROBE = world.rooms[ROOM].furniture.find(
+  ({ kind }) => kind === "wardrobe",
+)!
+export const BY_WARDROBE: Place = {
+  x: middleOf(WARDROBE).x,
+  y: WARDROBE.y + WARDROBE.height + CONFIG.playerHalfSize + 1,
+}
+
+/** Somebody has been told of it, and nobody is on the phone any more. */
+export const toldOf = (state: GameState): GameState => ({
+  ...state,
+  shoe: { id: SHOE, look: 1, told: state.step },
+})
+
+/** With a player at a place. */
+export const placed = (
+  state: GameState,
+  place: Place,
+  id = "ann",
+): GameState => ({
+  ...state,
+  players: state.players.map((player) =>
+    player.id === id ? { ...player, place } : player,
+  ),
+})
+
 export const step = (state: GameState, inputs: Inputs = {}) =>
   tick(world, state, inputs)
 

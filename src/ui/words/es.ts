@@ -459,6 +459,7 @@ export const es: Language = {
     goToBed: "Irse a la cama",
     greet: "Decir algo amable",
     calm: "Intentar calmarle",
+    takeShoe: "Sacar el zapato del armario",
     chat: "Hablar con Sally",
     hush: "Pedirle que baje la voz",
     binFull: "La papelera está llena",
