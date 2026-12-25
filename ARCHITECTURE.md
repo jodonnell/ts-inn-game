@@ -335,6 +335,12 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+On some later nights another comes for rubbish (`rubbishMouse.ts`): unseen, to the guest with the most of it in their bin,
+on their floors and in bags there, and to nobody if there is none. It is `nesting` in `mice`, by the name of any guest
+room, until the morning. Then that guest bursts out by the same rules as a player passes, or by themselves in the end. If
+the rubbish is taken out before, it is gone as it came, and they never know. Nobody has it twice in a stay.
+The evening before, the guest to whom it would come says through their door that something rustles (`rustling.ts`).
+A mouse that comes by day (`bringMouse`) is there beside that one, by the name of another room if it has to.
 
 ### The raccoon
 

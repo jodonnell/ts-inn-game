@@ -29,7 +29,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
-  perId,
+  areOf,
   listOf,
   setOf,
   maybe,
@@ -77,10 +77,11 @@ export const eventsIn = (
     random: isRandom,
     way: maybe(isWay),
     flees: maybe(isTrue),
+    nested: maybe(isTrue),
     sits: whole(0, Math.max(sits.to, breath.to)),
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
-    data === "notYet" || data === "gone" || isMouse(data)
+    data === "notYet" || data === "nesting" || data === "gone" || isMouse(data)
 
   const { sits: henSits, breath: henBreath } = config.hen.moves
   const isHen = where(
@@ -263,10 +264,13 @@ export const eventsIn = (
   )
 
   return {
-    mice: perId(
-      Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
-        mouse ? [[room, isMouseState]] : [],
-      ),
+    mice: where(
+      areOf(new Set(Object.keys(world.guestRooms)), isMouseState),
+      // One may have come for the rubbish in any other room: see rubbishMouse.ts.
+      (mice) =>
+        Object.entries(world.guestRooms).every(
+          ([room, { mouse }]) => !mouse || Object.hasOwn(mice, room),
+        ),
     ),
     goose: isGoose,
     grudge: orNull(isPerson),

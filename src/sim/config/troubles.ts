@@ -30,5 +30,25 @@ export const TROUBLES = {
       // 2 minutes
       stays: 3 * 60,
     },
+    /** The mouse that comes at night to a guest with rubbish: see rubbishMouse.ts. */
+    rubbishMouse: {
+      /**
+       * It comes at one of these times, in minutes after the midnight that the day began
+       * with.
+       */
+      // 2 to 3:30 AM of the night after it, once everybody sleeps
+      comes: { from: 26 * 60, to: 27 * 60 + 30 },
+      /**
+       * In the evening before, that guest hears it rustle: from this time on, in minutes
+       * after midnight, and every so many minutes.
+       */
+      // Every 28 seconds
+      rustles: { from: 19 * 60, every: 45 },
+      /**
+       * In the morning its guest bursts out as a player passes, from one of these times
+       * on, and at the other by themselves, in minutes after midnight.
+       */
+      bursts: { from: 6 * 60 + 30, by: 8 * 60 + 30 },
+    },
   },
 }

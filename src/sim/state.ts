@@ -130,12 +130,14 @@ export type Mouse = Readonly<{
   way?: readonly Place[]
   /** It runs from a player, or has, and gets its breath back. It is missing otherwise. */
   flees?: true
+  /** It came for the rubbish in a guest's room. It is missing if it didn't. */
+  nested?: true
   /** For how many steps it still sits. It is 0 while it runs. */
   sits: number
 }>
 
 /** A raccoon that is about in the inn, and gets about as a mouse does: see raccoon.ts. */
-export type Raccoon = Mouse &
+export type Raccoon = Omit<Mouse, "nested"> &
   Readonly<{
     /** How many pieces of rubbish it has with it, to drop as it goes. */
     loot: number
@@ -197,7 +199,7 @@ export type Egg = Readonly<{ id: string; place: Place }>
 /** The hen that walks in on some later days, and her eggs: see hen.ts. */
 export type Hen = Readonly<{
   /** She gets about as a mouse does. It is missing once she is gone, while eggs are left. */
-  bird?: Mouse &
+  bird?: Omit<Mouse, "nested"> &
     Readonly<{
       /** From when on she lays the next, in minutes since the game's first midnight. */
       lays: number
@@ -224,8 +226,11 @@ export type Bees = Readonly<{
   leaves?: true
 }>
 
-/** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
-export type MouseState = "notYet" | Mouse | "gone"
+/**
+ * The mouse of a guest room: still to come, somewhere in the inn, or gone for good. One
+ * that came at night for the rubbish there is nesting in it: see rubbishMouse.ts.
+ */
+export type MouseState = "notYet" | "nesting" | Mouse | "gone"
 
 /**
  * A cobweb that is being swept, with how many steps of work it has had, or one that is
@@ -563,7 +568,10 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
-  /** The mouse of every guest room that gets one, by the room's name. */
+  /**
+   * The mouse of every guest room that gets one, by the room's name, and of any other
+   * to which one came for the rubbish.
+   */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
   /**

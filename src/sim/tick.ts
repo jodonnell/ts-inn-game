@@ -48,6 +48,7 @@ import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
+import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import { stepSlipping } from "./slipping"
@@ -198,6 +199,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
+  (world, state, config) => ({ guests: stepRustling(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),

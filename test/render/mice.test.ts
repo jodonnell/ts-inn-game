@@ -47,6 +47,20 @@ describe("a mouse", () => {
       expect(show(withMouse(state))).not.toContain(MOUSE)
   })
 
+  it("is drawn too if it came for the rubbish in any other room", () => {
+    const other = Object.entries(innWorld.guestRooms).find(
+      ([room]) => room !== ROOM,
+    )!
+    const [room, { guestDestination: place }] = other
+    const mice = {
+      [room]: { place, random: 1, sits: 1, nested: true },
+    } as const
+    const players = [{ id: "ann", place }]
+    const shown = show({ ...withMouse("gone"), mice, players })
+    expect(shown).toContain(`${room}: mouse`)
+    expect(shown).not.toContain(MOUSE)
+  })
+
   it("is only in rooms that can be seen into", () => {
     // The door to the hallway is shut.
     expect(show(mouseAt(hallwayEntrance))).not.toContain(MOUSE)

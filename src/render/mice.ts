@@ -32,17 +32,15 @@ export const createMice = (
 ) => {
   const shape = makeMouseShape()
   const group = new Group()
-  const mice = Object.entries(world.guestRooms).flatMap(
-    ([room, { mouse }], i) => {
-      if (!mouse) return []
-      const body = createMouse(shape, makeMaterial())
-      const { mesh } = body
-      makeReady(mesh, `${room}: mouse`, SHADED)
-      group.add(mesh)
-      const follow = createTrack(config)
-      return [{ ...{ room, body, follow }, act: createMouseActor(i + 1) }]
-    },
-  )
+  // One may come to any guest room, for the rubbish there.
+  const mice = Object.keys(world.guestRooms).map((room, i) => {
+    const body = createMouse(shape, makeMaterial())
+    const { mesh } = body
+    makeReady(mesh, `${room}: mouse`, SHADED)
+    group.add(mesh)
+    const follow = createTrack(config)
+    return { ...{ room, body, follow }, act: createMouseActor(i + 1) }
+  })
   const mouseIn = ({ mice }: GameState, room: string) => {
     const mouse = mice[room]
     return isLoose(mouse) ? mouse : undefined

@@ -490,6 +490,12 @@ const SHAPE = [
   "maid.shift.from: number",
   "maid.shift.until: number",
   "maid.tells[]: string",
+  "mice.room-1.nested: boolean",
+  "mice.room-1.place.room: string",
+  "mice.room-1.place.x: number",
+  "mice.room-1.place.y: number",
+  "mice.room-1.random: number",
+  "mice.room-1.sits: number",
   "mice.room-3.place.room: string",
   "mice.room-3.place.x: number",
   "mice.room-3.place.y: number",
@@ -1091,9 +1097,20 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ loot: 1, does: "digs", leaves: true },
     },
   }
+  // Another comes for the rubbish in a room without one of its own.
+  const [other] = Object.keys(innWorld.guestRooms).filter(
+    (room) => !Object.hasOwn(known.mice, room),
+  )
+  const rubbishMouse: GameState = {
+    ...known,
+    mice: {
+      ...known.mice,
+      [other]: { place: elsewhere, random: 1, sits: 1, nested: true },
+    },
+  }
   const states = [
     ...[mouseComes, gooseWaits, gooseIsBack, henned, homeward],
-    ...[...swarming, raccoonComes],
+    ...[...swarming, raccoonComes, rubbishMouse],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1167,6 +1184,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "assignedToday",
       "beesInMyRoom",
       "beesStungMe",
+      "binRustles",
       "bringAMop",
       "buysSnack",
       "callsOut",
@@ -1262,6 +1280,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "mayHaveCoffee",
       "mouse",
       "mouseComes",
+      "mouseHasNapkin",
+      "mouseInMyBin",
       "mouseIsHuge",
       "mouseLookedAtMe",
       "mouseOnMyFoot",
