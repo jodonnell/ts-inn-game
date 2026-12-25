@@ -558,7 +558,7 @@ export const es: Language = {
   untilTakenBack: "{{amount}} al día, hasta que lo anules.",
   lyle: {
     name: "Lyle, manitas",
-    about: "Para telarañas y tablas rotas. Si aparece.",
+    about: "Para telarañas y tablas. Si aparece.",
     letGo: "Despedir",
   },
   untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",

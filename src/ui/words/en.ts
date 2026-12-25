@@ -558,7 +558,7 @@ export const en: Language = {
   untilTakenBack: "{{amount}} a day, until you take it back.",
   lyle: {
     name: "Lyle, handyman",
-    about: "For cobwebs and floorboards. If he turns up.",
+    about: "For cobwebs and boards. If he turns up.",
     letGo: "Let go",
   },
   untilLetGo: "Hired for {{amount}} a day, until you let him go.",
