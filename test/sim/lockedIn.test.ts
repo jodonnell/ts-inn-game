@@ -89,6 +89,13 @@ describe("a guest who is locked in", () => {
     expect(lockIn(world, { ...there, players }, CONFIG).lockedIn).toBeNull()
   })
 
+  it("is never the one whose friends are in the lobby to surprise them", () => {
+    const start = quiet()
+    const { guest } = locked().lockedIn!
+    const party = { guest, since: start.step, friends: [] }
+    expect(lockIn(world, { ...start, party }, CONFIG).lockedIn).toBeNull()
+  })
+
   it("is out in the end, as the door gives way, and goes back to bed", () => {
     const states = untilSo(...([locked(), isFree, NEVER] as const))
     const free = states.at(-1)!

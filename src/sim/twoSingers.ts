@@ -14,9 +14,18 @@ import type { World } from "./world"
  * others still sleep. How they sing, and who can stop them, is in duet.ts.
  */
 
-/** Whether somebody could go out now for all of the night. */
-const canGo = ({ mice }: GameState, guest: Guest, today: number): boolean =>
+/**
+ * Whether somebody could go out now for all of the night. Who has a name has something else
+ * on at night, see ostranders.ts, and who is to be surprised is needed downstairs.
+ */
+const canGo = (
+  { mice, party }: GameState,
+  guest: Guest,
+  today: number,
+): boolean =>
   guest.plan === "stay" &&
+  guest.name === undefined &&
+  party?.guest !== guest.id &&
   guest.checksOut > today &&
   !guest.abed &&
   !guest.wants &&

@@ -111,6 +111,8 @@ const canBeLockedIn = (
   if (doing !== "reading" && doing !== "working") return false
   const isBusy = guest.seat ?? guest.shift ?? guest.bitten ?? guest.leavesMess
   if (isBusy !== undefined || isInTalk(state.players, id)) return false
+  // Friends wait for them to come down: see surpriseParty.ts.
+  if (state.party?.guest === id) return false
   if (checksOut <= dayOf(timeOf(state, config), config)) return false
   const { bathroom } = world.guestRooms[room]
   const { calls, rings } = state.phone

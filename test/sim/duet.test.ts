@@ -15,6 +15,7 @@ import { withAsked } from "@/src/sim/troubles"
 import { roomAt, type Place } from "@/src/sim/world"
 import { stepsIn } from "@/src/sim/clock"
 import { isOut } from "@/src/sim/outings"
+import { stepTwoSingers } from "@/src/sim/twoSingers"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 import { PRESS } from "./states"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
@@ -291,6 +292,20 @@ describe("two who go out together on a later day", () => {
     // Nor is it kept that they could have.
     expect(few.some(({ singersGo }) => singersGo !== undefined)).toBe(true)
     expect(few.at(-1)!).not.toHaveProperty("singersGo")
+  })
+
+  it("are never one with a name, nor one who is to be surprised", () => {
+    const three = evening(3)
+    const [neil, birthday] = three.guests
+    const goes = (state: GameState) =>
+      outOf(stepTwoSingers(state, CONFIG)).length
+    const due = { ...three, singersGo: Math.floor(singersAt) + rules.within }
+    expect(goes(due)).toBe(2)
+    const named = [{ ...neil, name: "neil" as const }, ...three.guests.slice(1)]
+    const party = { guest: birthday.id, since: three.step, friends: [] }
+    expect(goes({ ...due, guests: named, party })).toBe(0)
+    expect(goes({ ...due, party })).toBe(2)
+    expect(goes({ ...due, guests: named })).toBe(2)
   })
 
   it("go a bit later if one of them is still busy, but not much later", () => {
