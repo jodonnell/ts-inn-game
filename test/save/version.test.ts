@@ -1028,6 +1028,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isTooBright",
       "isWettest",
       "justWhatINeeded",
+      "knowsMyWalk",
       "leafInMyMouth",
       "leaveMeAlone",
       "leavesKey",

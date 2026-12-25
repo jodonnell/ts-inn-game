@@ -7,6 +7,7 @@ import { doorOf } from "@/src/sim/doors"
 import { bringBackGoose, isLooseGoose } from "@/src/sim/goose"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest, Player } from "@/src/sim/state"
+import { comeBack, honksOutside } from "@/src/sim/gooseReturns"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { frozenTick } from "./frozen"
@@ -148,6 +149,30 @@ describe("the goose that comes back", () => {
     expect(bittenAfter(NOON - 1)).toBe("later")
   })
 
+  it("is known to whom it has come back for, and they say so", () => {
+    const start = quiet({ grudge: { kind: "player", id: "bob" } })
+    const [ann, bob] = comeBack(world, start, CONFIG).players
+    expect(ann.said).toBeUndefined()
+    expect(bob.said).toEqual({ choice: "itsHerAgain", since: start.step })
+    const guest = walker({ gooseBit: "first" })
+    const other = walker({
+      ...{ id: "other", look: 7, room: null, plan: "wait" },
+      place: { x: INSIDE.x, y: INSIDE.y + 1 },
+    })
+    const known = comeBack(
+      world,
+      quiet({
+        ...withGuests(other, { ...guest, place: world.desk }),
+        grudge: { kind: "guest", id: guest.id },
+      }),
+      CONFIG,
+    )
+    const shouts = until(known, ({ guests }) => guests.some(({ says }) => says))
+    const lines = shouts.guests.map(({ id, says }) => [id, says?.line])
+    expect(lines).toContainEqual([guest.id, "knowsMyWalk"])
+    expect(lines).toContainEqual(["other", undefined])
+  })
+
   it("goes for anybody if they aren't there", () => {
     const start = quiet({ grudge: { kind: "guest", id: "long-gone" } })
     const bitten = until(bringBackGoose(world, start, CONFIG), isBitten)
@@ -221,6 +246,33 @@ describe("a day on which it is out there", () => {
     expect(played(out, SECOND).doors[FRONT_DOOR]).toBe(true)
     const calm = { ...waiting(false, goes), troubles: quiet().troubles }
     expect(played(until(calm, isOut), SECOND).doors[FRONT_DOOR]).toBe(false)
+  })
+
+  it("has the nearest player hear it in time to shut the door, once each time", () => {
+    const start = waiting(true)
+    const warned = until(start, ({ players }) =>
+      players.some(({ said }) => said?.choice === "wasThatAHonk"),
+    )
+    const left = HOUR_OPEN - (warned.step - start.step)
+    // Enough to come from the other end of the inn
+    expect(left).toBeGreaterThan(15 * SECOND)
+    expect(warned.players.filter(({ said }) => said)).toHaveLength(1)
+    const since = warned.players.find(({ said }) => said)!.said!.since
+    const later = played(warned, left - 10)
+    expect(later.players.some(({ said }) => said && said.since > since)).toBe(
+      false,
+    )
+  })
+
+  it("honks out there every few seconds while the door is open", () => {
+    const start = step(waiting(true))
+    const honks = [start]
+    for (let i = 0; i < HOUR_OPEN - 5; i += 1) honks.push(step(honks.at(-1)!))
+    const counts = honks.map((state) => honksOutside(state, CONFIG))
+    expect(counts[0]).toBe(1)
+    expect(counts.at(-1)).toBeGreaterThan(3)
+    expect(honksOutside(step(shut(honks[5])), CONFIG)).toBe(0)
+    expect(honksOutside(quiet(), CONFIG)).toBe(0)
   })
 
   it("must be on the day it is drawn for, by a door that has been open since", () => {

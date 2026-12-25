@@ -1,9 +1,11 @@
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { bringBackGoose, isLooseGoose } from "./goose"
+import { nearestSays } from "./mouseOut"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 import { frontDoorOf } from "./visitor"
+import { insideFrontDoor } from "./ways"
 import { isAtFrontDoor } from "./wind"
 import type { World } from "./world"
 
@@ -43,6 +45,39 @@ const leavingItOpen = (
     }),
   )
 
+/**
+ * How often it has honked out there since the front door is open, for who hears it to know
+ * what comes of that. It is 0 while the door is shut.
+ */
+export const honksOutside = (
+  state: Pick<GameState, "step" | "playFrom" | "troubles" | "goose">,
+  config: Config,
+): number => {
+  const { openSince } = state.troubles.goose ?? {}
+  if (openSince === undefined || !isGooseWaiting(state, config)) return 0
+  const every = stepsIn(config.troubles.goose.honksEvery, config)
+  return 1 + Math.floor((state.step - openSince) / every)
+}
+
+/** Once a player whom it bit last sees that it is back, they know what for. */
+const knownBy = (state: GameState): GameState["players"] =>
+  state.players.map((player) => {
+    const { id, away, inBed, talk } = player
+    const isGrudge = state.grudge?.kind === "player" && state.grudge.id === id
+    if (!isGrudge || away || inBed !== undefined || talk) return player
+    return { ...player, said: { choice: "itsHerAgain", since: state.step } }
+  })
+
+/** It storms in. Nothing changes if it can't: see `bringBackGoose`. */
+export const comeBack = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const back = bringBackGoose(world, state, config)
+  return back === state ? state : { ...back, players: knownBy(back) }
+}
+
 /** The state at the end of a step, in which it may come back. */
 export const stepGooseReturns = (
   world: World,
@@ -65,7 +100,14 @@ export const stepGooseReturns = (
       ...waits,
       troubles: { ...others, goose: { from, openSince: step } },
     }
-  const { comesAfter } = config.troubles.goose
-  if (step - openSince < stepsIn(comesAfter, config)) return waits
-  return bringBackGoose(world, { ...waits, troubles: others }, config)
+  const { comesAfter, warnsAfter } = config.troubles.goose
+  const since = step - openSince
+  const inside = insideFrontDoor(world)
+  if (since === stepsIn(warnsAfter, config) && inside)
+    return {
+      ...waits,
+      players: nearestSays(state.players, inside, "wasThatAHonk", step),
+    }
+  if (since < stepsIn(comesAfter, config)) return waits
+  return comeBack(world, { ...waits, troubles: others }, config)
 }

@@ -350,6 +350,21 @@ it("has a player know what they think of children", () => {
   ).toEqual(["Never. Again.", "Nunca. Más."])
 })
 
+it("has a player know the goose again, and what keeps it out", () => {
+  const said = LOCALES.map((each) =>
+    (["wasThatAHonk", "itsHerAgain"] as const).map((id) =>
+      createWords(each).choice(id, null),
+    ),
+  )
+  expect(said).toEqual([
+    ["Was that a HONK? Shut the front door!", "It's her! She remembers me!"],
+    [
+      "¿Eso ha sido un GRAZNIDO? ¡A cerrar la puerta!",
+      "¡Es ella! ¡Se acuerda de mí!",
+    ],
+  ])
+})
+
 it("has a player whom the goose is after say what it does, and what to do", () => {
   const said = LOCALES.map((each) =>
     (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>

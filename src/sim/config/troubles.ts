@@ -46,6 +46,12 @@ export const TROUBLES = {
       /** and comes in once the front door has stood open for so many minutes. */
       // 38 seconds
       comesAfter: 60,
+      /** Meanwhile it honks every so many minutes, */
+      // 7.5 seconds
+      honksEvery: 12,
+      /** and after so many a player says what to do about it. */
+      // 16 seconds, which leaves 22 to get there
+      warnsAfter: 25,
     },
   },
 }

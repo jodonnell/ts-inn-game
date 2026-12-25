@@ -42,6 +42,7 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
 const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
+  ...{ wasThatAHonk: 0, itsHerAgain: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },

@@ -108,6 +108,7 @@ export const en: Language = {
     leafInMyMouth: ["There's a leaf in my mouth!"],
     doorAgain: ["NOT AGAIN! Somebody shut that door!"],
     isThatAGoose: ["Is that... a GOOSE?!"],
+    knowsMyWalk: ["It's her. Don't look at her.", "She knows my walk."],
     didItBite: ["Did that goose just BITE somebody?!"],
     lightAgain: ["LIGHT! Oh, thank God!"],
     toiletRunsOver: ["THE TOILET! IT'S RUNNING OVER!"],
@@ -350,6 +351,8 @@ export const en: Language = {
     ouch: "OWWW! My behind!",
     itFollowsMe: "It follows me! To the front door!",
     shutTheDoor: "It's out! Quick, shut the door!",
+    wasThatAHonk: "Was that a HONK? Shut the front door!",
+    itsHerAgain: "It's her! She remembers me!",
   },
   report: {
     undone: "Left undone",
