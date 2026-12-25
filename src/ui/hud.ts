@@ -28,6 +28,7 @@ import {
   calledBy,
   criedIn,
   grumbledBy,
+  calledFromBus,
   askedFor,
   type ToldHud,
   type SaidHud,
@@ -205,6 +206,9 @@ export const hudOf = (
           ...(isInBed ? [] : current.guests).flatMap((each) =>
             calledBy(world, current, each, player, isSeen, config),
           ),
+          ...(isInBed
+            ? []
+            : calledFromBus(world, current, player, isSeen, config)),
           ...grumbledBy(current, isSeen, config),
           ...askedFor(world, current, isSeen, config),
         ],

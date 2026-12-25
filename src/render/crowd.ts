@@ -416,7 +416,7 @@ export const createCrowd = (
 
   /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
-    const { players, guests, maid } = state
+    const { players, guests, maid, bus } = state
     const visitor = visitorAt(world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
@@ -432,6 +432,11 @@ export const createCrowd = (
       ...guests
         .filter((guest) => !isOut(guest))
         .map((person) => ({ kind: "guest" as const, person })),
+      // In the clothes of a guest, but nothing else about them is one's
+      ...(bus?.riders ?? []).map(({ id, look, place }) => ({
+        kind: "rider" as const,
+        person: { id, look, place, wet: false },
+      })),
       // And so is who has reserved a room.
       ...(visitor
         ? [

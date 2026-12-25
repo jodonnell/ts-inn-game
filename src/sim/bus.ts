@@ -26,6 +26,14 @@ import { placeOf, roomAt, type Place, type World } from "./world"
  * drawn changes with them.
  */
 
+/** What they say: as they get off, in line, and on their ways. */
+export const BUS_LINES = {
+  ...({ comesIn: "busComesIn", asks: "busAsks" } as const),
+  ...({ findsOne: "busFindsOne", thanks: "busThanks" } as const),
+  ...({ blocked: "busBlocked", strays: "busStrays" } as const),
+  ...({ missed: "busMissed" } as const),
+} as const satisfies Readonly<Record<string, LineId>>
+
 const riderIdOf = (index: number) => `rider-${index + 1}`
 
 /** The state with a bus that stops now, if there is a street for it. */
@@ -56,7 +64,7 @@ export const stopBus = (
         ...{ id: riderIdOf(i), look: inTurn[i % inTurn.length] },
         // They get off one after another.
         ...{ place: wayOut, does: "waits", since: step + i * gapSteps },
-        ...(i === 0 && { says: { line: "busComesIn", since: step } }),
+        ...(i === 0 && { says: { line: BUS_LINES.comesIn, since: step } }),
       })),
     },
   }
@@ -132,7 +140,7 @@ const sendToFree = (world: World, state: GameState, bus: Bus): Bus => {
   if (!next || room === undefined) return bus
   const riders = bus.riders.map((rider) =>
     rider === next
-      ? turnTo(rider, { does: "goes", room }, state.step, "busFindsOne")
+      ? turnTo(rider, { does: "goes", room }, state.step, BUS_LINES.findsOne)
       : rider,
   )
   return sendToFree(world, state, { ...bus, riders })
@@ -159,7 +167,7 @@ const letStray = (
   const room = rooms[value]
   const riders = bus.riders.map((rider) =>
     rider === next
-      ? turnTo(rider, { does: "strays", room }, step, "busStrays")
+      ? turnTo(rider, { does: "strays", room }, step, BUS_LINES.strays)
       : rider,
   )
   return { ...bus, random, riders }
@@ -171,7 +179,7 @@ const callBack = (bus: Bus, { step }: GameState, isLate: boolean): Bus => {
   const riders = bus.riders.map((rider) =>
     rider.does === "leaves"
       ? rider
-      : turnTo(rider, { does: "leaves" }, step, "busMissed"),
+      : turnTo(rider, { does: "leaves" }, step, BUS_LINES.missed),
   )
   return { ...bus, riders }
 }
@@ -227,7 +235,7 @@ const stepRider = (
     const next = turnTo(
       rider,
       { does: "leaves" },
-      ...([step, blocks ? "busBlocked" : "busThanks"] as const),
+      ...([step, blocks ? BUS_LINES.blocked : BUS_LINES.thanks] as const),
     )
     const blocked = blocks ? { ...bus.blocked, [rider.room!]: 0 } : bus.blocked
     return { doors, bus: { ...bus, random, blocked, riders: changed(next) } }
@@ -287,7 +295,7 @@ const askAgain = (bus: Bus, step: number, config: Config): Bus => {
   const first = bus.riders.find(({ does }) => does === "waits")
   if (!first || step <= first.since) return bus
   if ((step - first.since) % asksEvery !== 0) return bus
-  const says = { line: "busAsks" as const, since: step }
+  const says = { line: BUS_LINES.asks, since: step }
   const riders = bus.riders.map((rider) =>
     rider === first ? { ...rider, says } : rider,
   )
