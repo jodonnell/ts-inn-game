@@ -4,7 +4,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { emptyInn } from "./sallysDay"
-import { HOUR } from "./saturday"
+import { HOUR, NO_TROUBLE } from "./saturday"
 import { awakeSince } from "./tired"
 
 /*
@@ -63,6 +63,7 @@ export const afternoon = (
     arrivals: { day: DAY_OF_IT, came: 9, due: [] },
     phone: { ...empty.phone, day: DAY_OF_IT },
     maid: { ...empty.maid, day: DAY_OF_IT },
+    troubles: { ...NO_TROUBLE.troubles, day: DAY_OF_IT },
     keys: {
       ...empty.keys,
       ...Object.fromEntries(
