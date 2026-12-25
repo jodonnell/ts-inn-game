@@ -28,7 +28,13 @@ import {
  */
 
 /** How far apart mats lie, and how far their middle is from anything, in tiles. */
-const MATS = { across: 1, along: 1.5, off: { x: 0.4, y: 0.7 }, offDoors: 0.8 }
+const MATS = {
+  across: 1,
+  along: 1.5,
+  off: { x: 0.4, y: 0.7 },
+  offDoors: 0.8,
+  offMachine: 0.6,
+}
 
 /** What lies ready for them: the mats, and the way to each from the front door. */
 type Laid = Readonly<{
@@ -44,7 +50,9 @@ const layMats = (world: World, config: Config): Place[] => {
   const off = { x: tiles(MATS.off.x), y: tiles(MATS.off.y) }
   const { walls, furniture, fixtures, doors, floors } = room
   const things = [
-    ...[...walls, ...furniture, ...fixtures],
+    ...[...walls, ...furniture],
+    // With room to stand there
+    ...fixtures.map((each) => widerBy(tiles(MATS.offMachine), each)),
     // Clear of the ways to the desk
     ...room.scenery.rugs.filter(({ kind }) => kind !== "rug"),
     ...doors.map((door) => widerBy(tiles(MATS.offDoors), door)),
@@ -366,7 +374,8 @@ export const sayingAtNap = (
         ]
       : [
           {
-            who: 0,
+            // The last to go, so that there is time to read it
+            who: matsIn(world, config).length - 1,
             line: isPaid ? ("napThanks" as const) : ("napNoPay" as const),
             since: leaves,
           },

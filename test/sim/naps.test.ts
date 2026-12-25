@@ -92,6 +92,13 @@ describe("those who nap in the lobby", () => {
     })
   })
 
+  it("leave room to stand at the coffee machine", () => {
+    const { coffee } = world
+    const near = (rules.treadsWithin + 0.1) * unitsPerTile
+    for (const mat of matsIn(world, CONFIG))
+      expect(distance(mat, coffee!.beside)).toBeGreaterThan(near)
+  })
+
   it("walk in by the front door, sleep, pay for it and walk out again", () => {
     const start = before()
     const states = run(
@@ -191,6 +198,10 @@ describe("those who nap in the lobby", () => {
     const states = run(start, SETTLED + 100)
     expect(states[1].nap?.leaves).toBeDefined()
     expect(states.at(-1)!.nap).toBeUndefined()
+    const said = states
+      .slice(1, 50)
+      .map((state) => sayingAtNap(world, state, CONFIG)[0]?.line)
+    expect(new Set(said)).toEqual(new Set(["napNoPay"]))
     expect(moneyOf(states.at(-1)!)).toBe(moneyOf(start))
   })
 

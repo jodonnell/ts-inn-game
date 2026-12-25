@@ -34,7 +34,7 @@ export const NAPS = {
       run: { from: 1, to: 2 },
       door: { from: 1, to: 3 },
       phone: { from: 1, to: 4 },
-      bell: { from: 2, to: 5 },
+      bell: { from: 1, to: 4 },
       shout: { from: 1, to: 4 },
     },
     /** Who was woken nods off again after so many minutes. */
