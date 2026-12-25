@@ -109,6 +109,22 @@ describe("a snowball fight", () => {
     expect(tick(world, thrown, {})).toEqual(tick(world, thrown, {}))
   })
 
+  it("is a row in a save for each neighbor and ball, as a code has little room", () => {
+    const states = playUntil(
+      fight(),
+      ({ snowFight }) =>
+        snowFight!.balls.length > 0 &&
+        snowFight!.fighters.some(({ way }) => way),
+    )
+    const state = states.at(-1)!
+    const { state: saved } = JSON.parse(writeSave(state)) as {
+      state: { snowFight: { fighters: unknown[]; balls: unknown[] } }
+    }
+    for (const each of [...saved.snowFight.fighters, ...saved.snowFight.balls])
+      expect(Array.isArray(each)).toBe(true)
+    expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  })
+
   it("is refused by a save where it can't be so", () => {
     const { snowFight } = inLobby
     const [one, ...others] = snowFight!.fighters
