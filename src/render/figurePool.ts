@@ -5,7 +5,7 @@ import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
 import type { Who } from "./doing"
 import { createFigure, type Figure } from "./figures"
-import { placeLaptop, type Laptop } from "./laptop"
+import { placeLaptop, placeUnderArm, type Laptop } from "./laptop"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
 import { putInHand } from "./phone"
@@ -26,6 +26,8 @@ export type MakeProps = Readonly<{
   phone: () => Object3D
   /** A laptop for who works in the lobby, open and shut. */
   laptop: () => Laptop
+  /** The notebook of a secret reviewer, from its middle. */
+  notebook: () => Object3D
   /** A cup of coffee, from the middle of its underside. */
   cup: () => Object3D
   /** A cigarette and its smoke, for who smokes. */
@@ -41,6 +43,8 @@ export type Equipped = Figure &
     phone?: Object3D
     /** Their laptop, seen only while they are down for work. */
     laptop?: Laptop
+    /** Their notebook, seen only under the arm of a secret reviewer. */
+    notebook?: Object3D
     /** The cup of a guest or of the maid, seen only while there is coffee in it. */
     cup?: Object3D
     cigarette?: Cigarette
@@ -78,9 +82,11 @@ export const createFigurePool = (make: MakeProps) => {
     putInHand(figure, phone)
     const laptop = make.laptop()
     placeLaptop(figure, laptop)
+    const notebook = make.notebook()
+    placeUnderArm(figure, notebook)
     const cup = make.cup()
     figure.mesh.add(cup)
-    return { ...figure, phone, laptop, cup }
+    return { ...figure, phone, laptop, notebook, cup }
   }
   const makeMaid = (): Equipped => {
     const figure = makeFigure(shapes.maid)
@@ -135,6 +141,7 @@ export const createFigurePool = (make: MakeProps) => {
     take(look: number, id: string): Equipped {
       const figure: Equipped = unused[look].pop() ?? makeFor(look)
       const { mesh, tools, phone, laptop, cup, cigarette } = figure
+      if (figure.notebook) figure.notebook.name = `${id}: notebook`
       mesh.name = id
       tools?.nameAfter(id)
       if (phone) phone.name = `${id}: phone`

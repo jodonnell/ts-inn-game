@@ -497,6 +497,24 @@ export const shutLaptop = () => {
   return join([half(-thick), half(0.003)])
 }
 
+/** A red notebook, held as a shut laptop is, with its pages between the covers. */
+export const notebook = () => {
+  const { deep, wide } = { deep: 0.22, wide: 0.3 }
+  const half = (x: number, width: number, inset: number, color: number) =>
+    cover(
+      block(
+        { x, z: inset - wide / 2, width, depth: wide - 2 * inset },
+        ...([inset - deep / 2, deep - 2 * inset, color, 0] as const),
+      ),
+      ...(["plain", 0.6] as const),
+    )
+  return join([
+    half(-0.02, 0.006, 0, 0xc2352b),
+    half(-0.014, 0.028, 0.008, 0xf4ecd8),
+    half(0.014, 0.006, 0, 0xc2352b),
+  ])
+}
+
 /**
  * A laptop, open towards the east, and its lit screen: from the middle of its
  * underside.
