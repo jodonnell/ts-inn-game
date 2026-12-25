@@ -18,6 +18,7 @@ import { CONFIG } from "@/src/sim/config"
 import { areaOf, overlap } from "./areas"
 import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
+import { createDust, dustShape, type SunnyWindow } from "./dust"
 import { SOLID } from "./furniture"
 import { smallLampSpots } from "./ornaments"
 import { readyMesh } from "./readyMesh"
@@ -389,6 +390,24 @@ const inTheWay = (
     .sort((one, other) => other.size - one.size)[0]
 }
 
+/** Each window of a room, with the floor that its light falls on. */
+const litFloors = (room: RoomMap) => {
+  const floors = room.floors.map((floor) => {
+    const start = toSpace(floor)
+    const end = toSpace({ x: floor.x + floor.width, y: floor.y + floor.height })
+    return { west: start.x, east: end.x, north: start.z, south: end.z }
+  })
+  return room.windows.map(openingOf).map((opening) => {
+    const { facing, wall, from, to } = opening
+    const floor = floors.find((each) =>
+      facing === "south"
+        ? each.north === wall && each.west <= from && each.east >= to
+        : each.west === wall && each.north <= from && each.south >= to,
+    )!
+    return { opening, floor }
+  })
+}
+
 const beamShape = (room: RoomMap) => {
   const corners = new BoxGeometry(1, 1, 1)
     .translate(0.5, 0.5, 0.5)
@@ -400,18 +419,9 @@ const beamShape = (room: RoomMap) => {
   const grounds: number[] = []
   const solidLow: number[] = []
   const solidHigh: number[] = []
-  const floors = room.floors.map((floor) => {
-    const start = toSpace(floor)
-    const end = toSpace({ x: floor.x + floor.width, y: floor.y + floor.height })
-    return { west: start.x, east: end.x, north: start.z, south: end.z }
-  })
-  for (const opening of room.windows.map(openingOf)) {
+  for (const { opening, floor } of litFloors(room)) {
     const { facing, wall, from, to, bottom, top } = opening
-    const { west, east, north, south } = floors.find((floor) =>
-      facing === "south"
-        ? floor.north === wall && floor.west <= from && floor.east >= to
-        : floor.west === wall && floor.north <= from && floor.south >= to,
-    )!
+    const { west, east, north, south } = floor
     const solid = inTheWay(room, opening)
     for (let i = 0; i < position.count; i += 1) {
       const { x, z, width, depth, top: up } = solid ?? NOTHING
@@ -525,6 +535,7 @@ export const createShine = () => {
   /** Its light. It has the shader of halos. */
   const warmth = createHalo()
   const beam = createBeam()
+  const dust = createDust()
   const screenLight = new Color(0x6a9bff).multiplyScalar(0.55)
   handScreen.uniforms.uLight.value.copy(screenLight)
   return {
@@ -550,7 +561,16 @@ export const createShine = () => {
         group.add(mesh)
       }
       if (room.lamps.length > 0) add("halos", haloShape(room), halo)
-      if (room.windows.length > 0) add("beams", beamShape(room), beam)
+      if (room.windows.length > 0) {
+        add("beams", beamShape(room), beam)
+        const windows = litFloors(room).map(
+          ({ opening, floor }): SunnyWindow => {
+            const { east, south } = floor
+            return { opening, east, south }
+          },
+        )
+        add("dust", dustShape(windows), dust.material)
+      }
       const fires = fireShapes(room)
       if (fires.length > 0) add("warmth", warmthShape(fires), warmth)
       fires.forEach((shape) => shape.dispose())
@@ -589,6 +609,7 @@ export const createShine = () => {
       halo.uniforms.uLight.value
         .set(LAMPLIGHT)
         .multiplyScalar(HALO.strength * lamps)
+      dust.follow(daylight, seconds)
       beam.uniforms.uShift.value.set(shift.x, shift.z)
       beam.uniforms.uLight.value
         .copy(sun.color)
@@ -614,6 +635,7 @@ export const createShine = () => {
         beam,
         fire,
         warmth,
+        dust.material,
       ]
       for (const material of all) material.dispose()
     },

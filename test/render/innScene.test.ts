@@ -95,7 +95,7 @@ const ROOM_PARTS = [
   ...["side room-3/room-3-bathroom", "wall room-3/room-3-bathroom"],
   ...["walls", "walls"],
   ...["hangings", "ornaments", "rugs"],
-  ...["beams", "halos", "lamps", "panes", "shades", "windows"],
+  ...["beams", "dust", "halos", "lamps", "panes", "shades", "windows"],
   // The lamp on the wall it shares with its bathroom
   ...["halos", "lamps", "shades"],
   // Always drawn, though seen only while the street is in view
@@ -116,7 +116,13 @@ describe("the inn's scene", () => {
     const shared = ["hallway/lobby", "lobby/manager-room", "lobby/street"]
     expect(shownIn(inn.scene)).toEqual(
       [
-        ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
+        ...[
+          "ann",
+          "beams",
+          "dust",
+          "door hallway/lobby",
+          "door lobby/manager-room",
+        ],
         "coffee-machine: empty",
         // On its own walls, and on two that it shares
         ...["cobwebs", "cobwebs", "cobwebs", "boards"],
@@ -133,7 +139,7 @@ describe("the inn's scene", () => {
         ...["walls", "walls", "walls", "walls", "walls", "walls"],
         ...["halos", "halos", "lamps", "lamps", "shades", "shades"],
         // On the wall by the front door: a window, and the lanterns
-        ...["beams", "panes", "shades", "windows"],
+        ...["beams", "dust", "panes", "shades", "windows"],
         "rain on the street",
       ].sort(),
     )
