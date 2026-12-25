@@ -1377,4 +1377,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Key ring) It holds the keys of all rooms. It is one player's own, like the shoes, and each can buy one. Default: so.
 - (Key ring) Who has several keys gives a guest the first, by the number of its room, that the guest can have, and not the
   one that they have just offered. The hint for screen readers says which. Should an offer decide it? Default: later.
+- (Faster washer) It washes in an hour in place of two, from the next load on. The dryer is as before. Default: so.
+- (Faster washer) It can wake who sleeps in Rooms 1 and 2, one in two over a whole wash: in the evening, and by day who has
+  a hangover. That costs a star, once a stay. The old washer wakes nobody. It has no sound of its own yet. Default: so.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

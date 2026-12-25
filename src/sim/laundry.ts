@@ -83,6 +83,16 @@ const nowIn = (
   config: Config,
 ) => timeOf({ step: cutSince(power) ?? step, playFrom }, config)
 
+/** For how many minutes a machine runs, which is less for the washer that can be bought. */
+const minutesFor = (
+  { innOwns }: Pick<GameState, "innOwns">,
+  machine: Machine,
+  { linen, innShop }: Config,
+): number =>
+  machine === "washer" && innOwns.includes("fasterWasher")
+    ? innShop.fasterWasher.washes
+    : linen[MACHINES[machine].minutes]
+
 /** Whether a machine has something in it that isn't done yet. */
 export const isRunning = (
   state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
@@ -235,7 +245,7 @@ export const stockIn = (
  * What a player has in hand goes in a machine, and what is in there and done comes out.
  * It changes nothing if someone settled before them has used the machine.
  */
-const tapMachine = <T extends Stocked>(
+const tapMachine = <T extends Stocked & Pick<GameState, "innOwns">>(
   world: World,
   state: T,
   machine: Machine,
@@ -243,7 +253,7 @@ const tapMachine = <T extends Stocked>(
   config: Config,
 ): T => {
   if (!machineTapOf(state, machine, playerId, config)) return state
-  const { takes, gives, minutes } = MACHINES[machine]
+  const { takes, gives } = MACHINES[machine]
   const { sheets, towels } = handsOf(state, playerId)
   const sheetsPut = sheets?.[1].is === takes ? sheets[0] : undefined
   const towelsPut = towels?.[1].is === takes ? towels : undefined
@@ -260,7 +270,7 @@ const tapMachine = <T extends Stocked>(
     ? {
         ...{ sheets: sheetsPut === undefined ? 0 : 1 },
         ...{ towels: towelsPut?.[1].count ?? 0 },
-        until: now + config.linen[minutes],
+        until: now + minutesFor(state, machine, config),
       }
     : null
   const out = { kind: "carried", by: playerId, is: gives } as const
@@ -276,7 +286,7 @@ const tapMachine = <T extends Stocked>(
 }
 
 /** The state after a player's tap in the laundry, in the step after its own. */
-export const tapLaundry = <T extends Stocked>(
+export const tapLaundry = <T extends Stocked & Pick<GameState, "innOwns">>(
   world: World,
   state: T,
   tap: LaundryTap,

@@ -34,6 +34,7 @@ import { stepMice } from "./panic"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
+import { stepRacket } from "./racket"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -146,6 +147,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
+  stepRacket,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,

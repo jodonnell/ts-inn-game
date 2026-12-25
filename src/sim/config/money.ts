@@ -3,7 +3,8 @@
 /** What the shop sells to each player for themselves: see shop.ts. */
 export type ItemId = "runningShoes" | "keyRing"
 /** And what it sells to the inn, for all of them. */
-export type InnItemId = "bigCoffeeMachine" | "doorClosers" | "tipJar"
+export type InnItemId =
+  "bigCoffeeMachine" | "doorClosers" | "tipJar" | "fasterWasher"
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -24,6 +25,16 @@ const INN_SHOP = {
   doorClosers: { price: 60, shutsAfter: 100 },
   /** What who gives the most stars leaves in it, besides what they pay: see money.ts */
   tipJar: { price: 40, tip: 5 },
+  /** For how many minutes it runs, in place of `linen.washes` in chores.ts */
+  // Rooms 1 and 2 are near it, and one in two there wakes from a wash.
+  fasterWasher: {
+    ...{ price: 90, washes: 60 },
+    /**
+     * Who sleeps within so many tiles can wake from it, as likely as this in percent,
+     * each time that so many minutes have gone by: see racket.ts.
+     */
+    loud: { withinTiles: 16, every: 10, percent: 10 },
+  },
 } satisfies Record<
   InnItemId,
   Readonly<{ price: number; [more: string]: unknown }>

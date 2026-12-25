@@ -6,7 +6,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
+import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import type { GameState, Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
@@ -489,7 +489,7 @@ describe("a guest whom the song wakes", () => {
 
   it("tells who comes in after that to get out too, before saying that they said so", () => {
     const { lines } = shoutsWith(world.desk, interiorEntrance)
-    expect(WOKEN_BY_SONG).toContain(lines[0])
+    expect(WOKEN_BY_NOISE).toContain(lines[0])
     expect(lines[1]).toBe("getOut")
   })
 

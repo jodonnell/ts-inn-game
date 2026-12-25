@@ -251,6 +251,7 @@ const SHAPE = [
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
+  "guests[][12].heardWasher: boolean",
   "guests[][12].helpedAt: number",
   "guests[][12].hungover: boolean",
   "guests[][12].kept: number",
@@ -864,6 +865,14 @@ it("has a new version whenever older saves may not fit any more", () => {
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
   const ajar = { "hallway/lobby": step }
   const closing: GameState = { ...known, innOwns: ["doorClosers"], ajar }
+  // What wakes them, costs them or is with them since the shop sells it
+  const bothering = {
+    ...known,
+    guests: known.guests.map((each) => ({
+      ...each,
+      heardWasher: true as const,
+    })),
+  }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
     maid: { ...sally.maid, tells: ["fullDays"] },
@@ -876,7 +885,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
-    ...[closing],
+    ...[closing, bothering],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],

@@ -14,7 +14,7 @@ import { hasToGetUp, isOffToBed, stayingIn, withDayPlanned } from "./outings"
 import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
-import { isShoutedAtSong } from "./singing"
+import { isShoutedAtNoise } from "./singing"
 import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
 import { roomAt, type World } from "./world"
@@ -86,7 +86,7 @@ const calmDown = (
     // Who was woken by a song has told nobody to get out yet.
     const line = then
       ? stillThereAfter(says?.line)
-      : says && isShoutedAtSong(says.line)
+      : says && isShoutedAtNoise(says.line)
         ? toldToGetOut(guest)
         : "stillThere"
     if (isDue)
