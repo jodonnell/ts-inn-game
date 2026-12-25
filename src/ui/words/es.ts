@@ -226,6 +226,10 @@ export const es: Language = {
       "Qué se le va a hacer.",
       "Me iré a la pata coja. Son quince kilómetros.",
     ],
+    forgivesForShoe: [
+      "¿Un zapato? Ah. Adelante.",
+      "De todos modos no es de mi talla.",
+    ],
     comesForShoe: [
       "Es muy amable.",
       "Pasaré a la pata coja en unas dos horas.",
@@ -353,6 +357,7 @@ export const es: Language = {
     sleepWell: "¡Que descanse!",
     enjoyYourStay: "¡Disfrute de su estancia!",
     safeTravels: "¡Que tenga un buen viaje!",
+    sorryForShoe: "¡Perdón! Solo vengo por un zapato.",
     hereIsShoe: "Aquí tiene su zapato.",
     shoeIsComing: "Ya viene. ¡Aguante un poco!",
     keepItDown: "¡Chis! Hay gente durmiendo.",
@@ -470,6 +475,7 @@ export const es: Language = {
     goToBed: "Irse a la cama",
     greet: "Decir algo amable",
     calm: "Intentar calmarle",
+    apologize: "Disculparse",
     giveShoe: "Entregar el zapato",
     askToWait: "Pedirle que espere un poco más",
     takeShoe: "Sacar el zapato del armario",

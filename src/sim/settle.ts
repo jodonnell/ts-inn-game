@@ -10,6 +10,7 @@ import { plead } from "./mice"
 import { payEvening } from "./money"
 import { takeCall } from "./phone"
 import { meetOwner } from "./shoe"
+import { apologize } from "./shoeSorry"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
 import type { GameState } from "./state"
@@ -126,6 +127,8 @@ export const settle = (
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
+        case "apologize":
+          return apologize(current, did, player.id, step + 1)
         case "giveShoe":
         case "askToWait":
           return meetOwner(current, did, player.id, step + 1, config)

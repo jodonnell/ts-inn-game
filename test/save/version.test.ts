@@ -1006,6 +1006,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "findsRoomNotMadeUp",
       "fiveMoreMinutes",
       "forgetsHome",
+      "forgivesForShoe",
       "getItOut",
       "getOut",
       "getOutAgain",

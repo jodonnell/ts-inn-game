@@ -49,7 +49,7 @@ describe("the dialogue", () => {
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
       ...["leftShoe", "cameForShoe", "waitsForShoe"],
-      ...["getsShoe", "leavesWithoutShoe"],
+      ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
       ...SHOUTS,

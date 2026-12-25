@@ -49,7 +49,7 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   neverAgain: 0,
 }
 const SHOE_WORDS: Readonly<Record<ShoeWordId, 0>> = {
-  ...{ hereIsShoe: 0, shoeIsComing: 0 },
+  ...{ hereIsShoe: 0, shoeIsComing: 0, sorryForShoe: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {

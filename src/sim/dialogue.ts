@@ -190,6 +190,8 @@ export type LineId =
   | "waitsForShoe"
   | "getsShoe"
   | "leavesWithoutShoe"
+  /** Said by one whose room it is in, to who walked in on them for it. */
+  | "forgivesForShoe"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -318,8 +320,8 @@ export type OwnWordId =
  */
 export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
-/** What a player says to who comes by for the shoe that they left: see shoe.ts. */
-export type ShoeWordId = "hereIsShoe" | "shoeIsComing"
+/** What a player says to who comes by for the shoe that they left, or whose room it is in: see shoe.ts. */
+export type ShoeWordId = "hereIsShoe" | "shoeIsComing" | "sorryForShoe"
 
 /** All that a player can have over their head. */
 export type SaidId =
@@ -633,6 +635,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   waitsForShoe: plain(10, 35),
   getsShoe: plain(16, 35),
   leavesWithoutShoe: plain(21, 45),
+  forgivesForShoe: plain(25, 33),
   comesForShoe: { ...plain(14, 40), isByPhone: true },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),

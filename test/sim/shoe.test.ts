@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
+import { isUpset } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -8,7 +9,8 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { OWNER, ownerAt } from "@/src/sim/shoe"
 import { moneyOf } from "@/src/sim/money"
 import { createGame, type GameState } from "@/src/sim/state"
-import { roomAt } from "@/src/sim/world"
+import { doorOf } from "@/src/sim/doors"
+import { middleOf, roomAt } from "@/src/sim/world"
 import { stepTroubles } from "@/src/sim/troubles"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedAt } from "./heard"
@@ -233,5 +235,51 @@ describe("whose shoe it is", () => {
   it("is reached from the street only", () => {
     const inside = placed(withShoe, world.rooms.lobby.markers["front-door"])
     expect(tapOf(inside)?.kind).not.toBe("giveShoe")
+  })
+})
+
+describe("the guest whose room it is in", () => {
+  /** Ann has just walked in on them as they read, and stands by them. */
+  const walkedIn = (start: GameState) => {
+    const door = doorOf(world, ROOM)!
+    // In the hallway, right before the doorway
+    const doorstep = { ...middleOf(door), y: door.doorway!.y - 1 }
+    const doors = { ...start.doors, [door.id]: true }
+    const outside = placed({ ...start, doors }, doorstep)
+    const isStartled = (state: GameState) => isUpset(guestIn(state).doing)
+    const input = { ann: { ...NO_INPUT, moveY: 1 } } as const
+    const startled = playUntil(outside, isStartled, input, 60)
+    return placed(startled, beside(guestIn(startled).place))
+  }
+  const guestIn = ({ guests }: GameState) =>
+    guests.find(({ room }) => room === ROOM)!
+  const quiet = beforeShoe({ ann: BY_WARDROBE })
+
+  it("minds who walks in on them, but forgives who says what it is for", () => {
+    const upset = walkedIn(toldOf(quiet))
+    const guest = guestIn(upset)
+    expect(isUpset(guest.doing)).toBe(true)
+    expect(guest.disturbed).toBe(true)
+    expect(tapOf(upset)).toEqual({ kind: "apologize", guest: guest.id })
+    const sorry = step(upset, { ann: PRESS })
+    expect(playerOf(sorry).said?.choice).toBe("sorryForShoe")
+    expect(guestIn(sorry).disturbed).toBeUndefined()
+    expect(isUpset(guestIn(sorry).doing)).toBe(false)
+    expect(guestIn(sorry).says?.line).toBe("forgivesForShoe")
+    expect(stateOf(sorry, world)).toBe(sorry)
+    expect(tapOf(sorry)?.kind).not.toBe("apologize")
+    // They stay calm while the player looks for it.
+    const later = playUntil(sorry, ({ step }) => step > sorry.step + 200)
+    expect(isUpset(guestIn(later).doing)).toBe(false)
+  })
+
+  it("isn't told so with the shoe in hand any less, and nowhere else", () => {
+    const upset = walkedIn(toldOf(quiet))
+    const litter = {
+      ...upset.litter,
+      [SHOE]: { kind: "carried", by: "ann" },
+    } as const
+    expect(tapOf({ ...upset, litter })?.kind).toBe("apologize")
+    expect(tapOf(walkedIn(quiet))?.kind).not.toBe("apologize")
   })
 })

@@ -23,6 +23,7 @@ import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
+import { sorryTapOf, type SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -72,6 +73,7 @@ export type TapTarget =
   | ChatTap
   | BedtimeTap
   | ShoeTap
+  | SorryTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -186,6 +188,8 @@ const tapTarget = (
   const isLaundry = hasOnlyLaundry(state, player.id)
   const owner = ownerTapOf(world, state, player, config)
   if (owner?.kind === "giveShoe") return owner
+  const sorry = sorryTapOf(world, state, player, config)
+  if (sorry) return sorry
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve

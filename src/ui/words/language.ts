@@ -39,6 +39,7 @@ export type TapHint =
         | "hush"
         | "goToBed"
         | "takeShoe"
+        | "apologize"
         | "giveShoe"
         | "askToWait"
         | TowelTap["kind"]

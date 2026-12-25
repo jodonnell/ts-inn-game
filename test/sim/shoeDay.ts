@@ -38,7 +38,12 @@ export const beforeShoe = (
   const guest: Guest = {
     ...outOfBed(onlyResting(sleeper)),
     ...{ doing: "reading", busyUntil: 100 * DAY, checksOut: 100 },
-    ...{ decided: SHOE_DAY, ...awakeSince(RINGS_AT - HOUR), ...atEase },
+    ...{
+      decided: SHOE_DAY,
+      ...awakeSince(RINGS_AT - HOUR),
+      // Nor do they want to get out yet.
+      restless: { ...atEase.restless, at: RINGS_AT - 1 },
+    },
   }
   const { craving: _, ...staying } = guest
   void _
