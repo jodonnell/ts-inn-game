@@ -1,6 +1,7 @@
 import { bedOf, isAsleep } from "./beds"
-import { stepsIn } from "./clock"
+import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
+import { hearsAtNight } from "./earplugs"
 import { isSomebodyIn } from "./intruding"
 import { isRunning } from "./laundry"
 import { randomBelow } from "./random"
@@ -58,8 +59,10 @@ export const stepRacket = (
   let { guests, random } = state
   const { step, playFrom, players } = state
   const now = step - (playFrom ?? step)
+  const minutes = timeOf(state, config)
   for (const { at, heard, how } of loudIn(world, state, config)) {
     if (now % stepsIn(how.every, config) !== 0) continue
+    const percent = hearsAtNight(state, how.percent, minutes, config)
     const within = (how.withinTiles * config.unitsPerTile) ** 2
     guests = guests.map((guest) => {
       const { room } = guest
@@ -68,7 +71,7 @@ export const stepRacket = (
       if (distanceSquared(middleOf(bed), at) > within) return guest
       const drawn = randomBelow(random, 100)
       random = drawn.random
-      return drawn.value < how.percent
+      return drawn.value < percent
         ? wokenBy(heard, guest, isSomebodyIn(world, players, room), step)
         : guest
     })

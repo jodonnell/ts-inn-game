@@ -1391,4 +1391,10 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Vending machine) They drop the wrapper 2 to 5 seconds later, in the lobby or the hallway. There are six wrappers. Other
   guests mind them like all that lies on a floor. Any bin takes them. Sally doesn't pick them up. Default: so.
 - (Vending machine) What it earns is in the report's "Taken in today", with no line of its own. Default: so.
+- (Earplugs) From 9 PM to 9 AM all that wakes who sleeps does so half as often: doors, running, songs, and the washer.
+  Default: so.
+- (Earplugs) Two in five sleep through their alarm. Who works then stays in all day, and the room can't be made up. Who
+  checks out sleeps until they have had enough, which can be until noon. Default: so.
+- (Earplugs) They were also to miss the phone, but nobody ever rings a guest: only guests ring the desk. So nothing comes of
+  that. Default: later, if players can call up to a room.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

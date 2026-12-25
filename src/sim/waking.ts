@@ -1,7 +1,8 @@
-import { isInBed, isRising, isUpset } from "./beds"
+import { isAsleep, isInBed, isRising, isUpset } from "./beds"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
+import { hearsAtNight, missesAlarm } from "./earplugs"
 import {
   isExpecting,
   isInSuite,
@@ -156,12 +157,13 @@ const drawCheckOutAt = (
  * they check out. So past midnight nobody has who is still up. Who gets up before
  * the day begins decides on it as it does, unless they are off to bed. No night leaves them quite as rested as
  * another, but whoever is up gets through the day. Who has only just gone to bed
- * sleeps through the alarm for work, and stays in.
+ * sleeps through the alarm for work, and stays in. With earplugs in, some miss any alarm:
+ * see earplugs.ts.
  */
 const getUp = (
   world: World,
   guest: Guest,
-  guests: readonly Guest[],
+  { guests, innOwns }: Pick<GameState, "guests" | "innOwns">,
   now: number,
   config: Config,
   drawnBefore: number,
@@ -174,9 +176,20 @@ const getUp = (
     return { guest: stayingIn(guest, today), random: drawnBefore }
   const isDue =
     (alarm !== undefined && isStayingOn(guest) && now >= alarm) || isForWork
-  if (!isDue && !(abed && isRested(guest, now, config)))
-    return { guest, random: drawnBefore }
-  const left = numberIn(config.tiredness.sleptBadly, drawnBefore)
+  const hasSlept = abed && isRested(guest, now, config)
+  if (!isDue && !hasSlept) return { guest, random: drawnBefore }
+  let random = drawnBefore
+  const misses = missesAlarm({ innOwns }, config)
+  if (!hasSlept && isAsleep(guest) && misses > 0) {
+    const drawn = randomBelow(random, 100)
+    random = drawn.random
+    if (drawn.value < misses)
+      return {
+        guest: isForWork ? stayingIn(guest, today) : { ...rest, abed },
+        random,
+      }
+  }
+  const left = numberIn(config.tiredness.sleptBadly, random)
   const level = tiredness + left.value
   const isForLater = alarm !== undefined && dayOf(alarm, config) > today
   const up: Guest = {
@@ -208,6 +221,7 @@ export const stepSleepers = (
   const now = before.step + 1
   const minutes = timeAfter(before, config)
   const minutesBefore = timeOf(before, config)
+  const { innOwns } = before
   let { random } = before
   /** When two get up in the same step, the second knows when the first goes down. */
   let known = after.guests
@@ -217,7 +231,7 @@ export const stepSleepers = (
       isUpForTheDay(each, minutes, config)
     const up = isNewDay
       ? withOuting(world, each, minutes, config, random)
-      : getUp(world, each, known, minutes, config, random)
+      : getUp(world, each, { guests: known, innOwns }, minutes, config, random)
     random = up.random
     const { guest } = up
     if (guest !== each) known = known.with(index, guest)
@@ -233,8 +247,9 @@ export const stepSleepers = (
     if (!isInBed(guest) || isRising(doing)) return guest
     if (doing !== resting) return { ...guest, doing: resting }
     if (doing === "reading") return guest
-    const percent = noiseIn(world, before, after, room, config)
-    if (percent === 0) return guest
+    const noise = noiseIn(world, before, after, room, config)
+    if (noise === 0) return guest
+    const percent = hearsAtNight(before, noise, minutes, config)
     const drawn = randomBelow(random, 100)
     random = drawn.random
     return drawn.value < percent ? wake(guest, now) : guest

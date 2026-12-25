@@ -9,6 +9,7 @@ export type InnItemId =
   | "tipJar"
   | "fasterWasher"
   | "vendingMachine"
+  | "earplugs"
 
 /** Or a better bed for one of its rooms, by the room's name: see betterBeds.ts. */
 export type BedId = `bed:${string}`
@@ -50,6 +51,16 @@ const INN_SHOP = {
   vendingMachine: {
     ...{ price: 100, sells: 8, percent: 80, withinTiles: 5 },
     eats: { from: 40, to: 101 },
+  },
+  /**
+   * How likely noise at night is to wake guests, in percent of what it was, between which
+   * times that is, in minutes after midnight, and how likely one is to miss their alarm, in
+   * percent: see earplugs.ts.
+   */
+  // From 9 PM to 9 AM
+  earplugs: {
+    ...{ price: 60, percent: 50, missesAlarm: 40 },
+    night: { from: 21 * 60, until: 9 * 60 },
   },
 } satisfies Record<
   InnItemId,

@@ -1,6 +1,8 @@
 import { isAsleep } from "./beds"
+import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
+import { hearsAtNight } from "./earplugs"
 import { isSomebodyIn, toldToGetOut } from "./intruding"
 import { numberIn, randomBelow } from "./random"
 import { nearestInReach } from "./reach"
@@ -140,7 +142,10 @@ const singOn = (
   }
 }
 
-type Around = Pick<GameState, "step" | "players" | "guests" | "random">
+type Around = Pick<
+  GameState,
+  "step" | "playFrom" | "players" | "guests" | "random" | "innOwns"
+>
 
 /** The guest rooms whose doors somebody has just passed, but for their own. */
 const roomsPassed = (
@@ -218,18 +223,21 @@ export const wokenBy = (
 export const stepSinging = (
   world: World,
   before: GameState["guests"],
-  { step, players, guests, random: drawnBefore }: Around,
+  state: Around,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
+  const { step, players, guests } = state
+  const now = timeOf(state, config)
   const voices = voicesAt(world, before, guests)
-  let random = drawnBefore
+  let { random } = state
   const next = guests.map((guest) => {
     const { tipsy, place, room } = guest
     const voice = voices.get(room ?? "")
     if (voice && room !== null && isAsleep(guest)) {
       const drawn = randomBelow(random, 100)
       random = drawn.random
-      const wakes = drawn.value < config.singing.wakes[voice]
+      const percent = config.singing.wakes[voice]
+      const wakes = drawn.value < hearsAtNight(state, percent, now, config)
       if (!wakes) return guest
       const isSomebodyThere = isSomebodyIn(world, players, room)
       return wokenBy("heardSinging", guest, isSomebodyThere, step)

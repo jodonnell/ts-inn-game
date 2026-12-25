@@ -171,6 +171,26 @@ const vendingMachine = (width: number, depth: number): BufferGeometry[] => {
   ]
 }
 
+/** A small tin with two foam plugs in it, around its middle. */
+const earplugs = (): BufferGeometry[] => [
+  polished(
+    spindle(
+      HERE,
+      [
+        [0.085, 0],
+        [0.085, 0.035],
+        [0.07, 0.035],
+        [0, 0.02],
+      ],
+      0xc9cdd0,
+      16,
+    ),
+  ),
+  ...[-0.03, 0.03].map((x) =>
+    cover(ball({ x, z: 0 }, 0.05, 0.028, 0xf08a3c), "plain", 0),
+  ),
+]
+
 /** What one sees of something the inn has, and where: the corner of it on the map. */
 type Seen = Readonly<{
   id: GameState["innOwns"][number]
@@ -235,6 +255,31 @@ const overBeds = (world: World, { unitsPerTile }: Config): readonly Seen[] =>
     ]
   })
 
+/** On a nightstand of each guest room, at the front of it, clear of its lamp */
+const byBeds = (world: World): readonly Seen[] =>
+  Object.keys(world.guestRooms).flatMap((room) => {
+    const { furniture, scenery } = world.rooms[room]
+    const stand = [...furniture, ...scenery.standing].find(
+      ({ kind }) => kind === "nightstand",
+    )
+    if (!stand) return []
+    const at = {
+      x: stand.x + 0.78 * stand.width,
+      y: stand.y + 0.82 * stand.height,
+    }
+    const name = `${room}: earplugs`
+    return [
+      {
+        id: "earplugs",
+        name,
+        room,
+        at,
+        height: TOPS.nightstand,
+        shapes: earplugs,
+      },
+    ]
+  })
+
 /** Builds all of it, and shows what the inn has by now. */
 export const createUpgradeViews = ({
   world,
@@ -243,7 +288,11 @@ export const createUpgradeViews = ({
   materialOf,
   meshOf,
 }: Stage) => {
-  const all = [...standing(world, config), ...overBeds(world, config)]
+  const all = [
+    ...standing(world, config),
+    ...overBeds(world, config),
+    ...byBeds(world),
+  ]
   const views = all.map(({ id, name, room, at, height, shapes }) => {
     const mesh = meshOf(join(shapes()), name, materialOf(room))
     mesh.position.copy(toSpace(at, height, config))

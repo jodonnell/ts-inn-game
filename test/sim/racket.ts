@@ -1,6 +1,6 @@
 import { bedOf } from "@/src/sim/beds"
 import { stepsIn } from "@/src/sim/clock"
-import { CONFIG, type Config, type InnItemId } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
@@ -13,7 +13,7 @@ import { fridayNight } from "./saturday"
 
 /** Everybody asleep, and nobody near anything, with this for the inn. */
 export const asleepWith = (
-  innOwns: readonly InnItemId[],
+  innOwns: GameState["innOwns"],
   change: Partial<GameState> = {},
 ): GameState => {
   const night = fridayNight(world)

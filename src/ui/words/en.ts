@@ -313,6 +313,7 @@ export const en: Language = {
     tipJar: "Tip jar",
     fasterWasher: "Faster washer",
     vendingMachine: "Vending machine",
+    earplugs: "Earplugs by each bed",
     fullDays: "Sally works full days",
     coffeeBreaks: "Coffee for Sally",
     goodMorning: "Good morning!",
@@ -381,6 +382,7 @@ export const en: Language = {
     fasterWasher: "Done in half the time. Louder, too.",
     vendingMachine:
       "Sells snacks for ${{sells}}. The wrappers end up on the floor.",
+    earplugs: "Half as much noise at night. Some miss their alarm.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     coffeeBreaks: "With a cup she is {{percentFaster}}% faster.",
   },

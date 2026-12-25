@@ -27,6 +27,13 @@ const SEEN: readonly (readonly [Thing, string, Place])[] = [
         world.guestRooms[room].guestDestination,
       ] as const,
   ),
+  ...Object.keys(world.guestRooms).map(
+    (room) =>
+      [
+        ...(["earplugs", `${room}: earplugs`] as const),
+        world.guestRooms[room].guestDestination,
+      ] as const,
+  ),
 ]
 
 const showing = (innOwns: readonly Thing[], place: Place) => {
@@ -42,7 +49,7 @@ const meshesIn = (scene: Scene) => {
   return all
 }
 
-describe.each(SEEN)("%s", (id, name, place) => {
+describe.each(SEEN)("%s, %s", (id, name, place) => {
   it("is there once the inn has bought it, for who is in its room", () => {
     expect(shownIn(showing([], place))).not.toContain(name)
     expect(shownIn(showing([id], place))).toContain(name)

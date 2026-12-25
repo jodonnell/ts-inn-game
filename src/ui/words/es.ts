@@ -310,6 +310,7 @@ export const es: Language = {
     tipJar: "Bote de propinas",
     fasterWasher: "Lavadora más rápida",
     vendingMachine: "Máquina de aperitivos",
+    earplugs: "Tapones junto a cada cama",
     fullDays: "Sally, jornada completa",
     coffeeBreaks: "Café para Sally",
     goodMorning: "¡Buenos días!",
@@ -378,6 +379,7 @@ export const es: Language = {
     fasterWasher: "Tarda la mitad. Y hace más ruido.",
     vendingMachine:
       "Vende bolsas a ${{sells}}. Los envoltorios acaban en el suelo.",
+    earplugs: "De noche, la mitad de ruido. Alguno no oye la alarma.",
     fullDays: "Desde mañana, de 7 a 19 h.",
     coffeeBreaks: "Con una taza va un {{percentFaster}} % más rápido.",
   },
