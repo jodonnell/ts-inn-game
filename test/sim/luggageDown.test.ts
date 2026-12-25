@@ -11,7 +11,7 @@ import { happinessOf, reasonsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { whereItGoes } from "@/src/sim/whereTo"
 import { middleOf, roomAt } from "@/src/sim/world"
-import { DAY, HOUR, minutesOf, at } from "./saturday"
+import { DAY, HOUR, minutesOf, at, NO_TROUBLE } from "./saturday"
 import { playerOf, TAP } from "./states"
 import {
   afternoon,
@@ -58,6 +58,8 @@ const morning = (
     arrivals: { ...state.arrivals, day: LAST },
     phone: { ...state.phone, day: LAST },
     maid: { ...state.maid, day: LAST },
+    // For saves, as if only that day had been drawn
+    troubles: { ...NO_TROUBLE.troubles, day: LAST },
   }
 }
 const owner = ({ guests }: GameState) => guests.find(({ id }) => id === OWNER)!
