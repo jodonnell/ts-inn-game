@@ -328,12 +328,14 @@ const SHAPE = [
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
   "guests[][12].seesLitter: number",
+  "guests[][12].sentTo: string",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
   "guests[][12].snack.day: number",
   "guests[][12].snack.dropsAt: number",
   "guests[][12].snack.left: string",
+  "guests[][12].strangerCameIn: boolean",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -352,6 +354,7 @@ const SHAPE = [
   "guests[][12].wet: boolean",
   "guests[][12].worksHere: boolean",
   "guests[][12].wrong: string",
+  "guests[][12].wrongRoom: boolean",
   "guests[][13]: number",
   "guests[][14]: number",
   "guests[][15]: number",
@@ -554,6 +557,7 @@ const SHAPE = [
   "troubles.day: number",
   "troubles.due[].at: number",
   "troubles.due[].id: string",
+  "troubles.hurry: boolean",
   "troubles.random: number",
   "troubles.reservation.room: string",
   "troubles.reservation.sold: boolean",
@@ -568,6 +572,9 @@ const SHAPE = [
   "wind.blows: number",
   "wind.over: number",
   "wind: null",
+  "wrongHook.hook: string",
+  "wrongHook.key: string",
+  "wrongHook.told: string",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
@@ -1038,8 +1045,21 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...others,
     ],
   }
+  // A key hangs on a wrong hook, and somebody was sent to a wrong room.
+  const [sent, ...rest] = known.guests
+  const mixedUp: GameState = {
+    ...{ ...known, wrongHook: { key: "room-1", hook: "room-3", told: "ann" } },
+    troubles: { ...known.troubles, hurry: true },
+    guests: [
+      {
+        ...{ ...sent, sentTo: "room-3" },
+        ...{ wrongRoom: true, strangerCameIn: true },
+      },
+      ...rest,
+    ],
+  }
   const states = [
-    ...[mouseComes, reserved, doubleBooked, divorced],
+    ...[mouseComes, reserved, doubleBooked, divorced, mixedUp],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1098,6 +1118,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "acceptsSorry",
       "anybodyCouldWalkIn",
       "askedForQuiet",
       "asksForCoffee",
@@ -1117,6 +1138,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bedIsTaken",
       "bidsAgain",
       "bidsForRoom",
       "bookedRoom",
@@ -1215,6 +1237,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "justWhatINeeded",
       "leafInMyMouth",
       "leaveMeAlone",
+      "leavesInAHurry",
       "leavesKey",
       "lickedMyFoot",
       "lightAgain",
@@ -1269,6 +1292,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "roomIsTaken",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
@@ -1294,6 +1318,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stretchesLegs",
       "stubbedMyToe",
       "takesOther",
+      "talksAtDesk",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
@@ -1310,11 +1335,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "upForHours",
       "waitsForKey",
       "wantedItMore",
+      "wantsAnother",
       "wantsLuggage",
       "wantsLuggageNow",
       "wantsLuggageStill",
       "wantsMaster",
       "wasHereFirst",
+      "wasInWrongRoom",
       "wasNotMyCoffee",
       "wasOnLastPage",
       "waterEverywhere",
@@ -1324,6 +1351,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",
+      "whoAreYou",
       "whoIsBreathingOnMe",
       "whoTurnedOffTheLights",
       "whoseAreThese",

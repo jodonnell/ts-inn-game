@@ -1751,3 +1751,14 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   Default: so.
 - (Ostranders) Neil calls for a towel once both have settled in, so that there is something for her to envy. She rings for
   the same towel, coffee or sheets, and for nothing else that he has. Default: so.
+- (Wrong hook) From Sunday on. It needs a guest who checks out and another who stays on, so on some of its days nothing
+  comes of it. Not on a day with one of the other events about who gets which room. Default: so.
+- (Wrong hook) A guest goes by the tag of the key if a player has told them that they have that room, before it was taken or
+  with it in hand, and else by the hook it was on. So who finds the key of the room that they have promised can give it out,
+  and who takes any key from a hook without a word gets it wrong. Who has promised another room, sees the tag and still gives
+  it out gets it wrong too, and has to hang it on its own hook first. Default: so, to be seen in play.
+- (Wrong hook) On screen only the tag and the empty hook tell of it. The hints, which only screen readers tell, speak of
+  "the hook of Room 3" and not of "the Room 3 key". Default: so, as they would lie otherwise.
+- (Wrong hook) Walking into somebody's room costs the new guest a star, and who was in it two, which a player gets back by
+  saying sorry beside them. They stay up for that for two hours, 75 seconds. Default: so.
+- (Wrong hook) If who has the room is out, there is nobody to wake, and only the new guest minds. Default: so.

@@ -43,4 +43,12 @@ export const TROUBLES = {
       sitsUntil: 19 * 60,
     },
   },
+  wrongHook: {
+    /**
+     * For how many minutes who was walked in on stays up and is upset, for a player to
+     * say sorry in.
+     */
+    // 75 seconds: from the desk to any room and back
+    staysUpMinutes: 120,
+  },
 }

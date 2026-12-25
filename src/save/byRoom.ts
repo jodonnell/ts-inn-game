@@ -517,6 +517,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     due: orNothing(state.troubles.due),
     seen: orNothing(state.troubles.seen),
   },
+  wrongHook: state.wrongHook ?? undefined,
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -746,6 +747,7 @@ export const placedInInn =
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
+      wrongHook: state.wrongHook ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
       cans: {

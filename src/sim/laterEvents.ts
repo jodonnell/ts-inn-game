@@ -5,6 +5,7 @@ import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { readyToReserve, reserveRoom } from "./reservation"
 import { hasUpgrade } from "./upgrades"
+import { hurryNext, oneLeaves } from "./wrongHook"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -51,5 +52,16 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: expectOstranders,
     // Shortly before he comes
     tryOut: { before: -(4 * 60 + 40), prepare: readyForOstranders },
+  },
+  {
+    id: "wrong-hook",
+    ...{ weight: 1, fromDay: 2 },
+    // Before anybody checks out: the next who does is in a hurry.
+    comes: { from: 5 * 60 + 35, to: 5 * 60 + 55 },
+    // It is about who gets which key, as those are.
+    notWith: ["reservation", "double-booked", "ostranders"],
+    start: (_, state) => hurryNext(state),
+    // Shortly before the first of them is up
+    tryOut: { before: -15, prepare: oneLeaves },
   },
 ]

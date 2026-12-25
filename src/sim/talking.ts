@@ -39,6 +39,7 @@ import {
   isHad,
   type WhenOpen,
 } from "./freeRooms"
+import { goesToWith, hookWith } from "./wrongHook"
 import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
@@ -61,6 +62,8 @@ export type Outcome = Readonly<{
     | "ruleFor"
     | "ruleAgainst"
   guest: string
+  /** The room that an answer has named to them, as theirs. */
+  room?: string
 }>
 
 /** The answers that name a room, and which that is as they are given. */
@@ -73,6 +76,17 @@ export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
 export const FIXED_OFFERS = {
   ...{ offerRoom5: ROOM_5, offerMaster: MASTER_BEDROOM },
 } as const satisfies Partial<Record<SaidId, string>>
+
+/** The room that an answer gives a guest to know as theirs, if any. */
+const roomNamedBy = (
+  world: World,
+  state: GameState,
+  choice: SaidId,
+): string | null => {
+  if (choice === "letThemChoose") return MASTER_BEDROOM
+  const fixed: Partial<Record<SaidId, string>> = FIXED_OFFERS
+  return fixed[choice] ?? OFFERS[choice]?.(world, state) ?? null
+}
 
 /**
  * Whether a condition of an answer to a guest is met. A room is free if nobody
@@ -246,6 +260,9 @@ const asSaidBy = (guest: Guest, line: LineId): LineId => {
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer, bids, reserves } = guest
+  const { sentTo } = guest
+  if (sentTo && plan !== "walk") return "talksAtDesk"
+  if (plan === "wait" && guest.wrongRoom && !answer) return "wasInWrongRoom"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (guest.claims && answer !== "given")
@@ -287,12 +304,13 @@ const setOff = (guest: Guest, plan: "walk" | "leave" = "walk"): Guest => ({
   plan,
 })
 
-type Handover = Pick<GameState, "keys" | "guests" | "closedRooms">
+type Handover = Pick<GameState, "keys" | "guests" | "closedRooms" | "wrongHook">
 
 /**
  * The room whose key a player's tap at a guest would give them: the first that the
  * player carries, if the guest wants a room, which nobody has, and is neither closed nor
- * kept for anybody else.
+ * kept for anybody else. That goes by the key, also if it hung on the hook of another: see
+ * `hookWith`.
  */
 export const keyToGive = (
   { keys, guests, closedRooms }: Handover,
@@ -331,10 +349,12 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
   const holder: KeyHolder = { kind: "guest", id: guest.id }
   const { fineBed: _, ...before } = setOff(guest)
   void _
+  const goesTo = goesToWith(state, room, guest.id)
   const settled: Guest = {
     ...before,
     room,
     ...(hasBetterBed(state, room) && { fineBed: true }),
+    ...(goesTo !== room && { sentTo: goesTo }),
     moved: guest.room !== null,
   }
   return {
@@ -345,6 +365,7 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
       [room]: holder,
     },
     guests: replaced(guests, guest, settled),
+    ...(hookWith(state, room) !== room && { wrongHook: null }),
   }
 }
 
@@ -774,9 +795,13 @@ export const stepTalk = (
     const room = OFFERS[picked.id]?.(world, state)
     const said = { choice: picked.id, since, ...(room && { room }) }
     const kind = isByPhone ? null : doneBy(picked.id)
+    const named = roomNamedBy(world, state, picked.id)
     return {
       player: { ...player, talk: next, said },
-      outcome: kind && { kind, guest: talk.guest },
+      outcome: kind && {
+        ...{ kind, guest: talk.guest },
+        ...(named && { room: named }),
+      },
     }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {

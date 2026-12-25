@@ -180,6 +180,7 @@ export const eventsIn = (
         }),
       ),
       bookedAt: maybe(isMinute),
+      hurry: maybe(isTrue),
     }),
     ({ day, due, bookedAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at

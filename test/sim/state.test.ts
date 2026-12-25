@@ -120,6 +120,7 @@ describe("createGame", () => {
       spent: { mortgage: 0, shop: 0, wages: 0 },
       paidUp: -1,
       closedRooms: [],
+      wrongHook: null,
       stormHit: {},
       reopensOn: {},
       innOwns: [],

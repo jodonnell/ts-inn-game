@@ -57,6 +57,8 @@ describe("the dialogue", () => {
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
+      ...["leavesInAHurry", "bedIsTaken", "roomIsTaken", "whoAreYou"],
+      ...["talksAtDesk", "wasInWrongRoom", "wantsAnother", "acceptsSorry"],
       ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],

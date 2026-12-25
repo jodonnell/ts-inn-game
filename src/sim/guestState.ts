@@ -142,6 +142,11 @@ export type Booking = Readonly<{
   room: string | null
   /** It had a better bed as they were given it: see betterBeds.ts. It is missing if not. */
   fineBed?: true
+  /**
+   * The room they take for theirs, as their key hung on its hook: see wrongHook.ts. It is
+   * missing for all others, and once they are back at the desk.
+   */
+  sentTo?: string
   /** They could choose their room themselves, and have said which. */
   asked: boolean
   /** They were given another room after their first. */
@@ -473,6 +478,13 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /** They were sent to a room that somebody else has. It is missing until then, and stays. */
+  wrongRoom?: true
+  /**
+   * Somebody who was came into theirs: see wrongHook.ts. It is missing until then, and
+   * again once a player has said sorry.
+   */
+  strangerCameIn?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
 }>

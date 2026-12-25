@@ -229,7 +229,9 @@ describe("the list of what may go wrong", () => {
   })
 
   it("never has two on a day that both decide who gets which room", () => {
-    const deciding = ["reservation", "double-booked", "ostranders"]
+    const deciding = [
+      ...["reservation", "double-booked", "ostranders", "wrong-hook"],
+    ]
     const pairs = deciding.flatMap((one, i) =>
       deciding.slice(i + 1).map((other) => [one, other] as const),
     )

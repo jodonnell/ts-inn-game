@@ -104,7 +104,8 @@ export const losePatience = (
     : giveUp(waiting, step)
 }
 
-/** The keys, with those on the rack again whose guests have just given up. */
+/** The keys, with those on the rack again whose guests have just given up, or are back
+ * from the room of somebody else. */
 export const withKeysLeft = (
   keys: GameState["keys"],
   before: readonly Guest[],
