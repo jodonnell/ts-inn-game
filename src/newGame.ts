@@ -7,12 +7,13 @@ import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
-import type { Game } from "./session/localGame"
+import { createLocalGame, type Game } from "./session/localGame"
 import { createMemory, type Memory, type MusicSetting } from "./session/memory"
 import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
+import { isEvent, startOfEvent } from "./session/startEvent"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { innWorld } from "./sim/rooms"
@@ -56,6 +57,12 @@ const seatOf = (text: string | null): Seat | null =>
 
 /** Window 1 runs the rules for both. */
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
+
+/** The event to start with, or null outside a development build, or for none. */
+const eventAskedFor = () => {
+  const event = searchParams().get("event")
+  return import.meta.env.MODE !== "production" && isEvent(event) ? event : null
+}
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
@@ -229,12 +236,28 @@ export const startGame = (reload = () => window.location.reload()) => {
       ui.update({ locale, playing: null, notice: null, start })
     },
   })
+  const event = eventAskedFor()
+  /** The state in which that begins, for these players. */
+  const eventFor = (players: readonly string[]) =>
+    event ? startOfEvent(event, { seed: newSeed(), players }) : undefined
+  /** Plays an event alone, which is saved nowhere. */
+  const playEvent = () => {
+    const id = PLAYERS[1]
+    show({
+      ...{ seat: 1, notice: null, menu: { role: "alone", onLeave: null } },
+      game: createLocalGame({
+        ...{ seed: newSeed(), from: eventFor([id]) },
+        players: { [id]: gate.game },
+      }),
+    })
+  }
   /** Plays with another window of this browser. Returns a function that leaves. */
   const playTogether = (seat: Seat) =>
     startSeat({
       seat,
       seed: newSeed,
       scene: true,
+      from: eventFor([PLAYERS[1], PLAYERS[2]]),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {
@@ -254,7 +277,8 @@ export const startGame = (reload = () => window.location.reload()) => {
 
   const seat = seatOf(searchParams().get("seat"))
   const leaveSeat = seat && playTogether(seat)
-  if (!seat) menu.open()
+  if (!seat && event) playEvent()
+  else if (!seat) menu.open()
 
   /**
    * A page the browser kept, and shows again, has lost its link for good. Its

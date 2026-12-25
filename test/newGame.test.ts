@@ -783,6 +783,18 @@ describe("startGame", () => {
     vi.unstubAllGlobals()
   })
 
+  it("starts an event that is asked for at once, but never in a real build", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=two-singers")
+    await start()
+    expect(stateNow()?.guests.filter(({ duet }) => duet)).toHaveLength(2)
+    await stop()
+
+    vi.stubEnv("MODE", "production")
+    await open()
+    expect(playButton()).toBeTruthy()
+    expect(document.querySelector("canvas")).toBeNull()
+  })
+
   it("has the test hook only with ?e2e, and never in a real build", async () => {
     await start()
     expect(window.__newGameTestApi).toBeUndefined()
