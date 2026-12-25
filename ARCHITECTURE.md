@@ -61,7 +61,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others the health inspector comes (`inspectorAt`). No more than
+  that goes wrong on a day. `onDemand.ts` has some of it begin at once, for who works on the game.
+- **The health inspector** (`inspector.ts`) is no player and no guest, as Sally isn't, and is in the state only while they
+  are there. They go by the state alone, with nothing drawn: the lobby, the supply closet, and a few guest rooms that nobody
+  is in. What is wrong near them they write down (`noted`), each thing once, and stand still for it. A press beside them,
+  or one with a coffee in hand, holds them up for a while, only so often (`stalling.ts`). At the end what they found and the
+  fine go into `inspections`, from which the evening's bill follows (`fineOf` in `money.ts`), and whether the certificate
+  hangs in the lobby (`certificate.ts` in `src/render/`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
