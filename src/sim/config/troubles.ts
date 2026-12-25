@@ -36,5 +36,20 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The evening on which it freezes: see cold.ts. */
+    cold: {
+      /** It does on so many days of a hundred, on none of which anything else goes wrong, */
+      percent: 15,
+      /** from one of these times on, in minutes after midnight, */
+      begins: { from: 15 * 60, to: 16 * 60 },
+      /** and for so many minutes. */
+      // 3 minutes of play, until about when players may go to bed
+      lasts: 5 * 60,
+      /** The fire is low at the latest so many minutes after it begins, */
+      firstLow: 20,
+      /** and from then on burns for only so many once somebody has put wood on it. */
+      // 47 seconds
+      fireLasts: 75,
+    },
   },
 }

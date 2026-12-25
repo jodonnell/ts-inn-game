@@ -1,4 +1,5 @@
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
+import { chilled } from "./cold"
 import type { Config } from "./config"
 import { goesOn } from "./laundry"
 import { bringMouse } from "./pileUp"
@@ -10,20 +11,27 @@ import type { World } from "./world"
 /*
  * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
  * so has the morning after it. From then on it is drawn as each day begins whether it rains
- * on it, and whether the power fails in that, or whether a mouse comes in, by random numbers of its own, so that nothing
- * else that is drawn changes with it. What the rain does is up to weather.ts, what goes
- * on without power to outage.ts, and what the mouse does to scurrying.ts.
+ * on it, and whether the power fails in that, or whether a mouse comes in, or whether it
+ * freezes in the evening, by random numbers of its own, so that nothing else that is drawn
+ * changes with it. What the rain does is up to weather.ts, what goes on without power to
+ * outage.ts, what the mouse does to scurrying.ts, and what the cold does to cold.ts.
  */
 
 /** What goes wrong on a day, given the random numbers for it. */
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, mouse, cold } }: Config,
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
-    return { random: chance.random, day }
+  const dry = rain.percent + mouse.percent
+  if (chance.value >= dry + cold.percent) return { random: chance.random, day }
+  if (chance.value >= dry) {
+    const begins = numberIn(cold.begins, chance.random)
+    const from = day * MINUTES_PER_DAY + begins.value
+    const until = from + cold.lasts
+    return { random: begins.random, day, cold: { from, until } }
+  }
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value
@@ -65,13 +73,14 @@ export const stepTrouble = (
   config: Config,
 ): GameState => {
   const { step, playFrom, troubles } = state
-  const { rain, cutAt, mouseAt } = troubles
+  const { rain, cutAt, mouseAt, cold } = troubles
   const now = timeOf(state, config)
   const isNow = (at: number | undefined) =>
     at !== undefined &&
     now >= at &&
     timeOf({ step: step - 1, playFrom }, config) < at
   if (isNow(cutAt)) return cutPower(state)
+  if (isNow(cold?.from)) return chilled(state, config)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
   if (!isNow(rain?.until) || !isPowerOut(state)) return state
   return { ...state, power: { back: step }, laundry: goesOn(state, config) }
