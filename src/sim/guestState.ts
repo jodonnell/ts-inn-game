@@ -386,6 +386,8 @@ export type Memories = Readonly<{
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
+  /** What has become of Percy's mouse: see trevor.ts. It is missing until something has. */
+  trevor?: "home" | "gone"
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.

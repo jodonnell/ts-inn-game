@@ -65,6 +65,21 @@ export const CREATURES = {
     // About half a second
     breath: { from: 6, to: 14 },
   },
+  /** The mouse of the magician, who is tame: see trevor.ts and scurrying.ts. */
+  trevor: {
+    /** He gets out at a time that is divided by so many minutes, */
+    // Up to 19 seconds after Percy is in his room
+    every: 30,
+    /** between these, in minutes after midnight. */
+    // For players to have the time to lead him back
+    hours: { from: 9 * 60, to: 20 * 60 },
+    /** From how many tiles he comes to somebody who doesn't run, and how near. */
+    followsTiles: 8,
+    besideTiles: 1.25,
+    /** How many steps Percy catches his breath for between two cries. */
+    // 2 seconds
+    breathSteps: 40,
+  },
   /**
    * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
    * goes so far in a step in each mood, and distances are in tiles.

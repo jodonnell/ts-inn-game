@@ -86,6 +86,7 @@ const areOnesWithMouseRight: Rule = (_, { mice, guests }) =>
   !guests.some(
     (guest) =>
       isOutForMouse(guest.doing) &&
+      !guest.named &&
       guest.room !== null &&
       mice[guest.room] === "notYet",
   ) &&

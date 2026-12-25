@@ -42,6 +42,7 @@ import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
+import { stepTrevor } from "./trevor"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
@@ -132,6 +133,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCoffee,
   stepDays,
   stepMice,
+  (world, state, config, { before }) =>
+    stepTrevor(world, before.players, state, config),
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepTroubles,

@@ -105,6 +105,16 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Cried by Percy Vale after his mouse, who is out: see trevor.ts. */
+  | "trevorIsOut"
+  | "notTheLady"
+  | "wearsABowTie"
+  /** The same to a player who presses at him, */
+  | "trevorFollows"
+  /** and once he has him back, unharmed or chased in, or never will. */
+  | "trevorIsHome"
+  | "trevorWasChased"
+  | "trevorIsGone"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -507,6 +517,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
+  trevorIsOut: screamed(17),
+  notTheLady: screamed(25),
+  wearsABowTie: screamed(28),
+  trevorFollows: screamed(30),
+  trevorIsHome: shouted(22, 30),
+  trevorWasChased: shouted(37),
+  trevorIsGone: shouted(36, 27, 19),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),

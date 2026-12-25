@@ -14,6 +14,7 @@ import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import { TREVOR_CRIES } from "@/src/sim/trevor"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
 /** All that is shouted at somebody who stays, one after another. */
@@ -44,6 +45,8 @@ describe("the dialogue", () => {
       ...MOUSE_SCREAMS,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",
+      ...[...TREVOR_CRIES, "trevorFollows"],
+      ...["trevorIsHome", "trevorWasChased", "trevorIsGone"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

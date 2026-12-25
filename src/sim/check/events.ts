@@ -50,6 +50,7 @@ export const eventsIn = (
   Fields<GameState>,
   | (
       | "mice"
+      | "trevor"
       | "goose"
       | "power"
       | "wind"
@@ -71,6 +72,11 @@ export const eventsIn = (
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const isTrevor: Is<NonNullable<GameState["trevor"]>> = (
+    data,
+  ): data is NonNullable<GameState["trevor"]> =>
+    data === "home" || data === "gone" || isMouse(data)
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -211,6 +217,7 @@ export const eventsIn = (
         mouse ? [[room, isMouseState]] : [],
       ),
     ),
+    trevor: maybe(isTrevor),
     goose: isGoose,
     power: orNull(isPower),
     wind: orNull(isWind),

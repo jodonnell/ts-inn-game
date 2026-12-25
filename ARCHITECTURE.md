@@ -62,6 +62,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
   front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  On some of the others somebody with a name comes in (`named`), if they aren't there already.
+- **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
+  their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of their day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +252,15 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### Trevor
+
+Percy Vale, a magician, has a mouse, Trevor, who gets out once in a game (`trevor.ts`): by day, while Percy is up in his
+room. Percy runs about in the hallway and cries for him, by the rules of `panic.ts`. Trevor is `trevor` in the state, not
+one of the `mice`. He gets about as they do, but is tame (`stepTame` in `scurrying.ts`): he comes to who stands or walks,
+and runs only from who runs, for the front door as any mouse. Back in Percy's room he sits until Percy is there too. Out in
+the street he is gone for good, which costs Percy three stars. If nobody sees to him he is back by the next day. Others
+who see him mind him as a mouse. Only his bow tie tells him apart, of the red of Percy's own.
 
 ### When all goes wrong at once
 

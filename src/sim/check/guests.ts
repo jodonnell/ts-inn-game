@@ -92,6 +92,8 @@ export const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
+    trevorHome: 0,
+    trevorGone: 0,
     gooseBit: 0,
     lateWish: 0,
     madeUp: 0,
@@ -248,6 +250,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
+    trevor: maybe(keyOf({ home: 0, gone: 0 })),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
@@ -307,12 +310,15 @@ const isLikelyIn = (world: World, config: Config) => {
     return (
       isWhereTheyStay({ ...guest, room }) &&
       !(isForDesk && wayToDesk(world, room) === null) &&
-      !(isUpForMouse(doing) && !world.guestRooms[room].mouse)
+      !(isUpForMouse(doing) && !guest.named && !world.guestRooms[room].mouse)
     )
   }
   /** Nobody is out for a mouse, or calms down, before it has frightened them. */
-  const isFrightenedRight = ({ doing, mouseSteps }: Guest) =>
-    mouseSteps !== undefined || !isInScene(doing) || doing === "toDoor"
+  const isFrightenedRight = ({ doing, mouseSteps, named }: Guest) =>
+    named !== undefined ||
+    mouseSteps !== undefined ||
+    !isInScene(doing) ||
+    doing === "toDoor"
   /** Nobody looks like somebody with a name, and they like nobody else. */
   const looksRight = ({ look, named }: Guest) =>
     named === undefined

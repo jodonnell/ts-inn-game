@@ -498,6 +498,11 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /**
+   * The mouse of Percy Vale while he is out: see trevor.ts. It is missing until he is,
+   * once in a game, and then says whether he is with Percy again or gone for good.
+   */
+  trevor?: Mouse | "home" | "gone"
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

@@ -1397,3 +1397,19 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## Trevor escapes
+
+- Percy Vale is to come on 12 days of a hundred, on none of which it rains or a mouse comes in. He takes the place of the
+  first new guest of that day. Default: so.
+- He comes back on another day only if Trevor hasn't been out yet, as when he got no room. Default: once in a game.
+- Trevor follows whoever stands or walks near him, and runs from who runs. So he is led, and not driven, but driving him
+  into the room works too: Percy is only less gracious. Default: so.
+- His tell is a small red bow tie, as Percy has one. Percy cries that he wears one, and says to who presses at him that
+  they are to walk. Default: so.
+- Back with Percy: a star more. Out of the front door: three less. Nobody sees to him: nothing, and he is back by the next
+  day. Is that too kind? Default: so.
+- Other guests who see him lose a star as with any mouse, whoever's he is. Default: so.
+- Percy's name is in his first words and in the report's reasons, and nowhere else. Default: so.
+- His sleeve that moves, and his lines for a complaint and at night, but "Not the lady!", aren't in. Default: left out.
+- SAVE_VERSION 91, no upgrade. Default: so.

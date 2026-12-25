@@ -54,14 +54,18 @@ export const stepTroubles = (
     playFrom,
     troubles,
     guests,
-  }: Pick<GameState, "step" | "playFrom" | "troubles" | "guests">,
+    trevor,
+  }: Pick<GameState, "step" | "playFrom" | "troubles" | "guests" | "trevor">,
   config: Config,
 ): Pick<GameState, "troubles"> => {
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
   if (today < config.troubles.fromDay || today <= troubles.day)
     return { troubles }
   const comers = (Object.keys(config.named) as NamedId[]).filter(
-    (id) => !guests.some(({ named }) => named === id),
+    // Once his mouse has been out he has had his scene.
+    (id) =>
+      !guests.some(({ named }) => named === id) &&
+      !(id === "percy" && trevor !== undefined),
   )
   return { troubles: drawFor(today, troubles.random, config, comers) }
 }

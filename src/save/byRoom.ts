@@ -429,6 +429,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
         : mouse,
     ]),
   ),
+  ...(isLoose(state.trevor) && {
+    trevor: withPlaces(state.trevor, (place) => byRoom(world, place)),
+  }),
   // Nothing is said of it until it has come.
   goose: isLooseGoose(state.goose)
     ? withPlaces(state.goose, (place) => byRoom(world, place))
@@ -657,6 +660,10 @@ export const placedInInn =
       players: (state.players as readonly Placed[]).map(withPlace),
       guests,
       mice: miceInInn(world, state.mice),
+      ...(typeof state.trevor === "object" &&
+        state.trevor !== null && {
+          trevor: withPlaces(state.trevor as Placed, (at) => inInn(world, at)),
+        }),
       goose:
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))

@@ -288,6 +288,7 @@ const SHAPE = [
   "guests[][12].tipsy.again: number",
   "guests[][12].tipsy.hushed: number",
   "guests[][12].tipsy.voice: string",
+  "guests[][12].trevor: string",
   "guests[][12].unanswered: number",
   "guests[][12].waited: null",
   "guests[][12].waited: number",
@@ -486,6 +487,16 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "trevor.flees: boolean",
+  "trevor.place.room: string",
+  "trevor.place.x: number",
+  "trevor.place.y: number",
+  "trevor.random: number",
+  "trevor.sits: number",
+  "trevor.way[].room: string",
+  "trevor.way[].x: number",
+  "trevor.way[].y: number",
+  "trevor: string",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -896,7 +907,19 @@ it("has a new version whenever older saves may not fit any more", () => {
     guests: known.guests.map((guest) => ({ ...guest, named: "percy" })),
     troubles: { ...known.troubles, named: "percy" },
   }
+  const trevor = {
+    place,
+    random: 1,
+    sits: 0,
+    flees: true,
+    way: [place],
+  } as const
+  const trevorOut: GameState = {
+    ...{ ...percyComes, trevor },
+    guests: percyComes.guests.map((guest) => ({ ...guest, trevor: "home" })),
+  }
   const states = [
+    ...[trevorOut, { ...known, trevor: "home" as const }],
     ...[rainy, mouseComes, percyComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
@@ -930,7 +953,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 90,
+    version: 91,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1059,6 +1082,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noIWas",
       "noRush",
       "nobodyBeforeCoffee",
+      "notTheLady",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
@@ -1098,6 +1122,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "toiletRunsOver",
       "toiletWorks",
       "toiletWorksLate",
+      "trevorFollows",
+      "trevorIsGone",
+      "trevorIsHome",
+      "trevorIsOut",
+      "trevorWasChased",
       "triesToSleep",
       "tryTheFuseBox",
       "turnedAway",
@@ -1110,6 +1139,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasNotMyCoffee",
       "wasOnLastPage",
       "waterEverywhere",
+      "wearsABowTie",
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatKindOfInn",
