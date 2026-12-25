@@ -3,6 +3,8 @@ import type { Config } from "../config"
 import type {
   Goose,
   GooseState,
+  Egg,
+  Hen,
   Arrivals,
   Call,
   GameState,
@@ -51,6 +53,7 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "hen"
       | "power"
       | "wind"
       | "visit"
@@ -71,6 +74,25 @@ export const eventsIn = (
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const { sits: henSits, breath: henBreath } = config.hen.moves
+  const isHen = where(
+    recordOf<Hen>({
+      bird: maybe(
+        recordOf<NonNullable<Hen["bird"]>>({
+          place: isPlace,
+          random: isRandom,
+          way: maybe(isWay),
+          flees: maybe(isTrue),
+          sits: whole(0, Math.max(henSits.to, henBreath.to)),
+          goesHome: maybe(isTrue),
+        }),
+      ),
+      laid: whole(0, MOST_IN_LIST),
+      eggs: listOf(recordOf<Egg>({ id: isId, place: isPlace })),
+    }),
+    ({ eggs }) => idsOf(eggs).size === eggs.length,
+  )
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -168,12 +190,13 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      henAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, henAt }) =>
+      [rain, mouseAt, henAt].filter((each) => each !== undefined).length <= 1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, henAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -211,6 +234,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    hen: maybe(isHen),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

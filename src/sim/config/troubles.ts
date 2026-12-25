@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The hen that walks in: see hen.ts. */
+    hen: {
+      /** She does on so many days of a hundred, on which nothing else goes wrong, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // For her to be worth keeping until the evening
+      comes: { from: 9 * 60, to: 13 * 60 },
+    },
   },
 }

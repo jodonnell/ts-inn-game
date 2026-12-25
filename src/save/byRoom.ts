@@ -11,6 +11,7 @@ import type {
   FixtureState,
   GameState,
   Guest,
+  Hen,
   Loose,
   Mud,
   Payment,
@@ -183,6 +184,16 @@ const withPlaces = <From, To>(
   ...(thing.back && { back: change(thing.back) }),
   ...(thing.to && { to: change(thing.to) }),
   ...(thing.way && { way: thing.way.map(change) }),
+})
+
+/** The hen and her eggs, with each place as `change` has it. */
+const henWithPlaces = (
+  { bird, eggs, ...hen }: Hen,
+  change: (place: Place) => Place,
+) => ({
+  ...hen,
+  ...(bird && { bird: withPlaces(bird, change) }),
+  eggs: eggs.map((egg) => ({ ...egg, place: change(egg.place) })),
 })
 
 /**
@@ -435,6 +446,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
+  hen: state.hen && henWithPlaces(state.hen, (at) => byRoom(world, at)),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -661,6 +673,11 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
+      ...(state.hen !== undefined && {
+        hen: henWithPlaces(state.hen as Hen, (at) =>
+          inInn(world, at as RoomPlace),
+        ),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

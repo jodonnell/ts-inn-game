@@ -165,6 +165,19 @@ export type Goose = Readonly<{
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
+/** An egg on the floor, where its middle is. */
+export type Egg = Readonly<{ id: string; place: Place }>
+
+/** The hen that walks in on some later days, and her eggs: see hen.ts. */
+export type Hen = Readonly<{
+  /** She gets about as a mouse does. It is missing once she is gone, while eggs are left. */
+  bird?: Mouse & Readonly<{ goesHome?: true }>
+  /** How many eggs she has laid, for each to have an id of its own. */
+  laid: number
+  /** Those that lie on the floor, the oldest first. */
+  eggs: readonly Egg[]
+}>
+
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
 
@@ -460,6 +473,8 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When a hen does, on a day without either. It is missing if none does. */
+  henAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -493,6 +508,8 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is missing while there is neither a hen nor an egg of hers on a floor. */
+  hen?: Hen
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

@@ -318,6 +318,21 @@ const SHAPE = [
   "guests[][8]: null",
   "guests[][8]: string",
   "guests[][9]: string",
+  "hen.bird.flees: boolean",
+  "hen.bird.goesHome: boolean",
+  "hen.bird.place.room: string",
+  "hen.bird.place.x: number",
+  "hen.bird.place.y: number",
+  "hen.bird.random: number",
+  "hen.bird.sits: number",
+  "hen.bird.way[].room: string",
+  "hen.bird.way[].x: number",
+  "hen.bird.way[].y: number",
+  "hen.eggs[].id: string",
+  "hen.eggs[].place.room: string",
+  "hen.eggs[].place.x: number",
+  "hen.eggs[].place.y: number",
+  "hen.laid: number",
   "innOwns[]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
@@ -487,6 +502,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.henAt: number",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -889,8 +905,23 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
+  const henned: GameState = {
+    ...{ ...known, troubles: { ...known.troubles, henAt: DAY } },
+    hen: {
+      bird: { place: desk, random: 1, way: [desk], flees: true, sits: 0 },
+      ...{ laid: 1, eggs: [{ id: "egg-0", place: desk }] },
+    },
+  }
+  const homeward: GameState = {
+    ...henned,
+    hen: {
+      ...henned.hen!,
+      bird: { ...henned.hen!.bird!, goesHome: true },
+    },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, henned, homeward],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -902,7 +933,6 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!, withBags],
   ]
-  const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   expect(
     {
       version: SAVE_VERSION,
@@ -923,7 +953,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
