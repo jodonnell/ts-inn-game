@@ -9,6 +9,7 @@ import {
   type LineId,
   type SaidId,
 } from "./dialogue"
+import { upFromSeat } from "./days"
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
@@ -31,7 +32,13 @@ import {
   isFull,
   type WhenOpen,
 } from "./freeRooms"
-import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
+import {
+  bodyOf,
+  isTalkedTo,
+  isAtFrontDesk,
+  isInTalkingReach,
+  isWaitingSeated,
+} from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -165,6 +172,7 @@ const TALKS: readonly Guest["plan"][] = [
  */
 export const canTalk = (guest: Guest) => {
   const { plan, doing, bitten } = guest
+  if (isWaitingSeated(guest)) return !bitten
   return doing === undefined && !bitten && TALKS.includes(plan)
 }
 
@@ -203,6 +211,8 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
+  if (isWaitingSeated(guest)) return "waitsSeated"
+  if (guest.early && plan === "wait" && !answer) return "needsRoomEarly"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
@@ -232,10 +242,10 @@ const greetingOf = (guest: Guest, config: Config): LineId =>
  * the desk.
  */
 const setOff = (
-  { answer: _, kept: __, ...guest }: Guest,
+  { answer: _, kept: __, early: ___, ...guest }: Guest,
   plan: "walk" | "leave" = "walk",
 ): Guest => {
-  void [_, __]
+  void [_, __, ___]
   return { ...guest, plan }
 }
 
@@ -251,11 +261,14 @@ export const keyToGive = (
   guestId: string,
   kept: readonly string[] = [],
 ): string | null => {
-  const plan = guests.find(({ id }) => id === guestId)?.plan
+  const guest = guests.find(({ id }) => id === guestId)
   const room = keyCarriedBy(keys, playerId)
-  if ((plan !== "wait" && plan !== "complain") || room === undefined) {
-    return null
-  }
+  const isForOne =
+    guest !== undefined &&
+    (guest.plan === "wait" ||
+      guest.plan === "complain" ||
+      isWaitingSeated(guest))
+  if (!isForOne || room === undefined) return null
   const isToBeHad =
     !kept.includes(room) &&
     !closedRooms.includes(room) &&
@@ -278,7 +291,7 @@ const handKey = <T extends Handover>(
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
   const settled: Guest = {
-    ...setOff(guest),
+    ...(isWaitingSeated(guest) ? upFromSeat(setOff(guest)) : setOff(guest)),
     room,
     moved: guest.room !== null,
   }

@@ -71,6 +71,13 @@ export const es: Language = {
       "Tengo mojada hasta la ropa interior.",
       "¡Quiero la habitación principal!",
     ],
+    needsRoomEarly: [
+      "Ya sé. Llego pronto.",
+      "Siempre llego pronto.",
+      "¿Hay ya una habitación?",
+    ],
+    dontMindMe: ["No se preocupe por mí.", "Yo solo miro."],
+    waitsSeated: ["Aquí estoy muy bien.", "Con una llave, mejor aún."],
     turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
     assignedToday: [
       "Gracias por la llave.",

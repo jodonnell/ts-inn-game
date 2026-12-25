@@ -17,6 +17,7 @@ import { isOnAWalk } from "../passingBy"
 import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
+import type { Early } from "../guestState"
 import type {
   Doing,
   Errand,
@@ -214,6 +215,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     leavesMess: maybe(isTrue),
+    early: maybe(recordOf<Early>({ until: isMinute })),
     calledAt: maybe(isMinute),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),

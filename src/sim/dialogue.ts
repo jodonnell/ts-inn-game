@@ -46,6 +46,11 @@ export type LineId =
   | "reassignedToday"
   | "isBetterToday"
   | "settledInToday"
+  /** Said in place of "needsRoom" by who comes in far too early: see earlyGuest.ts. */
+  | "needsRoomEarly"
+  /** By them as they go and sit down, and to who talks to them there. */
+  | "dontMindMe"
+  | "waitsSeated"
   /** The same for "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -454,6 +459,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isBetter: plain(19, 27, 23),
   settledIn: plain(43, 25),
   needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
+  needsRoomEarly: { ...NEEDS_ROOM, sentences: [20, 21, 23] },
+  dontMindMe: plain(22, 13),
+  waitsSeated: plain(25, 25),
   turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
   assignedToday: plain(22, 26, 24),
   reassignedToday: plain(31, 28, 16),

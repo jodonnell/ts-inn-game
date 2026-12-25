@@ -80,6 +80,20 @@ type Around = Pick<
 > &
   Givable
 
+/** The rooms that can be given, and that nobody has any more by the evening of a day. */
+export const freeByEvening = (
+  world: World,
+  state: Pick<GameState, "guests"> & Givable,
+  day: number,
+  config: Config,
+): readonly string[] =>
+  roomsToGiveIn(world, state, config).filter(
+    (room) =>
+      !state.guests.some(
+        (guest) => guest.room === room && guest.checksOut > day,
+      ),
+  )
+
 /** Who is to come on a day after the first, drawn once, as it begins. */
 const planDay = (
   world: World,
@@ -87,18 +101,17 @@ const planDay = (
   now: number,
   config: Config,
 ): Pick<GameState, "arrivals" | "random"> => {
-  const { step, guests, arrivals, random } = state
+  const { step, arrivals, random } = state
   const day = dayOf(now, config)
   if (day <= arrivals.day || !insideFrontDoor(world))
     return { arrivals, random }
   const { later } = config.arrivals
   const then = { ...state, step: step + 1 }
-  const free = roomsToGiveIn(world, then, config).filter(
-    (room) =>
-      !guests.some((guest) => guest.room === room && guest.checksOut > day),
-  )
+  const free = freeByEvening(world, then, day, config).length
+  // Who comes in far too early is after one of them too: see earlyGuest.ts.
+  const early = state.troubles.earlyAt !== undefined && free > 0 ? 1 : 0
   const extra = numberIn(later.extra, random)
-  const count = free.length + extra.value
+  const count = free - early + extra.value
   const drawn = drawTimes(day, count, later, extra.random)
   return {
     arrivals: { ...arrivals, day, due: drawn.due },
@@ -135,7 +148,7 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
  * Somebody who comes in now, with all drawn that they are like: another personality
  * and another reason than others who came in during play and are still there.
  */
-const newcomer = (
+export const newcomer = (
   place: Place,
   around: Around,
   config: Config,

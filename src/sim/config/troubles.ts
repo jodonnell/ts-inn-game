@@ -36,5 +36,21 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The guest who comes in hours before there is a room for them: see earlyGuest.ts. */
+    early: {
+      /** They do on so many days of a hundred, on which none of the above goes wrong, */
+      percent: 12,
+      /** at this time, in minutes after midnight. */
+      comes: 7 * 60 + 30,
+    },
+  },
+  /** How somebody who came far too early waits for a room. */
+  earlyGuest: {
+    /** For how many steps nobody answers them at the desk before they go and sit down. */
+    // 7.5 seconds
+    standsSteps: 150,
+    /** For how many minutes they wait in all before they have had enough of sitting. */
+    // 112 seconds
+    stays: 3 * 60,
   },
 }

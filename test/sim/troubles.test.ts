@@ -301,3 +301,35 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("a guest who is far too early on a later day", () => {
+  const { early } = CONFIG.troubles
+
+  it("comes on some days on which nothing else goes wrong, at 7:30", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.earlyAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(early.percent * 0.5)
+    expect(share).toBeLessThan(early.percent * 1.5)
+    for (const { troubles } of all) {
+      expect([troubles.rain, troubles.mouseAt]).toEqual([undefined, undefined])
+      expect(troubles.earlyAt! - troubles.day * DAY).toBe(early.comes)
+    }
+  })
+
+  it("must be to come on the day it is drawn for, and never with a mouse", () => {
+    const day = 2
+    const earlyAt = day * DAY + early.comes
+    const state = at(fridayNight(world), day * DAY + 5 * HOUR)
+    const withThese = (troubles: Partial<GameState["troubles"]>) => ({
+      ...state,
+      troubles: { random: 1, day, ...troubles },
+    })
+    expect(stateOf(withThese({ earlyAt }), world)).not.toBeNull()
+    for (const wrong of [
+      { earlyAt: earlyAt + DAY },
+      { earlyAt, mouseAt: earlyAt },
+    ])
+      expect(stateOf(withThese(wrong), world)).toBeNull()
+  })
+})

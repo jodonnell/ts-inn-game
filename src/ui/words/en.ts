@@ -69,6 +69,13 @@ export const en: Language = {
       "I'm soaked to my underwear.",
       "I want the master bedroom!",
     ],
+    needsRoomEarly: [
+      "I know. I'm early.",
+      "I'm always early.",
+      "Is there a room yet?",
+    ],
+    dontMindMe: ["Don't mind me.", "I'll just watch."],
+    waitsSeated: ["I'm quite all right here.", "I'd be better with a key."],
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
     assignedToday: [
       "Thank you for the key.",

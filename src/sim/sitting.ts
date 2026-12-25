@@ -1,4 +1,4 @@
-import { isUpset } from "./beds"
+import { isRising, isUpset } from "./beds"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
 import { timeAfter } from "./clock"
 import type { Config } from "./config"
@@ -166,6 +166,8 @@ export const stepSitting = (
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)
+    // Who waits for a room has rules of their own: see earlyGuest.ts.
+    if (guest.room === null || isRising(guest.doing)) return { guest, random }
     if (guest.plan === "sit" && seat)
       return sitOn(world, guest, seat, now, config, random)
     if (guest.plan !== "stay") return { guest, random }

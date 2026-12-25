@@ -26,6 +26,7 @@ import {
   NEVER,
   untilSo,
 } from "../sim/downstairs"
+import { beforeEarly, isSeated, playedUntil } from "../sim/earlyMorning"
 import { partyNight, singerOf } from "../sim/party"
 import { aTowel, towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
@@ -248,6 +249,7 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].early.until: number",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
@@ -487,6 +489,7 @@ const SHAPE = [
   "towels.towel-1.y: number",
   "troubles.cutAt: number",
   "troubles.day: number",
+  "troubles.earlyAt: number",
   "troubles.mouseAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
@@ -889,8 +892,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const early = playedUntil(beforeEarly(), isSeated).at(-1)!
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, early],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +927,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -968,6 +972,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doYouMind",
       "doesNobodyTidy",
       "doneForToday",
+      "dontMindMe",
       "dontWaitUp",
       "dontYouKnock",
       "doorAgain",
@@ -1045,6 +1050,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
+      "needsRoomEarly",
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",
@@ -1094,6 +1100,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waitsSeated",
       "wantsMaster",
       "wasHereFirst",
       "wasNotMyCoffee",

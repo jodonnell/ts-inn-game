@@ -233,6 +233,17 @@ export type Schedule = Readonly<{
    * leave it so then. It is missing otherwise.
    */
   leavesMess?: true
+  /** They came in hours before there is a room for them, and wait for it in the lobby. */
+  early?: Early
+}>
+
+/**
+ * How somebody waits in the lobby who came in far too early: see earlyGuest.ts. It is
+ * missing for all others, and once they get up with a key, or have had enough.
+ */
+export type Early = Readonly<{
+  /** Until when they do, in minutes since the game's first midnight. */
+  until: number
 }>
 
 /** How long they wait at the desk, and what came of it. */
