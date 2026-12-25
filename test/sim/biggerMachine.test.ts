@@ -2,7 +2,9 @@ import { expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { cupsHeld } from "@/src/sim/pot"
 import { innWorld as world } from "@/src/sim/rooms"
+import { innItemsIn } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { cupsIn, isMade, MACHINE, withCups } from "./coffeeTime"
 import { frozenTick } from "./frozen"
@@ -75,6 +77,13 @@ it("takes back a cup for which the old one had no room", () => {
     cupsIn(step(step({ ...state, cups }, { bob: PRESS })))
   expect(back(evening(holds))).toBe(holds)
   expect(back(step(evening(holds), BUY))).toBe(holds + 1)
+})
+
+it("is the only thing for the inn that changes how many it holds", () => {
+  for (const id of innItemsIn(CONFIG))
+    expect(cupsHeld({ innOwns: [id] }, CONFIG), id).toBe(
+      id === "bigCoffeeMachine" ? more : holds,
+    )
 })
 
 it("is the inn's for good, and is empty each morning too", () => {

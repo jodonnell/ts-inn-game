@@ -5,6 +5,7 @@ import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
 import { OUTBURSTS } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
+import { innItemsIn } from "@/src/sim/shop"
 import type { Wrong } from "@/src/sim/state"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
@@ -1132,3 +1133,18 @@ describe.each([
     })
   },
 )
+
+it("says of all that the inn can buy what it is and does, in each language", () => {
+  for (const id of innItemsIn(CONFIG)) {
+    const said = LOCALES.map(createWords).map((words) => [
+      words.item(id),
+      words.aboutItem(id),
+    ])
+    for (const text of said.flat()) {
+      expect(text).toMatch(/\p{L}/u)
+      // No key without words, and no number left out of them
+      expect(text).not.toMatch(/\{\{|^choice\.|^aboutItem\./)
+    }
+    expect(said[0]).not.toEqual(said[1])
+  }
+})

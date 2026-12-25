@@ -2,8 +2,17 @@
 
 /** What the shop sells to each player for themselves: see shop.ts. */
 export type ItemId = "runningShoes"
-/** And what it sells to the inn, for all of them. */
-export type InnItemId = "bigCoffeeMachine"
+
+/**
+ * And what it sells to the inn, for all of them: what each costs, and the numbers of what
+ * it does. To have one more, it goes here, its name and what it does in src/ui/words/, and
+ * the rule that it changes asks `hasUpgrade`. Buying, saving and checking go by this list.
+ */
+const INN_SHOP = {
+  /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
+  bigCoffeeMachine: { price: 80, holds: 8 },
+} satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
+export type InnItemId = keyof typeof INN_SHOP
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -42,10 +51,7 @@ export const MONEY = {
     runningShoes: { price: 200, percentFaster: 15 },
   },
   /** What each thing costs that it sells to the inn, and does. */
-  innShop: {
-    /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
-    bigCoffeeMachine: { price: 80, holds: 8 },
-  },
+  innShop: INN_SHOP,
   /**
    * What it costs to repair the first room that the storm has closed, and the second,
    * whichever they are: see repairs.ts. And how many things and patches of mud lie on

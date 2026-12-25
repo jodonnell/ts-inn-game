@@ -12,6 +12,7 @@ import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { nextRepair } from "@/src/sim/repairs"
 import { askedOf } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
+import { innItemsIn } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
@@ -49,7 +50,7 @@ const shopping = (
   return {
     ...evening,
     closedRooms: CLOSING,
-    innOwns: ["bigCoffeeMachine"],
+    innOwns: innItemsIn(CONFIG),
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),

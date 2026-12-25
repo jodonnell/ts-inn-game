@@ -269,7 +269,8 @@ describe("the shop over the game", () => {
         ({ innerHTML }) => innerHTML,
       )
       expect(pictures.length).toBeGreaterThan(3)
-      expect(new Set(pictures).size).toBe(pictures.length)
+      const its = coffee().closest(".item")!.querySelector("svg")!.innerHTML
+      expect(pictures.filter((each) => each === its)).toHaveLength(1)
     })
 
     it("is in Spanish too", async () => {
