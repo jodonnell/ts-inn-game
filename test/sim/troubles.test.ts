@@ -228,6 +228,25 @@ describe("the list of what may go wrong", () => {
     expect(stepTrouble(world, begins, CONFIG)).not.toBe(begins)
   })
 
+  it("never has two on a day that both decide who gets which room", () => {
+    const deciding = ["reservation", "double-booked"]
+    const pairs = deciding.flatMap((one, i) =>
+      deciding.slice(i + 1).map((other) => [one, other] as const),
+    )
+    for (const [one, other] of pairs) {
+      const [{ notWith: ofOne = [] }, { notWith: ofOther = [] }] = [
+        eventOf(one),
+        eventOf(other),
+      ]
+      expect(ofOne.includes(other) || ofOther.includes(one)).toBe(true)
+    }
+    const days = [1, 2, 3, 4, 5].flatMap((seed) => drawnOn(seed))
+    for (const { troubles } of days)
+      expect(
+        troubles.due.filter(({ id }) => deciding.includes(id)).length,
+      ).toBeLessThan(2)
+  })
+
   it("can't be asked for anything on the first days", () => {
     const night = fridayNight(world)
     expect(() => withAsked(night, "mouse", 1, CONFIG)).toThrow("day")

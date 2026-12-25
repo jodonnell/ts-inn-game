@@ -74,6 +74,8 @@ export const HAPPINESS = {
     carriedLuggage: -1,
     /** On top of all else that bothered them, for who pays for a better bed. Once. */
     expectedMore: -1,
+    /** They had to sit in at the desk for a room that they booked: see sitIn.ts. */
+    satIn: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

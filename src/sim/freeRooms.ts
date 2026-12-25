@@ -9,9 +9,14 @@ import type { World } from "./world"
  * Which rooms a guest could have.
  */
 
+/** Whether a guest has a room, and doesn't only say that they booked it. */
+export const isHad = (guests: readonly Guest[], room: string) =>
+  guests.some((guest) => guest.room === room && guest.plan !== "leave")
+
 /**
  * Whether a guest has a room, or one other than some guest. Who leaves doesn't
- * any more, though it is still known which they had.
+ * any more, though it is still known which they had. Whose room two say they booked is
+ * theirs until that is settled.
  */
 export const isTaken = (
   guests: readonly Guest[],
@@ -19,8 +24,10 @@ export const isTaken = (
   exceptBy?: string,
 ) =>
   guests.some(
-    (guest) =>
-      guest.room === room && guest.plan !== "leave" && guest.id !== exceptBy,
+    ({ id, room: has, claims, plan }) =>
+      (has === room || (claims !== undefined && claims.room === room)) &&
+      plan !== "leave" &&
+      id !== exceptBy,
   )
 
 /** What tells which rooms are kept, and which are closed or about to be. */

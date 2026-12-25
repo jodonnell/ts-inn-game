@@ -636,3 +636,27 @@ it("has players breathe in deep and let it all go once the children have left", 
   const poses = [1, 2.6, 8].map(poseAfter)
   expect(poses).toEqual(["breatheIn", "letGo", "stand"])
 })
+
+it("has who sits in at the desk sit there, and shout, and get up for good news", () => {
+  const { desk } = innWorld
+  const claims = { room: "room-5", proof: "napkin", sitsIn: true } as const
+  const says = { line: "chantsRoom", since: started.step } as const
+  const sitting: Guest = {
+    ...{ ...guest, place: desk, plan: "wait", waited: 0 },
+    ...{ claims, satIn: true, answer: "told" },
+  }
+  const poseOf = (change: Partial<Guest>, talk?: LineId) => {
+    const [ann, bob] = withPlayers(desk, desk).players
+    const talks = talk && { talk: { guest: guest.id, line: talk, since: 0 } }
+    const state = {
+      ...{ ...started, guests: [{ ...sitting, ...change }] },
+      players: [{ ...ann, ...talks }, bob],
+    }
+    return deed(state, "guest", guest.id).pose
+  }
+  expect(poseOf({})).toBe("sitIn")
+  expect(poseOf({ says })).toBe("chant")
+  expect(poseOf({}, "sitsIn")).toBe("sitIn")
+  expect(poseOf({}, "willWait")).toBe("talk")
+  expect(poseOf({}, "concedes")).toBe("slump")
+})

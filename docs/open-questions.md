@@ -1299,6 +1299,26 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Who offers more takes no other room at the desk, but does if a player hands them the key of one. Default: so.
 - Whoever goes without a room costs nothing but what they would have paid. Default: so, as with all others.
 
+## Two who have booked the same room
+
+Event 39 of the briefs for later days.
+
+- They come between 10 AM and 1 PM, from Sunday on. If no room is free they wait for one until 4 PM, and then don't come
+  that day. Default: so.
+- They come in place of the last new guest of that day, so that one more than usual asks for a room. Default: so.
+- They never claim the master bedroom, as it goes by another name. Default: so.
+- Who is right has something that looks odd and says this inn, that room and today. What the other shows looks fine, and
+  is for another inn or last year, or its ink is still wet. There are three of each. Players find out by reading, and
+  nothing in the inn has to be looked up. More of them, or some that need a look at a book on the desk? Default: later.
+- The game doesn't say whether a choice was right, but the wrong guest gives up at once, and the right one sits down on the
+  floor. Default: so.
+- The wrong one, once given the room, is a guest like any other, and pays. Default: so.
+- With nobody to decide, both sit in after 2 hours, or 75 seconds. A sit-in ends as they get any room, and costs a star
+  then. At 7 PM they give up and leave, and nothing is paid. Default: so.
+- Others who wait at the desk lose patience twice as fast during it. It wakes nobody and bothers nobody in the lobby.
+  Default: so.
+- Not on a day with a reserved room, as both keep one from all others. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

@@ -10,6 +10,7 @@ import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepClaimants } from "./doubleBooked"
 import { stepDoorClosers } from "./doorClosers"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
@@ -55,6 +56,7 @@ import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormDamage } from "./stormDamage"
+import { stepSitIn } from "./sitIn"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
@@ -194,6 +196,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
+  (_, state, config) => ({ guests: stepSitIn(state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   (world, state, config, { before }) =>
     stepParrot(world, before, state, config),
@@ -204,6 +207,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   stepTrouble,
+  stepClaimants,
 ]
 
 /**

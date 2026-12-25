@@ -27,5 +27,20 @@ export const TROUBLES = {
       // Less than those nights bring in, if whoever has reserved them can't be put elsewhere
       bidsPercent: 200,
     },
+    /** The two who have booked the same room: see doubleBooked.ts. */
+    doubleBooked: {
+      /** They come once a room is free, but not from this time on, in minutes after midnight. */
+      latest: 16 * 60,
+      /** So long they wait for somebody to decide, in minutes, before both sit in. */
+      // 75 seconds. To hear both out takes about 30.
+      decideMinutes: 120,
+      /** For how many steps one who sits in is quiet between two shouts. */
+      // 3 seconds
+      breathSteps: 60,
+      /** How many times as fast others who wait there lose patience meanwhile. */
+      wears: 2,
+      /** Until when one sits in at the desk who wasn't given it. */
+      sitsUntil: 19 * 60,
+    },
   },
 }

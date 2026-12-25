@@ -94,6 +94,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
+- **Two who have booked the same room** come in together on some later days (`doubleBooked.ts`), or as soon after
+  that as a room is free: `bookedAt` in `troubles` says that they are still to. They are guests like all others who come by day, but for
+  `claims`: the room, which nobody else can have meanwhile, and what they have to show for it (`PROOFS` in `claims.ts`
+  says which of it holds, and to players only its words do). A player who says whose the room is, or gives one of them its
+  key, has decided. Who is wrong and isn't given it leaves. Who is right sits in at the desk (`sitIn.ts`), and so do both if
+  nobody decides in time: until they get a room, that one or another, or until the evening. Whoever waits beside them
+  loses patience twice as fast.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

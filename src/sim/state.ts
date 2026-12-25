@@ -480,6 +480,11 @@ export type Troubles = Readonly<{
    * none, and once whoever has reserved it has got a room, or gone.
    */
   reservation?: Readonly<{ room: string; sold?: true }>
+  /**
+   * Since when two are to come who have booked the same room: see doubleBooked.ts. They
+   * do as soon as one is free. It is missing if none do, and once they have.
+   */
+  bookedAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

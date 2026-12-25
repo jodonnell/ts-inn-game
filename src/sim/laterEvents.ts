@@ -1,3 +1,4 @@
+import { bringClaimants } from "./doubleBooked"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { readyToReserve, reserveRoom } from "./reservation"
@@ -28,5 +29,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: reserveRoom,
     // An hour before somebody offers more
     tryOut: { before: -(7 * 60 + 15), prepare: readyToReserve },
+  },
+  {
+    id: "double-booked",
+    ...{ weight: 1, fromDay: 2 },
+    // Most who check out have by then, and most who are new come later.
+    comes: { from: 10 * 60, to: 13 * 60 },
+    // Both keep a room from all others.
+    notWith: ["reservation"],
+    start: (_, state, config) => bringClaimants(state, config),
   },
 ]
