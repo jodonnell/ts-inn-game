@@ -101,7 +101,8 @@ describe("what goes wrong on later days", () => {
       expect(comingTomorrow(evenings[i], CONFIG)).toEqual(troubles.due)
     })
     const friday = createGame(world, { seed: 1, players: ["ann"] })
-    expect(comingTomorrow(friday, CONFIG)).toEqual([])
+    const late = { ...CONFIG, troubles: { ...rules, fromDay: 2 } }
+    expect(comingTomorrow(friday, late)).toEqual([])
   })
 
   it("is kept by a save, and must be of its day", () => {
@@ -116,6 +117,8 @@ describe("what goes wrong on later days", () => {
     expect(stateOf(fine, world)).toBe(fine)
     const read = readSave(writeSave(fine), { world })
     expect(read).toMatchObject({ ok: true, state: { troubles: fine.troubles } })
+    // The code of a long game has no room for the names of all that was seen.
+    expect(writeSave(fine)).not.toContain('"mouse"')
     for (const wrong of [
       of({ day: 2 }),
       of({ due: [{ id: "nope", at: DAY + 600 }] }),
@@ -229,6 +232,8 @@ describe("the list of what may go wrong", () => {
     const asked = withAsked(night, id, day, CONFIG)
     expect(asked.troubles.day).toBe(day)
     expect(stateOf(asked, world)).toBe(asked)
+    const read = readSave(writeSave(asked), { world })
+    expect(read).toMatchObject({ state: { troubles: asked.troubles } })
     // Nothing else is drawn for that day.
     const { troubles } = tick(world, asked, {})
     expect(troubles).toEqual(asked.troubles)

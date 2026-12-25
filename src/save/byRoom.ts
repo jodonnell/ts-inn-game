@@ -6,6 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
@@ -103,10 +104,36 @@ const USUAL_GUEST = {
 /** What is so for the fire while nobody puts wood on it. */
 const NOT_BEGUN = { work: 0 }
 
-/** What is so of later days while nothing has gone wrong on any. */
-const NO_TROUBLES = { due: [], seen: [] } satisfies Partial<
-  GameState["troubles"]
->
+/** One for each event of later days, in the order of their list. */
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+/** What went wrong on later days, by letters, as a long game has seen them all. */
+const troublesByLetter = ({ due, seen, ...rest }: GameState["troubles"]) => {
+  const letterOf = (event: string) =>
+    LETTERS[LATER_EVENTS.findIndex(({ id }) => id === event)]
+  return {
+    ...rest,
+    due: orNothing(due.map(({ id, at }) => [letterOf(id), at])),
+    seen: seen.map(letterOf).join("") || undefined,
+  }
+}
+
+const troublesOfLetters = (data: unknown) => {
+  const { due = [], seen = "", ...rest } = asRecord(data)
+  const idOf = (letter: unknown) => {
+    const event = LATER_EVENTS[LETTERS.indexOf(String(letter))]
+    if (!event) throw new Error(`No event has the letter ${String(letter)}`)
+    return event.id
+  }
+  return {
+    ...rest,
+    due: asList(due).map((each) => {
+      const [letter, at] = asList(each, 2)
+      return { id: idOf(letter), at }
+    }),
+    seen: [...String(seen)].map(idOf),
+  }
+}
 
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
@@ -512,11 +539,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
-  troubles: {
-    ...state.troubles,
-    due: orNothing(state.troubles.due),
-    seen: orNothing(state.troubles.seen),
-  },
+  troubles: troublesByLetter(state.troubles),
   webs: listOf(websOf(world), state.webs, (web) =>
     "backAt" in web ? web.backAt : web,
   ),
@@ -747,7 +770,7 @@ export const placedInInn =
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
-      troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
+      troubles: troublesOfLetters(state.troubles),
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),

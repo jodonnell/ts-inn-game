@@ -6,7 +6,8 @@ import { hasUpgrade } from "./upgrades"
  * All that a later day may bring. To add an event, add one entry here, and nothing
  * elsewhere needs to know of it: see pickEvents.ts for what each field says, and how it is
  * picked. What the event does then has a file of its own, and its other numbers are in
- * config/.
+ * config/. Saves go by the place of an event in this list, so add new ones at its end, and
+ * raise SAVE_VERSION if any other moves.
  */
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
