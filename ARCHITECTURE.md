@@ -61,7 +61,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others somebody asks for a wedding (`weddingAt`). No more than
+  that goes wrong on a day.
+- **A wedding in the lobby** (`wedding.ts`) is paid for in the morning. `wedding` in the state has its hour, who was shown
+  to which seat, who has the lost ring, and how it ended. Who is there, where they are and what they say follows from that
+  and the step (`weddingParty.ts`): they are no guests, and only `asSeen` puts them among the guests, to be drawn and heard.
+  By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
+  ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
+  or as `notReady` or `ruined`, with the money given back. `fees` is what weddings have brought in, which `moneyOf` counts too.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -454,6 +461,8 @@ steps of the night, by the same rules, until they get up at 6 AM.
   plays the whole story with every ending, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
+- `?event=wedding` starts a development build right before that event of later days, alone or with `?seat=1` and
+  `?seat=2` in two windows, and saves nothing. Another event is an entry in `src/session/onDemand.ts`.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

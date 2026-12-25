@@ -1397,3 +1397,21 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (Wedding) On 12 of 100 later days, none of which has rain or a mouse, so that a day still has one trouble at most. A third
+  of all later days have none now. Default: so.
+- (Wedding) It is always at 3 PM. 90 up front, and 45 on top if it goes well. The game says how it went only in the corner,
+  and the report on the day doesn't list it, as that is about guests who check out. Default: so, to be added there later.
+- (Wedding) Nobody can say no to it, and it is paid for also if no player is in the lobby. A note tells everybody.
+  Default: so.
+- (Wedding) If the lobby isn't ready on the minute, they go at once, with no grace. Default: so, to be seen in play.
+- (Wedding) Anything on the floor of the lobby counts as mess, but not cobwebs, broken boards or a full bin. Default: so.
+- (Wedding) They come 37 seconds before the hour, and are to be seated by it, and their mud mopped up. The ring is to
+  be back within 30 seconds of its fall. Nobody has timed either in play. Default: so.
+- (Wedding) From 12:30 PM on no guest of the inn comes down to sit in the lobby or for a coffee, until all are gone. Who sits
+  there by then stays. Default: so.
+- (Wedding) The only thing that goes wrong in the ceremony is the ring. More could be drawn. Default: so.
+- (Wedding) They look like the first six guests of `LODGERS`, one of them with a veil, so a guest of the inn can look the
+  same. Default: so.
+- (Wedding) Whoever has the ring keeps it anywhere in the inn, and it takes no hand. If they drop out or go to bed it is
+  where it lay. Default: so.
+- (Wedding) SAVE_VERSION 90, no upgrade. Default: so.
