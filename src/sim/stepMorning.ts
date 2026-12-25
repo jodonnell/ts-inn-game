@@ -9,7 +9,7 @@ import {
   messAt,
   paysFor,
 } from "./morningAfter"
-import { amountFor } from "./money"
+import { amountFor, tipFor } from "./money"
 import { withPatch } from "./mud"
 import type { GameState, Mud } from "./state"
 import { VISITOR } from "./ending"
@@ -114,7 +114,8 @@ export const stepMorning = (
   const stars = config.stars.most
   const paid = {
     ...{ guest: VISITOR, room, fullPrice, stars, reasons: [] },
-    ...{ amount: amountFor(fullPrice, stars, config), paidAt: state.step },
+    amount: amountFor(fullPrice, stars, config) + tipFor(state, stars, config),
+    paidAt: state.step,
   }
   return {
     ...{ ...after, doors, payments: [...state.payments, paid] },

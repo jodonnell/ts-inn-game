@@ -50,6 +50,7 @@ import { createGeese } from "./geese"
 import { createMice } from "./mice"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
+import { createUpgradeViews } from "./upgrades"
 import { createMachineViews } from "./washing"
 
 export type { DoorCards, RoomNames }
@@ -161,6 +162,7 @@ export const createInnScene = (
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
+  const showUpgrades = createUpgradeViews(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -294,6 +296,7 @@ export const createInnScene = (
       keyRacks.showReserved(current)
       showCards(current)
       showDoorBoards(current)
+      showUpgrades(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)

@@ -14,7 +14,7 @@ import { bagIdOf, bigBagIdOf } from "../litter"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
-import { amountFor, moneyOf } from "../money"
+import { amountFor, moneyOf, tipFor } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
@@ -311,7 +311,11 @@ const areTakingsRight: Rule = (_, state, config) => {
     payers.size === payments.length &&
     payments.every(
       ({ paidAt, amount, fullPrice, stars }) =>
-        paidAt <= step && amount === amountFor(fullPrice, stars, config),
+        paidAt <= step &&
+        // They may have paid before there was a jar for a tip.
+        [0, tipFor(state, stars, config)].includes(
+          amount - amountFor(fullPrice, stars, config),
+        ),
     ) &&
     guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
   )

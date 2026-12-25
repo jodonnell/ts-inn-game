@@ -1372,4 +1372,6 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   minds after 8. It does so softly and wakes nobody. All doors have one, those of bathrooms and the front door too.
   Default: so.
 - (Door closers) A player who is further away in the same room doesn't keep it open. Default: so.
+- (Tip jar) The tip is in what a guest pays, so the report has it in "They paid $15 more", and not by itself. What they
+  say that they pay at the desk is without it. Whoever brought the children on the first day tips too. Default: so.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

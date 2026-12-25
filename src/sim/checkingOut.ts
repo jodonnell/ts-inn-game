@@ -3,7 +3,7 @@ import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
 import { withLinenUsed } from "./linen"
-import { amountFor } from "./money"
+import { amountFor, tipFor } from "./money"
 import { patienceOf } from "./personalities"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
@@ -35,7 +35,7 @@ export const billOf = (guest: Guest, config: Config = CONFIG): number =>
  * anyone else.
  */
 export const payBill = <
-  T extends Pick<GameState, "keys" | "guests" | "payments">,
+  T extends Pick<GameState, "keys" | "guests" | "payments" | "innOwns">,
 >(
   state: T,
   guestId: string,
@@ -54,6 +54,8 @@ export const payBill = <
     playerId !== null &&
     !kept.includes(room) &&
     keyCarriedBy(keys, playerId) === undefined
+  const stars = starsOf(guest, config)
+  const amount = billOf(guest, config) + tipFor(state, stars, config)
   const holder: KeyHolder = canTake ? { kind: "player", id: playerId } : "rack"
   return {
     ...state,
@@ -62,9 +64,8 @@ export const payBill = <
     payments: [
       ...payments,
       {
-        ...{ guest: guestId, room, amount: billOf(guest, config) },
+        ...{ guest: guestId, room, amount, stars, paidAt: now },
         fullPrice: fullPriceOf(guest, config),
-        ...{ stars: starsOf(guest, config), paidAt: now },
         reasons: reasonsOf(guest, config),
       },
     ],
@@ -109,6 +110,7 @@ type Around = Pick<
   | "guests"
   | "keys"
   | "payments"
+  | "innOwns"
   | "fixtures"
   | "litter"
   | "laundry"

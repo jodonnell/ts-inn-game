@@ -3,7 +3,7 @@
 /** What the shop sells to each player for themselves: see shop.ts. */
 export type ItemId = "runningShoes"
 /** And what it sells to the inn, for all of them. */
-export type InnItemId = "bigCoffeeMachine" | "doorClosers"
+export type InnItemId = "bigCoffeeMachine" | "doorClosers" | "tipJar"
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -22,6 +22,8 @@ const INN_SHOP = {
   /** After how many steps with nobody by it an open door shuts itself: see doorClosers.ts */
   // 5 seconds, 3 before a guest minds
   doorClosers: { price: 60, shutsAfter: 100 },
+  /** What who gives the most stars leaves in it, besides what they pay: see money.ts */
+  tipJar: { price: 40, tip: 5 },
 } satisfies Record<
   InnItemId,
   Readonly<{ price: number; [more: string]: unknown }>

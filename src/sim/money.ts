@@ -15,6 +15,14 @@ export const amountFor = (
   { paysPercent }: Config,
 ): number => Math.round((fullPrice * paysPercent[stars]) / 100)
 
+/** What a guest leaves in the tip jar who gives so many stars, if the inn has one. */
+export const tipFor = (
+  { innOwns }: Pick<GameState, "innOwns">,
+  given: number,
+  { innShop, stars }: Config,
+): number =>
+  innOwns.includes("tipJar") && given === stars.most ? innShop.tipJar.tip : 0
+
 /** The money in some payments. */
 export const sumOf = (payments: readonly Payment[]): number =>
   payments.reduce((sum, { amount }) => sum + amount, 0)
