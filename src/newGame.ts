@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { isEvent } from "./sim/onDemand"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -30,6 +31,8 @@ declare global {
   interface Window {
     /** For the browser tests, only with `?e2e`. */
     __newGameTestApi?: { getState: () => GameState; watch: Game["watch"] }
+    /** Has something happen at once, like `begin("inspector")`: not in the game as it is built. */
+    begin?: (event: string) => void
     /** What introduces two pages of a test, instead of a service outside. */
     __newGameTestBroker?: Broker
   }
@@ -70,6 +73,28 @@ type ShowGameOptions = Readonly<{
   memory: Memory
 }>
 
+/**
+ * While one works on the game, `begin("inspector")` in the console has that happen at once,
+ * and `?event=inspector` in the address as soon as play begins. Returns a function that
+ * ends it.
+ */
+const listenForEvents = (game: Game): (() => void) => {
+  if (import.meta.env.MODE === "production") return () => {}
+  window.begin = (event) => {
+    if (isEvent(event)) game.begin?.(event)
+  }
+  let asked = searchParams().get("event")
+  const unwatch = game.watch(({ playFrom }) => {
+    if (playFrom === null || !isEvent(asked)) return
+    game.begin?.(asked)
+    asked = null
+  })
+  return () => {
+    unwatch()
+    delete window.begin
+  }
+}
+
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
   game,
@@ -96,6 +121,7 @@ const showGame = ({
       watch: game.watch,
     }
   }
+  const stopListening = listenForEvents(game)
   /** Nobody else waits for a game alone, so it stands still for the menu. */
   const isAlone = game.getFrame().current.players.length === 1
   let hasEnded = false
@@ -139,6 +165,7 @@ const showGame = ({
     end() {
       hasEnded = true
       game.stop()
+      stopListening()
       audio?.dispose()
       view?.dispose()
       zoom.dispose()

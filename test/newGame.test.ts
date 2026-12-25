@@ -794,6 +794,31 @@ describe("startGame", () => {
     expect(window.__newGameTestApi).toBeUndefined()
   })
 
+  it("has an event begin with play if the address asks for it", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=inspector")
+    await start()
+    expect(stateNow()?.inspector).toBeNull()
+    await skipScene()
+    await vi.waitFor(() => expect(stateNow()?.inspector).not.toBeNull())
+    await stop()
+    expect(window.begin).toBeUndefined()
+  })
+
+  it("has an event begin at once from the console, but never in a real build", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    await start()
+    await skipScene()
+    expect(stateNow()?.inspector).toBeNull()
+    window.begin!("nothing")
+    window.begin!("inspector")
+    await vi.waitFor(() => expect(stateNow()?.inspector).not.toBeNull())
+    await stop()
+
+    vi.stubEnv("MODE", "production")
+    await start()
+    expect(window.begin).toBeUndefined()
+  })
+
   it("leaves nothing behind when the game ends", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     type Listener = EventListenerOrEventListenerObject

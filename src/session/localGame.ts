@@ -1,6 +1,7 @@
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { withEvent, type EventId } from "@/src/sim/onDemand"
 import { askedOf } from "@/src/sim/report"
 import { tick } from "@/src/sim/tick"
 import type { Point } from "@/src/sim/world"
@@ -34,6 +35,11 @@ export type Game = Readonly<{
   /** Runs the game. While the page is hidden, it pauses unless others play too. */
   start: () => void
   stop: () => void
+  /**
+   * Has something happen at once that otherwise comes by chance: for who works on the
+   * game. It is missing where the rules run in another window.
+   */
+  begin?: (event: EventId) => void
 }>
 
 /**
@@ -117,5 +123,8 @@ export const createLocalGame = ({
     watch: watchers.watch,
     start: loop.start,
     stop: loop.stop,
+    begin(event) {
+      current = withEvent(innWorld, current, event)
+    },
   }
 }
