@@ -1383,3 +1383,5 @@ the Mac.
 - (5.4) There is one clock, in the lobby. It doesn't tick aloud, and its hands glide. Default: left as it is.
 - (5.4) Dust is seen only while the sun is strong, from about 7 AM to 6 PM, and never in rain or by the moon. So there is none
   on the first day. The plainest graphics go without. Default: so.
+- (3.4) Whoever comes in wet from the storm drips from their hem and cuffs until they are dry: about two drops a second. They
+  are gone at the floor, as water there would look like a job. None with reduced motion. Default: so.

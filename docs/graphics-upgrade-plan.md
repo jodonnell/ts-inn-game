@@ -191,8 +191,12 @@ what the storm brings in.
 
       The wet, shiny footprints are there (`mud.ts`). They stay as large until they are gone.
 
-- [ ] 3.4 **The soaked guest.** Dark wet clothes, flat hair, drips off the coat. Any water on the floor stays
+- [x] 3.4 **The soaked guest.** Dark wet clothes, flat hair, drips off the coat. Any water on the floor stays
       the cleanable kind the game already makes.
+
+      The clothes, the hair and beads on the coat came with 1.7 and 4.3 (`people.ts`). The drops that fall off it are in
+      `dripping.ts`.
+
 - [ ] 3.5 **After the storm.** Wet windows and dripping eaves that clear through the first morning. Weather
       on other days waits for the world seed, which `ARCHITECTURE.md` leaves open.
 

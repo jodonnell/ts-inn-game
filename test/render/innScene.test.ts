@@ -106,7 +106,8 @@ describe("the inn's scene", () => {
   it("shows a player the room they are in, with everyone in it", () => {
     const state = game(
       { ann: lobby, bob: room3, cat: room3 },
-      { guests: [guestAt(lobby)] },
+      // Dry, as drops come and go: see dripping.test.ts.
+      { guests: [{ ...guestAt(lobby), wet: false }] },
     )
     const inn = builtInn()
 

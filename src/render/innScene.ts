@@ -20,6 +20,7 @@ import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
+import { createDripsView } from "./dripping"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import { secondsOf, type Frame } from "./frame"
@@ -149,6 +150,7 @@ export const createInnScene = (
     ...([stage, props.makeLaptop, crowd.isWorking, conditionIn] as const),
   )
 
+  const showDrips = createDripsView(stage, crowd.standingAt)
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
@@ -287,6 +289,7 @@ export const createInnScene = (
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
+      showDrips(frame, reducedMotion)
       children.show(current, alpha, shown, reducedMotion)
       flood.show(frame, shown, crowd.feet(), reducedMotion)
       // After the crowd, as it knows who has lain down
