@@ -1397,3 +1397,14 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+- (42) A toddler runs off on 15 of 100 later days, all of them dry and without a mouse, between 6 and 7:30 PM, or up to an
+  hour later if no guest is up in their room before. So about three days in ten have no trouble now. Default: so.
+- (42) Whose toddler it is isn't said: one of the guests who are up in their room looks after them for the evening, and
+  nobody sees them at any other time. Default: so.
+- (42) They are caught with E from a tile and a half away, whatever one has in hand, and then walk along by themselves. One
+  who runs with them doesn't lose them. Default: so.
+- (42) Brought back they are worth a star, and it costs one if they come home by themselves after two hours of the clock,
+  75 seconds. If somebody has them by the hand, they have twice as long. Default: so.
+- (42) They leave 8 muddy prints at most, in the lobby and the hallway. They wake nobody, and have no laugh of their own to
+  be heard yet: only their guest's shouts are. Default: so.
+- (42) SAVE_VERSION 90, no upgrade. Default: so.

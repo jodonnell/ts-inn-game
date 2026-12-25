@@ -61,7 +61,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others a toddler runs off in the evening (`toddlerAt`). No more than that goes wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -248,6 +248,17 @@ of the room the guest runs home, away from it for as long as they dare, shuts th
 with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
+
+### The toddler
+
+On some later evenings a toddler whom a guest looks after bursts out of that guest's room (`toddler.ts`), once one is up
+in theirs. `toddler` in the state is missing while there is none. They run about on the mouse's floor (`scurrying.ts`), by
+open doors and never through the front door, leave a few muddy prints, and run from players who come near: faster than
+those walk, but not than they run. E beside them (`catch`) has them go by the hand of that player, until they are near the
+door of their room, where they go in by themselves. They get loose from who leaves or is too far away. If nobody brings them
+they trot home once they are worn out, or as everybody is asleep. Their guest shouts after them, and is happier for one
+brought back (`toddlerBack`), or minds it (`toddlerLate`).
+`gameWithToddler` (`onDemand.ts`) is a new game in which one has just run off, for tests, and for `?new&toddler` in the dev build.
 Until then no noise wakes them and nobody disturbs them.
 
 ### When all goes wrong at once
