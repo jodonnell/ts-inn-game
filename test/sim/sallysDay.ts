@@ -10,6 +10,7 @@ import {
   DAY,
   HOUR,
   minutesOf,
+  NO_TROUBLE,
   NOBODY_COMES,
   QUIET_DAYS,
 } from "./saturday"
@@ -21,11 +22,15 @@ import { allDone } from "./allDone"
 
 const { firstDay } = CONFIG.maid
 
-/** The inn with nobody staying in it, nothing to do and no room closed, at so many minutes of a day. */
+/**
+ * The inn with nobody staying in it, nothing to do and no room closed, at so many minutes of
+ * a day, on which nothing goes wrong by chance.
+ */
 export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
   const game = createGame(world, { seed, players: ["ann"] })
   const empty: GameState = {
     ...{ ...game, guests: [], mud: [], ...NOBODY_COMES, ...ALL_REPAIRED },
+    troubles: { ...NO_TROUBLE.troubles, day },
     keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),

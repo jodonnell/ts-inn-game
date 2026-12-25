@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { clockSpots, isRinging } from "@/src/sim/alarmClocks"
+import { stepAlarms } from "@/src/sim/alarms"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -241,6 +242,30 @@ describe("the clocks of Kevin Strand", () => {
     const over = until(world, ringing, (state) => !rings(state), LATEST).at(-1)!
     expect(minutesOf(over) - minutesOf(ringing)).toBeCloseTo(alarms.ringsFor, 0)
     expect(over.clocks!.all[beside.clock].off).toBe(true)
+  })
+
+  it("are minded by who is up near one, but not before they have settled in", () => {
+    const rung = stepsIn(alarms.ringsFor, CONFIG) - 1
+    const mindsOn = (plan: Guest["plan"]) => {
+      const { doing: _, abed: __, ...up } = beside.guest
+      void [_, __]
+      const guest: Guest = {
+        ...{ ...up, plan, place: middleOf(spots[beside.clock]) },
+        tired: { ...up.tired, isFalling: false },
+      }
+      const all = ringing.clocks!.all.map((each, i) =>
+        i === beside.clock ? { ...each, rings: ringing.step - rung } : each,
+      )
+      const clocks = { ...ringing.clocks!, all }
+      const guests = [guest, ringing.guests.find(isHim)!]
+      const after = stepAlarms(world, { ...ringing, clocks, guests }, CONFIG)
+      return after.guests[0].heardAlarm === true
+    }
+    for (const plan of ["comeBack", "goSit", "bringKey"] as const)
+      expect(mindsOn(plan)).toBe(true)
+    // They may still give the room up, and have nothing to tell of it then.
+    for (const plan of ["walk", "inspect", "return", "complain"] as const)
+      expect(mindsOn(plan)).toBe(false)
   })
 
   const atClock = (state: GameState, clock = beside.clock): GameState => {

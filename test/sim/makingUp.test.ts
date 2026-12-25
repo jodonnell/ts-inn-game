@@ -20,6 +20,7 @@ import { Story } from "./play"
 import {
   at,
   DAY,
+  drawnToday,
   fridayNight,
   HOUR,
   minutesOf,
@@ -926,7 +927,7 @@ describe.each([1, 2, 3])(
     const alone = withoutSally(world)
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
-      ...{ ...game, mud: [], mice: { "room-3": "gone" } },
+      ...{ ...game, ...NO_TROUBLE, mud: [], mice: { "room-3": "gone" } },
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({
@@ -988,7 +989,8 @@ describe.each([1, 2, 3])(
     })
 
     it("makes states that others take", () => {
-      for (const state of states.filter((_, i) => i % 500 === 0))
+      const some = states.filter((_, i) => i % 500 === 0)
+      for (const state of some.map(drawnToday))
         expect(stateOf(state, world)).toBe(state)
     })
   },

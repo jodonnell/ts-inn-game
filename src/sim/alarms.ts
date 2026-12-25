@@ -17,6 +17,7 @@ import { distanceSquared } from "./reach"
 import { shared } from "./shared"
 import { isSaidBy } from "./speech"
 import type { AlarmClock, Clocks, GameState, Guest } from "./state"
+import { isStayingOn } from "./stays"
 import { allStayIn, withNamed } from "./tryOut"
 import { isInStreet, middleOf, type Rect, type World } from "./world"
 
@@ -199,7 +200,10 @@ export const stepAlarms = (
       return isNear(guest, wakes) && isWoken()
         ? wakeUp(guest, isSomebodyIn(world, players, room), step)
         : guest
-    return !guest.heardAlarm && isNear(guest, wearsOut)
+    // Who has only just got a room may give it up yet, and has nothing to tell of it then.
+    const hasSettled =
+      isStayingOn(guest) || plan === "bringKey" || plan === "checkOut"
+    return hasSettled && !guest.heardAlarm && isNear(guest, wearsOut)
       ? { ...guest, heardAlarm: true as const }
       : guest
   })
