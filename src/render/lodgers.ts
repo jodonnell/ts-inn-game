@@ -398,7 +398,7 @@ export const LODGERS: readonly Lodger[] = [
           lump(
             head.on([aside, up, out], 0.012),
             ...([[size, 0.85 * size, size], white] as const),
-            { sides: 10, rings: 7 },
+            { sides: 8, rings: 6 },
           ),
         ),
         // The lily
@@ -407,7 +407,7 @@ export const LODGERS: readonly Lodger[] = [
           return lump(
             [x + 0.045 * Math.cos(turn), y + 0.045 * Math.sin(turn), z + 0.02],
             ...([[0.05, 0.02, 0.014], 0xfffdf6] as const),
-            { tilt: turn, sides: 8, rings: 5 },
+            { tilt: turn, sides: 6, rings: 4 },
           )
         }),
         lump([x, y, z + 0.034], [0.016, 0.016, 0.03], 0xe8b23c),

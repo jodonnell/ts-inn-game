@@ -11,6 +11,8 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
 import { distance, roomAt } from "@/src/sim/world"
+import { NO_INPUT } from "@/src/sim/input"
+import { randomBelow } from "@/src/sim/random"
 import { interactionsOf } from "@/src/sim/interaction"
 import { startleGuests } from "@/src/sim/intruding"
 import { happinessOf, reasonsOf } from "@/src/sim/stays"
@@ -276,6 +278,10 @@ describe("the morning after", () => {
     expect(read).toEqual({ ok: true, state: asks })
   })
 
+  it("has until ten, as she says", () => {
+    expect(rules.wantsUntil).toBe(10 * 60)
+  })
+
   it("has a press beside her hand one over, but not the evening before", () => {
     const state = withOne(asks)
     const [player] = state.players
@@ -438,3 +444,36 @@ describe("Priscilla herself", () => {
     expect(ownerOf(begun).look).toBe(look)
   })
 })
+
+it("comes to an end whatever players do meanwhile, also if one leaves with something", () => {
+  for (const seed of [1, 2]) {
+    let state = priscillasEvening(world, { seed, players: ["ann", "bob"] })
+    const end = (state.troubles.day + 1) * MINUTES_PER_DAY + rules.wantsUntil
+    let random = seed
+    const draw = (max: number) => {
+      const drawn = randomBelow(random, max)
+      random = drawn.random
+      return drawn.value
+    }
+    /** They walk one way for a while, and press now and then. */
+    let ways = [0, 0, 0, 0]
+    for (let i = 0; minutesOf(state) <= end + 1; i += 1) {
+      if (i % 25 === 0) ways = ways.map(() => draw(3) - 1)
+      const [ax, ay, bx, by] = ways as (-1 | 0 | 1)[]
+      const isLeaving = minutesOf(state) > end - 60
+      state = tick(world, state, {
+        ann: { ...(draw(15) === 0 ? PRESS : NO_INPUT), moveX: ax, moveY: ay },
+        bob: isLeaving
+          ? { ...NO_INPUT, away: "forGood" }
+          : { ...(draw(15) === 0 ? PRESS : NO_INPUT), moveX: bx, moveY: by },
+      })
+      if (i % 100 === 0 && stateOf(state, world) !== state)
+        expect.fail(`No such state, with seed ${seed} at step ${state.step}`)
+    }
+    expect(state.priscilla).toBeUndefined()
+    expect(state.keepsakes).toEqual({})
+    expect(state.guests.map(({ pottersTo }) => pottersTo)).not.toContainEqual(
+      expect.anything(),
+    )
+  }
+}, 60_000)

@@ -61,7 +61,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some with neither, Priscilla Oake gives her belongings away
+  (`keepsakesAt`). No more than that goes wrong on a day.
+- **Priscilla Oake** (`priscilla.ts`) is the first who comes in on such a day, with a look that nobody else has
+  (`keepsakes.look`). If nobody does, another guest does the same. In the evening she lays five things in the hallway, and
+  others come out one at a time and carry one home each. From 7 AM she stands by her door and wants all of it back by 10,
+  handed over in person: a star more, or one less. Whoever has one of them in their room minds nobody who comes for it
+  then. `priscilla` in the state is there until it is over, and `keepsakes` has each thing that she is without, on a floor
+  or in hand, of a player or a guest. They are no litter, and no room is unclean for them. Who is about this has the
+  plan to `potter`: they walk to `pottersTo` and see to it there.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -455,5 +463,6 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+  `?event=priscilla` has Play alone begin on the evening of an event: `staged.ts` in `src/sim/` lists them.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

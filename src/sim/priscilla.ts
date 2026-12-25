@@ -363,7 +363,10 @@ const askBack = (world: World, state: GameState, config: Config): GameState => {
   })
   const door = outsideOf(world, her.room!)
   if (!her.pottersTo)
-    return her.plan === "stay" && !her.abed && !isBothered(her.doing)
+    return her.plan === "stay" &&
+      !her.abed &&
+      !her.wants &&
+      !isBothered(her.doing)
       ? withHer({ ...her, pottersTo: door })
       : state
   if (her.plan !== "potter" || !isAt(her, door)) return state

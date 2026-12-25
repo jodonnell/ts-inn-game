@@ -1281,6 +1281,24 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## Priscilla Oake
+
+What a guest gives away in the evening and wants back in the morning: see `src/sim/priscilla.ts`.
+
+- It is on 12 of a hundred later days, in place of days on which nothing went wrong. Default: so.
+- She is the first new guest of that day. If nobody new comes, one of those who are there does the same, with lines that
+  fit anybody. If she is sent away or has no room by the evening, another does. Default: so.
+- She stays for one more night if she would have left in the morning, and pays for it. Default: so.
+- Three others take one thing each, so two are left in the hallway. Players can carry them all off before, which saves them
+  the way in the morning. Default: so.
+- What a guest took lies on the floor of their room. From 7 AM they mind nobody who comes for it, but one who is asleep
+  can still wake from the door, as ever. Default: so.
+- All of it by 10 AM is a star more, and anything missing a star less, however little. There is no tip. Default: so.
+- What isn't back by then is gone, also out of a player's hands. Default: so.
+- With empty hands, players are shown the door towards the nearest thing that is missing. Default: so.
+- `?event=priscilla` works for a game alone, not for one of two. Default: so.
+- Her name is nowhere to be read yet, as guests have none in the game. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
