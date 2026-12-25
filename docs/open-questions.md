@@ -1501,7 +1501,7 @@ The plan is `docs/outer-loop-plan.md`.
   that is made in an inn with other cobwebs has them mixed up, unless SAVE_VERSION rises with those. Default: so, as a test
   asks for that whenever there are others, and it would do no harm.
 - Codes start with INN2 now, as they have one character in place of each of 32 names of fields. A code from before is
-  called older, and one of these is newer to a game from before. Default: so.
+  called older, and one of these is newer to a game from before. Default: so. **Since then with INN3: see below.**
 - Measured on days 1, 2, 3, 5 and 10, in four games in which players see to everything and three of a full inn that nobody
   cleans: the longest code went from 2525 characters to 1545 in the first, and from 2028 to 1856 in the others. Neither
   grows from day to day any more. More could still be saved in guests, who take some 100 characters each. Default: enough.
@@ -1797,3 +1797,10 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - Percy's name is in his first words and in the report's reasons, and nowhere else. Default: so.
 - His sleeve that moves, and his lines for a complaint and at night, but "Not the lady!", aren't in. Default: left out.
 - SAVE_VERSION 91, no upgrade. Default: so.
+
+## Save codes with animals in them
+
+- What animals leave in the state made codes of long games up to 2072 characters long, over the 2000 that a message
+  takes. So 64 more names of fields have a character of their own in a code, which now starts with INN3. Default: so.
+- What later days have brought is kept by the whole names of the events, some 12 characters of a code each. With a few
+  dozen events that alone may be too long. Should a save have a number or a short word for each? Default: later.
