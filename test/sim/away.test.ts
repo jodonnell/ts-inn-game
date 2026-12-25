@@ -3,7 +3,13 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { doorOf } from "@/src/sim/doors"
+import { innWorld as wholeInn } from "@/src/sim/rooms"
+import { tick } from "@/src/sim/tick"
+import { roomAt } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { emptyInn } from "./sallysDay"
+import { DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 
 const BRIEFLY: PlayerInput = { ...NO_INPUT, away: "briefly" }
 const GUEST = "soaked-guest"
@@ -80,6 +86,37 @@ it("leaves them their key, until they are away for good", () => {
   expect(bobIn(given)).toEqual(bobIn(away))
   expect(step(given, { ...NO_INPUT, away: "forGood" }).keys).toBe(given.keys)
 })
+
+it.each(["briefly", "forGood"] as const)(
+  "lets a guest go down to pay past a player lost in their doorway: %s",
+  (away) => {
+    const room = "room-2"
+    const { hallwayEntrance, guestDestination } = wholeInn.guestRooms[room]
+    const inn = emptyInn(1, 9 * HOUR)
+    const { doing: _, ...guest } = fridayNight(wholeInn).guests.find(
+      (each) => each.room === room,
+    )!
+    void _
+    let state: GameState = {
+      ...inn,
+      guests: [{ ...guest, plan: "bringKey", place: guestDestination }],
+      keys: { ...inn.keys, [room]: { kind: "guest", id: guest.id } },
+      players: [...inn.players, { id: "bob", place: hallwayEntrance }],
+    }
+    const next = (bob: PlayerInput) => {
+      state = tick(wholeInn, state, { bob })
+    }
+    const isBefore = (hour: number) => minutesOf(state) < DAY + hour * HOUR
+    while (isBefore(10) && !state.doors[doorOf(wholeInn, room)!.id])
+      next(NO_INPUT)
+    while (isBefore(10) && roomAt(wholeInn, bobIn(state).place) !== room)
+      next({ ...NO_INPUT, moveY: 1 })
+    expect(state.payments).toEqual([])
+    while (isBefore(12) && state.payments.length === 0)
+      next({ ...NO_INPUT, away })
+    expect(state.payments).toHaveLength(1)
+  },
+)
 
 it("skips the opening scene without those who are away", () => {
   const scene = createGame(innWorld, {

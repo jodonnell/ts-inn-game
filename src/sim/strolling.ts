@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { doorTapOf, isBoardedUp, passageTowards } from "./doors"
+import { doorTapOf, isInDoorway, isBoardedUp, passageTowards } from "./doors"
 import type { Around } from "./guests"
 import type { Walked } from "./mud"
 import type { GameState, Guest } from "./state"
@@ -155,8 +155,13 @@ export const walkToGoal = (
   }
   if (!through.shut)
     return { ...still, ...walkInRoom(world, from, goal, config) }
-  // It is closed only once nobody stands in it.
-  if (!doorTapOf(world, door, around, config)) return still
+  // It is closed only once nobody stands in it. For who is away it is left open.
+  if (!doorTapOf(world, door, around, config)) {
+    const players = around.players.filter(({ away }) => !away)
+    return isInDoorway(door, { ...around, players }, config)
+      ? still
+      : { ...still, through: undefined }
+  }
   const shut = { ...doors, [door.id]: false }
   return { ...still, through: undefined, doors: shut }
 }
