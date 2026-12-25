@@ -99,6 +99,16 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /** Shouted by one whose bed has broken: see brokenBed.ts. */
+  | "bedBroke"
+  | "spareInCloset"
+  | "sleepsOnFloor"
+  /** And as another comes, or none does. */
+  | "bedIsHere"
+  | "bedIsHereLate"
+  | "takesYourBed"
+  /** Shouted from bed by one whom somebody who drags a bed has woken. */
+  | "whatIsThatNoise"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -534,6 +544,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  bedBroke: criedOut(9, 20),
+  spareInCloset: criedOut(27, 11),
+  sleepsOnFloor: criedOut(33),
+  bedIsHere: plain(20, 23),
+  bedIsHereLate: plain(8, 31),
+  takesYourBed: criedOut(10, 22),
+  whatIsThatNoise: shouted(20, 20),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

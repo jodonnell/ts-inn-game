@@ -1307,6 +1307,26 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   came to that. Default: so.
 - Nobody knows of it who was led home in time, and so nobody says thanks. Should Sally hear of it? Default: later.
 
+## A bed that breaks
+
+- It breaks on some later days, whatever the weather, and never in the night of a sleepwalker. Default: so.
+- At midnight players are often in bed. The crash gets them up, but for who still reads the report on their day, and they
+  can go back to bed at once, which opens that report again. Default: so.
+- It breaks under somebody who is alone in their room and in bed. If nobody is by midnight, it waits for that until 3 AM, and
+  then there is none. Default: so.
+- The guest stays in what is left of the bed and shouts. They mind nobody who comes in, also for a while after. Default: so.
+- E takes hold of the spare bed, and lets go of it. Who has hold of it can open doors, but do nothing else. Whoever doesn't
+  hold it isn't in its way, and it isn't in theirs. Default: so.
+- One who drags it walks at two fifths of the usual pace, and each step within 3 tiles of a sleeper's door wakes them with a
+  chance of 1%. Being woken costs as much as ever, 2 stars. Too hard for one alone? Default: so, to be seen in play.
+- With another within 75 minutes of the clock the guest is pleased, by 1 star. Later than that it changes nothing. With none
+  after 2 hours, or 3 while somebody has hold of it, it costs 2 stars. Default: so.
+- They then have the manager's bed until 6 AM, and players share the daybed. The spare bed can't be brought any more, and is
+  gone from where it was. Default: so.
+- The spare bed is in the closet only while one is broken, and nobody has to carry the broken one away. Default: so.
+- The crash and the bumps are the slam of a door, played lower. Default: so, until there is a sound for it.
+- Earplugs don't help against a bed that is dragged past, as its chance in a step is too small to halve. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

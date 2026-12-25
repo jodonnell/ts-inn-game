@@ -1,3 +1,4 @@
+import { startBrokenBed } from "./brokenBed"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { startSleepwalk } from "./sleepwalking"
@@ -27,6 +28,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 2 },
     // 1:45 to 2:15 AM, so that it is over before the next day begins
     comes: { from: 25 * 60 + 45, to: 26 * 60 + 15 },
+    // Both get players out of bed, and show them where to go.
+    notWith: ["broken-bed"],
     start: startSleepwalk,
     tryOut: { before: 10, prepare: stayOn, inBed: true },
   },
@@ -36,5 +39,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60, to: 19 * 60 + 30 },
     start: startToddler,
     tryOut: { prepare: stayOn },
+  },
+  {
+    id: "broken-bed",
+    ...{ weight: 1, fromDay: 2 },
+    // At midnight
+    comes: { from: 24 * 60, to: 24 * 60 + 1 },
+    notWith: ["sleepwalker"],
+    start: startBrokenBed,
+    tryOut: { before: 10, prepare: stayOn },
   },
 ]

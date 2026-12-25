@@ -25,6 +25,7 @@ import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
+import { pace, type SpareTap } from "./spareBed"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -87,6 +88,7 @@ export type Did =
   | ChatTap
   | CartTap
   | ShooTap
+  | SpareTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -134,7 +136,7 @@ export const stepPlayer = (
   const playerSpeed = burdenedSpeed(state, player.id, config)
   const walked =
     playerSpeed === null
-      ? go(world, state.doors, player, input, config)
+      ? go(world, state.doors, player, ...pace(state, player, input, config))
       : go(world, state.doors, player, withoutRunning(input), {
           ...{ ...config, playerSpeed },
         })

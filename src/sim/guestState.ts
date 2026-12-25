@@ -162,6 +162,8 @@ export type Doings = Readonly<{
     | "bringKey"
     | "checkOut"
     | "leave"
+    /** Their bed is broken, and they have the manager's: see brokenBed.ts. */
+    | "takesBed"
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
@@ -440,4 +442,10 @@ export type Memories = Readonly<{
   foundInBed?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
+  /**
+   * Their bed broke, and how soon another came: see brokenBed.ts. `at` is the step of the
+   * first state in which it was there, or in which they gave up on it. It is missing
+   * until then, and stays.
+   */
+  newBed?: Readonly<{ at: number; came: "soon" | "late" | "never" }>
 }>

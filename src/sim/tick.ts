@@ -7,6 +7,8 @@ import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
+import { stepBedWaits, stepBrokenBed } from "./brokenBed"
+import { haul } from "./spareBed"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
@@ -207,6 +209,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   stepTrouble,
+  stepBrokenBed,
 ]
 
 /**
@@ -234,7 +237,8 @@ const stepPlay = (
   )
   const now = state.step + 1
   const minutes = timeAfter(state, config)
-  const settled = settle(world, state, stepped, config)
+  const done = settle(world, state, stepped, config)
+  const settled = { ...done, ...haul(world, state.players, done, config) }
   const promised = keepPromises(world, settled, state)
   const kept = keptRoomsOf(world, state)
   const asked = speakUp(world, promised, now, config, kept)
@@ -256,10 +260,11 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const after = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  return stepBedWaits(world, after, config)
 }
 
 /**

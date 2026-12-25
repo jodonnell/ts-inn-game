@@ -18,6 +18,7 @@ import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
+import { spareAreaOf } from "@/src/sim/spareBed"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
 import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
@@ -84,6 +85,7 @@ export const tapMarkOf = (
     case "leaveCart":
     case "unload":
     case "catch":
+    case "letGoOfBed":
       return null
     case "takeCart":
       return cartMark(state, config)
@@ -94,6 +96,11 @@ export const tapMarkOf = (
         ? { kind: "litter", id: thing.id, area: thing }
         : cartMark(state, config)
     }
+    case "holdBed":
+      return {
+        ...{ kind: "bed", id: "spare-bed" },
+        area: spareAreaOf(state.brokenBed!, config),
+      }
     case "putBack":
     case "leaveCoffee":
     case "leaveTowel":

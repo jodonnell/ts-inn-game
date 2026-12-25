@@ -86,10 +86,12 @@ export const isLikely = (guest: Guest) => {
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (guest.seat !== undefined || isDownstairs(guest)) {
     if (!isSeatLikely(guest)) return false
-  } else if (doing !== undefined && plan !== "stay") return false
+  } else if (doing !== undefined && plan !== "stay" && plan !== "takesBed")
+    return false
   if (isInSeat(guest) && !isDownstairs(guest)) return false
   // Nobody sleeps on their way, nor once they are up to check out.
-  if (guest.abed && (plan !== "stay" || guest.checkOutAt !== undefined))
+  const isForNight = plan === "stay" || plan === "takesBed"
+  if (guest.abed && (!isForNight || guest.checkOutAt !== undefined))
     return false
   if (wasHere && !isStayingOn(guest) && !isGoing) return false
   if (wasHere && wrong !== null) return false

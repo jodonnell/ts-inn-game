@@ -7,6 +7,7 @@ import { isBroken } from "@/src/sim/disrepair"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
+import { bedNight as nightOf } from "../sim/bedNight"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
@@ -182,11 +183,21 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
+  "bedWaits: number",
   "bins.room-1: number",
   "bins.room-3: number",
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: number",
+  "brokenBed.goesHome: boolean",
+  "brokenBed.guest: string",
+  "brokenBed.heldBy[]: string",
+  "brokenBed.room: string",
+  "brokenBed.since: number",
+  "brokenBed.spare.room: string",
+  "brokenBed.spare.x: number",
+  "brokenBed.spare.y: number",
+  "brokenBed.takes: boolean",
   "cans.supply-closet: number",
   "cart.ahead.x: number",
   "cart.ahead.y: number",
@@ -310,6 +321,8 @@ const SHAPE = [
   "guests[][12].mudLeft: number",
   "guests[][12].nearBoards: number",
   "guests[][12].nearWebs: number",
+  "guests[][12].newBed.at: number",
+  "guests[][12].newBed.came: string",
   "guests[][12].noCoffee: boolean",
   "guests[][12].notMadeUp: boolean",
   "guests[][12].outing.at: number",
@@ -1034,9 +1047,31 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{ ...known, toddler },
     guests: known.guests.map((guest) => ({ ...guest, toddler: "back" })),
   }))
+  // A bed breaks, is carried off with, and its guest takes another.
+  const bedNight = nightOf(innWorld, {
+    ...{ seed: 1, players: ["ann"] },
+  })
+  const bedBreaks = until(
+    innWorld,
+    bedNight,
+    ({ brokenBed }) => brokenBed !== null,
+    { latest: 4 * DAY },
+  ).at(-1)!
+  const bedNightOn = until(
+    innWorld,
+    {
+      ...bedBreaks,
+      brokenBed: { ...bedBreaks.brokenBed!, heldBy: ["ann"] },
+    },
+    ({ brokenBed }) => brokenBed?.goesHome === true,
+    { latest: 4 * DAY },
+  )
   const states = [
     ...[mouseComes, ...walks.filter((_, i) => i % 10 === 0), walks.at(-1)!],
     ...[toddlerComes, ...toddlers],
+    ...[{ ...bedNight, bedWaits: 4 * DAY }, bedBreaks],
+    ...bedNightOn.filter((_, i) => i % 100 === 1),
+    ...[bedNightOn[0], bedNightOn.at(-1)!],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1109,6 +1144,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bedBroke",
+      "bedIsHere",
+      "bedIsHereLate",
       "bringAMop",
       "buysSnack",
       "callsOut",
@@ -1247,13 +1285,16 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsOn",
       "singsSoftly",
       "singsSoftlyOn",
+      "sleepsOnFloor",
       "sleptWell",
       "smellsGood",
       "somebodyCouldTrip",
+      "spareInCloset",
       "stillThere",
       "stopShoving",
       "stretchesLegs",
       "stubbedMyToe",
+      "takesYourBed",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
@@ -1282,6 +1323,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatDidItCost",
+      "whatIsThatNoise",
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",
@@ -1400,6 +1442,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "return",
       "sit",
       "stay",
+      "takesBed",
       "wait",
       "walk",
     ],

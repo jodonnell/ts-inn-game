@@ -493,6 +493,13 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.toddler && {
     toddler: withPlaces(state.toddler, (place) => byRoom(world, place)),
   }),
+  // Nothing is said of a broken bed while there is none.
+  brokenBed: state.brokenBed
+    ? {
+        ...state.brokenBed,
+        spare: byRoom(world, state.brokenBed.spare),
+      }
+    : undefined,
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -595,6 +602,13 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
+
+/** The broken bed of a save, with the spare one where it is in this inn, or null if none is. */
+const brokenBedInInn = (world: World, saved: unknown) => {
+  if (typeof saved !== "object" || saved === null) return null
+  const { spare } = saved as Readonly<{ spare: RoomPlace }>
+  return { ...saved, spare: inInn(world, spare) }
+}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -735,6 +749,7 @@ export const placedInInn =
       ...(state.toddler !== undefined && {
         toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
       }),
+      brokenBed: brokenBedInInn(world, state.brokenBed),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

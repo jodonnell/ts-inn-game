@@ -39,6 +39,7 @@ import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
+import { holdingTapOf, holdTapOf, type SpareTap } from "./spareBed"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -114,6 +115,7 @@ export type TapTarget =
   | BasketFullTap
   | NeedsHandsTap
   | ShooTap
+  | SpareTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -286,6 +288,8 @@ const tapTarget = (
     const push = pushingTapOf(world, state, player, config)
     if (push) return push
   }
+  const spare = isEmpty && holdTapOf(world, state, player, config)
+  if (spare) return spare
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -376,7 +380,8 @@ export const canAct = (
  * state and place. A press is answered after that step's walk, which can give
  * a different answer from the hint the player last got. While they talk,
  * it does all of this too, and answers only where it has nothing else to do:
- * see `answersWithInteract`. With the report
+ * see `answersWithInteract`. Who has hold of the spare bed only opens doors, or lets go of it.
+ * With the report
  * open it only closes that: see report.ts. With nothing at all to tap or hold,
  * they say something kind to a guest beside them, see kindWords.ts, or calm one down
  * who is in a panic, see mice.ts. After that, but
@@ -397,6 +402,8 @@ export const interactionsOf = (
   config: Config,
 ): Interactions => {
   if (!canAct(state, player)) return { tap: null, hold: null }
+  const letsGo = holdingTapOf(world, state, player, config)
+  if (letsGo) return { tap: letsGo, hold: null }
   const tap = tapTarget(world, state, player, config)
   // The stove stands beside the rack, where a key is to be had at once.
   const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"

@@ -6,6 +6,7 @@ import {
   THANKS_FOR_LUGGAGE,
 } from "@/src/sim/awaiting"
 import { CLUES } from "@/src/sim/clues"
+import { BED_SHOUTS } from "@/src/sim/brokenBed"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
@@ -53,6 +54,8 @@ describe("the dialogue", () => {
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",
       ...["toddlerRanOff", "toddlerIsBack", "toddlerWoreOut"],
+      ...[...BED_SHOUTS, "bedIsHere", "bedIsHereLate", "takesYourBed"],
+      "whatIsThatNoise",
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

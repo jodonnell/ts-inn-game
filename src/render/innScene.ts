@@ -55,6 +55,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
 import { createMice } from "./mice"
+import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -159,8 +160,9 @@ export const createInnScene = (
   const showDrips = createDripsView(stage, crowd.standingAt)
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
+  const spareBed = createSpareBedView(world, config, material)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  inn.add(mice.group, geese.group, spareBed.mesh, flood.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -310,6 +312,7 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      spareBed.show(frame, shown, seconds)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)

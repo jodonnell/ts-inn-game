@@ -178,6 +178,22 @@ const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
 /** The cat only lies on a bed that is made. */
 const isCatRight: Rule = (_, { cat, fixtures }) =>
   cat?.on === undefined || fixtures[cat.on].done
+/** Only who has a broken bed is up for it, or has the manager's, and only players hold one. */
+const isBrokenBedRight: Rule = (_, state) => {
+  const { step, guests, players, brokenBed, bedWaits } = state
+  const elsewhere = guests.filter(({ plan }) => plan === "takesBed")
+  if (!brokenBed) return elsewhere.length === 0
+  const { guest, room, since, heldBy, takes } = brokenBed
+  const playerIds = idsOf(players)
+  return (
+    since <= step &&
+    bedWaits === undefined &&
+    heldBy.every((id) => playerIds.has(id)) &&
+    guests.some((each) => each.id === guest && each.room === room) &&
+    elsewhere.length === (takes ? 1 : 0) &&
+    elsewhere.every(({ id }) => id === guest)
+  )
+}
 
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
@@ -495,7 +511,13 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, isToddlerRight, areIdsTheirOwn],
+  ...[
+    areEventsInTime,
+    isWindInTime,
+    isToddlerRight,
+    isBrokenBedRight,
+    areIdsTheirOwn,
+  ],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[

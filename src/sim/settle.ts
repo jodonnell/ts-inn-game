@@ -14,6 +14,7 @@ import { payEvening } from "./money"
 import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
+import { takeHold } from "./spareBed"
 import type { GameState } from "./state"
 import type { Stepped, Did } from "./stepPlayer"
 import {
@@ -71,6 +72,7 @@ type Shared = Pick<
   | "extras"
   | "cat"
   | "toddler"
+  | "brokenBed"
 >
 
 /**
@@ -90,6 +92,7 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, toddler } = state
+  const { brokenBed } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -188,6 +191,12 @@ export const settle = (
         case "basketFull":
         case "needsHands":
           return current
+        case "holdBed":
+        case "letGoOfBed":
+          return {
+            ...current,
+            brokenBed: takeHold(current.brokenBed, did, player.id),
+          }
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -212,7 +221,7 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart },
+      ...{ luggage, cart, brokenBed },
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...(toddler && { toddler }),

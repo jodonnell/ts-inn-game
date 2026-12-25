@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  BrokenBed,
   Goose,
   GooseState,
   Arrivals,
@@ -63,6 +64,8 @@ export const eventsIn = (
   | "troubles"
   | "toddler"
   | "toddlerWaits"
+  | "brokenBed"
+  | "bedWaits"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -215,6 +218,16 @@ export const eventsIn = (
     },
   )
 
+  const isBrokenBed = where(
+    recordOf<BrokenBed>({
+      ...{ guest: isId, room: keyOf(world.guestRooms), since: isStep },
+      ...{ spare: isPlace, heldBy: setOf(isId) },
+      ...{ takes: maybe(isTrue), goesHome: maybe(isTrue) },
+    }),
+    ({ heldBy, takes, goesHome }) =>
+      heldBy.length <= (takes ? 0 : 2) && (takes || !goesHome) === true,
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -262,6 +275,8 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    brokenBed: orNull(isBrokenBed),
+    bedWaits: maybe(isMinute),
     phone: isPhone,
     maid: isMaid,
   }

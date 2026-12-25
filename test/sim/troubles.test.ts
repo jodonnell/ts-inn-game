@@ -199,6 +199,16 @@ describe("the list of what may go wrong", () => {
       )
   })
 
+  it("never has a bed break on the night of a sleepwalker", () => {
+    const both = ["sleepwalker", "broken-bed"]
+    const nights = [1, 2, 3, 4, 5]
+      .flatMap((seed) => drawnOn(seed))
+      .map((state) => both.filter((id) => dueIn(state, id) !== undefined))
+    for (const id of both)
+      expect(nights.some((ids) => ids.includes(id))).toBe(true)
+    expect(nights.filter((ids) => ids.length > 1)).toEqual([])
+  })
+
   it.each(LATER_EVENTS)(
     "has $id come within a day, on none of the first ones",
     (event) => {

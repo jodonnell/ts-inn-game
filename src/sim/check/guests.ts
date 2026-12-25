@@ -71,7 +71,7 @@ const isPlan = keyOf<Guest["plan"]>({
     return: 0,
     complain: 0,
   },
-  ...{ bringKey: 0, checkOut: 0, leave: 0 },
+  ...{ bringKey: 0, checkOut: 0, leave: 0, takesBed: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
@@ -108,6 +108,8 @@ export const isReason = keyOf<Reason>({
     luggageSoon: 0,
     luggageLate: 0,
     carriedLuggage: 0,
+    newBedSoon: 0,
+    noNewBed: 0,
     noCoffee: 0,
     cookies: 0,
     bathrobes: 0,
@@ -309,6 +311,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     foundInBed: maybe(isTrue),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
+    newBed: maybe(
+      recordOf<NonNullable<Guest["newBed"]>>({
+        at: isStep,
+        came: keyOf({ soon: 0, late: 0, never: 0 }),
+      }),
+    ),
     mouseSteps: maybe(whole(0, mostMouseSteps(config))),
     through: maybe(isThrough),
   })
@@ -353,6 +361,9 @@ const isLikelyIn = (world: World, config: Config) => {
     if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
       return false
     if (guest.plan === "atMachine") return isAtMachine(place)
+    // Where that is goes by the broken bed: see together.ts.
+    if (guest.plan === "takesBed")
+      return doing === undefined || doing === "sleeping"
     if (isDownstairs(guest)) return isWhereTheySit(guest)
     if (room === null || doing === undefined) return true
     if (isSleepwalking(doing) && !isOffToRight(guest)) return false

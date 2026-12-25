@@ -514,6 +514,23 @@ export type Troubles = Readonly<{
   seen: readonly string[]
 }>
 
+/** A guest's bed that has broken, and what becomes of it: see brokenBed.ts. */
+export type BrokenBed = Readonly<{
+  /** Whose bed it is, by their id, and in which room. */
+  guest: string
+  room: string
+  /** The step of the first state with it. */
+  since: number
+  /** Where the middle of the spare bed is, */
+  spare: Place
+  /** and the ids of the players who have hold of it: two at most. */
+  heldBy: readonly string[]
+  /** Its guest has had enough, and has the manager's bed. It is missing until then. */
+  takes?: true
+  /** It is morning, and they go home from there. */
+  goesHome?: true
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -625,6 +642,13 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null while no bed is broken. */
+  brokenBed: BrokenBed | null
+  /**
+   * Until when one is to break as soon as somebody is in it, in minutes since the game's
+   * first midnight. It is missing but on such a night on which nobody was in bed in time.
+   */
+  bedWaits?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
