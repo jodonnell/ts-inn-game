@@ -36,5 +36,14 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The toddler who runs off from bedtime: see toddler.ts. */
+    toddler: {
+      /** One does on so many days of a hundred, with neither rain nor a mouse, */
+      percent: 15,
+      /** from one of these times on, in minutes after midnight, */
+      comes: { from: 18 * 60, to: 19 * 60 + 30 },
+      /** and at most so many minutes later, if no guest is up in their room before. */
+      waits: 60,
+    },
   },
 }

@@ -435,6 +435,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
+  ...(state.toddler && {
+    toddler: withPlaces(state.toddler, (place) => byRoom(world, place)),
+  }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -661,6 +664,9 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
+      ...(state.toddler !== undefined && {
+        toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

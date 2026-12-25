@@ -70,6 +70,12 @@ const areEventsInTime: Rule = (_, state, config) => {
   )
 }
 
+/** The toddler ran off before now, and whoever has them by the hand is a player. */
+const isToddlerRight: Rule = (_, { step, toddler, players }) =>
+  !toddler ||
+  (toddler.since <= step &&
+    (toddler.by === undefined || idsOf(players).has(toddler.by)))
+
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
@@ -391,7 +397,7 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
+  ...[areEventsInTime, isWindInTime, isToddlerRight, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],

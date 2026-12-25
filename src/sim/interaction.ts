@@ -6,6 +6,7 @@ import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
+import { catchTapOf, type CatchTap } from "./toddler"
 import { calmTapOf, type CalmTap } from "./mice"
 import {
   allCarriedBy,
@@ -68,6 +69,7 @@ export type TapTarget =
   | HushTap
   | GreetTap
   | CalmTap
+  | CatchTap
   | ChatTap
   | BedtimeTap
 
@@ -148,6 +150,8 @@ const isByTheirGuest = (
  * not there is one to talk to, so a press that comes too late never does
  * something else.
  *
+ * Next is a toddler on the run, who is out of reach again in no time, whatever is in hand.
+ *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, but for towels beside sheets or the other way
@@ -178,6 +182,8 @@ const tapTarget = (
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
+  const caught = catchTapOf(world, state, place, config)
+  if (caught) return caught
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0
   /** Also with sheets or towels in hand, there is one free for the others. */

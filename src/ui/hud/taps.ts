@@ -59,6 +59,7 @@ export const tapMarkOf = (
     case "putDown":
     case "greet":
     case "calm":
+    case "catch":
       return null
     case "putBack":
     case "leaveCoffee":

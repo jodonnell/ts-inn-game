@@ -25,6 +25,7 @@ import {
 } from "./talking"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { catchToddler } from "./toddler"
 import type { World } from "./world"
 
 /*
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "toddler"
 >
 
 /**
@@ -121,6 +123,11 @@ export const settle = (
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
+        case "catch":
+          return {
+            ...current,
+            toddler: catchToddler(current.toddler, player.id),
+          }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
@@ -182,6 +189,7 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras },
+      ...(state.toddler && { toddler: state.toddler }),
       players: stepped.map(({ player }) => player),
     },
   )

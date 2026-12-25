@@ -11,11 +11,12 @@ import type {
   Maid,
   Power,
   Phone,
+  Toddler,
   Troubles,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
-import type { World } from "../world"
+import { isInStreet, type World } from "../world"
 import {
   type Is,
   type Fields,
@@ -59,6 +60,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "toddler"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -142,6 +144,33 @@ export const eventsIn = (
     ({ calls }) => world.phone !== undefined || calls.length === 0,
   )
 
+  const { prints, printEvery, rests } = config.toddler
+  /** They never get out on the street, and somebody has their hand only if they are held. */
+  const isToddler = where(
+    recordOf<Toddler>({
+      place: isPlace,
+      home: keyOf(world.guestRooms),
+      does: keyOf<Toddler["does"]>({
+        runs: 0,
+        giggles: 0,
+        held: 0,
+        goesHome: 0,
+      }),
+      random: isRandom,
+      since: isStep,
+      rests: whole(0, rests.to),
+      prints: whole(0, prints),
+      far: whole(0, printEvery * config.unitsPerTile),
+      way: maybe(isWay),
+      by: maybe(isId),
+      brought: maybe(isTrue),
+    }),
+    ({ place, does, by, brought }) =>
+      !isInStreet(world, place) &&
+      (does === "held") === (by !== undefined) &&
+      (brought === undefined || does === "goesHome"),
+  )
+
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
   const isArrivals = ({ day, came, due }: Arrivals) => {
     const { onFirst, later, ...first } = config.arrivals
@@ -168,12 +197,14 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      toddlerAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, toddlerAt }) =>
+      [rain, mouseAt, toddlerAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, toddlerAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -211,6 +242,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    toddler: maybe(isToddler),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

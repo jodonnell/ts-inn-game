@@ -287,6 +287,7 @@ const SHAPE = [
   "guests[][12].tipsy.again: number",
   "guests[][12].tipsy.hushed: number",
   "guests[][12].tipsy.voice: string",
+  "guests[][12].toddler: string",
   "guests[][12].unanswered: number",
   "guests[][12].waited: null",
   "guests[][12].waited: number",
@@ -478,6 +479,21 @@ const SHAPE = [
   "step: number",
   "stormHit.room-4: number",
   "stormHit.room-5: number",
+  "toddler.brought: boolean",
+  "toddler.by: string",
+  "toddler.does: string",
+  "toddler.far: number",
+  "toddler.home: string",
+  "toddler.place.room: string",
+  "toddler.place.x: number",
+  "toddler.place.y: number",
+  "toddler.prints: number",
+  "toddler.random: number",
+  "toddler.rests: number",
+  "toddler.since: number",
+  "toddler.way[].room: string",
+  "toddler.way[].x: number",
+  "toddler.way[].y: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -491,6 +507,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.toddlerAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -889,8 +906,24 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const toddlerComes: GameState = {
+    ...known,
+    troubles: { ...known.troubles, toddlerAt: DAY },
+  }
+  const { place: ranTo } = known.players[0]
+  const ranOff = {
+    ...{ place: ranTo, home: Object.keys(innWorld.guestRooms)[0], random: 1 },
+    ...{ since: 1, rests: 0, prints: 1, far: 0, way: [ranTo] },
+  }
+  const toddlers = [
+    { ...ranOff, does: "held", by: known.players[0].id } as const,
+    { ...ranOff, does: "goesHome", brought: true } as const,
+  ].map((toddler): GameState => ({
+    ...{ ...known, toddler },
+    guests: known.guests.map((guest) => ({ ...guest, toddler: "back" })),
+  }))
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, toddlerComes, ...toddlers],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +956,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1084,6 +1117,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
+      "toddlerIsBack",
+      "toddlerRanOff",
+      "toddlerWoreOut",
       "toiletRunsOver",
       "toiletWorks",
       "toiletWorksLate",
