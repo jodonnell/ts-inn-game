@@ -2,6 +2,8 @@
 
 export const KEEPSAKES = {
   keepsakes: {
+    /** What she looks like, as nobody else does: one more than `arrivals.looks` has. */
+    look: 9,
     /** How wide and deep each is as it lies on a floor. */
     size: { width: 1600, height: 1400 },
     /** She does it on so many later days of a hundred, on which nothing else goes wrong, */

@@ -41,6 +41,8 @@ export type LineId =
   | "settledIn"
   /** Said in place of those above by who comes in by day: see `asSaidBy` in talking.ts. */
   | "needsRoomToday"
+  /** In place of it by one who does so every year: see priscilla.ts. */
+  | "comesToDie"
   | "turnedAwayToday"
   | "assignedToday"
   | "reassignedToday"
@@ -466,6 +468,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   willLookAgain: { ...plain(10, 35), outcome: "sendBack" },
   isBetter: plain(19, 27, 23),
   settledIn: plain(43, 25),
+  comesToDie: { ...NEEDS_ROOM, sentences: [22, 16] },
   needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
   turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
   assignedToday: plain(22, 26, 24),
@@ -518,8 +521,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   hasAllBack: plain(17, 29),
   leavesTheRest: plain(32, 22),
   ifSheInsists: plain(21),
-  saidToTakeOne: plain(24),
-  wouldHaveWantedIt: plain(32),
+  saidToTakeOne: plain(25),
+  wouldHaveWantedIt: plain(29),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),

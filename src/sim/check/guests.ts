@@ -156,7 +156,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
   return recordOf<Guest>({
     id: isId,
-    look: whole(0, config.arrivals.looks - 1),
+    look: whole(0, Math.max(config.arrivals.looks - 1, config.keepsakes.look)),
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),

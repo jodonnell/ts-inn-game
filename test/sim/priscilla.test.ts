@@ -379,3 +379,62 @@ describe("the morning after", () => {
     expect(next.keepsakes).toEqual({})
   })
 })
+
+describe("Priscilla herself", () => {
+  const evening = priscillasEvening(world, { seed: 1, players: ["ann"] })
+  const { day } = evening.troubles
+  const noon = day * MINUTES_PER_DAY + 12 * 60
+  const { look } = rules
+  /** Two come in on the day of it, or of nothing. */
+  const twoCome = (troubles: GameState["troubles"]): GameState => ({
+    ...at(evening, noon),
+    guests: [],
+    keys: Object.fromEntries(
+      Object.keys(evening.keys).map((room) => [room, "rack" as const]),
+    ),
+    fire: { fed: noon, work: 0 },
+    players: [
+      {
+        id: "ann",
+        place: { x: world.desk.x, y: world.desk.y + CONFIG.unitsPerTile },
+      },
+    ],
+    troubles,
+    arrivals: { day, came: 0, due: [noon + 1, noon + 50] },
+  })
+  const both = (start: GameState) =>
+    untilSo(start, ({ guests }) => guests.length === 2).at(-1)!
+
+  it("is the first to come in on that day, and stays for the morning after", () => {
+    const state = both(twoCome(evening.troubles))
+    const [first, second] = state.guests
+    expect(first.look).toBe(look)
+    expect(first.checksOut).toBeGreaterThan(day + 1)
+    expect(second.look).toBeLessThan(CONFIG.arrivals.looks)
+    expect(stateOf(state, world)).toBe(state)
+    const { keepsakesAt: _, ...none } = evening.troubles
+    void _
+    for (const guest of both(twoCome(none)).guests)
+      expect(guest.look).toBeLessThan(CONFIG.arrivals.looks)
+  })
+
+  it("says at the desk what she has come for, and can be offered a room", () => {
+    const states = untilSo(
+      twoCome(evening.troubles),
+      ({ players: [{ talk }] }) => talk !== undefined,
+    )
+    const [ann] = states.at(-1)!.players
+    expect(ann.talk?.line).toBe("comesToDie")
+  })
+
+  it("is who gives her belongings away, if she is there", () => {
+    expect(evening.guests.filter((guest) => guest.look === look)).toHaveLength(
+      1,
+    )
+    const guests = evening.guests.toReversed()
+    const begun = untilSo({ ...evening, guests }, ({ priscilla }) =>
+      Boolean(priscilla),
+    ).at(-1)!
+    expect(ownerOf(begun).look).toBe(look)
+  })
+})

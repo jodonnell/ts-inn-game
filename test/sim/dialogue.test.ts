@@ -32,6 +32,7 @@ describe("the dialogue", () => {
       ...["settledIn", "needsRoomAgain", "complaintAgain"],
       ...["waitsForKey", "asksForPromised", "asksIfReady"],
       // In place of those, by who comes in by day
+      "comesToDie",
       ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
       ...["reassignedToday", "isBetterToday", "settledInToday"],
       "turnedAwayFull",

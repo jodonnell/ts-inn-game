@@ -66,6 +66,7 @@ export const es: Language = {
       "Me alegro de estar a salvo de esa tormenta.",
       "Ahora solo quiero dormir.",
     ],
+    comesToDie: ["He venido aquí a morir.", "¿Tienen café?"],
     needsRoomToday: [
       "¡La carretera está inundada!",
       "Tengo mojada hasta la ropa interior.",
@@ -125,7 +126,7 @@ export const es: Language = {
     givesAllAway: ["Adonde voy no me harán falta."],
     helpYourselves: ["¡Llévense lo que quieran!", "Me estoy muriendo."],
     wantsItBack: [
-      "Sigo aquí. Soy la primera sorprendida.",
+      "Sigo aquí. A mí también me sorprende.",
       "Quiero mis cosas. Antes de las diez.",
     ],
     missesHerThings: ["Lo regalé todo. ¿En qué estaría pensando?"],
@@ -137,7 +138,7 @@ export const es: Language = {
     ],
     ifSheInsists: ["Bueno, si insiste…"],
     saidToTakeOne: ["Dijo que tomáramos algo."],
-    wouldHaveWantedIt: ["Es lo que ella habría querido."],
+    wouldHaveWantedIt: ["Es lo que habría querido."],
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],

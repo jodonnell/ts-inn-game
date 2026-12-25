@@ -15,7 +15,8 @@ import { distance, middleOf, roomAt, type Place, type World } from "./world"
 
 /*
  * Priscilla Oake, 81, has come here to die, as she does every year, and is in excellent
- * health. On some evenings a guest turns out to be her: she walks out of her room and lays
+ * health. On some days she is the first who comes in (see arrivals.ts), or if nobody does,
+ * another guest takes after her: in the evening she walks out of her room and lays
  * her belongings in a row in the hallway, for anybody to have. A few other guests come out
  * one after another and carry one home each. Players can put things out of their sight.
  *
@@ -123,13 +124,22 @@ const setOff = (state: GameState, guest: Guest): Guest => {
 }
 
 /** Who she is: rather one who stays for longer, as she wants to be there in the morning. */
-const whoIsShe = (world: World, state: GameState, today: number) => {
+const whoIsShe = (
+  world: World,
+  state: GameState,
+  today: number,
+  config: Config,
+) => {
   const idle = state.guests
     .filter((guest) => isIdle(state, guest))
     .filter(({ room }) => {
       const { closesOn = Infinity } = world.guestRooms[room]
       return Object.hasOwn(state.stormHit, room) || closesOn > today + 2
     })
+  const isHer = ({ look, room }: Guest) =>
+    room !== null && look === config.keepsakes.look
+  // Nobody else is while she is there, but if she has found no room.
+  if (state.guests.some(isHer)) return idle.find(isHer)
   return idle.find(({ checksOut }) => checksOut > today + 1) ?? idle[0]
 }
 
@@ -141,7 +151,7 @@ const begin = (world: World, state: GameState, config: Config): GameState => {
   if (now < keepsakesAt || now >= keepsakesAt + config.keepsakes.waits)
     return state
   const today = dayOf(now, config)
-  const her = whoIsShe(world, state, today)
+  const her = whoIsShe(world, state, today, config)
   if (!her) return state
   const [first] = spotsBy(world, state, her.room, config)
   if (!first) return { ...state, troubles }

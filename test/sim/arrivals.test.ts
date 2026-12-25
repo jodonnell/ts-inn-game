@@ -547,7 +547,7 @@ describe("somebody new, in a state from outside", () => {
     ["came before the game", settled, { cameOn: -1 }],
     ["is one more than have come", waiting, { id: "guest-2" }],
     ["is called otherwise", waiting, { id: "gus" }],
-    ["looks like nobody", waiting, { look: CONFIG.arrivals.looks }],
+    ["looks like nobody", waiting, { look: CONFIG.keepsakes.look + 1 }],
   ])("is refused who %s", (_, state, change) => {
     const {
       guests: [guest],

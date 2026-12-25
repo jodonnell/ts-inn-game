@@ -81,7 +81,12 @@ export const priscillasEvening = (
 ): GameState => {
   const state = stagedEvening(world, options)
   const keepsakesAt = DAY * MINUTES_PER_DAY + MINUTE + 5
-  return { ...state, troubles: { ...state.troubles, keepsakesAt } }
+  const [her, ...others] = state.guests
+  const { look } = CONFIG.keepsakes
+  return {
+    ...{ ...state, guests: [{ ...her, look }, ...others] },
+    troubles: { ...state.troubles, keepsakesAt },
+  }
 }
 
 /** What there is to try out, by the name to ask for it by: `?event=priscilla`. */

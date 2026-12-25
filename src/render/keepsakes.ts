@@ -155,10 +155,10 @@ const portrait = () => {
     surface(
       ...([14, 1] as const),
       (u, v) => {
-        const turn = 2 * Math.PI * u
+        const [turn, far] = [2 * Math.PI * u, 1 - v]
         return [
-          x + wide * Math.cos(turn) * v,
-          y + high * Math.sin(turn) * v,
+          x + wide * Math.cos(turn) * far,
+          y + high * Math.sin(turn) * far,
           back + 0.03 + out,
         ]
       },
