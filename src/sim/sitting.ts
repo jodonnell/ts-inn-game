@@ -16,6 +16,7 @@ import {
 import { seatWith, type Seat } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
+import { isStormedIn } from "./weather"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
 
@@ -95,6 +96,7 @@ const goOn = (
  */
 const sitsUntil = (
   world: World,
+  around: Around,
   guest: Guest,
   seat: Seat,
   now: number,
@@ -107,7 +109,8 @@ const sitsUntil = (
   const { cup = guest.hungover && Math.floor(now) } = guest
   if (cup !== undefined && !guest.shift)
     return { until: Math.max(0, Math.min(cup, latest)), random }
-  const lasts = guest.shift ? worksHere.works : lobby.lasts
+  const usual = isStormedIn(around, now) ? config.stormIn.lasts : lobby.lasts
+  const lasts = guest.shift ? worksHere.works : usual
   const drawn = numberIn(lasts, random)
   const until = Math.min(Math.floor(now) + drawn.value, latest)
   if (!guest.shift || guest.room === null)
@@ -121,6 +124,7 @@ const sitsUntil = (
 /** Somebody who sits there, until it is time to go back up. */
 const sitOn = (
   world: World,
+  around: Around,
   guest: Guest,
   seat: Seat,
   now: number,
@@ -129,13 +133,17 @@ const sitOn = (
 ): Drawn => {
   const { busyUntil, ...others } = guest
   if (busyUntil === undefined) {
-    const drawn = sitsUntil(world, guest, seat, now, config, random)
+    const drawn = sitsUntil(world, around, guest, seat, now, config, random)
     return {
       guest: { ...guest, busyUntil: drawn.until },
       random: drawn.random,
     }
   }
   if (now < busyUntil) return { guest, random }
+  if (guest.plan === "stand") {
+    const up = withoutCup(withoutSeat(others))
+    return { guest: { ...up, plan: "goUp", doing: "toBed" }, random }
+  }
   // To go on with their day from there, once they are back
   return {
     guest: withoutCup({
@@ -166,8 +174,10 @@ export const stepSitting = (
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)
-    if (guest.plan === "sit" && seat)
-      return sitOn(world, guest, seat, now, config, random)
+    // Who has no room to go up to stays: see stormIn.ts.
+    if (guest.shelters) return { guest, random }
+    if ((guest.plan === "sit" || guest.plan === "stand") && seat)
+      return sitOn(world, around, guest, seat, now, config, random)
     if (guest.plan !== "stay") return { guest, random }
     if (isOnBreak(guest, now)) {
       const drawn = numberIn(config.worksHere.breaks, random)

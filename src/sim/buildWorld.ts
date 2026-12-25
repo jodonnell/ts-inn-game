@@ -1,6 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { boardsIn, websIn } from "./disrepair"
-import { coffeeIn, seatsIn } from "./seats"
+import { coffeeIn, seatsIn, spotsIn } from "./seats"
 import { isStuck } from "./walking"
 import {
   type Point,
@@ -442,6 +442,25 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     moveTo(room)(rectToUnits(rect, config))
   const lobby = rooms[plan.desk.room]
   const coffee = coffeeIn(lobby, config)
+  const seats = seatsIn(lobby, config)
+  const atDesk = counter && [counter.front, counter.behind]
+  const areas = (atDesk ?? []).map((area) => inRoom(plan.desk.room, area))
+  // From each door in the back wall straight to the row at the desk
+  const waysDown = lobby.doors.flatMap((door) =>
+    door.facing === undefined && areas[0]
+      ? [{ ...door, height: Math.max(0, areas[0].y - door.y) }]
+      : [],
+  )
+  const spots = spotsIn(
+    lobby,
+    [...areas, ...waysDown],
+    [
+      ...seats.map(({ beside }) => beside),
+      ...(coffee ? [coffee.beside] : []),
+      placeOf(rooms, plan.desk),
+    ],
+    config,
+  )
   return {
     rooms: worn,
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
@@ -457,7 +476,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     }),
     ...(phone && { phone: inRoom(phone.room, phone) }),
     ...(fuseBox && { fuseBox: inRoom(fuseBox.room, fuseBox) }),
-    seats: seatsIn(lobby, config),
+    ...{ seats, spots },
     ...(coffee && { coffee }),
     guestRooms: mapValues(plan.guestRooms, (room, name) => ({
       hallwayEntrance: placeOf(rooms, room.hallwayEntrance),

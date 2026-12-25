@@ -127,6 +127,7 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
     isFetchingCoffee(guest) ||
     plan === "goSit" ||
     plan === "sit" ||
+    plan === "stand" ||
     plan === "goUp"
   )
 }

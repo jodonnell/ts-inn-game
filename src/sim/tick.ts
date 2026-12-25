@@ -44,6 +44,7 @@ import { withCupsLeft } from "./cups"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
+import { stepStormIn } from "./stormIn"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -138,6 +139,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,
+  stepStormIn,
 ]
 
 /** And what happens after they have walked, with the step counted. These are in order too. */

@@ -69,7 +69,7 @@ const isPlan = keyOf<Guest["plan"]>({
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
-  ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -218,6 +218,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
+    shelters: maybe(isTrue),
     room: orNull(isGuestRoom),
     asked: isBoolean,
     moved: isBoolean,
@@ -284,8 +285,12 @@ const isLikelyIn = (world: World, config: Config) => {
   }
   /** Who sits, or gets up from there, is in their seat. */
   const isWhereTheySit = (guest: Guest) => {
-    if (!isInSeat(guest)) return true
-    const down = seatWith(world, guest.seat)?.down
+    const { plan } = guest
+    const { kind, down } = seatWith(world, guest.seat) ?? {}
+    // One stands at a spot, and never sits there.
+    if (plan === "stand" && kind !== "spot") return false
+    if (plan === "sit" && kind === "spot") return false
+    if (plan !== "stand" && !isInSeat(guest)) return true
     return guest.place.x === down?.x && guest.place.y === down.y
   }
   const isAtMachine = ({ x, y }: Place) =>

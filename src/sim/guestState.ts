@@ -107,6 +107,11 @@ export type Booking = Readonly<{
    * `wasHere`, and for the walk-in of the opening.
    */
   cameLater?: true
+  /**
+   * They only came in for shelter from a storm that lasts all day: see stormIn.ts. They
+   * never have a room. It is missing for all others.
+   */
+  shelters?: true
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
@@ -134,7 +139,8 @@ export type Doings = Readonly<{
    * the desk and complain there, until they are given another room or told that
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
-   * seat in the lobby, to sit there, and up again: see sitting.ts. On the way there
+   * seat in the lobby, to sit there, and up again: see sitting.ts. On a day of storms
+   * they stand about there if none is free: see stormIn.ts. On the way there
    * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
@@ -154,6 +160,7 @@ export type Doings = Readonly<{
     | "atMachine"
     | "goSit"
     | "sit"
+    | "stand"
     | "goUp"
     | "return"
     | "complain"

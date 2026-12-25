@@ -420,6 +420,8 @@ export type World = Readonly<{
   fuseBox?: Rect
   /** Where guests can sit in the room of the desk: see seats.ts. */
   seats: readonly Seat[]
+  /** Where people stand about there who find none free, if anywhere: see stormIn.ts. */
+  spots?: readonly Seat[]
   /** The coffee machine of that room, if there is one. */
   coffee?: CoffeeSpot
   /** By their names. */

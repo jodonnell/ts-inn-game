@@ -57,5 +57,10 @@ export const TROUBLES = {
     comes: { from: 8 * 60 + 30, to: 13 * 60 },
     /** and at least so many minutes from one to the next. */
     apart: 20,
+    /** From when on who stays here wants to get out of their room, as `restless` has it, */
+    // After half an hour up there. On other days it takes them two.
+    goFrom: 20_000,
+    /** and for how many minutes they stay down in the lobby then. */
+    lasts: { from: 90, to: 210 },
   },
 }

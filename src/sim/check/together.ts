@@ -126,6 +126,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
         (goes) => goes === undefined || dayOf(goes, config) === decided,
       ) &&
       (!guest.cameLater ||
+        guest.shelters ||
         (newIds.has(guest.id) && cameOn >= 0 && cameOn <= today)) &&
       (!guest.hungover || isHangoverTime(now, config)) &&
       // Who begins again has by then.

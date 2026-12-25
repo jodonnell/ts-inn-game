@@ -28,6 +28,7 @@ import {
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { aTowel, towelsOf } from "../sim/towelsOf"
+import { NINE, stormyMorning, untilStormy } from "../sim/stormyDay"
 import { playTogether } from "./stories"
 
 /** A scene that one of two has asked to skip. */
@@ -277,6 +278,7 @@ const SHAPE = [
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
   "guests[][12].seesLitter: number",
+  "guests[][12].shelters: boolean",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
@@ -893,12 +895,29 @@ it("has a new version whenever older saves may not fit any more", () => {
       stormIn: { due: [DAY] },
     },
   }
+  // One stands about in the lobby, and somebody comes in for shelter.
+  const crowds = untilStormy(stormyMorning({ due: [NINE + 1] }), ({ guests }) =>
+    guests.some(({ shelters, plan }) => shelters && plan === "sit"),
+  ).at(-1)!
+  const [spot] = innWorld.spots!
+  const crowded: GameState = {
+    ...crowds,
+    guests: crowds.guests.map((guest) =>
+      guest.shelters
+        ? {
+            ...guest,
+            ...{ plan: "stand", doing: undefined },
+            ...{ seat: spot.id, place: spot.down },
+          }
+        : guest,
+    ),
+  }
   const mouseComes: GameState = {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
   const states = [
-    ...[rainy, storms, mouseComes],
+    ...[rainy, storms, crowds, crowded, mouseComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -1214,6 +1233,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "out",
       "return",
       "sit",
+      "stand",
       "stay",
       "wait",
       "walk",
