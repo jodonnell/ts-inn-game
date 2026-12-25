@@ -1418,3 +1418,7 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.5) Sally leaves trays to the players, and washes nothing up. Default: so.
 - (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so.
 - (6.5) SAVE_VERSION 90, no upgrade. Default: so.
+- (6.4) A guest at the desk in their room can be handed breakfast from right in front of their chair. For a coffee or a towel
+  one has to stand beside it, as in front they are out of reach by a hair. The same for those? Default: left as it was.
+- (6.6) One test player who does one thing after another manages three breakfasts an hour or more apart, all good, but not
+  four that are 45 minutes apart. To be counted in 6.6.

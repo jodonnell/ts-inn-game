@@ -313,6 +313,23 @@ The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what
 Who can't pay all of it finds a letter from the bank there, ruder on each evening in a row (`eveningsShort`). For that the
 state keeps the last day on which all was paid (`paidUp`), which stays as it is however many players close the bill.
 
+### The kitchen
+
+It is boarded up like a closed room until the inn owns it. `kitchen` in the state is null until then, and has the day it
+opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever goes by them does too.
+- **Orders** (`breakfast.ts`): who falls asleep in the evening may want `breakfast` by a time, drawn from the step they fall
+  asleep in. They are up before that, and stay in their room until they have it or give up on it.
+- **Cooking** (`cooking.ts`): the state has only the step in which toast or eggs were begun, and how far they are follows
+  from the clock.
+- **Trays** are loose things (`trays`), with what is on them and since when, which tells whether it is hot. Only those off
+  their shelf are in the state. All others are on it: there are always as many as `CONFIG.breakfast.trays` in all, so none
+  can be lost or doubled.
+- **Serving** (`serving.ts`): a breakfast is as good as the worst of it. The guest keeps what it was like for their stars,
+  and what it costs for their bill (`ate`).
+- **Washing up** (`washingUp.ts`): a tray is among the `eaten` until the guest has finished, then lies used by their door, then
+  is in the `sink`, and once that is worked on, back on the shelf.
+The note with the orders is worked out in `src/ui/hud/kitchen.ts`.
+
 ### Happiness
 
 Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to

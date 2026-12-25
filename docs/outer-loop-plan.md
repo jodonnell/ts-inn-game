@@ -169,14 +169,15 @@ Until now there is much to buy, but little to decide. Who is short of money says
 
 ### 6 The kitchen
 
-It earns money and ruins the morning. Breakfast only, at first.
+It earns money and ruins the morning. Breakfast only, at first. 6.1 to 6.5 are a prototype, not yet played: what was
+decided for it is in `docs/open-questions.md`, under The kitchen.
 
-- [ ] 6.1 **A kitchen behind the lobby**, shut with boards until it is bought in the shop. The dearest thing there.
-- [ ] 6.2 **Guests order breakfast**, on the phone or as they go to bed: toast, eggs or both, by a time. It goes on their bill.
-- [ ] 6.3 **Cook it.** Toast and eggs each take a while by themselves, and burn if nobody comes back for them.
-- [ ] 6.4 **Carry it up on a tray**, which takes both hands. It gets cold on the way. Hot and in time wins stars, cold or
+- [x] 6.1 **A kitchen behind the lobby**, shut with boards until it is bought in the shop. The dearest thing there.
+- [x] 6.2 **Guests order breakfast**, on the phone or as they go to bed: toast, eggs or both, by a time. It goes on their bill.
+- [x] 6.3 **Cook it.** Toast and eggs each take a while by themselves, and burn if nobody comes back for them.
+- [x] 6.4 **Carry it up on a tray**, which takes both hands. It gets cold on the way. Hot and in time wins stars, cold or
       burnt loses them.
-- [ ] 6.5 **Wash up.** Trays and plates come back from the rooms, and without a clean plate there is no breakfast.
+- [x] 6.5 **Wash up.** Trays and plates come back from the rooms, and without a clean plate there is no breakfast.
 - [ ] 6.6 **Count it**, with three, four and five rooms.
 
 ### 7 Somebody else to hire
