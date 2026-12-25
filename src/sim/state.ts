@@ -460,6 +460,8 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When the washer begins to foam, on a day with neither. It is missing if it doesn't. */
+  foamAt?: number
 }>
 
 /** The foam out of the washer: see foam.ts and foamSpreads.ts. */

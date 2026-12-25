@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The foam that comes out of the washer: see foam.ts. */
+    foam: {
+      /** It does on so many days of a hundred, with none of the others, */
+      percent: 15,
+      /** at one of these times, in minutes after midnight. */
+      // While guests come and go, and for it to be gone by itself well before bed
+      comes: { from: 9 * 60 + 30, to: 13 * 60 },
+    },
   },
 }

@@ -61,7 +61,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On others the washer
+  foams (`foamAt`). No more than that goes wrong on a day.
+- **Foam** comes out of a washer with too much soap, over the closet, under its door and along the hallway. It lies in
+  patches on spots that follow from the world (`foam.ts`), and `foam` in the state has which there are. While the washer
+  runs each new one is as near to it as there is room, so it is to be stopped first. After that they spread for a while
+  at any of their ends, slower, and then go by themselves, the furthest first (`foamSpreads.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

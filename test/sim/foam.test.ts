@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { foamSpotsOf, isInFoam, SOAPY_WASHER, startFoam } from "@/src/sim/foam"
 import { workOn } from "@/src/sim/jobs"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { stepTroubles } from "@/src/sim/troubles"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, NOBODY_COMES } from "./saturday"
@@ -136,5 +138,47 @@ describe("the foam", () => {
   it("is only in rooms where one can walk", () => {
     for (const spot of spots)
       expect(roomAt(world, middleOf(spot))).toBe(spot.room)
+  })
+})
+
+describe("the foam of later days", () => {
+  /** What is drawn on each of so many days, of one game. */
+  const drawnOn = (seed: number) => {
+    let state = createGame(world, { seed, players: ["ann"] })
+    return Array.from({ length: 60 }, (_, i) => {
+      const day = CONFIG.troubles.fromDay + i
+      const morning = at(state, day * DAY + CONFIG.newDay + 1)
+      state = { ...morning, ...stepTroubles(world, morning, CONFIG) }
+      return state.troubles
+    })
+  }
+
+  it("comes on some of them, by day, with nothing else going wrong", () => {
+    const { percent, comes } = CONFIG.troubles.foam
+    const days = [1, 2, 3, 4, 5, 6].flatMap(drawnOn)
+    const foamy = days.filter(({ foamAt }) => foamAt !== undefined)
+    const share = (100 * foamy.length) / days.length
+    expect(share).toBeGreaterThan(percent * 0.6)
+    expect(share).toBeLessThan(percent * 1.4)
+    for (const { day, foamAt, rain, mouseAt } of foamy) {
+      expect([rain, mouseAt]).toEqual([undefined, undefined])
+      expect(foamAt! - day * DAY).toBeGreaterThanOrEqual(comes.from)
+      expect(foamAt! - day * DAY).toBeLessThan(comes.to)
+    }
+  })
+
+  it("begins at its time, once, and is kept by a save", () => {
+    const foamAt = 2 * DAY + 12 * HOUR + 2
+    const due = { ...quiet, troubles: { ...quiet.troubles, foamAt } }
+    expect(readSave(writeSave(due), { world })).toMatchObject({
+      ...{ ok: true, state: { troubles: due.troubles } },
+    })
+    const wrong = { ...due.troubles, foamAt: 3 * DAY + 12 * HOUR }
+    expect(stateOf({ ...due, troubles: wrong }, world)).toBeNull()
+    expect(frozenTick(world, due).foam).toBeNull()
+    const begun = goOn(due, stepsIn(3, CONFIG))
+    expect(begun.foam).toMatchObject({ spots: {} })
+    const over = goOn({ ...begun, foam: null }, stepsIn(3, CONFIG))
+    expect(over.foam).toBeNull()
   })
 })
