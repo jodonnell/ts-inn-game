@@ -218,6 +218,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
+    named: maybe(keyOf(config.named)),
     room: orNull(isGuestRoom),
     asked: isBoolean,
     moved: isBoolean,

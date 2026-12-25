@@ -36,5 +36,10 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** Kevin Strand, who sells alarm clocks: see alarms.ts. */
+    alarms: {
+      /** The first who comes in is him on so many days of a hundred, with neither of those. */
+      percent: 15,
+    },
   },
 }

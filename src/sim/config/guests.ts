@@ -65,6 +65,24 @@ export type Purpose = Readonly<{
     | Readonly<{ lasts: TimeRange; until?: undefined }>
   )
 
+/** Guests with a story of their own: see alarms.ts for Kevin Strand's. */
+export type NamedId = "kevin"
+
+/** What is known of one of them, where all is drawn for others. */
+export type Named = Readonly<{
+  personality: PersonalityId
+  trait: TraitId
+  purpose: PurposeId
+  nights: number
+}>
+
+const NAMED: Readonly<Record<NamedId, Named>> = {
+  kevin: {
+    ...{ personality: "hurried", trait: "earlyBird", purpose: "work" },
+    nights: 1,
+  },
+}
+
 const PERSONALITIES: Readonly<Record<PersonalityId, Personality>> = {
   easygoing: { patience: 45, impatientAt: 25, angryAt: 38, snub: 3 },
   ordinary: { patience: 30, impatientAt: 15, angryAt: 23, snub: 5 },
@@ -139,6 +157,7 @@ export const GUESTS = {
   inspectSteps: 72,
   // 30 minutes of the clock are about 19 seconds
   personalities: PERSONALITIES,
+  named: NAMED,
   /**
    * How many steps it is from when an impatient guest calls out to when they do
    * again. It must be longer than it takes to say.

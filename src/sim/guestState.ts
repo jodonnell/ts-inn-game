@@ -1,4 +1,4 @@
-import type { PersonalityId, PurposeId, TraitId } from "./config"
+import type { NamedId, PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
@@ -31,6 +31,8 @@ export type Nature = Readonly<{
    * missing for all others.
    */
   worksHere?: true
+  /** Somebody with a story of their own, by their name. It is missing for all others. */
+  named?: NamedId
 }>
 
 /** How they are: tired, or in want of something, or wet. */
