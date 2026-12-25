@@ -87,11 +87,33 @@ Saturday evening: enough for one room, or for some relief, but not for both.
       and says so. She never makes any herself. _The user's idea._
 - [ ] 3.3 **A basket**, to carry three things instead of one.
 
+### A lot to buy, most of it cheap
+
+_The user's wish._ The big things make one save up. The small ones are what the money for them goes on instead. Each does one
+thing that can be felt the next morning, by a number that is in `CONFIG` already, and none does all of a chore.
+
+- [ ] 3.4 **The shop has shelves**, as no page holds all of this: for you, for the inn, Sally, and repairs. One sees on each
+      whether there is something new that can be paid for. Everything is on offer from the start, to be saved up for.
+- [ ] 3.5 **Eight small things.** All of one kind: a price, and one number that changes.
+
+| To buy                 | Price | For     | What it does                                              |
+| ---------------------- | ----- | ------- | --------------------------------------------------------- |
+| A good broom           | 20    | you     | cobwebs take half as long                                 |
+| A long phone cord      | 20    | the inn | one gets 8 tiles away with the phone, not 3               |
+| A proper plunger       | 30    | the inn | blocked toilets and floods take half as long              |
+| Labels in the fuse box | 30    | the inn | the power is back in half the time                        |
+| Bigger trash cans      | 40    | the inn | each holds 5 things, not 3                                |
+| A doormat              | 40    | the inn | who comes in from the rain leaves 2 patches of mud, not 4 |
+| Spare linen            | 50    | the inn | 4 spare sheets and towels, not 2                          |
+| A better mop           | 60    | you     | mud takes half as long                                    |
+
 ### See whether it works
 
 - [ ] 4.1 **Count it.** Let the rules run from Saturday to Wednesday in several games, with good and with bad service, and
       with three, four and five rooms. Put the money of each evening in this plan, and change the prices if one choice is
-      always right or the money never runs short.
+      always right or the money never runs short. Each thing that is bought should
+      earn back its price in two to four days, in time or money. What nobody would buy gets cheaper or better, and what
+      everybody would buy first gets dearer.
 - [ ] 4.2 **A save code from Saturday morning**, so that nobody has to play the first day again to try this.
 
 **Stop here and play it.** Five days are about 45 minutes.
@@ -108,6 +130,28 @@ Saturday evening: enough for one room, or for some relief, but not for both.
 
 The user picked these three, in this order, to be built after the stop above. What playing shows may change them, and
 their numbers are first guesses.
+
+### More to buy
+
+First of all, as they are small. They need a rule of their own each, so the price is right only once the eight above are.
+
+- [ ] 4.3 **Things that earn**, and cost something else:
+
+| To buy                    | Price | What it does                          | But                       |
+| ------------------------- | ----- | ------------------------------------- | ------------------------- |
+| A tip jar                 | 40    | who gives 5 stars leaves 5 more       | nothing from anybody else |
+| Better beds, room by room | 70    | a night there costs 15 more           | who pays more minds more  |
+| A vending machine         | 100   | sells a snack to most guests each day | wrappers on the floor     |
+
+- [ ] 4.4 **Things that calm**, and are odd:
+
+| To buy                   | Price    | What it does                               | But                                  |
+| ------------------------ | -------- | ------------------------------------------ | ------------------------------------ |
+| Earplugs by each bed     | 60       | noise at night bothers guests half as much | they miss the phone, and their alarm |
+| A faster washer          | 90       | washes in half the time                    | it is louder                         |
+| A cat                    | 90       | no more mice                               | sleeps on beds that are made         |
+| Gum for Sally            | 10 a day | she smokes half as long                    | she complains about the gum          |
+| Chocolates on the pillow | 15 a day | a room made up wins more                   | mice, unless there is a cat          |
 
 ### 5 Guests you choose
 
