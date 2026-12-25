@@ -1,79 +1,27 @@
 import type { Config } from "./config"
-import { randomBelow } from "./random"
+import { numberIn, randomBelow } from "./random"
 import { goAlong } from "./scurrying"
 import type { GameState, Walker } from "./state"
 import {
-  findRoom,
-  isOverlapping,
-  middleOf,
-  type Place,
-  type Rect,
-  type World,
-} from "./world"
+  closetOf,
+  fits,
+  hallwayOf,
+  PLUG,
+  spotOfWasher,
+  wayOutOf,
+} from "./washer"
+import { workAfter } from "./jobs"
+import { distance, middleOf, roomAt, type Place, type World } from "./world"
 
 /*
  * The washer that walks. On some later days it shakes itself out of the supply closet,
  * throws the door open, and hops along the hallway from one guest's door to another, to
  * bang at each. It gets into no other room.
+ *
+ * It shies away from a player who comes near, straight ahead. So one can drive it against
+ * a wall, where it is held for a moment before it slips away along that. Between two
+ * players it can't get away at all. While it is held, its plug can be pulled.
  */
-
-/** The room that the washer belongs in, if there is one. */
-export const closetOf = ({ rooms }: World): string | undefined =>
-  Object.keys(rooms).find((name) =>
-    rooms[name].furniture.some(({ kind }) => kind === "washer"),
-  )
-
-/** The door of that room, and the room behind it, which it walks about in. */
-const wayOutOf = (world: World) => {
-  const closet = closetOf(world)
-  return closet === undefined ? undefined : world.rooms[closet].doors[0]
-}
-export const hallwayOf = (world: World): string | undefined =>
-  wayOutOf(world)?.to.room
-
-/** The middle of where it belongs. */
-export const spotOfWasher = (world: World): Place | undefined => {
-  const closet = closetOf(world)
-  const piece =
-    closet !== undefined &&
-    world.rooms[closet].furniture.find(({ kind }) => kind === "washer")
-  return piece ? middleOf(piece) : undefined
-}
-
-/** Whether a place is in one of the two rooms that it gets to. */
-export const isWhereWasherGoes = (world: World, place: Place): boolean => {
-  const room = findRoom(world, place)
-  return (
-    room !== undefined &&
-    (room === closetOf(world) || room === hallwayOf(world))
-  )
-}
-
-/** How much of the floor it takes up at a place. */
-export const areaOfWasher = (
-  { x, y }: Place,
-  { washer, unitsPerTile }: Config,
-): Rect => {
-  const half = Math.round(washer.half * unitsPerTile)
-  return { x: x - half, y: y - half, width: 2 * half, height: 2 * half }
-}
-
-/** Whether it fits in the hallway at a place, clear of walls and furniture. */
-const fits = (world: World, place: Place, config: Config): boolean => {
-  const { floors, walls, furniture } = world.rooms[hallwayOf(world)!]
-  const area = areaOfWasher(place, config)
-  const isOnFloor = floors.some(
-    ({ x, y, width, height }) =>
-      area.x >= x &&
-      area.y >= y &&
-      area.x + area.width <= x + width &&
-      area.y + area.height <= y + height,
-  )
-  return (
-    isOnFloor &&
-    ![...walls, ...furniture].some((each) => isOverlapping(area, each))
-  )
-}
 
 /** How far it moves at a time as it is worked out where it fits. */
 const partsOf = ({ unitsPerTile }: Config) => unitsPerTile / 16
@@ -93,12 +41,12 @@ const beforeDoor = (world: World, room: string, config: Config): Place => {
 
 /** The washer as it begins to do something else, in this step. */
 const begin = (
-  { way: _, ...walker }: Walker,
+  { way: _, until: __, ...walker }: Walker,
   does: Walker["does"],
   since: number,
   more: Partial<Walker> = {},
 ): Walker => {
-  void _
+  void [_, __]
   return { ...walker, does, since, ...more }
 }
 
@@ -151,41 +99,173 @@ const wayToHallway = (world: World): readonly Place[] => {
   ]
 }
 
-type Did = Readonly<{ walker?: Walker; opens?: string }>
+/** The players who are up and near enough to it to have hold of it. */
+const nearTo = (
+  world: World,
+  { players }: GameState,
+  { place }: Walker,
+  { washer, unitsPerTile }: Config,
+): readonly Place[] =>
+  players
+    .filter(({ away, inBed }) => !away && inBed === undefined)
+    .map((player) => player.place)
+    .filter((each) => distance(each, place) <= washer.nearTiles * unitsPerTile)
+    .filter((each) => roomAt(world, each) === hallwayOf(world))
+
+/** One tile to the right, the left, the front or the back. */
+type Side = Readonly<{ x: -1 | 0 | 1; y: -1 | 0 | 1 }>
+
+/** Which way it is straight away from somebody. */
+const awayFrom = (from: Place, { x, y }: Place): Side => {
+  const [right, down] = [x - from.x, y - from.y]
+  return Math.abs(right) >= Math.abs(down)
+    ? { x: right < 0 ? -1 : 1, y: 0 }
+    : { x: 0, y: down < 0 ? -1 : 1 }
+}
+
+/** Where it gets by going so far that way, as long as it fits. */
+const straightOn = (
+  world: World,
+  from: Place,
+  side: Side,
+  far: number,
+  config: Config,
+): Place => {
+  let place = from
+  for (let gone = 0; gone < far;) {
+    const part = Math.min(partsOf(config), far - gone)
+    const next = { x: place.x + side.x * part, y: place.y + side.y * part }
+    if (!fits(world, next, config)) return place
+    place = next
+    gone += part
+  }
+  return place
+}
+
+/** It slips away along the wall that it is held against, to a side that has room. */
+const slip = (
+  world: World,
+  walker: Walker,
+  by: Place,
+  step: number,
+  config: Config,
+): Walker => {
+  const { x } = awayFrom(by, walker.place)
+  const sides: readonly Side[] =
+    x === 0
+      ? [
+          { x: 1, y: 0 },
+          { x: -1, y: 0 },
+        ]
+      : [
+          { x: 0, y: 1 },
+          { x: 0, y: -1 },
+        ]
+  const far = config.washer.slipTiles * config.unitsPerTile
+  const ends = sides.map((side) =>
+    straightOn(world, walker.place, side, far, config),
+  )
+  const most = Math.max(...ends.map((end) => distance(end, walker.place)))
+  const good = ends.filter((end) => distance(end, walker.place) === most)
+  const { value, random } = randomBelow(walker.random, good.length)
+  return begin(walker, "slips", step, { random, way: [good[value]] })
+}
+
+/** What it does with players right beside it. */
+const besidePlayers = (
+  world: World,
+  { step }: GameState,
+  walker: Walker,
+  near: readonly Place[],
+  config: Config,
+): Walker => {
+  const [first, second] = near
+  if (second) {
+    if (walker.does !== "held") return begin(walker, "held", step)
+    const { until, ...pinned } = walker
+    return until === undefined ? walker : pinned
+  }
+  const { place, does, until } = walker
+  const { shySpeed, holds } = config.washer
+  const side = awayFrom(first, place)
+  const next = straightOn(world, place, side, shySpeed, config)
+  if (distance(next, place) > 0) {
+    const shying = does === "shies" ? walker : begin(walker, "shies", step)
+    return { ...shying, place: next }
+  }
+  if (does === "held" && until !== undefined)
+    return step < until ? walker : slip(world, walker, first, step, config)
+  const { value, random } = numberIn(holds, walker.random)
+  const held = does === "held" ? walker : begin(walker, "held", step)
+  return { ...held, random, until: step + value }
+}
+
+type Did = Readonly<{ walker: Walker; opens?: string }>
 
 /** What it does in a step. */
 const act = (
   world: World,
-  { step }: GameState,
+  state: GameState,
   walker: Walker,
   config: Config,
 ): Did => {
-  const { shakesSteps, bangsSteps, speed } = config.washer
+  const { step } = state
+  const { shakesSteps, bangsSteps, speed, slipSpeed } = config.washer
+  const { does } = walker
   const spent = step - walker.since
-  switch (walker.does) {
-    case "shakes":
-      return spent < shakesSteps
-        ? { walker }
-        : {
-            walker: begin(walker, "walks", step, { way: wayToHallway(world) }),
-            opens: wayOutOf(world)!.id,
-          }
-    case "walks": {
-      const { place, way } = goAlong(walker.place, walker.way ?? [], speed)
-      if (way.length > 0) return { walker: { ...walker, place, way } }
-      const there = { ...walker, place }
-      return {
-        walker:
-          walker.door === undefined
-            ? goOn(world, there, step, config)
-            : begin(there, "bangs", step),
-      }
+  if (does === "off") return { walker }
+  if (does === "shakes")
+    return spent < shakesSteps
+      ? { walker }
+      : {
+          walker: begin(walker, "walks", step, { way: wayToHallway(world) }),
+          opens: wayOutOf(world)!.id,
+        }
+  if (does === "slips") {
+    const next = goAlong(walker.place, walker.way ?? [], slipSpeed)
+    return {
+      walker:
+        next.way.length > 0
+          ? { ...walker, ...next }
+          : goOn(world, { ...walker, place: next.place }, step, config),
     }
-    case "bangs":
-      return {
-        walker: spent < bangsSteps ? walker : goOn(world, walker, step, config),
-      }
   }
+  const isOut = roomAt(world, walker.place) === hallwayOf(world)
+  const near =
+    isOut && fits(world, walker.place, config)
+      ? nearTo(world, state, walker, config)
+      : []
+  if (near.length > 0)
+    return { walker: besidePlayers(world, state, walker, near, config) }
+  if (does === "bangs")
+    return {
+      walker: spent < bangsSteps ? walker : goOn(world, walker, step, config),
+    }
+  if (does !== "walks") return { walker: goOn(world, walker, step, config) }
+  const { place, way } = goAlong(walker.place, walker.way ?? [], speed)
+  if (way.length > 0) return { walker: { ...walker, place, way } }
+  const there = { ...walker, place }
+  return {
+    walker:
+      walker.door === undefined
+        ? goOn(world, there, step, config)
+        : begin(there, "bangs", step),
+  }
+}
+
+/** How far its plug is out, after a step in which these jobs were worked on. */
+const pull = (
+  walker: Walker,
+  worked: readonly string[],
+  step: number,
+  { washer: { plugSteps } }: Config,
+): Walker => {
+  const { work: before = 0, ...rest } = walker
+  if (walker.does === "off") return walker
+  const work = workAfter(worked, PLUG, before)
+  if (work >= plugSteps) return begin(rest, "off", step)
+  if (work === before) return walker
+  return work > 0 ? { ...rest, work } : rest
 }
 
 /** The state at the end of a step, with what the washer does in it. */
@@ -193,9 +273,11 @@ export const stepWalker = (
   world: World,
   state: GameState,
   config: Config,
+  { worked }: Readonly<{ worked: readonly string[] }>,
 ): Partial<GameState> => {
   if (!state.walker) return {}
-  const { walker, opens } = act(world, state, state.walker, config)
+  const before = pull(state.walker, worked, state.step, config)
+  const { walker, opens } = act(world, state, before, config)
   return {
     walker,
     ...(opens !== undefined && { doors: { ...state.doors, [opens]: true } }),

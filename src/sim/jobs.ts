@@ -8,6 +8,7 @@ import { freshPot } from "./pot"
 import { shared } from "./shared"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
+import { areaOfWasher, heldWasher, PLUG } from "./washer"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
@@ -18,7 +19,8 @@ export type Job = Rect &
   Readonly<{
     id: string
     type:
-      Fixture["type"] | "mud" | "toilet" | "fire" | "fuses" | "web" | "board"
+      | Fixture["type"]
+      | ("mud" | "toilet" | "fire" | "fuses" | "plug" | "web" | "board")
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -104,6 +106,21 @@ const fusesIn = (
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
 
+/** The plug of the washer that walks, while somebody has hold of that. */
+const plugsIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): Job[] => {
+  const held = heldWasher(state)
+  if (!held || roomAt(world, held.place) !== room) return []
+  const { place, work = 0 } = held
+  const { plugSteps: workSteps } = config.washer
+  const area = areaOfWasher(place, config)
+  return [{ ...area, id: PLUG, type: "plug", workSteps, work }]
+}
+
 /** The cobwebs that hang in a room. */
 const websIn = (
   { rooms }: World,
@@ -151,7 +168,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, the plug of a washer, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -171,6 +188,7 @@ export const jobsIn = (
   ...toiletsIn(world, state, room, config),
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
+  ...plugsIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -192,14 +210,17 @@ export const workOn = (
     mud,
     webs,
     boards,
+    walker,
   }: Pick<
     GameState,
-    "fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards"
+    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
+    | "walker"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
   if (id === FUSES) return workOnFuses({ power })
+  if (id === PLUG) return walker?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

@@ -16,7 +16,7 @@ import type {
   Walker,
 } from "../state"
 import { frontDoorOf } from "../visitor"
-import { isWhereWasherGoes } from "../walkingWasher"
+import { isWhereWasherGoes } from "../washer"
 import type { World } from "../world"
 import {
   type Is,
@@ -187,10 +187,15 @@ export const eventsIn = (
       place: isPlace,
       random: isRandom,
       began: isStep,
-      does: keyOf<Walker["does"]>({ shakes: 0, walks: 0, bangs: 0 }),
+      does: keyOf<Walker["does"]>({
+        ...{ shakes: 0, walks: 0, bangs: 0, shies: 0 },
+        ...{ held: 0, slips: 0, off: 0 },
+      }),
       since: isStep,
       way: maybe(isWay),
       door: maybe(keyOf(world.guestRooms)),
+      until: maybe(whole(0, MOST_STEPS + config.washer.holds.to)),
+      work: maybe(whole(1, config.washer.plugSteps - 1)),
     }),
     // It never gets into any other room.
     ({ place }) => isWhereWasherGoes(world, place),
