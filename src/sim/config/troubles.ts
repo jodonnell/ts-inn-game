@@ -37,4 +37,10 @@ export const TROUBLES = {
       comes: { from: 9 * 60, to: 18 * 60 },
     },
   },
+  /** A guest who is locked in their bathroom: see lockedIn.ts. */
+  lockedIn: {
+    /** After so many minutes the door gives way by itself. */
+    // Two and a half minutes
+    givesWayAfter: 240,
+  },
 }

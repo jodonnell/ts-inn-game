@@ -137,7 +137,10 @@ export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
 
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
-  guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
+  guest.plan === "stay" ||
+  guest.plan === "stuck" ||
+  isOnOuting(guest) ||
+  isDownstairs(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */
 export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>

@@ -68,7 +68,7 @@ const isPlan = keyOf<Guest["plan"]>({
     complain: 0,
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
-  ...{ goOut: 0, out: 0, comeBack: 0 },
+  ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
 

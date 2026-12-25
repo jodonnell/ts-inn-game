@@ -2,6 +2,7 @@ import { newGuestId } from "../arrivals"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
+import { bathroomDoorOf } from "../lockedIn"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
 import { hasExtraOn } from "../extras"
@@ -25,7 +26,7 @@ import { towelIdsOf } from "../towels"
 import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
-import type { World } from "../world"
+import { findRoom, type World } from "../world"
 import { idsOf } from "./is"
 import { isOutForMouse } from "./likely"
 
@@ -151,6 +152,21 @@ const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
         doors[doorOf(world, room)?.id ?? ""] &&
         (doorLeft === "noticed" || doorLeft <= step)),
   )
+
+/** Only who is locked in is stuck, in their bathroom, behind a shut door. */
+const isLockRight: Rule = (world, { step, guests, doors, lockedIn }) =>
+  guests.filter(({ plan }) => plan === "stuck").length === (lockedIn ? 1 : 0) &&
+  (lockedIn === null ||
+    guests.some(
+      ({ id, plan, room, place }) =>
+        plan === "stuck" &&
+        id === lockedIn.guest &&
+        room !== null &&
+        bathroomDoorOf(world, room)?.id === lockedIn.door &&
+        world.guestRooms[room].bathroom === findRoom(world, place) &&
+        !doors[lockedIn.door] &&
+        lockedIn.since <= step,
+    ))
 
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
@@ -392,7 +408,7 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
 
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
-  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
+  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime, isLockRight],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],

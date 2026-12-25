@@ -462,6 +462,15 @@ export type Troubles = Readonly<{
   mouseAt?: number
 }>
 
+/** The guest who is locked in their bathroom: see lockedIn.ts. */
+export type LockedIn = Readonly<{
+  /** Who it is, and the door that won't open, by their ids. */
+  guest: string
+  door: string
+  /** The step of the first state in which they are. */
+  since: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -558,6 +567,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null while nobody is. */
+  lockedIn: LockedIn | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

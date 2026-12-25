@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
   Goose,
+  LockedIn,
   GooseState,
   Arrivals,
   Call,
@@ -59,6 +60,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "lockedIn"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -178,6 +180,12 @@ export const eventsIn = (
       ),
   )
 
+  const isLockedIn = recordOf<LockedIn>({
+    guest: isId,
+    door: isId,
+    since: isStep,
+  })
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -223,6 +231,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    lockedIn: orNull(isLockedIn),
     phone: isPhone,
     maid: isMaid,
   }

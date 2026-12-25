@@ -9,6 +9,7 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { lockIn } from "@/src/sim/lockedIn"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -389,6 +390,9 @@ const SHAPE = [
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
+  "lockedIn.door: string",
+  "lockedIn.guest: string",
+  "lockedIn.since: number",
   "maid.day: number",
   "maid.here.busy.id: string",
   "maid.here.busy.steps: number",
@@ -889,8 +893,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const stuck = lockIn(innWorld, quietMorning(), CONFIG)
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, stuck],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +928,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1207,6 +1212,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "return",
       "sit",
       "stay",
+      "stuck",
       "wait",
       "walk",
     ],

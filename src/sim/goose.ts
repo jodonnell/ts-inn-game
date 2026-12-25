@@ -3,7 +3,7 @@ import { biteGuest, bitePlayer, isFairGame, stepBitten } from "./bitten"
 import { MINUTES_PER_DAY, playStepAt, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { endingStartOf } from "./ending"
-import { isBoardedUp } from "./doors"
+import { isBarred } from "./doors"
 import { nearestSays } from "./mouseOut"
 import {
   FAR_PER_TILE,
@@ -122,7 +122,7 @@ const waysFrom = (floor: Floor, doors: GameState["doors"], place: Place) =>
 /** All doors open that it can open: all but those that are boarded up. */
 const allOpen = (world: World, state: GameState): GameState["doors"] =>
   Object.fromEntries(
-    Object.keys(state.doors).map((id) => [id, !isBoardedUp(world, state, id)]),
+    Object.keys(state.doors).map((id) => [id, !isBarred(world, state, id)]),
   )
 
 const between = (from: Place, to: Place, share: number): Place => ({

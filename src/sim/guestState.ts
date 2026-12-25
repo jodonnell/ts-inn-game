@@ -139,7 +139,7 @@ export type Doings = Readonly<{
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts.
+   * arrivals.ts. Who is locked in their bathroom is stuck there: see lockedIn.ts.
    */
   plan:
     | "comeIn"
@@ -160,6 +160,7 @@ export type Doings = Readonly<{
     | "bringKey"
     | "checkOut"
     | "leave"
+    | "stuck"
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
