@@ -231,7 +231,11 @@ const spotsBy = (room: string, door: InnDoor, doors: GameState["doors"]) => {
 
 describe("closing each door of the inn", () => {
   it.each(DOOR_SIDES)("is easy to aim: $name", ({ room, door }) => {
-    const state = { ...gameOf(innWorld, {}), ...dusted(innWorld) }
+    const state = {
+      ...{ ...gameOf(innWorld, {}), ...dusted(innWorld) },
+      // Its door is boarded up before.
+      kitchen: { opensOn: 0 },
+    }
     const open = { ...state, doors: { ...state.doors, [door.id]: true } }
     /** What E does, with this as the reach for closing. */
     const answerAt = (place: Place, closeReach: number) => {
