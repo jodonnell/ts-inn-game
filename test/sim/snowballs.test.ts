@@ -6,8 +6,9 @@ import { CONFIG } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import { bringSnow, isSlush } from "@/src/sim/snowballs"
-import type { GameState } from "@/src/sim/state"
+import { bringSnow, isSlush, stepSnow } from "@/src/sim/snowballs"
+import type { GameState, Guest } from "@/src/sim/state"
+import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
@@ -138,6 +139,35 @@ describe("a snowball fight", () => {
     // Who has stepped aside keeps it.
     const aside = withAnnAt(thrown, insideFrontDoor(world)!)
     expect(tick(world, aside, {}).towels["towel-1"].kind).toBe("carried")
+  })
+
+  it("costs a guest who is hit a star, once a stay, and they say what helps", () => {
+    const [someone] = fridayNight(world).guests
+    const { place } = inLobby.players[0]
+    const guest: Guest = {
+      ...{ ...someone, plan: "sit", doing: "sitting", place },
+      ...{ abed: undefined, room: null },
+    }
+    const ball = {
+      ...{ by: "neighbor-1", from: insideFrontDoor(world)!, to: place },
+      ...{ since: inLobby.step - 1, lands: inLobby.step },
+    }
+    const hitBy = (hit: Guest) =>
+      stepSnow(
+        world,
+        {
+          ...{ ...inLobby, players: [], guests: [hit] },
+          snowFight: { ...inLobby.snowFight!, balls: [ball] },
+        },
+        CONFIG,
+      ).guests[0]
+    const once = hitBy(guest)
+    expect(once.snowed).toBe(true)
+    expect(once.says?.line).toBe("snowballHitMe")
+    expect(happinessOf(once, CONFIG) - happinessOf(guest, CONFIG)).toBe(
+      CONFIG.stars.snowed,
+    )
+    expect(hitBy({ ...once, says: undefined }).says).toBeUndefined()
   })
 
   it("is driven out by players who throw back, faster by two", () => {

@@ -4,6 +4,7 @@ import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import { isInDoorway, isTouching } from "./doors"
 import { withoutLitterOf } from "./litter"
+import { isBusy } from "./minding"
 import { withPatch } from "./mud"
 import { numberIn, randomBelow } from "./random"
 import {
@@ -15,8 +16,17 @@ import {
   wayTo,
   type Floor,
 } from "./scurrying"
+import { shared, withChanged } from "./shared"
+import { withoutSaid } from "./speech"
 import { flightOf, isSnowIn, sentHome, withFighter } from "./snowTaps"
-import type { Fighter, GameState, Mud, Snowball, SnowFight } from "./state"
+import type {
+  Fighter,
+  GameState,
+  Guest,
+  Mud,
+  Snowball,
+  SnowFight,
+} from "./state"
 import { frontDoorOf } from "./visitor"
 import { distance, isInStreet, roomAt, type Place, type World } from "./world"
 
@@ -132,6 +142,21 @@ const leaveSlush = (
   return { ...now, state: { ...state, mud: withPatch(state.mud, patch) } }
 }
 
+/** The guests once a ball has hit one of them, who minds it once a stay. */
+const withHit = (
+  { step, players, guests }: GameState,
+  id: string,
+  config: Config,
+): GameState["guests"] =>
+  withChanged(guests, id, (guest): Guest => {
+    if (guest.snowed) return guest
+    const says = { line: "snowballHitMe", since: step } as const
+    return {
+      ...{ ...guest, snowed: true },
+      ...(!isBusy({ step, players }, guest, config) && { says }),
+    }
+  })
+
 /** What a ball does that has landed. */
 const land = (around: Around, before: Now, ball: Snowball): Now => {
   const { world, config } = around
@@ -149,6 +174,11 @@ const land = (around: Around, before: Now, ball: Snowball): Now => {
     .map((each) => ({ ...each, far: distance(each.place, ball.to) }))
     .filter(({ far }) => far <= config.snow.hitTiles * config.unitsPerTile)
     .toSorted((one, other) => one.far - other.far)
+  if (hit?.kind === "guest")
+    return {
+      fight,
+      state: { ...state, guests: withHit(state, hit.id, config) },
+    }
   if (hit?.kind !== "player") return now
   const player = state.players.find(({ id }) => id === hit.id)!
   const said = { choice: "brr", since: state.step } as const
@@ -299,10 +329,19 @@ const isDone = (
 /** The state at the end of a step, for the snowball fight in it. */
 export const stepSnow = (
   world: World,
-  state: GameState,
+  before: GameState,
   config: Config,
 ): GameState => {
-  const { snowFight, step } = state
+  const { snowFight, step } = before
+  const guests = shared(
+    before.guests,
+    before.guests.map((guest) =>
+      guest.snowed
+        ? withoutSaid(guest, ["snowballHitMe"], step, config)
+        : guest,
+    ),
+  )
+  const state = guests === before.guests ? before : { ...before, guests }
   if (!snowFight) return state
   const around = { world, floor: floorOf(world, config), config }
   const isDown = ({ lands }: Snowball) => lands <= step

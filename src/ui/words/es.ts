@@ -124,6 +124,7 @@ export const es: Language = {
     mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
     sawMouse: ["¡AAAH! ¡UN RATÓN!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
+    snowballHitMe: ["¡OIGA! ¡QUÉ FRÍO!", "¡Ciérreles la puerta de la calle!"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
     mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
     checksOut: [
@@ -417,6 +418,7 @@ export const es: Language = {
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     sawMouse: "Vio un ratón suelto por la posada.",
     gooseBit: "Le mordió un ganso.",
+    snowed: "Le dieron con una bola de nieve, y dentro.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",

@@ -121,6 +121,7 @@ export const en: Language = {
     mouseComes: ["AAAAH! IT'S AFTER ME!"],
     sawMouse: ["EEEEEK! A MOUSE!"],
     gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
+    snowballHitMe: ["HEY! THAT'S FREEZING!", "Shut the front door on them!"],
     mouseOut: ["Is it gone?", "Finally. Thank you."],
     mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
     checksOut: [
@@ -423,6 +424,7 @@ export const en: Language = {
     mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
     sawMouse: "They saw a mouse running about the inn.",
     gooseBit: "A goose bit them.",
+    snowed: "A snowball hit them, indoors.",
     lateWish: "What they asked for came late, or not at all.",
     noCoffee: "They came for a coffee, and the machine was empty.",
     madeUp: "Their room was made up while they were out.",

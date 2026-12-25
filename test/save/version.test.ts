@@ -281,6 +281,7 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].snowed: boolean",
   "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
@@ -517,6 +518,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.snowAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -707,7 +709,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const shrieks: GameState = {
     ...screamed,
     guests: screamed.guests.map((guest) =>
-      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+      guest.plan === "wait"
+        ? { ...guest, sawMouse: true, snowed: true }
+        : guest,
     ),
   }
   const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
@@ -928,7 +932,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const mouseComes: GameState = {
     ...known,
-    troubles: { ...known.troubles, mouseAt: DAY },
+    troubles: { ...known.troubles, mouseAt: DAY, snowAt: DAY },
   }
   const states = [
     ...[rainy, mouseComes, snowed],
@@ -1117,6 +1121,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "snowballHitMe",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",

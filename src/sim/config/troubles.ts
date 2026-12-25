@@ -36,5 +36,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The snowball fight that comes in by the front door: see snowballs.ts. */
+    snowballs: {
+      /** It does on so many days of a hundred, on all of which nothing else goes wrong, */
+      percent: 12,
+      /** at one of these times, in minutes after midnight. */
+      // 10 AM to 5 PM, by daylight
+      comes: { from: 10 * 60, to: 17 * 60 },
+    },
   },
 }

@@ -503,6 +503,8 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When a snowball fight comes in, on a day with nothing else. It is missing if none does. */
+  snowAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

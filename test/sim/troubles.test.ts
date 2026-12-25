@@ -301,3 +301,53 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("a snowball fight on a later day", () => {
+  const { snowballs: rules } = CONFIG.troubles
+  const day = 2
+  const snowAt = day * DAY + 12 * HOUR
+  const before = (): GameState => {
+    const night = at(fridayNight(world), snowAt - 1)
+    const troubles = { random: 1, day, snowAt }
+    return { ...night, guests: [], keys: allOnRack(night), troubles }
+  }
+
+  it("comes on some days with nothing else, about as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.snowAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.5)
+    expect(share).toBeLessThan(rules.percent * 1.5)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+      const comes = troubles.snowAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+  })
+
+  it("comes in then, once", () => {
+    const states = played(before(), 4)
+    const came = states.findIndex(({ snowFight }) => snowFight)
+    expect(minutesOf(states[came])).toBeGreaterThanOrEqual(snowAt)
+    expect(minutesOf(states[came - 1])).toBeLessThan(snowAt)
+    expect(played(at(before(), snowAt + 1), 2).at(-1)!.snowFight).toBe(
+      undefined,
+    )
+  })
+
+  it("must be to come on the day it is drawn for, and with nothing else", () => {
+    const state = before()
+    expect(stateOf(state, world)).toBe(state)
+    const rain = { from: snowAt - 60, until: snowAt + 60 }
+    for (const wrong of [
+      { snowAt: snowAt + DAY },
+      { rain },
+      { mouseAt: snowAt },
+    ]) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})
