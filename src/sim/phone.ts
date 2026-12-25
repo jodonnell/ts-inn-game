@@ -5,6 +5,7 @@ import {
   stepsIn,
   timeOf,
 } from "./clock"
+import { chillyFor, isCozy, isTurnOf } from "./cold"
 import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
@@ -33,11 +34,17 @@ const ASKS = {
   ...{ coffee: "asksForCoffee", bin: "saysBinIsFull" },
   ...{ cobweb: "saysCobweb", sheets: "asksForSheets" },
 } as const satisfies Record<Want, LineId>
+/** What they say in place of the first when they freeze, in turns: see cold.ts. */
+export const COLD_ASKS = [
+  ...(["wearsFourTowels", "seesTheirBreath", "wearsTheCurtains"] as const),
+] as const satisfies readonly LineId[]
 const WANTS = Object.keys(ASKS) as readonly Want[]
 
 /** What somebody asks for who says this on the phone, if anything. */
 const askedForIn = (line: LineId): Want | undefined =>
-  WANTS.find((what) => ASKS[what] === line)
+  COLD_ASKS.some((each) => each === line)
+    ? "towel"
+    : WANTS.find((what) => ASKS[what] === line)
 
 /** What a tap at the phone does while it rings. */
 export type PhoneTap = Readonly<{ kind: "answerPhone" }>
@@ -68,11 +75,17 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   state: T,
   playerId: string,
   since: number,
+  /** Whether they freeze as they call. */
+  isChilly = false,
 ): T => {
   const { rings, ...phone } = state.phone
   const what = phone.calls.find(({ by }) => by === rings?.by)?.what
   if (!rings || !what) return state
-  const talk = { guest: rings.by, line: ASKS[what], since }
+  const line =
+    isChilly && what === "towel"
+      ? COLD_ASKS[rings.since % COLD_ASKS.length]
+      : ASKS[what]
+  const talk = { guest: rings.by, line, since }
   return {
     ...state,
     phone,
@@ -98,11 +111,12 @@ const canCall = (
   { plan, doing, wants, calledAt, outing, shift, checkOutAt }: Guest,
   now: number,
   config: Config,
+  apart = config.phone.apart,
 ) =>
   plan === "stay" &&
   (doing === "reading" || doing === "working") &&
   !wants &&
-  (calledAt === undefined || now - calledAt >= config.phone.apart) &&
+  (calledAt === undefined || now - calledAt >= apart) &&
   [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,
   )
@@ -110,7 +124,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry" | "bins" | "webs")
+  | ("towels" | "laundry" | "bins" | "webs" | "troubles" | "fire")
 >
 
 /**
@@ -137,6 +151,10 @@ export const stepPhone = (
   const today = dayOf(now, config)
   const minuteOfDay = minutesIntoDay(now, config)
 
+  const chilly = chillyFor(after, config)
+  const isChilly = chilly !== undefined
+  const { cold } = config.troubles
+
   const draw = (range: typeof comes) => {
     const drawn = numberIn(range, random)
     random = drawn.random
@@ -155,7 +173,7 @@ export const stepPhone = (
     const hasToilet = room !== null && toiletOf(world, room) !== undefined
     return WANTS.filter(
       (what) =>
-        what !== last &&
+        (isChilly ? what === "towel" : what !== last) &&
         (what !== "towel" || towels > wanted(what)) &&
         (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
@@ -240,9 +258,20 @@ export const stepPhone = (
     return day === today && minuteOfDay < until && !isGone
   })
 
+  // One more who freezes, but not while another waits to get through
+  if (
+    chilly !== undefined &&
+    isTurnOf(chilly, cold.callEvery, config) &&
+    minuteOfDay < until &&
+    !calls.some(({ at }) => at <= now)
+  )
+    calls = [{ at: Math.floor(now) }, ...calls]
+
   // Whoever stands at the desk without a room comes first.
   const isFree =
     !rings &&
+    // By a good fire they lack nothing.
+    !isCozy(after, config) &&
     !players.some(isOnPhone) &&
     !guests.some(({ plan }) => plan === "wait")
   for (const call of isFree ? calls : []) {
@@ -250,7 +279,7 @@ export const stepPhone = (
     const others = calls.flatMap(({ by }) => (by === call.by ? [] : (by ?? [])))
     const able = guests.filter(
       (guest) =>
-        canCall(guest, now, config) &&
+        canCall(guest, now, config, isChilly ? cold.apart : undefined) &&
         mayWant(guest).length > 0 &&
         (call.by === undefined || call.by === guest.id) &&
         !others.includes(guest.id),

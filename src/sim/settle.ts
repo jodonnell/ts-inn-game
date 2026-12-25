@@ -8,6 +8,7 @@ import { tapKey, withoutKeyOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { plead } from "./mice"
 import { payEvening } from "./money"
+import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
@@ -98,7 +99,10 @@ export const settle = (
             kept,
           )
         case "answerPhone":
-          return takeCall(current, player.id, step + 1)
+          return takeCall(
+            ...([current, player.id, step + 1] as const),
+            chillyFor(state, config) !== undefined,
+          )
         case "answered":
           return payBill(
             answer(current, did.guest, "given"),

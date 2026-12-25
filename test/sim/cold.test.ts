@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { isCold } from "@/src/sim/cold"
+import { COZY, FREEZING, isCold } from "@/src/sim/cold"
 import { isFireLow, stoveIn } from "@/src/sim/fire"
 import type { Inputs } from "@/src/sim/input"
+import { COLD_ASKS, takeCall } from "@/src/sim/phone"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
 import type { Place } from "@/src/sim/world"
@@ -117,5 +119,80 @@ describe("a freezing evening", () => {
     const lasted = minutesOf(fed[again]) - minutesOf(fed[burns])
     expect(Math.abs(lasted - rules.fireLasts)).toBeLessThanOrEqual(1)
     expect(stateOf(fed[again], world)).toBe(fed[again])
+  })
+})
+
+describe("guests on a freezing evening", () => {
+  const rings = ({ phone }: GameState) => phone.rings !== undefined
+  const sits = ({ guests }: GameState) =>
+    guests.filter(({ plan }) => plan === "sit").length
+  /** With calls about something else due, as on any day. */
+  const withCalls = (state: GameState): GameState => ({
+    ...state,
+    phone: { ...state.phone, calls: [{ at: FROM }, { at: FROM + 60 }] },
+  })
+
+  it("come down to a good fire, and nobody rings", () => {
+    const states = played(withCalls(freezing(0, 0)), 3 * HOUR, true)
+    expect(states.some(rings)).toBe(false)
+    expect(sits(states.at(-1)!)).toBe(ROOMS.length)
+    expect(states.at(-1)!.guests.some(({ wasCold }) => wasCold)).toBe(false)
+  })
+
+  it("ring for towels with a low one, stay up there, and mind it once", () => {
+    const states = played(freezing(0, CONFIG.fire.lasts), 3 * HOUR)
+    const calls = states.filter(
+      (state, i) => i > 0 && rings(state) && !rings(states[i - 1]),
+    )
+    expect(calls.length).toBeGreaterThan(2)
+    for (const { phone } of calls)
+      expect(phone.calls.find(({ by }) => by === phone.rings!.by)?.what).toBe(
+        "towel",
+      )
+    expect(Math.max(...states.map(sits))).toBe(0)
+    const end = states.at(-1)!
+    expect(stateOf(end, world)).toBe(end)
+    for (const guest of end.guests) {
+      expect(guest.wasCold).toBe(true)
+      expect(
+        stayOf(guest)!.reasons.filter((each) => each === "wasCold"),
+      ).toEqual(["wasCold"])
+    }
+  })
+
+  it("say on the phone that they freeze", () => {
+    const ringing = played(freezing(0, CONFIG.fire.lasts), HOUR).find(rings)!
+    const { talk } = takeCall(ringing, "ann", ringing.step, true).players[0]
+    expect(COLD_ASKS).toContain(talk!.line)
+  })
+
+  it("shout for a fire while it is low, and ask to keep it up while it burns", () => {
+    const heard = (states: readonly GameState[]) =>
+      new Set(
+        states.flatMap(({ guests }) =>
+          guests.flatMap(({ says }) => says?.line ?? []),
+        ),
+      )
+    const low = heard(played(freezing(0, CONFIG.fire.lasts), 2 * HOUR))
+    expect(FREEZING.filter((line) => low.has(line)).length).toBeGreaterThan(1)
+    const good = heard(played(freezing(0, 0), 3 * HOUR, true))
+    expect(COZY.some((line) => good.has(line))).toBe(true)
+    // One may be said before the first wood is on it.
+    expect(FREEZING.filter((line) => good.has(line)).length).toBeLessThan(2)
+  })
+
+  it("leave the lobby once the fire is left to burn down", () => {
+    const warm = played(freezing(0, 0), 2 * HOUR, true).at(-1)!
+    expect(sits(warm)).toBeGreaterThan(0)
+    const left = played(warm, rules.fireLasts + rules.leaveAfter + 30)
+    expect(sits(left.at(-1)!)).toBe(0)
+  })
+
+  it("go on with their evening once it is over", () => {
+    const start = freezing(rules.lasts - 10, 0)
+    const states = played(start, 2 * HOUR, true)
+    const over = states.filter((state) => !isCold(state, CONFIG))
+    expect(sits(over.at(-1)!)).toBe(0)
+    expect(over.at(-1)!.guests.some(({ wasCold }) => wasCold)).toBe(false)
   })
 })

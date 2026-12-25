@@ -5,6 +5,7 @@ import {
   wantsCoffee,
 } from "./coffee"
 import { MINUTES_PER_DAY, dayOf } from "./clock"
+import { isCozy, isCold, type AtTheFire } from "./cold"
 import type { Config } from "./config"
 import { paceOf } from "./hangovers"
 import { isKeptByMouse } from "./mice"
@@ -48,6 +49,8 @@ export type Around = Pick<
   | "mice"
   | "phone"
   | "random"
+  | "troubles"
+  | "fire"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -65,17 +68,52 @@ export const latestIn = (
   { beside }: Seat,
   now: number,
   config: Config,
+  /** When their evening begins, if it isn't as ever. */
+  begins?: number,
 ): number => {
   const { room, outing, trait, shift } = guest
   if (room === null) return -Infinity
   const { backBefore } = config.lobby
   const evening =
+    begins ??
     dayOf(now, config) * MINUTES_PER_DAY + config.traits[trait].evening
   const due = Math.min(evening, bedtimeOf(guest, config), outing?.at ?? evening)
   const up = world.guestRooms[room].guestDestination
   const latest =
     due - backBefore - minutesToWalk(beside, up, config, paceOf(guest, config))
   return Math.min(latest, shift?.until ?? latest)
+}
+
+/**
+ * By when somebody is to have got up from this seat who came down to sit by a good fire on
+ * a freezing evening, or -Infinity while there is none: see cold.ts. Who works or has a
+ * hangover doesn't come for that.
+ */
+export const latestByFire = (
+  world: World,
+  around: AtTheFire,
+  guest: Guest,
+  seat: Seat,
+  now: number,
+  config: Config,
+): number =>
+  isCozy(around, config) && !guest.shift && !guest.hungover
+    ? latestIn(world, guest, seat, now, config, around.troubles.cold!.until)
+    : -Infinity
+
+/** Whether they have the time to go down for that, and sit there for a while. */
+export const hasTimeByFire = (
+  world: World,
+  around: AtTheFire,
+  guest: Guest,
+  seat: Seat,
+  now: number,
+  config: Config,
+): boolean => {
+  const pace = paceOf(guest, config)
+  const takes = minutesToWalk(guest.place, seat.beside, config, pace)
+  const until = now + takes + config.lobby.lasts.from
+  return until <= latestByFire(world, around, guest, seat, now, config)
 }
 
 /**
@@ -167,6 +205,15 @@ export const nextFor = (
   )
     return { does: "waits" }
   if (restingAt(guest, now, config) === "sleeping") return { does: "sleeps" }
+
+  if (isCozy(around, config) && !shift && !guest.hungover) {
+    const seats = seatsFor(world, around, guest, config).filter((seat) =>
+      hasTimeByFire(world, around, guest, seat, now, config),
+    )
+    return seats.length > 0 ? { does: "comesDown", seats } : { does: "staysIn" }
+  }
+  // With no fire to sit by they stay under their blankets.
+  if (isCold(around, config) && !shift) return { does: "staysIn" }
 
   const { full, goFrom } = config.restless
   const isDone = now >= busyUntil

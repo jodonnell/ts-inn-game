@@ -10,6 +10,8 @@ import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
+import { COZY, FREEZING } from "@/src/sim/cold"
+import { COLD_ASKS } from "@/src/sim/phone"
 import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
@@ -51,6 +53,7 @@ describe("the dialogue", () => {
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
       ...SHOUTS,
+      ...[...COLD_ASKS, ...FREEZING, ...COZY],
       ...FLOOD_SHOUTS,
       ...SURPRISES,
       ...[...NO_COFFEE, ...PRAISES],

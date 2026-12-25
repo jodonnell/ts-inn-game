@@ -1,14 +1,17 @@
 import { isUpset } from "./beds"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
 import { timeAfter } from "./clock"
+import { chillyFor } from "./cold"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
 import { goForWalk } from "./outings"
 import { numberIn, randomBelow } from "./random"
 import {
+  hasTimeByFire,
   hasTimeFor,
   isFree,
   isWorkTime,
+  latestByFire,
   latestIn,
   nextFor,
   type Around,
@@ -59,7 +62,8 @@ const setOff = (
   const isForSeat =
     !isForCoffee &&
     !guest.hungover &&
-    hasTimeFor(world, guest, seat, now, config)
+    (hasTimeFor(world, guest, seat, now, config) ||
+      hasTimeByFire(world, around, guest, seat, now, config))
   return isForCoffee || isForSeat
     ? { ...headOut(guest, isForCoffee ? "getCoffee" : "goSit"), seat: seat.id }
     : withoutSeat(guest)
@@ -95,6 +99,7 @@ const goOn = (
  */
 const sitsUntil = (
   world: World,
+  around: Around,
   guest: Guest,
   seat: Seat,
   now: number,
@@ -102,6 +107,8 @@ const sitsUntil = (
   random: number,
 ): Readonly<{ until: number; random: number }> => {
   const { lobby, worksHere } = config
+  const byFire = latestByFire(world, around, guest, seat, now, config)
+  if (byFire >= now) return { until: byFire, random }
   const latest = latestIn(world, guest, seat, now, config)
   // With a hangover they are only there for that.
   const { cup = guest.hungover && Math.floor(now) } = guest
@@ -121,6 +128,7 @@ const sitsUntil = (
 /** Somebody who sits there, until it is time to go back up. */
 const sitOn = (
   world: World,
+  around: Around,
   guest: Guest,
   seat: Seat,
   now: number,
@@ -129,13 +137,15 @@ const sitOn = (
 ): Drawn => {
   const { busyUntil, ...others } = guest
   if (busyUntil === undefined) {
-    const drawn = sitsUntil(world, guest, seat, now, config, random)
+    const drawn = sitsUntil(world, around, guest, seat, now, config, random)
     return {
       guest: { ...guest, busyUntil: drawn.until },
       random: drawn.random,
     }
   }
-  if (now < busyUntil) return { guest, random }
+  const chilly = chillyFor(around, config) ?? -1
+  const isTooCold = !guest.shift && chilly >= config.troubles.cold.leaveAfter
+  if (now < busyUntil && !isTooCold) return { guest, random }
   // To go on with their day from there, once they are back
   return {
     guest: withoutCup({
@@ -167,7 +177,7 @@ export const stepSitting = (
     const { random } = around
     const seat = seatWith(world, guest.seat)
     if (guest.plan === "sit" && seat)
-      return sitOn(world, guest, seat, now, config, random)
+      return sitOn(world, around, guest, seat, now, config, random)
     if (guest.plan !== "stay") return { guest, random }
     if (isOnBreak(guest, now)) {
       const drawn = numberIn(config.worksHere.breaks, random)
