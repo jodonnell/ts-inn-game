@@ -216,6 +216,23 @@ export const es: Language = {
       "¿Podría traerme otra toalla?",
     ],
     thanksOnPhone: ["¡Muchas gracias!", "Hasta luego."],
+    asksForTowelAtDesk: ["Perdone que interrumpa.", "¿Me da otra toalla?"],
+    toiletBlockedAtDesk: [
+      "Ya que le veo por aquí…",
+      "Se me ha atascado el váter.",
+    ],
+    asksForCoffeeAtDesk: ["¿Le pillo mal?", "Quería un café en la habitación."],
+    binIsFullAtDesk: [
+      "Veo que le queda una mano libre.",
+      "Mi papelera está llena.",
+    ],
+    cobwebAtDesk: ["Es por la telaraña de mi cama.", "Hoy está más grande."],
+    asksForSheetsAtDesk: [
+      "Necesito sábanas limpias.",
+      "Con este timbre, mejor no lo grito.",
+    ],
+    thanksAtDesk: ["¡Gracias!", "Y haga algo con ese timbre."],
+    neverMind: ["Déjelo. Ya volveré cuando haya silencio."],
     getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
     getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
     asksForCoffee: [

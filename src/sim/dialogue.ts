@@ -180,6 +180,15 @@ export type LineId =
   | "wontMakeAny"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
+  /** Asked for at the desk, while its bell is stuck: see stuckBellAsks.ts. */
+  | "asksForTowelAtDesk"
+  | "toiletBlockedAtDesk"
+  | "asksForCoffeeAtDesk"
+  | "binIsFullAtDesk"
+  | "cobwebAtDesk"
+  | "asksForSheetsAtDesk"
+  | "thanksAtDesk"
+  | "neverMind"
   | "saysToiletBlocked"
   | "asksForCoffee"
   | "saysBinIsFull"
@@ -615,6 +624,50 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isByPhone: true,
   },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
+  asksForTowelAtDesk: {
+    sentences: [19, 27],
+    choices: [
+      { id: "bringTowel", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  toiletBlockedAtDesk: {
+    sentences: [23, 27],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  asksForCoffeeAtDesk: {
+    sentences: [19, 29],
+    choices: [
+      { id: "bringCoffee", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  binIsFullAtDesk: {
+    sentences: [32, 23],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  cobwebAtDesk: {
+    sentences: [34, 18],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  asksForSheetsAtDesk: {
+    sentences: [25, 35],
+    choices: [
+      { id: "bringSheets", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  thanksAtDesk: plain(10, 33),
+  neverMind: plain(43),
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

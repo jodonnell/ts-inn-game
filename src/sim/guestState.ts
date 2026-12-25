@@ -3,7 +3,7 @@ import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
-import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
+import type { Wrong, Doing, Outing, Shift, Want, Wish, Tipsy } from "./state"
 
 /*
  * What the state holds of a guest, by what it is about. In the state, and in a save, it is
@@ -139,7 +139,8 @@ export type Doings = Readonly<{
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts.
+   * arrivals.ts. While the bell of the desk is stuck they may go down to ask for
+   * something, and up again: see stuckBellAsks.ts.
    */
   plan:
     | "comeIn"
@@ -157,6 +158,8 @@ export type Doings = Readonly<{
     | "goUp"
     | "return"
     | "complain"
+    | "goAsk"
+    | "ask"
     | "bringKey"
     | "checkOut"
     | "leave"
@@ -275,6 +278,11 @@ export type Calls = Readonly<{
    * to check out: see phone.ts and wishes.ts. It is missing if there is nothing.
    */
   wants?: Wish
+  /**
+   * What they go down to the desk to ask for, from when they are about to until they have
+   * an answer or give up: see stuckBellAsks.ts. It is missing otherwise.
+   */
+  asks?: Want
   /**
    * When they last got through on the phone, or gave up on it, in minutes since the
    * game's first midnight. They don't call again for a while. It is missing until then.

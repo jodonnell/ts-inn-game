@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import { interactionsOf } from "@/src/sim/interaction"
-import { type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { bellAreaOf, STUCK_BELL, stickBell } from "@/src/sim/stuckBell"
@@ -226,5 +227,63 @@ describe("who hears it", () => {
     expect(BELL_SHOUTS).toContain(says?.line)
     const free = goOn({ ...loud, bell: null }, 8 * CONFIG.stepsPerSecond)
     expect(BELL_SHOUTS).not.toContain(guestOf(free, GUEST).says?.line)
+  })
+})
+
+describe("who comes to the desk with a wish while it rings", () => {
+  // Nobody is there to talk to them on their way.
+  const alone = withReader(stickBell(quiet))
+  const until = (from: GameState, isSo: (guest: Guest) => boolean) => {
+    let state = from
+    for (let i = 0; !isSo(guestOf(state, GUEST)); i += 1) {
+      if (i > 100 * CONFIG.stepsPerSecond) throw new Error("It never came")
+      state = frozenTick(world, state)
+      if (i % 20 === 0) expect(stateOf(state, world)).toBe(state)
+    }
+    return state
+  }
+  const asking = until(alone, ({ plan }) => plan === "ask")
+  /** Somebody at the bell, as the guest comes to stand there. */
+  const met = withPlayer(asking, "ann", world.desk)
+
+  it("comes down by themselves, one of them after another", () => {
+    const { place, asks, wants } = guestOf(asking, GUEST)
+    expect(place.y).toBe(world.desk.y)
+    expect(asks).toBeDefined()
+    expect(wants).toBeUndefined()
+  })
+
+  it("interrupts who holds it still, until they have an answer", () => {
+    const interrupted = holds(met, 8 * CONFIG.stepsPerSecond)
+    const [ann] = interrupted.players
+    expect(ann.talk?.guest).toBe(GUEST)
+    expect(interrupted.bell!.work).toBeUndefined()
+    const { asks } = guestOf(met, GUEST)
+    const { choices } = DIALOGUE[ann.talk!.line]
+    const answers = { ...NO_INPUT, choice: choices[0].id }
+    let state = goOn(interrupted, 1, { ann: answers })
+    state = until(state, ({ plan }) => plan === "goUp")
+    const guest = guestOf(state, GUEST)
+    expect(guest.wants?.what).toBe(asks)
+    expect(guest.asks).toBeUndefined()
+    expect(stateOf(state, world)).toBe(state)
+    const read = readSave(writeSave(state), { world })
+    expect(read).toMatchObject({ ok: true })
+    // And is back in their room, wanting it still.
+    const back = until(state, ({ plan }) => plan === "stay")
+    expect(guestOf(back, GUEST).wants?.what).toBe(asks)
+  })
+
+  it("gives up if nobody comes, and goes back to their room", () => {
+    const left = until(asking, ({ plan }) => plan === "goUp")
+    expect(guestOf(left, GUEST).wants).toBeUndefined()
+    expect(guestOf(left, GUEST).asks).toBeUndefined()
+    expect(left.step - asking.step).toBeGreaterThan(CONFIG.stepsPerSecond * 20)
+    until(left, ({ plan }) => plan === "stay")
+  })
+
+  it("doesn't come once it is free", () => {
+    const free = goOn({ ...alone, bell: null }, 5 * CONFIG.stepsPerSecond)
+    expect(guestOf(free, GUEST).asks).toBeUndefined()
   })
 })

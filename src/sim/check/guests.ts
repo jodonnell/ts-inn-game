@@ -68,6 +68,7 @@ const isPlan = keyOf<Guest["plan"]>({
     complain: 0,
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
+  ...{ goAsk: 0, ask: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
@@ -201,6 +202,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     walked: maybe(isTrue),
     shift: maybe(isShift),
+    asks: maybe(isWant),
     wants: maybe(
       where(
         recordOf<Wish>({

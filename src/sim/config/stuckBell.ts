@@ -25,5 +25,17 @@ export const BELL_STICKS = {
     // 5 and 9 seconds
     firstShout: 100,
     shoutEvery: 180,
+    /** Who comes down to ask for something meanwhile: see stuckBellAsks.ts. */
+    asks: {
+      /** The first sets off so many steps after it stuck, and then one every so many, */
+      // 4 and 15 seconds
+      first: 80,
+      every: 300,
+      /** but no more than this at once. */
+      most: 2,
+      /** For how many minutes each waits at the desk for an answer. */
+      // 38 seconds
+      waits: 60,
+    },
   },
 }

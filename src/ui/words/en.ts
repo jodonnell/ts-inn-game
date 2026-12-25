@@ -219,6 +219,23 @@ export const en: Language = {
       "Could I get an extra towel?",
     ],
     thanksOnPhone: ["Thank you!", "Bye."],
+    asksForTowelAtDesk: ["Sorry to interrupt.", "Could I have another towel?"],
+    toiletBlockedAtDesk: [
+      "Now that I've got you here…",
+      "My toilet is blocked.",
+    ],
+    asksForCoffeeAtDesk: [
+      "Is this a bad time?",
+      "I'd love a coffee in my room.",
+    ],
+    binIsFullAtDesk: ["You seem to have a hand free.", "My bin is full."],
+    cobwebAtDesk: ["It's about the cobweb over my bed.", "It's bigger today."],
+    asksForSheetsAtDesk: [
+      "I need clean sheets.",
+      "I'd rather not say it over the bell.",
+    ],
+    thanksAtDesk: ["Thank you!", "And do something about that bell."],
+    neverMind: ["Never mind. I'll come back when it's quiet."],
     getsTowel: ["Oh, the towel!", "Thank you so much."],
     getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
     asksForCoffee: [

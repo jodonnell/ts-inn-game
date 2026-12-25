@@ -26,7 +26,7 @@ export const getUp = (from: Rising["from"], then: Errand): Doing => ({
  */
 export const headOut = (
   guest: Guest,
-  plan: "bringKey" | "goOut" | "getCoffee" | "goSit",
+  plan: "bringKey" | "goOut" | "getCoffee" | "goSit" | "goAsk",
 ): Guest => {
   if (isRising(guest.doing)) return guest
   const { says: _, busyUntil: __, doing: ___, seat: ____, ...going } = guest

@@ -40,6 +40,8 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
+  if ((plan === "goAsk" || plan === "ask") && (!guest.asks || guest.wants))
+    return false
   if (guest.bitten && !guest.gooseBit) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
@@ -129,7 +131,8 @@ const isCoffeeLikely = (guest: Guest) => {
  * They have it from when they get up in their room until they are up from it.
  */
 const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
-  if (guest.room === null || guest.wants) return false
+  // Who has been down to ask for something wants it on their way up.
+  if (guest.room === null || (guest.wants && plan !== "goUp")) return false
   // With a hangover they come down only for a coffee.
   if (guest.hungover && !guest.craving) return false
   switch (plan) {
