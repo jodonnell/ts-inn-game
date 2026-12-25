@@ -62,6 +62,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
   front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+- **On other dry days a plumber comes whom nobody has called** (`plumberAt`, `plumber.ts`). He is one of the guests, with a
+  `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
+  each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets
+  (`plumb`), and can be sent off there too. A fake leaves each blocked: it is kept in `troubles.clogged` until somebody who has
+  the room can want it seen to, and is the same job as any blocked toilet. A real one mends them, and none is blocked by
+  itself until `soundUntil`. `?event=fake-plumber` and `?event=real-plumber` begin a new game of a development build as he
+  comes in (`plumberDay.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

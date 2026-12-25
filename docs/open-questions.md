@@ -1278,6 +1278,14 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
 - On 12 days of a hundred, with neither rain nor a mouse, a plumber whom nobody has called comes to the desk. Default: so.
+- He is real on 25 of a hundred of those days. A fake has a good answer to one of the three questions, so one alone doesn't
+  tell. Default: so.
+- If nobody answers him for as long as a guest would wait, he helps himself, real or not. Default: so.
+- He takes no money. Should a fake send a bill, or a real one cost something? Default: no.
+- A real one mends all blocked toilets among the three he goes to, and no guest calls about one for 7 days. To send him off
+  costs nothing but that. Default: so.
+- A toilet that a fake has blocked in an empty room stays so until a player sees to it, or a new guest wants it to work. No
+  card hangs on that door until then. Default: so.
 - So nothing goes wrong on 33 days of a hundred. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 90, no upgrade. Default: so.
