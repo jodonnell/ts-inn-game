@@ -2,13 +2,13 @@ import { isAsleep, isUpset } from "./beds"
 import { timeAfter } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { headOut } from "./days"
+import { getUp, headOut } from "./days"
 import { isBothered } from "./mice"
 import { canCall, mayWantOf } from "./phone"
 import { shared } from "./shared"
 import { withoutSaid } from "./speech"
 import { isTalkedTo } from "./standing"
-import type { GameState, Guest } from "./state"
+import type { GameState, Guest, Want } from "./state"
 import type { World } from "./world"
 
 /*
@@ -67,7 +67,33 @@ const waitForAnswer = (
   }
   return now < busyUntil
     ? guest
-    : { ...goUp(guest), says: { line: GIVES_UP, since } }
+    : {
+        ...goUp(guest),
+        // It is as good as a call, so that somebody else comes next.
+        calledAt: Math.floor(now),
+        says: { line: GIVES_UP, since },
+      }
+}
+
+/** Whether somebody sits in the lobby with nothing on their mind but the bell. */
+const canGetUp = (
+  { plan, doing, shift, cup, wants, calledAt }: Guest,
+  now: number,
+  config: Config,
+): boolean =>
+  plan === "sit" &&
+  doing === "sitting" &&
+  !shift &&
+  cup === undefined &&
+  !wants &&
+  (calledAt === undefined || now - calledAt >= config.phone.apart)
+
+/** Somebody who is about to ask for this: they get up from wherever they are first. */
+const setOff = (guest: Guest, asks: Want): Guest => {
+  if (guest.plan !== "sit") return headOut({ ...guest, asks }, "goAsk")
+  const { busyUntil: _, ...sits } = guest
+  void _
+  return { ...sits, asks, plan: "goUp", doing: getUp("seat", "toBed") }
 }
 
 /** Who sets off to ask in this step, if anybody does. */
@@ -84,9 +110,9 @@ const nextToAsk = (
   if (turn < 0 || !Number.isInteger(turn)) return
   const able = guests.filter(
     (guest) =>
-      canCall(guest, now, config) &&
+      ((canCall(guest, now, config) && guest.seat === undefined) ||
+        canGetUp(guest, now, config)) &&
       !guest.hungover &&
-      guest.seat === undefined &&
       mayWantOf(world, around, guest).length > 0,
   )
   return able[turn % Math.max(1, able.length)]
@@ -106,11 +132,17 @@ export const stepBellAsks = (
       const wishes = mayWantOf(world, around, guest)
       // As good as by chance, as it sticks at no set step
       const asks = wishes[around.step % wishes.length]
-      return headOut({ ...guest, asks }, "goAsk")
+      return setOff(guest, asks)
     }
     if (!guest.asks || guest.plan === "goAsk") return guest
     if (guest.plan === "ask")
       return waitForAnswer(world, around, guest, now, config)
+    if (guest.plan === "goUp") {
+      if (guest.doing !== "toBed") return guest
+      const { doing: _, ...up } = guest
+      void _
+      return { ...up, plan: "goAsk" }
+    }
     if (guest.plan !== "stay" || isAsleep(guest) || isBothered(guest.doing))
       return isUpset(guest.doing) ? guest : withoutAsking(guest)
     return headOut(guest, "goAsk")

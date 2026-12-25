@@ -3,10 +3,10 @@
 export const BELL_STICKS = {
   stuckBell: {
     /** How many goes it takes to free it, */
-    goes: 4,
+    goes: 5,
     /** and for how many steps it has to be held still in each. */
-    // 2.5 seconds
-    goSteps: 50,
+    // 3 seconds
+    goSteps: 60,
     /** After how many steps it comes loose by itself. */
     // 3 hours, nearly two minutes of play
     lasts: 2250,
@@ -28,9 +28,9 @@ export const BELL_STICKS = {
     /** Who comes down to ask for something meanwhile: see stuckBellAsks.ts. */
     asks: {
       /** The first sets off so many steps after it stuck, and then one every so many, */
-      // 4 and 15 seconds
-      first: 80,
-      every: 300,
+      // 1 and 8 seconds, as few are in by day
+      first: 20,
+      every: 160,
       /** but no more than this at once. */
       most: 2,
       /** For how many minutes each waits at the desk for an answer. */

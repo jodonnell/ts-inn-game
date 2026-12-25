@@ -282,6 +282,25 @@ describe("who comes to the desk with a wish while it rings", () => {
     until(left, ({ plan }) => plan === "stay")
   })
 
+  it("doesn't come again at once after that", () => {
+    let state = until(asking, ({ plan }) => plan === "goUp")
+    state = until(state, ({ plan }) => plan === "stay")
+    state = goOn(state, 2 * rules.asks.every)
+    expect(guestOf(state, GUEST).asks).toBeUndefined()
+  })
+
+  it("comes over from a seat in the lobby too", () => {
+    const [seat] = world.seats
+    const sits = withGuest(alone, GUEST, {
+      ...{ plan: "sit", doing: "sitting", seat: seat.id, place: seat.down },
+    })
+    expect(stateOf(sits, world)).toBe(sits)
+    const there = until(sits, ({ plan }) => plan === "ask")
+    expect(guestOf(there, GUEST).seat).toBeUndefined()
+    // Sooner than anybody from upstairs
+    expect(there.step).toBeLessThan(asking.step)
+  })
+
   it("doesn't come once it is free", () => {
     const free = goOn({ ...alone, bell: null }, 5 * CONFIG.stepsPerSecond)
     expect(guestOf(free, GUEST).asks).toBeUndefined()
