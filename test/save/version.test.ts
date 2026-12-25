@@ -497,6 +497,7 @@ const SHAPE = [
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
+  "troubles.numbersAt: number",
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
@@ -903,6 +904,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const fallen: GameState = {
     ...dropNumbers(innWorld, known, CONFIG),
     wrongNumbers: { "room-1": "room-2" },
+    troubles: { ...known.troubles, numbersAt: DAY },
   }
   const { "number-room-2": _hung, ...off } = fallen.numbers
   void _hung

@@ -301,3 +301,56 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("the numbers of rooms on a later day", () => {
+  const { fallenNumbers: rules } = CONFIG.troubles
+  const day = 2
+  const numbersAt = day * DAY + 11 * HOUR
+  const before = (): GameState => {
+    const night = at(fridayNight(world), numbersAt - 1)
+    const troubles = { random: 1, day, numbersAt }
+    return { ...night, guests: [], keys: allOnRack(night), troubles }
+  }
+
+  it("are to fall on some days with no other trouble, as often as it says, and by day", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.numbersAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.5)
+    expect(share).toBeLessThan(rules.percent * 1.5)
+    for (const { troubles } of all) {
+      expect(troubles.rain).toBeUndefined()
+      expect(troubles.mouseAt).toBeUndefined()
+      const falls = troubles.numbersAt! - troubles.day * DAY
+      expect(falls).toBeGreaterThanOrEqual(rules.falls.from)
+      expect(falls).toBeLessThan(rules.falls.to)
+    }
+  })
+
+  it("fall once then, all of them", () => {
+    const states = played(before(), 4)
+    const count = ({ numbers }: GameState) => Object.keys(numbers).length
+    const fell = states.findIndex((state) => count(state) > 0)
+    expect(count(states[fell])).toBe(Object.keys(world.guestRooms).length)
+    expect(minutesOf(states[fell])).toBeGreaterThanOrEqual(numbersAt)
+    expect(minutesOf(states[fell - 1])).toBeLessThan(numbersAt)
+    expect(stateOf(states[fell], world)).toBe(states[fell])
+    const hung = played({ ...states[fell], numbers: {} }, 2)
+    expect(count(hung.at(-1)!)).toBe(0)
+  })
+
+  it("must be to fall on the day it is drawn for, and with no other trouble", () => {
+    const state = before()
+    expect(stateOf(state, world)).toBe(state)
+    const rain = { from: numbersAt - 60, until: numbersAt + 60 }
+    const wrongs = [
+      { numbersAt: numbersAt + DAY },
+      { rain },
+      { mouseAt: numbersAt },
+    ]
+    for (const wrong of wrongs) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})

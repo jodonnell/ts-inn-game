@@ -43,5 +43,13 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The numbers that fall off the doors of all guest rooms. */
+    fallenNumbers: {
+      /** They do on so many days of a hundred, with neither rain nor a mouse, */
+      percent: 10,
+      /** at one of these times, in minutes after midnight. */
+      // Before most who are out come back, and new guests go up
+      falls: { from: 10 * 60, to: 14 * 60 },
+    },
   },
 }
