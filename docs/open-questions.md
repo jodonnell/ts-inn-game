@@ -1373,4 +1373,9 @@ The plan is `docs/outer-loop-plan.md`.
   asks for that whenever there are others, and it would do no harm.
 - Codes start with INN2 now, as they have one character in place of each of 32 names of fields. A code from before is
   called older, and one of these is newer to a game from before. Default: so.
+- Measured on days 1, 2, 3, 5 and 10, in four games in which players see to everything and three of a full inn that nobody
+  cleans: the longest code went from 2525 characters to 1545 in the first, and from 2028 to 1856 in the others. Neither
+  grows from day to day any more. More could still be saved in guests, who take some 100 characters each. Default: enough.
+- A test plays ten days of each kind, which takes about two minutes on a slow computer. Shorter? Default: no, as only a
+  long game shows what adds up.
 - SAVE_VERSION 86 and 87, no upgrade. Default: so.

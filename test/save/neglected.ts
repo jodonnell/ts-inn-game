@@ -9,10 +9,13 @@ import { tick } from "@/src/sim/tick"
  * there is to save.
  */
 
-/** With whoever waits for a room on the way to a free one, as it is, with its key. */
-const withRoomsLet = (state: GameState): GameState => {
+/** With whoever waits for a room on the way to one of these that is free, as it is, with its key. */
+export const withRoomsLet = (
+  state: GameState,
+  rooms: readonly string[] = Object.keys(world.guestRooms),
+): GameState => {
   const guest = state.guests.find(({ plan }) => plan === "wait")
-  const room = Object.keys(world.guestRooms).find(
+  const room = rooms.find(
     (each) =>
       !state.guests.some(({ room, plan }) => room === each && plan !== "leave"),
   )

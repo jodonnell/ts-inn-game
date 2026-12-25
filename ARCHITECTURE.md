@@ -384,8 +384,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. Cobwebs and floorboards are a list each, with a value for every
   one of the inn, in the order of their ids. A code stays under the 2000 characters that a chat app takes
-  for some ten days, as payments add up; one of a full inn that nobody cleans can be over it: `test/save/code.test.ts`
-  checks that such games stay under 2200.
+  for ten days and more, also that of a full inn that nobody cleans: `test/save/longGames.test.ts` checks both.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

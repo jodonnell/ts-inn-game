@@ -9,7 +9,6 @@ import { tick } from "@/src/sim/tick"
 import { en } from "@/src/ui/words/en"
 import { es } from "@/src/ui/words/es"
 import { DAY, minutesOf } from "../sim/saturday"
-import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
 
 /** An id of a game, as it is made up for one. */
@@ -61,25 +60,6 @@ it("is so after two days on which nobody cleans or makes up a room", async () =>
   )
   expect(mostLying).toBeGreaterThan(atFirst.length)
   expect(Math.max(...lengths)).toBeLessThan(1800)
-})
-
-it("is so in a full inn too, with mud that nobody mops up", async () => {
-  // Of 30 such games, the one with the longest code
-  const lengths: number[] = []
-  let [mostGuests, mostMud] = [0, 0]
-  for (const state of neglectedGame(105)) {
-    if (minutesOf(state) >= 2 * DAY) break
-    if (state.step % (30 * CONFIG.stepsPerSecond) !== 0) continue
-    lengths.push((await writeCode(state)).length)
-    mostGuests = Math.max(mostGuests, state.guests.length)
-    mostMud = Math.max(mostMud, state.mud.length)
-  }
-  expect(mostGuests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
-  // More than two guests leave, though none lies over another
-  expect(mostMud).toBeGreaterThan(2 * CONFIG.mudPatches)
-  // With what the wind has blown in, see firstDay.ts, and those who come on the second
-  // day. A chat message takes 2000, which only a game as neglected as this is over.
-  expect(Math.max(...lengths)).toBeLessThan(2200)
 })
 
 it("says which game it is", async () => {
