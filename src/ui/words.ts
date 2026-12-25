@@ -218,6 +218,7 @@ export const createWords = (locale: Locale) => {
     talking: () => i18n.t("talking"),
     chomp: () => i18n.t("chomp"),
     bang: () => i18n.t("bang"),
+    woof: () => i18n.t("woof"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
     /** Over a player who is in bed. */

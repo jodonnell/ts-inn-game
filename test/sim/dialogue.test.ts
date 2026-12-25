@@ -11,6 +11,7 @@ import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { REMARKED } from "@/src/sim/earlyGuest"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { DOG_LINES } from "@/src/sim/dog"
 import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
@@ -62,6 +63,7 @@ describe("the dialogue", () => {
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
+      ...DOG_LINES,
       ...[...MINDS, "notMyLuggage"],
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
       ...Object.values(THANKS_FOR_LUGGAGE),

@@ -61,6 +61,9 @@ export const HAPPINESS = {
     batOutAtOnce: 1,
     /** The goose has bitten them. */
     gooseBit: -1,
+    /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
+    heardDog: -1,
+    dogWalked: 1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They froze while the fire was low: see cold.ts. It counts once. */

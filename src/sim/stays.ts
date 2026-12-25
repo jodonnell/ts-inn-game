@@ -29,6 +29,8 @@ export type Reason =
   | "bat"
   | "batOutAtOnce"
   | "gooseBit"
+  | "heardDog"
+  | "dogWalked"
   | "lateWish"
   | "wasCold"
   | "noCoffee"
@@ -85,6 +87,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [batCosts > 0 && "bat", batCosts * stars.bat],
     [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
+    [guest.heardDog === true && "heardDog", stars.heardDog],
+    [guest.dogWalked === true && "dogWalked", stars.dogWalked],
     [lateWish === true && "lateWish", stars.lateWish],
     [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],

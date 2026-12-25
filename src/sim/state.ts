@@ -174,6 +174,42 @@ export type Goose = Readonly<{
   door?: string
 }>
 
+/** The enormous dog of a guest: see dog.ts. */
+export type Dog = Readonly<{
+  place: Place
+  /** Whose he is, by the guest's id. They may have left already. */
+  owner: string
+  /** His own random number generator, so that he changes nothing else that is drawn. */
+  random: number
+  /**
+   * He keeps by his owner, goes to their room and rests there, or leaves the inn once
+   * they have. Between two rests he has a look round, for a bed to nap on. Or a player
+   * leads him.
+   */
+  does: "heels" | "homes" | "rests" | "roams" | "naps" | "led" | "leaves"
+  /**
+   * Until when he rests, naps or lets himself be led, in minutes since the game's first
+   * midnight.
+   */
+  until?: number
+  /** The guest room with the bed that he goes to, or is on. */
+  room?: string
+  /** Who leads him. */
+  leader?: string
+  /** For how many steps he has been outside with them. It is missing before that. */
+  out?: number
+  /** Until when he has had enough of a walk, once he has been for one. */
+  content?: number
+  /** The corners of his way, the next one first. It is missing while he has none. */
+  way?: readonly Place[]
+  /** The shut door that he barks at, and since which step. It is missing if he doesn't. */
+  barks?: Readonly<{ door: string; since: number }>
+  /** How many patches of mud his paws still leave. It is missing once they are clean. */
+  paws?: number
+  /** How far he has gone since he left the last. */
+  sinceMud: number
+}>
+
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
@@ -521,6 +557,8 @@ export type GameState = Readonly<{
   goose: GooseState
   /** It is null while there is none. */
   bat: Bat | null
+  /** It is missing while no guest has one with them. */
+  dog?: Dog
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -604,6 +642,11 @@ export type GameState = Readonly<{
    * somebody is in their room. It is missing but for a while on some evenings: see bat.ts.
    */
   batComesBy?: number
+  /**
+   * The day on which the next new guest is to bring a dog, counted as a guest's days are.
+   * It is missing on others, and once he is there: see dog.ts.
+   */
+  dogComesOn?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

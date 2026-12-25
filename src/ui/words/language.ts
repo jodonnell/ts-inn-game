@@ -48,6 +48,8 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | "callDog"
+        | "letDogGo"
         | "goToBed"
         | "shoo"
         | "lightLamps"
@@ -363,6 +365,8 @@ export type Language = Readonly<{
   /** As the goose bites somebody */
   chomp: string
   bang: string
+  /** As a very big dog barks */
+  woof: string
   away: string
   asleep: string
   /** That it is late enough to go to bed. */

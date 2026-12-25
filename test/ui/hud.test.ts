@@ -85,6 +85,36 @@ it("has the bang at the front door as the wind throws it open, for who sees it",
   expect(hudFor({ ...away, wind: { blows: 1000 } })?.banged).toBeNull()
 })
 
+it("has the word for a bark over the dog, for who sees him, as he does", () => {
+  const { at, every } = CONFIG.dog.barks
+  const dog = {
+    ...{ place: BY_GUEST, owner: guest.id, random: 1, sinceMud: 0 },
+    does: "homes" as const,
+    barks: { door: "lobby/street", since: 0 },
+  }
+  const heardAt = (step: number, place = BY_GUEST) =>
+    hudFor(gameWith({ ann: { place } }, { step, dog }))?.woofs
+  expect(heardAt(at[0])).toEqual(BY_GUEST)
+  expect(heardAt(at[1])).toEqual(BY_GUEST)
+  expect(heardAt(every - 1)).toBeNull()
+  expect(heardAt(at[0], IN_ROOM_1)).toBeNull()
+})
+
+it("marks the dog that E would call along, but not one who follows already", () => {
+  const dog = {
+    ...{ place: BY_GUEST, owner: guest.id, random: 1, sinceMud: 0 },
+    does: "homes" as const,
+  }
+  const { hallwayEntrance: place } = innWorld.guestRooms["room-1"]
+  const by = { x: place.x, y: place.y + 1.2 * CONFIG.unitsPerTile }
+  const start = gameWith({ ann: { place: by } }, { guests: [guest] })
+  const marksWith = (change: object) =>
+    hudFor({ ...start, dog: { ...dog, place: by, ...change } })?.marks
+  expect(marksWith({})).toContainEqual({ kind: "dog", id: "dog", at: by })
+  const led = marksWith({ does: "led", leader: "ann" })!
+  expect(led.some(({ kind }) => kind === "dog")).toBe(false)
+})
+
 it("has the word for a bite by whom the goose has just bitten, in view", () => {
   const bitten = { left: CONFIG.goose.yelpSteps, moveX: 0, moveY: 0 } as const
   const guests = [

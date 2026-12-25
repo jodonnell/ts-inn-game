@@ -53,6 +53,18 @@ export const withLinenUsed = <
   }
 }
 
+/** The fixtures once an animal has been on the bed of a room that nobody has: it is used. */
+export const withBedSoiled = (
+  world: World,
+  fixtures: GameState["fixtures"],
+  room: string,
+): GameState["fixtures"] => {
+  const bed = bedOf(world, room)
+  return bed && fixtures[bed.id].linen === undefined
+    ? { ...fixtures, [bed.id]: USED }
+    : fixtures
+}
+
 /** What a tap without any sheets in hand does at a used bed. */
 export type StripTap = Readonly<{ kind: "stripBed"; room: string; bed: string }>
 /** What one with used or wet linen in hand does at a stripped bed: nothing. */

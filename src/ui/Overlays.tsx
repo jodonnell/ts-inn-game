@@ -7,6 +7,7 @@ import {
   overMark,
   overPerson,
   underJob,
+  overPlace,
   type Anchor,
 } from "./Floating"
 import type { Hud, StartedJob } from "./hud"
@@ -117,6 +118,11 @@ export const Overlays = ({ hud, words, pictures, children }: OverlaysProps) => (
     {hud.banged && (
       <Bang by={underJob(hud.banged)} pictures={pictures}>
         {words.bang()}
+      </Bang>
+    )}
+    {hud.woofs && (
+      <Bang by={overPlace(hud.woofs)} pictures={pictures}>
+        {words.woof()}
       </Bang>
     )}
     {hud.talking.map((person) => (

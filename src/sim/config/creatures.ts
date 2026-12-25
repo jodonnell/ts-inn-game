@@ -161,4 +161,51 @@ export const CREATURES = {
     // 5 seconds
     hidesSteps: 100,
   },
+  /** The dog that a guest brings: see dog.ts. */
+  dog: {
+    /** How far he goes in a step, and beside somebody who walks */
+    // 130 px a second
+    speed: 650,
+    besideSpeed: 450,
+    /** How near he keeps to somebody, and from where on he hurries after them, in tiles */
+    besideTiles: 1.2,
+    hurriesTiles: 2.5,
+    /** After how many steps he looks again for his way */
+    looksSteps: 10,
+    /** When he barks, in steps, over and over, and for how many his mouth is open */
+    // Twice in a row every 2 seconds
+    barks: { at: [8, 17], every: 40, lasts: 7 },
+    /** For how many steps he barks at a door until he has got it open himself */
+    // 12 seconds
+    opensAfter: 240,
+    /** For how many minutes of the clock he rests between two looks round */
+    // 50 to 95 seconds
+    rests: { from: 80, to: 150 },
+    /** From when on he sleeps until the morning instead, and until when, in minutes of the day */
+    sleeps: { from: 21 * 60, until: 7 * 60 },
+    /** And how long he naps on a bed that isn't his */
+    // 12 to 25 seconds
+    naps: { from: 20, to: 40 },
+    /** For how many steps he is to be outside for it to be a walk, */
+    // 8 seconds
+    walkSteps: 160,
+    /** how long he rests after one, in minutes, */
+    // 3 minutes 45, nearly half of a day
+    contentFor: 360,
+    /** and after how many he has had enough of being led about without. */
+    // 56 seconds
+    ledFor: 90,
+    /**
+     * For how many steps he barks before anybody minds, how many tiles away they do,
+     * through two shut doors at most, and how many of a hundred who sleep wake from it
+     */
+    // 6 seconds
+    mindsAfter: 120,
+    heardTiles: 20,
+    wakes: 60,
+    /** How many patches of mud his paws leave as he has come in, and from the rain */
+    paws: { dry: 3, wet: 6 },
+    /** How far apart those are, in tiles */
+    pawsEvery: 2,
+  },
 }

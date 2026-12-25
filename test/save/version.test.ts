@@ -217,6 +217,25 @@ const SHAPE = [
   "cups.cup-1.room: string",
   "cups.cup-1.x: number",
   "cups.cup-1.y: number",
+  "dog.barks.door: string",
+  "dog.barks.since: number",
+  "dog.content: number",
+  "dog.does: string",
+  "dog.leader: string",
+  "dog.out: number",
+  "dog.owner: string",
+  "dog.paws: number",
+  "dog.place.room: string",
+  "dog.place.x: number",
+  "dog.place.y: number",
+  "dog.random: number",
+  "dog.room: string",
+  "dog.sinceMud: number",
+  "dog.until: number",
+  "dog.way[].room: string",
+  "dog.way[].x: number",
+  "dog.way[].y: number",
+  "dogComesOn: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
@@ -287,6 +306,7 @@ const SHAPE = [
   "guests[][12].cup: number",
   "guests[][12].decided: number",
   "guests[][12].disturbed: boolean",
+  "guests[][12].dogWalked: boolean",
   "guests[][12].doing.flees: number",
   "guests[][12].doing.from: string",
   "guests[][12].doing.rises: number",
@@ -309,6 +329,7 @@ const SHAPE = [
   "guests[][12].fineBed: boolean",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
+  "guests[][12].heardDog: boolean",
   "guests[][12].heardKaraoke: boolean",
   "guests[][12].heardSinging: boolean",
   "guests[][12].heardWasher: boolean",
@@ -1051,8 +1072,31 @@ it("has a new version whenever older saves may not fit any more", () => {
       bat: { steps: 1, outAt: step },
     })),
   }
+  // Somebody has their dog there, or is to bring one.
+  const dogComes: GameState = { ...known, dogComesOn: 1 }
+  const barking: GameState = {
+    ...known,
+    dog: {
+      ...{ place, owner: known.guests[0].id, random: 1, does: "rests" },
+      ...{ until: DAY, way: [place], sinceMud: 0, paws: 1 },
+      barks: { door: street.id, since: known.step },
+    },
+  }
+  const [walker] = known.players
+  const walksDog: GameState = {
+    ...barking,
+    guests: known.guests.map((each) => ({
+      ...each,
+      ...{ heardDog: true, dogWalked: true },
+    })),
+    dog: {
+      ...{ ...barking.dog!, does: "led", room: "room-1" },
+      ...{ leader: walker.id, out: 1, content: DAY },
+    },
+  }
   const states = [
     ...[mouseComes, singersGo, early, freezing, batComes, ...bats, ledOut],
+    ...[dogComes, barking, walksDog],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1198,10 +1242,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hasBusToCatch",
       "hasReservation",
       "headHurts",
+      "hearsDog",
       "heldDoorForYou",
       "helpsHimself",
       "hums",
       "humsAgain",
+      "introducesDog",
       "isBetter",
       "isBetterToday",
       "isMiserable",
@@ -1292,6 +1338,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stopShoving",
       "stretchesLegs",
       "stubbedMyToe",
+      "thanksForWalk",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",

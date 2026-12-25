@@ -81,7 +81,7 @@ export const underJob =
  * a hook it is how far above the hook.
  */
 export const MARK_HEIGHTS: Readonly<
-  Record<Exclude<Mark["kind"], "guest" | "maid" | "visitor">, number>
+  Record<Exclude<Mark["kind"], "guest" | "maid" | "visitor" | "dog">, number>
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
   ...{ coffee: 1.15, mud: 0.1, phone: 1.25, lamp: 1.6 },

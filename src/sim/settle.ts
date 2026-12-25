@@ -3,6 +3,7 @@ import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import type { Config } from "./config"
+import { callDog, letDogGo } from "./dog"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
@@ -72,6 +73,7 @@ type Shared = Pick<
   | "extras"
   | "cat"
   | "bat"
+  | "dog"
 >
 
 /**
@@ -138,6 +140,10 @@ export const settle = (
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
+        case "callDog":
+          return callDog(state, current, player.id, config)
+        case "letDogGo":
+          return letDogGo(current, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "lamp":
@@ -216,6 +222,7 @@ export const settle = (
       ...{ luggage, cart, bat },
       ...(earned && { earned }),
       ...(cat && { cat }),
+      ...(state.dog && { dog: state.dog }),
       players: stepped.map(({ player }) => player),
     },
   )

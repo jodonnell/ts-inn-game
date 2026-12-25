@@ -355,6 +355,17 @@ only then, E by a lamp puts out all of its room, or lights them again: `GameStat
 once it has gone. It goes by itself after a few hours, unseen if it can, or as everybody is in bed.
 Its event only has it wait for somebody to be in their room (`batComesBy`). Tests use `bringBat` to have one at once.
 
+### The dog
+
+`dog` in the state is there while a guest has theirs with them (`dog.ts`). He gets about on the floor of the mouse. What he
+`does` is where he wants to be: by his owner until they have settled in, at rest in their room, on somebody else's bed for
+a nap, by the player who leads him, or out of the inn once his owner has gone. Any shut door on the way there he `barks`
+at, until it is opened or he has got it open himself after a while, so he is never stuck. After half of that everybody in
+earshot minds it, once a stay (`heardDog`), and may wake. He doesn't push past a player in a doorway, and gives up on a nap
+for that. A bed that he has been on is used, or rumpled if somebody has the room, and his paws leave mud as he comes in
+from the street. A walk out there makes his owner happier (`dogWalked`), and him sleep for hours. Owners shut no door
+behind them while he is there, and mind neither that theirs is open nor who comes in for him.
+
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts

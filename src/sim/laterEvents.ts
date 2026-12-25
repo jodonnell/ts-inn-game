@@ -1,6 +1,7 @@
 import { EARLY_GUEST } from "./arrivals"
 import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
+import { awaitDog, readyForDog } from "./dog"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
@@ -60,5 +61,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60 + 30, to: 19 * 60 + 30 },
     dry: true,
     start: awaitBat,
+  },
+  {
+    // He comes with the next new guest, for as many nights as they stay.
+    id: "dog",
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 9 * 60, to: 13 * 60 },
+    start: awaitDog,
+    tryOut: { before: 5, prepare: readyForDog },
   },
 ]

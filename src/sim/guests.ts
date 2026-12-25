@@ -47,6 +47,7 @@ export type Around = Pick<
   | "mud"
   | "wind"
   | "goose"
+  | "dog"
   | "power"
   | "closedRooms"
   | "innOwns"
@@ -254,7 +255,12 @@ const stepGuest = (
   const goal = way?.beside ?? goalOf(world, state, guest, config)
   if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
-  const { place, through, doors } = walked
+  const { place, doors } = walked
+  // Who has the dog with them shuts no door on him: see dog.ts.
+  const through =
+    walked.through?.shut && state.dog?.owner === guest.id
+      ? { ...walked.through, shut: false }
+      : walked.through
   if (plan === "leave" && place === goal) return { ...state, guests: gone() }
   const isThereYet = !isToPutDown(world, state, guest)
   const arrived =

@@ -25,7 +25,7 @@ export const swapPlayers = (state: GameState): GameState => {
       : { ...holder, id: other(holder.id) }
   const swappedPerson = <T extends Person | undefined>(who: T): T =>
     who?.kind === "player" ? { ...who, id: other(who.id) } : who
-  const { goose } = state
+  const { goose, dog } = state
   return {
     ...state,
     goose: isLooseGoose(goose)
@@ -35,6 +35,9 @@ export const swapPlayers = (state: GameState): GameState => {
           ...(goose.last && { last: swappedPerson(goose.last) }),
         }
       : goose,
+    ...(dog?.leader !== undefined && {
+      dog: { ...dog, leader: other(dog.leader) },
+    }),
     keys: Object.fromEntries(
       Object.entries(state.keys).map(([room, holder]) => [
         room,

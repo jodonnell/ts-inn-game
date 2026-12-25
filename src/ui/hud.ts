@@ -36,6 +36,7 @@ import {
 import {
   chompedIn,
   bangedIn,
+  woofIn,
   checkedOutFor,
   checkingOutFor,
   luggageDownFor,
@@ -116,6 +117,8 @@ export type Hud = Readonly<{
   chomped: readonly Person[]
   /** The front door, for the bang as the wind throws it open. */
   banged: Rect | null
+  /** Where the dog barks, for the word for it. */
+  woofs: Place | null
   /** Everyone else in their room who is listening to a guest. */
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
@@ -216,6 +219,7 @@ export const hudOf = (
         ],
     chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),
+    woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.
     talking: othersHere(({ talk, said }) => Boolean(talk && !said)),
     away: othersHere(({ away }) => Boolean(away && !scene)),

@@ -29,6 +29,8 @@ export type Mark =
   | Readonly<{ kind: "guest" | "maid"; id: string }>
   /** Who has reserved a room, and where they stand. */
   | Readonly<{ kind: "visitor"; id: string; at: Place }>
+  /** The dog, who comes along if he is called. */
+  | Readonly<{ kind: "dog"; id: string; at: Place }>
   | Readonly<{
       kind:
         | "door"
@@ -85,6 +87,7 @@ export const tapMarkOf = (
     case "calm":
     case "leaveCart":
     case "unload":
+    case "letDogGo":
       return null
     case "takeCart":
       return cartMark(state, config)
@@ -95,6 +98,8 @@ export const tapMarkOf = (
         ? { kind: "litter", id: thing.id, area: thing }
         : cartMark(state, config)
     }
+    case "callDog":
+      return { kind: "dog", id: "dog", at: state.dog!.place }
     case "putBack":
     case "leaveCoffee":
     case "leaveTowel":

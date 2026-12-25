@@ -955,6 +955,36 @@ describe("thunder", () => {
   })
 })
 
+it("hears the dog bark twice in a row, less so through walls", () => {
+  const place = innWorld.desk
+  const { every, at } = CONFIG.dog.barks
+  const barking = (step: number) =>
+    gameWith(
+      { ann: { place }, bob: { place: IN_ROOM_1 } },
+      {
+        step,
+        dog: {
+          ...{ place, owner: "gus", random: 1, does: "homes", sinceMud: 0 },
+          barks: { door: "hallway/lobby", since: 1 },
+        },
+      },
+    )
+  const [near, behind] = ["ann", "bob"].map((playerId) => {
+    const heard: number[] = []
+    const listen = createEars({
+      ...{ world: innWorld, playerId, config: STILL, hush() {} },
+      play(sound, how) {
+        if (sound === "bark") heard.push(how!.loudness!)
+      },
+      loop() {},
+    })
+    for (let step = 0; step < every; step += 1) listen(barking(1 + step))
+    return heard
+  })
+  expect(near).toEqual(at.map(() => 1))
+  for (const loudness of behind) expect(loudness).toBeLessThan(0.5)
+})
+
 describe("the goose", () => {
   const { place } = { place: innWorld.desk }
   const about = (

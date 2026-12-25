@@ -3,6 +3,7 @@ import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
   Bat,
+  Dog,
   Goose,
   GooseState,
   Arrivals,
@@ -54,6 +55,7 @@ export const eventsIn = (
       | "mice"
       | "goose"
       | "bat"
+      | "dog"
       | "power"
       | "wind"
       | "visit"
@@ -62,7 +64,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
-  | ("singersGo" | "batComesBy")
+  | ("singersGo" | "batComesBy" | "dogComesOn")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const isMouseOf = ({
@@ -109,6 +111,33 @@ export const eventsIn = (
       (data.door === undefined || doorIds.has(data.door)))
   const doorIds = idsOf(
     Object.values(world.rooms).flatMap(({ doors }) => doors),
+  )
+
+  const { paws, pawsEvery, speed } = config.dog
+  const isDog = where(
+    recordOf<Dog>({
+      place: isPlace,
+      owner: isId,
+      random: isRandom,
+      does: keyOf<Dog["does"]>({
+        ...{ heels: 0, homes: 0, rests: 0, roams: 0, naps: 0 },
+        ...{ led: 0, leaves: 0 },
+      }),
+      until: maybe(isMinute),
+      room: maybe(keyOf(world.guestRooms)),
+      leader: maybe(isId),
+      out: maybe(whole(1, MOST_STEPS)),
+      content: maybe(isMinute),
+      way: maybe(isWay),
+      barks: maybe(recordOf({ door: isId, since: isStep })),
+      paws: maybe(whole(1, Math.max(paws.dry, paws.wet))),
+      sinceMud: whole(0, pawsEvery * config.unitsPerTile + speed),
+    }),
+    ({ does, barks, leader, room }) =>
+      frontDoorOf(world) !== undefined &&
+      (does === "led") === (leader !== undefined) &&
+      (does !== "naps" || room !== undefined) &&
+      (barks === undefined || doorIds.has(barks.door)),
   )
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
@@ -246,6 +275,8 @@ export const eventsIn = (
     troubles: isTroubles,
     singersGo: maybe(isMinute),
     batComesBy: maybe(isMinute),
+    dogComesOn: maybe(whole(0, MOST_DAYS)),
+    dog: maybe(isDog),
     bat: orNull(isBat),
     phone: isPhone,
     maid: isMaid,

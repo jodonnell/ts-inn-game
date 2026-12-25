@@ -11,6 +11,7 @@ import {
 import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
+import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
@@ -108,6 +109,7 @@ export type TapTarget =
   | GreetTap
   | CalmTap
   | ChatTap
+  | DogTap
   | BedtimeTap
   | CartTap
   | BasketFullTap
@@ -254,7 +256,8 @@ const keptBackTapOf = (
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
- * empty hands: the nearest of them. While a bat is about, a lamp that isn't as near comes next. What is in hand is put down when there is nothing else to tap, all of it
+ * empty hands, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
+ * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
  *
@@ -343,14 +346,17 @@ const tapTarget = (
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
   const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
   const cats = catsIn(world, state, room)
+  const dog = player.talk ? [] : dogIn(world, state, player.id, room, config)
   const near = [
     ...[...doors, ...stock, ...can, ...machine, ...beds, ...sally],
-    ...[...cart, ...cats],
+    ...[...cart, ...cats, ...dog],
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
   const lamp = player.talk ? null : lampTapOf(world, state, place, config)
   if (lamp) return lamp
+  const letGo = isEmpty && !player.talk ? letGoTapOf(state, player.id) : null
+  if (letGo) return letGo
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.
