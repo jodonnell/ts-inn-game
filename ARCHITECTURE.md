@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On some others a room is reserved (`reservation`, see below). No more than that goes
+  wrong on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +250,18 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The reservation
+
+On some later days a room is reserved from the morning on: `troubles.reservation` in the state names it. A card on its door
+and a sign at its key say so, and nobody else is offered it, gets its key or comes for it (`isKept` in `reserved.ts`).
+`reservation.ts` has who comes: at 2 PM a guest who `bids`, and pays double for one night there, and at 5 PM the one who
+`reserves` it, for three. Both are guests like all others but for that field and what they say at the desk. A player who
+sells the room makes it `sold`, until the bidder goes without it. Then whoever has reserved it takes another, which they
+mind (`notReserved`), or goes. It is over once they have a room, or are gone.
+
+`?trouble=reservation` in the address begins a game an hour before the first of them comes, and saves none of it
+(`rehearsal.ts`). The game as it is built for players doesn't know it.
 
 ### When all goes wrong at once
 

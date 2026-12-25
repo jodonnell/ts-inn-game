@@ -1277,9 +1277,21 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 30 days of a hundred, with the reservation below. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## The reservation
+
+- On 15 days of a hundred, on which nothing else goes wrong, a room is reserved that is free by that evening. Default: so.
+- Who offers more comes at 2 PM and pays double for one night. Who has reserved it comes at 5 PM for three nights at the
+  usual price, which a player learns from the answer that turns the offer down. Default: so.
+- To sell it pays best if there is another room for whoever has reserved it: they take it, and give two stars less. Is
+  that too good? Default: as it is, to be seen in play.
+- They are offered any free room, a ready one first, and the master bedroom too, at its own price. Default: so.
+- Who offers more takes no other room at the desk, but does if a player hands them the key of one. Default: so.
+- Whoever goes without a room costs nothing but what they would have paid. Default: so, as with all others.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

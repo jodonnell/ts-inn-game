@@ -197,6 +197,26 @@ describe("whoever has reserved a room", () => {
   })
 })
 
+describe("a reservation that nobody sees to", () => {
+  it.each([
+    ["with nobody at the desk", reservedDay()],
+    [
+      "sold, with the key never handed over",
+      answered(reservedDay(), "sellRoom"),
+    ],
+  ])("is over by itself, and nobody is left waiting: %s", (_, start) => {
+    const { entrance } = world.rooms["manager-room"].markers
+    const players = start.players.map((ann) => ({ ...ann, place: entrance }))
+    const over = when(
+      { ...start, players },
+      (now) => !reservationIn(now) && now.guests.length === 0,
+      () => ({}),
+      14 * 60,
+    )
+    expect(stateOf(over, world)).toBe(over)
+  })
+})
+
 describe("others at the desk while a room is reserved", () => {
   it.each([
     [ROOM_5, "offerRoom5"],
