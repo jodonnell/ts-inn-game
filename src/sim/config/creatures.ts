@@ -147,7 +147,9 @@ export const CREATURES = {
     /** For how many minutes of the clock he rests between two looks round */
     // 50 to 95 seconds
     rests: { from: 80, to: 150 },
-    /** And naps on a bed that isn't his */
+    /** From when on he sleeps until the morning instead, and until when, in minutes of the day */
+    sleeps: { from: 21 * 60, until: 7 * 60 },
+    /** And how long he naps on a bed that isn't his */
     // 12 to 25 seconds
     naps: { from: 20, to: 40 },
     /** For how many steps he is to be outside for it to be a walk, */

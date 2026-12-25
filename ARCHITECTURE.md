@@ -61,7 +61,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day. On
+  some others the next new guest brings a dog (`dogAt`). No more than that goes wrong on a day.
+  In a development build, `?event=dog` has a new game alone start on a day with that (`src/tryOut.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +251,17 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The dog
+
+`dog` in the state is there while a guest has theirs with them (`dog.ts`). He gets about on the floor of the mouse. What he
+`does` is where he wants to be: by his owner until they have settled in, at rest in their room, on somebody else's bed for
+a nap, by the player who leads him, or out of the inn once his owner has gone. Any shut door on the way there he `barks`
+at, until it is opened or he has got it open himself after a while, so he is never stuck. After half of that everybody in
+earshot minds it, once a stay (`heardDog`), and may wake. He doesn't push past a player in a doorway, and gives up on a nap
+for that. A bed that he has been on is used, or rumpled if somebody has the room, and his paws leave mud as he comes in
+from the street. A walk out there makes his owner happier (`dogWalked`), and him sleep for hours. Owners shut no door
+behind them while he is there, and don't mind that theirs is open.
 
 ### When all goes wrong at once
 

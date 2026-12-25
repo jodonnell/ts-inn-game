@@ -1281,6 +1281,28 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## The dog
+
+- He comes on 14 days of a hundred, on none of which it rains or a mouse comes in, with the next new guest from a time
+  between 9 AM and 1 PM on. If nobody new comes after that, there is no dog that day. He stays for as many nights as his
+  owner does. Default: so.
+- His name is Tiny, "Chiquitín" in Spanish, and he is always the same dog. Default: so.
+- Nobody can shut him in or out: he opens any door by himself after 12 seconds of barking. After 6 seconds it costs who
+  hears it a star, once a stay, up to 20 tiles away and through two shut doors, so half of the inn. Default: so.
+- He goes up on beds with nobody in the room about every two to three hours of the clock, unless he has been for a walk. In
+  a free room the bed is to be stripped and washed, and in that of a guest who is out only made. Default: so.
+- 8 seconds in the street are a walk. After it he rests for 6 hours, and his owner gives a star more, once a stay.
+  Default: so.
+- Other doors can't be shut to keep him out for good, only for as long as he barks at them. What keeps him in is a player in
+  the doorway, a walk, or the open door of his owner, without which he barks. Default: so.
+- He sleeps from 9 PM to 7 AM, but still barks if somebody shuts the door of his owner. Default: so.
+- E at him calls him also with something in hand, and lets him go only with empty hands and nothing else to use.
+  Default: so.
+- He walks through people and the maid, and neither the goose nor a mouse takes notice of him. Default: so.
+- `docs/writers-room.md` is on no branch that this was built from, so its voice couldn't be read. Default: the words follow
+  those that the game has.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

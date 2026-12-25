@@ -425,3 +425,13 @@ it("barks twice, and takes a breath, over and over", () => {
   expect(heard).toEqual([...times, ...times.map((time) => time + every)])
   expect(sinceBark(dog!, 100 + times[0], CONFIG)).toBeNull()
 })
+
+it("sleeps through the night once it is late, and has a look round again by day", () => {
+  const start = withDog()
+  const evening = at(start, DAY_OF * DAY + 22 * HOUR)
+  const dog = { ...start.dog!, until: minutesOf(evening) + 1, does: "homes" }
+  const home = { ...evening, dog: { ...dog, does: "homes" as const } }
+  const rests = until(home, (state) => state.dog?.does === "rests").at(-1)!
+  const morning = (DAY_OF + 1) * DAY + rules.sleeps.until
+  expect(rests.dog!.until).toBe(morning)
+})

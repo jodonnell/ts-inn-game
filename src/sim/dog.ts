@@ -1,6 +1,6 @@
 import { bedOf, isAsleep, wayToBed, withBedUnmade } from "./beds"
 import { isNight } from "./bedtime"
-import { playStepAt, timeOf } from "./clock"
+import { MINUTES_PER_DAY, minutesIntoDay, playStepAt, timeOf } from "./clock"
 import type { Config } from "./config"
 import { doorOf, isTouching, shutDoorsBetween } from "./doors"
 import type { LineId } from "./dialogue"
@@ -288,8 +288,12 @@ const homeOf = (world: World, { room }: Guest): Place | null =>
 const rest = ({ state, config }: Around, dog: Dog): Dog => {
   const { value, random } = numberIn(config.dog.rests, dog.random)
   const now = Math.floor(timeOf(state, config))
-  const { content, ...rested } = dog
-  const until = Math.max(now + value, content ?? 0)
+  const { content = 0, ...rested } = dog
+  const { sleeps } = config.dog
+  const intoDay = minutesIntoDay(now, config)
+  const morning =
+    intoDay >= sleeps.from ? now - intoDay + MINUTES_PER_DAY + sleeps.until : 0
+  const until = Math.max(now + value, content, morning)
   return begin(rested, "rests", { random, until })
 }
 

@@ -116,6 +116,8 @@ type MenuOptions = Readonly<{
   openTransport: (code: string) => Transport
   reload: () => void
   onChange: (view: MenuView) => void
+  /** Another state for a new game alone to start in, if there is one: see tryOut.ts. */
+  startsIn?: () => GameState | undefined
 }>
 
 const momentOf = (game: Game): Moment => {
@@ -141,6 +143,7 @@ export const createMenu = ({
   openTransport,
   reload,
   onChange,
+  startsIn,
 }: MenuOptions) => {
   const alone = createSaves("alone", [PLAYERS[1]])
   const together = createSaves("together", Object.values(PLAYERS))
@@ -276,7 +279,10 @@ export const createMenu = ({
 
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
-    const game = createLocalGame({ seed: seed(), scene: true, from, players })
+    const game = createLocalGame({
+      ...{ seed: seed(), scene: true, players },
+      from: from ?? startsIn?.(),
+    })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
     isSaved = from !== undefined && alone.keep(from)

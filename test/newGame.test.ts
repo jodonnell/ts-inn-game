@@ -243,7 +243,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(37)
+      expect(Howl.all).toHaveLength(38)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -726,6 +726,14 @@ describe("startGame", () => {
     const wanted = buildInnScene(innWorld, CONFIG, {}, words)
     expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
     wanted.dispose()
+  })
+
+  it("starts on the day of an event, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=dog")
+    await start()
+    expect(stateNow()?.troubles.dogAt).toBeDefined()
+    expect(stateNow()?.playFrom).toBe(0)
+    await stop()
   })
 
   it("shows every pose instead of a game, if asked to", async () => {
