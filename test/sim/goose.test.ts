@@ -321,10 +321,10 @@ describe("a guest whom it bites", () => {
     )
     expect(stayOf(guest)!.reasons).toContain("gooseBit")
     // It leaves them alone from then on.
-    const later = withGoose({
-      ...after,
-      players: [{ ...after.players[0], place: IN_ROOM }],
-    })
+    const later = withGoose(
+      { ...after, players: [{ ...after.players[0], place: IN_ROOM }] },
+      { last: { kind: "guest", id: guest.id } },
+    )
     const [again] = until(later, does("bangs", "hisses")).slice(-1)
     expect(gooseOf(again).does).toBe("bangs")
   })

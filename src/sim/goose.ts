@@ -54,17 +54,12 @@ const isLate = (state: GameState, config: Config) =>
   timeOf(state, config) % MINUTES_PER_DAY >= config.goose.leavesAt
 
 /**
- * The state with the goose at the front door, which it throws open. It comes once at
- * most: nothing changes if it is there or has been, nor before play has begun, in the
- * evening or at night.
+ * The state with the goose at the front door, which it throws open. Nothing changes
+ * before play has begun, in the evening or at night.
  */
-export const sendGoose = (
-  world: World,
-  state: GameState,
-  config: Config = CONFIG,
-): GameState => {
+const stormIn = (world: World, state: GameState, config: Config): GameState => {
   const door = frontDoorOf(world)
-  if (!door || state.goose !== "notYet" || state.playFrom === null) return state
+  if (!door || state.playFrom === null) return state
   if (isLate(state, config) || isNight(state)) return state
   const outside = world.rooms[door.to.room].markers[door.to.marker]
   return {
@@ -74,26 +69,56 @@ export const sendGoose = (
   }
 }
 
+/** It comes for the first time, which it does once at most. */
+export const sendGoose = (
+  world: World,
+  state: GameState,
+  config: Config = CONFIG,
+): GameState =>
+  state.goose === "notYet" ? stormIn(world, state, config) : state
+
+/** It comes back on a later day, unless it is about: see gooseReturns.ts. */
+export const bringBackGoose = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState =>
+  isLooseGoose(state.goose) ? state : stormIn(world, state, config)
+
 type Target = Readonly<{ who: Person; place: Place }>
 
 const isSame = (one: Person | undefined, other: Person | undefined) =>
   one !== undefined && one.kind === other?.kind && one.id === other.id
 
+/** Whom it has come back for, until it has bitten somebody. */
+const grudgeIn = ({ goose, grudge }: GameState) =>
+  isLooseGoose(goose) && !goose.last && grudge ? grudge : undefined
+
 /** All that it could go for now. */
-const targetsIn = (
-  world: World,
-  { players, guests }: GameState,
-): readonly Target[] => [
-  ...players
+const targetsIn = (world: World, state: GameState): readonly Target[] => [
+  ...state.players
     .filter(
       ({ away, inBed, reads, bitten }) =>
         !away && inBed === undefined && reads === undefined && !bitten,
     )
     .map(({ id, place }) => ({ who: { kind: "player" as const, id }, place })),
-  ...guests
-    .filter((guest) => isFairGame(world, guest))
+  ...state.guests
+    .filter((guest) =>
+      isFairGame(
+        world,
+        guest,
+        isSame({ kind: "guest", id: guest.id }, grudgeIn(state)),
+      ),
+    )
     .map(({ id, place }) => ({ who: { kind: "guest" as const, id }, place })),
 ]
+
+/** Those of them that it chooses from: only whom it has come back for, if they are there. */
+const preyIn = (world: World, state: GameState): readonly Target[] => {
+  const targets = targetsIn(world, state)
+  const known = targets.filter(({ who }) => isSame(who, grudgeIn(state)))
+  return known.length > 0 ? known : targets
+}
 
 /** The goose as it begins to do something else. It keeps whom it is after, and bit last. */
 const begin = (
@@ -202,7 +227,7 @@ const stalk = (around: Around, goose: Goose): Did => {
   const { step, doors } = state
   const { goose: set, unitsPerTile } = config
   const spent = step - goose.since
-  const targets = targetsIn(world, state)
+  const targets = preyIn(world, state)
   const seen = targets.find(({ who }) => isSame(who, goose.after))
   if (seen && spent >= set.looksSteps) {
     const { who, place } = seen
@@ -396,7 +421,7 @@ const act = (around: Around, goose: Goose): Did | null => {
       if (spent >= set.bangSteps) return { ...on("stalks"), opens: door }
       if (spent % set.looksSteps !== 0) return { goose }
       const open = waysFrom(floor, doors, goose.place)
-      const targets = targetsIn(world, state)
+      const targets = preyIn(world, state)
       // Somebody else is in reach, or nobody is behind it any more.
       return targets.length === 0 || choose(around, goose, targets, open)
         ? on("stalks")
@@ -485,7 +510,7 @@ export const stepGoose = (
   })
   const { after: _, ...pleased } = gloats
   void _
-  const bitten = { ...next, goose: pleased }
+  const bitten = { ...next, goose: pleased, grudge: bites }
   return bites.kind === "player"
     ? bitePlayer(world, bitten, bites.id, now.place, config)
     : biteGuest(world, bitten, bites.id, now.place, config)

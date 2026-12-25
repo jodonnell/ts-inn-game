@@ -50,7 +50,7 @@ export const eventsIn = (
   Fields<GameState>,
   | (
       | "mice"
-      | "goose"
+      | ("goose" | "grudge")
       | "power"
       | "wind"
       | "visit"
@@ -211,6 +211,7 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    grudge: orNull(isPerson),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

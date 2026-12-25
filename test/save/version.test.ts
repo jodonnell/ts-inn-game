@@ -215,6 +215,9 @@ const SHAPE = [
   "goose.way[].x: number",
   "goose.way[].y: number",
   "goose: string",
+  "grudge.id: string",
+  "grudge.kind: string",
+  "grudge: null",
   "guests[][0]: string",
   "guests[][10]: number",
   "guests[][11]: number",
@@ -923,7 +926,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

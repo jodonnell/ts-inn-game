@@ -493,6 +493,11 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /**
+   * Whom the goose bit last, on any day. They may have left since. It is null until it
+   * has bitten somebody.
+   */
+  grudge: Person | null
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
