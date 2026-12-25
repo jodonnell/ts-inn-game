@@ -1277,9 +1277,25 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 45 days of a hundred. Default: so. **Since then a mouse comes for rubbish after some of them: see below.**
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## The mouse that comes for rubbish
+
+- It comes after 12 days of a hundred, on none of which anything else goes wrong, between 2 and 3:30 AM. So nothing goes
+  wrong on 33 days of a hundred instead of 45. Default: so.
+- Each thing in a bin or on a floor of the room and its bathroom counts the same, and a bag as much as a full bin. Default: so.
+- It only comes to a guest, so rubbish in a room without one brings none, however much. Default: so.
+- One thing is enough if nobody has more. Should it take more than that? Default: no.
+- That guest says from 7 PM on that something rustles, every 45 minutes (28 seconds) while they are up in their room. It
+  is heard near their door only. Nothing else tells of it: not the report either. Default: so.
+- They burst out from 6:30 AM on as a player passes, and at 8:30 by themselves. Default: so.
+- Rubbish taken out in the morning, before they burst out, still sends it away. Default: so.
+- Nobody has one in their room twice in a stay. The next guest with the most rubbish has it then. Default: so.
+- It costs and pays what the first mouse did, and the report has the same words for it. Default: so.
+- A mouse that comes in by day is there beside it. Players can't tell them apart. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 
