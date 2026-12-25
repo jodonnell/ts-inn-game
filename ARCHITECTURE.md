@@ -61,7 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day, and on some others a skunk (`skunkAt`). No more than that goes wrong
+  on a day.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -249,6 +250,19 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The skunk
+
+On some later days a skunk comes up the street and sits down by the front door (`skunk.ts`). `GameState.skunk` is missing
+while there is none. It follows whoever has rubbish in hand, or some that lies about, by open doors and slower than one
+walks: led to the far end of the street it is gone, and in the evening it goes by itself. There is always something in a
+bin as it comes. A player who runs near it, or shuts a door there, gives it a fright. It warns them first, and sprays
+all players near it if they run on or it has another soon after. Guests shut doors softly. By a front door that stands
+open it comes in after a while.
+Who is sprayed `reeks` (`reek.ts`) until that wears off, or is scrubbed off in any bath, sooner with help. No guest talks to
+them. If it sprays indoors that room has `fumes` (`stench.ts`) for hours, less long with the front door open, and nobody
+sits in the lobby while it does. Who smells either minds it once a stay. All of the smell is drawn as one set of puffs
+(`skunkView.ts` in `src/render/`).
 
 ### When all goes wrong at once
 
@@ -455,5 +469,7 @@ steps of the night, by the same rules, until they get up at 6 AM.
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
+  `?event=skunk` begins new games shortly before a skunk comes, or `mouse` for a mouse, and `&day=3` on that day
+  (`laterDay.ts`): press Play alone, or open it with `&seat=1` and `&seat=2` in two windows.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

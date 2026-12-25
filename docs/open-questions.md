@@ -1277,9 +1277,28 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   not, as late on the first day. It is about until it is chased out, or until the day ends. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- So nothing goes wrong on 45 days of a hundred. Default: so.
+- So nothing goes wrong on 45 days of a hundred, or 33 since there is a skunk on 12. Default: so.
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
+
+## The skunk
+
+- The skunk's food is rubbish: a bag, or anything that goes in a bin, in hand or on a floor. The inn has no other food yet.
+  Should what a kitchen makes do as well, once there is one? Default: rubbish only.
+- It comes on 12 days in a hundred, between 8 AM and 3 PM, and never with rain or a mouse. Default: so.
+- One fright is forgiven: it warns for 6 seconds, and sprays at the next one, or if somebody runs on for a second.
+  Then it has nothing left for half a minute. Default: so.
+- It is led off once it is near the big bin. A bag thrown in there before that is nothing to follow any more, and it goes
+  back to the door. Default: so.
+- Guests frighten it with nothing, and aren't sprayed themselves. They only smell it. Default: so.
+- One washes in the bath of any guest room, also of one with a guest in, who minds that as ever. There is no bath of the
+  manager's own. Otherwise it wears off after about 3 hours of the clock. Default: so.
+- Who reeks can still take calls, but no guest talks to them in person, so nobody is given a key by them. Default: so.
+- A lobby that it has sprayed in reeks for 4 hours of the clock, or for one with the front door open. Who waits at the desk
+  stays there. Default: so.
+- Whoever smells it is a star less happy, once a stay. Default: so.
+- It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
+- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## The game from day to day
 

@@ -186,7 +186,8 @@ export const createSkunkView = (
     },
     dispose() {
       dispose()
-      for (const each of [shape, puff, haze, stench]) each.dispose()
+      // The scene frees the shape of the puffs, as it does with all that stay as they are.
+      for (const each of [shape, haze, stench]) each.dispose()
     },
   }
 }
