@@ -1708,3 +1708,22 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+## Events of later days
+
+### Envy of a coffee
+
+- (day 1) "Three in a row at most" is read as how far it goes: from the first room to those next door, to those next door to
+  them, and once more. All who are awake next door ring, not only one, so that one pot may not do. Or three calls in all?
+  Default: so, by `inRow` in `config/troubles.ts`.
+- (day 1) Next door is up to 18 tiles from door to door: the next one on either side of the hallway, or across it. So with
+  only Rooms 1 to 3 open, all three are. Default: so.
+- (day 1) Guests who never drink coffee envy one too, and so do those in the lobby or who wait for something else, once they
+  are up in their room and have it. Measured with only those who were free just then, it nearly always came to nothing.
+  Default: so.
+- (day 1) A day of envy never has planned rain or thunder. It begins between 2 and 5 PM, as most are out before that.
+  Measured over 12 days, somebody rang for the first between 3:20 and 5:45 PM, and one to four others after that. Default: so.
+- (day 1) Who envies a coffee costs a star if nobody takes the call the third time (`leftOut`), and as ever if it comes late.
+  A call that never got to ring until 9 PM costs nothing. Default: so.
+- (day 1) What is wrong is told only by the call, with the room it is about, and by the card with a coffee on the door. No
+  smell is drawn. Default: so.

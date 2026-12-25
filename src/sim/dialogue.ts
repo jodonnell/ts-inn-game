@@ -188,6 +188,8 @@ export type LineId =
   | "asksForTowel"
   | "saysToiletBlocked"
   | "asksForCoffee"
+  /** The same by who has smelled the one of another room: see envy.ts. */
+  | "enviesCoffee"
   | "saysBinIsFull"
   | "saysCobweb"
   | "asksForSheets"
@@ -603,6 +605,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   asksForCoffee: {
     sentences: [31, 25],
+    choices: [
+      { id: "bringCoffee", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  enviesCoffee: {
+    sentences: [31, 29, 16, 11],
     choices: [
       { id: "bringCoffee", next: "thanksOnPhone" },
       { id: "onMyWay", next: "thanksOnPhone" },

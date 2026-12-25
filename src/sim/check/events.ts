@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
+import { inRowBy } from "../envy"
 import type {
   Goose,
   GooseState,
@@ -24,6 +25,7 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
+  areOf,
   perId,
   listOf,
   setOf,
@@ -61,7 +63,7 @@ export const eventsIn = (
     )
   | "troubles"
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
   const isMouse = recordOf<Mouse>({
     place: isPlace,
@@ -126,11 +128,12 @@ export const eventsIn = (
       by: maybe(isId),
       what: maybe(isWant),
       missed: maybe(whole(1, config.phone.tries - 1)),
+      envies: maybe(isGuestRoom),
     }),
-    ({ by, what, missed }) =>
+    ({ by, what, missed, envies }) =>
       by === undefined
-        ? what === undefined && missed === undefined
-        : what !== undefined,
+        ? [what, missed, envies].every((each) => each === undefined)
+        : what === "coffee" || (what !== undefined && envies === undefined),
   )
   const isPhone = where(
     recordOf<Phone>({
@@ -164,6 +167,16 @@ export const eventsIn = (
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
   )
+  /** Each in a row goes back to one with which it began, and none is too long. */
+  const isEnvy = where(
+    areOf(new Set(Object.keys(world.guestRooms)), orNull(isGuestRoom)),
+    (rooms) =>
+      Object.entries(rooms).every(
+        ([room, envied]) =>
+          (envied === null || Object.hasOwn(rooms, envied)) &&
+          inRowBy(rooms, room) <= config.troubles.envy.inRow,
+      ),
+  )
   /** All that is drawn for a day is on it, and what comes in something else is after that. */
   const isTroubles = where(
     recordOf<Troubles>({
@@ -171,6 +184,7 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       due: listOf(recordOf({ id: isEvent, at: isMinute })),
       seen: setOf(isEvent),
+      envy: maybe(isEnvy),
     }),
     ({ day, due }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at

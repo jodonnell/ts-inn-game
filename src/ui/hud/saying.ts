@@ -7,6 +7,7 @@ import {
   type SaidId,
 } from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
+import { envyOf } from "@/src/sim/envy"
 import { billOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { FIXED_OFFERS, OFFERS, toldTo, type Told } from "@/src/sim/talking"
@@ -58,6 +59,20 @@ const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
   wrong: guest.wrong,
   room: guest.room === null ? "" : numberOf(world, guest.room),
 })
+
+/** What the words of a guest who talks to a player say of them, also on the phone. */
+const aboutTalker = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  config: Config,
+): AboutGuest => {
+  const envied = envyOf(state, guest.room)
+  return {
+    ...aboutOf(world, guest, config),
+    ...(envied && { envied: numberOf(world, envied) }),
+  }
+}
 
 /** The phone at the front desk, if a line comes out of it. */
 const phoneOf = ({ phone }: World, line: LineId) =>
@@ -129,7 +144,7 @@ export const toldFor = (
   return {
     ...told,
     ...phoneOf(world, told.line),
-    about: aboutOf(world, guest, config),
+    about: aboutTalker(world, state, guest, config),
     other: offered(world, state, rooms.find(Boolean), config),
     ...(prices.length > 0 && { prices: Object.fromEntries(prices) }),
   }
@@ -156,7 +171,9 @@ export const saidBy = (
   const isVisitor = talk?.guest === VISITOR
   const at = isVisitor ? visitorAt(world, state, config)?.place : undefined
   const guest = state.guests.find((each) => each.id === talk?.guest)
-  const about = at ? ABOUT_NOBODY : guest && aboutOf(world, guest, config)
+  const about = at
+    ? ABOUT_NOBODY
+    : guest && aboutTalker(world, state, guest, config)
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =

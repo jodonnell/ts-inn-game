@@ -402,6 +402,8 @@ export type Call = Readonly<{
   by?: string
   what?: Want
   missed?: number
+  /** The room whose coffee they envy, if that is why they call: see envy.ts. */
+  envies?: string
 }>
 
 /** The phone at the front desk: see phone.ts. */
@@ -474,6 +476,12 @@ export type Troubles = Readonly<{
   due: readonly Readonly<{ id: string; at: number }>[]
   /** The ids of all that came since each could last come again, the last one last. */
   seen: readonly string[]
+  /**
+   * Once guests envy each other their coffee, and until the next day: by the rooms that had
+   * a part in it, the one whose coffee was envied there, or null where it began. It is
+   * missing otherwise. See envy.ts.
+   */
+  envy?: Readonly<Record<string, string | null>>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

@@ -51,6 +51,7 @@ describe("the dialogue", () => {
       "gooseBitMe",
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
+      "enviesCoffee",
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
       ...["asksForSheets", "getsSheets", "getsSheetsLate"],
       ...["saysCobweb", "getsCobwebSwept", "getsCobwebSweptLate"],

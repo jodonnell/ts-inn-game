@@ -1,3 +1,4 @@
+import { beginEnvy, stayInForEnvy } from "./envy"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { hasUpgrade } from "./upgrades"
@@ -18,5 +19,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // A cat of the inn keeps it out: see cat.ts.
     start: (world, state, config) =>
       hasUpgrade(state, "cat") ? state : bringMouse(world, state, config),
+  },
+  {
+    id: "coffee-envy",
+    ...{ weight: 1, fromDay: 2 },
+    // Most are out before that.
+    comes: { from: 14 * 60, to: 17 * 60 },
+    // Without power there is no coffee.
+    dry: true,
+    start: beginEnvy,
+    tryOut: { prepare: stayInForEnvy },
   },
 ]

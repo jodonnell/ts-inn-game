@@ -293,6 +293,7 @@ const SHAPE = [
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
   "guests[][12].leavesMess: boolean",
+  "guests[][12].leftOut: boolean",
   "guests[][12].looked: number",
   "guests[][12].luggageCame: string",
   "guests[][12].luggageDown: string",
@@ -485,6 +486,7 @@ const SHAPE = [
   "payments[][6]: number",
   "phone.calls[].at: number",
   "phone.calls[].by: string",
+  "phone.calls[].envies: string",
   "phone.calls[].missed: number",
   "phone.calls[].what: string",
   "phone.day: number",
@@ -539,6 +541,8 @@ const SHAPE = [
   "troubles.day: number",
   "troubles.due[].at: number",
   "troubles.due[].id: string",
+  "troubles.envy.room-1: null",
+  "troubles.envy.room-2: string",
   "troubles.random: number",
   "troubles.seen[]: string",
   "visit.alone: boolean",
@@ -990,8 +994,20 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  const envious: GameState = {
+    ...known,
+    guests: known.guests.map((guest) => ({ ...guest, leftOut: true })),
+    phone: {
+      ...known.phone,
+      calls: [{ at: DAY, by: "g", what: "coffee", envies: "room-1" }],
+    },
+    troubles: {
+      ...known.troubles,
+      envy: { "room-1": null, "room-2": "room-1" },
+    },
+  }
   const states = [
-    mouseComes,
+    ...[mouseComes, envious],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1089,6 +1105,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doorWasOpen",
       "dressedToDance",
       "dutyCalls",
+      "enviesCoffee",
       "eyesFollowMe",
       "findsRoomMadeUp",
       "findsRoomNotMadeUp",

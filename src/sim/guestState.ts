@@ -372,6 +372,11 @@ export type Memories = Readonly<{
    */
   lateWish?: true
   /**
+   * They envied somebody a coffee, and nobody ever took their call: see envy.ts. It is
+   * missing until they have given up, and stays.
+   */
+  leftOut?: true
+  /**
    * They have come back to their room once and found it made up. It is missing
    * until then, and stays.
    */

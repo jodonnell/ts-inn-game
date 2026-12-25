@@ -230,6 +230,12 @@ export const es: Language = {
       "Hola, llamo de la habitación {{room}}.",
       "¿Me podría subir un café?",
     ],
+    enviesCoffee: [
+      "Hola, llamo de la habitación {{room}}.",
+      "A la {{envied}} le han subido un café.",
+      "Yo no digo nada.",
+      "Solo llamo.",
+    ],
     getsCoffee: ["¡Ah, mi café!", "Me salva usted la vida."],
     getsCoffeeLate: ["Ah, el café.", "Ya está casi frío."],
     saysToiletBlocked: [
@@ -506,6 +512,7 @@ export const es: Language = {
     sawMouse: "Vio un ratón suelto por la posada.",
     gooseBit: "Le mordió un ganso.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
+    leftOut: "La habitación de al lado tuvo café, y nadie cogió su llamada.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",
     bathrobes: "Y además había albornoces.",

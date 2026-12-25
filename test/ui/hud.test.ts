@@ -1733,6 +1733,18 @@ describe("the phone at the front desk", () => {
     expect(hudFor(called, "bob")?.saying).toMatchObject([said])
     expect(hudFor(called, "cat")?.saying).toEqual([])
   })
+
+  it("names the room whose coffee who calls envies", () => {
+    const envies = { ...talk, line: "enviesCoffee" } as const
+    const players = { ann: { place: AT_PHONE, talk: envies }, ...others }
+    const called = gameWith(players, { guests: [caller], step: 6 })
+    const envy = { "room-1": null, [room]: "room-1" }
+    const troubles = { ...called.troubles, envy }
+    const about = { room: "3", envied: "1" }
+    const hud = hudFor({ ...called, troubles })
+    expect(hud?.told).toMatchObject({ line: "enviesCoffee", about })
+    expect(hud?.saying).toMatchObject([{ line: "enviesCoffee", about }])
+  })
 })
 
 it("has every player say they are done with it once the children have left", () => {
