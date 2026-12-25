@@ -68,6 +68,7 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
     // Players are to know themselves where that is.
     case "hangNumber":
     case "canFull":
+    case "bigBinFull":
     case "binFull":
       return []
   }

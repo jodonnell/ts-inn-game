@@ -121,6 +121,9 @@ export const isReason = keyOf<Reason>({
     luggageSoon: 0,
     luggageLate: 0,
     carriedLuggage: 0,
+    ...{ madePeace: 0, stillNotSpeaking: 0 },
+    goodParty: 0,
+    partySpoiled: 0,
     noCoffee: 0,
     cookies: 0,
     bathrobes: 0,
@@ -262,6 +265,10 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
     bathrobes: maybe(isTrue),
+    madePeace: maybe(isTrue),
+    stillNotSpeaking: maybe(isTrue),
+    goodParty: maybe(isTrue),
+    partySpoiled: maybe(isTrue),
     leavesMess: maybe(isTrue),
     early: maybe(
       recordOf<Early>({

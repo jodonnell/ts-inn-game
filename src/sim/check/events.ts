@@ -4,6 +4,9 @@ import { LATER_EVENTS } from "../laterEvents"
 import type {
   Bat,
   Dog,
+  Bus,
+  Rider,
+  Feud,
   Goose,
   LockedIn,
   GooseState,
@@ -13,15 +16,21 @@ import type {
   Mouse,
   MouseState,
   Maid,
+  Nap,
   Power,
   Phone,
   Fumes,
   Skunk,
+  Friend,
+  Party,
   Troubles,
   Visit,
+  Wedding,
 } from "../state"
 import type { Mark } from "../oldKeys"
+import { matsIn } from "../naps"
 import { frontDoorOf } from "../visitor"
+import { canWed } from "../weddingParty"
 import type { World } from "../world"
 import {
   type Is,
@@ -31,6 +40,7 @@ import {
   MOST_DAYS,
   recordOf,
   perId,
+  areOf,
   listOf,
   setOf,
   maybe,
@@ -72,6 +82,13 @@ export const eventsIn = (
   | "troubles"
   | "lockedIn"
   | ("singersGo" | "batComesBy" | "dogComesOn")
+  | "feud"
+  | "feudWaits"
+  | "bus"
+  | "nap"
+  | "party"
+  | "partyWaits"
+  | "wedding"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const isMouseOf = ({
@@ -164,6 +181,7 @@ export const eventsIn = (
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
     out: isStep,
     work: whole(0, config.power.workSteps - 1),
+    byHand: maybe(isTrue),
   })
   const isPowerBack = recordOf<Extract<Power, { back: number }>>({
     back: isStep,
@@ -228,6 +246,22 @@ export const eventsIn = (
     )
   }
 
+  const isNap = where(
+    recordOf<Nap>({
+      random: isRandom,
+      since: isStep,
+      awake: listOf(
+        recordOf<Nap["awake"][number]>({
+          who: whole(0, matsIn(world, config).length - 1),
+          since: isStep,
+          by: keyOf({ ...config.naps.wakes, tread: true }),
+        }),
+      ),
+      leaves: maybe(isStep),
+    }),
+    ({ awake }) => new Set(awake.map(({ who }) => who)).size === awake.length,
+  )
+
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
   )
@@ -270,6 +304,112 @@ export const eventsIn = (
     mark: keyOf<Mark>({ moon: 0, star: 0, heart: 0, clover: 0 }),
     jams: maybe(isStep),
   })
+
+  const { closeAt, coldAt } = config.troubles.notSpeaking
+  const isPair: Is<Feud["pair"]> = (data): data is Feud["pair"] =>
+    setOf(isId)(data) && data.length === 2
+  const isFeud = recordOf<Feud>({
+    pair: isPair,
+    until: isMinute,
+    warmth: whole(coldAt, closeAt),
+    message: whole(0, MOST_STEPS),
+    carried: maybe(isTrue),
+  })
+
+  const isRider = where(
+    recordOf<Rider>({
+      id: isId,
+      look: whole(1, config.arrivals.looks - 1),
+      place: isPlace,
+      through: maybe(isThrough),
+      does: keyOf<Rider["does"]>({
+        ...{ waits: 0, goes: 0, inside: 0, strays: 0, leaves: 0 },
+      }),
+      since: isStep,
+      room: maybe(keyOf(world.guestRooms)),
+      says: maybe(isSaid),
+    }),
+    // Who goes to a room, or is in it, knows which.
+    ({ does, room }) =>
+      (room === undefined) === (does === "waits" || does === "leaves"),
+  )
+  const isBus = where(
+    recordOf<Bus>({
+      random: isRandom,
+      came: isMinute,
+      riders: where(
+        listOf(isRider),
+        (riders) => idsOf(riders).size === riders.length,
+      ),
+      blocked: areOf(
+        new Set(Object.keys(world.guestRooms)),
+        whole(0, config.toilet.workSteps - 1),
+      ),
+    }),
+    () => world.wayOut !== undefined,
+  )
+
+  const { friends: most, stalls } = config.surpriseParty
+  const isFriend = recordOf<Friend>({
+    id: isId,
+    look: whole(0, config.arrivals.looks - 1),
+    place: isPlace,
+    through: maybe(isThrough),
+    spot: maybe(
+      keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    ),
+    hid: maybe(isStep),
+    up: maybe(isTrue),
+    says: maybe(isSaid),
+  })
+  const isParty = where(
+    recordOf<Party>({
+      guest: isId,
+      since: isStep,
+      told: maybe(isStep),
+      friends: listOf(isFriend),
+      comes: maybe(isTrue),
+      held: maybe(recordOf({ since: isStep, times: whole(1, stalls.most) })),
+      ends: maybe(
+        recordOf<NonNullable<Party["ends"]>>({
+          at: isStep,
+          went: keyOf({ well: 0, badly: 0, off: 0 }),
+        }),
+      ),
+    }),
+    // They come from the street, and go back there.
+    ({ friends }) =>
+      world.wayOut !== undefined &&
+      friends.length > 0 &&
+      friends.length <= most &&
+      idsOf(friends).size === friends.length &&
+      // Only where they were told to hide are they down, or up again.
+      friends.every(
+        ({ spot, hid, up }) =>
+          (spot !== undefined || (hid === undefined && !up)) &&
+          !(hid !== undefined && up),
+      ),
+  )
+
+  const isShown = recordOf<NonNullable<Wedding["seats"][number]>>({
+    seat: keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    since: isStep,
+  })
+  const isWedding = where(
+    recordOf<Wedding>({
+      booked: isStep,
+      hour: isMinute,
+      seats: listOf(orNull(isShown)),
+      ringBy: maybe(isId),
+      over: maybe(
+        recordOf<NonNullable<Wedding["over"]>>({
+          how: keyOf({ wed: 0, notReady: 0, ruined: 0 }),
+          since: isStep,
+        }),
+      ),
+    }),
+    ({ seats }) => seats.length === config.wedding.guests && canWed(world),
+  )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
@@ -331,6 +471,13 @@ export const eventsIn = (
     dog: maybe(isDog),
     bat: orNull(isBat),
     lockedIn: orNull(isLockedIn),
+    feud: orNull(isFeud),
+    feudWaits: orNull(isMinute),
+    bus: orNull(isBus),
+    nap: orNull(isNap),
+    party: orNull(isParty),
+    partyWaits: orNull(isMinute),
+    wedding: orNull(isWedding),
     phone: isPhone,
     maid: isMaid,
   }

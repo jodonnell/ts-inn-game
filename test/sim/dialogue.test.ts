@@ -9,6 +9,7 @@ import { PROOF_LINES } from "@/src/sim/claims"
 import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
+import { SAID_AT_NAP } from "@/src/sim/naps"
 import { CRIES } from "@/src/sim/uproar"
 import { REMARKED } from "@/src/sim/earlyGuest"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -17,6 +18,8 @@ import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { BAT, MOUSE } from "@/src/sim/fears"
+import { MESSAGES } from "@/src/sim/messages"
+import { BUS_LINES } from "@/src/sim/bus"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { COZY, FREEZING } from "@/src/sim/cold"
@@ -24,6 +27,7 @@ import { COLD_ASKS } from "@/src/sim/phone"
 import { SHOUTS } from "@/src/sim/outage"
 import { SMELLS } from "@/src/sim/stench"
 import { SURPRISES } from "@/src/sim/surprise"
+import { PARTY_LINES } from "@/src/sim/surpriseParty"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
@@ -58,6 +62,7 @@ describe("the dialogue", () => {
       ...["getOut", "getOutAgain", "stillThere"],
       ...OUTBURSTS,
       ...shoutsWhileThere(),
+      ...Object.values(BUS_LINES),
       ...[...MOUSE.screams, ...BAT.screams],
       ...["putOutTheLight", "batComes", "sawBat", "batOut", "batOutAtOnce"],
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
@@ -85,6 +90,7 @@ describe("the dialogue", () => {
       ...[...COLD_ASKS, ...FREEZING, ...COZY],
       ...FLOOD_SHOUTS,
       ...SURPRISES,
+      ...PARTY_LINES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye
@@ -104,8 +110,12 @@ describe("the dialogue", () => {
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",
+      // By those who are there for a wedding: see wedding.test.ts
+      ...["weddingAsks", "weddingSeat", "weddingMud", "weddingFire"],
+      ...["weddingCoffee", "weddingBegins", "weddingRing"],
+      ...["weddingWed", "weddingNotReady", "weddingRuined"],
       // At the children: see uproar.test.ts
-      ...[...CRIES, ...LOOKS_AT_THEM],
+      ...[...CRIES, ...LOOKS_AT_THEM, ...SAID_AT_NAP],
       ...QUARREL,
       // By two who have booked the same room: see doubleBooked.test.ts
       ...["bookedRoom", "sitsDown", "sitsIn", "endsSitIn"],
@@ -130,6 +140,10 @@ describe("the dialogue", () => {
       "asksForHisTowel",
       "asksForHisCoffee",
       "asksForHisSheets",
+      // Between two who aren't speaking: see notSpeaking.test.ts
+      ...MESSAGES.flatMap(({ says, asks }) => [says, asks]),
+      ...["wontSpeakFirst", "wantsMessenger", "wantsToHear"],
+      ...["makesUp", "makesUpToo", "hadEnough", "hadEnoughToo"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),
@@ -138,6 +152,18 @@ describe("the dialogue", () => {
     expect(new Set([...starts, ...answers])).toEqual(
       new Set(Object.keys(DIALOGUE)),
     )
+  })
+
+  it("has each message be told word for word by one answer alone", () => {
+    for (const { asks, right, wrong } of MESSAGES) {
+      const closer = DIALOGUE[asks].choices.filter(
+        ({ next }) => DIALOGUE[next].outcome === "comesCloser",
+      )
+      expect(closer.map(({ id }) => id)).toEqual([right])
+      expect(DIALOGUE[asks].choices.map(({ id }) => id).sort()).toEqual(
+        [right, ...wrong].sort(),
+      )
+    }
   })
 
   it("tells the choices of a line apart", () => {

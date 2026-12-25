@@ -1,3 +1,4 @@
+import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -16,6 +17,7 @@ import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
+import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
 
@@ -46,6 +48,7 @@ export type TapHint =
         | "canFull"
         | "emptyCan"
         | "dump"
+        | "bigBinFull"
         | "hangBack"
         | "answerPhone"
         | "greet"
@@ -60,6 +63,10 @@ export type TapHint =
         | "putOutLamps"
         | "apologize"
         | LockTap["kind"]
+        | PartyTap["kind"]
+        | "showToSeat"
+        | "takeRing"
+        | "giveRing"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -336,6 +343,13 @@ export type Language = Readonly<{
   /** In the morning after it was paid for. */
   repaired: string
   clatter: string
+  /** A wedding in the lobby, with what is still to be done, or nothing. */
+  weddingNeeds: string
+  weddingReady: string
+  weddingNeed: Texts<keyof WeddingNeeds>
+  weddingRingLost: string
+  weddingTip: string
+  weddingOff: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string
@@ -345,6 +359,8 @@ export type Language = Readonly<{
   masterNotMadeUp: string
   binLeft: string
   masterBinLeft: string
+  /** On the evening before the garbage truck does. */
+  truckComes: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>

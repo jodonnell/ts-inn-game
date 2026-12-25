@@ -15,6 +15,12 @@ import { expectOstranders } from "./ostranders"
 import { readyToReserve, reserveRoom } from "./reservation"
 import { hasUpgrade } from "./upgrades"
 import { hurryNext, oneLeaves } from "./wrongHook"
+import { startNap } from "./naps"
+import { startFeud } from "./notSpeaking"
+import { stopBus } from "./bus"
+import { awaitParty } from "./surpriseParty"
+import { withAllIn, withLongerStays } from "./triedOut"
+import { askForWedding } from "./wedding"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -150,5 +156,53 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Guests go to a wrong room on those days for reasons of their own.
     notWith: ["reservation", "double-booked", "ostranders", "wrong-hook"],
     start: dropNumbers,
+  },
+  {
+    // Two guests who aren't: see notSpeaking.ts.
+    id: "not-speaking",
+    ...{ weight: 1, fromDay: 1 },
+    comes: { from: 10 * 60, to: 13 * 60 },
+    start: startFeud,
+    tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
+  },
+  {
+    // Everybody on it needs a toilet: see bus.ts.
+    id: "tour-bus",
+    ...{ weight: 1, fromDay: 1 },
+    // While most guests are out, and long before bedtime
+    comes: { from: 11 * 60, to: 14 * 60 },
+    start: stopBus,
+  },
+  {
+    // Twelve who lie down in the lobby, and pay for silence: see naps.ts.
+    id: "nap-convention",
+    ...{ weight: 1, fromDay: 1 },
+    // As others ring the phone and come in from the street
+    comes: { from: 13 * 60, to: 16 * 60 },
+    // Each of them fills the lobby.
+    notWith: ["tour-bus"],
+    start: startNap,
+  },
+  {
+    // Friends who come in for a guest: see surpriseParty.ts.
+    id: "surprise-party",
+    ...{ weight: 1, fromDay: 1 },
+    comes: { from: 14 * 60, to: 16 * 60 },
+    // The first two fill the lobby. And who has fallen out may be the guest to be surprised.
+    notWith: ["tour-bus", "nap-convention", "not-speaking"],
+    start: awaitParty,
+    tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
+  },
+  {
+    // Somebody asks in the morning to hold theirs in the lobby: see wedding.ts.
+    id: "wedding",
+    // It is paid for in the morning, and nothing comes before noon on Saturday, which is day 1.
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 9 * 60, to: 10 * 60 + 30 },
+    // It takes a clean floor and coffee: no mud from the rain, and no power failure.
+    dry: true,
+    // All of them fill the lobby, or take the seats that its guests are to have.
+    notWith: ["tour-bus", "nap-convention", "surprise-party", "not-speaking"],
+    start: askForWedding,
   },
 ]

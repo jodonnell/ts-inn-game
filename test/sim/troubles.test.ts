@@ -271,6 +271,16 @@ describe("the list of what may go wrong", () => {
       ).toBeLessThan(2)
   })
 
+  it("fills the lobby with one crowd a day at the most", () => {
+    const crowds = ["tour-bus", "nap-convention", "surprise-party", "wedding"]
+    const days = [1, 2, 3, 4].flatMap((seed) => drawnOn(seed))
+    const came = days.map(({ troubles }) =>
+      troubles.due.filter(({ id }) => crowds.includes(id)),
+    )
+    expect(Math.max(...came.map(({ length }) => length))).toBe(1)
+    expect(new Set(came.flat().map(({ id }) => id)).size).toBe(crowds.length)
+  })
+
   it("can't be asked for anything on the first days", () => {
     const night = fridayNight(world)
     expect(() => withAsked(night, "mouse", rules.fromDay - 1, CONFIG)).toThrow(

@@ -22,11 +22,12 @@ import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
-import { isBellRung } from "./bell"
+import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { createNumberEars } from "./sounds/numbers"
+import { isTruckHeard } from "./sounds/truck"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -60,6 +61,7 @@ export type Sound =
   | "lastLamp"
   | "powerOn"
   | "bus"
+  | "truck"
   | "drain"
   | "childrenBurst"
   | "children"
@@ -352,11 +354,13 @@ export const createEars = ({
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
+    if (state.tips > last.tips) play("register")
     hearGoose(last, state)
     hearDog(last, state)
     hearSkunk(last, state)
     hearDrain(last, state)
     hearNumbers(last, state)
+    if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.

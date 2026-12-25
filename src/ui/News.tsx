@@ -1,5 +1,6 @@
 import type { FriendNews } from "@/src/session/room"
 import { Code, CopyLink } from "./Invite"
+import type { WeddingNews } from "./hud/news"
 import type { CheckedOut, Words } from "./words"
 
 type NewsProps = Readonly<{
@@ -21,6 +22,8 @@ type NewsProps = Readonly<{
   isClattering: boolean
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
+  /** A wedding in the lobby: see hud/news.ts. */
+  wedding: WeddingNews | null
   /** It is late enough to go to bed. */
   isLate: boolean
   words: Words
@@ -30,7 +33,7 @@ type NewsProps = Readonly<{
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
  * done so, that the storm has got into a room or one is repaired, that somebody new is
- * at the desk or something fell down in the hallway, that there is a skunk, and that they can go to bed. It is there without any news too, or the
+ * at the desk or something fell down in the hallway, that there is a skunk, what a wedding needs, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
 export const News = ({
@@ -44,6 +47,7 @@ export const News = ({
   stormGotInto,
   isClattering,
   repaired,
+  wedding,
   isLate,
   words,
 }: NewsProps) => (
@@ -88,6 +92,11 @@ export const News = ({
         <p>{words.repaired(room)}</p>
       </div>
     ))}
+    {wedding && (
+      <div className="note">
+        <p>{words.wedding(wedding)}</p>
+      </div>
+    )}
     {isLate && (
       <div className="note">
         <p>{words.bedtime()}</p>

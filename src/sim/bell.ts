@@ -1,11 +1,11 @@
-import { playStepAt } from "@/src/sim/clock"
-import type { Config } from "@/src/sim/config"
-import { isFirstWaiting } from "@/src/sim/firstGuest"
-import { moodOf } from "@/src/sim/personalities"
-import { ringsBy } from "@/src/sim/ringing"
-import type { GameState, Guest } from "@/src/sim/state"
-import { visitorRings } from "@/src/sim/visit"
-import { isNewAtDesk, isTalkedTo } from "@/src/sim/standing"
+import { playStepAt } from "./clock"
+import type { Config } from "./config"
+import { isFirstWaiting } from "./firstGuest"
+import { moodOf } from "./personalities"
+import { ringsBy } from "./ringing"
+import type { GameState, Guest } from "./state"
+import { visitorRings } from "./visit"
+import { isNewAtDesk, isTalkedTo } from "./standing"
 
 /**
  * How often a guest who checks out, or is new and asks for a room, has rung the

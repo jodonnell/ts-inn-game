@@ -1,6 +1,6 @@
 import { playStepAt } from "./clock"
 import type { Config } from "./config"
-import { cutSince } from "./power"
+import { cutSince, isPulled } from "./power"
 import { numberIn, seedRandom } from "./random"
 import type { GameState } from "./state"
 import type { Strike } from "./storm"
@@ -28,7 +28,7 @@ const THUNDER = {
 /** Those that have struck since the power went out, by now. */
 export const cutStrikes = (state: Now, config: Config): readonly Strike[] => {
   const out = cutSince(state.power)
-  if (out === undefined) return []
+  if (out === undefined || isPulled(state)) return []
   let random = seedRandom(out)
   const drawn = ({ from, to }: Readonly<{ from: number; to: number }>) => {
     const inSteps = (seconds: number) =>

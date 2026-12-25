@@ -17,6 +17,7 @@ import {
   TITLE_BLOWS,
   TITLE_RISES_SECONDS,
 } from "@/src/session/sounds/cues"
+import { TRUCK_EMPTIES_AFTER } from "@/src/session/sounds/truck"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"
@@ -620,6 +621,53 @@ describe("rain", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(rainFor("cat", [when(1)])).toEqual([0])
+  })
+})
+
+describe("the garbage truck", () => {
+  const { stepsPerSecond, startMinute, garbage } = CONFIG
+  const day = 3
+  const truckAt = day * 24 * 60 + garbage.comesAt
+  const empties = stepsIn(truckAt - startMinute, CONFIG)
+  const heardFrom = empties - TRUCK_EMPTIES_AFTER * stepsPerSecond
+  const comes = (step: number, place?: Place): GameState => ({
+    ...at(step),
+    ...(place && {
+      players: newGame.players.map((player) => ({ ...player, place })),
+    }),
+  })
+  const around = (state = comes) =>
+    [-2, -1, 0, 1, 2].map((by) => state(heardFrom + by))
+
+  it("is heard once, some time before it empties the bin", () => {
+    const heard = heardBy("ann", around())
+    expect(heard.flat().filter((sound) => sound === "truck")).toHaveLength(1)
+    // For whoever still has a bag in hand to run
+    expect(TRUCK_EMPTIES_AFTER).toBeGreaterThan(5)
+    const rest = [empties - 1, empties, empties + 1].map((step) => comes(step))
+    expect(heardBy("ann", rest).flat()).not.toContain("truck")
+  })
+
+  it("isn't heard on another day", () => {
+    const dayBefore = stepsIn(24 * 60, CONFIG)
+    const none = (step: number) => at(step - dayBefore)
+    expect(heardBy("ann", around(none)).flat()).not.toContain("truck")
+  })
+
+  it("is louder in the street than in the inn", () => {
+    const loudIn = (place: Place) => {
+      const heard: number[] = []
+      const listen = createEars({
+        ...{ world: innWorld, playerId: "ann", loop() {}, hush() {} },
+        play: (sound, how) =>
+          sound === "truck" && heard.push(how?.loudness ?? 1),
+      })
+      around((step) => comes(step, place)).forEach(listen)
+      return heard[0]
+    }
+    const outside = loudIn(innWorld.rooms.street.markers["front-door"])
+    expect(loudIn(IN_HALLWAY)).toBeGreaterThan(0)
+    expect(outside).toBeGreaterThan(loudIn(IN_HALLWAY))
   })
 })
 
@@ -1322,6 +1370,15 @@ describe("the electricity", () => {
       ...[[], ["powerOut", "thunderclap"], [], ["powerOn"], []],
     ])
   })
+})
+
+it("rings up what those pay who napped in the lobby", () => {
+  const by = (step: number, tips?: number) =>
+    gameWith({ ann: { place: IN_ROOM_1 } }, { step, ...(tips && { tips }) })
+  const heard = heardBy("ann", [by(99), by(100, 8), by(101, 8)])
+  expect(heard.map((all) => all.includes("register"))).toEqual([
+    ...[false, true, false],
+  ])
 })
 
 describe("the moment the power goes out", () => {

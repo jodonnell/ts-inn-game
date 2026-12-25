@@ -18,8 +18,10 @@ import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
 import { isAtCoffee } from "@/src/sim/pot"
+import { isCheering, isHiding } from "@/src/sim/surpriseParty"
 import { isAghast } from "@/src/sim/uproar"
 import { isWaiting, saidByVisitor } from "@/src/sim/visit"
+import { looksAt } from "@/src/sim/weddingParty"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { openedAt } from "@/src/sim/wind"
@@ -55,7 +57,7 @@ import { isSaidBy } from "@/src/sim/speech"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid" | "visitor"
+  kind: "player" | "guest" | "maid" | "visitor" | "rider"
   id: string
 }>
 
@@ -335,6 +337,8 @@ const doneByGuest = (
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
   if (guest.bitten) return { ...STANDING, pose: "yowch" }
+  if (isHiding(state, id)) return { ...STANDING, pose: "hide" }
+  if (isCheering(state, id)) return { ...STANDING, pose: "cheer" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
@@ -479,6 +483,12 @@ export const deedOf = (
   { kind, id }: Who,
   config: Config,
 ): Deed => {
+  if (kind === "rider") {
+    const does = state.bus?.riders.find((rider) => rider.id === id)?.does
+    // From one foot to the other
+    const pose = does === "waits" ? "shiver" : "stand"
+    return { ...STANDING, pose, holdsKey: false, holds: null }
+  }
   if (kind === "visitor") {
     const { place } = visitorAt(world, state, config) ?? {}
     // Over the desk, to whoever is behind it
@@ -509,6 +519,11 @@ export const deedOf = (
         holdsKey,
         holds: null,
       }
+    const looks = state.wedding ? looksAt(world, id, config) : null
+    if (guest && looks) {
+      const pose = guest.says ? "talk" : "stand"
+      return { ...STANDING, pose, towards: looks, holdsKey, holds: null }
+    }
     const doing = guest
       ? surprised(
           world,

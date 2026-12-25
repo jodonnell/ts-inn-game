@@ -50,7 +50,7 @@ const movedOn = (guest: Guest, days: number, now: number): Guest => {
  */
 const morningOf = (
   world: World,
-  { seed, players }: LaterDayOptions,
+  { seed, players }: Pick<LaterDayOptions, "seed" | "players">,
   day: number,
   begins: number,
   config: Config,
@@ -81,6 +81,26 @@ const morningOf = (
   }
 }
 
+/**
+ * A game that begins at this time, in minutes since the first midnight, on a later day. What
+ * `prepare` says is changed in the morning before, from which it is played until then, and
+ * what `keep` says in each step of that.
+ */
+export const gameFrom = (
+  world: World,
+  options: Pick<LaterDayOptions, "seed" | "players">,
+  begins: number,
+  prepare: (morning: GameState) => GameState,
+  config: Config,
+  keep: (state: GameState) => GameState = (state) => state,
+): GameState => {
+  const day = dayOf(begins, config)
+  let state = keep(prepare(morningOf(world, options, day, begins, config)))
+  while (timeOf(state, config) < begins)
+    state = keep(tick(world, state, {}, config))
+  return state
+}
+
 /** A game that begins shortly before this event, on a day that brings nothing else. */
 export const laterDay = (
   world: World,
@@ -89,20 +109,24 @@ export const laterDay = (
 ): GameState => {
   const { event, day } = options
   const from = day ?? firstDayOf(LATER_EVENTS, event, config)
-  const { before = BEFORE, prepare } =
-    LATER_EVENTS.find(({ id }) => id === event)?.tryOut ?? {}
+  const {
+    before = BEFORE,
+    prepare,
+    keep,
+  } = LATER_EVENTS.find(({ id }) => id === event)?.tryOut ?? {}
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
     createGame(world, options),
     ...([event, from, config] as const),
   )
   const { at } = drawn.troubles.due.find(({ id }) => id === event)!
-  const begins = at - before
-  const morning: GameState = {
-    ...morningOf(world, options, dayOf(begins, config), begins, config),
-    troubles: drawn.troubles,
-  }
-  let state = prepare?.(world, morning, config) ?? morning
-  while (timeOf(state, config) < begins) state = tick(world, state, {}, config)
-  return state
+  return gameFrom(
+    ...([world, options, at - before] as const),
+    (morning) => {
+      const state = { ...morning, troubles: drawn.troubles }
+      return prepare?.(world, state, config) ?? state
+    },
+    config,
+    keep,
+  )
 }

@@ -1,3 +1,4 @@
+import { truckOn } from "@/src/sim/garbage"
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
 import { SERVED, startOf } from "../ending"
@@ -1230,6 +1231,39 @@ describe("an answer that a player gives", () => {
   })
 })
 
+describe("somebody from the bus", () => {
+  const start = gameWith(
+    { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+    { guests: [], step: 5 },
+  )
+  const by = { kind: "rider", id: "rider-1" } as const
+  const saying = (line: LineId): GameState => {
+    const says = { line, since: 5 }
+    const rider = {
+      ...{ id: by.id, look: 1, place: IN_LOBBY, since: 5, says },
+      does: "waits" as const,
+    }
+    return {
+      ...start,
+      bus: { random: 1, came: 0, blocked: {}, riders: [rider] },
+    }
+  }
+
+  it("is heard by who is in the room, over their head", () => {
+    const state = saying("busAsks")
+    expect(hudFor(state, "bob")?.saying).toMatchObject([
+      { by, line: "busAsks" },
+    ])
+    expect(hudFor(start, "bob")?.saying).toEqual([])
+  })
+
+  it("is heard all over the inn as the bus stops", () => {
+    const [said] = hudFor(saying("busComesIn"))!.saying
+    expect(said).toMatchObject({ by, line: "busComesIn" })
+    expect(said.door).toBeDefined()
+  })
+})
+
 describe("Sally, beside a player", () => {
   const start = gameWith(
     { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
@@ -1270,6 +1304,21 @@ describe("Sally, beside a player", () => {
     expect(hudFor(sayingSince(6))?.saying).toEqual([])
     const said = { ...sayingSince(5), step: 5 + lineSteps("ohMyBack", CONFIG) }
     expect(hudFor(said)?.saying).toEqual([])
+  })
+})
+
+describe("those who nap in the lobby", () => {
+  const players = { ann: { place: IN_LOBBY }, bob: { place: IN_HALLWAY } }
+
+  it("say over their heads what woke them, for who is there", () => {
+    const step = 9000
+    const awake = [{ who: 3, since: step, by: "phone" as const }]
+    const nap = { since: step - 500, random: 1, awake }
+    const state = gameWith(players, { guests: [], step, nap })
+    expect(hudFor(state)?.saying).toMatchObject([
+      { by: { kind: "guest", id: "napper-3" }, line: "napPhone" },
+    ])
+    expect(hudFor(state, "bob")?.saying).toEqual([])
   })
 })
 
@@ -1641,6 +1690,17 @@ describe("the report", () => {
     expect(undone).toContainEqual({ room: "1", isMaster: true, price: 90 })
     expect(binsLeft).toContainEqual({ room: "2", isMaster: false })
     expect(hudFor(state, "bob")!.report).toBeNull()
+  })
+
+  it("warns of the garbage truck on the evening before it comes, and on no other", () => {
+    const reportOn = (inBed: number) =>
+      hudFor(gameWith({ ann: { place: BY_GUEST, inBed, reads: 3 } }))!.report!
+    const evenings = Array.from({ length: 8 }, (_, day) => day)
+    const warned = evenings.filter((day) => reportOn(day).truckAt !== undefined)
+    const comes = evenings.filter((day) => truckOn(day + 1, CONFIG))
+    expect(warned).toEqual(comes)
+    expect(warned.length).toBeGreaterThan(0)
+    expect(reportOn(warned[0]).truckAt).toMatchObject({ hour: 8, minute: 0 })
   })
 
   it("leaves nothing for E to do but to close it", () => {

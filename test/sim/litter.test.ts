@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import {
-  bagIdOf,
-  bigBagIdOf,
-  dumpBag,
-  litterIn,
-  takeOut,
-} from "@/src/sim/litter"
+import { bagIdOf, bigBagIdOf, litterIn, takeOut } from "@/src/sim/litter"
 import { isInReach } from "@/src/sim/reach"
 import { isStuck } from "@/src/sim/walking"
 import { quietInn as innWorld } from "../quietInn"
@@ -726,13 +720,6 @@ describe("the big bin in the street", () => {
     expect(litterIn(innWorld, again, "street")).toEqual([])
   })
 
-  it("takes a bag only from who carries it", () => {
-    const bags = { "bag-a": carriedBy("ann") }
-    expect(dumpBag(bags, { kind: "dump", id: "bag-a" }, "bob")).toBe(bags)
-    expect(dumpBag(bags, { kind: "dump", id: "bag-b" }, "ann")).toBe(bags)
-    expect(dumpBag(bags, { kind: "dump", id: "bag-a" }, "ann")).toEqual({})
-  })
-
   it("takes a bag in the street while another takes one out in room 1", () => {
     const bags = { "bag-a": carriedBy("ann") }
     const start = withBins(
@@ -821,7 +808,7 @@ describe("the big can in the supply closet", () => {
         ...start,
         step: 1,
         cans: { [CLOSET]: 0 },
-        bags: bigBag,
+        bags: count > 1 ? { [BIG]: { ...carriedBy("ann"), count } } : bigBag,
       })
     }
   })
@@ -884,7 +871,7 @@ describe("the big can in the supply closet", () => {
       const start = withCan(both(first, second), 3)
       const after = next(start, "ann", "bob")
       expect(after.cans).toEqual({ [CLOSET]: 0 })
-      expect(after.bags).toEqual({ [BIG]: carriedBy(first) })
+      expect(after.bags).toEqual({ [BIG]: { ...carriedBy(first), count: 3 } })
     }
   })
 
@@ -894,7 +881,8 @@ describe("the big can in the supply closet", () => {
       const after = next(start, "ann", "bob")
       // Ann's is in the big one if she was first, and else in the can.
       expect(after.cans).toEqual({ [CLOSET]: first === "ann" ? 0 : 1 })
-      expect(after.bags).toEqual({ [BIG]: carriedBy("bob") })
+      const count = first === "ann" ? 4 : 3
+      expect(after.bags).toEqual({ [BIG]: { ...carriedBy("bob"), count } })
     }
   })
 
@@ -902,7 +890,7 @@ describe("the big can in the supply closet", () => {
     const places = { bob: leftOf, ann: byCorner, cat: leftOf }
     const after = next(withCan(places, 3, bag), "ann", "bob", "cat")
     expect(after.cans).toEqual({ [CLOSET]: 1 })
-    expect(after.bags).toEqual({ [BIG]: carriedBy("bob") })
+    expect(after.bags).toEqual({ [BIG]: { ...carriedBy("bob"), count: 3 } })
   })
 
   it("leaves the towels and the door to who stands by them, full or not", () => {
@@ -936,7 +924,7 @@ describe("the big can in the supply closet", () => {
     }
     const start = withCan({ ann: below, bob: leftOf }, 2, bag)
     const after = next(start, "ann", "bob")
-    expect(after.bags).toEqual({ [BIG]: carriedBy("bob") })
+    expect(after.bags).toEqual({ [BIG]: { ...carriedBy("bob"), count: 2 } })
     expect(after.cans).toEqual({ [CLOSET]: 0 })
   })
 })

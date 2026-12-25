@@ -33,6 +33,7 @@ import {
   type Person,
 } from "./places"
 import { heardAt } from "@/src/sim/hearing"
+import { sayingAtNap } from "@/src/sim/naps"
 import { isSaidBy } from "@/src/sim/speech"
 import { spotOf } from "@/src/sim/upgradeSpots"
 
@@ -202,25 +203,28 @@ const firstDoorTo = (world: World, here: string, there: string) => {
   return world.rooms[here].doors.find(({ id }) => id === first)
 }
 
+/** Somebody who speaks to nobody in particular, and what of. */
+type Calling = Readonly<{
+  by: Person
+  place: Place
+  says: Guest["says"]
+  about: AboutGuest
+}>
+
 /**
- * What a guest says with nobody talking to them, until it has been said: in a
+ * What somebody says with nobody talking to them, until it has been said: in a
  * room in view, or shouted or sung so that the viewer hears it through a shut door.
  */
-export const calledBy = (
+const heardFrom = (
   world: World,
   state: GameState,
-  guest: Guest,
+  { by, place, says, about }: Calling,
   viewer: Player,
   isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
-  const { id, says, place } = guest
   if (!says || isSaidBy(says, state.step, config)) return []
-  const said: SaidHud = {
-    by: { kind: "guest", id },
-    ...says,
-    about: aboutOf(world, guest, config),
-  }
+  const said: SaidHud = { by, ...says, about }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (isSeen(place)) return [said]
   const { doors } = state
@@ -233,6 +237,36 @@ export const calledBy = (
   const heard = heardAt(world, doors, viewer.place, place, config, says.line)
   return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
 }
+
+/** What a guest says so. */
+export const calledBy = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  viewer: Player,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] => {
+  const { id, says, place } = guest
+  const by = { kind: "guest", id } as const
+  const about = aboutOf(world, guest, config)
+  const calling = { by, place, says, about }
+  return heardFrom(world, state, calling, viewer, isSeen, config)
+}
+
+/** What those from the bus say so: see bus.ts. */
+export const calledFromBus = (
+  world: World,
+  state: GameState,
+  viewer: Player,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] =>
+  (state.bus?.riders ?? []).flatMap(({ id, place, says }) => {
+    const by = { kind: "rider", id } as const
+    const calling = { by, place, says, about: ABOUT_NOBODY }
+    return heardFrom(world, state, calling, viewer, isSeen, config)
+  })
 
 /** So many tiles along the hallway are in the picture, to both sides. */
 const CRIES_WITHIN = 9
@@ -289,6 +323,20 @@ export const repeatedBy = (
     ? [{ by: PARROT_THERE, ...says, at, about: ABOUT_NOBODY }]
     : []
 }
+
+/** What those say who nap in the lobby, for whoever is in a room in view. */
+export const nappersSay = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] =>
+  sayingAtNap(world, state, config)
+    .filter(({ place }) => isSeen(place))
+    .map(({ who, place, line, since }) => ({
+      by: { kind: "guest", id: `napper-${who}` },
+      ...{ line, since, at: place, about: ABOUT_NOBODY },
+    }))
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */
 export const askedFor = (

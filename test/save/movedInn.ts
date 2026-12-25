@@ -75,6 +75,13 @@ export const movedInto = (
       ...guest,
       place: moved(guest.place),
     })),
+    bus: state.bus && {
+      ...state.bus,
+      riders: state.bus.riders.map((rider) => ({
+        ...rider,
+        place: moved(rider.place),
+      })),
+    },
     maid: {
       ...state.maid,
       ...(state.maid.here && {

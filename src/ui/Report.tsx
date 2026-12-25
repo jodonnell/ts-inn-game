@@ -6,7 +6,7 @@ import { Line, Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
 
 /** How high each line on the paper is. */
-const HIGH = { heading: 92, guest: 82, reason: 40, left: 44 }
+const HIGH = { heading: 92, guest: 82, reason: 40, left: 44, truck: 80 }
 /** A longer list than this scrolls, for the sign not to get too small to read. */
 const LONGEST_LIST = 1000
 
@@ -69,7 +69,7 @@ const Paid = ({
 
 /** Who checked out, and what is left undone. */
 const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
-  const { checkedOut, undone, binsLeft, revealed } = report
+  const { checkedOut, undone, binsLeft, truckAt, revealed } = report
   const left = [...undone.map(words.notMadeUp), ...binsLeft.map(words.binLeft)]
   return (
     <div className="paper">
@@ -123,12 +123,18 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           isShown={revealed.isAllShown}
         />
       ))}
+      {truckAt && (
+        <Line
+          {...{ text: words.truckComes(truckAt), className: "truck" }}
+          {...{ size: 34, height: HIGH.truck, isShown: revealed.isAllShown }}
+        />
+      )}
     </div>
   )
 }
 
 /** How high all that is on the paper is. */
-const listHeight = ({ checkedOut, undone, binsLeft }: ReportHud) => {
+const listHeight = ({ checkedOut, undone, binsLeft, truckAt }: ReportHud) => {
   const left = undone.length + binsLeft.length
   const reasons = checkedOut.flatMap(({ reasons }) => reasons).length
   const changes = checkedOut.filter(
@@ -138,7 +144,8 @@ const listHeight = ({ checkedOut, undone, binsLeft }: ReportHud) => {
     HIGH.heading +
     HIGH.guest * Math.max(1, checkedOut.length) +
     HIGH.reason * (reasons + changes) +
-    (left > 0 ? HIGH.heading + HIGH.left * left : 0)
+    (left > 0 ? HIGH.heading + HIGH.left * left : 0) +
+    (truckAt ? HIGH.truck : 0)
   )
 }
 

@@ -485,14 +485,14 @@ const messIn = (world: World, room: string, config: Config): Mess => {
 }
 
 /** A way through the inn: its corners, how long it is up to each, and its doors. */
-type Way = Readonly<{
+export type Way = Readonly<{
   corners: readonly Place[]
   /** In tiles. */
   lengths: readonly number[]
   doors: readonly Readonly<{ id: string; from: number; until: number }>[]
 }>
 
-const wayBetween = (
+export const wayBetween = (
   world: World,
   from: Place,
   to: Place,

@@ -48,6 +48,7 @@ describe("createGame", () => {
         "room-4": innWorld.rooms["room-4"].bin!.startsWith,
       },
       cans: { "supply-closet": 0 },
+      dumpsters: { street: 0 },
       // None has been taken out of a bin yet.
       bags: {},
       towels: {},
@@ -63,6 +64,8 @@ describe("createGame", () => {
       bat: null,
       wind: null,
       visit: null,
+      ...{ party: null, partyWaits: null, wedding: null },
+      tips: 0,
       webs: {},
       boards: {},
       keys: {
@@ -120,6 +123,7 @@ describe("createGame", () => {
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
       lockedIn: null,
       oldKeys: {},
+      ...{ feud: null, feudWaits: null, bus: null, nap: null },
       payments: [],
       takenBefore: 0,
       spent: { mortgage: 0, shop: 0, wages: 0 },

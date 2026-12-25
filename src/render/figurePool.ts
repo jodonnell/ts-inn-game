@@ -1,5 +1,6 @@
 import { Group, type BufferGeometry, type Material, type Object3D } from "three"
 import { isInBed } from "@/src/sim/beds"
+import { CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
 import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
@@ -109,6 +110,9 @@ export const createFigurePool = (make: MakeProps) => {
   const { inBed, dry, wet } = shapes.guest
   for (const shape of [...shapes.sleepers, inBed, dry, wet])
     putAway(guestLook, makeGuest(shape))
+  // And as many more as nap in the lobby at once: see naps.ts in src/sim.
+  for (let i = 0; i < CONFIG.naps.count; i += 1)
+    putAway(guestLook, makeGuest(dry))
   // They get dressed during play: the graphics card is to have these by then.
   for (const shape of shapes.dressed) spares.add(makeFigure(shape).mesh)
 
@@ -123,7 +127,7 @@ export const createFigurePool = (make: MakeProps) => {
     lookFor({ kind, id }: Who, taken: readonly number[]) {
       // Also while they are in bed, as a guest is
       if (id === VISITOR) return visitorLook
-      if (kind === "guest") return guestLook
+      if (kind === "guest" || kind === "rider") return guestLook
       if (kind === "maid") return maidLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
@@ -149,7 +153,7 @@ export const createFigurePool = (make: MakeProps) => {
     /** Takes a figure back, once nobody uses it. */
     putAway,
     /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
-    clothesOf(guest: Guest) {
+    clothesOf(guest: Pick<Guest, "look" | "wet" | "doing">) {
       const { look, wet: isWet } = guest
       if (look > 0)
         return (isInBed(guest) ? shapes.sleepers : shapes.dressed)[look - 1]

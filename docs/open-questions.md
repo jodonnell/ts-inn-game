@@ -1420,6 +1420,21 @@ Event 39 of the briefs for later days.
 - Sally leaves them in the hallway. One that lies in a guest room which she makes up she hangs on its own door. Guests don't mind them on the floor more or less than other things. Default: so.
 - A number goes in no basket: with several in there nobody could say which of them to hang up. Default: so.
 
+## The bus that stops
+
+- It is one of the events of later days, and stops between 11 AM and 2 PM. Default: so.
+- They say it stops for ten minutes. By the clock of the inn it is four hours, as ten minutes there are over in 6 seconds:
+  two and a half minutes of play. Default: so.
+- An open door is what sends the first in line there, so there is nothing new to press. They only ask for an open door, and
+  nobody says that a room with a guest in it doesn't count. Default: to be seen in play.
+- Six get off. In a test with an empty inn, one player who never wastes a step sees to all six in a bit over a minute, also
+  with only two rooms free. They stray after about as long. Default: to be seen in play.
+- They pay nothing and give no tip. Who strays costs a guest who is in the room and awake what a player who walks in does.
+  An empty room costs nothing. Default: so.
+- What they have left blocked works again by itself once the bus is gone. Default: so.
+- The bus isn't seen or heard, only who gets off it. Default: a horn and a bus in the street later.
+- Two of them look the same, or like a guest, if there are more people than looks. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
@@ -1894,3 +1909,78 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Wrong hook) Walking into somebody's room costs the new guest a star, and who was in it two, which a player gets back by
   saying sorry beside them. They stay up for that for two hours, 75 seconds. Default: so.
 - (Wrong hook) If who has the room is out, there is nobody to wake, and only the new guest minds. Default: so.
+
+## The garbage truck
+
+Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a week.
+
+- It comes on Mondays and Thursdays at 8 AM, first on the fourth day of a game. Once a week, few would ever meet it. The
+  days, the hour and all else are in `src/sim/config/garbage.ts`. Default: so.
+- The big bin holds 10 bags, two more than the big can, so that a full can goes into an empty bin in one go. A big bag
+  counts for as many as were in the can, and what doesn't fit stays in hand. How many bags a day brings isn't measured.
+  Default: so, to be seen in play.
+- The big bin fills up only from Sunday on. Until then a bag thrown in is gone, as before. Default: so.
+- Its lid is folded back now, on the first day too, for one to see how full it is. Default: so.
+- The truck takes only what is in the bin. Bags that lie beside it in the street stay, and nobody minds them there. So
+  with everything full there is always somewhere to put a bag. Default: so.
+- Guests don't wake from the truck, and nobody minds a full big bin. Default: so.
+- It comes on days with rain, a mouse or a power failure too, and doesn't count as what goes wrong on them. Default: so.
+- The report of the evening before says when it comes. Sally says it is garbage day to who speaks to her before it has
+  been, which can only be on her full days. Default: so.
+- Who still has a bag in hand as it goes calls after it, and only the nearest to the bin of several. Default: so.
+- All events of later days share one SAVE_VERSION, no upgrade. Default: so.
+
+## Two who aren't speaking (event 41)
+
+- It is one of the events of later days, from between 10 AM and 1 PM on, as soon as two guests can
+  come down within 7 hours. In a small inn they may all be out or hungover: then nothing comes of it. Default: so.
+- "Word for word" is meant as it says: the right answer is the message as it was said, and the two others are nearly it.
+  There are six messages, always the same and in the same order, and then the first again. Default: so.
+- They can be heard again as often as one likes, and a message is known to all players once one has heard it. Default: so.
+- Three more right than wrong and they make up, a star more for each. Two more wrong than right, or 4 hours, and they
+  give up, a star less for each, also if nobody ever talked to them. Default: so.
+- Walking off from one of them costs nothing. Default: so, as they wait on.
+- Which two it is has nothing to do with who they are, and they needn't have come together. Default: so.
+
+## Those who nap in the lobby
+
+- (nap-convention) It is one of the events of later days. They come between 1 and 4 PM, and nap for an
+  hour of the clock, which is 38 seconds. Default: so.
+- (nap-convention) Each pays $8 who is asleep as the hour ends, so $96 at most. It counts at once in the money on the plaque, but the
+  evening's report doesn't list it, nor count it in what was taken. Should it? Default: no.
+- (nap-convention) Who was woken nods off again after 20 minutes, 13 seconds, so that a mistake can be made good. Default: so.
+- (nap-convention) Doors that guests use wake nobody, as players can't help that. Default: so.
+- (nap-convention) The phone is made to ring once while they sleep, if a guest who can call is up in their room. Default: so.
+- (nap-convention) They can be walked through, but who stands on one wakes them. Default: so.
+
+## The surprise party
+
+- (43) It is one of the events of later days, from 2 to 4 PM on, as
+  soon as a guest is up and free in their room. If none is for three hours, there is none that day. Default: so.
+- (43) The lights are put out at the fuse box in the hallway, for the whole inn, and not with a switch in the lobby. What runs
+  in the laundry waits, and others shout about the dark. Default: so.
+- (43) The guest sets off 40 seconds after the friends do, and can be stalled three times, for 6 seconds each. In the light the
+  friends get up again after 14 seconds or a bit more. Is that too hard alone? Default: so, to be seen in play.
+- (43) The tip is 30, and is paid at once. The evening's report doesn't list it: it is only seen in the money. Default: so.
+- (43) A ruined party costs its guest one star, and one that works gives everybody in the lobby one more. Default: so.
+- (43) The friends look like guests who aren't at the inn. Default: so.
+
+## The wedding
+
+- (Wedding) It is one of the events of later days, but on none with rain or thunder: those who come in from that leave mud,
+  and without power there is no coffee. Default: so.
+- (Wedding) It is always at 3 PM. 90 up front, and 45 on top if it goes well. The game says how it went only in the corner,
+  and the report on the day doesn't list it, as that is about guests who check out. Default: so, to be added there later.
+- (Wedding) Nobody can say no to it, and it is paid for also if no player is in the lobby. A note tells everybody.
+  Default: so.
+- (Wedding) If the lobby isn't ready on the minute, they go at once, with no grace. Default: so, to be seen in play.
+- (Wedding) Anything on the floor of the lobby counts as mess, but not cobwebs, broken boards or a full bin. Default: so.
+- (Wedding) They come 37 seconds before the hour, and are to be seated by it, and their mud mopped up. The ring is to
+  be back within 30 seconds of its fall. Nobody has timed either in play. Default: so.
+- (Wedding) From 12:30 PM on no guest of the inn comes down to sit in the lobby or for a coffee, until all are gone. Who sits
+  there by then stays. Default: so.
+- (Wedding) The only thing that goes wrong in the ceremony is the ring. More could be drawn. Default: so.
+- (Wedding) They look like the first six guests of `LODGERS`, one of them with a veil, so a guest of the inn can look the
+  same. Default: so.
+- (Wedding) Whoever has the ring keeps it anywhere in the inn, and it takes no hand. If they drop out or go to bed it is
+  where it lay. Default: so.

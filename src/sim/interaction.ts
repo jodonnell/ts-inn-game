@@ -43,6 +43,7 @@ import { isReserved } from "./reserved"
 import { isAwaited } from "./reservation"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
+import { partyTapOf, type PartyTap } from "./surpriseParty"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -71,6 +72,7 @@ import {
 } from "./towels"
 import { VISITOR } from "./ending"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
+import { weddingTapOf, type WeddingTap } from "./wedding"
 import { roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { apologyTapOf, hookTapAt, type ApologyTap } from "./wrongHook"
@@ -114,6 +116,7 @@ export type TapTarget =
   | ApologyTap
   | GreetTap
   | CalmTap
+  | PartyTap
   | ChatTap
   | DogTap
   | BedtimeTap
@@ -122,6 +125,7 @@ export type TapTarget =
   | NeedsHandsTap
   | ShooTap
   | LampTap
+  | WeddingTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -257,6 +261,8 @@ const keptBackTapOf = (
  * not there is one to talk to, so a press that comes too late never does
  * something else.
  *
+ * Next is a wedding: its lost ring, and who waits to be shown to a seat, with anything in hand.
+ *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, but for towels beside sheets or the other way
@@ -270,7 +276,7 @@ const keptBackTapOf = (
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long, and one to say sorry to. Then doors with the shelves of the closet, its machines, its big can and the coffee
+ * hides no door for long, one to say sorry to, and what there is to do for a surprise party. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
  * empty hands, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
  * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
@@ -289,6 +295,9 @@ const tapTarget = (
   const { place } = player
   const phone = phoneTapOf(world, state, place, config)
   if (phone) return phone
+  // They are soon seated, and the ring is soon back, so that hides nothing for long.
+  const forWedding = weddingTapOf(world, state, player, config)
+  if (forWedding) return forWedding
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
@@ -349,6 +358,8 @@ const tapTarget = (
   if (hush) return hush
   const sorry = apologyTapOf(world, state, place, config)
   if (sorry) return sorry
+  const party = partyTapOf(world, state, place, config)
+  if (party) return party
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap =
       lockTapOf(state, door.id, player.id, config) ??

@@ -12,6 +12,7 @@ import {
   wayToDesk,
 } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
+import { isNapper } from "@/src/sim/naps"
 import { seatWith } from "@/src/sim/seats"
 import type { GameState, Guest } from "@/src/sim/state"
 import { isAtWork } from "@/src/sim/stays"
@@ -29,8 +30,9 @@ import {
   sittingUpAt,
   TO_BED_SECONDS,
 } from "./guestBed"
+import { MAT_HEIGHT } from "./mats"
 import { bedsIn, inBedAt, sleeperOf } from "./inBed"
-import type { Lying } from "./lying"
+import { mixLying, type Lying } from "./lying"
 import {
   atDeskAt,
   inSeatAt,
@@ -55,6 +57,9 @@ const SIT_UP = { up: 0.35, down: 1 }
 /** Who wakes by themselves takes their time, and then to take up their phone. */
 const SIT_UP_CALMLY = 1
 const TAKE_PHONE = 0.6
+/** Who naps on a mat has their hips so high above it, and lies down in so many seconds. */
+const ON_MAT = 0.15
+const TO_MAT_SECONDS = 0.7
 /** Who is walked in on drops their phone, and is as angry as they get, in these. */
 const DROP_PHONE = 0.15
 const ANGER = { up: 0.12, down: 0.5 }
@@ -147,6 +152,12 @@ export const createRest = (world: World, config: Config) => {
     const bed = beds.find((each) => sleeperOf(each, current)?.id === id)
     return bed ? inBedAt(bed, current, alpha, isCalm, config)?.lying : null
   }
+
+  /** Who lies on the floor does so as in a bed, but lower. */
+  const lowered = (id: string, lying: ReturnType<typeof lyingOf>) =>
+    lying && isNapper(id)
+      ? { ...lying, hip: { ...lying.hip, y: MAT_HEIGHT + ON_MAT } }
+      : lying
 
   /** How far a guest has got up, from 0 to 1: with reduced motion, all at once. */
   const risenBy = (guest: Guest, alpha: number, isCalm: boolean) => {
@@ -282,7 +293,7 @@ export const createRest = (world: World, config: Config) => {
     const seconds = secondsOf(frame, config)
     const passing = { seconds, passed, isCalm }
     sitUp(was, guest, passing)
-    const down = lyingOf(id, guest, frame, was, isCalm)
+    const down = lowered(id, lyingOf(id, guest, frame, was, isCalm))
     const appals = isCalm ? 0 : ANGER.up
     was.shock = nearing(was.shock, down && isAppalled ? 1 : 0, passed, appals)
     if (!down) {
@@ -301,13 +312,19 @@ export const createRest = (world: World, config: Config) => {
     const isDesk = guest !== null && isAtDesk(guest)
     const seat = guest ? seatOf(guest) : undefined
     const risen = guest ? risenBy(guest, frame.alpha, isCalm) : 0
-    const takes = isDesk || seat ? TO_DESK_SECONDS : TO_BED_SECONDS
+    const isOnMat = isNapper(id)
+    const takes = isOnMat
+      ? TO_MAT_SECONDS
+      : isDesk || seat
+        ? TO_DESK_SECONDS
+        : TO_BED_SECONDS
     const share = goesDown && !isCalm ? (seconds - goesDown.since) / takes : 1
     const moment = { seconds, isCalm }
     const onTheWay = (): Lying => {
       if (guest && risen > 0)
         return risingFrom(down, guest, frame.current, risen, moment)
       if (!goesDown || share >= 1) return down
+      if (isOnMat) return mixLying(goesDown.from, down, smooth(share))
       if (isDesk) return sittingDown(goesDown.from, down, share)
       if (seat) return sittingInSeat(seat, goesDown.from, down, share)
       return goingToBed(goesDown.from, down, share, moment)

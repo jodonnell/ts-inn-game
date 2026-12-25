@@ -29,7 +29,7 @@ export type GreetTap = Readonly<{ kind: "greet"; guest: string }>
  */
 export const greetTapOf = (
   world: World,
-  { guests, players }: GameState,
+  { guests, players, feud }: GameState,
   from: Place,
   config: Config,
 ): GreetTap | null => {
@@ -39,7 +39,7 @@ export const greetTapOf = (
   const front = isBehindCounter(world, from) ? world.counter?.front : undefined
   const near = guests.flatMap((guest) => {
     const { id, place, doing } = guest
-    if (canTalk(guest) || isInTalk(players, id)) return []
+    if (canTalk(guest, feud) || isInTalk(players, id)) return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)

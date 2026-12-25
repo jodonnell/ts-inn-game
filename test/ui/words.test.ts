@@ -344,6 +344,13 @@ it("has a player see off a mouse that they got out of the inn", () => {
   ).toEqual(["And stay out!", "¡Y no vuelvas!"])
 })
 
+it("has a player call after the garbage truck, and Sally remind them of it", () => {
+  const all = LOCALES.map(createWords)
+  expect(all.map((each) => each.choice("waitOneMore", null))).toEqual([
+    ...["Wait! There's one more!", "¡Espere! ¡Queda una más!"],
+  ])
+})
+
 it("has a player know what to do when the lights go out", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("theLights", null)),
@@ -866,17 +873,20 @@ describe("the words of hints", () => {
     const hints = (words: typeof en) => [
       words.tap({ kind: "putInCan" }),
       words.tap({ kind: "canFull" }),
+      words.tap({ kind: "bigBinFull" }),
       words.tap({ kind: "emptyCan" }),
       words.tap({ kind: "putDown", thing: "bigBag" }),
       words.tap({ kind: "pickUp", thing: "bigBag" }),
     ]
     expect(hints(en)).toEqual([
       ...["Put the bag in the trash can", "The trash can is full"],
+      "The big bin is full",
       ...["Take out the big bag", "Put down the big bag"],
       "Pick up the big bag",
     ])
     expect(hints(es)).toEqual([
       ...["Echar la bolsa al cubo de basura", "El cubo de basura está lleno"],
+      "El contenedor está lleno",
       ...["Sacar la bolsa grande", "Dejar la bolsa grande"],
       "Recoger la bolsa grande",
     ])
@@ -1204,6 +1214,8 @@ describe.each([
       "But there were cookies at the desk.",
       "There were bathrobes in it, too.",
       "They waited in the lobby for hours, and found nothing wrong.",
+      "They fell out with a friend, and you got them talking again.",
+      "They fell out with a friend, and nobody could mend it.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1263,6 +1275,8 @@ describe.each([
       "Pero había galletas en recepción.",
       "Y además había albornoces.",
       "Esperó horas en el vestíbulo, y todo estaba bien.",
+      "Hizo las paces con alguien, gracias a sus recados.",
+      "Se había peleado con alguien, y nadie lo arregló.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1316,6 +1330,7 @@ describe.each([
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes", "likedLobby"],
+        ...["madePeace", "stillNotSpeaking"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

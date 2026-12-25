@@ -4,6 +4,7 @@ import { stepLuggage } from "./awaiting"
 import { stepAstray } from "./astray"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
+import { stepBus } from "./bus"
 import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
@@ -17,6 +18,7 @@ import { stepClaimants } from "./doubleBooked"
 import { stepDoorClosers } from "./doorClosers"
 import { stepEarly } from "./earlyGuest"
 import { stepDog } from "./dog"
+import { stepTruck } from "./garbage"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -36,6 +38,7 @@ import { sumUpTakings } from "./money"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
+import { stepNap } from "./naps"
 import { stepMinding } from "./minding"
 import { stepPower, stepShouts } from "./outage"
 import { stepQuarrel } from "./quarrel"
@@ -68,11 +71,14 @@ import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitIn } from "./sitIn"
+import { stepFeud } from "./notSpeaking"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
+import { stepParty } from "./surpriseParty"
 import { stepSleepers } from "./waking"
 import { stepWeather } from "./weather"
 import { stepTwoSingers } from "./twoSingers"
+import { stepWedding } from "./wedding"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -233,18 +239,25 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepParrot(world, before, state, config),
   stepCat,
   stepMaid,
+  // Before the next one can stop, so that nobody walks in the step in which it does
+  (world, state, config, { worked }) => stepBus(world, state, worked, config),
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   (world, state, config, { before }) =>
     stepNumbers(world, before, state, config),
+  stepTruck,
+  stepFeud,
+  stepNap,
   stepTrouble,
   stepClaimants,
   (world, state, config, { before }) =>
     stepWrongHook(world, before, state, config),
   stepStuck,
   stepLockedIn,
+  stepParty,
+  stepWedding,
 ]
 
 /**

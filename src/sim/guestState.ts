@@ -469,6 +469,16 @@ export type Memories = Readonly<{
   luggageDown?: "brought" | "carried"
   /** They have sat in at the desk for a room that they booked. It is missing until then. */
   satIn?: true
+  /**
+   * They have made up with a guest whom they weren't speaking to, or haven't, see
+   * notSpeaking.ts. Each is missing until then, and stays.
+   */
+  madePeace?: true
+  stillNotSpeaking?: true
+  /** They were in the lobby as a surprise party there worked: see surpriseParty.ts. */
+  goodParty?: true
+  /** They have seen that of their own too early. */
+  partySpoiled?: true
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**

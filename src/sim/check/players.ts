@@ -10,6 +10,7 @@ import {
   type SkunkWordId,
   type LineId,
   type SaidId,
+  type StallId,
 } from "../dialogue"
 import type { Player } from "../state"
 import type { World } from "../world"
@@ -52,12 +53,16 @@ const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
-  neverAgain: 0,
+  ...{ neverAgain: 0, waitOneMore: 0 },
+}
+const STALLS: Readonly<Record<StallId, 0>> = {
+  ...{ seenTheCarpet: 0, seenTheCabinets: 0, seenTheWall: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
   ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
   ...SKUNK_WORDS,
+  ...STALLS,
 }
 
 /** Whether data is a player in this inn. */

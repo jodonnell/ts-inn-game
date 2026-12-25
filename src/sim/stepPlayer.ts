@@ -28,6 +28,7 @@ import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
 import type { GameState, Player } from "./state"
+import { saysToStall, type PartyTap } from "./surpriseParty"
 import {
   outcomeOf,
   stepTalk,
@@ -36,6 +37,7 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
+import type { WeddingTap } from "./wedding"
 import type { World } from "./world"
 import { saysSorryTo, type ApologyTap } from "./wrongHook"
 
@@ -88,6 +90,7 @@ export type Did =
   | HushTap
   | ApologyTap
   | CalmTap
+  | PartyTap
   | ChatTap
   | CartTap
   | ShooTap
@@ -95,6 +98,7 @@ export type Did =
   | DogTap
   | Outcome
   | PageDeed
+  | WeddingTap
   | Readonly<{ kind: "leave" }>
 
 /**
@@ -202,6 +206,8 @@ export const stepPlayer = (
   const acts =
     tap.kind === "hush" || tap.kind === "apologize" || tap.kind === "callDog"
       ? says[tap.kind](pressed, state.step)
-      : pressed
+      : tap.kind === "stall"
+        ? saysToStall(pressed, state)
+        : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

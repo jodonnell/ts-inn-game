@@ -349,7 +349,8 @@ const CAN_BE_SO = [
   ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
-  ...(["strangerCameIn", "wrongRoom"] as const),
+  ...(["strangerCameIn", "wrongRoom", "madePeace"] as const),
+  ...(["stillNotSpeaking", "goodParty", "partySpoiled"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -633,10 +634,10 @@ const cartToSave = (world: World, state: GameState) => {
       }
 }
 
-/** The bins or the big cans of this inn, each with nothing in it. */
+/** The bins, the big cans or the big bins of this inn, each with nothing in it. */
 const emptyIn = (
   { rooms }: World,
-  kind: "bin" | "can",
+  kind: "bin" | "can" | "dumpster",
 ): Readonly<Record<string, number>> =>
   Object.fromEntries(
     Object.entries(rooms).flatMap(([room, has]) =>
@@ -678,6 +679,15 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     }),
   },
+  bus: state.bus
+    ? {
+        ...state.bus,
+        riders: state.bus.riders.map((rider) => ({
+          ...rider,
+          place: byRoom(world, rider.place),
+        })),
+      }
+    : undefined,
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -737,6 +747,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
+  // Mostly nobody has fallen out, or naps.
+  nap: state.nap ?? undefined,
+  ...{ feud: state.feud ?? undefined, feudWaits: state.feudWaits ?? undefined },
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -746,8 +759,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : undefined,
   // Mostly there are none.
   cans: orNothing(butUsual(state.cans, emptyIn(world, "can"))),
+  dumpsters: orNothing(butUsual(state.dumpsters, emptyIn(world, "dumpster"))),
   bags: orNothing(
-    looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
+      ).map(([id, at]) => {
+        const { count } = state.bags[id]
+        return [id, { ...at, ...(count !== undefined && { count }) }]
+      }),
+    ),
   ),
   towels: orNothing(
     Object.fromEntries(
@@ -779,6 +800,17 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   wrongNumbers: orNothing(state.wrongNumbers),
   laundry: orNothing(laundryToSave(state.laundry)),
+  party: state.party
+    ? {
+        ...state.party,
+        friends: state.party.friends.map((friend) =>
+          withPlaces(friend, (place) => byRoom(world, place)),
+        ),
+      }
+    : undefined,
+  partyWaits: state.partyWaits ?? undefined,
+  wedding: state.wedding ?? undefined,
+  tips: state.tips > 0 ? state.tips : undefined,
 })
 
 /** Where something kept by its room is in this inn. */
@@ -937,12 +969,18 @@ export const placedInInn =
         : withPlace(each)
     })
     const { here, ...maid } = asRecord(state.maid)
+    const busInInn = (saved: unknown) => {
+      const bus = asRecord(saved)
+      const riders = asList(bus.riders) as readonly Placed[]
+      return { ...bus, riders: riders.map(withPlace) }
+    }
     return {
       ...state,
       maid: {
         ...maid,
         ...(here !== undefined && { here: withPlace(here as Placed) }),
       },
+      bus: state.bus === undefined ? null : busInInn(state.bus),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
@@ -980,6 +1018,8 @@ export const placedInInn =
       lockedIn: state.lockedIn ?? null,
       oldKeys: thingsInInn(ofList(OLD_KEYS, state.oldKeys, ofRow)),
       phone: phoneOfSave(state.phone),
+      ...{ feud: state.feud ?? null, feudWaits: state.feudWaits ?? null },
+      nap: state.nap ?? null,
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
@@ -992,6 +1032,21 @@ export const placedInInn =
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),
       },
+      dumpsters: {
+        ...emptyIn(world, "dumpster"),
+        ...(state.dumpsters !== undefined && asRecord(state.dumpsters)),
+      },
+      party: state.party
+        ? {
+            ...asRecord(state.party),
+            friends: asList(asRecord(state.party).friends).map((friend) =>
+              withPlace(friend as Placed),
+            ),
+          }
+        : null,
+      partyWaits: state.partyWaits ?? null,
+      wedding: state.wedding ?? null,
+      tips: state.tips ?? 0,
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),

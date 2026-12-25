@@ -22,6 +22,7 @@ import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
 import { goesToWith } from "@/src/sim/wrongHook"
 import { visitorAt } from "@/src/sim/visitor"
+import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
@@ -126,6 +127,7 @@ export const tapMarkOf = (
     case "emptyCan":
       return { kind: "can", id: room, area: areaOf(here.can!) }
     case "dump":
+    case "bigBinFull":
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)
@@ -142,6 +144,20 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "hideFriend":
+      return { kind: "guest", id: tap.friend }
+    case "pullFuses":
+      return { kind: "fuses", id: "fuses", area: areaOf(world.fuseBox!) }
+    case "showToSeat":
+      return { kind: "guest", id: partyIdOf(tap.guest) }
+    // It glitters by itself.
+    case "takeRing":
+      return null
+    case "giveRing": {
+      const [{ id }] = theTwo(world, config)
+      return { kind: "guest", id }
+    }
+    case "stall":
     case "hush":
     case "apologize":
     case "giveTowel":

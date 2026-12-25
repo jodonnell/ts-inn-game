@@ -59,10 +59,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. The mouse that comes in by the front door, as late on the first day, never does
-  on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  begins (`due`), and what has been `seen`. An event whose entry says `dry`, such as the mouse that comes in by the
+  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The bus,
+  the nap, the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
-  `batComesBy` and `dogComesOn`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
+  `batComesBy`, `dogComesOn`, `feudWaits` and `partyWaits`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -76,10 +77,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     dry: true, // may be left out; it then comes on days with planned weather too
     notWith: ["mouse"], // may be left out; either of two may say it
     start: startGeyser, // (world, state, config) => state
-    // Only for games begun to try it out, and may be left out, as each of the two may
+    // Only for games begun to try it out, and may be left out, as each of these may
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30. Less than 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
+      keep: keepIn, // (state) => state, in each step from then on until play begins
     },
   }
   ```
@@ -133,6 +135,43 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   doors with one of another room, which falls off as soon as somebody uses the door. The key of a room shows whoever has it
   which door it fits (`whereTo.ts`). On the way to a room without its number a guest walks into another first
   (`astray.ts`, and `astray` in the state), and whoever stays there shouts, or wakes. In the morning all are back.
+- **The garbage truck** (`garbage.ts`, `config/garbage.ts`) isn't drawn, and isn't in that list: it comes at 8 AM on
+  Mondays and Thursdays (`truckOn`), besides whatever else does, so the state needs nothing for that. From Sunday on each bag stays in the big bin in the street (`dumpsters`), which
+  takes no more once it is full, and only the truck empties it. On the days before, a bag thrown in is simply gone. The
+  truck is only heard, 8 seconds before it empties the bin (`src/session/sounds/truck.ts`), and the report of the evening
+  before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
+  the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
+  of the list.
+- **Two who aren't speaking** (`notSpeaking.ts`) sit down as far apart in the lobby as they can, and are `feud` in the state
+  until it is over. They speak to each other only through players: each talk is one half of a message (`messages.ts`),
+  heard from the one or told to the other, by turns. Any player can tell what another has heard. The right answer is
+  the message word for word, and `warmth` counts those against the others. They make up at `closeAt`, or have had
+  enough at `coldAt` or once it is `until`. If one is called away it ends with nothing lost or won. Until two can
+  come down, `feudWaits` in the state says until when that may still be.
+- **Who comes by bus** (`bus.ts`) is no guest: `bus` in the state has them all, until it is gone, with random numbers of its
+  own. They line up in the lobby. The first in line goes to any guest room whose door stands open, if nobody is in there
+  and its toilet works, and shuts the door on the way out. Some leave the toilet blocked, which is a job as if its guest
+  had called about it. Who waits for too long strays into a room, and a guest there is `disturbed`. They all leave with
+  the bus, and nobody of them is there for long after. In `src/render/` they wear the clothes of guests.
+- **Those who nap** (`naps.ts`) are no guests. `nap` in the state has since when they are there, who is awake and what woke
+  them, and when they left. Where each is follows from the step, on a way to a mat that is worked out once. A noise in the
+  lobby wakes some of them: a player who runs, uses a door or treads on one, the phone, the bell, or a shout. They nod off
+  again after a while. Who sleeps as the hour is over pays, into `tips`, and if all are awake at once they leave unpaid.
+  `withNappers` adds them to the guests of the state that is drawn, and `mats.ts` in `src/render/` draws their mats.
+- **A surprise party** (`surpriseParty.ts`) is for a guest who is up in their room. Three friends come in, and tell what is
+  needed. E tells each to hide beside a seat (`spot`), where they get up again after a while as long as there is light. E at
+  the fuse box pulls the fuses: the usual power failure, but `byHand`, with no lightning. E beside the guest on their way
+  down stalls them, three times at most. As they come into the lobby, all must be down in the dark. If so, who is there is
+  happier (`goodParty`), and there is money in `tips`, which `moneyOf` counts. If not, it is `partySpoiled` for them. Then
+  the light is back, and the friends leave. They also do if the guest never comes. All of it is in `party` in the state,
+  which is null otherwise. The friends are no guests: `withFriends` adds them to those of the state that is drawn.
+  Until a guest can be surprised, `partyWaits` says until when that may still be.
+- **A wedding in the lobby** (`wedding.ts`) is paid for in the morning. `wedding` in the state has its hour, who was shown
+  to which seat, who has the lost ring, and how it ended. Who is there, where they are and what they say follows from that
+  and the step (`weddingParty.ts`): they are no guests, and only `asSeen` puts them among the guests, to be drawn and heard.
+  By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
+  ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
+  or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -209,9 +248,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   floor, and in which of the places for it, is drawn (`strewing.ts`): small things share theirs, one in each at a time.
   A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
-  gets rid of it. On the way it can wait in the big can in the supply closet, of which the state keeps how many bags are
-  in it. E there with empty hands takes them all out as one big bag, which is one of the state's bags too: only its id
-  says that it is big. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
+  gets rid of it until that fills up on later days (see the garbage truck above). On the way it can wait in the big can in the supply closet, of which the state keeps how many bags are
+  in it. E there with empty hands takes them all out as one big bag, which is one of the state's bags too: its id
+  says that it is big, and its `count` how many are in it. What of it doesn't fit in the big bin stays in hand. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
@@ -263,7 +302,7 @@ they came (`cameOn`), below 0 for who was there already. On the day they check o
 their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
 and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
 No two set off at nearly the same time (`checkOut.apart`), though they can still meet at the desk. They
-ring the bell there (`src/session/sounds.ts`), which is heard all over the inn, and who can't see them reads in a corner
+ring the bell there (`bell.ts`), which is heard all over the inn, and who can't see them reads in a corner
 that they wait.
 
 ### Going out, and what they leave

@@ -85,6 +85,11 @@ export const createGame = (
         can ? [[name, 0]] : [],
       ),
     ),
+    dumpsters: Object.fromEntries(
+      Object.entries(world.rooms).flatMap(([name, { dumpster }]) =>
+        dumpster ? [[name, 0]] : [],
+      ),
+    ),
     bags: {},
     towels: {},
     cups: {},
@@ -125,8 +130,11 @@ export const createGame = (
     troubles: { random: seedRandom(~seed - 2), day: -1, due: [], seen: [] },
     lockedIn: null,
     oldKeys: {},
+    ...{ feud: null, feudWaits: null, bus: null, nap: null },
+    ...{ party: null, partyWaits: null, wedding: null },
     payments: [],
     takenBefore: 0,
+    tips: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },
     paidUp: -1,
   }
