@@ -58,10 +58,27 @@ const Paid = ({
   )
 }
 
-/** Who checked out, and what is left undone. */
+/** Who checks out on the next day, one line for each, and what all of them bring. */
+const leavingLines = ({ leaving }: ReportHud, words: Words) => {
+  if (leaving.length === 0) return [words.report("nobodyLeaves")]
+  const all = leaving.reduce((sum, { about }) => sum + about, 0)
+  return [
+    ...leaving.map(words.leaves),
+    ...(leaving.length > 1 ? [words.leavingBrings(all)] : []),
+  ]
+}
+
+/** Who checked out, what is left undone, and what the next day brings. */
 const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
   const { checkedOut, tips, undone, binsLeft, forTrain, truckAt, revealed } =
     report
+  const next = [
+    ...leavingLines(report, words).map((text) => [text, "leaving"] as const),
+    ...(forTrain > 0
+      ? [words.forTrain(forTrain), words.report("lineForTrain")]
+      : []
+    ).map((text) => [text, "train"] as const),
+  ]
   const left = [...undone.map(words.notMadeUp), ...binsLeft.map(words.binLeft)]
   return (
     <div className="paper">
@@ -135,22 +152,16 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           {...{ size: 34, height: HIGH.truck, isShown: revealed.isAllShown }}
         />
       )}
-      {forTrain > 0 && (
-        <>
-          <Heading isShown={revealed.isAllShown}>
-            {words.report("tomorrow")}
-          </Heading>
-          {[words.forTrain(forTrain), words.report("lineForTrain")].map(
-            (text) => (
-              <Line
-                key={text}
-                {...{ text, className: "train", size: 34, height: HIGH.left }}
-                isShown={revealed.isAllShown}
-              />
-            ),
-          )}
-        </>
-      )}
+      <Heading isShown={revealed.isAllShown}>
+        {words.report("tomorrow")}
+      </Heading>
+      {next.map(([text, className]) => (
+        <Line
+          key={text}
+          {...{ text, className, size: 34, height: HIGH.left }}
+          isShown={revealed.isAllShown}
+        />
+      ))}
     </div>
   )
 }
@@ -161,6 +172,7 @@ const listHeight = ({
   tips,
   undone,
   binsLeft,
+  leaving,
   truckAt,
   forTrain,
 }: ReportHud) => {
@@ -177,7 +189,9 @@ const listHeight = ({
     (tips === undefined ? 0 : HIGH.left) +
     (left > 0 ? HIGH.heading + HIGH.left * left : 0) +
     (truckAt ? HIGH.truck : 0) +
-    (forTrain > 0 ? HIGH.heading + HIGH.left * 2 : 0)
+    HIGH.heading +
+    HIGH.left * (leaving.length > 1 ? leaving.length + 1 : 1) +
+    (forTrain > 0 ? HIGH.left * 2 : 0)
   )
 }
 

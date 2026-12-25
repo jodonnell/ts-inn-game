@@ -29,7 +29,7 @@ import { isTrainDue, withoutTrain } from "./train"
  * less what they were paid to go. Who has offered more for it pays that: see
  * reservation.ts.
  */
-const fullPriceOf = (
+export const fullPriceOf = (
   { room, cameOn, checksOut, fineBed, booked, bids, ate, ...guest }: Guest,
   { roomPrices, betterBed, bookings: { callers }, ...config }: Config,
 ): number => {

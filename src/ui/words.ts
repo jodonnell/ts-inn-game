@@ -36,6 +36,7 @@ import {
   type Inspecting,
   type RoomName,
   type Undone,
+  type Leaving,
   type ReportId,
   type MortgageId,
   type LyleId,
@@ -68,6 +69,7 @@ export type {
   Inspecting,
   RoomName,
   Undone,
+  Leaving,
   TextId,
   MenuId,
 } from "./words/language"
@@ -266,6 +268,12 @@ export const createWords = (locale: Locale) => {
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
     truckComes: (at: Pick<Clock, "hour" | "minute">) =>
       i18n.t("truckComes", { time: timeOf(at) }),
+    leaves: ({ isMaster, room, about }: Leaving) =>
+      i18n.t(isMaster ? "masterLeaves" : "leaves", {
+        ...{ room, about: money(about) },
+      }),
+    leavingBrings: (all: number) =>
+      i18n.t("leavingBrings", { all: money(all) }),
     forTrain: (guests: number) => i18n.t("forTrain", { guests }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)

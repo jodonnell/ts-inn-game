@@ -1181,6 +1181,7 @@ export const es: Language = {
   report: {
     undone: "Quedó pendiente",
     tomorrow: "Mañana",
+    nobodyLeaves: "No se va nadie.",
     lineForTrain: "Bajarán al mostrador a las 8:50, con prisa.",
     title: "Fin del día",
     taken: "Ingresos de hoy",
@@ -1474,6 +1475,9 @@ export const es: Language = {
   masterNotMadeUp:
     "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
   binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
+  leaves: "Se va la habitación {{room}}: unos {{about}}",
+  masterLeaves: "Se va la habitación principal: unos {{about}}",
+  leavingBrings: "Unos {{all}} en total",
   forTrain: "{{guests}} huéspedes toman el tren de las 9:15.",
   masterBinLeft: "Falta vaciar la papelera de la habitación principal.",
   truckComes: "El camión de la basura pasa mañana a las {{time}}.",

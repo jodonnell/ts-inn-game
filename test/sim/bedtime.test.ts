@@ -8,7 +8,7 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { askedOf, dayReportOf } from "@/src/sim/report"
 import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf } from "@/src/sim/money"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
@@ -226,6 +226,30 @@ describe("the report at the end of the day", () => {
     expect(dayReportOf(inn, up, SATURDAY, CONFIG)).toMatchObject({
       taken: 100,
     })
+  })
+
+  it("tells who checks out on the next day, and what that is to bring", () => {
+    const state = evening()
+    const [guest] = state.guests
+    const stays = { ...guest, plan: "stay", cameOn: 0 } as const
+    const guests: Guest[] = [
+      { ...stays, id: "kim", room: "room-3", checksOut: 2 },
+      { ...stays, id: "pat", room: "room-2", checksOut: 2, cameOn: 1 },
+      { ...stays, id: "lee", room: "room-1", checksOut: 3 },
+      { ...stays, id: "sam", room: "room-4", checksOut: 2, plan: "leave" },
+    ]
+    const { roomPrices } = CONFIG
+    const leaving = (all: readonly Guest[]) =>
+      dayReportOf(inn, { ...state, guests: all }, 1, CONFIG).leaving
+    expect(leaving(guests)).toEqual([
+      { room: "room-2", about: roomPrices["room-2"] },
+      { room: "room-3", about: 2 * roomPrices["room-3"] },
+    ])
+    // Nothing gives away who writes a review, or how happy anybody is.
+    const other = guests.map((each) => ({
+      ...{ ...each, reviews: true as const, missedTaxi: true as const },
+    }))
+    expect(leaving(other)).toEqual(leaving(guests))
   })
 
   it("tells which rooms are left to be made up, and which bins to be emptied", () => {

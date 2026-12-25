@@ -187,6 +187,9 @@ export type RoomName = Readonly<{
 /** A guest room that isn't made up, and what it pays. */
 export type Undone = RoomName & Readonly<{ price: number }>
 
+/** One whose guest checks out on the next day, and about what that brings. */
+export type Leaving = RoomName & Readonly<{ about: number }>
+
 /**
  * What the report says besides numbers and reasons: its headings come first. What the money
  * is, only screen readers say.
@@ -199,6 +202,7 @@ export type ReportId =
   | "undone"
   | "tomorrow"
   | "lineForTrain"
+  | "nobodyLeaves"
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
@@ -476,6 +480,10 @@ export type Language = Readonly<{
   truckComes: string
   /** How many want to be on the train of the next day. */
   forTrain: string
+  /** Who checks out on the next day, and what all of them bring. */
+  leaves: string
+  masterLeaves: string
+  leavingBrings: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>

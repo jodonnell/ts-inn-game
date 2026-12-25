@@ -1,4 +1,5 @@
 import { ceremonyOf, dayPaid, paidOn } from "./ceremony"
+import { fullPriceOf } from "./checkingOut"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { endIdOf, extrasIn } from "./extras"
@@ -20,6 +21,7 @@ import {
   type Ware,
   type WareId,
 } from "./shop"
+import { isStayingOn } from "./stays"
 import { toldTo } from "./talking"
 import { takingTrain } from "./train"
 import { comingTomorrow } from "./troubles"
@@ -49,6 +51,12 @@ export type DayReport = Readonly<{
   undone: readonly string[]
   /** Those that only lack an empty bin to be fully clean. */
   binsLeft: readonly string[]
+  /**
+   * The rooms whose guests mean to check out on the day after it, in the order of the world,
+   * and about how much each brings: the plain price of all their nights. What they will
+   * really pay goes by how happy they are, which nobody knows before.
+   */
+  leaving: readonly Readonly<{ room: string; about: number }>[]
   /**
    * When the garbage truck comes on the day after it, in minutes since the game's first
    * midnight. It is missing if it doesn't.
@@ -86,6 +94,16 @@ export const dayReportOf = (
     ),
     undone: roomsLeftWith(world, state, "room", day),
     binsLeft: roomsLeftWith(world, state, "bin", day),
+    leaving: Object.keys(world.guestRooms).flatMap((room) =>
+      state.guests
+        .filter(
+          (guest) =>
+            guest.room === room &&
+            isStayingOn(guest) &&
+            guest.checksOut <= day + 1,
+        )
+        .map((guest) => ({ room, about: fullPriceOf(guest, config) })),
+    ),
     ...(truckAt !== undefined && { truckAt }),
     forTrain: isTrainNext ? takingTrain(state, day + 1, config).length : 0,
   }

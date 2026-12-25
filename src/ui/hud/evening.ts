@@ -28,14 +28,18 @@ import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
 import { valuedOn } from "@/src/sim/valued"
 import type { World } from "@/src/sim/world"
-import type { CheckedOut, RoomName, Undone } from "../words"
+import type { CheckedOut, Leaving, RoomName, Undone } from "../words"
 import { nameOf, numberOf } from "./places"
 
-/** What is left undone, with each room by what it is called. */
+/** What is left undone and who leaves next, with each room by what it is called. */
 const namedIn = (
   world: World,
   state: GameState,
-  { undone, binsLeft }: Pick<DayReport, "undone" | "binsLeft">,
+  {
+    undone,
+    binsLeft,
+    leaving,
+  }: Pick<DayReport, "undone" | "binsLeft" | "leaving">,
   config: Config,
 ) => ({
   undone: undone.map((room) => ({
@@ -43,6 +47,9 @@ const namedIn = (
     price: priceOfNight(state, room, config),
   })),
   binsLeft: binsLeft.map((room) => nameOf(world, room)),
+  leaving: leaving.map(({ room, about }) => ({
+    ...{ ...nameOf(world, room), about },
+  })),
 })
 
 /** The report on the day, with each room by what it is called. */
@@ -55,6 +62,8 @@ export type ReportHud = Pick<DayReport, "taken" | "forTrain"> &
       >)[]
     undone: readonly Undone[]
     binsLeft: readonly RoomName[]
+    /** Who checks out tomorrow, with about how much that brings. */
+    leaving: readonly Leaving[]
     /** When the garbage truck comes tomorrow. It is missing if it doesn't. */
     truckAt?: Pick<Clock, "hour" | "minute">
     /** What was paid for something else. It is missing if nothing was. */

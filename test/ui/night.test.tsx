@@ -254,6 +254,36 @@ describe("the report at the end of the day", () => {
     expect(name.className).toBe("read-out")
   })
 
+  it("says who checks out on the next day, with about how much that brings", async () => {
+    const state = reading()
+    const [guest] = state.guests
+    const stays = { ...guest, plan: "stay", cameOn: 0, checksOut: 1 } as const
+    const guests: Guest[] = [
+      { ...stays, id: "kim", room: "room-2" },
+      { ...stays, id: "pat", room: "room-1" },
+    ]
+    const said = async (all: readonly Guest[], locale: Locale = "en") => {
+      const container = await mount({ ...state, guests: all }, locale)
+      return [...container.querySelectorAll(".leaving")].map(
+        ({ textContent }) => textContent,
+      )
+    }
+    expect(await said(guests)).toEqual([
+      "The master bedroom checks out: about $90",
+      "Room 2 checks out: about $50",
+      "About $140 in all",
+    ])
+    expect(await said(guests.slice(0, 1))).toEqual([
+      "Room 2 checks out: about $50",
+    ])
+    expect(await said([])).toEqual(["Nobody checks out."])
+    expect(await said(guests, "es")).toEqual([
+      "Se va la habitación principal: unos $90",
+      "Se va la habitación 2: unos $50",
+      "Unos $140 en total",
+    ])
+  })
+
   it("is in Spanish too", async () => {
     const container = await mount(reading([{ ...pat, paidAt: 10 }]), "es")
     expect(container.querySelector("h2")!.textContent).toBe("Fin del día")
