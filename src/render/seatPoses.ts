@@ -114,11 +114,11 @@ export const workInSeat = (moment: Moment): Stance => {
 }
 
 /** How high the hips are of who sits on the floor. */
-const ON_FLOOR = 0.1
+const ON_FLOOR = 0.15
 
 /** Down on the floor, with both legs straight ahead, and all else as when they stand. */
 const onFloor = (stance: Stance): Stance => {
-  const leg: Leg = { ahead: 0.28, up: 0.02, toes: -0.5 }
+  const leg: Leg = { ahead: 0.27, up: 0.05, toes: -0.4 }
   const body = { ...stance.body, lean: -0.06, rise: ON_FLOOR - BODY.hip.y }
   return { ...stance, legs: { left: leg, right: leg }, body }
 }
