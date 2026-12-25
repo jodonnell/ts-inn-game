@@ -108,6 +108,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
     ring: _______________________,
     foam: ________________________,
     walker: _________________________,
+    leaks,
+    buckets,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
@@ -117,6 +119,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [____________________, _____________________, ______________________]
   void [_______________________, ________________________]
   void _________________________
+  expect([leaks, buckets]).toEqual([{}, {}])
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(

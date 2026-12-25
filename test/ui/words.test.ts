@@ -584,6 +584,32 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
   ])
 })
 
+it("tells what to do with a bucket, and with what dripped past it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.tap({ kind: "pickUp", thing: "bucket" }),
+      words.tap({ kind: "putDown", thing: "bucket" }),
+      words.tap({ kind: "setBucket" }),
+      words.tap({ kind: "emptyBucket" }),
+      words.job("puddle"),
+      words.working("puddle"),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      ...["Pick up the bucket", "Put down the bucket"],
+      ...["Put the bucket under the leak", "Pour out the water"],
+      ...["Mop up the water", "Mopping"],
+    ],
+    [
+      ...["Recoger el cubo", "Dejar el cubo"],
+      ...["Poner el cubo bajo la gotera", "Vaciar el cubo"],
+      ...["Fregar el agua", "Fregando"],
+    ],
+  ])
+})
+
 it("has a guest call for a coffee, and thank who brings it", () => {
   const said = LOCALES.map((each) => {
     const words = createWords(each)
@@ -1174,6 +1200,7 @@ describe.each([
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
       "They waded through foam.",
+      "The roof leaked onto their bed.",
       "A goose bit them.",
       "There was water up to their door.",
       "The hot water ran out on them in the shower.",
@@ -1225,6 +1252,7 @@ describe.each([
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
       "Tuvo que andar entre espuma.",
+      "Le cayó una gotera en la cama.",
       "Le mordió un ganso.",
       "El agua le llegaba hasta la puerta.",
       "Se quedó sin agua caliente en plena ducha.",
@@ -1280,7 +1308,8 @@ describe.each([
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse", "inFoam", "gooseBit"],
+        ...["mouse", "mouseGoneAtOnce", "sawMouse", "inFoam", "wetBed"],
+        "gooseBit",
         "wetSlippers",
         "coldShower",
         ...["lateWish", "noCoffee"],

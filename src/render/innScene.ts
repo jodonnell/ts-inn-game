@@ -39,6 +39,7 @@ import {
   type RoomNames,
 } from "./keyViews"
 import { createLeavesView } from "./leaves"
+import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
 import { createProps } from "./props"
@@ -218,11 +219,16 @@ export const createInnScene = (
   const mud = createMudView(stage)
   const glint = createGlintView(stage)
   const foam = createFoamView(stage)
+  const leaks = createLeaksView(stage)
+  inn.add(leaks.group)
   const leaves = createLeavesView(stage)
   const showGeysers = createGeyserView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [...mud.shapes, ...foam.shapes, ...looseThings.spares])
+  for (const shape of [
+    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes],
+    ...looseThings.spares,
+  ])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -296,6 +302,7 @@ export const createInnScene = (
       crowd.spares.visible = false
       mud.show(current, shown)
       foam.show(frame, shown, reducedMotion)
+      leaks.show(frame, shown, reducedMotion)
       leaves.show(frame, shown, reducedMotion)
       showTime(frame)
       stirring.follow(frame, reducedMotion)

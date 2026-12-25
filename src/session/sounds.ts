@@ -60,6 +60,7 @@ export type Sound =
   | "powerOn"
   | "bus"
   | "drain"
+  | "drip"
   | "childrenBurst"
   | "children"
   | "snore"
@@ -103,7 +104,7 @@ const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse. */
 const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
 /** What is mopped up. */
-const MOPPED: readonly Job["type"][] = ["mud", "foam"]
+const MOPPED: readonly Job["type"][] = ["mud", "puddle", "foam"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses"]
 
@@ -151,7 +152,7 @@ export const createEars = ({
     ...{ listener, play, config },
   })
   const hearWasher = createWasherEars(listener, play)
-  const { floodHeard, hearDrain, hearGeyser } = createWaterEars({
+  const { floodHeard, hearDrain, hearGeyser, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
@@ -349,6 +350,7 @@ export const createEars = ({
     hearWasher(last, state)
     hearDrain(last, state)
     hearGeyser(last, state)
+    hearDrips(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.

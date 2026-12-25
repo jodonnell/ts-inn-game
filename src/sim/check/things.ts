@@ -1,9 +1,12 @@
 import { brokenIn } from "../boards"
 import { CONFIG, type Config } from "../config"
+import { stepsIn } from "../clock"
 import { linenIdsOf } from "../linen"
 import { bagSizeOf } from "../litter"
 import { luggageSizeOf } from "../luggage"
+import { leakSpots } from "../leaks"
 import type {
+  Bucket,
   FixtureState,
   Laundry,
   Linen,
@@ -72,6 +75,8 @@ export const thingsIn = (
   | "linen"
   | "luggage"
   | "cart"
+  | "leaks"
+  | "buckets"
   | "laundry"
   | "webs"
   | "boards"
@@ -81,6 +86,9 @@ export const thingsIn = (
 > => {
   const { isInRoom, isGuestRoom } = placesIn(world)
   const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))
+
+  const { beds, hallway, lobby } = config.leaks.over
+  const leaks = beds + hallway + lobby
 
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
   const litter = Object.values(world.rooms).flatMap((room) => room.litter)
@@ -258,6 +266,16 @@ export const thingsIn = (
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     luggage: isLuggage,
     cart: orNull(isCart),
+    leaks: areOf(
+      idsOf(leakSpots(world, config)),
+      whole(
+        -leaks * stepsIn(config.leaks.every, config),
+        config.leaks.spillSteps - 1,
+      ),
+    ),
+    buckets: isLooseWith<Bucket>(config.leaks.bucketSize, {
+      water: whole(0, config.leaks.holds),
+    }),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),

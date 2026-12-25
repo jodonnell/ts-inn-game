@@ -10,6 +10,7 @@ import { foamSpotsOf } from "@/src/sim/foam"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { leakSpots } from "@/src/sim/leaks"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { setWasherOff } from "@/src/sim/walkingWasher"
@@ -151,6 +152,7 @@ const numbers = () => {
       coffee: CONFIG.innShop.bigCoffeeMachine.holds,
       spares: CONFIG.innShop.spareLinen.spares,
     },
+    leaks: CONFIG.leaks,
   }
 }
 
@@ -188,6 +190,13 @@ const SHAPE = [
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: number",
+  "buckets.bucket-1.room: string",
+  "buckets.bucket-1.water: number",
+  "buckets.bucket-1.x: number",
+  "buckets.bucket-1.y: number",
+  "buckets.bucket-2.by: string",
+  "buckets.bucket-2.kind: string",
+  "buckets.bucket-2.water: number",
   "cans.supply-closet: number",
   "cart.ahead.x: number",
   "cart.ahead.y: number",
@@ -361,6 +370,7 @@ const SHAPE = [
   "guests[][12].wasHere: boolean",
   "guests[][12].washerBanged: boolean",
   "guests[][12].wet: boolean",
+  "guests[][12].wetBed: boolean",
   "guests[][12].wetSlippers: boolean",
   "guests[][12].worksHere: boolean",
   "guests[][12].wrong: string",
@@ -398,6 +408,7 @@ const SHAPE = [
   "laundry.washer.sheets: number",
   "laundry.washer.towels: number",
   "laundry.washer.until: number",
+  "leaks.leak-room-1-bed: number",
   "linen.linen-1.by: string",
   "linen.linen-1.is: string",
   "linen.linen-1.kind: string",
@@ -776,7 +787,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...screamed,
     guests: screamed.guests.map((guest) =>
       guest.plan === "wait"
-        ? { ...guest, sawMouse: true, inFoam: true }
+        ? { ...guest, sawMouse: true, inFoam: true, wetBed: true }
         : guest,
     ),
   }
@@ -1082,8 +1093,27 @@ it("has a new version whenever older saves may not fit any more", () => {
       guests: known.guests.map((guest) => ({ ...guest, washerBanged: true })),
     },
   ]
+  const leaky: GameState = {
+    ...known,
+    troubles: {
+      ...known.troubles,
+      due: [{ id: "roof-leaks", at: DAY }],
+      seen: ["roof-leaks"],
+    },
+    leaks: { [leakSpots(innWorld, CONFIG)[0].id]: 0 },
+    buckets: {
+      "bucket-1": { ...lying, water: 1 },
+      "bucket-2": { kind: "carried", by: known.players[0].id, water: 0 },
+    },
+  }
   const states = [
-    ...[mouseComes, erupts, ringComes, { ...known, ring: "toLose" as const }],
+    ...[
+      mouseComes,
+      erupts,
+      leaky,
+      ringComes,
+      { ...known, ring: "toLose" as const },
+    ],
     ...[...showers, ...foamy, ...washers],
     ...[...walks.filter((_, i) => i % 10 === 0), walks.at(-1)!],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
@@ -1285,6 +1315,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "onlyWantedOne",
       "overDeadBody",
       "putsFeetUp",
+      "rainsOnMyBed",
       "reassigned",
       "reassignedToday",
       "regretsComing",
@@ -1427,6 +1458,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       sallysCoffee: [180, 60],
       boughtHolds: { bins: 5, coffee: 8, spares: 4 },
       looks: 9,
+      leaks: {
+        ...{ over: { beds: 2, hallway: 2, lobby: 1 }, apartTiles: 6 },
+        ...{ every: 15, spillSteps: 200, mostPuddles: 5, buckets: 3 },
+        ...{ holds: 900, bucketSize: { width: 1800, height: 1600 } },
+      },
       mudEvery: 6000,
       mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },

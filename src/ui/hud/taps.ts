@@ -8,9 +8,9 @@ import type { Job } from "@/src/sim/jobs"
 import type { Machine, Shelf } from "@/src/sim/laundry"
 import {
   forgottenOf,
-  litterIn,
   luggageIn,
   rubbishOf,
+  toPickUpIn,
   type TidiedInto,
 } from "@/src/sim/litter"
 import { basinWithRing, RING_JOB } from "@/src/sim/ring"
@@ -49,7 +49,7 @@ export type Mark =
 
 /** What lies on the floor of a room, with this id. */
 const lyingIn = (world: World, state: GameState, room: string, id: string) =>
-  [...litterIn(world, state, room), ...luggageIn(world, state, room)].find(
+  [...toPickUpIn(world, state, room), ...luggageIn(world, state, room)].find(
     (thing) => thing.id === id,
   )
 
@@ -84,6 +84,8 @@ export const tapMarkOf = (
     case "calm":
     case "leaveCart":
     case "unload":
+    case "setBucket":
+    case "emptyBucket":
       return null
     case "takeCart":
       return cartMark(state, config)

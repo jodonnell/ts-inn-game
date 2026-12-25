@@ -62,7 +62,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list. The
   others have a part of their own below: see "A geyser", "The ring in the drain",
-  "Hot water for two", "Foam out of the washer" and "The washer that walks".
+  "Hot water for two", "Foam out of the washer", "The washer that walks" and "The
+  roof that leaks".
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -85,7 +86,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   ```
 
   At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes in the course of another event has
-  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. `start` is called once, at the end of the step in which it
+  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. What only comes on a day with planned rain or thunder, so
+  many minutes after that has begun, has `comes: { inRain: { from: 45, to: 90 } }`. `start` is called once, at the end of the step in which it
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
@@ -340,7 +342,7 @@ goes `next`. What it is like at a moment is in `erupting.ts`, which other rules 
 pile-up (`floodIn`), and it is the job of a blocked toilet, worked on from anywhere in there and never undone by itself.
 Unless it is plunged in time (`spreadSteps`), the nearest other toilet gurgles and then goes too. One that gurgles can be plunged
 before that, for less work. Meanwhile water runs into the hallway: each puddle is one of the state's `mud`, which only its id
-tells apart (`isPuddle`), so players and Sally mop it like any other. Who has enough of them at their door or feet minds once a
+tells apart (`isGeyserPuddle`), so players and Sally mop it like any other. Who has enough of them at their door or feet minds once a
 stay (`wetSlippers`). Nobody minds who comes in to help. It is over once nothing erupts, or by itself (`lastsSteps`), and what
 nobody has mopped then dries.
 
@@ -383,6 +385,18 @@ it slips off to a side, and by two for as long as they stay. While it is, its pl
 is `off`, and follows who has it by the cord (`by`) into the closet, where it goes into its place by itself. Until then
 nothing can be washed (`isRunning` in `laundry.ts`). Left alone it stops after a few hours, and is back by the next day.
 In `src/render/` it is a thing of its own, also while it stands in the closet, and no part of the furniture there.
+
+### The roof that leaks
+
+On some days with planned rain or thunder the roof leaks (`leaks.ts`, and `CONFIG.leaks`) in five of the `leakSpots`, which are worked out from the world, over
+guests' beds and open floor of the hallway and the lobby, one after another until the rain is over. `leaks` in the state has
+for each how many steps it has dripped past any bucket. That makes puddles, which are kept among the `mud` and only told
+from it by their ids (`isRoofPuddle`), so players and Sally mop them up alike. Or it soaks the bed: one that nobody has needs
+clean sheets, and a guest's is to be made again. Who is in their room then minds it once a stay (`wetBed`), and who comes
+near a puddle minds that like litter.
+There are fewer `buckets`, which stand ready in front of the supply closet. They are carried by the rules of `litter.ts`, but are
+no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
+anywhere in the street. All of them are gone the next day.
 
 ### When all goes wrong at once
 

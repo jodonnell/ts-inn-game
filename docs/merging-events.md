@@ -11,6 +11,7 @@ Add one entry to `LATER_EVENTS` in `src/sim/laterEvents.ts`:
 - `comes` and `fromDay` are the branch's own times and first day. `weight` is 1, unless one is to be rarer.
 - `start` is what the branch does as its event begins.
 - `dry: true` if it can't be on a day with rain or thunder. An event that brings weather of its own needs it too.
+- `comes: { inRain: { from, to } }` is for what only happens on a day with planned rain or thunder, counted from its begin.
 - `notWith` names events that can't be on the same day.
 - `comes: { in: "…", after: { from, to } }` is for what only happens in the course of another event.
 

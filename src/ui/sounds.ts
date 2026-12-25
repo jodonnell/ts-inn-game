@@ -12,6 +12,7 @@ import chomp from "@/assets/sfx/chomp.wav"
 import clunk from "@/assets/sfx/clunk.wav"
 import goose from "@/assets/sfx/goose.wav"
 import drain from "@/assets/sfx/drain.wav"
+import drip from "@/assets/sfx/drip.wav"
 import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
@@ -137,6 +138,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
   // The last water of a flood, made by scripts/make-flood.mjs
   drain: { src: drain, volume: 0.6, patience: 250 },
+  // A drop through the roof, made by scripts/make-drip.mjs: often, so softly
+  drip: { src: drip, volume: 0.22, patience: 100 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
   bus: { src: bus, volume: 0.5, patience: 500 },
   // children burst in, made by scripts/make-children.mjs,

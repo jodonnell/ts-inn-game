@@ -20,6 +20,7 @@ import type {
   Walker,
 } from "../state"
 import { frontDoorOf } from "../visitor"
+import { rainOn } from "../weather"
 import { isWhereWasherGoes } from "../washer"
 import type { World } from "../world"
 import {
@@ -184,6 +185,10 @@ export const eventsIn = (
         idsOf(due).size === due.length &&
         due.every(({ id, at }) => {
           const { comes } = LATER_EVENTS.find((each) => each.id === id)!
+          if ("inRain" in comes) {
+            const rain = rainOn(day, config)
+            return rain !== undefined && at >= rain.from && at < rain.over
+          }
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
         due.every(({ at }) => dayOf(at, config) === day)

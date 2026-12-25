@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { floodIn } from "@/src/sim/flood"
-import { isErupting, isPuddle } from "@/src/sim/erupting"
+import { isErupting, isGeyserPuddle } from "@/src/sim/erupting"
 import { startGeyser } from "@/src/sim/geyser"
 import type { PlayerInput } from "@/src/sim/input"
 import { disturbGuests, startleGuests } from "@/src/sim/intruding"
@@ -92,7 +92,7 @@ const play = (start: GameState, steps: number, input?: PlayerInput) => {
 }
 const eruptingIn = (state: GameState) =>
   ROOMS.filter((room) => isErupting(state, room))
-const puddlesIn = ({ mud }: GameState) => mud.filter(isPuddle)
+const puddlesIn = ({ mud }: GameState) => mud.filter(isGeyserPuddle)
 /** All players at the toilet of the first room, holding until something is so. */
 const holdUntil = (start: GameState, isSo: (state: GameState) => boolean) => {
   const states = [tick(world, start, { p0: PRESS, p1: PRESS })]

@@ -98,6 +98,7 @@ export const isReason = keyOf<Reason>({
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     inFoam: 0,
+    wetBed: 0,
     gooseBit: 0,
     wetSlippers: 0,
     coldShower: 0,
@@ -293,6 +294,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawMouse: maybe(isTrue),
     wetSlippers: maybe(isTrue),
     inFoam: maybe(isTrue),
+    wetBed: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     ring: maybe(keyOf({ back: 0, lost: 0 })),
     bitten: maybe(

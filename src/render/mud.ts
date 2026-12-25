@@ -14,7 +14,8 @@ import {
 } from "./shapes"
 
 /*
- * The mud that guests bring in, with the prints of their shoes in it.
+ * The mud that guests bring in, with the prints of their shoes in it, and the water of a
+ * leaking roof.
  */
 
 /**
@@ -106,13 +107,13 @@ const HEEL: readonly Corner[] = [
   [-0.68, -0.58],
 ]
 
-/** How far a puddle spreads, in tiles: further than it has to be mopped from. */
-const PUDDLE = { width: 1.75, depth: 1 }
+/** How far a puddle of a geyser spreads, in tiles: further than it has to be mopped from. */
+const GEYSER = { width: 1.75, depth: 1 }
 const WATER = { deep: 0x78b7d6, edge: 0xb4dbea, light: 0xeefaff }
 
-/** A puddle of clean water, around its middle, on top of any rug. */
-export const puddlePatch = () => {
-  const { width, depth } = PUDDLE
+/** A puddle that a geyser has left, around its middle, on top of any rug. */
+export const geyserPuddle = () => {
+  const { width, depth } = GEYSER
   const area = { x: -width / 2, z: -depth / 2, width, depth }
   const bottom = RUG_HEIGHT + 0.004
   const glint = (x: number, z: number, long: number) =>
@@ -229,6 +230,37 @@ export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
         ),
         2,
       ),
+    ),
+  ])
+}
+
+const PUDDLE = { edge: 0x6db3dd, water: 0x8fcdf0, light: 0xf2fbff }
+
+/** A puddle under a leak in the roof, around its middle, on top of any rug, with light on it. */
+export const roofPuddle = ({ width, height }: Rect, unitsPerTile: number) => {
+  const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
+  const area = { x: -size.width / 2, z: -size.depth / 2, ...size }
+  const bottom = RUG_HEIGHT + 0.004
+  const layers = [
+    [31, 1, PUDDLE.edge, 0],
+    [31, 0.82, PUDDLE.water, 0.006],
+  ] as const
+  return join([
+    ...layers.flatMap(([seed, by, color, up]) =>
+      pool(
+        laidOver(splash(seed, 0.16), area, by),
+        ...([[bottom + up, bottom + up + 0.005], 0.02, color] as const),
+      ).map((shape) => cover(shape, "plain", 2)),
+    ),
+    cover(
+      flat(
+        laidOver(splash(5, 0.2, 16), {
+          ...{ x: area.x + 0.3 * size.width, z: area.z + 0.22 * size.depth },
+          ...{ width: 0.28 * size.width, depth: 0.12 * size.depth },
+        }),
+        ...([bottom + 0.0125, PUDDLE.light] as const),
+      ),
+      ...(["plain", 2] as const),
     ),
   ])
 }

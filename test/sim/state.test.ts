@@ -117,6 +117,8 @@ describe("createGame", () => {
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
       ring: null,
       foam: null,
+      leaks: {},
+      buckets: {},
       payments: [],
       takenBefore: 0,
       spent: { mortgage: 0, shop: 0, wages: 0 },

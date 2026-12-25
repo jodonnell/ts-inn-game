@@ -125,6 +125,8 @@ export type LineId =
   | "cannotSeeMyShoes"
   | "trodOnSomething"
   | "whoseBathIsThis"
+  /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
+  | "rainsOnMyBed"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -584,6 +586,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   cannotSeeMyShoes: shouted(26),
   trodOnSomething: shouted(20, 9),
   whoseBathIsThis: shouted(23),
+  rainsOnMyBed: { ...plain(16, 12), isShouted: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),

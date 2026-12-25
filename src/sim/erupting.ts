@@ -45,5 +45,5 @@ export const puddleId = (step: number, room: string) =>
   `mud-${step}-${GEYSER}-${room}`
 
 /** Whether what lies on the floor is water of a geyser, and no mud. */
-export const isPuddle = ({ id }: Pick<Mud, "id">): boolean =>
+export const isGeyserPuddle = ({ id }: Pick<Mud, "id">): boolean =>
   id.includes(`-${GEYSER}-`)

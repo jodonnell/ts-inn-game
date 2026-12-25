@@ -441,6 +441,8 @@ export type Memories = Readonly<{
   sawMouse?: true
   /** They have walked into foam. It is missing until they have, and stays. */
   inFoam?: true
+  /** The roof has leaked onto their bed while they were in their room: see leaks.ts. */
+  wetBed?: true
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.

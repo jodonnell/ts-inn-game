@@ -53,7 +53,7 @@ describe("the dialogue", () => {
       ...RING_LINES,
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       ...IN_FOAM,
-      "gooseBitMe",
+      ...["gooseBitMe", "rainsOnMyBed"],
       // While the hot water is short: see hotWater.test.ts
       ...["asksToShower", ...ABOUT_SHOWER],
       ...["washerWakes", "washerKnocks", "washerPasses"],

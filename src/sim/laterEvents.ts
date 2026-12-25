@@ -1,6 +1,7 @@
 import { startFoam } from "./foam"
 import { startGeyser } from "./geyser"
 import { startHotWater } from "./hotWater"
+import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { stayOn } from "./stayingOn"
@@ -68,5 +69,12 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     notWith: ["foam"],
     start: setWasherOff,
     tryOut: { prepare: stayOn },
+  },
+  {
+    id: "roof-leaks",
+    ...{ weight: 1, fromDay: 2 },
+    // Once it rains as hard as it will, and long before that is over
+    comes: { inRain: { from: 45, to: 90 } },
+    start: startLeaks,
   },
 ]

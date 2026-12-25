@@ -25,6 +25,10 @@ export const forecastFor = (day: number, config: Config): Forecast | null => {
   return spells.some(({ lightning }) => lightning) ? "thunderstorm" : "rain"
 }
 
+/** The rain that is planned for a day, the first of it, if there is any. */
+export const rainOn = (day: number, config: Config): Spell | undefined =>
+  config.weather.find(({ from }) => dayOf(from, config) === day)
+
 /** Whether lightning is to put the power out now, and hasn't yet since it began to rain. */
 const isPowerDue = (
   state: GameState,

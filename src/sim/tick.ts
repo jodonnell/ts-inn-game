@@ -28,6 +28,7 @@ import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
+import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
 import { sumUpTakings } from "./money"
 import { stepRooms } from "./makingUp"
@@ -217,6 +218,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepStormDamage,
   stepTrouble,
   (world, state, config, { worked }) => stepRing(world, state, worked, config),
+  stepLeaks,
 ]
 
 /**

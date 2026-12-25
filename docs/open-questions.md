@@ -1354,6 +1354,21 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   somebody leads it home, or until the next day. Default: so.
 - Sally doesn't mind it, and leaves used linen beside its empty place. Default: so.
 
+## The roof that leaks
+
+- It comes on days with planned rain, so far Sunday, and with thunder, so far Tuesday, 45 to 90 minutes after that has begun,
+  until it is over: over two beds, in two places in the hallway and one in the lobby, for three buckets. Default: so. As there
+  are only two such days, few games will see it. More rain to come, or a higher weight for it? Default: neither.
+- On its own branch it never came with a power failure. On Tuesday it can, as the thunder of that day is planned. Default: so.
+- A bucket is full after 45 seconds, and can only be emptied out in the street, for that to be a way to go. In a toilet or a
+  basin too? Default: no, as the bathrooms are guests'.
+- Three buckets stand ready in front of the supply closet as it begins, though nobody has put them there. Fetch them from inside it?
+  Default: no, they are to be seen on the way.
+- Leaks are only over guests' beds and in the hallway and the lobby, not in bathrooms or the manager's room. Default: so.
+- A soaked bed that nobody has is stripped and made with clean sheets like after a guest, and looks like that too. Should it look
+  wet? One of a guest who stays is only to be made again. Default: so, as nothing else has to be learned.
+- Who sleeps under a leak minds it, but sleeps on. Should it wake them? Default: no.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

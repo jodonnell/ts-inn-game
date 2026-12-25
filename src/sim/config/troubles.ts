@@ -4,6 +4,28 @@
  */
 
 export const TROUBLES = {
+  /** The roof that leaks in the rain of some of them, and the buckets: see leaks.ts. */
+  leaks: {
+    /** Over how many beds, and in how many places in the hallway and the lobby it does, */
+    over: { beds: 2, hallway: 2, lobby: 1 },
+    /** how many tiles apart at least those of a kind are, */
+    apartTiles: 6,
+    /** and how many minutes after the one before each of them begins. */
+    // 9 seconds
+    every: 15,
+    /** How many steps it drips before there is a puddle, or the bed is soaked, */
+    // 10 seconds
+    spillSteps: 200,
+    /** and how many puddles there can be around one leak. */
+    mostPuddles: 5,
+    /** How many buckets there are. Fewer than leaks. */
+    buckets: 3,
+    /** For how many steps one catches what drips before it is full, */
+    // 45 seconds
+    holds: 900,
+    /** and how wide and deep it is. */
+    bucketSize: { width: 1800, height: 1600 },
+  },
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
     // Sunday. On Saturday the children leave, two rooms close and everybody checks out.

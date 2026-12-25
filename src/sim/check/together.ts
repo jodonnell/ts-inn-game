@@ -2,6 +2,7 @@ import { newGuestId } from "../arrivals"
 import { cartOnFloor, onCart } from "../cart"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
+import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
@@ -276,7 +277,7 @@ const isIdOf = (id: string, firsts: readonly string[], step: number) =>
 
 /** What comes and goes has an id that such a thing can have, and no bin or shelf is overfull. */
 const areThingsOfInn: Rule = (world, state, config) => {
-  const { step, bags, bins, towels, cups, linen, laundry } = state
+  const { step, bags, bins, towels, cups, linen, laundry, buckets } = state
   /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
   const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
     ...(bin ? [bagIdOf(room, 0)] : []),
@@ -288,7 +289,9 @@ const areThingsOfInn: Rule = (world, state, config) => {
   ]
   const linenIds = linenIdsOf(world, state, config)
   const towelIds = towelIdsOf(config)
+  const bucketIds = bucketIdsOf(config)
   return (
+    Object.keys(buckets).every((id) => bucketIds.includes(id)) &&
     Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
     laundry.sheets <= linenIds.length &&
@@ -374,7 +377,7 @@ const isLaundryRight: Rule = (world, state, config) => {
 
 /** Only who is there carries anything, and no more than they can. The cart takes both hands. */
 const areHandsRight: Rule = (_, state, config) => {
-  const { litter, bags, towels, cups, linen, luggage, cart } = state
+  const { litter, bags, towels, cups, linen, luggage, cart, buckets } = state
   const { players, maid } = state
   // What guests have of their own can be several pieces: see `isLuggageRight`.
   const ofOthers = Object.fromEntries(
@@ -384,7 +387,7 @@ const areHandsRight: Rule = (_, state, config) => {
   )
   const pusher = cart?.kind === "carried" ? cart.by : null
   const carriers = new Set([
-    ...[litter, bags, towels, cups, linen, ofOthers]
+    ...[litter, bags, towels, cups, linen, ofOthers, buckets]
       .flatMap((all) => Object.values<Whereabouts>(all))
       .flatMap((at) => (at.kind === "carried" ? [at.by] : [])),
     ...(pusher === null ? [] : [pusher]),
@@ -514,6 +517,11 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   coffee === undefined ||
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
+/** The roof leaks, and there are buckets, only on a day on which it does. */
+const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
+  troubles.due.some(({ id }) => id === "roof-leaks") ||
+  Object.keys(leaks).length + Object.keys(buckets).length === 0
+
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
@@ -527,7 +535,7 @@ const RULES: readonly Rule[] = [
   ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
-  ...[isCatRight, isRingRight],
+  ...[isCatRight, isRingRight, areLeaksRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

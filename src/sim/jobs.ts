@@ -6,6 +6,7 @@ import { plungingIn } from "./erupting"
 import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
+import { isRoofPuddle } from "./mud"
 import { freshPot } from "./pot"
 import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
@@ -15,7 +16,7 @@ import { areaOfWasher, WASHER, washerJobOf } from "./washer"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
- * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
+ * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire, the fuse
  * box, a drain with a ring in it, a cobweb, a floorboard, foam, or the washer that it
  * comes from.
  */
@@ -24,8 +25,8 @@ export type Job = Rect &
     id: string
     type:
       | Fixture["type"]
-      | ("mud" | "toilet" | "fire" | "fuses" | "ring" | "web" | "board")
-      | ("foam" | "washer" | "plug" | "cord")
+      | ("mud" | "puddle" | "toilet" | "fire" | "fuses" | "ring")
+      | ("web" | "board" | "foam" | "washer" | "plug" | "cord")
     /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
     /** How much it has had. */
@@ -236,7 +237,7 @@ export const jobsIn = (
     .filter((mud) => !isInFoam(world, state, middleOf(mud)))
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
-      type: "mud" as const,
+      type: isRoofPuddle({ id }) ? ("puddle" as const) : ("mud" as const),
       workSteps: config.mudWorkSteps,
     })),
   ...websIn(world, state, room, config),

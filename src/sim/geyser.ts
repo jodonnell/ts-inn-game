@@ -3,7 +3,7 @@ import type { LineId } from "./dialogue"
 import {
   eruptionIn,
   isErupting,
-  isPuddle,
+  isGeyserPuddle,
   plungingIn,
   puddleId,
 } from "./erupting"
@@ -212,14 +212,14 @@ const withPuddles = (
   const { step, geyser } = state
   const { firstPuddle, puddleEvery, mostPuddles, driesEvery } = config.geyser
   if (!geyser) {
-    const oldest = state.mud.find(isPuddle)
+    const oldest = state.mud.find(isGeyserPuddle)
     return oldest && step % driesEvery === 0
       ? state.mud.filter((each) => each !== oldest)
       : state.mud
   }
   return Object.keys(geyser.toilets).reduce((mud, room) => {
     const toilet = eruptionIn(state, room)
-    if (!toilet || mud.filter(isPuddle).length >= mostPuddles) return mud
+    if (!toilet || mud.filter(isGeyserPuddle).length >= mostPuddles) return mud
     const since = step - toilet.since - firstPuddle
     if (since < 0 || since % puddleEvery > 0) return mud
     const spot = spotFor(world, mud, room, config)
@@ -247,7 +247,7 @@ const isAtTheirFeet = (
   if (!at) return false
   const near = mud.filter(
     (each) =>
-      isPuddle(each) &&
+      isGeyserPuddle(each) &&
       distance(middleOf(each), at) <= mindsTiles * unitsPerTile,
   )
   return (
@@ -324,7 +324,7 @@ export const stepGeyser = (
   // Mostly there is nothing of it, and nobody speaks of it.
   const isDry =
     !state.geyser &&
-    !state.mud.some(isPuddle) &&
+    !state.mud.some(isGeyserPuddle) &&
     !state.guests.some(({ says }) => says && LINES.includes(says.line))
   if (isDry) return state
   const { geyser: before, ...others } = state

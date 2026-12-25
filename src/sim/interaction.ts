@@ -1,4 +1,6 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
+import { bucketsIn } from "./buckets"
+import { bucketTapOf, type BucketTap } from "./bucketTaps"
 import { luggageToTakeIn } from "./bringing"
 import {
   cartForHeld,
@@ -27,6 +29,7 @@ import {
   placesFor,
   putDownTapOf,
   takeOutTapOf,
+  toPickUpIn,
   type LitterTap,
   type EmptyCanTap,
   type PickUpTap,
@@ -115,6 +118,7 @@ export type TapTarget =
   | NeedsHandsTap
   | ShooTap
   | CatchTap
+  | BucketTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -207,9 +211,13 @@ const keptBackTapOf = (
   const bags = [
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...canToEmptyIn(world, state, room),
-    ...luggageToTakeIn(world, state, room, player.id, config).map(
-      ({ id, ...at }) => ({ ...at, tap: { kind: "pickUp", id } as const }),
-    ),
+    ...[
+      ...luggageToTakeIn(world, state, room, player.id, config),
+      ...bucketsIn(world, state, room, config),
+    ].map(({ id, ...at }) => ({
+      ...at,
+      tap: { kind: "pickUp", id } as const,
+    })),
     ...cartToTakeIn(world, state, room, config),
   ].map(({ tap, ...at }) => ({
     ...at,
@@ -250,7 +258,7 @@ const keptBackTapOf = (
  * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee or clean sheets. A full bin does
  * too, and a stripped bed, such a rail or the shelves with what isn't clean in hand, though they take nothing, so that
  * nothing is put down beside them by
- * mistake.
+ * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
@@ -296,7 +304,7 @@ const tapTarget = (
     if (swap) return swap
   }
   const lying = [
-    ...litterIn(world, state, room, config),
+    ...toPickUpIn(world, state, room, config),
     ...luggageToTakeIn(world, state, room, player.id, config),
   ].filter(
     (each) =>
@@ -325,6 +333,8 @@ const tapTarget = (
   ]
   const back = nearestInReach(place, places, config)
   if (back) return back.tap
+  const bucket = bucketTapOf(world, state, player, config)
+  if (bucket) return bucket
   const hook = nearestInReach(
     place,
     hooksFor(world, state, player, config),
