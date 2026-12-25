@@ -757,6 +757,18 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
+  it.each(["nope&day=3", "mouse&day=1", "mouse&day=soon"])(
+    "still begins if what is asked for makes no sense: %s",
+    async (asked) => {
+      const warn = vi.spyOn(console, "warn").mockReturnValue()
+      window.history.replaceState(null, "", `/?new&e2e=1&event=${asked}`)
+      await start()
+      expect(stateNow()).toBeDefined()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("mouse"))
+      warn.mockRestore()
+    },
+  )
+
   it("begins as ever in what is built for players, whatever is asked", async () => {
     vi.stubEnv("MODE", "production")
     window.history.replaceState(null, "", "/?new&event=mouse")

@@ -1285,7 +1285,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   all it takes. Its other numbers are in `config/`. Default: so.
 - An event may be tried out on any day from Sunday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
-  windows. It has the guests of the first morning. Default: so.
+  windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
 
 ## The game from day to day

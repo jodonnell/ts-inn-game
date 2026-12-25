@@ -72,6 +72,36 @@ describe("a game alone that was saved", () => {
     expect(stepKept()).toBe(current.step)
   })
 
+  it("stays as it is while a game is only tried out, which isn't saved", async () => {
+    const tried = { ...saved, step: 4000 }
+    keep()
+    const before = localStorage.getItem(KEY)
+    const menu = openMenu("/?new", () => tried)
+    // Nothing is lost, so it doesn't ask.
+    menu.playAlone()
+    expect(menu.view()).toMatchObject({ kind: "playing", isSaved: false })
+    expect(await play(menu)).toEqual(tried)
+    await pass(20_000)
+    expect(menu.view()).toMatchObject({ kind: "playing", isSaved: false })
+    expect(localStorage.getItem(KEY)).toBe(before)
+    menu.goToMain()
+    expect(localStorage.getItem(KEY)).toBe(before)
+    // The saved one can still be gone on with, and is saved.
+    menu.continueGame()
+    expect(await play(menu)).toEqual(saved)
+    await pass(6000)
+    expect(stepKept()).toBeGreaterThan(saved.step)
+  })
+
+  it("isn't made by a game that is tried out where there was none", async () => {
+    const menu = openMenu("/?new", () => saved)
+    menu.playAlone()
+    await play(menu)
+    await pass(6000)
+    menu.goToMain()
+    expect(localStorage).toHaveLength(0)
+  })
+
   it("is offered wherever the way leads back to the first screen", async () => {
     keep()
     const menu = openMenu("/?new#room=ABC234")

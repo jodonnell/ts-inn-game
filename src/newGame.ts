@@ -18,6 +18,7 @@ import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { CONFIG } from "./sim/config"
 import { laterDay } from "./sim/laterDay"
+import { LATER_EVENTS } from "./sim/laterEvents"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -64,16 +65,28 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /**
  * With `?event=mouse`, and `&day=3` for a day of its own, a development build begins new
- * games shortly before that event of a later day. It is missing otherwise.
+ * games shortly before that event of a later day. It is missing otherwise, also for an
+ * event that there isn't.
  */
 const beginLater = () => {
   const event = searchParams().get("event")
   if (import.meta.env.MODE === "production" || !event) return undefined
-  const day = searchParams().get("day")
+  const ids = LATER_EVENTS.map(({ id }) => id)
+  if (!ids.includes(event)) {
+    console.warn(`There is no event ${event}, but there are: ${ids.join(", ")}`)
+    return undefined
+  }
+  const asked = searchParams().get("day")
+  const day = Number(asked)
+  const isDay = Number.isInteger(day) && day >= CONFIG.troubles.fromDay
+  if (asked && !isDay)
+    console.warn(
+      `No ${event} can come on day ${asked}, so it has its first day`,
+    )
   return (players: readonly string[]) =>
     laterDay(innWorld, {
       ...{ seed: newSeed(), players, event },
-      ...(day && { day: Number(day) }),
+      ...(asked && isDay && { day }),
     })
 }
 

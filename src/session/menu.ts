@@ -112,7 +112,10 @@ type MenuOptions = Readonly<{
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
-  /** Makes the state that a new game alone begins in, if not the usual one. */
+  /**
+   * Makes the state that a new game alone begins in, if not the usual one. Such a game is
+   * only to try something out: it is never saved, and leaves the saved one as it is.
+   */
   begin?: (players: readonly string[]) => GameState
   memory: Memory
   openTransport: (code: string) => Transport
@@ -279,9 +282,10 @@ export const createMenu = ({
 
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
+    const triedOut = from ? undefined : begin?.(Object.keys(players))
     const game = createLocalGame({
       ...{ seed: seed(), scene: true, players },
-      from: from ?? begin?.(Object.keys(players)),
+      from: from ?? triedOut,
     })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
@@ -289,12 +293,14 @@ export const createMenu = ({
     const nobody = { isLost: false, friend: null, news: null }
     play(
       { kind: "playing", seat: 1, game, ...nobody },
-      { keep: alone.keep, hasMoved: alone.isTaken },
+      triedOut
+        ? { keep: () => false, hasMoved: () => false }
+        : { keep: alone.keep, hasMoved: alone.isTaken },
     )
   }
   const startOrAsk = (again: Again = {}) => {
     const save = alone.read()
-    if (save) show({ kind: "anew", save, ...again })
+    if (save && !begin) show({ kind: "anew", save, ...again })
     else playAlone()
   }
   const startHosting = () => {

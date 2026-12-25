@@ -87,7 +87,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, with guests in the inn. A development build does so with `?event=mouse`, and `&day=3` for another day
-  than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser.
+  than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
+  never saved, and leaves the saved one as it is.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

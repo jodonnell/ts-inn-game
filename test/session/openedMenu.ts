@@ -39,11 +39,14 @@ export const shared = {
   openTransport: (code: string) => net.openTransport(code),
 }
 
-export const openMenu = (address = "/?new") => {
+export const openMenu = (
+  address = "/?new",
+  begin?: Parameters<typeof createMenu>[0]["begin"],
+) => {
   window.history.replaceState(null, "", address)
   const views: MenuView[] = []
   const menu = createMenu({
-    ...{ ...shared, memory: createMemory(), reload },
+    ...{ ...shared, begin, memory: createMemory(), reload },
     onChange: (view) => views.push(view),
   })
   stops.push(menu.dispose)
