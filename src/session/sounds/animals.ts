@@ -9,6 +9,11 @@ import type { Heard, Listener } from "./listener"
 const HEARS_MICE: Heard = { loud: 2, silent: 9 }
 /** How many steps a mouse's feet patter for, and then again as it runs on. */
 export const PATTER_EVERY = 6
+const HEARS_RACCOON: Heard = { loud: 3, silent: 11 }
+/** Its voice, and its feet, as parts of those of a mouse. */
+const RACCOON_PITCH = 0.55
+/** How many steps are between two times that it rustles in a bin. */
+const RUSTLES_EVERY = 10
 /** The goose is loud. */
 const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
 /** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
@@ -47,7 +52,7 @@ type AnimalEarsOptions = Readonly<{
   config: Config
 }>
 
-/** The mice, and the goose with whom it bites. */
+/** The mice, the raccoon, and the goose with whom it bites. */
 export const createAnimalEars = ({
   listener: { loudnessAt },
   play,
@@ -66,6 +71,20 @@ export const createAnimalEars = ({
       )
       if (now > then) play("patter", { loudness })
     }
+  }
+
+  const hearRaccoon = (last: GameState, state: GameState) => {
+    const { raccoon } = state
+    if (!raccoon) return
+    const loudness = loudnessAt(state, raccoon.place, HEARS_RACCOON)
+    if (loudness === 0) return
+    const isEvery = (steps: number) =>
+      Math.floor(state.step / steps) > Math.floor(last.step / steps)
+    const how = { loudness, pitch: RACCOON_PITCH }
+    if (raccoon.flees && !last.raccoon?.flees) play("squeak", how)
+    if (raccoon.way && isEvery(PATTER_EVERY)) play("patter", how)
+    if (raccoon.does === "digs" && isEvery(RUSTLES_EVERY))
+      play("rustle", { loudness })
   }
 
   /** How loud the goose, or whom it bites, is at a place. */
@@ -111,5 +130,5 @@ export const createAnimalEars = ({
     }
   }
 
-  return { hearMice, hearGoose, hearBites }
+  return { hearMice, hearRaccoon, hearGoose, hearBites }
 }
