@@ -52,6 +52,7 @@ type Around = Pick<
   | "cups"
   | "linen"
   | "closedRooms"
+  | "kitchen"
 >
 type Changed = Pick<GameState, "guests" | "doors" | "mice">
 

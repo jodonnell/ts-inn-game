@@ -1362,3 +1362,11 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## The kitchen
+
+Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on a branch of its own.
+
+- (6.1) The kitchen is in front of the lobby, below it in the picture, and not behind it: that way no other room has to
+  move. Its door is in the lobby's front wall, across from the front door. Default: so.
+- (6.1) SAVE_VERSION 86, no upgrade. Default: so.

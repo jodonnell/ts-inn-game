@@ -442,6 +442,12 @@ export type Maid = Readonly<{
   }>
 }>
 
+/** The kitchen, once the inn has bought it: see kitchen.ts. */
+export type Kitchen = Readonly<{
+  /** The day as which it is open. */
+  opensOn: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -551,6 +557,8 @@ export type GameState = Readonly<{
   reopensOn: Readonly<Record<string, number>>
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly InnItemId[]
+  /** It is null until the inn has bought it. */
+  kitchen: Kitchen | null
   /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
    * them on she does, from the second not any more, and so on by turns. See extras.ts.

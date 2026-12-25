@@ -99,6 +99,7 @@ const lobby: RoomPlan = {
     "manager-room-door": { x: 3, y: 6 },
     "hallway-door": { x: 3, y: 10 },
     "front-door": { x: 12, y: 5.5 },
+    "kitchen-door": { x: 11, y: 12 },
   },
   doors: [
     { ...box(2, 4, 2, 1), to: { room: "manager-room", marker: "entrance" } },
@@ -107,6 +108,11 @@ const lobby: RoomPlan = {
       ...{ facing: "east", to: { room: "hallway", marker: "lobby-door" } },
     },
     { ...box(11, 4, 2, 1), to: { room: "street", marker: "front-door" } },
+    // In the front wall, to the right of the settee and its table
+    {
+      ...box(10, 13, 2, 1),
+      ...{ facing: "north", to: { room: "kitchen", marker: "entrance" } },
+    },
   ],
   frontDoor: box(11, 4, 2, 1),
   // By the right wall, between the coat stand and the games table
@@ -918,6 +924,49 @@ const supplyCloset: RoomPlan = {
 }
 
 /**
+ * In front of the lobby, across from its front door, up to the end of the supply closet.
+ * Its back wall is the lobby's front wall, with the door in it. It is shut until the inn
+ * has bought it, and no guest comes here.
+ */
+const kitchen: RoomPlan = {
+  at: { x: 56, y: 23 },
+  width: 12,
+  height: 6,
+  walls: [
+    box(1, 0, 10, 1), // back wall, the lobby's front wall
+    box(0, 0, 1, 6), // left wall
+    box(11, 0, 1, 6), // right wall
+    box(1, 5, 10, 1), // front wall
+  ],
+  furniture: [
+    { ...box(10, 4, 1, 1), kind: "cabinet" },
+    { ...box(1, 4, 1, 1), kind: "plant" },
+  ],
+  floors: [{ ...box(1, 1, 10, 4), kind: "kitchen" }],
+  // The lobby is behind it, and the front wall is never seen.
+  windows: [],
+  lamps: [
+    { x: 4.6, y: 1, facing: "south", kind: "wall" },
+    { x: 7.4, y: 1, facing: "south", kind: "wall" },
+    { x: 1, y: 2.6, facing: "east", kind: "wall" },
+  ],
+  scenery: {
+    rugs: [{ ...box(2, 2.5, 8, 0.9), kind: "runner" }],
+    standing: [],
+    hanging: [{ x: 1, y: 3.7, facing: "east", width: 1, kind: "notes" }],
+    onTop: [
+      { x: 10.35, y: 4.4, kind: "mug" },
+      { x: 10.65, y: 4.6, kind: "mug" },
+    ],
+  },
+  markers: { entrance: { x: 6, y: 3 } },
+  doors: [
+    { ...box(5, 1, 2, 1), to: { room: "lobby", marker: "kitchen-door" } },
+  ],
+  fixtures: [],
+}
+
+/**
  * Outside the front door: a strip of street between the inn and a low wall,
  * east of the manager's room. Players take bags out here, and guests who leave
  * go off along it. They still first appear at the desk.
@@ -1021,6 +1070,7 @@ export const innPlanWith = (
       "room-4-bathroom": bathInFront("room-4", true),
       "manager-room": managerRoom,
       "supply-closet": supplyCloset,
+      kitchen,
       street,
     },
     playerStarts: [
@@ -1043,6 +1093,7 @@ export const innPlanWith = (
     // Two thirds of the hallway away from the lobby, between Room 3 and Room 5, which one
     // walks to from the start: so it can have been seen before it is looked for in the dark
     fuseBox: { ...box(17.85, 5.5, 0.5, 0.5), room: "hallway" },
+    kitchen: "kitchen",
     guestRooms: {
       "room-1": guestRoom(1, {
         sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],

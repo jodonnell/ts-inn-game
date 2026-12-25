@@ -463,6 +463,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
   innOwns: state.innOwns.length > 0 ? state.innOwns : undefined,
+  kitchen: state.kitchen ?? undefined,
   extras: Object.values(state.extras).some((days) => days.length > 0)
     ? state.extras
     : undefined,
@@ -682,6 +683,7 @@ export const placedInInn =
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
+      kitchen: state.kitchen ?? null,
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       cans: {

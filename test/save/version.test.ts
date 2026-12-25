@@ -322,6 +322,7 @@ const SHAPE = [
   "keys.room-1.kind: string",
   "keys.room-3.id: string",
   "keys.room-3.kind: string",
+  "kitchen.opensOn: number",
   "laundry.dryer.sheets: number",
   "laundry.dryer.towels: number",
   "laundry.dryer.until: number",
@@ -861,6 +862,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
+  const cooking: GameState = { ...known, kitchen: { opensOn: 1 } }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
     maid: { ...sally.maid, tells: ["fullDays"] },
@@ -872,7 +874,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   }
   const states = [
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
-    ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
+    ...[boardedUp, paidFor, equipped, cooking, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
@@ -903,7 +905,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 85,
+    version: 86,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -1183,6 +1185,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
+      kitchen: "38400 x 19200 at 179200, 73600, 069f8ea6821c",
       lobby: "51200 x 48000 at 163200, 28800, 5fe88580af26",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",

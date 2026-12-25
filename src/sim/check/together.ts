@@ -3,12 +3,13 @@ import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
-import { doorOf } from "../doors"
+import { doorOf, kitchenDoorOf } from "../doors"
 import { hasExtraOn } from "../extras"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
+import { isKitchenOpen } from "../kitchen"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf } from "../litter"
 import { isKeptByMouse } from "../mice"
@@ -25,7 +26,7 @@ import { towelIdsOf } from "../towels"
 import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
-import type { World } from "../world"
+import { roomAt, type World } from "../world"
 import { idsOf } from "./is"
 import { isOutForMouse } from "./likely"
 
@@ -342,6 +343,20 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
   )
 }
 
+/** Nobody is in the kitchen while it is shut, nor its door open. It opens tomorrow at the latest. */
+const isKitchenRight: Rule = (world, state, config) => {
+  const { players, guests, maid, kitchen, doors } = state
+  const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const today = dayOf(timeOf(state, config), config)
+  return (
+    (kitchen === null ||
+      (world.kitchen !== undefined && kitchen.opensOn <= today + 1)) &&
+    (isKitchenOpen(state, config) ||
+      (!everybody.some(({ place }) => roomAt(world, place) === world.kitchen) &&
+        !doors[kitchenDoorOf(world)?.id ?? ""]))
+  )
+}
+
 /**
  * What is repaired has been closed by the storm, and is closed until the day on which it
  * is open again: the next one at the latest.
@@ -395,7 +410,7 @@ const RULES: readonly Rule[] = [
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight, isKitchenRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

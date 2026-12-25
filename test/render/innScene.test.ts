@@ -112,14 +112,18 @@ describe("the inn's scene", () => {
 
     inn.show(still(state), "ann")
     // With the walls it shares with the hallway, the manager's room and the
-    // street apart, and what is on each.
-    const shared = ["hallway/lobby", "lobby/manager-room", "lobby/street"]
+    // street apart, and what is on each. The kitchen's door is boarded up.
+    const shared = [
+      ...["hallway/lobby", "kitchen/lobby"],
+      ...["lobby/manager-room", "lobby/street"],
+    ]
     expect(shownIn(inn.scene)).toEqual(
       [
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
         "coffee-machine: empty",
         // On its own walls, and on two that it shares
         ...["cobwebs", "cobwebs", "cobwebs", "boards"],
+        ...["door kitchen/lobby", "frame", "leaf", "planks kitchen/lobby"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
@@ -127,7 +131,7 @@ describe("the inn's scene", () => {
         ...["leaf", "leaf", "leaf", "minute hand"],
         // The glass of the front door, in its leaf
         ...["ornaments", "panes", "panes", "rugs", "shades"],
-        ...["walls", "warmth", "windows"],
+        ...["walls", "walls", "warmth", "windows"],
         ...shared.flatMap((id) => [`side ${id}`, `wall ${id}`]),
         ...["doors", "doors", "doors", "hangings", "hangings"],
         ...["walls", "walls", "walls", "walls", "walls", "walls"],
