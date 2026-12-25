@@ -3,6 +3,8 @@ import { readSave, writeSave } from "@/src/save/format"
 import { wayToBed } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT } from "@/src/sim/input"
+import { toldTo } from "@/src/sim/talking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInSuite } from "@/src/sim/intruding"
 import { starsOf, reasonsOf } from "@/src/sim/stays"
@@ -284,6 +286,32 @@ describe("who gets the key from the wrong hook", () => {
     }
     const talking = tick(world, near, {})
     expect(talking.players[0].talk?.line).toBe("wasInWrongRoom")
+  })
+
+  it("goes to a room of their own once told sorry, and handed its key again", () => {
+    const near = {
+      ...back,
+      players: back.players.map((ann) => ({ ...ann, place: world.desk })),
+    }
+    const answer = (from: GameState, choice: "sorryForThat" | "offerRoom") => {
+      const isThere = (state: GameState) =>
+        toldTo(world, state, "ann")?.choices.includes(choice) === true
+      const asked = until(world, from, isThere, { latest: 4 * DAY }).at(-1)!
+      return tick(world, asked, { ann: { ...NO_INPUT, choice } })
+    }
+    const offered = answer(answer(near, "sorryForThat"), "offerRoom")
+    const inHand: GameState = {
+      ...offered,
+      keys: { ...offered.keys, [FREE]: { kind: "player", id: "ann" } },
+    }
+    const given = tick(world, tick(world, inHand, { ann: PRESS }), {})
+    expect(newOne(given)).toMatchObject({ plan: "walk", room: FREE })
+    expect(newOne(given).sentTo).toBeUndefined()
+    const apart = standingAt(given, FREE)
+    const isThere = (state: GameState) => newOne(state).plan === "inspect"
+    const there = until(world, apart, isThere, { latest: 4 * DAY }).at(-1)!
+    expect(isInSuite(world, FREE, newOne(there).place)).toBe(true)
+    expect(stateOf(there, world)).toBe(there)
   })
 
   it("goes to the right room if whoever was there has left meanwhile", () => {
