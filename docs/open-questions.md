@@ -1289,7 +1289,7 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - What makes the noises is a set of wind-up teeth on a broken floorboard, in a room that is nobody's. They turn out to
   belong to whoever is shown them. It is never a ghost. Default: so.
 - The fuses first work loose 25 seconds after guests set out, and then 12 to 20 seconds after somebody has pushed them back
-  in. There are 15 seconds for that. Hard enough alone, or too hard? Default: so, to be seen in play.
+  in. There are 23 seconds for that, and it takes 19 to walk there from the circle. Hard enough alone, or too hard? Default: so, to be seen in play.
 - If they come out, the power fails with the strike and the dark of the first day, though it is dry. The strike is that of
   the storm, as that moment is made of it. Another start for it? Default: later.
 - The power is back by itself 45 minutes of the clock later, if nobody sees to the fuse box. Default: so.

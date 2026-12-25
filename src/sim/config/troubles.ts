@@ -57,8 +57,8 @@ export const TROUBLES = {
         /** and then so long after somebody has pushed them back in, */
         every: { from: 240, to: 400 },
         /** which has to be done within so many, or the power fails. */
-        // 15 seconds
-        within: 300,
+        // 23 seconds: it takes 19 to walk there from the lobby
+        within: 460,
         /** That takes so much work. */
         workSteps: 40,
       },

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
 import { laterDay } from "@/src/sim/laterDay"
@@ -12,6 +13,7 @@ import type { GameState } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
+import { minutesToWalk } from "@/src/sim/ways"
 import { whereItGoes } from "@/src/sim/whereTo"
 import { minutesOf } from "./saturday"
 import { guestOf, HOLD, PRESS, TAP } from "./states"
@@ -232,4 +234,11 @@ it("is never to be on a day with rain or a mouse, nor on another day", () => {
     expect(
       stateOf({ ...before, troubles: { ...troubles, ...wrong } }, world),
     ).toBeNull()
+})
+
+it("leaves the time to walk from the circle to the fuse box, and push them in", () => {
+  const { within, workSteps } = rules.fuses
+  const [{ beside }] = world.seats
+  const minutes = minutesToWalk(beside, atBox, CONFIG)
+  expect(within).toBeGreaterThan(stepsIn(minutes, CONFIG) + workSteps)
 })
