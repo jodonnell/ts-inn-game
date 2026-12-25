@@ -12,7 +12,9 @@ import { SIDES, signOf } from "./stance"
 const PECKS_EVERY = 1.7
 const PECKS_FOR = 0.9
 /** How many steps she takes to a tile. */
-const STEPS_PER_TILE = 2.2
+const STEPS_PER_TILE = 1.7
+/** How many times as large she is as her shapes. */
+const SIZE = 1.4
 
 /** The hen, and the eggs of hers that lie about, as far as they are in view. */
 export const createHenView = ({ world, config, inn, meshOf }: Stage) => {
@@ -29,6 +31,7 @@ export const createHenView = ({ world, config, inn, meshOf }: Stage) => {
   })
   const body = meshOf(shapes.body, "hen")
   hen.add(body, head, ...legs)
+  hen.scale.setScalar(SIZE)
   hen.visible = false
   inn.add(hen)
   const follow = createTrack(config)

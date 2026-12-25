@@ -4,12 +4,12 @@ import { SIDES, signOf } from "./stance"
 
 /*
  * The hen that walks in on some later days, larger than life so that she is seen at once,
- * and her eggs, whole and broken. Each has its middle at the origin, and looks along z.
+ * and her eggs, whole and broken. She is white, as the floors are dark. Each has its middle at the origin, and looks along z.
  */
 
-const FEATHERS = 0xb5622f
-const DARK = 0x7d3b1f
-const PALE = 0xd98e4f
+const FEATHERS = 0xf6efe2
+const DARK = 0xd9bd92
+const PALE = 0xfffaf0
 const RED = 0xd8262c
 const YELLOW = 0xf2b233
 const BLACK = 0x17120f
@@ -84,9 +84,7 @@ export const henLeg = () => {
 }
 
 export const eggShape = () =>
-  join([
-    lump([0, 0.075, 0], [0.075, 0.075, 0.1], EGG, { sides: 14, rings: 10 }),
-  ])
+  join([lump([0, 0.1, 0], [0.1, 0.1, 0.135], EGG, { sides: 14, rings: 10 })])
 
 /** A broken one: the white that has run, the yolk, and both halves of the shell. */
 export const yolkShape = () =>
