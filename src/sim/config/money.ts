@@ -17,6 +17,8 @@ const INN_SHOP = {
   oiledHinges: { price: 40, percentLess: 50 },
   /** How many fewer toilets block of which guests would call, in percent: see phone.ts */
   betterPipes: { price: 90, percentFewer: 50 },
+  /** How much longer guests at the desk take to get cross, in percent: see patience.ts */
+  lobbySofa: { price: 80, percentLonger: 50 },
 } satisfies Record<string, Readonly<{ price: number; [more: string]: number }>>
 export type InnItemId = keyof typeof INN_SHOP
 

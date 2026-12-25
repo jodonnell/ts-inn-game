@@ -471,6 +471,19 @@ describe("a guest whom nobody serves as they check out", () => {
     expect(went.payments).toHaveLength(1)
   })
 
+  it("does so later with a sofa in the lobby", () => {
+    const { percentLonger } = CONFIG.innShop.lobbySofa
+    const start = { ...far, innOwns: ["lobbySofa"] as const }
+    const later = until(
+      world,
+      start,
+      (state) => guestOf(state, LEAVER)?.plan === "leave",
+    ).at(-1)!
+    const usual = patienceOf(LEAVER, CONFIG)
+    const longer = (usual * (100 + percentLonger)) / 100
+    expect(Math.abs(later.step - far.step - longer)).toBeLessThanOrEqual(2)
+  })
+
   it("goes too if a player walks off as their patience is about to end", () => {
     const late = at(atDesk, LATEST + 1)
     const most = patienceOf(LEAVER, CONFIG)

@@ -1370,3 +1370,7 @@ The plan is `docs/outer-loop-plan.md`.
   Running in the room wakes them as before, and doors sound the same to players. Default: so.
 - (Upgrades) With better pipes one in two of the calls about a blocked toilet never comes, as nothing is blocked. No other
   call comes in its place, so the phone rings less too. Default: so.
+- (Upgrades) With a sofa in the lobby all waiting at the desk goes by as if it were a third shorter: until guests are
+  impatient, angry or gone, until a wait costs them a star, and until who was told to wait gives up. It holds for new
+  guests, for who complains and for who checks out. What a player who walks off costs stays as it is. Default: so.
+- (Upgrades) The sofa isn't drawn, and nobody sits on it. Should it be, with seats of its own? Default: no, not yet.

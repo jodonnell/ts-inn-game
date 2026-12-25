@@ -307,6 +307,7 @@ export const es: Language = {
     goodHammer: "Un buen martillo",
     oiledHinges: "Bisagras engrasadas",
     betterPipes: "Mejores tuberías",
+    lobbySofa: "Un sofá en el vestíbulo",
     fullDays: "Sally, jornada completa",
     coffeeBreaks: "Café para Sally",
     goodMorning: "¡Buenos días!",
@@ -372,6 +373,8 @@ export const es: Language = {
     goodHammer: "Reparar el suelo lleva un {{percentLess}} % menos.",
     oiledHinges: "Las puertas despiertan un {{percentLess}} % menos.",
     betterPipes: "Un {{percentFewer}} % menos de váteres atascados.",
+    lobbySofa:
+      "Los huéspedes esperan un {{percentLonger}} % más sin enfadarse.",
     fullDays: "Desde mañana, de 7 a 19 h.",
     coffeeBreaks: "Con una taza va un {{percentFaster}} % más rápido.",
   },
