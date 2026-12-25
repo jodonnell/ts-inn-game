@@ -247,6 +247,7 @@ describe("closing each door of the inn", () => {
         {
           players: [{ id: "ann", place }],
           guests: [],
+          inspector: null,
           maid: { random: 0, day: -1 },
         },
         CONFIG,
