@@ -497,6 +497,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.smokeAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -895,6 +896,10 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const smokeComes: GameState = {
+    ...known,
+    troubles: { ...known.troubles, smokeAt: DAY },
+  }
   const smoky = [{}, { work: 1 }].map((work) => ({
     ...{ ...known, smoke: { since: step, thick: 0, ...work } },
   }))
@@ -908,7 +913,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ),
   }))
   const states = [
-    ...[rainy, mouseComes, ...smoky, ...drivenOut],
+    ...[rainy, mouseComes, smokeComes, ...smoky, ...drivenOut],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -941,7 +946,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 91,
+    version: 92,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

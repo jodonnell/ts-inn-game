@@ -36,6 +36,14 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The chimney that is blocked, for smoke to fill the lobby. */
+    smoke: {
+      /** It is on so many days of a hundred, on which nothing else goes wrong, */
+      percent: 15,
+      /** from one of these times on, in minutes after midnight. */
+      // While many are still in bed, for them to stand in the street in their pajamas
+      comes: { from: 7 * 60, to: 8 * 60 + 30 },
+    },
   },
   /** The smoke in the lobby while the chimney is blocked: see smoke.ts. */
   smoke: {

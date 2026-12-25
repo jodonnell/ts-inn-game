@@ -301,3 +301,53 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("smoke on a later day", () => {
+  const { smoke: rules } = CONFIG.troubles
+  const day = 2
+  const smokeAt = day * DAY + rules.comes.from
+  const before = (): GameState => {
+    const night = at(fridayNight(world), smokeAt - 1)
+    const troubles = { random: 1, day, smokeAt }
+    return { ...night, guests: [], keys: allOnRack(night), troubles }
+  }
+
+  it("comes on some days with nothing else, about as often as it says, and early", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.smokeAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const comes = troubles.smokeAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+  })
+
+  it("begins then, once, and is kept by a save", () => {
+    const states = played(before(), 4)
+    expect(states[0].smoke).toBeNull()
+    const came = states.findIndex(({ smoke }) => smoke !== null)
+    expect(minutesOf(states[came])).toBeGreaterThanOrEqual(smokeAt)
+    expect(minutesOf(states[came - 1])).toBeLessThan(smokeAt)
+    expect(stateOf(states[came], world)).toBe(states[came])
+    const over = { ...states.at(-1)!, smoke: null }
+    expect(played(over, 3).at(-1)!.smoke).toBeNull()
+  })
+
+  it("must be to come on the day it is drawn for, and with nothing else", () => {
+    const state = before()
+    expect(stateOf(state, world)).toBe(state)
+    const rain = { from: smokeAt - 60, until: smokeAt + 60 }
+    for (const wrong of [
+      { smokeAt: smokeAt + DAY },
+      { rain },
+      { mouseAt: smokeAt },
+    ]) {
+      const troubles = { ...state.troubles, ...wrong }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+  })
+})
