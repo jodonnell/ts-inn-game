@@ -11,7 +11,14 @@ import { CONFIG } from "@/src/sim/config"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
+import { QUARREL_LINES } from "@/src/sim/feud"
+import {
+  GLOATS,
+  GRUMBLES,
+  GUM,
+  NOBODY_MADE_ANY,
+  OF_EXTRAS,
+} from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
@@ -81,8 +88,7 @@ describe("the dialogue", () => {
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
-      ...NOBODY_MADE_ANY,
-      ...GUM,
+      ...[...NOBODY_MADE_ANY, ...GUM, ...GLOATS, ...QUARREL_LINES],
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",

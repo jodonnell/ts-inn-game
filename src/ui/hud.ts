@@ -11,7 +11,7 @@ import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { CheckedOut, TapHint } from "./words"
+import type { CheckedOut, LyleNews, TapHint } from "./words"
 import { areaOf, type Person } from "./hud/places"
 import {
   sceneFor,
@@ -39,6 +39,7 @@ import {
   checkedOutFor,
   checkingOutFor,
   luggageDownFor,
+  lyleNewsFor,
   repairedFor,
   stormGotIntoFor,
 } from "./hud/news"
@@ -94,6 +95,8 @@ export type Hud = Readonly<{
   stormGotInto: readonly string[]
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
+  /** That the handyman is late today, or doesn't come, for a while in the morning. */
+  lyle: LyleNews | null
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What the day cost, which comes after it. */
@@ -181,6 +184,7 @@ export const hudOf = (
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     repaired: repairedFor(world, current, config),
+    lyle: lyleNewsFor(current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(world, current, player, config),

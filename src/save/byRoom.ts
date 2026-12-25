@@ -515,6 +515,15 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     }),
   },
+  ...(state.handyman?.here && {
+    handyman: {
+      ...state.handyman,
+      here: {
+        ...state.handyman.here,
+        place: byRoom(world, state.handyman.here.place),
+      },
+    },
+  }),
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -749,12 +758,16 @@ export const placedInInn =
         : withPlace(each)
     })
     const { here, ...maid } = asRecord(state.maid)
+    const him = asRecord(state.handyman ?? {})
     return {
       ...state,
       maid: {
         ...maid,
         ...(here !== undefined && { here: withPlace(here as Placed) }),
       },
+      ...(him.here !== undefined && {
+        handyman: { ...him, here: withPlace(him.here as Placed) },
+      }),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },

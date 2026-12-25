@@ -1393,13 +1393,13 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
-- (3.4) The shop has four shelves: "For you", "For the inn", "Sally" and "Repairs". They are beside the sign, or over it in
+- (3.4) The shop has four shelves: "For you", "For the inn", "Staff" and "Repairs". They are beside the sign, or over it in
   a tall window, and three things of one are seen at a time: the rest is on its next pages. Default: so.
 - (3.4) Left and right turn the pages, through all shelves and round again. "Goodnight" stays marked meanwhile. Who has a
   thing marked goes on to the first of the next page that they can buy. Default: so.
 - (3.4) Which page is open is only in the window of each player, and always the first one as the shop opens. Default: so.
-- (3.4) A shelf has a coin on it while there is enough money for something there. Sally's has one only on Saturday evening,
-  the first with her, until both of her extras are agreed on, as they cost nothing at once. Default: so.
+- (3.4) A shelf has a coin on it while there is enough money for something there. That of the staff has one only on Saturday evening,
+  the first with her, until all of her extras are agreed on and Lyle is hired, as that costs nothing at once. Default: so.
 - (3.4) What is bought goes to the end of its shelf, so something else can come to its place. There is also less
   money for all. So nobody in the shop can press anything for 0.7 seconds then either, as with what is for the inn, and
   "Goodnight" is marked after that for all. Default: so.
@@ -1754,3 +1754,44 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   listed twice. The same one can phone again on the next day. Default: so.
 - (5.3) If the bank wasn't paid all of it on the evening before, somebody phones on nine days in ten. Default: so.
 - (5.3) They look and sound like any other guest, drawn anew each time, and "he" is only said here. Default: later.
+
+### The handyman (a prototype on a branch of its own)
+
+- (7.1) He is called Lyle, and hired from Saturday evening on for 60 a day, twice what Sally costs. As with her full days it
+  holds from the next day on until somebody lets him go, and costs nothing at once. Or should he be hired for one day at a time,
+  and be gone after it? Default: until he is let go.
+- (7.1) In the shop he is on the shelf that was called "Sally" and is now called "Staff", after what she can have: on its
+  second page. Its picture is still Sally. Default: so.
+- (7.1) He comes between 8 and 8:30 AM and goes between 4:30 and 5:30 PM. He walks as fast as a player, and works twice as
+  fast. Default: so.
+- (7.1) He goes for the nearest work in the room he is in, and then in the nearest other. He leaves alone what a player has
+  begun. Default: so.
+- (7.1) In a guest's room he does no more once they are back in it. Guests don't mind that he was there. Default: so.
+- (7.1) With only such rooms left he waits out front, and with nothing left he goes home early, and is paid all the same.
+  Default: so.
+- (7.1) Nobody can speak to him. Default: so.
+- (7.1) He makes no sound at work. Default: so, as Sally makes none.
+- (7.1) SAVE_VERSION 94 together with bookings, no upgrade. Default: so.
+- (7.1) Out of 100 mornings he is late on 30, and then comes between 10:30 AM and 12:30 PM, and doesn't come on 20. The first
+  day he is hired for is no exception. Default: so.
+- (7.1) A note in the corner says so at 7 AM for 12 seconds, an hour before he is due, with one of three excuses by turns.
+  Who misses it isn't told again. The shop warns of him too: "If he turns up." Default: so.
+- (7.1) Measured with three rooms open, nobody else sweeping, and hardly any guests in their rooms. On his first day he does
+  all there is, 40 cobwebs and 52 boards, by about 3 PM. On the next there is nothing at all, as boards never break again and
+  cobwebs take one or two days to come back. From then on it is about 37 cobwebs on every other day, done by noon, and none or
+  one or two on those between. So after one day he isn't worth 60 a day. What should give him more to do? Three ways: boards
+  that break again, a few a day where guests walk; or more kinds of work, such as toilets, fuses and the fire; or a price for
+  one visit in place of one by the day. Default: nothing yet, as asked.
+- (7.1) On a day with nothing to do he comes to the end of the street, and goes home at once. It looks as if he never came.
+  Default: left as it is, until that is decided.
+- (7.2) Only Lyle gives way: as Sally begins to work in a room he leaves it, whatever he is at. They can walk through each
+  other's rooms, and both may stand out front with nothing to do. Default: so.
+- (7.2) They have words on 7 out of 10 times that they come within 4 tiles of each other, and not again for half a minute. That
+  is a few times on a day of both, often with no player near enough to hear it. There are five exchanges. It costs each a few
+  seconds of work. Default: so.
+- (7.2) Sally says what she thinks of him being hired as she comes in on his first day, also if he doesn't turn up. That is
+  after what she has to say of her own hours. Default: so.
+- (7.2) As he is let go she gloats until noon on the next day, every 12 seconds or so to whoever is in the room with her,
+  and to who speaks to her. It is only talk, and costs nothing. On a short day she comes in at about 10, so that is short.
+  Should she also work less that morning? Default: no.
+- (7.2) She says "hon" to players also as she speaks of him, and never to him. In Spanish it is "cielo". Default: so.

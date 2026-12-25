@@ -7,6 +7,7 @@ import {
   hasExtraOn,
   type EndId,
 } from "./extras"
+import { changeHire, isHiredOn, LETS_GO, LYLE, type HireId } from "./hiring"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -17,13 +18,15 @@ import type { World } from "./world"
  * inn. Some of it is for whoever buys it, once and for good. The rest is for the inn, and
  * is bought once for all players: things that it has for good, and repairs. What Sally
  * is paid more for costs nothing there, but goes on each evening's bill from the next one
- * on, until it is taken back in the same place: see extras.ts.
+ * on, until it is taken back in the same place: see extras.ts. So it is with the handyman,
+ * who is hired and let go there: see hiring.ts.
  * All of it is on shelves, with some pages each. Which one somebody looks at is up to
  * their own window: see controls.ts in src/session.
  */
 
 /** Whatever is bought there, by the id that it is picked by. */
-export type WareId = ItemId | InnItemId | BedId | RepairId | ExtraId | EndId
+export type WareId =
+  ItemId | InnItemId | BedId | RepairId | ExtraId | EndId | HireId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -51,9 +54,16 @@ export type Ware =
       /** How much more Sally is paid for each day with it. */
       perDay: number
     }>
+  | Readonly<{
+      kind: "hire"
+      /** He is hired by the one, and let go by the other. */
+      id: HireId
+      isAgreed: boolean
+      perDay: number
+    }>
 
 /** Each kind of thing has a shelf of its own. */
-export type ShelfId = Ware["kind"]
+export type ShelfId = Exclude<Ware["kind"], "hire">
 const SHELVES: readonly ShelfId[] = ["own", "inn", "extra", "repair"]
 
 /** One page of a shelf, as somebody sees it at once. */
@@ -71,6 +81,14 @@ type Shop = Pick<
   | "innOwns"
   | "extras"
   | "laundry"
+  | "handyman"
+  | "maid"
+>
+
+/** What there is on its shelves goes by this. */
+type Stock = Pick<
+  Shop,
+  "closedRooms" | "reopensOn" | "innOwns" | "extras" | "handyman"
 >
 
 /** Everything for one player that it ever has. */
@@ -92,13 +110,14 @@ const byPrice = <T extends Readonly<{ price: number }>>(
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
-  state: Pick<Shop, "closedRooms" | "reopensOn" | "innOwns" | "extras">,
+  state: Stock,
   player: Player,
   config: Config,
 ): readonly Ware[] => {
   const repair = nextRepair(world, state, config)
   const bed = nextBed(world, state)
   const day = player.inBed ?? 0
+  const isHired = isHiredOn(state, day + 1)
   return [
     ...byPrice(
       itemsIn(config).map((id) => ({
@@ -129,6 +148,16 @@ export const waresFor = (
         perDay: config.maid.extras[extra].perDay,
       }
     }),
+    ...(day >= config.maid.firstDay
+      ? [
+          {
+            kind: "hire" as const,
+            id: isHired ? LETS_GO : LYLE,
+            isAgreed: isHired,
+            perDay: config.handyman.perDay,
+          },
+        ]
+      : []),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
   ]
 }
@@ -137,20 +166,23 @@ export const waresFor = (
 export const isBought = (ware: Ware): boolean =>
   (ware.kind === "own" || ware.kind === "inn") && ware.isOwned
 
+/** The shelf that something is on: whoever is for hire is on that of the staff, as Sally is. */
+const shelfOf = ({ kind }: Ware): ShelfId => (kind === "hire" ? "extra" : kind)
+
 /**
  * The pages of all shelves that have anything on them, one after another. What is bought
  * is at the end of its shelf.
  */
 export const leavesFor = (
   world: World,
-  state: Pick<Shop, "closedRooms" | "reopensOn" | "innOwns" | "extras">,
+  state: Stock,
   player: Player,
   config: Config,
 ): readonly Leaf[] => {
   const { perPage } = config.shelf
   const all = waresFor(world, state, player, config)
   return SHELVES.flatMap((shelf) => {
-    const its = all.filter(({ kind }) => kind === shelf)
+    const its = all.filter((ware) => shelfOf(ware) === shelf)
     const wares = [
       ...its.filter((ware) => !isBought(ware)),
       ...its.filter(isBought),
@@ -165,9 +197,9 @@ export const leavesFor = (
   })
 }
 
-/** What it costs as it is picked. What Sally is paid is only on the evening's bill. */
+/** What it costs as it is picked. What the staff is paid is only on the evening's bill. */
 export const priceOf = (ware: Ware): number =>
-  ware.kind === "extra" ? 0 : ware.price
+  ware.kind === "extra" || ware.kind === "hire" ? 0 : ware.price
 
 /**
  * Whether its shelf says that there is something for them: there is the money for it now.
@@ -179,7 +211,7 @@ export const isWorthALook = (
   ware: Ware,
   { maid }: Config,
 ): boolean =>
-  ware.kind === "extra"
+  ware.kind === "extra" || ware.kind === "hire"
     ? !ware.isAgreed && player.inBed === maid.firstDay
     : !isBought(ware) && ware.price <= moneyOf(state)
 
@@ -258,6 +290,12 @@ const withWare = <T extends Shop>(
       return {
         ...state,
         extras: changeExtra(state, ware.extra, day),
+        players: heldBack(state.players, config),
+      }
+    case "hire":
+      return {
+        ...state,
+        handyman: changeHire(state, day),
         players: heldBack(state.players, config),
       }
   }

@@ -25,6 +25,7 @@ import {
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
 import {
+  LYLE_THERE,
   PARROT_THERE,
   SALLY_THERE,
   VISITOR_THERE,
@@ -276,19 +277,26 @@ export const criedIn = (
   })
 }
 
-/** What Sally grumbles to a player, for whoever is in a room in view. */
+/**
+ * What Sally grumbles to a player, or she and Lyle say to each other, for whoever is in a
+ * room in view.
+ */
 export const grumbledBy = (
-  { maid, step }: GameState,
+  { maid, handyman, step }: GameState,
   isSeen: IsSeen,
   config: Config,
-): SaidHud[] => {
-  const { place, says } = maid.here ?? {}
-  if (!place || !says || step < says.since || isSaidBy(says, step, config))
-    return []
-  // She speaks of no room or bill of her own.
-  const about = ABOUT_NOBODY
-  return isSeen(place) ? [{ by: SALLY_THERE, ...says, about }] : []
-}
+): SaidHud[] =>
+  [
+    { by: SALLY_THERE, here: maid.here },
+    { by: LYLE_THERE, here: handyman?.here },
+  ].flatMap(({ by, here }) => {
+    const { place, says } = here ?? {}
+    if (!place || !says || step < says.since || isSaidBy(says, step, config))
+      return []
+    // They speak of no room or bill of their own.
+    const about = ABOUT_NOBODY
+    return isSeen(place) ? [{ by, ...says, about }] : []
+  })
 
 /** What the parrot repeats, for whoever is in a room in view. */
 export const repeatedBy = (

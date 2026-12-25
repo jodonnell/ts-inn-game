@@ -333,10 +333,13 @@ describe("as the storm gets into a room", () => {
       expect(after(start).closedRooms).not.toContain(room)
     })
 
-    it("who is Sally, or the goose", () => {
+    it("who is Sally, the handyman, or the goose", () => {
       const shift = { from: day * DAY, until: (day + 1) * DAY }
       const maid = { ...morning.maid, shift, here: { place } }
       expect(after({ ...morning, maid }).closedRooms).not.toContain(room)
+      const him = { hired: [], random: 1, day, shift, here: { place } }
+      expect(after({ ...morning, handyman: him }).closedRooms) //
+        .not.toContain(room)
       const goose = { place, does: "stalks", since: morning.step } as const
       expect(after({ ...morning, goose }).closedRooms).not.toContain(room)
     })
@@ -474,6 +477,11 @@ describe("as the storm gets into a room", () => {
     expect(closesWith({ place, room })).toBe(false)
     const through = { from: hallway, to: room, shut: true }
     expect(closesWith({ place, through })).toBe(false)
+    const handyman = {
+      ...{ hired: [], random: 1, day, shift },
+      here: { place, through },
+    }
+    expect(after({ ...morning, handyman }).closedRooms).not.toContain(room)
   })
 
   it("waits for the goose to stop banging at its door", () => {

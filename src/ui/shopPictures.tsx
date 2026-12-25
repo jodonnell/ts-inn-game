@@ -898,8 +898,24 @@ export const WARE_PICTURES: Readonly<
   coffeeBreaks: QuickCup,
   gum: Gum,
 }
+/** A broom across a hammer. */
+const Tools = () => (
+  <svg viewBox="0 0 110 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M94 12L46 66" stroke="#2b1a12" strokeWidth="13" />
+      <path d="M94 12L46 66" stroke="#c08a4a" strokeWidth="6" />
+      <path d="M52 56L64 68L36 102L10 80Z" fill="#f0be57" strokeWidth="5" />
+      <path d="M44 72L24 90M52 78L36 96" stroke="#b97a26" strokeWidth="4" />
+      <path d="M28 30L88 94" stroke="#2b1a12" strokeWidth="15" />
+      <path d="M28 30L88 94" stroke="#85262c" strokeWidth="7" />
+      <path d="M8 34L36 8L48 20L22 46Z" fill="#b9b2a4" strokeWidth="5" />
+    </g>
+  </svg>
+)
+
 export const RepairPicture = Hammer
 export const BedPicture = FineBed
+export const LylePicture = Tools
 
 export const SHELF_PICTURES: Readonly<Record<ShelfId, Picture>> = {
   own: Manager,

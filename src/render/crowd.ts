@@ -33,6 +33,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed, type Sway } from "./swaying"
+import { LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
@@ -432,7 +433,7 @@ export const createCrowd = (
 
   /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
-    const { players, guests, maid } = state
+    const { players, guests, maid, handyman } = state
     const visitor = visitorAt(world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
@@ -441,6 +442,14 @@ export const createCrowd = (
             {
               kind: "maid" as const,
               person: { id: SALLY, place: maid.here.place },
+            },
+          ]
+        : []),
+      ...(handyman?.here
+        ? [
+            {
+              kind: "handyman" as const,
+              person: { id: LYLE, place: handyman.here.place },
             },
           ]
         : []),

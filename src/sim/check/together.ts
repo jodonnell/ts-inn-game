@@ -8,6 +8,8 @@ import { cupIdsOf, usedCupIdOf } from "../cups"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
 import { hasExtraOn } from "../extras"
+import { daysOfTell } from "../hiring"
+import { longestAnswer, QUARREL_LINES } from "../feud"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
@@ -69,12 +71,21 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.phone.day <= today &&
     state.maid.day <= today &&
     state.troubles.day <= today &&
+    (state.handyman?.day ?? 0) <= today &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&
     state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
-    // Sally answers a little after a player has begun to speak.
-    (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
+    // Sally answers a little after a player has begun to speak, or Lyle, and he her.
+    [state.maid.here?.says, state.handyman?.here?.says].every(
+      (says) =>
+        !says ||
+        says.since <=
+          step +
+            (QUARREL_LINES.includes(says.line)
+              ? longestAnswer(config)
+              : config.replySteps),
+    )
   )
 }
 
@@ -450,8 +461,12 @@ const suiteOf = ({ guestRooms }: World, room: string): string[] => [
  * its door is shut.
  */
 const areClosedRoomsRight: Rule = (world, state, config) => {
-  const { players, guests, maid } = state
-  const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
+  const { players, guests, maid, handyman } = state
+  const everybody = [
+    ...[...players, ...guests],
+    ...(maid.here ? [maid.here] : []),
+    ...(handyman?.here ? [handyman.here] : []),
+  ]
   const cart = cartOnFloor(state, config)
   return state.closedRooms.every(
     (room) =>
@@ -483,25 +498,25 @@ const areRepairsRight: Rule = (_, state, config) => {
 }
 
 /**
- * What Sally is paid more for changes once a day at most, after her first and until the
- * next one. She only speaks of it once it has, and only helps herself to coffee on a day
+ * What Sally is paid more for, and whether the handyman is hired, changes once a day at
+ * most, after her first and until the next one. She only speaks of it once it has, and only helps herself to coffee on a day
  * for which it is agreed on.
  */
 const areExtrasRight: Rule = (_, state, config) => {
-  const { extras, maid } = state
+  const { extras, maid, handyman } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   const { lasts, looksAgain } = config.maid.extras.coffeeBreaks
   const coffee = maid.here?.coffee
   return (
-    Object.values(extras).every((days) =>
+    [...Object.values(extras), handyman?.hired ?? []].every((days) =>
       days.every(
         (day, i) =>
           day > (days[i - 1] ?? config.maid.firstDay) && day <= today + 1,
       ),
     ) &&
     (maid.tells ?? []).every((id) =>
-      extras[id]?.some((day) => day <= maid.day),
+      daysOfTell(state, id).some((day) => day <= maid.day),
     ) &&
     (!coffee ||
       (hasExtraOn(state, "coffeeBreaks", maid.day) &&

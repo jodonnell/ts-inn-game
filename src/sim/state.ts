@@ -11,6 +11,7 @@ import type {
   Memories,
 } from "./guestState"
 import type { BedId, CallerId, ExtraId, InnItemId, ItemId } from "./config"
+import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -460,7 +461,7 @@ export type Maid = Readonly<{
    * What was agreed on or taken back, and she has yet to say to a player what she thinks of
    * it, one after another. It is missing once there is none.
    */
-  tells?: readonly ExtraId[]
+  tells?: readonly TellId[]
   /** Where she is, and what she does. It is missing while she isn't there. */
   here?: Readonly<{
     place: Place
@@ -490,6 +491,30 @@ export type Troubles = Readonly<{
   day: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+}>
+
+/** Lyle, whom the inn can hire by the day for cobwebs and floorboards: see handyman.ts. */
+export type Handyman = Readonly<{
+  /** The days as of which he is hired and let go by turns, as for `extras`. */
+  hired: readonly number[]
+  /** The state of his own random number generator. */
+  random: number
+  /** The last day for which it was drawn when he comes: at first that on which he was hired. */
+  day: number
+  /** That he is late on that day, or doesn't come. It is missing if he is in time. */
+  turnsUp?: "late" | "never"
+  /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */
+  shift?: Shift
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** The cobweb or board he goes to or is at, and for how many steps he has been at it. */
+    busy?: Readonly<{ id: string; steps: number }>
+    /** What he last said to Sally, or is about to answer her: see feud.ts. */
+    says?: Guest["says"]
+  }>
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -640,6 +665,8 @@ export type GameState = Readonly<{
   phone: Phone
   bookings: Bookings
   maid: Maid
+  /** It is missing until he is hired for the first time: see hiring.ts. */
+  handyman?: Handyman
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
   /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */

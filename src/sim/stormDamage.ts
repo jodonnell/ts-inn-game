@@ -23,11 +23,18 @@ import { isOn, middleOf, type Place, type World } from "./world"
  */
 
 /** Where everybody is who could be shut in. */
-const placesOf = ({ players, guests, maid, goose }: GameState): Place[] =>
+const placesOf = ({
+  players,
+  guests,
+  maid,
+  handyman,
+  goose,
+}: GameState): Place[] =>
   [
     ...players,
     ...guests,
     ...(maid.here ? [maid.here] : []),
+    ...(handyman?.here ? [handyman.here] : []),
     ...(isLooseGoose(goose) ? [goose] : []),
   ].map(({ place }) => place)
 
@@ -47,19 +54,19 @@ const isAnybodyThere = (
   room: string,
   config: Config,
 ): boolean => {
-  const { guests, maid, goose } = state
+  const { guests, maid, handyman, goose } = state
   const here = {
     ...state,
     players: state.players.filter(({ away }) => !away),
   }
   const door = doorOf(world, room)
-  const walkers = [...guests, ...(maid.here ? [maid.here] : [])]
+  const walkers = [...guests, maid.here, handyman?.here]
   return (
     placesOf(here).some((place) => isBehind(world, room, place)) ||
     (door !== undefined &&
       (isInDoorway(door, here, config) ||
         (isLooseGoose(goose) && goose.door === door.id))) ||
-    walkers.some(({ through }) => through?.to === room) ||
+    walkers.some((each) => each?.through?.to === room) ||
     maid.here?.room === room
   )
 }

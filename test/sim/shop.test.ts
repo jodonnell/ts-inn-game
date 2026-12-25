@@ -5,6 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { bedIdOf, nextBed } from "@/src/sim/betterBeds"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { changeExtra, extrasIn, NO_EXTRAS } from "@/src/sim/extras"
+import { changeHire } from "@/src/sim/hiring"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
@@ -318,7 +319,10 @@ describe("the shelves of the shop", () => {
       (extras, id) => changeExtra({ extras }, id, firstDay),
       NO_EXTRAS,
     )
-    expect(lit({ ...first, extras })).toEqual([])
+    // Lyle is still to be hired there, after all that is for Sally.
+    expect(lit({ ...first, extras })).toEqual(["extra"])
+    const handyman = changeHire(first, firstDay)
+    expect(lit({ ...first, extras, handyman })).toEqual([])
     expect(lit(onDay(shopping(0), firstDay + 1))).toEqual([])
   })
 

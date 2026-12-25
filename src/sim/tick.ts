@@ -12,6 +12,7 @@ import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers } from "./doorClosers"
+import { stepFeud } from "./feud"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -23,6 +24,7 @@ import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFirstDay } from "./firstDay"
+import { stepHandyman } from "./handyman"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
 import { stepMaid } from "./maid"
@@ -200,6 +202,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepParrot(world, before, state, config),
   stepCat,
   stepMaid,
+  stepHandyman,
+  (world, state, config, { before }) => stepFeud(world, before, state, config),
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),

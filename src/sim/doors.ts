@@ -13,7 +13,7 @@ import {
 /** What tells whether a door can be used. */
 type Doors = Pick<
   GameState,
-  "doors" | "players" | "guests" | "maid" | "closedRooms"
+  "doors" | "players" | "guests" | "maid" | "handyman" | "closedRooms"
 >
 
 /** What a press on a door does: open it, or close it. */
@@ -47,11 +47,16 @@ export const isTouching = (
  */
 export const isInDoorway = (
   door: InnDoor,
-  { players, guests, maid }: Pick<GameState, "players" | "guests" | "maid">,
+  {
+    players,
+    guests,
+    maid,
+    handyman,
+  }: Pick<GameState, "players" | "guests" | "maid" | "handyman">,
   config: Config,
 ) =>
-  [...players, ...guests, ...(maid.here ? [maid.here] : [])].some(({ place }) =>
-    isTouching(door, place, config),
+  [...players, ...guests, maid.here, handyman?.here].some(
+    (each) => each && isTouching(door, each.place, config),
   )
 
 /** Whether a door is boarded up, as it leads into a closed guest room. */
@@ -98,7 +103,7 @@ export const farCloseTapOf = (
  */
 export const pressDoor = (
   world: World,
-  state: Pick<GameState, "doors" | "players" | "guests" | "maid">,
+  state: Pick<GameState, "doors" | "players" | "guests" | "maid" | "handyman">,
   { door, opens }: DoorTap,
   config: Config,
 ): GameState["doors"] => {

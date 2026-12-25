@@ -104,6 +104,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     earned: ___________________,
     parrot: ____________________,
     cat: _____________________,
+    handyman: ______________________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
@@ -111,6 +112,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [_______________, ________________, _________________]
   void [__________________, ___________________]
   void [____________________, _____________________]
+  void [______________________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -842,8 +844,8 @@ it.each([
   91,
   // The last in which nothing went wrong by chance
   92,
-  // The last in which nobody phoned for a room for tomorrow, and with a name for each
-  // thing that is so of a guest
+  // The last in which nobody phoned for a room for tomorrow, and there was nobody else
+  // to hire, and with a name for each thing that is so of a guest
   93,
 ])("refuses a save of version %i", (version) => {
   expect(SAVE_VERSION).toBe(94)
