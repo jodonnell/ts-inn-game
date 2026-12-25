@@ -144,7 +144,7 @@ export const createEars = ({
 
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
-  const { hearMice, hearGoose, hearBites } = createAnimalEars({
+  const { hearMice, hearGoose, hearBites, hearSkunk } = createAnimalEars({
     ...{ listener, play, config },
   })
   const { floodHeard, hearDrain } = createWaterEars({
@@ -341,6 +341,7 @@ export const createEars = ({
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     hearGoose(last, state)
+    hearSkunk(last, state)
     hearDrain(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {

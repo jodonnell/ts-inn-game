@@ -349,6 +349,7 @@ export const es: Language = {
     ouch: "¡AAAY! ¡Mi trasero!",
     itFollowsMe: "¡Me sigue! ¡A la puerta de la calle!",
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
+    itIsHungry: "No deja de olfatear el contenedor.",
     easyNow: "Tranquila. Que nadie corra.",
     needABath: "Ay, Dios. Necesito un baño. Ya.",
     goodSkunk: "Buena mofeta. Hala, a casa.",
@@ -431,6 +432,10 @@ export const es: Language = {
   stars: "{{stars}} de 5 estrellas",
   checkingOut:
     "El huésped de la habitación {{room}} espera en recepción para irse",
+  skunkIn: {
+    street: "Hay una mofeta ante la puerta de la calle",
+    inn: "Hay una mofeta dentro de la posada",
+  },
   newAtDesk: "Hay un huésped nuevo en recepción",
   checkedOut:
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",

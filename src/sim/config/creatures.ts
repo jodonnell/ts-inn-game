@@ -149,6 +149,10 @@ export const CREATURES = {
     offTiles: 3,
     /** At which minute of the day it has had enough */
     leavesAt: 19 * 60 + 15,
+    /** After how many steps somebody who watches it says what it is after, and how often */
+    // 3 seconds, and half a minute
+    hungrySteps: 60,
+    hungryEvery: 600,
     /** How near somebody who runs frightens it, or a door that is shut on it, and who
      * is sprayed */
     frightTiles: 4,

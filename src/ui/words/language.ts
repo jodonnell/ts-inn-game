@@ -286,6 +286,8 @@ export type Language = Readonly<{
   /** For screen readers: on screen they are drawn. */
   stars: string
   checkingOut: string
+  /** Where a skunk is that one can't see. */
+  skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   checkedOut: string
   stormGotInto: string

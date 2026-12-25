@@ -355,6 +355,7 @@ export const en: Language = {
     ouch: "OWWW! My behind!",
     itFollowsMe: "It follows me! To the front door!",
     shutTheDoor: "It's out! Quick, shut the door!",
+    itIsHungry: "It keeps sniffing at the big bin.",
     easyNow: "Easy. Easy. Nobody runs.",
     needABath: "Oh god. I need a bath. Now.",
     goodSkunk: "Good skunk. Off you go.",
@@ -436,6 +437,10 @@ export const en: Language = {
   },
   stars: "{{stars}} out of 5 stars",
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
+  skunkIn: {
+    street: "There is a skunk by the front door",
+    inn: "There is a skunk in the inn",
+  },
   newAtDesk: "A new guest is at the front desk",
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
   stormGotInto:

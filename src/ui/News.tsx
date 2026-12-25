@@ -10,6 +10,8 @@ type NewsProps = Readonly<{
   checkingOut: readonly string[]
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
+  /** Where there is a skunk that this player can't see. */
+  skunkIn: "street" | "inn" | null
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
@@ -24,7 +26,7 @@ type NewsProps = Readonly<{
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
  * done so, that the storm has got into a room or one is repaired, that somebody new is
- * at the desk, and that they can go to bed. It is there without any news too, or the
+ * at the desk, that there is a skunk, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
 export const News = ({
@@ -32,6 +34,7 @@ export const News = ({
   friend,
   checkingOut,
   isNewAtDesk,
+  skunkIn,
   checkedOut,
   stormGotInto,
   repaired,
@@ -47,6 +50,11 @@ export const News = ({
     {isNewAtDesk && (
       <div className="note">
         <p>{words.newAtDesk()}</p>
+      </div>
+    )}
+    {skunkIn && (
+      <div className="note">
+        <p>{words.skunkIn(skunkIn)}</p>
       </div>
     )}
     {checkedOut.map((each) => (

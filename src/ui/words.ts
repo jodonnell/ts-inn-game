@@ -128,6 +128,7 @@ export const createWords = (locale: Locale) => {
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
+    skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),
     newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),

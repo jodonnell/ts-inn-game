@@ -38,6 +38,7 @@ import {
   checkedOutFor,
   checkingOutFor,
   repairedFor,
+  skunkInFor,
   stormGotIntoFor,
 } from "./hud/news"
 import {
@@ -84,6 +85,8 @@ export type Hud = Readonly<{
   checkingOut: readonly string[]
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
+  /** Where there is a skunk that this player can't see, if there is one. */
+  skunkIn: "street" | "inn" | null
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -173,6 +176,7 @@ export const hudOf = (
       (guest) =>
         isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
     ),
+    skunkIn: skunkInFor(world, current, isSeen),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     repaired: repairedFor(world, current, config),

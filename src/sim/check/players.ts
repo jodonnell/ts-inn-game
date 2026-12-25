@@ -45,7 +45,7 @@ const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }
 const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
-  ...{ easyNow: 0, needABath: 0, goodSkunk: 0 },
+  ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },

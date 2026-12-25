@@ -4,6 +4,9 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { laterDay } from "@/src/sim/laterDay"
+import { innWorld } from "@/src/sim/rooms"
+import { tick } from "@/src/sim/tick"
 import { SMELLS } from "@/src/sim/stench"
 import { stayOf } from "@/src/sim/stays"
 import { sendSkunk } from "@/src/sim/skunk"
@@ -25,7 +28,7 @@ import {
 } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR } from "./saturday"
+import { at, DAY, HOUR, minutesOf } from "./saturday"
 import { HOLD, PRESS } from "./states"
 import { EAGER, morning as upstairs, untilSo } from "./downstairs"
 import { awakeSince, outOfBed } from "./tired"
@@ -200,6 +203,14 @@ describe("a skunk", () => {
     expect(led.some(does("warns", "sprays"))).toBe(false)
     const gone = until(led.at(-1)!, ({ skunk }) => !skunk)
     expect(gone.length).toBeLessThan(15 * SECOND)
+  })
+
+  it("has whoever watches it say what it is after, now and then", () => {
+    const start = sitting(past(sitting(MAT), 2))
+    const says = (states: readonly GameState[]) =>
+      states.map(({ players }) => players[0].said?.choice)
+    expect(says(after(start, 5))).toContain("itIsHungry")
+    expect(says(after(sitting(inn.desk), 5))).not.toContain("itIsHungry")
   })
 
   it("goes back to its place by the door once there is nothing to follow", () => {
@@ -526,5 +537,51 @@ describe("a skunk by an open front door", () => {
       ({ guests }) => guests[0].says?.line ?? [],
     )
     expect(says).toContain("isThatASkunk")
+  })
+})
+
+describe("a skunk on a day in the inn", () => {
+  it("can be led off alone, with the rubbish of a guest", () => {
+    const day = laterDay(innWorld, {
+      seed: 1,
+      players: ["ann"],
+      event: "skunk",
+    })
+    const ann = day.players[0]
+    // At the door of the street with the bag, as fetching that is like on any day
+    const bags = { [`bag-${ROOM}-1`]: { kind: "carried", by: "ann" } } as const
+    const start = { ...day, bags, players: [{ ...ann, place: INSIDE }] }
+    let state: GameState = start
+    let isOver = false
+    for (let i = 0; i < 90 * SECOND && !isOver; i += 1) {
+      const { place, talk } = state.players[0]
+      const { skunk, doors } = state
+      const isOut = isInStreet(innWorld, place)
+      const isFar = skunk && tiles(place, skunk.place) > 2.5
+      const waits = !skunk || skunk.does === "comes" || (isOut && isFar)
+      const goes = isOut && place.x > MAT.x - TILE / 4 ? WAY_OUT : MAT
+      const opens = !doors[DOOR.id] && !waits && !isOut && !talk
+      const input = opens ? PRESS : waits ? NO_INPUT : towards(place, goes)
+      const next = frozenTick(innWorld, state, { ann: input })
+      isOver = state.skunk !== undefined && next.skunk === undefined
+      state = next
+    }
+    expect(isOver).toBe(true)
+    expect(reeks(state)).toEqual([false])
+  })
+
+  it("does no harm if nobody ever sees to it, and is gone by night", () => {
+    let state = laterDay(innWorld, {
+      seed: 2,
+      players: ["ann"],
+      event: "skunk",
+    })
+    const end = 2 * DAY + 20 * HOUR
+    while (minutesOf(state) < end) {
+      state = tick(innWorld, state, {})
+      if (state.step % 400 === 0) expect(stateOf(state, innWorld)).toBe(state)
+    }
+    expect(state.skunk).toBeUndefined()
+    expect(reeks(state)).toEqual([false])
   })
 })

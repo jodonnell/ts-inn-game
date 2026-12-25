@@ -372,6 +372,16 @@ export const stepSkunk = (
     return { ...state, skunk: shove(floor, skunk) }
   if (getsFright(around, skunk, before, pressed))
     return frighten(around, skunk, before.doors)
+  const { hungrySteps, hungryEvery } = config.skunk
+  const isHungry =
+    skunk.does === "sits" &&
+    (step - skunk.since) % hungryEvery === hungrySteps &&
+    playersNear(floor, doors, skunk, players, config).length > 0
+  if (isHungry)
+    return {
+      ...state,
+      players: nearestSays(players, skunk.place, "itIsHungry", step),
+    }
   const next = act(around, skunk)
   const isOff =
     next.does === "follows" &&
