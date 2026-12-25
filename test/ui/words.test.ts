@@ -920,17 +920,20 @@ describe("the words of hints", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
       "fuses",
+      ...(["plug", "cord"] as const),
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire"],
       "Put the power back on",
+      ...["Pull the plug", "Take the washer by its cord"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
+      ...["Pulling the plug", "Taking the cord"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })

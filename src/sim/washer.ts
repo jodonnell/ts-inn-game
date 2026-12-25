@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import type { GameState, Walker } from "./state"
+import type { GameState } from "./state"
 import {
   findRoom,
   isOverlapping,
@@ -14,14 +14,21 @@ import {
  * walkingWasher.ts.
  */
 
-/** The id of the job that its plug is. */
-export const PLUG = "plug"
+/** The id of the job that it is, whether for its plug or its cord. */
+export const WASHER = "washer"
 
 type Around = Pick<GameState, "walker">
 
-/** The washer while somebody has hold of it, so that its plug is to be had. */
-export const heldWasher = ({ walker }: Around): Walker | undefined =>
-  walker?.does === "held" ? walker : undefined
+/**
+ * What there is to do at the washer: pull its plug, while somebody has hold of it, and
+ * then take it by the cord, unless somebody has.
+ */
+export const washerJobOf = ({ walker }: Around): "plug" | "cord" | undefined =>
+  walker?.does === "held"
+    ? "plug"
+    : walker?.does === "off" && walker.by === undefined
+      ? "cord"
+      : undefined
 
 /** The room that the washer belongs in, if there is one. */
 export const closetOf = ({ rooms }: World): string | undefined =>

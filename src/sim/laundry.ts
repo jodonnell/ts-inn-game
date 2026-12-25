@@ -73,7 +73,7 @@ export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
 type Stocked = Pick<
   GameState,
-  "step" | "playFrom" | "power" | "linen" | "towels" | "laundry"
+  "step" | "playFrom" | "power" | "linen" | "towels" | "laundry" | "walker"
 >
 type Around = Stocked & Pick<GameState, "fixtures" | "litter">
 
@@ -83,12 +83,16 @@ const nowIn = (
   config: Config,
 ) => timeOf({ step: cutSince(power) ?? step, playFrom }, config)
 
-/** Whether a machine has something in it that isn't done yet. */
+/**
+ * Whether a machine has something in it that isn't done yet, or is the washer while that
+ * walks about: see walkingWasher.ts.
+ */
 export const isRunning = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "walker">,
   machine: Machine,
   config: Config,
 ): boolean => {
+  if (machine === "washer" && state.walker) return true
   const load = state.laundry[machine]
   return load !== null && nowIn(state, config) < load.until
 }

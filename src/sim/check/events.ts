@@ -196,6 +196,7 @@ export const eventsIn = (
       door: maybe(keyOf(world.guestRooms)),
       until: maybe(whole(0, MOST_STEPS + config.washer.holds.to)),
       work: maybe(whole(1, config.washer.plugSteps - 1)),
+      by: maybe(isId),
     }),
     // It never gets into any other room.
     ({ place }) => isWhereWasherGoes(world, place),

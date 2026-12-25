@@ -486,8 +486,10 @@ export type Walker = Readonly<{
   door?: string
   /** The step in which it slips away from the one player who holds it. */
   until?: number
-  /** How many steps of work its plug has had. It is missing if there were none. */
+  /** How many steps of work its plug or its cord has had. It is missing if there were none. */
   work?: number
+  /** The id of the player who has it by the cord. It is missing if nobody has. */
+  by?: string
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

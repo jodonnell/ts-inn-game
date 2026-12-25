@@ -8,7 +8,7 @@ import { freshPot } from "./pot"
 import { shared } from "./shared"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
-import { areaOfWasher, heldWasher, PLUG } from "./washer"
+import { areaOfWasher, WASHER, washerJobOf } from "./washer"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
@@ -20,7 +20,8 @@ export type Job = Rect &
     id: string
     type:
       | Fixture["type"]
-      | ("mud" | "toilet" | "fire" | "fuses" | "plug" | "web" | "board")
+      | ("mud" | "toilet" | "fire" | "fuses" | "plug" | "cord")
+      | ("web" | "board")
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -106,19 +107,20 @@ const fusesIn = (
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
 
-/** The plug of the washer that walks, while somebody has hold of that. */
-const plugsIn = (
+/** The plug of the washer that walks, or its cord, while there is that to do. */
+const washersIn = (
   world: World,
   state: GameState,
   room: string,
   config: Config,
 ): Job[] => {
-  const held = heldWasher(state)
-  if (!held || roomAt(world, held.place) !== room) return []
-  const { place, work = 0 } = held
-  const { plugSteps: workSteps } = config.washer
-  const area = areaOfWasher(place, config)
-  return [{ ...area, id: PLUG, type: "plug", workSteps, work }]
+  const { walker } = state
+  const type = washerJobOf(state)
+  if (!walker || !type || roomAt(world, walker.place) !== room) return []
+  const { place, work = 0 } = walker
+  const { plugSteps, cordSteps } = config.washer
+  const workSteps = type === "plug" ? plugSteps : cordSteps
+  return [{ ...areaOfWasher(place, config), id: WASHER, type, workSteps, work }]
 }
 
 /** The cobwebs that hang in a room. */
@@ -168,7 +170,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, the plug of a washer, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, a washer that walked in, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -188,7 +190,7 @@ export const jobsIn = (
   ...toiletsIn(world, state, room, config),
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
-  ...plugsIn(world, state, room, config),
+  ...washersIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -220,7 +222,7 @@ export const workOn = (
 ): number => {
   if (id === FIRE) return fire.work
   if (id === FUSES) return workOnFuses({ power })
-  if (id === PLUG) return walker?.work ?? 0
+  if (id === WASHER) return walker?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

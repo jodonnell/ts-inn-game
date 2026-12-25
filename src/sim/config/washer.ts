@@ -26,6 +26,16 @@ export const WASHER = {
     /** How many steps it takes to pull its plug. */
     // 3.5 seconds, so that it takes one player a few goes
     plugSteps: 70,
+    /** After how many minutes of the clock it stops by itself. */
+    // 2 and a half minutes
+    lasts: 4 * 60,
+    /** How many steps it takes to take it by the cord, once that is out. */
+    cordSteps: 8,
+    /** How fast it then follows, from how far off, and how far its cord goes. */
+    // 128 px a second, so that who walks doesn't lose it
+    followSpeed: 640,
+    followsTiles: 1.4,
+    leashTiles: 6,
     /** How far from its middle it keeps from walls and furniture. */
     half: 0.45,
   },

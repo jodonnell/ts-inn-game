@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { doorTapOf } from "@/src/sim/doors"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { placesForLaundry } from "@/src/sim/laundry"
+import { linenIdsOf } from "@/src/sim/linen"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -214,5 +218,118 @@ describe("who gets hold of the washer", () => {
     const idle = { ...NO_INPUT, away: "briefly" as const }
     const next = tick(world, start, { p1: idle, p2: idle })
     expect(isHeld(next)).toBe(false)
+  })
+})
+
+/** The washer with its plug out, in the hallway at a place, with players there. */
+const pulledOut = (place: Place, ...players: Place[]): GameState => {
+  const state = loose(place, ...players)
+  const { door: _, ...walker } = state.walker!
+  void _
+  return { ...state, walker: { ...walker, does: "off" } }
+}
+const hasCord = ({ walker }: GameState, id = "p1") => walker?.by === id
+
+describe("the washer with its plug out", () => {
+  const door = world.rooms[CLOSET].doors[0]
+  const inFront = world.rooms[HALLWAY].markers[door.to.marker]
+  const open = (state: GameState): GameState => ({
+    ...state,
+    doors: { ...state.doors, [door.id]: true },
+  })
+
+  it("stops by itself if nobody gets it, after some hours", () => {
+    const start = at(loose(MIDDLE, inLobby), day * DAY + 12 * HOUR)
+    const began = start.step - stepsIn(rules.lasts, CONFIG)
+    const walker = { ...start.walker!, began: began + 3 }
+    const states = hold({ ...start, walker }, [], 5)
+    expect(states[1].walker!.does).not.toBe("off")
+    expect(states.at(-1)!.walker!.does).toBe("off")
+  })
+
+  it("stands there until somebody takes it by the cord, and then follows them", () => {
+    const start = pulledOut(MIDDLE, off(MIDDLE, 1, 0))
+    expect(hold(start, [], 50).at(-1)!.walker!.place).toEqual(MIDDLE)
+    expect(jobIn(start)).toMatchObject({ type: "cord" })
+    const taken = hold(start, ["p1"], rules.cordSteps + CONFIG.tapSteps + 2).at(
+      -1,
+    )!
+    expect(hasCord(taken)).toBe(true)
+    expect(jobIn(taken)).toBeNull()
+    expect(stateOf(taken, world)).toBe(taken)
+    const walks = { p1: { ...NO_INPUT, moveX: 1 as const } }
+    let now = taken
+    for (let i = 0; i < 100; i += 1) now = tick(world, now, walks)
+    expect(now.walker!.place.x).toBeGreaterThan(MIDDLE.x + 10 * TILE)
+    expect(hasCord(now)).toBe(true)
+  })
+
+  it("is back in its place once they have led it into the closet", () => {
+    const inside = middleOf(world.rooms[CLOSET].floors[0])
+    const start = pulledOut(inFront, inside)
+    const led = open({ ...start, walker: { ...start.walker!, by: "p1" } })
+    const states = play(led, ({ walker }) => !walker, 300)
+    expect(distance(states.at(-2)!.walker!.place, HOME)).toBeLessThan(TILE)
+  })
+
+  it("waits at a shut door, and can't be shut in one", () => {
+    const inside = middleOf(world.rooms[CLOSET].floors[0])
+    const start = pulledOut(inFront, inside)
+    const led = { ...start, walker: { ...start.walker!, by: "p1" } }
+    const shut = {
+      ...led,
+      doors: { ...led.doors, [door.id]: false },
+    }
+    const waits = hold(shut, [], 40).at(-1)!
+    expect(roomAt(world, waits.walker!.place)).toBe(HALLWAY)
+    const inDoorway = {
+      ...open(led),
+      walker: { ...led.walker, place: middleOf(door.doorway!) },
+    }
+    expect(doorTapOf(world, door, inDoorway, CONFIG)).toBeNull()
+  })
+
+  it("is let go of by who leaves it behind, is away, or goes elsewhere", () => {
+    const { floors } = world.rooms[HALLWAY]
+    const far = { x: floors[0].x + TILE, y: MIDDLE.y }
+    for (const place of [far, inLobby]) {
+      const start = pulledOut(MIDDLE, place)
+      const led = { ...start, walker: { ...start.walker!, by: "p1" } }
+      expect(hasCord(hold(led, [], 1).at(-1)!)).toBe(false)
+    }
+    const start = pulledOut(MIDDLE, off(MIDDLE, 1, 0))
+    const led = { ...start, walker: { ...start.walker!, by: "p1" } }
+    const gone = { p1: { ...NO_INPUT, away: "briefly" as const } }
+    const next = tick(world, led, gone)
+    expect(hasCord(next)).toBe(false)
+    expect(next.walker).toBeDefined()
+  })
+
+  it("is back in its place by the next day, whatever became of it", () => {
+    for (const start of [pulledOut(MIDDLE, inLobby), loose(MIDDLE, inLobby)]) {
+      const players = start.players.map((each) => ({ ...each, inBed: day }))
+      const asleep = tick(world, { ...start, players }, {})
+      expect(asleep.walker).toBeUndefined()
+      const next = at(start, (day + 1) * DAY + CONFIG.newDay + 1)
+      expect(tick(world, next, {}).walker).toBeUndefined()
+    }
+  })
+
+  it("washes nothing while it is out of its place", () => {
+    const dirty = { kind: "carried", by: "p1", is: "used" } as const
+    const byIt = { x: HOME.x, y: world.rooms[CLOSET].markers.entrance.y }
+    const kindsAt = (state: GameState) =>
+      placesForLaundry(world, state, "p1", CLOSET, CONFIG).map(
+        ({ tap }) => tap.kind,
+      )
+    const [linen] = linenIdsOf(world, CONFIG)
+    const start = {
+      ...pulledOut(MIDDLE, byIt),
+      linen: { [linen]: dirty },
+    }
+    expect(kindsAt(start)).not.toContain("washLinen")
+    const { walker: _, ...home } = start
+    void _
+    expect(kindsAt(home)).toContain("washLinen")
   })
 })

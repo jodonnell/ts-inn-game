@@ -499,6 +499,7 @@ const SHAPE = [
   "visit.told: number",
   "visit: null",
   "walker.began: number",
+  "walker.by: string",
   "walker.does: string",
   "walker.door: string",
   "walker.place.room: string",
@@ -506,9 +507,11 @@ const SHAPE = [
   "walker.place.y: number",
   "walker.random: number",
   "walker.since: number",
+  "walker.until: number",
   "walker.way[].room: string",
   "walker.way[].x: number",
   "walker.way[].y: number",
+  "walker.work: number",
   "webs[].backAt: number",
   "webs[].work: number",
   "wind.again: number",
@@ -913,7 +916,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ walker }) => walker?.does === "bangs",
     { latest: Infinity },
   )
+  const walker = walks.at(-1)!.walker!
+  const washers: GameState[] = [
+    { ...known, walker: { ...walker, does: "held", until: step, work: 1 } },
+    { ...known, walker: { ...walker, does: "off", by: "ann" } },
+  ]
   const states = [
+    ...washers,
     ...[rainy, mouseComes, washerSets, ...walks.filter((_, i) => i % 10 === 0)],
     walks.at(-1)!,
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],

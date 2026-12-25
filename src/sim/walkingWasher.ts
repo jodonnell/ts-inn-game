@@ -1,12 +1,15 @@
+import { isNight } from "./bedtime"
+import { dayOf, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { numberIn, randomBelow } from "./random"
-import { goAlong } from "./scurrying"
+import { FAR_PER_TILE, floorOf, goAlong, reachedFrom, wayTo } from "./scurrying"
 import type { GameState, Walker } from "./state"
 import {
   closetOf,
   fits,
   hallwayOf,
-  PLUG,
+  isWhereWasherGoes,
+  WASHER,
   spotOfWasher,
   wayOutOf,
 } from "./washer"
@@ -20,7 +23,12 @@ import { distance, middleOf, roomAt, type Place, type World } from "./world"
  *
  * It shies away from a player who comes near, straight ahead. So one can drive it against
  * a wall, where it is held for a moment before it slips away along that. Between two
- * players it can't get away at all. While it is held, its plug can be pulled.
+ * players it can't get away at all. While it is held, its plug can be pulled. If nobody
+ * does, it stops by itself after some hours.
+ *
+ * With its plug out it follows whoever has it by the cord, back into the closet, and there
+ * into its place. Who gets too far ahead, or goes elsewhere, lets go of the cord, and
+ * anybody can take it again. Wherever it is, it is back in its place by the next day.
  */
 
 /** How far it moves at a time as it is worked out where it fits. */
@@ -200,7 +208,66 @@ const besidePlayers = (
   return { ...held, random, until: step + value }
 }
 
-type Did = Readonly<{ walker: Walker; opens?: string }>
+/** It has no `walker` once it is back in its place. */
+type Did = Readonly<{ walker?: Walker; opens?: string }>
+
+/** The player who has it by the cord, while they are near enough and where it can go. */
+const leaderOf = (
+  world: World,
+  { players }: GameState,
+  { place, by }: Walker,
+  { washer, unitsPerTile }: Config,
+): Place | undefined => {
+  const leader = players.find(({ id }) => id === by)
+  if (!leader || leader.away || leader.inBed !== undefined) return undefined
+  const isNear =
+    distance(leader.place, place) <= washer.leashTiles * unitsPerTile
+  return isNear && isWhereWasherGoes(world, leader.place)
+    ? leader.place
+    : undefined
+}
+
+/** It goes after who has it by the cord, or into its place from anywhere in the closet. */
+const follow = (
+  world: World,
+  state: GameState,
+  walker: Walker,
+  config: Config,
+): Walker | undefined => {
+  const { followSpeed, followsTiles } = config.washer
+  const { place } = walker
+  if (roomAt(world, place) === closetOf(world)) {
+    const next = goAlong(place, [spotOfWasher(world)!], followSpeed)
+    return next.way.length > 0 ? { ...walker, place: next.place } : undefined
+  }
+  const { by, ...left } = walker
+  if (by === undefined) return walker
+  const leader = leaderOf(world, state, walker, config)
+  if (!leader) return left
+  if (distance(leader, place) <= followsTiles * config.unitsPerTile)
+    return walker
+  const floor = floorOf(world, config)
+  const end = floor.cellAt(leader)
+  const most = 2 * config.washer.leashTiles * FAR_PER_TILE
+  const way = reachedFrom(
+    ...([floor, state.doors, floor.cellAt(place), [], 0, most, 0] as const),
+  ).find(({ cell }) => cell === end)
+  // Behind a shut door it waits for them.
+  if (!way) return walker
+  const next = goAlong(place, wayTo(floor, way), followSpeed)
+  return { ...walker, place: next.place }
+}
+
+/** The player who works on it, or the nearest of them, who then has it by the cord. */
+const workerAt = (
+  { players }: GameState,
+  { place }: Walker,
+): string | undefined =>
+  players
+    .filter(({ workIn }) => workIn !== undefined)
+    .toSorted(
+      (one, other) => distance(one.place, place) - distance(other.place, place),
+    )[0]?.id
 
 /** What it does in a step. */
 const act = (
@@ -213,7 +280,9 @@ const act = (
   const { shakesSteps, bangsSteps, speed, slipSpeed } = config.washer
   const { does } = walker
   const spent = step - walker.since
-  if (does === "off") return { walker }
+  if (does === "off") return { walker: follow(world, state, walker, config) }
+  if (step - walker.began >= stepsIn(config.washer.lasts, config))
+    return { walker: begin(walker, "off", step) }
   if (does === "shakes")
     return spent < shakesSteps
       ? { walker }
@@ -253,17 +322,21 @@ const act = (
   }
 }
 
-/** How far its plug is out, after a step in which these jobs were worked on. */
-const pull = (
+/** The washer after a step in which these jobs were worked on: its plug, or its cord. */
+const workOnIt = (
+  state: GameState,
   walker: Walker,
   worked: readonly string[],
-  step: number,
-  { washer: { plugSteps } }: Config,
+  { washer: { plugSteps, cordSteps } }: Config,
 ): Walker => {
   const { work: before = 0, ...rest } = walker
-  if (walker.does === "off") return walker
-  const work = workAfter(worked, PLUG, before)
-  if (work >= plugSteps) return begin(rest, "off", step)
+  const isOff = walker.does === "off"
+  const work = workAfter(worked, WASHER, before)
+  if (work >= (isOff ? cordSteps : plugSteps)) {
+    const by = workerAt(state, walker)
+    const off = isOff ? rest : begin(rest, "off", state.step)
+    return { ...off, ...(by !== undefined && { by }) }
+  }
   if (work === before) return walker
   return work > 0 ? { ...rest, work } : rest
 }
@@ -272,14 +345,23 @@ const pull = (
 export const stepWalker = (
   world: World,
   state: GameState,
+  worked: readonly string[],
   config: Config,
-  { worked }: Readonly<{ worked: readonly string[] }>,
-): Partial<GameState> => {
-  if (!state.walker) return {}
-  const before = pull(state.walker, worked, state.step, config)
-  const { walker, opens } = act(world, state, before, config)
+): GameState => {
+  const { walker: before, ...others } = state
+  if (!before) return state
+  const { step, playFrom } = state
+  const [today, itsDay] = [step, before.began].map((each) =>
+    dayOf(timeOf({ step: each, playFrom }, config), config),
+  )
+  if (isNight(state) || today > itsDay) return others
+  const { walker, opens } = act(
+    ...([world, state, workOnIt(state, before, worked, config)] as const),
+    config,
+  )
   return {
-    walker,
+    ...others,
+    ...(walker && { walker }),
     ...(opens !== undefined && { doors: { ...state.doors, [opens]: true } }),
   }
 }

@@ -182,7 +182,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   stepStormDamage,
-  stepWalker,
   stepTrouble,
 ]
 
@@ -234,10 +233,11 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const next = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  return stepWalker(world, next, worked, config)
 }
 
 /**
