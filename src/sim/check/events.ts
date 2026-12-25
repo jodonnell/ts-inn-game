@@ -1,4 +1,4 @@
-import { CHOIR_SONG, isSingerId } from "../choir"
+import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
@@ -171,6 +171,8 @@ export const eventsIn = (
       look: whole(0, config.arrivals.looks - 1),
       way: maybe(isWay),
       out: maybe(isTrue),
+      after: maybe(isId),
+      quiet: maybe(isStep),
     }),
     ({ id }) => isSingerId(id, config),
   )
@@ -187,7 +189,7 @@ export const eventsIn = (
       frontDoorOf(world) !== undefined &&
       singers.length > 0 &&
       idsOf(singers).size === singers.length &&
-      (says === undefined || CHOIR_SONG.some((line) => line === says.line)),
+      (says === undefined || CHOIR_LINES.some((line) => line === says.line)),
   )
 
   /** All that is drawn for a day is on it. */
@@ -198,12 +200,14 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      choirAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, choirAt }) =>
+      [rain, mouseAt, choirAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, choirAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )

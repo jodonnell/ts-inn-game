@@ -5,13 +5,14 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isSomebodyIn } from "./intruding"
 import { randomBelow } from "./random"
-import { isWithin } from "./reach"
+import { isWithin, nearestInReach } from "./reach"
 import { floorOf, goAlong, reachedFrom, wayTo, type Floor } from "./scurrying"
 import { shared } from "./shared"
 import { wakeBySong } from "./singing"
-import { lineSteps } from "./speech"
-import type { Choir, GameState, Singer } from "./state"
-import { frontDoorOf } from "./visitor"
+import { bodyOf } from "./standing"
+import { isSaidBy, lineSteps } from "./speech"
+import type { Choir, GameState, Guest, Player, Singer } from "./state"
+import { AS_GUEST, frontDoorOf } from "./visitor"
 import {
   distance,
   isInStreet,
@@ -26,8 +27,12 @@ import {
  * A choir that has nowhere else to rehearse comes in by the front door, early on a later
  * day, and sings in the lobby while people sleep. They all sing one line after another,
  * and with each of them any guest who sleeps can wake: less likely the fewer sing, and
- * with the door to the hallway shut. After a while they all go out by themselves, meet in
- * the street, and are off.
+ * with the door to the hallway shut.
+ *
+ * A player beside one of them can ask them to keep it down. They are quiet for a moment, and
+ * come along with who asked, one with each player, until they are out in the street. There
+ * they stay. Who loses their player goes back to sing. After a while they all go out by themselves, meet in
+ * the street, and are off: with something nice and a tip, if hardly anybody woke.
  */
 
 /** The lines of their song, in order. */
@@ -40,6 +45,12 @@ const idOf = (number: number) => `choir-${number + 1}`
 /** Whether one of a choir can have this id. */
 export const isSingerId = (id: string, { choir: { members } }: Config) =>
   Array.from({ length: members }, (_, number) => idOf(number)).includes(id)
+
+/** All that they say or sing. */
+export const CHOIR_LINES: readonly LineId[] = [
+  ...CHOIR_SONG,
+  ...(["choirThanks", "choirSulks"] as const),
+]
 
 /** So far from each other they stand, and from a door, in tiles. */
 const APART = 1.3
@@ -145,8 +156,66 @@ export const sendChoir = (
 }
 
 /** Whether one of them stands in the inn and sings. */
-export const singsNow = ({ choir }: Pick<GameState, "choir">, singer: Singer) =>
-  choir?.ends === undefined && !singer.way && !singer.out
+export const singsNow = (
+  { step, choir }: Pick<GameState, "step" | "choir">,
+  { way, out, after, quiet = 0 }: Singer,
+) =>
+  choir?.ends === undefined &&
+  !way &&
+  !out &&
+  after === undefined &&
+  quiet <= step
+
+/** What a tap beside one of them does: it asks them to be quiet, and to come along. */
+export type CoaxTap = Readonly<{ kind: "coax"; singer: string }>
+
+const leads = (choir: Choir, player: string) =>
+  choir.singers.some(({ after }) => after === player)
+
+/**
+ * The one whom a player would ask from here: who sings, or, for a player whom nobody
+ * comes along with, who is quiet for now.
+ */
+export const coaxTapOf = (
+  world: World,
+  state: GameState,
+  { id, place }: Player,
+  config: Config,
+): CoaxTap | null => {
+  const { choir } = state
+  if (!choir || choir.ends !== undefined) return null
+  const room = roomAt(world, place)
+  const isFree = !leads(choir, id)
+  const near = choir.singers
+    .filter(({ out, after }) => !out && after === undefined)
+    .filter((each) => isFree || singsNow(state, each))
+    .filter((each) => roomAt(world, each.place) === room)
+    .filter((each) => !isInStreet(world, each.place))
+    .map((each) => ({ ...bodyOf(each, config), id: each.id }))
+  const singer = nearestInReach(place, near, config)
+  return singer ? { kind: "coax", singer: singer.id } : null
+}
+
+/** The choir once a player has asked one of them, from this step on. */
+export const coax = (
+  { choir }: Pick<GameState, "choir">,
+  { singer: id }: CoaxTap,
+  { id: player }: Player,
+  since: number,
+  { choir: { quietSteps } }: Config,
+): Pick<GameState, "choir"> => {
+  if (!choir) return {}
+  const isFree = !leads(choir, player)
+  const singers = choir.singers.map((each) => {
+    if (each.id !== id || each.after !== undefined || each.out) return each
+    const quiet = { ...each, quiet: since + quietSteps }
+    if (!isFree) return quiet
+    const { way: _, ...standing } = quiet
+    void _
+    return { ...standing, after: player }
+  })
+  return { choir: { ...choir, singers } }
+}
 
 /** One who goes on along their way, and opens a shut door on it. */
 const walkOn = (
@@ -171,14 +240,48 @@ const walkOn = (
 /** One of them who sets off for the spot in the street that is theirs. */
 const sentOut = (
   world: World,
-  { way: _, ...singer }: Singer,
+  { way: _, after: __, ...singer }: Singer,
   number: number,
   config: Config,
 ): Singer => {
-  void _
+  void [_, __]
   const to = spotsOf(world, config).outside[number]
   const way = wayFrom(world, null, singer.place, to, config)
   return { ...singer, out: true, ...(way.length > 0 && { way }) }
+}
+
+/** They look where their player is every so many steps. */
+const LOOKS_EVERY = 8
+
+/** One who comes along with a player, on to where that one is by now. */
+const comeAlong = (
+  world: World,
+  { step, players, doors }: GameState,
+  singer: Singer,
+  number: number,
+  config: Config,
+): Singer => {
+  if (singer.after === undefined) return singer
+  if (isInStreet(world, singer.place))
+    return sentOut(world, singer, number, config)
+  const { near, loses } = config.choir.follows
+  const { way, after, ...standing } = singer
+  const player = players.find(({ id }) => id === after)
+  const far = player ? distance(player.place, singer.place) : Infinity
+  const isLost =
+    !player ||
+    player.away ||
+    player.inBed !== undefined ||
+    far > loses * config.unitsPerTile
+  if (isLost) {
+    const spot = spotsOf(world, config).inside[number]
+    const back = wayFrom(world, null, singer.place, spot, config)
+    return { ...standing, ...(back.length > 0 && { way: back }) }
+  }
+  if (far <= near * config.unitsPerTile) return { ...standing, after }
+  if (way && (step + number) % LOOKS_EVERY !== 0) return singer
+  const next = wayFrom(world, doors, singer.place, player.place, config)
+  return { ...standing, after, ...(next.length > 0 && { way: next }) }
 }
 
 type Woken = Pick<GameState, "guests"> & Pick<Choir, "random" | "woke">
@@ -216,7 +319,7 @@ const singOn = (
   const { step } = state
   const { says } = choir
   const voices = choir.singers.filter((each) =>
-    singsNow({ choir }, each),
+    singsNow({ step, choir }, each),
   ).length
   if (voices === 0) return { ...state, choir }
   const until = says
@@ -232,13 +335,29 @@ const singOn = (
   }
 }
 
-/** Once all are out they go off down the street, and there is no choir any more. */
+/** All are out: they say goodbye, by how it went, and there may be a tip. */
+const sayGoodbye = (
+  { step, tips, ...state }: GameState,
+  choir: Choir,
+  { choir: { mostWoken, tip } }: Config,
+): GameState => {
+  const isGood = choir.woke <= mostWoken
+  const line = isGood ? "choirThanks" : "choirSulks"
+  return {
+    ...{ ...state, step, tips: isGood ? tips + tip : tips },
+    choir: { ...choir, ends: step, says: { line, since: step } },
+  }
+}
+
+/** Once they have said that they go off down the street, and there is no choir any more. */
 const goOff = (
   world: World,
   state: GameState,
   choir: Choir,
   config: Config,
 ): GameState => {
+  const { says } = choir
+  if (says && !isSaidBy(says, state.step, config)) return { ...state, choir }
   const end = world.wayOut!
   const near = config.unitsPerTile
   const singers = choir.singers
@@ -273,7 +392,9 @@ export const stepChoir = (
     // One after another, from the end of the street
     if (step < since + number * apartSteps) return each
     const singer =
-      isTimeUp && !each.out ? sentOut(world, each, number, config) : each
+      isTimeUp && !each.out
+        ? sentOut(world, each, number, config)
+        : comeAlong(world, { ...state, doors }, each, number, config)
     if (!singer.way) return singer
     const next = walkOn(world, doors, singer, config)
     doors = next.doors
@@ -285,6 +406,46 @@ export const stepChoir = (
   const areOut = walked.every(
     ({ out, way, place }) => out && !way && isInStreet(world, place),
   )
-  if (areOut) return { ...now, choir: { ...next, ends: step } }
+  if (areOut) return sayGoodbye(now, next, config)
   return singOn(world, now, next, config)
+}
+
+/** Those whose voices are heard now: who sings, or all of them as they say goodbye. */
+const voicesIn = (
+  state: Pick<GameState, "step" | "choir">,
+  config: Config,
+): readonly Singer[] => {
+  const { choir, step } = state
+  if (!choir?.says || isSaidBy(choir.says, step, config)) return []
+  return choir.ends === undefined
+    ? choir.singers.filter((each) => singsNow(state, each))
+    : choir.singers
+}
+
+/** Whether one of them, by their id, sings what the choir does now. */
+export const isHeardSinging = (
+  state: Pick<GameState, "step" | "choir">,
+  id: string,
+  config: Config,
+): boolean =>
+  state.choir?.says?.line !== "choirSulks" &&
+  voicesIn(state, config).some((each) => each.id === id)
+
+/**
+ * A state as it is drawn and heard, with the choir among the guests. The first who sings
+ * has the words for all of them.
+ */
+export const withChoir = (state: GameState, config: Config): GameState => {
+  const { choir } = state
+  if (!choir) return state
+  const speaker = voicesIn(state, config).at(0)
+  const singers = choir.singers.map((each): Guest => {
+    const { id, look, place } = each
+    return {
+      // Of whom nobody has anything to ask
+      ...{ ...AS_GUEST, id, look, place, room: null, plan: "leave" },
+      ...(each === speaker && { says: choir.says }),
+    }
+  })
+  return { ...state, guests: [...state.guests, ...singers] }
 }

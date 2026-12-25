@@ -161,6 +161,9 @@ export type LineId =
   | "choirGoesOn"
   | "choirSwells"
   | "choirEnds"
+  /** The same as they leave, out in the street, and what they say if it went badly. */
+  | "choirThanks"
+  | "choirSulks"
   /** Said by them as a player asks that. */
   | "saysSorry"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
@@ -553,6 +556,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
   choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },
   choirEnds: { ...plain(21, 33), sung: { phrase: 3 } },
+  choirThanks: { ...plain(31, 27), sung: { phrase: 3 } },
+  choirSulks: plain(30, 27),
   saysSorry: plain(14),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),

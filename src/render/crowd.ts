@@ -1,3 +1,4 @@
+import { isHeardSinging } from "@/src/sim/choir"
 import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
@@ -398,7 +399,10 @@ export const createCrowd = (
     member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
     const held = withHabits(member, lying?.stance ?? stance, {
       ...{ sway, seconds },
-      isSinging: guest !== null && isSinging(guest) && !isCalm,
+      isSinging:
+        guest !== null &&
+        !isCalm &&
+        (isSinging(guest) || isHeardSinging(current, guest.id, config)),
     })
     figure.hold(member.live(held, isAtRest, seconds, isCalm))
     placeCup(figure, member.carrying)

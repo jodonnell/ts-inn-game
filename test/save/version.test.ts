@@ -176,12 +176,14 @@ const SHAPE = [
   "choir.says.line: string",
   "choir.says.since: number",
   "choir.since: number",
+  "choir.singers[].after: string",
   "choir.singers[].id: string",
   "choir.singers[].look: number",
   "choir.singers[].out: boolean",
   "choir.singers[].place.room: string",
   "choir.singers[].place.x: number",
   "choir.singers[].place.y: number",
+  "choir.singers[].quiet: number",
   "choir.singers[].way[].room: string",
   "choir.singers[].way[].x: number",
   "choir.singers[].way[].y: number",
@@ -494,6 +496,7 @@ const SHAPE = [
   "step: number",
   "stormHit.room-4: number",
   "stormHit.room-5: number",
+  "tips: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
   "towels.towel-1.is: string",
@@ -501,6 +504,7 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "troubles.choirAt: number",
   "troubles.cutAt: number",
   "troubles.day: number",
   "troubles.mouseAt: number",
@@ -905,17 +909,21 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const choirComes: GameState = {
+    ...known,
+    troubles: { ...known.troubles, choirAt: DAY },
+  }
   const { choir } = sendChoir(innWorld, known, CONFIG)
   const [one, ...others] = choir!.singers
   const rehearses: GameState = {
     ...known,
     choir: {
       ...{ ...choir!, ends: step, says: { line: "choirBegins", since: step } },
-      singers: [{ ...one, out: true }, ...others],
+      singers: [{ ...one, out: true, after: "ann", quiet: step }, ...others],
     },
   }
   const states = [
-    ...[rainy, mouseComes, rehearses],
+    ...[rainy, mouseComes, choirComes, rehearses],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -986,7 +994,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "choirBegins",
       "choirEnds",
       "choirGoesOn",
+      "choirSulks",
       "choirSwells",
+      "choirThanks",
       "choosesMaster",
       "coldAndTired",
       "comeBackLater",

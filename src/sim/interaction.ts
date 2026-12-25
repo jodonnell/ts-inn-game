@@ -1,6 +1,7 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
+import { coaxTapOf, type CoaxTap } from "./choir"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
@@ -66,6 +67,7 @@ export type TapTarget =
   | DoorTap
   | PhoneTap
   | HushTap
+  | CoaxTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -176,7 +178,9 @@ const tapTarget = (
   if (phone) return phone
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
-  const hush = hushTapOf(world, state, place, config)
+  const hush =
+    hushTapOf(world, state, place, config) ??
+    coaxTapOf(world, state, player, config)
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0

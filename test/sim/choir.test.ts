@@ -1,16 +1,31 @@
+import { swapPlayers } from "@/src/save/swap"
+import { NO_INPUT } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { moneyOf } from "@/src/sim/money"
+import { asSeen } from "@/src/sim/uproar"
+import { hudOf } from "@/src/ui/hud"
+import { frontDoorOf } from "@/src/sim/visitor"
+import { insideFrontDoor } from "@/src/sim/ways"
+import { PRESS } from "./states"
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { isAsleep } from "@/src/sim/beds"
 import { hallwayDoorOf } from "@/src/sim/children"
-import { CHOIR_SONG, sendChoir, singsNow } from "@/src/sim/choir"
+import {
+  CHOIR_SONG,
+  isHeardSinging,
+  sendChoir,
+  singsNow,
+} from "@/src/sim/choir"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
+import { stepTroubles } from "@/src/sim/troubles"
 import { tick } from "@/src/sim/tick"
-import { distance, roomAt } from "@/src/sim/world"
-import { at, DAY, fridayNight, HOUR, NO_TROUBLE } from "./saturday"
+import { distance, isInStreet, placeOf, roomAt } from "@/src/sim/world"
+import { at, DAY, fridayNight, HOUR, minutesOf, NO_TROUBLE } from "./saturday"
 
 /*
  * A choir that comes in to rehearse in the lobby while people sleep: see choir.ts.
@@ -28,6 +43,7 @@ const wakesBy = (percent: number): Config => ({
   ...CONFIG,
   choir: { ...rules, wakes: { open: percent, shut: percent } },
 })
+const PRESSED = { ann: PRESS }
 const NOBODY_WAKES = wakesBy(0)
 
 const singersOf = ({ choir }: GameState) => choir?.singers ?? []
@@ -163,5 +179,225 @@ describe("a choir that is saved", () => {
       { ...choir, says: { line: "sings", since: rehearsal.step } },
     ])
       expect(stateOf({ ...saved, choir: wrong }, world)).toBeNull()
+  })
+})
+
+describe("a singer whom a player asks to come along", () => {
+  const door = frontDoorOf(world)!
+  const outside = placeOf(world.rooms, door.to)
+  const ann = rehearsal.players[0]
+  const bob = {
+    ...rehearsal.players[1],
+    place: placeOf(world.rooms, {
+      room: LOBBY,
+      marker: "manager-room-door",
+    }),
+  }
+  const [first, second] = singersOf(rehearsal)
+  /** Ann beside one of them, and Bob out of the way. */
+  const beside = (state: GameState, id: string, place = 0): GameState => {
+    const at = singersOf(state).find((each) => each.id === id)!.place
+    return {
+      ...state,
+      players: [{ ...ann, place: { x: at.x + place, y: at.y } }, bob],
+    }
+  }
+  const asked = tick(world, beside(rehearsal, first.id), PRESSED, NOBODY_WAKES)
+  const inChoir = (state: GameState, id: string) =>
+    singersOf(state).find((each) => each.id === id)!
+  const movedTo = (state: GameState, place: typeof outside): GameState => ({
+    ...state,
+    players: [{ ...ann, place }, bob],
+  })
+  const run = (start: GameState, steps: number) => {
+    let state = start
+    for (let i = 0; i < steps; i += 1)
+      state = tick(world, state, {}, NOBODY_WAKES)
+    return state
+  }
+
+  it("is what a tap beside them does, and they fall silent", () => {
+    const { tap } = interactionsOf(
+      world,
+      beside(rehearsal, first.id),
+      beside(rehearsal, first.id).players[0],
+      CONFIG,
+    )
+    expect(tap).toEqual({ kind: "coax", singer: first.id })
+    expect(asked.players[0].said?.choice).toBe("keepItDown")
+    expect(singsNow(asked, inChoir(asked, first.id))).toBe(false)
+    expect(inChoir(asked, first.id).after).toBe("ann")
+    expect(singsNow(asked, inChoir(asked, second.id))).toBe(true)
+  })
+
+  it("follows them out of the open front door, and stays there", () => {
+    const open = {
+      ...movedTo(asked, outside),
+      doors: { ...asked.doors, [door.id]: true },
+    }
+    const near = { ...open, players: [{ ...ann, place: first.place }, bob] }
+    const inside = insideFrontDoor(world)!
+    const between = run(
+      { ...near, players: [{ ...ann, place: inside }, bob] },
+      60,
+    )
+    const led = run(movedTo(between, outside), 100)
+    expect(inChoir(led, first.id).out).toBe(true)
+    expect(isInStreet(world, inChoir(led, first.id).place)).toBe(true)
+    expect(inChoir(led, first.id)).not.toHaveProperty("after")
+    expect(
+      interactionsOf(world, led, led.players[0], CONFIG).tap?.kind,
+    ).not.toBe("coax")
+  })
+
+  it("goes back to their spot from who is gone, and sings again", () => {
+    const gone = run(movedTo(asked, world.wayOut!), rules.quietSteps + 60)
+    expect(inChoir(gone, first.id).place).toEqual(first.place)
+    expect(singsNow(gone, inChoir(gone, first.id))).toBe(true)
+    const left = tick(
+      world,
+      asked,
+      { ann: { ...NO_INPUT, away: "briefly" } },
+      NOBODY_WAKES,
+    )
+    expect(left.players[0].away).toBe(true)
+    expect(inChoir(left, first.id)).not.toHaveProperty("after")
+  })
+
+  it("only pauses if the player leads another already", () => {
+    const both = tick(world, beside(asked, second.id), PRESSED, NOBODY_WAKES)
+    expect(inChoir(both, second.id)).not.toHaveProperty("after")
+    expect(singsNow(both, inChoir(both, second.id))).toBe(false)
+    const again = run(both, rules.quietSteps + 1)
+    expect(singsNow(again, inChoir(again, second.id))).toBe(true)
+  })
+
+  it("is kept by a save, for either player", () => {
+    const saved = { ...asked, troubles: { random: 1, day: 1 } }
+    expect(readSave(writeSave(saved), { world })).toMatchObject({
+      ok: true,
+      state: { choir: asked.choir },
+    })
+    expect(inChoir(swapPlayers(saved), first.id).after).toBe("bob")
+  })
+})
+
+describe("a choir that has gone out", () => {
+  const ends = (woke: number) =>
+    playedUntil(
+      { ...rehearsal, choir: { ...rehearsal.choir!, woke } },
+      ({ choir }) => choir?.ends !== undefined,
+    ).at(-1)!
+
+  it("sings something nice and leaves a tip if hardly anybody woke", () => {
+    const start = moneyOf(rehearsal)
+    const good = ends(rules.mostWoken)
+    expect(moneyOf(good)).toBe(start + rules.tip)
+    expect(good.choir!.says?.line).toBe("choirThanks")
+    // Once
+    const over = playedUntil(good, ({ choir }) => !choir).at(-1)!
+    expect(moneyOf(over)).toBe(start + rules.tip)
+  })
+
+  it("grumbles and leaves none otherwise", () => {
+    const bad = ends(rules.mostWoken + 1)
+    expect(moneyOf(bad)).toBe(moneyOf(rehearsal))
+    expect(bad.choir!.says?.line).toBe("choirSulks")
+  })
+})
+
+describe("a choir as it is seen and heard", () => {
+  const seen = asSeen(world, rehearsal, CONFIG)
+  const inSight = seen.guests.slice(rehearsal.guests.length)
+
+  it("is among the guests, and one of them has the words for all", () => {
+    expect(inSight.map(({ id, place }) => ({ id, place }))).toEqual(
+      singersOf(rehearsal).map(({ id, place }) => ({ id, place })),
+    )
+    const speakers = inSight.filter(({ says }) => says)
+    expect(speakers.map(({ says }) => says)).toEqual([rehearsal.choir!.says])
+    for (const { id } of singersOf(rehearsal))
+      expect(isHeardSinging(rehearsal, id, CONFIG)).toBe(true)
+    expect(asSeen(world, rehearsal, CONFIG)).toBe(seen)
+    expect(asSeen(world, night, CONFIG)).toBe(night)
+  })
+
+  it("has the next one speak once the first is quiet", () => {
+    const [one, ...others] = singersOf(rehearsal)
+    const quiet = { ...one, quiet: rehearsal.step + 1 }
+    const choir = { ...rehearsal.choir!, singers: [quiet, ...others] }
+    const { guests } = asSeen(world, { ...rehearsal, choir }, CONFIG)
+    expect(
+      guests.find(({ says }) => says && !says.line.startsWith("get"))?.id,
+    ).toBe(others[0].id)
+    expect(isHeardSinging({ ...rehearsal, choir }, one.id, CONFIG)).toBe(false)
+  })
+
+  it("is marked for who can ask one of them, and nobody greets them", () => {
+    const [one] = singersOf(rehearsal)
+    const [ann, bob] = rehearsal.players
+    const near = {
+      ...rehearsal,
+      players: [
+        { ...ann, place: one.place },
+        { ...bob, place: world.wayOut! },
+      ],
+    }
+    const hudFor = (state: GameState) => {
+      const current = asSeen(world, state, CONFIG)
+      return hudOf(
+        world,
+        { previous: current, current, alpha: 1 },
+        "ann",
+        CONFIG,
+      )
+    }
+    expect(hudFor(near)).toMatchObject({
+      tap: { kind: "coax" },
+      marks: [{ kind: "guest", id: one.id }],
+      saying: [{ by: { kind: "guest" }, line: rehearsal.choir!.says!.line }],
+    })
+    const alone = { ...near.choir!, singers: [{ ...one, after: "ann" }] }
+    expect(hudFor({ ...near, choir: alone })?.tap?.kind).not.toBe("greet")
+  })
+})
+
+describe("the morning on which a choir comes", () => {
+  const drawnOn = (seed: number) => {
+    let state = createGame(world, { seed, players: ["ann"] })
+    return Array.from({ length: 60 }, (_, i) => {
+      const day = CONFIG.troubles.fromDay + i
+      const morning = at(state, day * DAY + CONFIG.newDay + 1)
+      state = { ...morning, ...stepTroubles(world, morning, CONFIG) }
+      return state.troubles
+    })
+  }
+  const drawn = [1, 2, 3, 4, 5, 6].flatMap(drawnOn)
+  const withChoir = drawn.filter(({ choirAt }) => choirAt !== undefined)
+
+  it("is some later day with no other trouble, before most are up", () => {
+    const { percent, comes } = rules
+    const share = (100 * withChoir.length) / drawn.length
+    expect(share).toBeGreaterThan(percent * 0.5)
+    expect(share).toBeLessThan(percent * 1.5)
+    for (const { day, rain, mouseAt, choirAt } of withChoir) {
+      expect([rain, mouseAt]).toEqual([undefined, undefined])
+      expect(choirAt! - day * DAY).toBeGreaterThanOrEqual(comes.from)
+      expect(choirAt! - day * DAY).toBeLessThan(comes.to)
+    }
+    // Once players are up
+    expect(comes.from).toBeGreaterThan(CONFIG.bedtime.wakeAt)
+  })
+
+  it("has it come in at that time, and is kept by a save", () => {
+    const choirAt = DAY + rules.comes.from
+    const troubles = { random: 1, day: 1, choirAt }
+    const before = { ...at(night, choirAt - 2), troubles }
+    expect(stateOf(before, world)).toBe(before)
+    const states = playedUntil(before, ({ choir }) => choir !== undefined)
+    expect(minutesOf(states.at(-1)!)).toBeGreaterThanOrEqual(choirAt)
+    expect(minutesOf(states.at(-2)!)).toBeLessThan(choirAt)
+    const wrong = { ...troubles, choirAt: choirAt + DAY }
+    expect(stateOf({ ...before, troubles: wrong }, world)).toBeNull()
   })
 })

@@ -19,12 +19,13 @@ export const amountFor = (
 export const sumOf = (payments: readonly Payment[]): number =>
   payments.reduce((sum, { amount }) => sum + amount, 0)
 
-/** What there is to spend. */
+/** What there is to spend, with tips. */
 export const moneyOf = ({
   payments,
+  tips,
   spent,
-}: Pick<GameState, "payments" | "spent">): number =>
-  sumOf(payments) - spent.mortgage - spent.shop - spent.wages
+}: Pick<GameState, "payments" | "tips" | "spent">): number =>
+  sumOf(payments) + tips - spent.mortgage - spent.shop - spent.wages
 
 /** What there is to pay for one thing on an evening. */
 export type Bill = Readonly<{
@@ -38,7 +39,7 @@ export type Bill = Readonly<{
   left: number
 }>
 
-type Money = Pick<GameState, "payments" | "spent" | "extras">
+type Money = Pick<GameState, "payments" | "tips" | "spent" | "extras">
 
 /**
  * What is due on a day that costs so much, and on all until then so much together, of

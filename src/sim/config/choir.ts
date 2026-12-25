@@ -2,6 +2,11 @@
 
 export const CHOIR = {
   choir: {
+    /** It comes on so many days of a hundred, on none of which anything else goes wrong, */
+    percent: 12,
+    /** at one of these times, in minutes after midnight. */
+    // Once players are up at 6 AM, and while most guests still sleep
+    comes: { from: 6 * 60 + 15, to: 6 * 60 + 50 },
     /** How many sing in it. */
     members: 5,
     /** They come in one after another, so many steps apart, */
@@ -18,5 +23,13 @@ export const CHOIR = {
      * one of them who sings it: with the door from the lobby to the hallway open, and shut.
      */
     wakes: { open: 3, shut: 1 },
+    /** Who has been asked to keep it down is quiet for so many steps. */
+    // 12 seconds
+    quietSteps: 240,
+    /** They come after who asked them, up to so near, and lose them so far away, in tiles. */
+    follows: { near: 1.2, loses: 6 },
+    /** If it has woken so many guests at most, there is a tip. */
+    mostWoken: 1,
+    tip: 40,
   },
 }

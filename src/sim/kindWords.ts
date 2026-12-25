@@ -1,4 +1,5 @@
 import { bedOf, isAsleep, isInBed } from "./beds"
+import { isSingerId } from "./choir"
 import { minuteOfDayAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { KindWordId } from "./dialogue"
@@ -39,6 +40,8 @@ export const greetTapOf = (
   const front = isBehindCounter(world, from) ? world.counter?.front : undefined
   const near = guests.flatMap((guest) => {
     const { id, place, doing } = guest
+    // The choir is only drawn as guests: see `withChoir`.
+    if (isSingerId(id, config)) return []
     if (canTalk(guest) || isInTalk(players, id)) return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []

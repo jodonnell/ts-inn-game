@@ -117,6 +117,7 @@ export const createGame = (
     // And another for what goes wrong
     troubles: { random: seedRandom(~seed - 2), day: -1 },
     payments: [],
+    tips: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },
     paidUp: -1,
   }

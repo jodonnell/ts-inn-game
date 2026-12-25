@@ -298,7 +298,12 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
 
 it("shows what is sung as notes, for as long as its phrase of the tune", () => {
   const sung = lineIds.filter((id) => DIALOGUE[id].sung)
-  expect(sung).toEqual([...SONG.loudly, ...SONG.softly, ...CHOIR_SONG])
+  expect(sung).toEqual([
+    ...SONG.loudly,
+    ...SONG.softly,
+    ...CHOIR_SONG,
+    "choirThanks",
+  ])
   for (const id of sung) {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))

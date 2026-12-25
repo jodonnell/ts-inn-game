@@ -194,6 +194,14 @@ export const en: Language = {
       "♪ we have eleven verses ♪",
     ],
     choirEnds: ["♪ A-a-a-a-a-a-a-men ♪", "♪ and once more from the top ♪"],
+    choirThanks: [
+      "♪ Thank you for the lobby ♪",
+      "♪ now sleep a little longer ♪",
+    ],
+    choirSulks: [
+      "Woken? By us? They were moved.",
+      "We'll rehearse at the bank.",
+    ],
     saysSorry: ["Shhh… sorry!"],
     ohMyBack: ["Oh, my back."],
     goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
@@ -464,6 +472,7 @@ export const en: Language = {
     greet: "Say something kind",
     calm: "Calm them down",
     chat: "Talk to Sally",
+    coax: "Ask them to come outside",
     hush: "Ask them to keep it down",
     binFull: "The bin is full",
     takeOut: "Take out the bag",

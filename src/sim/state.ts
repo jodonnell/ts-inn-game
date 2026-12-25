@@ -453,6 +453,10 @@ export type Singer = Readonly<{
   look: number
   /** The corners of their way, the next one first. It is missing while they stand. */
   way?: readonly Place[]
+  /** The player they come along with, by their id. It is missing if there is none. */
+  after?: string
+  /** They have been asked to keep it down, and are quiet until this step. */
+  quiet?: number
   /** They are on their way out for good, or wait in the street for the others. */
   out?: true
 }>
@@ -487,6 +491,8 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When a choir comes in, on a day with none of these. It is missing if none does. */
+  choirAt?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -610,6 +616,8 @@ export type GameState = Readonly<{
   maid: Maid
   /** Oldest first. */
   payments: readonly Payment[]
+  /** What there was in tips besides, such as from a choir: see choir.ts. */
+  tips: number
   /** What of that has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{ mortgage: number; shop: number; wages: number }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
