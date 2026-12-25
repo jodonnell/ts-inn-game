@@ -246,7 +246,26 @@ describe("the inn's scene", () => {
     }
   })
 
-  it("has the same for any room that is reserved on a later day", () => {
+  it("is boarded up at the key of a closed room, until that is repaired", () => {
+    const { scene, show } = namedInn()
+    const z = cornerOf("lobby").z + 4.1
+    const seenWith = (closedRooms: readonly string[], room: string) => {
+      const { x, width } = innWorld.guestRooms[room].keySlot
+      const middle = (x + width / 2) / CONFIG.unitsPerTile
+      show(still(game({ ann: lobby }, { closedRooms })), "ann")
+      return [0.9, 1, 1.1, 1.2, 1.3, 1.4].map((y) =>
+        seenAt(scene, { x: middle, y, z }),
+      )
+    }
+    const both = ["room-4", "room-5"]
+    for (const room of both) {
+      expect(seenWith(both, room)).toContain("planks at a key")
+      expect(seenWith([], room)).not.toContain("planks at a key")
+    }
+    expect(seenWith(both, "room-3")).not.toContain("planks at a key")
+  })
+
+  it("has a sign for any room that is reserved on a later day", () => {
     const { x, width } = innWorld.guestRooms["room-3"].keySlot
     const middle = (x + width / 2) / CONFIG.unitsPerTile
     const { scene, show } = namedInn()

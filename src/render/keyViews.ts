@@ -1,11 +1,18 @@
-import type { Object3D } from "three"
+import type { BufferGeometry, Object3D } from "three"
+import { isClosed } from "@/src/sim/openRooms"
 import { isReserved } from "@/src/sim/reserved"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { hookWith } from "@/src/sim/wrongHook"
 import type { Crowd } from "./crowd"
 import { secondsOf, type Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
-import { KEY_COLORS, keyRack, keyShape, reservedSign } from "./keys"
+import {
+  KEY_COLORS,
+  keyRack,
+  keyShape,
+  planksAtKey,
+  reservedSign,
+} from "./keys"
 import type { Stage } from "./stage"
 
 /*
@@ -59,20 +66,31 @@ export const createKeyRacks = (
     rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
     for (const hook of onWall) racks.set(hook.room, rack)
   }
-  /** The signs at the keys, each seen for as long as the room is reserved. */
-  const reservedSigns = hooks.map((hook) => {
-    const shape = reservedSign(hook, reserved)
-    const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
-    mesh.visible = false
-    racks.get(hook.room)!.add(mesh)
-    return { room: hook.room, mesh }
-  })
+  /** Hangs something at each key, each to be seen for as long as something is so. */
+  const hangAll = (
+    shapeAt: (hook: Hooks[number]) => BufferGeometry,
+    name: string,
+  ) =>
+    hooks.map((hook) => {
+      const mesh = meshOf(shapeAt(hook), name, materialOf(hook.inRoom))
+      mesh.visible = false
+      racks.get(hook.room)!.add(mesh)
+      return { room: hook.room, mesh }
+    })
+  const reservedSigns = hangAll(
+    (hook) => reservedSign(hook, reserved),
+    "reserved sign",
+  )
+  const planks = hangAll(planksAtKey, "planks at a key")
   return {
     /** Whether the rack is drawn that the key of a room hangs on. */
     isSeen: (room: string) => isDrawn(racks.get(room)!),
-    showReserved(state: GameState) {
+    /** Shows which rooms are kept for somebody, and which are closed. */
+    showSigns(state: GameState) {
       for (const { room, mesh } of reservedSigns)
         mesh.visible = isReserved(world, state, room, config)
+      for (const { room, mesh } of planks)
+        mesh.visible = isClosed(world, state, room, config)
     },
   }
 }

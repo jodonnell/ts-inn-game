@@ -413,7 +413,7 @@ export const createInnScene = (
       showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
-      keyRacks.showReserved(current)
+      keyRacks.showSigns(current)
       showCards(current)
       showDoorBoards(current)
       showBoughtMat?.(current)

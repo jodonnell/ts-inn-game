@@ -11,6 +11,7 @@ import {
   varnished,
   type Corner,
 } from "./shapes"
+import { nailedBoard } from "./barePatches"
 import { nameSign } from "./signs"
 
 /*
@@ -190,6 +191,9 @@ export const keyShape = (color: number, label: string) => {
   ])
 }
 
+/** Light, to be seen before the board and the key */
+const PLANKS = [0xc9a270, 0xb58d5c] as const
+
 /** As wide as the sign of a room's name can be without being the next one's. */
 const SIGN_WIDTH = 1.5
 
@@ -222,6 +226,20 @@ const hungSign = ({ x, y, z }: Hook, words: string, rim: number) => {
 /** The one below the key of a room that is reserved, with a red rim. */
 export const reservedSign = (hook: Hook, words: string) =>
   join(hungSign(hook, words, 0xa8322a))
+
+/**
+ * Two boards nailed across a key and its hook, as on the door of its room: nobody can be
+ * given that one. The number over it can still be read.
+ */
+export const planksAtKey = ({ x, y, z }: Hook) =>
+  join(
+    [-0.62, 0.62].flatMap((tilt, i) =>
+      nailedBoard(0.66, 0.024 * i, PLANKS[i], 0.12).map((shape) =>
+        // Clear of the key and its hook
+        shape.rotateZ(tilt).translate(x, y - 0.2, z + 0.2),
+      ),
+    ),
+  )
 
 /**
  * A board on a wall that faces south, with a hook for each key, on a plate
