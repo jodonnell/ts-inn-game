@@ -112,6 +112,7 @@ describe("createGame", () => {
       phone: { random: seedRandom(~7), day: -1, calls: [] },
       maid: { random: seedRandom(~7 - 1), day: -1 },
       payments: [],
+      takenBefore: 0,
       spent: { mortgage: 0, shop: 0, wages: 0 },
       paidUp: -1,
       closedRooms: [],

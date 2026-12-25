@@ -61,7 +61,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
-  on the floor, bins, the big can, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
+  on the floor, bins, the big can, bags, payments (as one sum once their day is over), which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.

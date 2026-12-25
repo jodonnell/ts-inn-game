@@ -1244,7 +1244,8 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - They still only ask for towels, coffee and a blocked toilet. More kinds of wishes? Default: later.
 - The save code of an inn that nobody cleans can now be some 2100 characters long on the second day, more than the 2000
   that some chat apps take. That of a game played well gets there after ten days or so, as all that guests have ever paid
-  is in it. Should payments of days that are over become one sum? Default: later.
+  is in it. Should payments of days that are over become one sum? Default: later. **Settled 2026-12-25: they do, see
+  "Shorter save codes" below.**
 
 ## The game from day to day
 
@@ -1362,3 +1363,9 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## Shorter save codes
+
+- Payments of the day before become one sum at 6 AM, as all are up then and nobody can have the report on it open any
+  more. After that nobody can look up what a guest of an earlier day paid, or why. Default: so, as nothing showed it.
+- SAVE_VERSION 86, no upgrade. Default: so.

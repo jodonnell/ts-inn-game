@@ -1,3 +1,5 @@
+import { dayPaid } from "./ceremony"
+import { minutesIntoDay, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { wageOn, wagesUntil } from "./extras"
 import type { GameState, Payment } from "./state"
@@ -22,9 +24,32 @@ export const sumOf = (payments: readonly Payment[]): number =>
 /** What there is to spend. */
 export const moneyOf = ({
   payments,
+  takenBefore,
   spent,
-}: Pick<GameState, "payments" | "spent">): number =>
-  sumOf(payments) - spent.mortgage - spent.shop - spent.wages
+}: Pick<GameState, "payments" | "takenBefore" | "spent">): number =>
+  takenBefore + sumOf(payments) - (spent.mortgage + spent.shop + spent.wages)
+
+type Takings = Pick<GameState, "step" | "playFrom" | "payments" | "takenBefore">
+
+/**
+ * The payments of days that are over as one sum, which keeps saves short. Those of
+ * yesterday are kept until all are up, for the report on it: see `wakeUp` in bedtime.ts.
+ */
+export const sumUpTakings = (
+  state: Takings,
+  config: Config,
+): Pick<GameState, "payments" | "takenBefore"> => {
+  const { payments, takenBefore } = state
+  const isOld = (each: Payment) =>
+    dayPaid(state, each, config) < todayOf(state, config)
+  const isUp =
+    minutesIntoDay(timeOf(state, config), config) >= config.bedtime.wakeAt
+  if (!isUp || !payments.some(isOld)) return { payments, takenBefore }
+  return {
+    payments: payments.filter((each) => !isOld(each)),
+    takenBefore: takenBefore + sumOf(payments.filter(isOld)),
+  }
+}
 
 /** What there is to pay for one thing on an evening. */
 export type Bill = Readonly<{
@@ -38,7 +63,7 @@ export type Bill = Readonly<{
   left: number
 }>
 
-type Money = Pick<GameState, "payments" | "spent" | "extras">
+type Money = Pick<GameState, "payments" | "takenBefore" | "spent" | "extras">
 
 /**
  * What is due on a day that costs so much, and on all until then so much together, of

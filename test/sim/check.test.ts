@@ -972,6 +972,7 @@ describe("stateOf", () => {
       withPaid({ stars: CONFIG.stars.least }),
     ],
     ["a payment without the full price", withPaid({ fullPrice: undefined })],
+    ["a sum paid before that is no money", { takenBefore: -1 }],
     ["a payment with no stars", withPaid({ stars: 0 })],
     ["a payment for a reason nobody has", withPaid({ reasons: ["smell"] })],
     [

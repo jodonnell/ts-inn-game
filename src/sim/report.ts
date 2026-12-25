@@ -47,9 +47,11 @@ export const dayReportOf = (
   const onDay = paidOn(state, day, config)
   return {
     taken: sumOf(onDay),
-    takenInAll: sumOf(
-      state.payments.filter((each) => dayPaid(state, each, config) <= day),
-    ),
+    takenInAll:
+      state.takenBefore +
+      sumOf(
+        state.payments.filter((each) => dayPaid(state, each, config) <= day),
+      ),
     checkedOut: onDay.map(({ room, amount, fullPrice, stars, reasons }) => ({
       ...{ room, amount, fullPrice, stars, reasons },
     })),

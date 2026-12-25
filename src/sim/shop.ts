@@ -52,6 +52,7 @@ export type Ware =
 type Shop = Pick<
   GameState,
   | "payments"
+  | "takenBefore"
   | "spent"
   | "players"
   | "closedRooms"
