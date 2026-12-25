@@ -6,12 +6,13 @@ import { envyOf, isNextDoor } from "@/src/sim/envy"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
+import { happinessOf, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { middleOf } from "@/src/sim/world"
 import { guestIn, morning, NEVER, untilSo } from "./downstairs"
 import { askedAt } from "./heard"
-import { at, HOUR, minutesOf } from "./saturday"
+import { at, HOUR, minutesOf, NOBODY_COMES } from "./saturday"
 import { PRESS, playerOf } from "./states"
 import { asleepSince } from "./tired"
 
@@ -52,6 +53,7 @@ const inn = (rooms: readonly string[] = ROOMS): GameState => ({
     ...{ rooms, minutes: NOON, change: drinks },
     players: { ann: AT_PHONE },
   }),
+  ...NOBODY_COMES,
   troubles: { random: 1, day: 0, envy: { at: NOON - 1, rooms: {} } },
 })
 const step = (state: GameState, inputs = {}) =>
@@ -137,6 +139,42 @@ describe("a coffee that is brought to a guest", () => {
     const [{ id: choice, next }] = DIALOGUE[line].choices
     const answered = step(now, { ann: { ...NO_INPUT, choice } })
     expect(playerOf(answered).talk?.line).toBe(next)
+  })
+
+  it("costs a star if nobody ever takes the call, once they give up", () => {
+    const start = served(inn([ROOM, NEXT[0]]))
+    const states = untilSo(
+      start,
+      ({ phone }) => phone.calls.length === 0,
+      NEVER,
+      7 * HOUR,
+    )
+    const [rang, over] = [states.at(-2)!, states.at(-1)!]
+    const rings = states.filter(
+      (state, i) => i > 0 && isRinging(state) && !isRinging(states[i - 1]),
+    )
+    expect(rings).toHaveLength(CONFIG.phone.tries)
+    expect(guestIn(rang, NEXT[0]).leftOut).toBeUndefined()
+    const guest = guestIn(over, NEXT[0])
+    expect(guest.leftOut).toBe(true)
+    expect(stayOf(guest)?.reasons).toContain("leftOut")
+    expect(happinessOf(guest) - happinessOf(guestIn(rang, NEXT[0]))).toBe(
+      CONFIG.stars.leftOut,
+    )
+    expect(CONFIG.stars.leftOut).toBeLessThan(0)
+    expect(stateOf(over, world)).toBe(over)
+    expect(guestIn(over, ROOM).leftOut).toBeUndefined()
+  })
+
+  it("costs nothing if nobody takes the call with which it begins", () => {
+    const start = untilSo(inn([ROOM, NEXT[0]]), isRinging, NEVER).at(-1)!
+    const over = untilSo(
+      start,
+      ({ phone }) => phone.calls.length === 0,
+      NEVER,
+      7 * HOUR,
+    ).at(-1)!
+    expect(over.guests.some(({ leftOut }) => leftOut)).toBe(false)
   })
 
   it("goes from room to room no more than three times in a row, and to none twice", () => {

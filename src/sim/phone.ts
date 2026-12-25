@@ -196,7 +196,10 @@ export const stepPhone = (
       const missed = (call.missed ?? 0) + 1
       if (missed < tries)
         return [{ ...call, at: Math.floor(now) + draw(again), missed }]
-      change(by, { calledAt: Math.floor(now) })
+      change(by, {
+        calledAt: Math.floor(now),
+        ...(call.envies !== undefined && { leftOut: true }),
+      })
       return []
     })
   }

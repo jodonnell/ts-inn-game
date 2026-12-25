@@ -421,6 +421,7 @@ export const es: Language = {
     sawMouse: "Vio un ratón suelto por la posada.",
     gooseBit: "Le mordió un ganso.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
+    leftOut: "La habitación de al lado tuvo café, y nadie cogió su llamada.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     madeUp: "Arreglaron su habitación mientras estaba fuera.",
     notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
