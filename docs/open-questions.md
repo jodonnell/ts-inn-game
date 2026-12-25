@@ -1362,3 +1362,24 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.2b) With five things in the shop, its smallest letters are about 6.5 pixels high in a window of 480 by 320, and 9 in
   one of 390 by 700. It all fits, but the basket of 3.3 will need another layout there. Default: left as it is.
 - (3.2b) SAVE_VERSION 85, no upgrade. Default: so.
+
+## Small life in the picture (graphics plan, 2026-12-25)
+
+Built overnight, without a graphics card to look at it with: colours, speed and how lively it is are to be judged on
+the Mac.
+
+- (6.2) The bell shakes for 0.9 seconds with each ring that is heard in play, whoever rings it. It keeps no memory of rings:
+  who comes into the lobby later finds it still. Default: so.
+- (6.2) Five coins hop over the desk beside the bell as a guest pays, whatever the amount, and are gone after 2.4 seconds.
+  More coins for more money would give away the stars before the report. Default: always five.
+- (6.2) They come too when nobody serves the guest, who leaves the money there. Default: so.
+- (6.2) The glint is three small stars on the brass posts of the bed, one after another in 1.1 seconds. On the white linen it
+  could hardly be seen. It comes for Sally's beds as well, if one is there to see it. Default: so.
+- (6.2) With reduced motion the bell stays still, the coins only lie there for as long, and one star lights up and fades.
+  Default: so.
+- (5.4) Curtains stir by 0.035 tiles on a fine day, 0.09 in the storm, and 0.2 in the lobby for some seconds after the
+  wind throws the front door open. All windows are shut, so it is a draught. Too much, or too little? The numbers are
+  `DRAUGHT` in `src/render/stirring.ts`. Default: so.
+- (5.4) There is one clock, in the lobby. It doesn't tick aloud, and its hands glide. Default: left as it is.
+- (5.4) Dust is seen only while the sun is strong, from about 7 AM to 6 PM, and never in rain or by the moon. So there is none
+  on the first day. The plainest graphics go without. Default: so.

@@ -139,11 +139,17 @@ split so each part can be reviewed.
       Quality is done. **The loading screen is put off:** everything takes about 0.12 s to build on an M3.
       Add it when that grows noticeable, or with the packaged game (core plan, stage 5).
 
-- [ ] 1.11 **Test the 3D view.** The full Playwright suite with `?view=3d` (the three tests that walk with
+- [x] 1.11 **Test the 3D view.** The full Playwright suite with `?view=3d` (the three tests that walk with
       arrow keys need the turned directions), a whole playthrough of each
       choice (room 1, room 2 not made up, room 2 made up, turned away), and the packaged Electron app.
-- [ ] 1.12 **Switch over.** 3D becomes the only view. Remove PixiJS, the tile drawing, unused sheets and
+
+      Replaced by the core plan: there is only the 3D view, so all of `e2e/` tests it, and
+      `test/sim/story.test.ts` plays the whole story.
+
+- [x] 1.12 **Switch over.** 3D becomes the only view. Remove PixiJS, the tile drawing, unused sheets and
       `?view`. If 3D can't start, say so. Update `ARCHITECTURE.md`.
+
+      Done by the core plan. `needsWebGL` in `src/ui/words/` is what says so.
 
 ## Stage 2: light and materials
 
@@ -182,6 +188,9 @@ what the storm brings in.
 - 3.2 **Containing it.** Dropped with it. Was: the bucket goes down, drops land in it, and the water in it
   ripples. The room must look usable but not repaired.
 - [ ] 3.3 **Mud.** Wet, shiny footprints that shrink as they're scrubbed.
+
+      The wet, shiny footprints are there (`mud.ts`). They stay as large until they are gone.
+
 - [ ] 3.4 **The soaked guest.** Dark wet clothes, flat hair, drips off the coat. Any water on the floor stays
       the cleanable kind the game already makes.
 - [ ] 3.5 **After the storm.** Wet windows and dripping eaves that clear through the first morning. Weather
@@ -208,14 +217,24 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
       Make room 1 tired but honest (worn boards, faded paper, thin blanket) and room 2 clearly better.
 - [x] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk. Since
       2026-12-19 it is in a room of its own: see `docs/done/front-desk-plan.md`.
-- [ ] 5.3 **Door numbers** to match the keys, on the two doors at the back of the hallway.
-- [ ] 5.4 **Small life:** curtains that stir, a ticking clock showing the game's time, dust in sunlight.
+- [x] 5.3 **Door numbers** to match the keys, on the two doors at the back of the hallway.
+
+      On the doors of all guest rooms: `doorSigns.ts`.
+
+- [x] 5.4 **Small life:** curtains that stir, a ticking clock showing the game's time, dust in sunlight.
+
+      The clock hangs in the lobby since `docs/done/front-desk-plan.md` (`clocks.ts`). Curtains stir in the shader of
+      all that hangs on walls (`stirring.ts`), so they cost no drawing of their own. The dust is in `dust.ts`.
+
 
 ## Stage 6: moments
 
 - [x] 6.1 **Doors that open,** with a quick fade between rooms, never delaying control.
       Replaced by the one map (`docs/done/one-map-plan.md`): doors swing open and shut, and one walks from room to room.
-- [ ] 6.2 **Payoffs:** the bell shakes as it rings, coins at payment, a glint on a freshly made bed.
+- [x] 6.2 **Payoffs:** the bell shakes as it rings, coins at payment, a glint on a freshly made bed.
+
+      `deskBell.ts`, `coins.ts` and `glint.ts`.
+
 - [ ] 6.3 **Camera:** a smooth follow, and a slight push in during conversations.
 
 ## Using Hue And Me's code
