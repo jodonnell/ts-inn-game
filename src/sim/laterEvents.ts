@@ -2,6 +2,7 @@ import { beginEnvy } from "./envy"
 import { settleKevin } from "./alarms"
 import { expectNamed } from "./arrivals"
 import { awaitHiccups } from "./hiccups"
+import { stickBell } from "./stuckBell"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { settleEdgar } from "./porter"
@@ -62,5 +63,14 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: (_, state) => expectNamed(state, "kevin"),
     // Half an hour or so before the first clock, which is in the evening
     tryOut: { before: -7 * 60, prepare: settleKevin },
+  },
+  {
+    id: "stuck-bell",
+    ...{ weight: 1, fromDay: 2 },
+    // While guests are up and in, and new ones come to the desk
+    comes: { from: 10 * 60, to: 17 * 60 },
+    dry: true,
+    start: (_, state) => stickBell(state),
+    tryOut: { prepare: allStayIn },
   },
 ]

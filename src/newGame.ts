@@ -3,7 +3,7 @@ import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
-import { isBellRung } from "./session/bell"
+import { isBellRung, stuckRingOf } from "./session/bell"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
@@ -120,7 +120,8 @@ const showGame = ({
     getZoom: zoom.level,
     ...{ container, doorCards },
     onDraw: pictures.show,
-    isBellRung: (last, state) => isBellRung(last, state, CONFIG),
+    isBellRung: (last, state) =>
+      isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,
   })
   if (isBrowserTest()) {
     window.__newGameTestApi = {

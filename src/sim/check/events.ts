@@ -3,8 +3,10 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import { inRowBy } from "../envy"
+import { stepsToFree } from "../stuckBell"
 import type {
   Goose,
+  StuckBell,
   GooseState,
   Arrivals,
   Call,
@@ -66,6 +68,7 @@ export const eventsIn = (
     )
   | "troubles"
   | "clocks"
+  | "bell"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -277,6 +280,12 @@ export const eventsIn = (
     ),
     troubles: isTroubles,
     clocks: orNull(isClocks),
+    bell: orNull(
+      recordOf<StuckBell>({
+        since: isStep,
+        work: maybe(whole(1, stepsToFree(config) - 1)),
+      }),
+    ),
     phone: isPhone,
     maid: isMaid,
   }

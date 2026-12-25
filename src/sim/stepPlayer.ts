@@ -35,6 +35,7 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
+import { STUCK_BELL } from "./stuckBell"
 import type { World } from "./world"
 
 /*
@@ -160,8 +161,10 @@ export const stepPlayer = (
   const press = stepPress(workIn, input, can, config)
   const pressed = withWorkIn(talked.player, press.workIn)
   const { hold } = can
+  const isStill =
+    walked.place.x === before.place.x && walked.place.y === before.place.y
   const worked =
-    press.action === "work" && hold
+    press.action === "work" && hold && (isStill || hold.id !== STUCK_BELL)
       ? { job: hold.id, work: workInStep(hold.type, walked, state, config) }
       : null
   const tap = press.action === "tap" ? can.tap : null

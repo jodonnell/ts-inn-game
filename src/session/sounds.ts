@@ -23,7 +23,7 @@ import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
-import { isBellRung } from "./bell"
+import { isBellRung, stuckRingOf } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
@@ -364,11 +364,14 @@ export const createEars = ({
     hearGoose(last, state)
     hearDrain(last, state)
     hearBites(last, state)
-    if (isBellRung(last, state, config)) {
+    const ring = isBellRung(last, state, config)
+      ? 1
+      : stuckRingOf(last, state, config)
+    if (ring > 0) {
       // The phone stands beside it.
       const place = placeIn(state)!
       const loudness = ringHeardAt(world, state.doors, place, config)
-      play("bell", { loudness })
+      play("bell", { loudness: ring * loudness })
     }
     const late = playStepAt(state) - cues.mostLate
     const bird = birdBetween(

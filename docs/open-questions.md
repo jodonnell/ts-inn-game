@@ -1772,3 +1772,17 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (alarms) With earplugs from the shop only half of who sleeps near one wakes at night. Default: so.
 - (alarms) No other noise wakes him either, such as songs, karaoke or hiccups. Default: so.
 - (alarms) `?event=alarms` begins about half an hour before the first clock, with him in a room already. Default: so.
+
+### The bell that sticks
+
+- (stuck bell) It sticks between 10 AM and 5 PM. Default: so.
+- (stuck bell) Freeing it takes 15 seconds alone, in five goes of three, and half of that for two. It comes loose by itself
+  after three hours, nearly two minutes. Default: so, to be seen in play.
+- (stuck bell) It costs a guest a star after 25 seconds of hearing it and another after 75, held still or behind two shut
+  doors not counted. Who sleeps isn't woken by it. Default: so.
+- (stuck bell) It rings once every 3 seconds, at a third of its loudness after the first time, and not while it is held.
+  Default: so, not listened to yet.
+- (stuck bell) Few guests are in by day. In two of five games tried, nobody asked for anything in the first minute, and a
+  quick player isn't interrupted. Should it stick in the evening, or new guests come just then? Default: left as it is.
+- (stuck bell) Who has asked and got no answer for an hour goes back up, and minds only the wait. Default: so.
+- (stuck bell) Edgar never comes to ask for anything, as he never rings. Default: so.

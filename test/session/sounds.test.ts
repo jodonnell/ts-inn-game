@@ -1506,3 +1506,52 @@ describe("a toilet that has run over", () => {
     expect(floodFor("ann", [blocked])).toEqual([0])
   })
 })
+
+describe("the bell that is stuck", () => {
+  const stuck = Array.from({ length: 30 * CONFIG.stepsPerSecond }, (_, i) => ({
+    ...at(1000 + i),
+    players: newGame.players.map((each) => ({
+      ...each,
+      place: innWorld.desk,
+    })),
+    guests: [],
+    bell: { since: 1001 },
+  }))
+  /** How loud each ding is, with how many steps after the bell stuck it comes. */
+  const dingsIn = (states: readonly GameState[]) => {
+    const dings: (readonly [number, number])[] = []
+    let step = 0
+    const listen = createEars({
+      ...{ world: innWorld, playerId: "ann", hush() {}, loop() {} },
+      play: (sound, { loudness } = { loudness: 1 }) => {
+        if (sound === "bell") dings.push([step, loudness])
+      },
+    })
+    for (const state of states) {
+      step = state.step - 1001
+      listen(state)
+    }
+    return dings
+  }
+
+  it("rings on and on, but softly after the first, and not too often", () => {
+    const dings = dingsIn(stuck)
+    const [[first, loud], ...others] = dings
+    expect(first).toBe(0)
+    expect(others.length).toBeGreaterThan(5)
+    for (const [i, [step, loudness]] of others.entries()) {
+      expect(loudness).toBeLessThan(loud / 2)
+      expect(step - dings[i][0]).toBeGreaterThanOrEqual(
+        2 * CONFIG.stepsPerSecond,
+      )
+    }
+  })
+
+  it("is silent while somebody holds it still", () => {
+    const held = stuck.map((state, i) => ({
+      ...state,
+      bell: { since: 1001, work: i + 1 },
+    }))
+    expect(dingsIn(held.slice(5))).toEqual([])
+  })
+})

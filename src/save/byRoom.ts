@@ -513,6 +513,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
   clocks: state.clocks ?? undefined,
+  bell: state.bell ?? undefined,
   troubles: {
     ...state.troubles,
     due: orNothing(state.troubles.due),
@@ -742,6 +743,7 @@ export const placedInInn =
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
+      bell: state.bell ?? null,
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},

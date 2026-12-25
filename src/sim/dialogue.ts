@@ -119,6 +119,10 @@ export type LineId =
   | "sawYouCreep"
   | "drinksWater"
   | "scaredOutOfThem"
+  /** Shouted by who hears the bell of the desk that is stuck: see stuckBellHeard.ts. */
+  | "whoIsRinging"
+  | "inEveryTooth"
+  | "answerThatBell"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -203,6 +207,15 @@ export type LineId =
   | "wontMakeAny"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
+  /** Asked for at the desk, while its bell is stuck: see stuckBellAsks.ts. */
+  | "asksForTowelAtDesk"
+  | "toiletBlockedAtDesk"
+  | "asksForCoffeeAtDesk"
+  | "binIsFullAtDesk"
+  | "cobwebAtDesk"
+  | "asksForSheetsAtDesk"
+  | "thanksAtDesk"
+  | "neverMind"
   | "saysToiletBlocked"
   | "asksForCoffee"
   /** The same by who has smelled the one of another room: see envy.ts. */
@@ -550,6 +563,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   tryTheFuseBox: shouted(34),
   stubbedMyToe: shouted(41),
   lickedMyFoot: shouted(30),
+  whoIsRinging: shouted(34),
+  inEveryTooth: shouted(29),
+  answerThatBell: shouted(36),
   wasOnLastPage: shouted(28),
   whoseHandIsThis: shouted(25),
   wasNotMyCoffee: shouted(23),
@@ -701,6 +717,50 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isByPhone: true,
   },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
+  asksForTowelAtDesk: {
+    sentences: [19, 27],
+    choices: [
+      { id: "bringTowel", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  toiletBlockedAtDesk: {
+    sentences: [23, 27],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  asksForCoffeeAtDesk: {
+    sentences: [19, 29],
+    choices: [
+      { id: "bringCoffee", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  binIsFullAtDesk: {
+    sentences: [32, 23],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  cobwebAtDesk: {
+    sentences: [34, 18],
+    choices: [
+      { id: "seeToIt", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  asksForSheetsAtDesk: {
+    sentences: [25, 35],
+    choices: [
+      { id: "bringSheets", next: "thanksAtDesk" },
+      { id: "onMyWay", next: "thanksAtDesk" },
+    ],
+  },
+  thanksAtDesk: plain(10, 33),
+  neverMind: plain(43),
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

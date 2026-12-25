@@ -389,6 +389,8 @@ export const canAct = (
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
  *
+ * Nobody holds the bell still that sticks while they talk: see stuckBell.ts.
+ *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -408,7 +410,10 @@ export const interactionsOf = (
     : strippedIn(world, state, room).map(({ id }) => id)
   const jobs = jobsIn(world, state, room, config).filter(
     ({ id, type }) =>
-      !(isAtHook && type === "fire") && !lacksSheets.includes(id),
+      !(isAtHook && type === "fire") &&
+      // Their guest wants all of their attention.
+      !(player.talk && type === "bell") &&
+      !lacksSheets.includes(id),
   )
   const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>

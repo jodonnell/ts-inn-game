@@ -514,6 +514,12 @@ export type Clocks = Readonly<{
   hasLeft?: true
 }>
 
+/**
+ * The bell of the desk while it is stuck: since which step's state, and how many steps it
+ * has been held still, which is missing at none. See stuckBell.ts.
+ */
+export type StuckBell = Readonly<{ since: number; work?: number }>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -620,6 +626,8 @@ export type GameState = Readonly<{
   troubles: Troubles
   /** It is null unless Kevin Strand is there, or was until lately. */
   clocks: Clocks | null
+  /** It is null at most times. */
+  bell: StuckBell | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

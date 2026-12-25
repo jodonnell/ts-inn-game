@@ -57,6 +57,9 @@ import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
+import { stepStuckBell } from "./stuckBell"
+import { stepBellAsks } from "./stuckBellAsks"
+import { stepBellHeard } from "./stuckBellHeard"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -142,6 +145,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
+  stepBellAsks,
   stepSitting,
   // Before anybody else takes the seat
   beginHiccups,
@@ -201,6 +205,12 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     boards: stepBoards(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
+  (_, state, config, { worked }) => ({
+    bell: stepStuckBell(state, worked, config),
+  }),
+  (world, state, config, { before }) => ({
+    guests: stepBellHeard(world, before.bell, state, config),
+  }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),

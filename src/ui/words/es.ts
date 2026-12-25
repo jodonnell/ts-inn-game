@@ -149,6 +149,9 @@ export const es: Language = {
     ],
     drinksWater: ["Glu, glu… Esto ayuda. Un poco."],
     scaredOutOfThem: ["¡AAAAAH!", "…¡Se me ha quitado! ¡Gracias!"],
+    whoIsRinging: ["¿Quién no deja de tocar el timbre?"],
+    inEveryTooth: ["¡Lo noto hasta en las muelas!"],
+    answerThatBell: ["¡Por piedad, que alguien atienda!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
     mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
@@ -249,6 +252,23 @@ export const es: Language = {
       "¿Podría traerme otra toalla?",
     ],
     thanksOnPhone: ["¡Muchas gracias!", "Hasta luego."],
+    asksForTowelAtDesk: ["Perdone que interrumpa.", "¿Me da otra toalla?"],
+    toiletBlockedAtDesk: [
+      "Ya que le veo por aquí…",
+      "Se me ha atascado el váter.",
+    ],
+    asksForCoffeeAtDesk: ["¿Le pillo mal?", "Quería un café en la habitación."],
+    binIsFullAtDesk: [
+      "Veo que le queda una mano libre.",
+      "Mi papelera está llena.",
+    ],
+    cobwebAtDesk: ["Es por la telaraña de mi cama.", "Hoy está más grande."],
+    asksForSheetsAtDesk: [
+      "Necesito sábanas limpias.",
+      "Con este timbre, mejor no lo grito.",
+    ],
+    thanksAtDesk: ["¡Gracias!", "Y haga algo con ese timbre."],
+    neverMind: ["Déjelo. Ya volveré cuando haya silencio."],
     getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
     getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
     asksForCoffee: [
@@ -571,6 +591,7 @@ export const es: Language = {
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     sawMouse: "Vio un ratón suelto por la posada.",
     gooseBit: "Le mordió un ganso.",
+    heardBell: "El timbre de recepción no dejaba de sonar.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     leftOut: "La habitación de al lado tuvo café, y nadie cogió su llamada.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
@@ -751,6 +772,7 @@ export const es: Language = {
     fuses: "Volver a dar la luz",
     web: "Quitar la telaraña",
     board: "Reparar la tabla",
+    bell: "Sujetar el timbre",
   },
   working: {
     mud: "Limpiando",
@@ -761,6 +783,7 @@ export const es: Language = {
     fuses: "Arreglando los fusibles",
     web: "Quitando la telaraña",
     board: "Reparando la tabla",
+    bell: "Sin moverse",
   },
   weekday: {
     friday: "Viernes",

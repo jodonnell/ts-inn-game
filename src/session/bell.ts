@@ -29,6 +29,25 @@ const isFirstRinging = ({ guests, players }: GameState, config: Config) =>
 const impatientRings = (state: GameState, { impatientBell }: Config) =>
   ringsBy(playStepAt(state), impatientBell)
 
+/** How often the bell has rung by itself since it stuck. */
+const stuckRings = ({ step, bell }: GameState, { stuckBell }: Config) =>
+  bell ? ringsBy(step - bell.since, stuckBell.rings) : 0
+
+/**
+ * How loud the bell that is stuck rings from one state to a later one, as a share of how
+ * loud it is when a guest rings it: 0 if it doesn't, as while somebody holds it still.
+ */
+export const stuckRingOf = (
+  last: GameState,
+  state: GameState,
+  config: Config,
+): number => {
+  const isHeld = (state.bell?.work ?? 0) > (last.bell?.work ?? 0)
+  const [before, now] = [last, state].map((each) => stuckRings(each, config))
+  if (isHeld || now <= before) return 0
+  return before === 0 ? 1 : config.stuckBell.softly
+}
+
 /**
  * Whether a guest, or who has reserved a room, has rung the bell of the desk from one
  * state to a later one.

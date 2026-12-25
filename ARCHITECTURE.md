@@ -107,6 +107,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   down (`alarms.ts`). After a while it wakes who sleeps near it, and as it runs down, who is up near it minds it too: once
   a stay. While one rings in his room he minds nobody who comes in, and no noise wakes him. As he leaves only the one in
   the lobby stays, which rings once more, and is gone by the next day.
+- **The bell that is stuck** (`stuckBell.ts`, `bell` in the state) is a job at the desk, from both sides of it. Whoever
+  holds it still frees it, in several goes: one that was held to its end stays, and one that is let go of is lost. Nobody
+  holds it while they walk or talk. Who hears it is less happy the longer they do, unless shut doors are between
+  (`stuckBellHeard.ts`). Meanwhile guests come to the desk to ask for something (`stuckBellAsks.ts`, on the plans `goAsk` and
+  `ask`), from their seat in the lobby or from their room, and so interrupt who is at the bell. Once they are answered they
+  want it as if they had called on the phone. It comes loose by itself after three hours.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.

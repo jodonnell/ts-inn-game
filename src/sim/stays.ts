@@ -2,6 +2,7 @@ import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import { isGoneAtOnce, mouseCostsOf } from "./mice"
 import type { Guest, Wrong } from "./state"
+import { bellCostsOf } from "./stuckBell"
 
 /**
  * What made a stay better or worse than one in a room that was simply ready. What
@@ -30,6 +31,7 @@ export type Reason =
   | "mouseGoneAtOnce"
   | "sawMouse"
   | "gooseBit"
+  | "heardBell"
   | "lateWish"
   | "leftOut"
   | "noCoffee"
@@ -58,6 +60,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
+  const bellCosts = bellCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
   const causes: readonly (readonly [Reason | false | null, number])[] = [
@@ -83,6 +86,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [isGoneAtOnce(guest, config) && "mouseGoneAtOnce", stars.mouseGoneAtOnce],
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
+    [bellCosts > 0 && "heardBell", bellCosts * stars.heardBell],
     [lateWish === true && "lateWish", stars.lateWish],
     [leftOut === true && "leftOut", stars.leftOut],
     [noCoffee === true && "noCoffee", stars.noCoffee],
@@ -177,7 +181,11 @@ export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
 
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
-  guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
+  guest.plan === "stay" ||
+  guest.plan === "goAsk" ||
+  guest.plan === "ask" ||
+  isOnOuting(guest) ||
+  isDownstairs(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */
 export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>

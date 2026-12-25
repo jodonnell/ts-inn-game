@@ -31,8 +31,9 @@ const withAllDone = (state: GameState): GameState => ({
   bins: Object.fromEntries(Object.keys(state.bins).map((room) => [room, 0])),
   ...{ bags: {}, towels: {}, cups: {}, linen: {} },
   laundry: firstLaundry(CONFIG),
-  guests: state.guests.map(({ wants: _, ...guest }) => {
-    void _
+  // Nor anything that the night porter has promised them besides
+  guests: state.guests.map(({ wants: _, promised: __, ...guest }) => {
+    void [_, __]
     return guest
   }),
   webs: Object.fromEntries(

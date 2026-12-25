@@ -147,6 +147,35 @@ type Around = Pick<
   | ("towels" | "laundry" | "innOwns" | "bins" | "webs")
 >
 
+/** What a guest may ask for now: only what players have a way to do. */
+export const mayWantOf = (
+  world: World,
+  state: Pick<GameState, "guests" | "towels" | "laundry" | "bins" | "webs">,
+  { room, craving }: Guest,
+): readonly Want[] => {
+  const { guests, bins, laundry } = state
+  const isBlocked = isToiletBlocked(guests, room)
+  // Nobody asks for a towel that players have no way to bring.
+  const towels = Object.values(state.towels)
+    .filter(({ is }) => is === "clean")
+    .reduce((sum, { count }) => sum + count, laundry.towels)
+  const wanted = (what: Want) =>
+    guests.filter(({ wants }) => wants?.what === what).length
+  const hasToilet = room !== null && toiletOf(world, room) !== undefined
+  return WANTS.filter(
+    (what) =>
+      (what !== "towel" || towels > wanted(what)) &&
+      (what !== "sheets" || laundry.sheets > wanted(what)) &&
+      (what !== "toilet" || (hasToilet && !isBlocked)) &&
+      (what !== "cobweb" ||
+        (room !== null && isWebOverBed(world, state, room))) &&
+      (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
+      // Some never drink any.
+      (what !== "coffee" ||
+        (craving !== undefined && world.coffee !== undefined)),
+  )
+}
+
 /**
  * The phone at the end of a step, with those on it. `before` is how it was as the
  * step began. When calls come is drawn once a day, who calls as it first rings,
@@ -181,30 +210,12 @@ export const stepPhone = (
    * What a guest may call about: never what the last one wanted, but for who envies them
    * for it.
    */
-  const mayWant = ({ room, craving }: Guest, { envies }: Call): Want[] => {
-    if (envies !== undefined) return ["coffee"]
-    const isBlocked = isToiletBlocked(guests, room)
-    // Nobody asks for a towel that players have no way to bring.
-    const towels = Object.values(after.towels)
-      .filter(({ is }) => is === "clean")
-      .reduce((sum, { count }) => sum + count, after.laundry.towels)
-    const wanted = (what: Want) =>
-      guests.filter(({ wants }) => wants?.what === what).length
-    const hasToilet = room !== null && toiletOf(world, room) !== undefined
-    return WANTS.filter(
-      (what) =>
-        what !== last &&
-        (what !== "towel" || towels > wanted(what)) &&
-        (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
-        (what !== "toilet" || (hasToilet && !isBlocked)) &&
-        (what !== "cobweb" ||
-          (room !== null && isWebOverBed(world, after, room))) &&
-        (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
-        // Some never drink any.
-        (what !== "coffee" ||
-          (craving !== undefined && world.coffee !== undefined)),
-    )
-  }
+  const mayWant = (guest: Guest, { envies }: Call): readonly Want[] =>
+    envies !== undefined
+      ? ["coffee"]
+      : mayWantOf(world, { ...after, guests, bins }, guest).filter(
+          (what) => what !== last,
+        )
   const change = (id: string, changed: Partial<Guest>) => {
     guests = withChanged(guests, id, (guest) => ({ ...guest, ...changed }))
   }

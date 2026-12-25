@@ -144,7 +144,8 @@ export type Doings = Readonly<{
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts.
+   * arrivals.ts. While the bell of the desk is stuck they may go down to ask for
+   * something, and up again: see stuckBellAsks.ts.
    */
   plan:
     | "comeIn"
@@ -164,6 +165,8 @@ export type Doings = Readonly<{
     | "onPhone"
     | "return"
     | "complain"
+    | "goAsk"
+    | "ask"
     | "bringKey"
     | "checkOut"
     | "leave"
@@ -298,6 +301,11 @@ export type Calls = Readonly<{
    */
   tells?: Readonly<{ by: string; also?: Want }>
   /**
+   * What they go down to the desk to ask for, from when they are about to until they have
+   * an answer or give up: see stuckBellAsks.ts. It is missing otherwise.
+   */
+  asks?: Want
+  /**
    * When they last got through on the phone, or gave up on it, in minutes since the
    * game's first midnight. They don't call again for a while. It is missing until then.
    */
@@ -379,6 +387,11 @@ export type Bothers = Readonly<{
   helpedAt?: number
   /** They have the hiccups. It is missing otherwise. */
   hiccups?: Hiccups
+  /**
+   * For how many steps they have heard the bell of the desk while it was stuck, or until
+   * it costs them no more: see stuckBellHeard.ts. It is missing if they haven't.
+   */
+  bellSteps?: number
 }>
 
 /** The hiccups that keep a guest down in the lobby in the evening: see hiccups.ts. */

@@ -64,6 +64,8 @@ export const HAPPINESS = {
     sawMouse: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
+    /** The bell of the desk rang on and on: once for each time in `stuckBell`. */
+    heardBell: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** The room next door got a coffee, and nobody took their call. It counts once. */

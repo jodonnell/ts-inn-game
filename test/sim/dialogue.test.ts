@@ -1,4 +1,5 @@
 import { PORTERS_LINES } from "@/src/sim/porter"
+import { BELL_SHOUTS } from "@/src/sim/stuckBellHeard"
 import { describe, expect, it } from "vitest"
 import {
   ASKS_DOWN,
@@ -53,6 +54,16 @@ describe("the dialogue", () => {
       ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       "gooseBitMe",
       ...[...HICS, "sawYouCreep", "drinksWater", "scaredOutOfThem"],
+      ...BELL_SHOUTS,
+      ...[
+        "asksForTowelAtDesk",
+        "toiletBlockedAtDesk",
+        "asksForCoffeeAtDesk",
+        "binIsFullAtDesk",
+        "cobwebAtDesk",
+        "asksForSheetsAtDesk",
+      ],
+      "neverMind",
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       "enviesCoffee",

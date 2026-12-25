@@ -137,6 +137,9 @@ export const en: Language = {
     sawYouCreep: ["I saw you coming a mile off, hic!", "Now I'm on my guard."],
     drinksWater: ["Glug, glug… that helps. A little."],
     scaredOutOfThem: ["AAAAAH!", "…They're gone! Oh, bless you!"],
+    whoIsRinging: ["Who keeps ringing that bell?"],
+    inEveryTooth: ["I can feel it in my teeth!"],
+    answerThatBell: ["For pity's sake, somebody answer it!"],
     gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
     mouseOut: ["Is it gone?", "Finally. Thank you."],
     mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
@@ -240,6 +243,23 @@ export const en: Language = {
       "Could I get an extra towel?",
     ],
     thanksOnPhone: ["Thank you!", "Bye."],
+    asksForTowelAtDesk: ["Sorry to interrupt.", "Could I have another towel?"],
+    toiletBlockedAtDesk: [
+      "Now that I've got you here…",
+      "My toilet is blocked.",
+    ],
+    asksForCoffeeAtDesk: [
+      "Is this a bad time?",
+      "I'd love a coffee in my room.",
+    ],
+    binIsFullAtDesk: ["You seem to have a hand free.", "My bin is full."],
+    cobwebAtDesk: ["It's about the cobweb over my bed.", "It's bigger today."],
+    asksForSheetsAtDesk: [
+      "I need clean sheets.",
+      "I'd rather not say it over the bell.",
+    ],
+    thanksAtDesk: ["Thank you!", "And do something about that bell."],
+    neverMind: ["Never mind. I'll come back when it's quiet."],
     getsTowel: ["Oh, the towel!", "Thank you so much."],
     getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
     asksForCoffee: [
@@ -553,6 +573,7 @@ export const en: Language = {
     mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
     sawMouse: "They saw a mouse running about the inn.",
     gooseBit: "A goose bit them.",
+    heardBell: "The bell at the desk wouldn't stop ringing.",
     lateWish: "What they asked for came late, or not at all.",
     leftOut: "Next door got a coffee, and nobody answered their call.",
     noCoffee: "They came for a coffee, and the machine was empty.",
@@ -730,6 +751,7 @@ export const en: Language = {
     fuses: "Put the power back on",
     web: "Sweep away the cobweb",
     board: "Repair the floorboard",
+    bell: "Hold the bell still",
   },
   working: {
     mud: "Cleaning up",
@@ -740,6 +762,7 @@ export const en: Language = {
     fuses: "Seeing to the fuses",
     web: "Sweeping",
     board: "Repairing",
+    bell: "Holding still",
   },
   weekday: {
     friday: "Friday",
