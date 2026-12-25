@@ -13,6 +13,7 @@ import { catsIn, type ShooTap } from "./cat"
 import { tellTimeTapOf, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import { askTapOf } from "./confronting"
+import { hasKey, kitchenTapsIn, trayOf, type KitchenTap } from "./cooking"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { isInFoam } from "./foam"
@@ -43,8 +44,10 @@ import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { isInReach, nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
-import { isReserved } from "./reserved"
+import { isBooked, isBookedGuestHere } from "./booked"
+import { isReservedByWorld } from "./reserved"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
+import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import { sorryTapOf, type SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
@@ -111,6 +114,8 @@ export type TapTarget =
   | LitterTap
   | TowelTap
   | CupTap
+  | KitchenTap
+  | ServeTap
   | StripTap
   | SwapSheetsTap
   | LaundryTap
@@ -159,11 +164,14 @@ const hooksFor = (
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     const isHere = keySlot.room === roomAt(world, player.place)
     const tap = isHere ? keyTapAt(state.keys, room, player) : null
-    const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
+    const isKept =
+      (isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
+      (isBooked(state, room) && !isBookedGuestHere(state))
     const staysThere =
       tap?.kind === "takeKey" &&
       (isKept ||
         hasSuitcase(state, player.id) ||
+        trayOf(state, player.id) !== undefined ||
         !canBeGiven(world, state, room, config))
     return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
@@ -276,14 +284,14 @@ const keptBackTapOf = (
  * for the pillow, a rail for the towels, a wardrobe or desk for what a
  * guest forgot, a bin for rubbish, the big bin in the
  * street or the big can in the closet for a bag, the washer or the dryer
- * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee, clean sheets or what they gave away. A full bin does
+ * there for sheets and towels, a rail without any for clean ones, and whoever wants it for a towel from the closet, a coffee, a breakfast, clean sheets or what they gave away. A full bin does
  * too, and a stripped bed, such a rail or the shelves with what isn't clean in hand, though they take nothing, so that
  * nothing is put down beside them by
  * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
  * Then come the rack, guests, and one who sings, doesn't know the time, or is to be asked about
  * what is missing, who has soon walked on, and so hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
- * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
+ * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, and Sally with
  * empty hands: the nearest of them. Last with empty hands comes a snowball to throw back. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
@@ -298,7 +306,8 @@ const tapTarget = (
   config: Config,
 ): TapTarget | null => {
   const { place } = player
-  const phone = phoneTapOf(world, state, place, config)
+  const hasTray = trayOf(state, player.id) !== undefined
+  const phone = hasTray ? null : phoneTapOf(world, state, place, config)
   if (phone) return phone
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
@@ -340,6 +349,10 @@ const tapTarget = (
   if (sorry) return sorry
   const givesBack = giveKeepsakeTapOf(world, state, player, config)
   if (givesBack) return givesBack
+  if (hasTray) {
+    const serve = serveBreakfastTapOf(world, state, place, player.id, config)
+    if (serve) return serve
+  }
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -359,6 +372,7 @@ const tapTarget = (
     (each) =>
       !isPushing &&
       canPickUp(state, each.id, player, config) &&
+      !(Object.hasOwn(state.trays, each.id) && hasKey(state, player.id)) &&
       !isInFoam(world, state, middleOf(each)),
   )
   const thing = nearestInReach(place, lying, config)
@@ -408,6 +422,10 @@ const tapTarget = (
   const isAnyCup = all.some((id) => Object.hasOwn(state.cups, id))
   const machine =
     isEmpty || isAnyCup ? machineIn(world, state, room, player.id, config) : []
+  const inKitchen =
+    isEmpty || hasTray
+      ? kitchenTapsIn(world, state, room, player.id, config)
+      : []
   const bed = freeBedIn(world, state, room)
   const goToBed = bedtimeTapOf(world, state, place, config)
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
@@ -416,8 +434,8 @@ const tapTarget = (
   const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
   const cats = catsIn(world, state, room)
   const near = [
-    ...[...doors, ...stock, ...can, ...machine, ...beds, ...sally],
-    ...[...cart, ...cats],
+    ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
+    ...[...beds, ...sally, ...cart, ...cats],
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
@@ -438,6 +456,11 @@ export const canAct = (
   { playFrom }: Pick<GameState, "playFrom">,
   { reads, inBed, bitten }: Player,
 ) => reads === undefined && inBed === undefined && !bitten && playFrom !== null
+
+/** What interact does for who has a tray in hand: they work on nothing. */
+const withBothHandsFull = (tap: TapTarget | null): Interactions => ({
+  ...{ tap, hold: null },
+})
 
 /**
  * The one answer to what interact does for a player, from where they stand.
@@ -462,6 +485,8 @@ export const canAct = (
  *
  * A washer that foams is stopped ahead of mopping up around it: see foam.ts.
  *
+ * A tray takes both hands, so that its bearer takes no key or call, and works on nothing.
+ *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -478,6 +503,7 @@ export const interactionsOf = (
   const letsGo = holdingTapOf(world, state, player, config)
   if (letsGo) return { tap: letsGo, hold: null }
   const tap = tapTarget(world, state, player, config)
+  if (trayOf(state, player.id)) return withBothHandsFull(tap)
   // The stove stands beside the rack, where a key is to be had at once.
   const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"
   const room = roomAt(world, player.place)

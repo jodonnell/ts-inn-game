@@ -65,8 +65,9 @@ export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
 
 /**
  * Whether a guest expects somebody to come in: they have called for something, or wait
- * for their luggage, or who shares their room does, or a ring is down its drain, or their
- * bed is broken. They don't mind who comes without it either.
+ * for their luggage, or are up and wait for their breakfast, or who shares their room does,
+ * or a ring is down its drain, or their bed is broken. They don't mind who comes without it
+ * either.
  */
 export const isExpecting = (
   {
@@ -84,7 +85,8 @@ export const isExpecting = (
         guest.room === room &&
         (guest.wants !== undefined ||
           guest.awaitsLuggage !== undefined ||
-          guest.asksDown !== undefined),
+          guest.asksDown !== undefined ||
+          (guest.breakfast !== undefined && !guest.abed)),
     ))
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */

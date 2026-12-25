@@ -49,6 +49,7 @@ const FLOORS: Readonly<
   manager: { pattern: "boards", color: 0x75584a },
   lobby: { pattern: "boards", color: 0x745046 },
   street: { pattern: "cobbles", color: 0x9c968d },
+  kitchen: { pattern: "tiles", color: 0xe9dcc0 },
 }
 
 /** What the floor of a room looks like at a point of it. */

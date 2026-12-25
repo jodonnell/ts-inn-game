@@ -927,9 +927,7 @@ describe.each([1, 2, 3])(
     const alone = withoutSally(world)
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
-      ...{ ...game, mud: [], mice: { "room-3": "gone" } },
-      // No roof leaks on their beds.
-      ...NO_TROUBLE,
+      ...{ ...game, ...NO_TROUBLE, mud: [], mice: { "room-3": "gone" } },
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({
@@ -991,9 +989,10 @@ describe.each([1, 2, 3])(
     })
 
     it("makes states that others take", () => {
+      // As in a game, where nothing is drawn yet for a day that is far off
+      const { troubles } = game
       for (const each of states.filter((_, i) => i % 500 === 0)) {
-        // That nothing goes wrong is as if it had been drawn long ahead.
-        const state = { ...each, troubles: game.troubles }
+        const state = { ...each, troubles }
         expect(stateOf(state, world)).toBe(state)
       }
     })

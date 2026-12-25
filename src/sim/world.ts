@@ -83,6 +83,13 @@ export type Furniture = Rect &
       // Beside them, for used linen
       | "washer"
       | "dryer"
+      // Along the back wall of the kitchen: a shelf for trays, and what toast and eggs
+      // are made on
+      | "trays"
+      | "toaster"
+      | "cooker"
+      // Where trays are washed up
+      | "sink"
   }>
 
 /**
@@ -91,7 +98,9 @@ export type Furniture = Rect &
  */
 export type Floor = Rect &
   Readonly<{
-    kind: "hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street"
+    kind:
+      | ("hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street")
+      | "kitchen"
   }>
 
 /**
@@ -354,6 +363,8 @@ export type InnPlan = Readonly<{
   phone?: Rect & Readonly<{ room: string }>
   /** The fuse box, on the wall at its back, if there is one. */
   fuseBox?: Rect & Readonly<{ room: string }>
+  /** The room that is the kitchen, by its name, if there is one: see kitchen.ts. */
+  kitchen?: string
   /** The rooms guests can be given, by their names. */
   guestRooms: ByName<GuestRoomPlan>
 }>
@@ -428,6 +439,8 @@ export type World = Readonly<{
   phone?: Rect
   /** The fuse box, in the wall it hangs on: see power.ts. */
   fuseBox?: Rect
+  /** The room that is the kitchen, by its name. */
+  kitchen?: string
   /** Where guests can sit in the room of the desk: see seats.ts. */
   seats: readonly Seat[]
   /** Where people stand about there who find none free, if anywhere: see stormIn.ts. */

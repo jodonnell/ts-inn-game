@@ -10,6 +10,7 @@ import { bigBagIdOf } from "@/src/sim/litter"
 import { spotOf } from "@/src/sim/upgradeSpots"
 import { bedIdOf } from "@/src/sim/betterBeds"
 import { amountFor } from "@/src/sim/money"
+import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { MASTER_BEDROOM, type ChoiceId, type LineId } from "@/src/sim/dialogue"
@@ -1674,6 +1675,173 @@ describe("the news that the clocks went back", () => {
   })
 })
 
+describe("the news that the kitchen is open", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const opensOn = 2
+  const isNews = (seconds: number, on = opensOn) => {
+    const morning = at(
+      gameWith(places, { kitchen: { opensOn } }),
+      on * DAY + CONFIG.bedtime.wakeAt,
+    )
+    const step = morning.step + seconds * CONFIG.stepsPerSecond
+    const state = { ...morning, step }
+    return ["ann", "bob"].map((id) => hudFor(state, id)?.isKitchenNew)
+  }
+
+  it("tells everybody as they get up on its first day, and no more after", () => {
+    expect(isNews(-1)).toEqual([false, false])
+    expect(isNews(0)).toEqual([true, true])
+    expect(isNews(9)).toEqual([true, true])
+    expect(isNews(60)).toEqual([false, false])
+    expect(isNews(0, opensOn + 1)).toEqual([false, false])
+  })
+})
+
+describe("the note with who wants what for breakfast", () => {
+  const kitchen = innWorld.rooms[innWorld.kitchen!].markers.entrance
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: kitchen } }
+  const day = 2
+  const order = (id: string, room: string, breakfast: Guest["breakfast"]) => ({
+    ...{ ...guest, id, room, breakfast },
+    plan: "stay" as const,
+  })
+  const notes = (minutes: number) => {
+    const guests = [
+      order("gus", "room-2", { what: "both", by: day * DAY + 8.75 * 60 }),
+      order("pat", "room-3", { what: "toast", by: day * DAY + 7 * 60 }),
+    ]
+    const change = { kitchen: { opensOn: 1 }, guests }
+    const state = at(gameWith(places, change), day * DAY + minutes)
+    return ["ann", "bob"].map((id) => hudFor(state, id)?.orders)
+  }
+  const [first, second] = [
+    {
+      ...{ guest: "pat", room: "3", what: "toast", isLate: false },
+      by: { hour: 7, minute: 0 },
+    },
+    {
+      ...{ guest: "gus", room: "2", what: "both", isLate: false },
+      by: { hour: 8, minute: 45 },
+    },
+  ]
+
+  it("is there for everybody in the morning, by when each is due", () => {
+    const both = [first, second]
+    expect(notes(6 * 60)).toEqual([both, both])
+  })
+
+  it("is only in the kitchen before that", () => {
+    expect(notes(-60)).toEqual([[], [first, second]])
+  })
+
+  it("says what is late", () => {
+    const [ofAnn] = notes(7 * 60 + 5)
+    expect(ofAnn).toEqual([{ ...first, isLate: true }, second])
+  })
+
+  it("isn't there for who is in bed", () => {
+    const state = at(
+      gameWith(
+        { ann: { place: kitchen, inBed: day - 1 } },
+        { guests: [order("pat", "room-3", { what: "eggs", by: 3 * DAY })] },
+      ),
+      day * DAY,
+    )
+    expect(hudFor(state, "ann")?.orders).toEqual([])
+  })
+})
+
+describe("what is being made in the kitchen", () => {
+  const { toaster, cooker, trays, sink } = Object.fromEntries(
+    innWorld.rooms[innWorld.kitchen!].furniture.map((piece) => [
+      piece.kind,
+      piece,
+    ]),
+  ) as Record<string, Rect>
+  const before = ({ x, y, width, height }: Rect) => ({
+    ...{ x: x + width / 2, y: y + height + CONFIG.playerHalfSize + 1 },
+  })
+  const { cooks } = CONFIG.breakfast
+  const step = 5000
+  const since = (minutes: number) => step - stepsIn(minutes, CONFIG)
+  const kitchen = {
+    ...{ opensOn: 0, toast: since(1) },
+    eggs: since(cooks.eggs.takes + 1),
+  }
+  const shown = (place: Place, change: Partial<GameState> = {}) =>
+    hudFor(gameWith({ ann: { place } }, { step, kitchen, ...change }), "ann")
+
+  it("is on the note for who is in there", () => {
+    expect(shown(before(toaster))?.cooking).toEqual([
+      { course: "toast", how: "raw" },
+      { course: "eggs", how: "good" },
+    ])
+    expect(shown(IN_HALLWAY)?.cooking).toEqual([])
+    const idle = { kitchen: { opensOn: 0 } }
+    expect(shown(before(toaster), idle)?.cooking).toEqual([])
+  })
+
+  it("tells who has a tray wherever they are whether that is still hot", () => {
+    const tray = { kind: "carried", by: "ann", toast: "good" } as const
+    const with_ = (since: number, place = IN_HALLWAY) =>
+      shown(place, { trays: { "breakfast-tray-1": { ...tray, since } } })?.tray
+    expect(with_(step - 10)).toBe("hot")
+    expect(with_(0)).toBe("cold")
+    expect(with_(0, before(toaster))).toBe("cold")
+    expect(shown(IN_HALLWAY)?.tray).toBeNull()
+    const empty = {
+      "breakfast-tray-1": { kind: "carried", by: "ann" } as const,
+    }
+    expect(shown(IN_HALLWAY, { trays: empty })?.tray).toBeNull()
+  })
+
+  it("tells who has a key in hand in there that a tray takes both", () => {
+    const keys = { ...ON_RACK, "room-1": annHas }
+    expect(shown(before(toaster), { keys })?.needsBothHands).toBe(true)
+    expect(shown(before(toaster))?.needsBothHands).toBe(false)
+    expect(shown(IN_HALLWAY, { keys })?.needsBothHands).toBe(false)
+  })
+
+  it("tells in there that there is no clean tray left", () => {
+    const { trays: most } = CONFIG.breakfast
+    const toWash = (sink: number) => ({ kitchen: { opensOn: 0, sink } })
+    expect(shown(before(trays), toWash(most))?.hasNoTrays).toBe(true)
+    expect(shown(before(trays), toWash(most - 1))?.hasNoTrays).toBe(false)
+    expect(shown(IN_HALLWAY, toWash(most))?.hasNoTrays).toBe(false)
+  })
+
+  it("has its places marked, and a hint of what E does there", () => {
+    const kind = "carried" as const
+    const tray = { "breakfast-tray-1": { kind, by: "ann" } }
+    const idle = { kitchen: { opensOn: 0 } }
+    const at = (piece: Rect, change: Partial<GameState>) => {
+      const hud = shown(before(piece), change)
+      return [hud?.tap, hud?.marks.map((mark) => mark.kind)]
+    }
+    expect(at(toaster, idle)).toEqual([
+      ...[{ kind: "cook", course: "toast" }, ["toaster"]],
+    ])
+    expect(at(cooker, { trays: tray })).toEqual([
+      ...[{ kind: "plate", course: "eggs" }, ["cooker"]],
+    ])
+    expect(at(trays, idle)).toEqual([{ kind: "takeTray" }, ["trays"]])
+    expect(at(trays, { ...idle, trays: tray })).toEqual([
+      ...[{ kind: "returnTray" }, ["trays"]],
+    ])
+    const used = {
+      "breakfast-tray-1": { kind, by: "ann", used: true },
+    } as const
+    expect(at(trays, { ...idle, trays: used })).toEqual([
+      ...[{ kind: "notWashed" }, ["trays"]],
+    ])
+    expect(at(sink, { ...idle, trays: used })).toEqual([
+      ...[{ kind: "toWash" }, ["sink"]],
+    ])
+    const hud = shown(before(sink), { kitchen: { opensOn: 0, sink: 1 } })
+    expect(hud?.hold).toBe("dishes")
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>
@@ -1787,6 +1955,34 @@ describe("the phone at the front desk", () => {
     expect(hudFor(called)?.saying).toMatchObject([said])
     expect(hudFor(called, "bob")?.saying).toMatchObject([said])
     expect(hudFor(called, "cat")?.saying).toEqual([])
+  })
+
+  it("has who phones from outside say what they pay, and names the room they'd get", () => {
+    const kept = "room-3"
+    const talk = { guest: CALLER, line: "plannerAsks", since: 5 } as const
+    const players = { ann: { place: AT_PHONE, talk }, ...others }
+    const call = { at: DAY, who: "planner", room: kept } as const
+    const { bookings } = quiet
+    const asks = {
+      ...gameWith(players, { guests: [], step: 500 }),
+      bookings: { ...bookings, call },
+    }
+    const pays = CONFIG.bookings.callers.planner.pays
+    const bill = (CONFIG.roomPrices[kept] * pays) / 100
+    const said = { line: "plannerAsks", about: { bill, room: "3" } }
+    expect(hudFor(asks)?.told).toMatchObject({
+      ...{ ...said, phone: area, other: { room: "3" } },
+      choices: ["keepRoom", "noRoomTomorrow"],
+    })
+    // A better bed there costs them more as well.
+    const { perNight } = CONFIG.betterBed
+    const fine: GameState = { ...asks, innOwns: [bedIdOf(kept)] }
+    expect(hudFor(fine)?.told?.about.bill).toBe(
+      ((CONFIG.roomPrices[kept] + perNight) * pays) / 100,
+    )
+    const begun = { ...asks, step: 6 }
+    expect(hudFor(begun)?.saying).toMatchObject([{ ...said, phone: area }])
+    expect(hudFor(begun, "bob")?.saying).toMatchObject([said])
   })
 })
 

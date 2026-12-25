@@ -1,7 +1,9 @@
+import { BOOKINGS } from "./config/bookings"
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
 import { GUESTS } from "./config/guests"
+import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
 import { LUGGAGE } from "./config/luggage"
 import { KEEPSAKES } from "./config/keepsakes"
@@ -24,6 +26,7 @@ export type {
   Trait,
   TraitId,
 } from "./config/guests"
+export type { Caller, CallerId } from "./config/bookings"
 export type { ExtraId } from "./config/chores"
 export type { BedId, InnItemId, ItemId } from "./config/money"
 export type { HeardFar, TimeRange } from "./config/ranges"
@@ -40,6 +43,7 @@ const NUMBERS = {
   ...GUESTS,
   ...TALK,
   ...CHORES,
+  ...HANDYMAN,
   ...WISHES,
   ...HAPPINESS,
   ...LUGGAGE,
@@ -52,6 +56,7 @@ const NUMBERS = {
   ...WASHER,
   ...SNOW,
   ...KEEPSAKES,
+  ...BOOKINGS,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

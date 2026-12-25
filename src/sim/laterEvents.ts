@@ -179,6 +179,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     id: "toddler",
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 18 * 60, to: 19 * 60 + 30 },
+    // Each has players run all over the inn in the same evening.
+    notWith: ["priscilla"],
     start: startToddler,
     tryOut: { prepare: stayOn },
   },
@@ -210,6 +212,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 1 },
     // Before players can go to bed
     comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
+    notWith: ["toddler"],
     start: startPriscilla,
     tryOut: { prepare: withPriscilla },
   },

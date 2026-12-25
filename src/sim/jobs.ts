@@ -7,6 +7,7 @@ import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { isRoofPuddle } from "./mud"
+import { DISHES } from "./kitchen"
 import { freshPot } from "./pot"
 import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
@@ -19,7 +20,7 @@ import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 /**
  * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
  * which is also to be put out, or its flue, the fuse box, a drain with a ring in it, a
- * cobweb, a floorboard, foam, or the washer that it comes from.
+ * cobweb, a floorboard, foam, the washer that it comes from, or what is in the sink.
  */
 export type Job = Rect &
   Readonly<{
@@ -28,7 +29,7 @@ export type Job = Rect &
       | Fixture["type"]
       | ("mud" | "puddle" | "toilet" | "fire" | "douse" | "flue" | "fuses")
       | ("looseFuses" | "ring" | "web" | "board" | "foam" | "washer")
-      | ("plug" | "cord")
+      | ("plug" | "cord" | "dishes")
     /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
     /** How much it has had. */
@@ -179,6 +180,22 @@ const washersIn = (
   return [{ ...areaOfWasher(place, config), id: WASHER, type, workSteps, work }]
 }
 
+/** The sink, while there is anything in it. */
+const dishesIn = (
+  { rooms, kitchen: name }: World,
+  { kitchen }: GameState,
+  room: string,
+  { breakfast }: Config,
+): Job[] => {
+  const sink = rooms[room].furniture.find(({ kind }) => kind === "sink")
+  if (room !== name || !sink || !kitchen?.sink) return []
+  const { x, y, width, height } = sink
+  const { workSteps } = breakfast.washing
+  const work = kitchen.work ?? 0
+  const area = { x, y, width, height }
+  return [{ ...area, id: DISHES, type: "dishes", workSteps, work }]
+}
+
 /** The cobwebs that hang in a room. */
 const websIn = (
   { rooms }: World,
@@ -227,8 +244,8 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its drain, a washer that walked in, its foam, its mud, its cobwebs, and
- * its broken boards.
+ * its fire, its fuse box, its drain, its sink, a washer that walked in, its foam, its mud, its
+ * cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -251,6 +268,7 @@ export const jobsIn = (
   ...drainsIn(world, state, room, config),
   ...foamJobsIn(world, state, room, config),
   ...washersIn(world, state, room, config),
+  ...dishesIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     // Nobody sees any under foam.
@@ -280,10 +298,11 @@ export const workOn = (
     foam,
     walker,
     seance,
+    kitchen,
   }: Pick<
     GameState,
     | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
-    | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
+    | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance" | "kitchen")
   >,
   id: string,
 ): number => {
@@ -295,6 +314,7 @@ export const workOn = (
   if (foam && Object.hasOwn(foam.spots, id)) return foam.spots[id]
   if (id === WASHER) return walker?.work ?? 0
   if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
+  if (id === DISHES) return kitchen?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

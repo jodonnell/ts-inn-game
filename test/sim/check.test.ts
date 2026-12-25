@@ -584,11 +584,11 @@ describe("stateOf", () => {
     // No bag has been taken out of a bin yet, and no towel out of the
     // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired,
     // nor has the storm got in anywhere, or the roof leaked, or a room been repaired, or anybody
-    // come with luggage.
+    // come with luggage, nor is a tray in use.
     const isNoneYet = [
       ...["bags", "towels", "cups", "linen", "webs", "boards"],
       ...["stormHit", "reopensOn", "luggage", "leaks", "buckets"],
-      "keepsakes",
+      ...["keepsakes", "trays"],
     ].includes(field)
     if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })

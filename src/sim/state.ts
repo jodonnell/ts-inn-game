@@ -11,7 +11,8 @@ import type {
   Memories,
   Thieving,
 } from "./guestState"
-import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, CallerId, ExtraId, InnItemId, ItemId } from "./config"
+import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
@@ -435,6 +436,38 @@ export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
 /** What a guest who is a thief takes: see loot.ts. */
 export type Loot = "towel" | "sheets" | "mug"
+/** What guests can have for breakfast. */
+export type Dish = "toast" | "eggs" | "both"
+
+/**
+ * The breakfast that a guest has ordered, and by when, in minutes since the game's first
+ * midnight: see breakfast.ts.
+ */
+export type Breakfast = Readonly<{ what: Dish; by: number }>
+
+/** What a breakfast is made of, */
+export type Course = Exclude<Dish, "both">
+/** and what became of it as somebody took it off. */
+export type Cooked = "good" | "burnt"
+
+/**
+ * A tray with its plate that is off its shelf, and what is on it: see cooking.ts. Each is
+ * missing if it isn't on there.
+ */
+export type Tray = Loose &
+  Readonly<Partial<Record<Course, Cooked>>> &
+  Readonly<{
+    /**
+     * The step of the first state in which something was on it: from then on it gets cold.
+     * It is missing while nothing is.
+     */
+    since?: number
+    /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
+    used?: true
+  }>
+
+/** How a breakfast was: at its best hot and in time, or it never came. */
+export type Meal = "good" | "burnt" | "late" | "cold" | "none"
 
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
@@ -516,6 +549,27 @@ export type Phone = Readonly<{
   rings?: Readonly<{ by: string; since: number }>
 }>
 
+/** Who phones from outside for a room for the next day: see bookings.ts. */
+export type Bookings = Readonly<{
+  /** The state of its own random number generator, as for the phone. */
+  random: number
+  /** The last day for which it was drawn whether somebody phones, or -1 before the first. */
+  day: number
+  /**
+   * Who phones on that day, and when, in minutes since the game's first midnight. `room`
+   * is the one that they would get, from when it rings until they have hung up. It is
+   * missing if nobody does, and once they have.
+   */
+  call?: Readonly<{ at: number; who: CallerId; room?: string }>
+  /**
+   * The room that is kept for somebody who was told yes, and when they come. `guest` is
+   * their id from when they have. It is missing if there is none, and again once they
+   * have a room or are gone, whichever it is. They come all the same if the room has
+   * closed meanwhile: only `room` is missing then.
+   */
+  kept?: Readonly<{ who: CallerId; room?: string; at: number; guest?: string }>
+}>
+
 /** Sally, who cleans the inn: see maid.ts. */
 export type Maid = Readonly<{
   /** The state of her own random number generator. */
@@ -528,7 +582,7 @@ export type Maid = Readonly<{
    * What was agreed on or taken back, and she has yet to say to a player what she thinks of
    * it, one after another. It is missing once there is none.
    */
-  tells?: readonly ExtraId[]
+  tells?: readonly TellId[]
   /** Where she is, and what she does. It is missing while she isn't there. */
   here?: Readonly<{
     place: Place
@@ -736,6 +790,50 @@ export type Priscilla = Readonly<{
   asked?: true
 }>
 
+/** Lyle, whom the inn can hire by the day for cobwebs and floorboards: see handyman.ts. */
+export type Handyman = Readonly<{
+  /** The days as of which he is hired and let go by turns, as for `extras`. */
+  hired: readonly number[]
+  /** The state of his own random number generator. */
+  random: number
+  /** The last day for which it was drawn when he comes: at first that on which he was hired. */
+  day: number
+  /** That he is late on that day, or doesn't come. It is missing if he is in time. */
+  turnsUp?: "late" | "never"
+  /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */
+  shift?: Shift
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** The cobweb or board he goes to or is at, and for how many steps he has been at it. */
+    busy?: Readonly<{ id: string; steps: number }>
+    /** What he last said to Sally, or is about to answer her: see feud.ts. */
+    says?: Guest["says"]
+  }>
+}>
+
+/** The kitchen, once the inn has bought it: see kitchen.ts. */
+export type Kitchen = Readonly<{
+  /** The day as which it is open. */
+  opensOn: number
+  /**
+   * The step of the first state in which each was being made, until somebody has taken it
+   * off. They are missing while nothing is.
+   */
+  toast?: number
+  eggs?: number
+  /**
+   * The trays that somebody eats from, by their ids: in which room, and until when, in
+   * minutes since the game's first midnight. It is missing while there are none.
+   */
+  eaten?: Readonly<Record<string, Readonly<{ room: string; until: number }>>>
+  /** How many trays are in the sink, and how many steps of work the next has had. */
+  sink?: number
+  work?: number
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -804,6 +902,8 @@ export type GameState = Readonly<{
    * There are none at first.
    */
   cups: Readonly<Record<string, Loose>>
+  /** Every tray that is off its shelf in the kitchen, by its id: see cooking.ts. */
+  trays: Readonly<Record<string, Tray>>
   /**
    * What a guest has given away of her belongings, by its id: see keepsakes.ts. Another
    * guest can have it in hand too, by their id. There are none on most days.
@@ -935,6 +1035,8 @@ export type GameState = Readonly<{
    * until doors shut themselves: see doorClosers.ts.
    */
   ajar?: Readonly<Record<string, number>>
+  /** It is null until the inn has bought it. */
+  kitchen: Kitchen | null
   /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
    * them on she does, from the second not any more, and so on by turns. That of gum is
@@ -943,7 +1045,10 @@ export type GameState = Readonly<{
   extras: Readonly<Record<Exclude<ExtraId, "gum">, readonly number[]>> &
     Readonly<{ gum?: readonly number[] }>
   phone: Phone
+  bookings: Bookings
   maid: Maid
+  /** It is missing until he is hired for the first time: see hiring.ts. */
+  handyman?: Handyman
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
   /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */

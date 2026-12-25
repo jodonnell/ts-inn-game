@@ -4,6 +4,7 @@ import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { isBoardedUp } from "@/src/sim/doors"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { laterDay } from "@/src/sim/laterDay"
@@ -23,13 +24,15 @@ const toddlerAt = DAY_OF_IT * DAY + 18 * HOUR
 const HOME = "room-2"
 const DOOR = world.rooms[HOME].doors.find(({ to }) => to.room === "hallway")!.id
 const FRONT = world.guestRooms[HOME].hallwayEntrance
+const NOT_CLOSED = { ...fridayNight(world), closedRooms: [] }
 const LOBBY = roomAt(world, world.desk)
 const HALL_DOOR = world.rooms.hallway.doors.find(
   ({ to }) => to.room === LOBBY,
 )!.id
+/** But the one to the kitchen, which the inn hasn't bought. */
 const ALL_OPEN = Object.fromEntries(
   Object.values(world.rooms).flatMap(({ doors }) =>
-    doors.map(({ id }) => [id, true]),
+    doors.map(({ id }) => [id, !isBoardedUp(world, NOT_CLOSED, id, CONFIG)]),
   ),
 )
 

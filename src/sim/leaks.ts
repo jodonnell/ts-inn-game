@@ -1,3 +1,4 @@
+import type { WhenBought } from "./kitchen"
 import { bedOf, isAsleep, isInBed, withBedUnmade } from "./beds"
 import { bucketIdsOf, bucketUnder, standingAt } from "./buckets"
 import { dayOf, stepsIn, timeOf } from "./clock"
@@ -121,12 +122,12 @@ const spotWith = (world: World, id: string, config: Config) =>
 /** Those that drip now, and can be got at. */
 export const drippingIn = (
   world: World,
-  { leaks, closedRooms }: Pick<GameState, "leaks" | "closedRooms">,
+  state: Pick<GameState, "leaks" | "closedRooms"> & WhenBought,
   config: Config,
 ): readonly LeakSpot[] =>
-  Object.entries(leaks).flatMap(([id, wait]) => {
+  Object.entries(state.leaks).flatMap(([id, wait]) => {
     const spot = wait >= 0 && spotWith(world, id, config)
-    return spot && !isClosed(world, { closedRooms }, spot.room) ? [spot] : []
+    return spot && !isClosed(world, state, spot.room, config) ? [spot] : []
   })
 
 /** Where the buckets stand ready: in front of the supply closet, if there is one. */
@@ -304,9 +305,10 @@ const drip = (
 /** The buckets, with none left in a room that is closed. */
 const outOfClosed = (
   world: World,
-  { buckets, closedRooms }: GameState,
+  state: GameState,
   config: Config,
 ): GameState["buckets"] => {
+  const { buckets, closedRooms } = state
   if (closedRooms.length === 0) return buckets
   return shared(
     buckets,
@@ -314,7 +316,7 @@ const outOfClosed = (
       Object.entries(buckets).map(([id, bucket], i) => {
         if (bucket.kind !== "floor") return [id, bucket]
         const room = findRoom(world, bucket)
-        return room !== undefined && isClosed(world, { closedRooms }, room)
+        return room !== undefined && isClosed(world, state, room, config)
           ? [id, standingAt(readyAt(world, i, config), bucket.water, config)]
           : [id, bucket]
       }),

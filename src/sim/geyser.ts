@@ -1,3 +1,4 @@
+import type { WhenBought } from "./kitchen"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import {
@@ -50,7 +51,7 @@ const LINES: readonly LineId[] = [...SHOUTS, "toiletGurgles", "slippersSwim"]
 /** The guest rooms whose toilet could go, and hasn't yet. */
 const readyRooms = (
   world: World,
-  state: Pick<GameState, "guests" | "closedRooms" | "geyser">,
+  state: Pick<GameState, "guests" | "closedRooms" | "geyser"> & WhenBought,
 ): readonly string[] =>
   Object.keys(world.guestRooms).filter(
     (room) =>

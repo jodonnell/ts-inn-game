@@ -9,6 +9,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isOnPhone, ringHeardAt } from "@/src/sim/phone"
 import { seedRandom } from "@/src/sim/random"
 import { innWorld as world } from "@/src/sim/rooms"
+import { OWNER } from "@/src/sim/shoe"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
@@ -639,8 +640,13 @@ describe.each([
         latest: 4 * DAY,
       },
     )
+    // But who has left a shoe, and rings from outside: see shoe.test.ts.
     const starts = states.filter(
-      (state, i) => i > 0 && rings(state) && !rings(states[i - 1]),
+      (state, i) =>
+        i > 0 &&
+        rings(state) &&
+        !rings(states[i - 1]) &&
+        state.phone.rings!.by !== OWNER,
     )
 
     it("have several calls, by day, from who can call", () => {

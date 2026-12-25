@@ -113,8 +113,11 @@ describe("the inn's scene", () => {
 
     inn.show(still(state), "ann")
     // With the walls it shares with the hallway, the manager's room and the
-    // street apart, and what is on each.
-    const shared = ["hallway/lobby", "lobby/manager-room", "lobby/street"]
+    // street apart, and what is on each. The kitchen's door is boarded up.
+    const shared = [
+      ...["hallway/lobby", "kitchen/lobby"],
+      ...["lobby/manager-room", "lobby/street"],
+    ]
     expect(shownIn(inn.scene)).toEqual(
       [
         ...[
@@ -128,6 +131,7 @@ describe("the inn's scene", () => {
         "coffee-machine: empty",
         // On its own walls, and on two that it shares
         ...["cobwebs", "cobwebs", "cobwebs", "boards"],
+        ...["door kitchen/lobby", "frame", "leaf", "planks kitchen/lobby"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
@@ -135,7 +139,7 @@ describe("the inn's scene", () => {
         ...["leaf", "leaf", "leaf", "minute hand"],
         // The glass of the front door, in its leaf
         ...["ornaments", "panes", "panes", "rugs", "shades"],
-        ...["walls", "warmth", "windows"],
+        ...["walls", "walls", "warmth", "windows"],
         ...shared.flatMap((id) => [`side ${id}`, `wall ${id}`]),
         ...["doors", "doors", "doors", "hangings", "hangings"],
         ...["walls", "walls", "walls", "walls", "walls", "walls"],
@@ -218,6 +222,28 @@ describe("the inn's scene", () => {
     }
     expect(seenOn(0)).toBe("reserved sign")
     expect(seenOn(CONFIG.stepsPerDay)).toBe("walls")
+  })
+
+  it("has one at the key of any other room that somebody has booked", () => {
+    const { scene, show } = namedInn()
+    const others = Object.entries(innWorld.guestRooms).filter(
+      ([room]) => room !== RESERVED,
+    )
+    for (const [room, { keySlot }] of others) {
+      const middle = (keySlot.x + keySlot.width / 2) / CONFIG.unitsPerTile
+      // Once no room is reserved for the ending any more
+      const start = game({ ann: lobby }, { step: CONFIG.stepsPerDay })
+      const kept = { who: "planner", room, at: 0 } as const
+      const seenWith = (bookings: GameState["bookings"]) => {
+        show(still({ ...start, bookings }), "ann")
+        const z = cornerOf("lobby").z + 4.1
+        return [0.4, 0.5, 0.55, 0.6].map((y) =>
+          seenAt(scene, { x: middle, y, z }),
+        )
+      }
+      expect(seenWith({ ...start.bookings, kept })).toContain("reserved sign")
+      expect(seenWith(start.bookings)).not.toContain("reserved sign")
+    }
   })
 
   it("has the number of each guest room over its door, and its name on it", () => {

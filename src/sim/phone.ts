@@ -5,6 +5,7 @@ import {
   stepsIn,
   timeOf,
 } from "./clock"
+import { ASKS_TO_BOOK, CALLER } from "./booked"
 import { isWebOverBed } from "./cobwebs"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
@@ -68,15 +69,18 @@ export const isOnPhone = ({ talk }: Pick<Player, "talk">): boolean =>
  * The state after a player has taken the call, with its first line said from
  * `since`. It changes nothing if someone settled before them has.
  */
-export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
+export const takeCall = <
+  T extends Pick<GameState, "players" | "phone" | "bookings">,
+>(
   state: T,
   playerId: string,
   since: number,
 ): T => {
   const { rings, ...phone } = state.phone
   const what = phone.calls.find(({ by }) => by === rings?.by)?.what
-  const line: LineId | undefined =
-    rings?.by === OWNER ? "leftShoe" : what && ASKS[what]
+  const who = rings?.by === CALLER ? state.bookings.call?.who : undefined
+  const asks = who ? ASKS_TO_BOOK[who] : what && ASKS[what]
+  const line: LineId | undefined = rings?.by === OWNER ? "leftShoe" : asks
   if (!rings || !line) return state
   const talk = { guest: rings.by, line, since }
   return {
@@ -217,7 +221,10 @@ export const stepPhone = (
   if (rings && rings.by !== OWNER) {
     const caller = guestWith(rings.by)
     const isOver = step >= rings.since + stepsIn(ringMinutes, config)
-    if (isOver || !caller || !canBeOnPhone(caller)) {
+    // Who phones from outside can do so for as long as it rings.
+    const canRing =
+      rings.by === CALLER || (caller !== undefined && canBeOnPhone(caller))
+    if (isOver || !canRing) {
       miss(rings.by)
       rings = undefined
     }
@@ -226,6 +233,12 @@ export const stepPhone = (
   players = players.map((player) => {
     const { talk } = player
     if (!talk || !isOnPhone(player) || talk.guest === OWNER) return player
+    // With no answer they hang up.
+    const waits = stepsIn(config.phone.answerWithin, config)
+    const isLeft =
+      DIALOGUE[talk.line].choices.length > 0 &&
+      isAsked(talk, step - waits, config)
+    if (talk.guest === CALLER) return isLeft ? withoutTalk(player) : player
     const caller = guestWith(talk.guest)
     if (!caller || !canBeOnPhone(caller)) return withoutTalk(player)
     const what = askedForIn(talk.line)
@@ -243,9 +256,7 @@ export const stepPhone = (
       last = what
       calls = calls.filter(({ by }) => by !== caller.id)
     }
-    // With no answer they hang up. What they want has been said all the same.
-    const waits = stepsIn(config.phone.answerWithin, config)
-    const isLeft = what !== undefined && isAsked(talk, step - waits, config)
+    // What they want has been said all the same.
     return isLeft ? withoutTalk(player) : player
   })
 

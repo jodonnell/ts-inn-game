@@ -35,6 +35,7 @@ import type { Frame } from "./frame"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
 import { bucketShape } from "./buckets"
+import { trayShape } from "./kitchen"
 import { bagShape, bigBagShape } from "./bins"
 import {
   cleanLinen,
@@ -211,6 +212,10 @@ const SHAPES: Readonly<
   towels: (area) => join(FURNITURE.towels(area)),
   washer: (area) => join(FURNITURE.washer(area)),
   dryer: (area) => join(FURNITURE.dryer(area)),
+  trays: (area) => join(FURNITURE.trays(area)),
+  toaster: (area) => join(FURNITURE.toaster(area)),
+  cooker: (area) => join(FURNITURE.cooker(area)),
+  sink: (area) => join(FURNITURE.sink(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
   // From the foot of the wall it hangs on
@@ -238,6 +243,8 @@ const lyingShapes = (
     bucket: () => bucketShape(0, areaRound(config.leaks.bucketSize, config)),
     emptyCup: () => cupInHand(true),
     ...ofPriscilla,
+    ...{ breakfastTray: trayShape, emptyTray: trayShape },
+    usedTray: trayShape,
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
   }
@@ -254,6 +261,8 @@ const goalsIn = (world: World) =>
       ...{ bin, can, dumpster, rail },
       ...{ linens: pieceOf("linens"), towels: pieceOf("towels") },
       ...{ washer: pieceOf("washer"), dryer: pieceOf("dryer") },
+      ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
+      ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       "writing-desk": pieceOf("writing-desk"),

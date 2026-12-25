@@ -21,6 +21,7 @@ import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { strayOf } from "@/src/sim/sleepwalking"
 import { stepsIn } from "@/src/sim/clock"
+import { hirePayOn } from "@/src/sim/hiring"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
@@ -80,6 +81,8 @@ export type MortgageHud = Readonly<{
   /** For that day, for the inn and for Sally, and what is left from those before it. */
   mortgage: number
   wages: number
+  /** And for the handyman, if he was hired for it. */
+  lyle: number
   before: number
   /** All of that, how much of it is paid now, and what is left then. */
   due: number
@@ -103,9 +106,11 @@ export const mortgageFor = (
   if (pageOf(player) !== "mortgage") return null
   const day = player.inBed ?? 0
   const { before, due, pays, left } = eveningBill(state, day, config)
+  const staff = wagesOf(state, day, config).today
+  const lyle = Math.min(staff, hirePayOn(state, day, config))
   return {
     mortgage: mortgageOf(state, day, config).today,
-    wages: wagesOf(state, day, config).today,
+    ...{ wages: staff - lyle, lyle },
     ...{ before, due, pays, left },
     ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },
     forecast: forecastFor(day + 1, config),

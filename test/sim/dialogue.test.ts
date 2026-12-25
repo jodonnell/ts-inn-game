@@ -9,13 +9,21 @@ import {
 import { CLUES } from "@/src/sim/clues"
 import { CLAIMS, WHEN_TOLD } from "@/src/sim/clocksBack"
 import { BED_SHOUTS } from "@/src/sim/brokenBed"
+import { ASKS_TO_BOOK, COMES_FOR_ROOM } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { OF_STORM } from "@/src/sim/fedUp"
 import { LOOKS_AT_THEM } from "@/src/sim/lookingOut"
 import { CRIES } from "@/src/sim/uproar"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { IN_FOAM } from "@/src/sim/foamMinded"
-import { GRUMBLES, GUM, NOBODY_MADE_ANY, OF_EXTRAS } from "@/src/sim/grumbling"
+import { QUARREL_LINES } from "@/src/sim/feud"
+import {
+  GLOATS,
+  GRUMBLES,
+  GUM,
+  NOBODY_MADE_ANY,
+  OF_EXTRAS,
+} from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
@@ -83,6 +91,11 @@ describe("the dialogue", () => {
       ...["saysBinIsFull", "getsBinEmptied", "getsBinEmptiedLate"],
       ...["leftShoe", "cameForShoe", "waitsForShoe"],
       ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
+      // By who phones from outside: see bookings.test.ts
+      ...Object.values(ASKS_TO_BOOK),
+      ...[...Object.values(COMES_FOR_ROOM), "turnedAwayBooked"],
+      ...["lovesBreakfast", "breakfastIsBurnt", "breakfastIsLate"],
+      ...["breakfastIsCold", "givesUpOnBreakfast"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...[...MINDS, "notMyLuggage"],
       ...OF_KEEPSAKES,
@@ -112,8 +125,7 @@ describe("the dialogue", () => {
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
-      ...NOBODY_MADE_ANY,
-      ...GUM,
+      ...[...NOBODY_MADE_ANY, ...GUM, ...GLOATS, ...QUARREL_LINES],
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",

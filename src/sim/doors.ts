@@ -1,4 +1,5 @@
 import type { Config } from "./config"
+import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isNear, nearest } from "./reach"
 import type { GameState } from "./state"
 import {
@@ -13,7 +14,8 @@ import {
 /** What tells whether a door can be used. */
 type Doors = Pick<
   GameState,
-  "doors" | "players" | "guests" | "maid" | "walker" | "closedRooms"
+  | ("doors" | "players" | "guests" | "maid" | "handyman" | "walker")
+  | ("closedRooms" | "kitchen" | "step" | "playFrom")
 > &
   Partial<Pick<GameState, "brokenBed">>
 
@@ -54,23 +56,27 @@ export const isInDoorway = (
     guests,
     maid,
     walker,
+    handyman,
     brokenBed,
-  }: Pick<GameState, "players" | "guests" | "maid" | "walker"> &
+  }: Pick<GameState, "players" | "guests" | "maid" | "handyman" | "walker"> &
     Partial<Pick<GameState, "brokenBed">>,
   config: Config,
 ) =>
   [
     ...[...players, ...guests].map(({ place }) => place),
-    ...[maid.here, walker].flatMap((each) => (each ? [each.place] : [])),
-    ...(brokenBed && !brokenBed.takes ? [brokenBed.spare] : []),
-  ].some((place) => isTouching(door, place, config))
+    ...[maid.here?.place, handyman?.here?.place, walker?.place],
+    brokenBed && !brokenBed.takes ? brokenBed.spare : undefined,
+  ].some((place) => place && isTouching(door, place, config))
 
-/** Whether a door is boarded up, as it leads into a closed guest room. */
+/** Whether a door is boarded up, as it leads into a closed guest room or the shut kitchen. */
 export const isBoardedUp = (
   world: World,
-  state: Pick<GameState, "closedRooms">,
+  state: Pick<GameState, "closedRooms"> & WhenBought,
   door: string,
-): boolean => state.closedRooms.some((room) => doorOf(world, room)?.id === door)
+  config: Config,
+): boolean =>
+  state.closedRooms.some((room) => doorOf(world, room)?.id === door) ||
+  (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config))
 
 /** What a press on a door would do, or null if nothing: nobody is shut in one. */
 export const doorTapOf = (
@@ -79,7 +85,7 @@ export const doorTapOf = (
   state: Doors,
   config: Config,
 ): DoorTap | null => {
-  if (isBoardedUp(world, state, door.id)) return null
+  if (isBoardedUp(world, state, door.id, config)) return null
   const isOpen = state.doors[door.id] ?? false
   if (isOpen && isInDoorway(door, state, config)) return null
   return { kind: "door", door: door.id, opens: !isOpen }
@@ -109,7 +115,7 @@ export const farCloseTapOf = (
  */
 export const pressDoor = (
   world: World,
-  state: Pick<GameState, "doors" | "players" | "guests" | "maid"> &
+  state: Pick<GameState, "doors" | "players" | "guests" | "maid" | "handyman"> &
     Partial<Pick<GameState, "brokenBed">>,
   { door, opens }: DoorTap,
   config: Config,
@@ -130,6 +136,13 @@ export const doorOf = (
   const outside = roomAt({ rooms }, guestRooms[room].hallwayEntrance)
   return rooms[room].doors.find(({ to }) => to.room === outside)
 }
+
+/** The door by which the kitchen is entered, if there is one. */
+export const kitchenDoorOf = ({
+  rooms,
+  kitchen,
+}: Pick<World, "rooms" | "kitchen">): InnDoor | undefined =>
+  kitchen === undefined ? undefined : rooms[kitchen].doors[0]
 
 /** A way from one room to the next: where to walk, and where that leads. */
 export type Passage = Readonly<{ at: Place; beyond: Place }>

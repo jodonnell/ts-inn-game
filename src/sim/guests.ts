@@ -44,18 +44,21 @@ export type Around = Pick<
   | "towels"
   | "cups"
   | "keepsakes"
+  | "trays"
   | "linen"
   | "luggage"
   | "doors"
   | "keys"
   | "guests"
   | "maid"
+  | "handyman"
   | "mud"
   | "wind"
   | "goose"
   | "power"
   | "closedRooms"
   | "innOwns"
+  | "kitchen"
 >
 
 /**

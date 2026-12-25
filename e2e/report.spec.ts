@@ -103,6 +103,7 @@ const LARGEST_BILL: GameState = {
   players: SAVED.players.map((each) => ({
     ...{ ...each, page: "mortgage", inBed: STORM_NEXT },
   })),
+  handyman: { hired: [STORM_NEXT], random: 1, day: STORM_NEXT - 1 },
 }
 
 /** The shop with all that it can have, and no money, which is too little for all but Sally. */
@@ -229,6 +230,7 @@ for (const [width, height] of [
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es", LARGEST_BILL)
+    await expect(report(page)).toContainText("Personal: Lyle")
     await expect(report(page)).toContainText("De los días anteriores")
     await expect(report(page)).toContainText("No tienes más")
     await expect(report(page)).toContainText("Hipoteca de mañana")
@@ -262,7 +264,7 @@ for (const [width, height] of [
     for (const each of [
       ...["Zapatillas de correr", "Cafetera más grande"],
       ...["Sally, jornada completa", "Café para Sally"],
-      "Reparar la habitación 4",
+      ...["Lyle, manitas", "Reparar la habitación 4"],
     ])
       expect(all).toContain(each)
     // What is missing takes more room in English.

@@ -270,6 +270,132 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "The kitchen is open. Tonight guests order breakfast for tomorrow."],
+    [
+      "es",
+      "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
+    ],
+  ] as const)(
+    "tells on its first morning that the kitchen is open: %s",
+    async (locale, text) => {
+      const ann = { place: IN_HALLWAY }
+      const state = gameWith({ ann }, { kitchen: { opensOn: 1 } })
+      await mount(at(state, DAY + CONFIG.bedtime.wakeAt), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
+    ["en", ["07:15", "Room 3", "toast and eggs"], "late"],
+    ["es", ["07:15", "Habitación 3", "tostadas y huevos"], "tarde"],
+  ] as const)(
+    "has a note with what is ordered for breakfast: %s",
+    async (locale, texts, late) => {
+      const ann = { place: IN_HALLWAY }
+      const [guest] = gameWith({}).guests
+      const by = DAY + 7 * 60 + 15
+      const breakfast = { what: "both", by } as const
+      const eater = { ...guest, plan: "stay", room: "room-3", breakfast }
+      const state = gameWith(
+        { ann },
+        { kitchen: { opensOn: 1 }, guests: [eater as typeof guest] },
+      )
+      await mount(at(state, by - 30), locale)
+      const line = () => document.querySelector(".breakfast li")!
+      expect([...line().children].map((each) => each.textContent)).toEqual(
+        texts,
+      )
+      await show(at(state, by + 10))
+      expect([...line().children].map((each) => each.textContent)).toEqual([
+        ...texts,
+        late,
+      ])
+      await show(at({ ...state, guests: [guest] }, by + 10))
+      expect(document.querySelector(".breakfast")).toBeNull()
+    },
+  )
+
+  it.each([
+    ["en", ["On your tray: hot"], ["On your tray: cold"]],
+    ["es", ["En tu bandeja: caliente"], ["En tu bandeja: frío"]],
+  ] as const)(
+    "says whether a tray in hand is hot: %s",
+    async (locale, hot, cold) => {
+      const lines = () =>
+        [...document.querySelectorAll(".breakfast li")].map(
+          ({ textContent }) => textContent,
+        )
+      const state = gameWith({ ann: { place: IN_HALLWAY } }, { step: 5000 })
+      const having = (since: number): GameState => ({
+        ...{ ...state, kitchen: { opensOn: 0 } },
+        trays: {
+          "breakfast-tray-1": {
+            ...{ kind: "carried", by: "ann", eggs: "good", since },
+          },
+        },
+      })
+      await mount(having(4990), locale)
+      expect(lines()).toEqual(hot)
+      await show(having(0))
+      expect(lines()).toEqual(cold)
+    },
+  )
+
+  it.each([
+    ["en", "There is no clean tray left: wash up."],
+    ["es", "No queda ninguna bandeja limpia: hay que fregar."],
+  ] as const)(
+    "says in the kitchen that all trays are to be washed up: %s",
+    async (locale, text) => {
+      const place = innWorld.rooms[innWorld.kitchen!].markers.entrance
+      const kitchen = { opensOn: 0, sink: CONFIG.breakfast.trays }
+      await mount(gameWith({ ann: { place } }, { kitchen }), locale)
+      expect(document.querySelector(".breakfast p")?.textContent).toBe(text)
+    },
+  )
+
+  it.each([
+    ["en", "Hang up the key first: a tray takes both hands."],
+    ["es", "Primero cuelga la llave: la bandeja ocupa las dos manos."],
+  ] as const)(
+    "says in the kitchen why a tray can't be taken with a key: %s",
+    async (locale, text) => {
+      const place = innWorld.rooms[innWorld.kitchen!].markers.entrance
+      const state = gameWith({ ann: { place } }, { kitchen: { opensOn: 0 } })
+      const keys = {
+        ...state.keys,
+        "room-1": { kind: "player", id: "ann" },
+      } as const
+      await mount({ ...state, keys }, locale)
+      expect(document.querySelector(".breakfast p")?.textContent).toBe(text)
+    },
+  )
+
+  it.each([
+    ["en", ["toast: burnt!", "eggs: cooking"], "E Throw away the burnt toast"],
+    [
+      "es",
+      ["tostadas: ¡se han quemado!", "huevos: haciéndose"],
+      "E Tirar lo que se ha quemado: tostadas",
+    ],
+  ] as const)(
+    "says on the note how far breakfast is, in the kitchen: %s",
+    async (locale, texts, hint) => {
+      const { furniture } = innWorld.rooms[innWorld.kitchen!]
+      const { x, y, width, height } = furniture.find(
+        ({ kind }) => kind === "toaster",
+      )!
+      const { playerHalfSize } = CONFIG
+      const place = { x: x + width / 2, y: y + height + playerHalfSize + 1 }
+      const kitchen = { opensOn: 0, toast: 1, eggs: 4990 }
+      await mount(gameWith({ ann: { place } }, { step: 5000, kitchen }), locale)
+      const lines = [...document.querySelectorAll(".breakfast li")]
+      expect(lines.map((each) => each.textContent)).toEqual(texts)
+      expect(hints()).toEqual([hint])
+    },
+  )
+
+  it.each([
     ["en", "The guest in Room 1 is at the front desk, to check out"],
     ["es", "El huésped de la habitación 1 espera en recepción para irse"],
   ] as const)(

@@ -112,7 +112,7 @@ export const isFree = (
   now: number,
   config: Config,
 ): boolean => {
-  const { id, checksOut, decided, abed, wants } = guest
+  const { id, checksOut, decided, abed, wants, breakfast } = guest
   const today = dayOf(now, config)
   const isCalling = phone.rings?.by === id || isInTalk(players, id)
   return (
@@ -121,6 +121,7 @@ export const isFree = (
     !abed &&
     !wants &&
     ringIn({ ring })?.by !== id &&
+    !breakfast &&
     !isCalling &&
     !isKeptByMouse(mice, guest)
   )

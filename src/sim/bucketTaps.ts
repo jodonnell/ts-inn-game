@@ -1,3 +1,4 @@
+import type { WhenBought } from "./kitchen"
 import { bucketUnder, standingAt } from "./buckets"
 import type { Config } from "./config"
 import { drippingIn, type LeakSpot } from "./leaks"
@@ -18,7 +19,7 @@ export type SetTap = Readonly<{ kind: "setBucket"; id: string; leak: string }>
 export type EmptyTap = Readonly<{ kind: "emptyBucket"; id: string }>
 export type BucketTap = SetTap | EmptyTap
 
-type Leaky = Pick<GameState, "leaks" | "closedRooms" | "buckets">
+type Leaky = Pick<GameState, "leaks" | "closedRooms" | "buckets"> & WhenBought
 
 const hasRoom = (
   { buckets }: Pick<GameState, "buckets">,

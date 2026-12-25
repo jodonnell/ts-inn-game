@@ -88,13 +88,14 @@ describe("what goes wrong on later days", () => {
     expect(miceOn(drawnOn(2))).not.toEqual(miceOn(drawnOn(1)))
   })
 
-  it("has two things on most days, and seldom none", () => {
-    const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
-    const withSoMany = (many: number) =>
-      days.filter(({ troubles }) => troubles.due.length === many).length
-    expect(withSoMany(2)).toBeGreaterThan(days.length / 2)
-    expect(withSoMany(0)).toBeLessThan(days.length / 10)
-    expect(withSoMany(0) + withSoMany(1) + withSoMany(2)).toBe(days.length)
+  it("has something on each day, and mostly two things", () => {
+    const counts = [1, 2, 3]
+      .flatMap((seed) => drawnOn(seed))
+      .map(({ troubles }) => troubles.due.length)
+    expect(Math.min(...counts)).toBe(1)
+    expect(Math.max(...counts)).toBe(2)
+    const two = counts.filter((count) => count === 2)
+    expect(two.length).toBeGreaterThan(counts.length / 2)
   })
 
   it("can be told the evening before", () => {
@@ -217,14 +218,18 @@ describe("the list of what may go wrong", () => {
       )
   })
 
-  it("never has a bed break on the night of a sleepwalker", () => {
-    const both = ["sleepwalker", "broken-bed"]
-    const nights = [1, 2, 3, 4, 5]
+  it.each([
+    // Both get players out of bed.
+    ["sleepwalker", "broken-bed"],
+    // Both fill the same evening.
+    ["toddler", "priscilla"],
+  ])("never has %s and %s on the same day", (...both) => {
+    const days = [1, 2, 3, 4, 5]
       .flatMap((seed) => drawnOn(seed))
       .map((state) => both.filter((id) => dueIn(state, id) !== undefined))
     for (const id of both)
-      expect(nights.some((ids) => ids.includes(id))).toBe(true)
-    expect(nights.filter((ids) => ids.length > 1)).toEqual([])
+      expect(days.some((ids) => ids.includes(id))).toBe(true)
+    expect(days.filter((ids) => ids.length > 1)).toEqual([])
   })
 
   it.each(LATER_EVENTS)(

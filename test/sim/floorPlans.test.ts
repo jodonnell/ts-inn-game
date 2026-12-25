@@ -132,6 +132,8 @@ describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
     "manager-room": ["south"],
     // Between the hallway and the lobby
     "supply-closet": [],
+    // The lobby is behind it.
+    kitchen: [],
     // Outside, with no window of its own
     street: [],
   }
@@ -262,6 +264,8 @@ describe.each(SIZED_INNS)("the inn's scenery with %s", (_, world) => {
       // A closet is all shelves, with what it holds drawn on them.
       if (map === "supply-closet" && list === "standing") continue
       if (map === "supply-closet" && list === "onTop") continue
+      // Nor is there a corner in the kitchen that nobody gets to.
+      if (map === "kitchen" && list === "standing") continue
       expect(all.length, list).toBeGreaterThan(0)
     }
   })

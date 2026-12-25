@@ -1,11 +1,13 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { foamSpotsOf } from "../foam"
+import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
 import { roomOfShoe } from "../shoe"
 import { KEEPSAKES } from "../keepsakes"
 import type {
   BrokenBed,
+  Bookings,
   Fighter,
   Foam,
   Goose,
@@ -15,6 +17,7 @@ import type {
   GameState,
   Mouse,
   MouseState,
+  Handyman,
   Maid,
   Power,
   Smoke,
@@ -58,6 +61,7 @@ import {
   isStep,
   isMinute,
   isRandom,
+  isDay,
   isIn,
   idsOf,
 } from "./is"
@@ -80,12 +84,12 @@ export const eventsIn = (
       | "phone"
       | "maid"
     )
-  | ("troubles" | "ring" | "foam" | "walker")
+  | ("handyman" | "troubles" | "bookings" | "ring" | "foam" | "walker")
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
   | ("thiefWaits" | "shoe" | "priscilla" | "priscillaWaits")
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
   const isMouse = recordOf<Mouse>({
     place: isPlace,
@@ -285,6 +289,22 @@ export const eventsIn = (
       )
     },
   )
+  const isCaller = keyOf(config.bookings.callers)
+  const isBookings = recordOf<Bookings>({
+    random: isRandom,
+    day: whole(-1, MOST_DAYS),
+    call: maybe(
+      recordOf<NonNullable<Bookings["call"]>>({
+        ...{ at: isMinute, who: isCaller, room: maybe(isGuestRoom) },
+      }),
+    ),
+    kept: maybe(
+      recordOf<NonNullable<Bookings["kept"]>>({
+        ...{ at: isMinute, who: isCaller, room: maybe(isGuestRoom) },
+        guest: maybe(isId),
+      }),
+    ),
+  })
 
   const isRing = recordOf<Ring>({
     by: isId,
@@ -404,7 +424,10 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       shift: maybe(where(isShift, ({ from, until }) => from < until)),
       tells: maybe(
-        where(setOf(keyOf(config.maid.extras)), ({ length }) => length > 0),
+        where(
+          setOf(keyOf<TellId>({ ...config.maid.extras, lyle: 0 })),
+          ({ length }) => length > 0,
+        ),
       ),
       here: maybe(
         recordOf<NonNullable<Maid["here"]>>({
@@ -421,6 +444,22 @@ export const eventsIn = (
     // She is only there on a day on which she comes.
     ({ here, shift }) => here === undefined || shift !== undefined,
   )
+
+  const isHandyman = recordOf<Handyman>({
+    hired: listOf(isDay),
+    random: isRandom,
+    day: isDay,
+    turnsUp: maybe(keyOf({ late: 0, never: 0 })),
+    shift: maybe(where(isShift, ({ from, until }) => from < until)),
+    here: maybe(
+      recordOf<NonNullable<Handyman["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
+        says: maybe(isSaid),
+      }),
+    ),
+  })
 
   return {
     mice: perId(
@@ -460,6 +499,15 @@ export const eventsIn = (
     priscilla: maybe(isPriscilla),
     priscillaWaits: maybe(isMinute),
     phone: isPhone,
+    bookings: isBookings,
     maid: isMaid,
+    handyman: maybe(
+      where(
+        isHandyman,
+        ({ here, shift, turnsUp }) =>
+          (here === undefined || shift !== undefined) &&
+          (shift === undefined || turnsUp !== "never"),
+      ),
+    ),
   }
 }

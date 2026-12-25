@@ -4,6 +4,13 @@ import { goesTo } from "./bringing"
 import { hasCart, onCart } from "./cart"
 import { roomsForBucket } from "./bucketTaps"
 import type { Config } from "./config"
+import {
+  cookedOn,
+  coursesOf,
+  isClean,
+  MADE_ON,
+  type KitchenPiece,
+} from "./cooking"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
 import {
@@ -14,7 +21,8 @@ import {
   type TidiedInto,
 } from "./litter"
 import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
-import type { GameState, Player, Want } from "./state"
+import { isOrderOn, waitingIn } from "./serving"
+import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
 import { strayOf, type Walker } from "./sleepwalking"
 import { isRunning, type Machine, type Shelf } from "./laundry"
@@ -42,6 +50,7 @@ export type Goal = Readonly<{
     | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "fuses")
     | Machine
     | Shelf
+    | KitchenPiece
     | TidiedInto
   id: string
 }>
@@ -105,15 +114,75 @@ const machineFor = (
 const pieceIn = (
   { rooms }: World,
   room: string,
-  kind: Machine | Shelf,
+  kind: Machine | Shelf | KitchenPiece,
 ): Goal[] =>
   rooms[room].furniture.some((piece) => piece.kind === kind)
     ? [{ kind, id: room }]
     : []
 
+/** Who waits for what is on a tray in a room, or the bed that they are in. */
+const eatersIn = (
+  world: World,
+  state: GameState,
+  tray: Tray,
+  room: string,
+): Goal[] => {
+  const waiting = waitingIn(world, state, room).filter(({ breakfast }) =>
+    isOrderOn(breakfast, tray),
+  )
+  const bed = waiting.some(isInBed) ? bedOf(world, room) : undefined
+  return [
+    ...(bed ? [{ kind: "bed", id: bed.id } as const] : []),
+    ...waiting
+      .filter((guest) => !isInBed(guest))
+      .map(({ id }) => ({ kind: "guest", id }) as const),
+  ]
+}
+
+/** Whether anybody who still waits for breakfast could have what is on a tray as a part of it. */
+const isWanted = ({ guests }: GameState, tray: Tray): boolean =>
+  guests.some(
+    ({ breakfast }) =>
+      breakfast &&
+      coursesOf("both").every(
+        (course) => !tray[course] || coursesOf(breakfast.what).includes(course),
+      ),
+  )
+
+/**
+ * Where in the kitchen a tray goes that nobody can be handed now: one that is clean to what
+ * is ready, or else back on its shelf. One with a part of a breakfast on it goes where the
+ * rest is made. All others go into the sink.
+ */
+const inKitchen = (
+  world: World,
+  state: GameState,
+  tray: Tray,
+  room: string,
+  config: Config,
+): Goal[] => {
+  if (room !== world.kitchen) return []
+  const lacks = coursesOf("both").filter((course) => !tray[course])
+  const to = (courses: readonly Course[]) =>
+    courses.flatMap((course) => pieceIn(world, room, MADE_ON[course]))
+  if (isClean(tray)) {
+    const ready = to(
+      lacks.filter((course) => {
+        const how = cookedOn(state, course, config)
+        return how === "good" || how === "burnt"
+      }),
+    )
+    return ready.length > 0 ? ready : pieceIn(world, room, "trays")
+  }
+  return !tray.used && isWanted(state, tray)
+    ? to(lacks)
+    : pieceIn(world, room, "sink")
+}
+
 /**
  * Where something in hand goes in each room. Clean sheets, a clean towel and a coffee go
- * to who or what lacks them anywhere, and only else back.
+ * to who or what lacks them anywhere, and only else back. So does a tray to who waits for
+ * what is on it.
  */
 const goalsFor = (
   world: World,
@@ -157,6 +226,13 @@ const goalsFor = (
           : []),
       ],
       (room) => pieceIn(world, room, "towels"),
+    )
+  }
+  if (Object.hasOwn(state.trays, id)) {
+    const tray = state.trays[id]
+    return orBack(
+      (room) => eatersIn(world, state, tray, room),
+      (room) => inKitchen(world, state, tray, room, config),
     )
   }
   const placed = (room: string) =>

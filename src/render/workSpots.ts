@@ -146,7 +146,7 @@ export const stepsNearTo = (
   tiles: number,
   world: World,
   { doors }: GameState,
-  { place }: Player,
+  { place }: Pick<Player, "place">,
   config: Config,
 ): Point => {
   const [east, south] = [x - place.x, y - place.y]

@@ -1,4 +1,5 @@
 import { isAsleep, isInBed, isRising, isSleepwalking, isUpset } from "./beds"
+import { isUpForBreakfast } from "./breakfast"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
 import { aheadBy } from "./clocksBack"
 import type { Config } from "./config"
@@ -13,6 +14,7 @@ import {
 } from "./intruding"
 import { isRested, restingAt, tirednessAt } from "./meters"
 import { hasToGetUp, isOffToBed, stayingIn, withDayPlanned } from "./outings"
+import { isHereToParty } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
@@ -138,6 +140,15 @@ const isUpForTheDay = (guest: Guest, now: number, config: Config): boolean =>
   !isOffToBed(guest, dayOf(now, config), config)
 
 /**
+ * Whether somebody has come for the evening, and is to decide on it as soon as they have
+ * moved in: who has booked a room to party from. Others who come in by day stay in.
+ */
+const goesOutAtOnce = (guest: Guest): boolean =>
+  guest.booked !== undefined &&
+  guest.decided === undefined &&
+  isHereToParty(guest)
+
+/**
  * When somebody goes down to check out on a day, drawn from the times that are far
  * enough from when others do: from all of them if there is no such time left. Who is
  * `early` goes by so many minutes sooner.
@@ -190,14 +201,16 @@ const getUp = (
   const isForWork = hasToGetUp(world, guest, now, config)
   if (isForWork && tiredness >= config.tiredness.sleepsThrough)
     return { guest: stayingIn(guest, today), random: drawnBefore }
-  const isDue =
+  const isRinging =
     (alarm !== undefined && isStayingOn(guest) && now >= alarm - early) ||
     isForWork
   const hasSlept = abed && isRested(guest, now + early, config)
-  if (!isDue && !hasSlept) return { guest, random: drawnBefore }
+  const isUpToEat = abed && isUpForBreakfast(guest, now, config)
+  if (!isRinging && !hasSlept && !isUpToEat)
+    return { guest, random: drawnBefore }
   let random = drawnBefore
   const misses = missesAlarm({ innOwns }, config)
-  if (!hasSlept && isAsleep(guest) && misses > 0) {
+  if (isRinging && !hasSlept && isAsleep(guest) && misses > 0) {
     const drawn = randomBelow(random, 100)
     random = drawn.random
     if (drawn.value < misses)
@@ -249,7 +262,8 @@ export const stepSleepers = (
   const guests = after.guests.map((each, index) => {
     if (hasBrokenBed(after, each)) return each
     const isNewDay =
-      dayOf(minutes, config) > dayOf(minutesBefore, config) &&
+      (dayOf(minutes, config) > dayOf(minutesBefore, config) ||
+        goesOutAtOnce(each)) &&
       isUpForTheDay(each, minutes, config)
     const up = isNewDay
       ? withOuting(world, each, minutes, config, random)

@@ -74,6 +74,11 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
     lower: { color: 0x663e39, isTiled: false },
     ...{ rail: TRIM, outside: 0x6c4a46 },
   },
+  kitchen: {
+    upper: { color: 0xe9d9a8, pattern: "plaster", gloss: 0.15 },
+    lower: { color: 0xeae3cf, isTiled: true },
+    ...{ rail: 0x6f7f73, outside: 0x625049 },
+  },
   // Low walls of old brown stone, wet with rain
   street: {
     upper: { color: 0x8a7f72, pattern: "cobbles", gloss: 0.5 },

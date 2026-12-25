@@ -72,6 +72,7 @@ const WEB = { end: 0.4, along: 0.5 }
 const WEB_EACH = 5
 const TO_TAP: readonly RoomMap["furniture"][number]["kind"][] = [
   ...(["linens", "towels", "washer", "dryer", "can"] as const),
+  ...(["trays", "toaster", "cooker", "sink"] as const),
 ]
 
 /** What there always is to tap in a room, or to work on. */
@@ -216,7 +217,8 @@ const BOARD_EACH = 9
 const APART = 1.5
 const FEWEST = 3
 
-const isOfBoards = ({ kind }: Floor) => kind !== "bathroom" && kind !== "street"
+const isOfBoards = ({ kind }: Floor) =>
+  kind !== "bathroom" && kind !== "street" && kind !== "kitchen"
 
 const isApart = (one: Rect, other: Rect, by: number) =>
   one.x - by >= other.x + other.width ||

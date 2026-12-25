@@ -1258,6 +1258,11 @@ describe.each([
       "There were bathrobes in it, too.",
       "Their bed broke, and they had another in no time.",
       "Their bed broke, and nobody brought another.",
+      "Their breakfast was hot and in time.",
+      "Their breakfast was burnt.",
+      "Their breakfast came late.",
+      "Their breakfast was cold.",
+      "Their breakfast never came.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1325,6 +1330,11 @@ describe.each([
       "Y además había albornoces.",
       "Se le rompió la cama y enseguida tuvo otra.",
       "Se le rompió la cama y nadie le llevó otra.",
+      "El desayuno llegó caliente y a su hora.",
+      "El desayuno estaba quemado.",
+      "El desayuno llegó tarde.",
+      "El desayuno estaba frío.",
+      "El desayuno no llegó nunca.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1381,6 +1391,8 @@ describe.each([
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],
         ...["newBedSoon", "noNewBed"],
+        ...["goodBreakfast", "burntBreakfast", "lateBreakfast"],
+        ...["coldBreakfast", "noBreakfast"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

@@ -33,7 +33,8 @@ import { lineSteps } from "./speech"
  *
  * The machine is empty every morning, until a player makes coffee. Then there are so
  * many cups in it, and with the last one it is empty again: see pot.ts. Who finds it empty
- * says so, and minds, but once a stay.
+ * says so, and minds, but once a stay. One of those who phone for a room leaves none in it
+ * for anybody: see config/bookings.ts.
  */
 
 /** What they say in front of an empty machine, */
@@ -246,7 +247,9 @@ export const stepCoffee = (
         ...([world, { guest, random }, step, now, config] as const),
       )
       random = served.random
-      machine = withCupTaken(machine)
+      const { booked } = guest
+      const takesAll = booked && config.bookings.callers[booked].fillsUp
+      machine = takesAll ? EMPTY : withCupTaken(machine)
       return served.guest
     }
     return busyUntil === undefined

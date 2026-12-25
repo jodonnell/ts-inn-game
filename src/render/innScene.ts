@@ -38,6 +38,7 @@ import {
   hooksIn,
   type RoomNames,
 } from "./keyViews"
+import { createKitchenView } from "./kitchen"
 import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
@@ -181,6 +182,7 @@ export const createInnScene = (
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showMachines = createMachineViews(stage)
+  const showKitchen = createKitchenView(stage)
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
 
@@ -189,7 +191,7 @@ export const createInnScene = (
 
   const hooks = hooksIn(stage, roomNames)
   const cart = createCartView(stage, crowd.pusherOf)
-  const looseThings = createLooseThings(stage, crowd.handOf, props, {
+  const looseThings = createLooseThings(stage, crowd, props, {
     ...{ hooks, piecesOn: cart.piecesOn },
   })
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
@@ -217,7 +219,9 @@ export const createInnScene = (
     ...[
       ...state.players,
       ...state.guests,
-      ...[state.maid.here, state.walker].filter((each) => each !== undefined),
+      ...[state.maid.here, state.walker, state.handyman?.here].filter(
+        (each) => each !== undefined,
+      ),
       ...(state.snowFight?.fighters ?? []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
@@ -345,6 +349,7 @@ export const createInnScene = (
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
       showMachines(frame, shown, reducedMotion)
+      showKitchen(current)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)

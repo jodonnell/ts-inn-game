@@ -108,10 +108,10 @@ it("says which version of saves it is, and where everybody is by their room", ()
     earned: ___________________,
     parrot: ____________________,
     cat: _____________________,
-    geyser: ______________________,
-    ring: _______________________,
-    foam: ________________________,
-    walker: _________________________,
+    geyser,
+    ring,
+    foam,
+    walker,
     leaks,
     buckets,
     smoke,
@@ -126,6 +126,9 @@ it("says which version of saves it is, and where everybody is by their room", ()
     bedWaits,
     thiefWaits,
     keepsakes: noKeepsakes,
+    handyman: ______________________,
+    kitchen: _______________________,
+    trays: ________________________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
@@ -134,11 +137,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
   void [__________________, ___________________]
   void [____________________, _____________________, ______________________]
   void [_______________________, ________________________]
-  void _________________________
   expect([leaks, buckets]).toEqual([{}, {}])
-  expect([smoke, stormIn, brokenBed]).toEqual([null, null, null])
+  expect([ring, foam, smoke]).toEqual([null, null, null])
+  expect([stormIn, brokenBed]).toEqual([null, null])
   const missing = [
-    ...[seance, seanceBy, lightsBackAt, snowFight],
+    ...[geyser, walker, seance, seanceBy, lightsBackAt, snowFight],
     ...[toddler, toddlerWaits, bedWaits, thiefWaits],
   ]
   expect(missing.every((each) => each === undefined)).toBe(true)
@@ -882,10 +885,13 @@ it.each([
   91,
   // The last in which nothing went wrong by chance
   92,
-  // The last with a name for each thing that is so of a guest, and for each event
+  // The last in which nobody phoned for a room for tomorrow, there was nobody else to
+  // hire and no kitchen to buy, and with a name for each thing that is so of a guest
   93,
+  // The last with a mouse of its own, and not a list of what later days bring
+  94,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(94)
+  expect(SAVE_VERSION).toBe(95)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

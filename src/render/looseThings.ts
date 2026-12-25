@@ -1,6 +1,7 @@
 import { Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import type { Config } from "@/src/sim/config"
+import { isHot } from "@/src/sim/cooking"
 import { isUsedCup } from "@/src/sim/cups"
 import { KEEPSAKES, keepsakeIdOf } from "@/src/sim/keepsakes"
 import { SALLY } from "@/src/sim/housework"
@@ -12,6 +13,7 @@ import type {
   Linen,
   Loose,
   Luggage,
+  Tray,
   Whereabouts,
 } from "@/src/sim/state"
 import { isOn, roomAt, type Litter, type Point } from "@/src/sim/world"
@@ -29,6 +31,7 @@ import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
 import { keepsakeShape } from "./keepsakes"
+import { leftOnTray, onTray, steamShape, trayShape } from "./kitchen"
 import {
   cleanLinen,
   foldedTowel,
@@ -45,7 +48,7 @@ import { toSpace } from "./space"
 import type { Stage } from "./stage"
 
 /*
- * What can lie on a floor or be carried: what lay about at first, bags, cups, sheets,
+ * What can lie on a floor or be carried: what lay about at first, bags, cups, trays, sheets,
  * towels and luggage. And the baskets that players carry some of them in.
  */
 
@@ -83,7 +86,7 @@ export const spotOn = (
 export const createLooseThings = (
   { world, config, inn, material, meshOf, materialOf }: Stage,
   /** Where a key would be in the hand of someone who can be seen: see `Crowd`. */
-  handOf: Crowd["handOf"],
+  { handOf, trayOf }: Pick<Crowd, "handOf" | "trayOf">,
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
   {
     hooks,
@@ -202,8 +205,8 @@ export const createLooseThings = (
     { width, height }: Size,
     maps: readonly string[],
     own: string,
-    /** Where it is from the hand it is in. */
-    fromHand = BELOW_HAND,
+    /** Where it is from the hand it is in, or null for a tray, which is in both. */
+    fromHand: Vector3 | null = BELOW_HAND,
   ) => {
     const index = at.kind === "carried" ? packed.get(id) : undefined
     const widest = Math.max(width, height) / config.unitsPerTile
@@ -219,8 +222,19 @@ export const createLooseThings = (
       mesh.position.copy(toSpace(middle, isOnBed ? ON_BED : 0, config))
       return
     }
+    const tray = fromHand === null && at.kind === "carried" && trayOf(at.by)
+    if (tray) {
+      mesh.visible = true
+      mesh.material = material
+      mesh.castShadow = false
+      mesh.position.copy(tray.at)
+      mesh.rotation.y = tray.heading
+      return
+    }
     const hand =
-      at.kind === "carried" && handOf({ kind: holderOf(at.by), id: at.by })
+      fromHand !== null &&
+      at.kind === "carried" &&
+      handOf({ kind: holderOf(at.by), id: at.by })
     mesh.visible = Boolean(hand)
     if (!hand) return
     mesh.material = material
@@ -253,7 +267,7 @@ export const createLooseThings = (
   type LooseKind = Readonly<{
     shape: BufferGeometry
     size: Size
-    fromHand?: Vector3
+    fromHand?: Vector3 | null
   }>
   type LooseThings = Readonly<{
     loose: Readonly<Record<string, Loose | Luggage>>
@@ -315,6 +329,27 @@ export const createLooseThings = (
         return kinds[luggageKindOf(id)][isOwn ? piece!.number - 1 : 0]
       },
     }))
+  /** A tray, and each thing that can be on it, in the same place. */
+  const ofTray = (
+    shape: BufferGeometry,
+    isOn: (tray: Tray, step: number) => boolean,
+  ) => ({
+    ...{ isOn, meshes: new Map<string, Mesh>() },
+    kind: {
+      ...{ shape, size: config.breakfast.traySize },
+      fromHand: null,
+    },
+  })
+  const trayParts = [
+    ofTray(trayShape(), () => true),
+    ofTray(leftOnTray(), ({ used }) => used === true),
+    ofTray(steamShape(), (tray, step) => isHot(tray, step, config)),
+    ...(["toast", "eggs"] as const).flatMap((course) =>
+      (["good", "burnt"] as const).map((how) =>
+        ofTray(onTray[course](how), (tray) => tray[course] === how),
+      ),
+    ),
+  ]
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
    * and loses it once it is gone.
@@ -390,6 +425,14 @@ export const createLooseThings = (
       ...{ loose: state.keepsakes, meshes: keepsakes },
       kindOf: (id) => keepsakeKinds[id],
     },
+    ...trayParts.map(({ isOn, meshes, kind }) => ({
+      loose: Object.fromEntries(
+        Object.entries(state.trays).filter(([, tray]) =>
+          isOn(tray, state.step),
+        ),
+      ),
+      ...{ meshes, kindOf: () => kind },
+    })),
     ...(
       [
         [linens, state.linen],
@@ -440,7 +483,9 @@ export const createLooseThings = (
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapeOfBasket, shapes.emptyCup],
       ...bucketShapes,
-      ...[...linens, ...closetTowels].map(({ kind }) => kind.shape),
+      ...[...linens, ...closetTowels, ...trayParts].map(
+        ({ kind }) => kind.shape,
+      ),
       ...luggage.flatMap(({ suitcase, holdall }) => [
         suitcase[0].shape,
         holdall[0].shape,

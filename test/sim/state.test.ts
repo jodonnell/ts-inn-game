@@ -53,6 +53,7 @@ describe("createGame", () => {
       towels: {},
       cups: {},
       keepsakes: {},
+      trays: {},
       linen: {},
       luggage: {},
       cart: cartAtHome(innWorld, CONFIG),
@@ -117,6 +118,7 @@ describe("createGame", () => {
         due: Array.from({ length: 3 }, () => expect.any(Number) as unknown),
       },
       phone: { random: seedRandom(~7), day: -1, calls: [] },
+      bookings: { random: seedRandom(~7 - 2), day: -1 },
       maid: { random: seedRandom(~7 - 1), day: -1 },
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
       ring: null,
@@ -132,6 +134,7 @@ describe("createGame", () => {
       stormHit: {},
       reopensOn: {},
       innOwns: [],
+      kitchen: null,
       extras: { fullDays: [], coffeeBreaks: [] },
     })
   })
