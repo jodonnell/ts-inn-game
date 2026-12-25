@@ -18,6 +18,7 @@ import {
   HOUR,
   minutesOf,
   NOBODY_COMES,
+  NO_TROUBLE,
   PILE_UP_OVER,
   until,
 } from "./saturday"
@@ -85,8 +86,8 @@ const timesOf = (
     .filter((state, i) => i > 0 && isSo(state) && !isSo(states[i - 1]))
     .map(minutesOf)
 
-// From Friday to Tuesday morning
-const start = longStay(2)
+// From Friday to Tuesday morning, with nothing that goes wrong by chance
+const start: GameState = { ...longStay(2), ...NO_TROUBLE }
 const states = until(
   world,
   start,
@@ -259,8 +260,12 @@ describe("who is here to party", () => {
   })
 
   it("makes states that others take", () => {
-    for (const state of states.filter((_, i) => i % 200 === 0))
+    // As in a game, where nothing is drawn yet for a day that is far off
+    const { troubles } = longStay(2)
+    for (const each of states.filter((_, i) => i % 200 === 0)) {
+      const state = { ...each, troubles }
       expect(stateOf(state, world)).toBe(state)
+    }
   })
 
   it("walks slowly until then, as fast as others in the evening", () => {
