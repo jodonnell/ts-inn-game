@@ -442,6 +442,17 @@ export const es: Language = {
   stormGotInto:
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
+  weddingNeeds: "Boda en el vestíbulo a las {{time}}. Falta: {{needs}}.",
+  weddingReady: "Boda en el vestíbulo a las {{time}}. Todo está listo.",
+  weddingNeed: {
+    floor: "suelo limpio",
+    fire: "fuego encendido",
+    coffee: "café recién hecho",
+    seats: "un asiento para cada uno",
+  },
+  weddingRingLost: "El anillo ha salido rodando. ¡A buscarlo!",
+  weddingTip: "¡Se han casado! Han dejado {{amount}} de propina.",
+  weddingOff: "No hay boda. Se llevan sus {{amount}}.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",

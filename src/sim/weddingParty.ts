@@ -134,6 +134,13 @@ export const paysAt = (
   config: Config,
 ): number => asking(world, wedding, config).pays
 
+/** Whether whoever asked for it has said so, and paid. */
+export const isPaid = (
+  world: World,
+  { step, wedding }: Pick<GameState, "step" | "wedding">,
+  config: Config,
+): boolean => wedding !== undefined && step >= paysAt(world, wedding, config)
+
 /** Whom they are by their number: the two, who marries them, and then their guests. */
 const [ONE_OF_TWO, MARRIES, GUESTS] = [0, 2, 3]
 
