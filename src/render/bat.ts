@@ -14,11 +14,14 @@ import { SIDES, signOf } from "./stance"
  * It is a body and two stiff wings that flap, over everybody's heads.
  */
 
-const FUR = 0x5a4152
-const SKIN = 0x7d4a63
-const EAR = 0xd98a9c
+const FUR = 0xa98fd0
+const SKIN = 0xe07fb4
+const EAR = 0xffc2d6
 const WHITE = 0xfffaf0
 const BLACK = 0x17120f
+
+/** Lighter than any bat, to be seen in the dark, and so much larger than it is built. */
+const SIZE = 1.6
 
 /** One wing from where it starts, outwards and ahead, scalloped behind. */
 const WING: readonly Corner[] = [
@@ -89,6 +92,7 @@ export const createBatView = (
   const group = new Group()
   group.name = "bat"
   group.visible = false
+  group.scale.setScalar(SIZE)
   group.add(readyMesh(makeBody(), material, "bat: body", SHADED))
   const wings = SIDES.map((side) => {
     const sign = signOf(side)
