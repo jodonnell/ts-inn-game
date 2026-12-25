@@ -1,3 +1,4 @@
+import { CLUCKS_EVERY } from "@/src/session/sounds/hen"
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
@@ -16,6 +17,7 @@ import {
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
 import { BLACKOUT } from "@/src/sim/blackout"
+import { clockSpots } from "@/src/sim/alarmClocks"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
@@ -28,12 +30,13 @@ import {
   type Goose,
   type Guest,
   type Mouse,
+  type Raccoon,
   type Player,
 } from "@/src/sim/state"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { tick } from "@/src/sim/tick"
-import type { Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
   BEHIND_DESK,
@@ -794,6 +797,28 @@ describe("the phone at the desk", () => {
   })
 })
 
+describe("an alarm clock", () => {
+  const room = "room-3"
+  const all = clockSpots(innWorld, room, CONFIG).map(() => ({ at: 0 }))
+  const ringing = {
+    ...gameWith({ ann: { place: IN_HALLWAY }, bob: { place: innWorld.desk } }),
+    clocks: {
+      ...{ by: "kevin", room, day: 0 },
+      all: all.with(5, { at: 0, rings: 1 } as (typeof all)[number]),
+    },
+  }
+
+  it("is heard while it rings, less from further away, and else not", () => {
+    const quiet = { ...ringing, clocks: { ...ringing.clocks, all } }
+    const [near, far] = ["ann", "bob"].map((id) =>
+      loudnessOf("alarm", id, [ringing, quiet]),
+    )
+    expect(near[0]).toBeGreaterThan(far[0])
+    expect(far[0]).toBeGreaterThan(0)
+    expect([near[1], far[1]]).toEqual([0, 0])
+  })
+})
+
 describe("mopping", () => {
   /** How loud it is for a player in each of these states. */
   const mopFor = (playerId: string, states: readonly GameState[]) =>
@@ -951,6 +976,53 @@ describe("thunder", () => {
   })
 })
 
+describe("the hen", () => {
+  const { desk } = innWorld
+  const SPOT = { x: desk.x + CONFIG.unitsPerTile, y: desk.y }
+  const about = (
+    step: number,
+    change: Partial<GameState> = {},
+    laid = 0,
+    ann: Partial<Player> = {},
+  ) =>
+    gameWith(
+      { ann: { place: desk, ...ann }, bob: { place: IN_ROOM_1 } },
+      {
+        step,
+        hen: {
+          bird: { place: SPOT, random: 1, sits: 1, lays: 0 },
+          ...{ laid, eggs: [] },
+        },
+        ...change,
+      },
+    )
+
+  it("clucks now and then, and tells of each egg, far less through walls", () => {
+    const steps = Array.from({ length: 2 * CLUCKS_EVERY }, (_, i) => i + 1)
+    const all = (who: string) =>
+      heardBy(
+        who,
+        steps.map((step) => about(step)),
+      ).flat()
+    expect(all("ann")).toEqual(["cluck", "cluck"])
+    expect(all("bob")).toEqual([])
+    expect(heardBy("ann", [about(1), about(2, {}, 1)]).flat()).toEqual([
+      "cackle",
+    ])
+  })
+
+  it("has an egg go splat, and whoever stepped on it yelp, with no bite", () => {
+    const patch = { ...CONFIG.mudPatch, ...SPOT, work: 0, id: "mud-2-egg-0" }
+    const bitten = { left: 20, moveX: 0, moveY: 0, by: "egg" } as const
+    const states = [
+      about(1),
+      about(2, { mud: [patch] }, 0, { bitten }),
+      about(3, { mud: [patch] }, 0, { bitten }),
+    ]
+    expect(heardBy("ann", states).flat()).toEqual(["splat", "yelp"])
+  })
+})
+
 describe("the goose", () => {
   const { place } = { place: innWorld.desk }
   const about = (
@@ -1007,6 +1079,25 @@ describe("the goose", () => {
     for (const loudness of behind) expect(loudness).toBeLessThan(0.4)
   })
 
+  it("honks in the street on a later day while the front door is open", () => {
+    const waits = (step: number, openSince?: number) =>
+      about(step, "gone", {
+        gooseReturns: openSince === undefined ? "waits" : { openSince },
+      })
+    const heard = heardBy("ann", [
+      waits(0),
+      ...steps.map((step) => waits(step, 1)),
+    ])
+    expect(heard.flat()).toEqual(["goose"])
+    expect(heard[1]).toEqual(["goose"])
+    expect(
+      heardBy(
+        "ann",
+        steps.map((step) => waits(step)),
+      ).flat(),
+    ).toEqual([])
+  })
+
   it("bangs at a door over and over", () => {
     const bangs = heardAs("bangs").filter((sound) => sound === "slam")
     expect(bangs.length).toBeGreaterThan(1)
@@ -1034,6 +1125,46 @@ describe("the goose", () => {
       { ...open, players: [{ ...open.players[0], ...near.ann }] },
     ])
     expect(heard.flat()).toContain("slam")
+  })
+})
+
+describe("a raccoon", () => {
+  const { guestDestination: IN_THERE } = innWorld.guestRooms["room-1"]
+  const about = (step: number, change: Partial<Raccoon>, place = IN_THERE) =>
+    gameWith(
+      { ann: { place } },
+      {
+        step,
+        raccoon: {
+          ...{ place: IN_THERE, random: 1, sits: 1, loot: 0 },
+          ...change,
+        },
+      },
+    )
+  const steps = Array.from({ length: 3 * PATTER_EVERY }, (_, i) => i + 1)
+  const way = [{ x: IN_THERE.x + CONFIG.unitsPerTile, y: IN_THERE.y }]
+
+  it("squeaks once as it takes flight, and its feet patter", () => {
+    const heard = heardBy("ann", [
+      about(0, {}),
+      ...steps.map((step) => about(step, { way, flees: true })),
+    ]).flat()
+    expect(heard.filter((sound) => sound === "squeak")).toHaveLength(1)
+    expect(heard.filter((sound) => sound === "patter")).toHaveLength(3)
+  })
+
+  it("rustles in a bin, for who is near enough", () => {
+    const digs = (place?: Place) =>
+      heardBy(
+        "ann",
+        Array.from({ length: CONFIG.raccoon.digSteps + 1 }, (_, step) =>
+          about(step, { does: "digs" }, place),
+        ),
+      ).flat()
+    expect(new Set(digs())).toEqual(new Set(["rustle"]))
+    expect(digs(middleOf(innWorld.rooms["supply-closet"].floors[0]))).toEqual(
+      [],
+    )
   })
 })
 
@@ -1072,6 +1203,19 @@ describe("a mouse", () => {
     expect(heard.filter((sound) => sound === "patter")).toHaveLength(3)
     const about = steps.map((step) => mousy(step, { way }))
     expect(new Set(heardBy("ann", about).flat())).toEqual(new Set(["patter"]))
+  })
+
+  it("is heard as well if it is the magician's", () => {
+    const trevor = { place: IN_THERE, random: 1, sits: 1 }
+    const states = [
+      mousy(0, "gone", { trevor }),
+      ...steps.map((step) =>
+        mousy(step, "gone", { trevor: { ...trevor, way, flees: true } }),
+      ),
+    ]
+    const heard = heardBy("ann", states).flat()
+    expect(heard).toContain("squeak")
+    expect(heard).toContain("patter")
   })
 
   it("is silent while it sits, and once it is gone", () => {
@@ -1481,5 +1625,100 @@ describe("a toilet that has run over", () => {
       wants: wants as Guest["wants"],
     })
     expect(floodFor("ann", [blocked])).toEqual([0])
+  })
+})
+
+describe("the bell that is stuck", () => {
+  const stuck = Array.from({ length: 30 * CONFIG.stepsPerSecond }, (_, i) => ({
+    ...at(1000 + i),
+    players: newGame.players.map((each) => ({
+      ...each,
+      place: innWorld.desk,
+    })),
+    guests: [],
+    bell: { since: 1001 },
+  }))
+  /** How loud each ding is, with how many steps after the bell stuck it comes. */
+  const dingsIn = (states: readonly GameState[]) => {
+    const dings: (readonly [number, number])[] = []
+    let step = 0
+    const listen = createEars({
+      ...{ world: innWorld, playerId: "ann", hush() {}, loop() {} },
+      play: (sound, { loudness } = { loudness: 1 }) => {
+        if (sound === "bell") dings.push([step, loudness])
+      },
+    })
+    for (const state of states) {
+      step = state.step - 1001
+      listen(state)
+    }
+    return dings
+  }
+
+  it("rings on and on, but softly after the first, and not too often", () => {
+    const dings = dingsIn(stuck)
+    const [[first, loud], ...others] = dings
+    expect(first).toBe(0)
+    expect(others.length).toBeGreaterThan(5)
+    for (const [i, [step, loudness]] of others.entries()) {
+      expect(loudness).toBeLessThan(loud / 2)
+      expect(step - dings[i][0]).toBeGreaterThanOrEqual(
+        2 * CONFIG.stepsPerSecond,
+      )
+    }
+  })
+
+  it("is silent while somebody holds it still", () => {
+    const held = stuck.map((state, i) => ({
+      ...state,
+      bell: { since: 1001, work: i + 1 },
+    }))
+    expect(dingsIn(held.slice(5))).toEqual([])
+  })
+})
+
+describe("a taxi whose guest has vanished", () => {
+  const { waits } = CONFIG.vanished
+  const DAY_2 = 2 * 24 * 60 + 8 * 60
+  const [pat] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
+  /** So many steps after it has come. */
+  const after = (steps: number, says?: Guest["says"], isHidden = true) => {
+    const step = stepsIn(DAY_2 - CONFIG.startMinute, CONFIG) + steps
+    const hides = { at: "room-3/wardrobe", until: DAY_2 + waits }
+    const guest: Guest = {
+      ...{ ...pat, plan: "out", place: IN_ROOM_3 },
+      ...(isHidden && { hides }),
+      ...(says && { says }),
+    }
+    return gameWith(
+      { ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_3 } },
+      { step, playFrom: 0, guests: [guest] },
+    )
+  }
+  const count = (id: string, states: readonly GameState[], sound: Sound) =>
+    heardBy(id, states)
+      .flat()
+      .filter((each) => each === sound).length
+
+  it("honks as it comes, and again until they are found, all over the inn", () => {
+    const some = Array.from({ length: 60 }, (_, i) => after(10 * i))
+    const states = [after(-1, undefined, false), ...some]
+    for (const id of ["ann", "bob"]) {
+      expect(count(id, states.slice(0, 2), "horn")).toBe(1)
+      expect(count(id, states, "horn")).toBeGreaterThan(1)
+      expect(count(id, states, "horn")).toBeLessThan(6)
+    }
+    const found = [after(0), ...some.map(() => after(600, undefined, false))]
+    expect(count("ann", found, "horn")).toBe(0)
+  })
+
+  it("has them snore each time they mumble, for who is near", () => {
+    const { step } = after(20)
+    const states = [
+      after(1),
+      after(20, { line: "snoresInWardrobe", since: step }),
+    ]
+    expect(count("bob", states, "snore")).toBe(1)
+    expect(count("bob", [...states, states[1]], "snore")).toBe(1)
   })
 })

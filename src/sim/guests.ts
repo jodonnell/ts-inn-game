@@ -15,15 +15,18 @@ import { isInScene } from "./mice"
 import { trackMud } from "./mud"
 import { restingAt } from "./meters"
 import { paceOf } from "./hangovers"
+import { besidePhone } from "./phone"
 import { seatWith } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
 import type { Place, World } from "./world"
+import { nextToilet } from "./plumbing"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
 import { isTalkedTo } from "./standing"
+import { isDown } from "./slipping"
 
 /** What guests see and change as they go about their plans. */
 export type Around = Pick<
@@ -46,6 +49,7 @@ export type Around = Pick<
   | "guests"
   | "maid"
   | "handyman"
+  | "inspector"
   | "mud"
   | "wind"
   | "goose"
@@ -57,22 +61,27 @@ export type Around = Pick<
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
- * so does one who upsets them. Whom the goose has just bitten hops first.
+ * so does one who upsets them. Whom the goose has just bitten hops first, and
+ * who has slipped sits there.
  */
-const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
+const isWalking = (guest: Guest, { players, step }: Around, config: Config) => {
   const { id, plan, bitten } = guest
-  if (bitten && bitten.steps < goose.hopSteps) return false
+  if (bitten && bitten.steps < config.goose.hopSteps) return false
+  if (isDown(guest, step, config)) return false
   const isOnTheirWay =
     plan === "comeIn" ||
     plan === "walk" ||
     plan === "return" ||
     plan === "bringKey" ||
+    plan === "goAsk" ||
     plan === "leave" ||
+    plan === "plumb" ||
     plan === "goOut" ||
     plan === "comeBack" ||
     plan === "getCoffee" ||
     plan === "goSit" ||
     plan === "goUp" ||
+    plan === "toPhone" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -147,12 +156,17 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat } = guest
+  const { plan, room, seat, place, plumber } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
+  if (plan === "toPhone") return besidePhone(world, config)
+  // Where he is until he knows where to go
+  if (plan === "plumb") return nextToilet(world, plumber, config) ?? place
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
-  if (plan === "comeIn" || plan === "return" || plan === "bringKey")
+  if (plan === "comeIn" || plan === "return")
+    return spotAtDesk(world, state, config)
+  if (plan === "bringKey" || plan === "goAsk")
     return spotAtDesk(world, state, config)
   return room === null ? null : world.guestRooms[room].guestDestination
 }
@@ -205,11 +219,13 @@ const ARRIVED = {
   walk: "inspect",
   return: "complain",
   bringKey: "checkOut",
+  goAsk: "ask",
   goOut: "out",
   comeBack: "stay",
   getCoffee: "atMachine",
   goSit: "sit",
   goUp: "stay",
+  toPhone: "onPhone",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */

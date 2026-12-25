@@ -1,6 +1,7 @@
 import { beforeUpset, isInBed, isOffFeet, isRising, wayToDesk } from "./beds"
 import { timeAfter } from "./clock"
 import type { Config, TimeRange } from "./config"
+import { isHoldingOut } from "./holdingOut"
 import { restingAt } from "./meters"
 import { numberIn } from "./random"
 import { shared, replaced } from "./shared"
@@ -26,7 +27,7 @@ export const getUp = (from: Rising["from"], then: Errand): Doing => ({
  */
 export const headOut = (
   guest: Guest,
-  plan: "bringKey" | "goOut" | "getCoffee" | "goSit",
+  plan: "bringKey" | "goOut" | "getCoffee" | "goSit" | "toPhone" | "goAsk",
 ): Guest => {
   if (isRising(guest.doing)) return guest
   const { says: _, busyUntil: __, doing: ___, seat: ____, ...going } = guest
@@ -69,6 +70,7 @@ export const stepDays = (
 
   const stepDay = (guest: Guest, all: readonly Guest[]): Guest => {
     const { doing, busyUntil, room } = guest
+    if (isHoldingOut(guest)) return guest
     if (doing === "sleeping") {
       if (busyUntil === undefined) return guest
       const { busyUntil: _, ...asleep } = guest

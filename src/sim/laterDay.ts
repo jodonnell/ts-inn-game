@@ -2,7 +2,7 @@ import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
-import { firstDayOf } from "./pickEvents"
+import { eventCalled, firstDayOf } from "./pickEvents"
 import type { GameState, Guest } from "./state"
 import { tick } from "./tick"
 import { withAsked } from "./troubles"
@@ -20,7 +20,7 @@ const BEFORE = 30
 export type LaterDayOptions = Readonly<{
   seed: number
   players: readonly string[]
-  /** The id of the event: see laterEvents.ts. */
+  /** The id of the event, or one way for it to go: see laterEvents.ts. */
   event: string
   /** The first one on which the event may come, unless it says. */
   day?: number
@@ -87,10 +87,11 @@ export const laterDay = (
   options: LaterDayOptions,
   config: Config = CONFIG,
 ): GameState => {
-  const { event, day } = options
+  const { event: name, day } = options
+  const asked = eventCalled(LATER_EVENTS, name)
+  const event = asked?.id ?? name
   const from = day ?? firstDayOf(LATER_EVENTS, event, config)
-  const { before = BEFORE, prepare } =
-    LATER_EVENTS.find(({ id }) => id === event)?.tryOut ?? {}
+  const { before = BEFORE, prepare, ways } = asked?.tryOut ?? {}
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
     createGame(world, options),
@@ -104,5 +105,5 @@ export const laterDay = (
   }
   let state = prepare?.(world, morning, config) ?? morning
   while (timeOf(state, config) < begins) state = tick(world, state, {}, config)
-  return state
+  return ways?.[name]?.(state) ?? state
 }

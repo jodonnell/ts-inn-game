@@ -14,7 +14,10 @@ export const withRoomsLet = (
   state: GameState,
   rooms: readonly string[] = Object.keys(world.guestRooms),
 ): GameState => {
-  const guest = state.guests.find(({ plan }) => plan === "wait")
+  const guest = state.guests.find(
+    // A plumber is after no room.
+    ({ plan, plumber }) => plan === "wait" && !plumber,
+  )
   const room = rooms.find(
     (each) =>
       !state.guests.some(({ room, plan }) => room === each && plan !== "leave"),

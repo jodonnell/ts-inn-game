@@ -89,15 +89,15 @@ export const visitorAt = (
   return { place, isAtDoor: far < lengthOf(way[0], way[1]) }
 }
 
-/** They as a guest, for who draws one. */
-const AS_GUEST = {
-  ...{ id: VISITOR, look: 0, plan: "stay" },
+/** Somebody who is no guest as one, for who draws them. */
+export const AS_GUEST = {
+  ...{ look: 0, plan: "stay" },
   ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
   tired: { level: 0, at: 0, rises: 0, falls: 0, isFalling: true },
   restless: { level: 0, at: 0, rises: 0 },
   ...{ cameOn: 0, checksOut: 1, asked: false, moved: false, wrong: null },
   ...{ looked: 0, wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
-} as const satisfies Omit<Guest, "place" | "room">
+} as const satisfies Omit<Guest, "id" | "place" | "room">
 
 /**
  * A state as it is drawn on the morning after: with them among the guests while they are
@@ -112,7 +112,7 @@ export const withVisitorInBed = (
   if (!inBed) return state
   const { room, place, rises } = inBed
   const guest: Guest = {
-    ...{ ...AS_GUEST, room, place },
+    ...{ ...AS_GUEST, id: VISITOR, room, place },
     doing: rises === null ? "sleeping" : { rises, from: "bed", then: "toDoor" },
   }
   return { ...state, guests: [...state.guests, guest] }

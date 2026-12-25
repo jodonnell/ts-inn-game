@@ -7,13 +7,20 @@ import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/sim/input"
 import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
+import { besideToilet } from "@/src/sim/plumbing"
 import { seatsIn } from "@/src/sim/seats"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
-import { roomAt, type Place, type Point, type Rect } from "@/src/sim/world"
+import {
+  middleOf,
+  roomAt,
+  type Place,
+  type Point,
+  type Rect,
+} from "@/src/sim/world"
 import { inRoom } from "../places"
 import { leavingOf } from "@/src/sim/morningAfter"
 import { bookedInn } from "../bookedInn"
@@ -114,6 +121,25 @@ describe("what someone is seen doing", () => {
     )
   })
 
+  it("is taking a call as a guest too, and telling the nearest player of it", () => {
+    const near = at("lobby", 9, 11)
+    const place = at("lobby", 5, 9.5)
+    const onCall = { by: "gus", what: "towel", since: 0 } as const
+    const says = { line: "promisedCoffee", since: 0, room: "room-3" } as const
+    const { doing: _, ...idle } = guest
+    void _
+    const porter = { ...idle, named: "edgar", plan: "onPhone", place } as const
+    const state = withPlayers(near, apart)
+    const calls = { ...state, guests: [{ ...porter, onCall }] }
+    expect(deed(calls, "guest", guest.id)).toMatchObject({
+      ...{ pose: "onPhone", towards: middleOf(innWorld.phone!) },
+    })
+    const tells = { ...state, guests: [{ ...porter, says }] }
+    expect(deed(tells, "guest", guest.id)).toMatchObject({
+      ...{ pose: "talk", towards: near },
+    })
+  })
+
   it("is working on what interact is held for, and facing it", () => {
     const [bed] = innWorld.rooms["room-1"].fixtures
     // Out of reach of everything that a tap would pick up
@@ -144,6 +170,23 @@ describe("what someone is seen doing", () => {
     expect(deed(state, "player", "ann")).toMatchObject({
       ...{ pose: "scrub", towards: null },
     })
+  })
+
+  it("is plunging a toilet, for a plumber who has come to one", () => {
+    const place = besideToilet(innWorld, "room-1", CONFIG)!
+    const plumberWith = (steps: number): GameState => {
+      const plumber = {
+        isReal: false,
+        knows: "askForTools",
+        jobs: { rooms: ["room-1"], steps },
+      } as const
+      const him: Guest = { ...guest, plan: "plumb", place, plumber }
+      return { ...withPlayers(apart, apart), guests: [him] }
+    }
+    const { pose, towards } = deed(plumberWith(1), "guest", guest.id)
+    expect(pose).toBe("plunge")
+    expect(towards).toEqual(middleOf(toiletOf(innWorld, "room-1")!))
+    expect(deed(plumberWith(0), "guest", guest.id).pose).toBe("stand")
   })
 
   it("is making a bed, from the side they stand at", () => {
@@ -598,6 +641,20 @@ it("has whom the goose has bitten hold their bum, whatever else they do", () => 
   }
   expect(deed(state, "player", "ann").pose).toBe("yowch")
   expect(deed(state, "guest", guest.id).pose).toBe("yowch")
+})
+
+it("has a guest who has just slipped hold their bum too, for a moment", () => {
+  const poseAfter = (steps: number) =>
+    deed(
+      {
+        ...{ ...started, step: 1000 },
+        guests: [{ ...guest, slipped: 1000 - steps }],
+      },
+      "guest",
+      guest.id,
+    ).pose
+  expect(poseAfter(0)).toBe("yowch")
+  expect(poseAfter(CONFIG.hen.downSteps)).not.toBe("yowch")
 })
 
 it("has a player sweep a cobweb, up close if there is room", () => {

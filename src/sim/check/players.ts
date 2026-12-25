@@ -2,8 +2,12 @@ import { longestCeremony } from "../ceremony"
 import type { Config } from "../config"
 import {
   DIALOGUE,
+  type BeeWordId,
   type GooseWordId,
+  type RaccoonWordId,
   type HushId,
+  type HiccupWordId,
+  type SearchWordId,
   type KindWordId,
   type OwnWordId,
   type LineId,
@@ -13,6 +17,7 @@ import type { Player } from "../state"
 import type { World } from "../world"
 import {
   type Is,
+  MOST_IN_LIST,
   recordOf,
   setOf,
   maybe,
@@ -39,17 +44,40 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ haveANiceDay: 0, haveANiceEvening: 0, sleepWell: 0 },
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
+const SEARCH: Readonly<Record<SearchWordId, 0>> = {
+  ...{ thereYouAre: 0, nobodyHere: 0 },
+}
 const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
+const HICCUP_WORDS: Readonly<Record<HiccupWordId, 0>> = {
+  ...{ boo: 0, haveSomeWater: 0 },
+}
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
+  ...{ wasThatAHonk: 0, itsHerAgain: 0 },
+}
+const BEE_WORDS: Readonly<Record<BeeWordId, 0>> = {
+  ...{ beesLikeSugar: 0, beeOuch: 0 },
+}
+const RACCOON_WORDS: Readonly<Record<RaccoonWordId, 0>> = {
+  openForRaccoon: 0,
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
-  neverAgain: 0,
+  ...{ neverAgain: 0, anEgg: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
-  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
+  ...{
+    ...ANSWERS,
+    ...KIND_WORDS,
+    ...HUSH,
+    ...SEARCH,
+    ...OWN_WORDS,
+    ...GOOSE_WORDS,
+    ...BEE_WORDS,
+    ...RACCOON_WORDS,
+    ...HICCUP_WORDS,
+  },
 }
 
 /** Whether data is a player in this inn. */
@@ -80,13 +108,15 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     bitten: maybe(
       recordOf({
-        left: whole(1, config.goose.yelpSteps),
+        left: whole(1, Math.max(config.goose.yelpSteps, config.hen.downSteps)),
         moveX: isMove,
         moveY: isMove,
+        by: maybe(keyOf({ egg: 0 })),
       }),
     ),
     reads: maybe(whole(0, longestCeremony(config))),
     page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
+    eggs: maybe(whole(1, MOST_IN_LIST)),
     owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
     inBed: maybe(isDay),
     skips: maybe(isTrue),

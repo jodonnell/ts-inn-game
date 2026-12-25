@@ -86,11 +86,13 @@ describe("what goes wrong on later days", () => {
     expect(miceOn(drawnOn(2))).not.toEqual(miceOn(drawnOn(1)))
   })
 
-  it("has something on some days and nothing on others", () => {
+  it("has something on every dry day, and never more than two", () => {
     const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
-    const quiet = days.filter(({ troubles }) => troubles.due.length === 0)
-    expect(quiet.length).toBeGreaterThan(5)
-    expect(quiet.length).toBeLessThan(days.length / 2)
+    for (const { troubles } of days) {
+      expect(troubles.due.length).toBeLessThanOrEqual(2)
+      if (forecastFor(troubles.day, CONFIG) === null)
+        expect(troubles.due).not.toEqual([])
+    }
   })
 
   it("can be told the evening before", () => {
@@ -144,7 +146,10 @@ describe("a mouse on a later day", () => {
   }
 
   it("comes on some days, and by day", () => {
-    const all = drawnOn(1).filter((state) => miceOn([state]).length > 0)
+    // Of several games, as the more events there are, the seldomer each comes
+    const all = [1, 2, 3, 4, 5, 6]
+      .flatMap((seed) => drawnOn(seed))
+      .filter((state) => miceOn([state]).length > 0)
     expect(all.length).toBeGreaterThan(10)
     for (const state of all) {
       const comes = dueIn(state, "mouse")! - state.troubles.day * DAY
@@ -186,6 +191,22 @@ describe("a mouse on a later day", () => {
     const states = played({ ...before(), innOwns: ["cat"] }, 4)
     expect(minutesOf(states.at(-1)!)).toBeGreaterThan(mouseAt)
     for (const { mice } of states) expect(mice[HOME]).toBe("gone")
+  })
+
+  it("comes beside one that has come for the rubbish, whosever room it is", () => {
+    const [OTHER] = Object.keys(world.guestRooms).filter(
+      (room) => room !== HOME,
+    )
+    const place = world.guestRooms[HOME].guestDestination
+    const nested = { place, random: 3, sits: 1, nested: true } as const
+    for (const room of [HOME, OTHER]) {
+      const mice = { [HOME]: "gone" as const, [room]: nested }
+      const end = played(before(mice), 4).at(-1)!
+      const loose = Object.values(end.mice).filter(isLoose)
+      expect(loose).toHaveLength(2)
+      expect(loose.filter((mouse) => mouse.nested)).toHaveLength(1)
+      expect(stateOf(end, world)).toBe(end)
+    }
   })
 
   it("comes once, and not on another day", () => {

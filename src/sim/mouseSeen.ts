@@ -1,3 +1,4 @@
+import { isPercy } from "./named"
 import type { Config } from "./config"
 import { isLoose, isUpForMouse } from "./mice"
 import { isBusy, isLooking } from "./minding"
@@ -12,7 +13,7 @@ import { withoutSaid } from "./speech"
  * panic.ts, and minds it like the others once that is over.
  */
 
-type Around = Pick<GameState, "step" | "players" | "guests" | "mice">
+type Around = Pick<GameState, "step" | "players" | "guests" | "mice" | "trevor">
 
 /** The guests at the end of a step, some of them having seen a mouse in it. */
 export const stepMouseSeen = (
@@ -22,10 +23,12 @@ export const stepMouseSeen = (
 ): GameState["guests"] => {
   const { step, guests } = around
   const within = config.mouse.seenTiles * config.unitsPerTile
-  const places = Object.values(around.mice)
+  const places = [...Object.values(around.mice), around.trevor]
     .filter(isLoose)
     .map(({ place }) => ({ place, room: roomAt(world, place) }))
   const sees = (guest: Guest) =>
+    // Percy knows him.
+    !isPercy(guest) &&
     !isUpForMouse(guest.doing) &&
     isLooking(world, around, guest) &&
     places.some(

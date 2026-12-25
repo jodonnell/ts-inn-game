@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { es as spanish } from "@/src/ui/words/es"
+import { CHOIR_SONG } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
@@ -8,6 +9,7 @@ import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import { innItemsIn } from "@/src/sim/shop"
 import type { Wrong } from "@/src/sim/state"
+import { WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
 import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
@@ -43,7 +45,7 @@ const ALL_LINEN_TAPS = [
 /** What E does with clean sheets for a guest who has called for them. */
 const FOR_GUESTS = ["giveSheets", "leaveSheets"] as const
 
-const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
+const ABOUT = { bill: 50, wrong: "bed", room: "3", envied: "2" } as const
 const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
@@ -86,6 +88,11 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     }[locale]
     expect(words.choice("rightWithYou", null)).toBe(said)
     expect(said.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+  })
+
+  it("name what it costs to have a guest leave who won't", () => {
+    const { pays } = CONFIG.wontLeave
+    expect(words.choice("payToGo", null)).toContain(` ${pays} `)
   })
 
   it("have a player say something kind to a guest, on one line, that can still be read", () => {
@@ -142,8 +149,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       expect(text).not.toMatch(/can wait|puede esperar|ready|lista/)
   })
 
-  it("have a guest who is walked in on, or woken by a song, shout with three marks", () => {
-    for (const line of [...OUTBURSTS, ...WOKEN_BY_NOISE])
+  it("have a guest who is walked in on, or woken by a noise or a clock, shout with three marks", () => {
+    for (const line of [...OUTBURSTS, ...WOKEN_BY_NOISE, ...WOKEN_BY_CLOCK])
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )
@@ -303,7 +310,12 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
 
 it("shows what is sung as notes, for as long as its phrase of the tune", () => {
   const sung = lineIds.filter((id) => DIALOGUE[id].sung)
-  expect(sung).toEqual([...SONG.loudly, ...SONG.softly])
+  expect(sung).toEqual([
+    ...SONG.loudly,
+    ...SONG.softly,
+    ...CHOIR_SONG,
+    "choirThanks",
+  ])
   for (const id of sung) {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))
@@ -354,6 +366,30 @@ it("has a player know what they think of children", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
   ).toEqual(["Never. Again.", "Nunca. Más."])
+})
+
+it("has a player know the goose again, and what keeps it out", () => {
+  const said = LOCALES.map((each) =>
+    (["wasThatAHonk", "itsHerAgain"] as const).map((id) =>
+      createWords(each).choice(id, null),
+    ),
+  )
+  expect(said).toEqual([
+    ["Was that a HONK? Shut the front door!", "It's her! She remembers me!"],
+    [
+      "¿Eso ha sido un GRAZNIDO? ¡A cerrar la puerta!",
+      "¡Es ella! ¡Se acuerda de mí!",
+    ],
+  ])
+})
+
+it("has a player know how to be rid of a raccoon", () => {
+  expect(
+    LOCALES.map((each) => createWords(each).choice("openForRaccoon", null)),
+  ).toEqual([
+    "The front door has to be open!",
+    "¡Hay que abrir la puerta de la calle!",
+  ])
 })
 
 it("has a player whom the goose is after say what it does, and what to do", () => {
@@ -559,6 +595,32 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
       ...["Cambiar las sábanas por las usadas"],
       ...["Dejar las sábanas y llevarte las usadas"],
     ],
+  ])
+})
+
+it("tells what E does with the eggs of the hen", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return (["takeEgg", "leaveEggs"] as const).map((kind) =>
+      words.tap({ kind }),
+    )
+  })
+  expect(said).toEqual([
+    ["Pick up the egg", "Leave the eggs at the desk"],
+    ["Recoger el huevo", "Dejar los huevos en el mostrador"],
+  ])
+})
+
+it("has a guest call because another room got a coffee", () => {
+  const about = { ...ABOUT, room: "4", envied: "2" }
+  const said = LOCALES.map((each) =>
+    createWords(each).line("enviesCoffee", about),
+  )
+  expect(said).toEqual([
+    "Hello, I'm in Room 4. Room 2 got a coffee. I'm not saying anything. " +
+      "I'm just calling.",
+    "Hola, llamo de la habitación 4. A la 2 le han subido un café. " +
+      "Yo no digo nada. Solo llamo.",
   ])
 })
 
@@ -1037,7 +1099,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush"] as const),
+          ...(["greet", "calm", "hush", "scare", "water", "search"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1137,8 +1199,12 @@ describe.each([
       "Noise in their room woke them up.",
       "They were hungover, and wanted quiet.",
       "Somebody came home singing, and woke them up.",
+      "A choir rehearsed in the lobby, and woke them up.",
       "The washer rattled, and woke them up.",
       "Somebody sang karaoke in the lobby, and woke them up.",
+      "Somebody's hiccups woke them up.",
+      "Somebody scared their hiccups away.",
+      "An alarm clock went on ringing near them.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1147,9 +1213,16 @@ describe.each([
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
+      "They saw a raccoon in the rubbish.",
+      "Percy Vale has Trevor back, and with him an act.",
+      "Trevor is gone. Percy Vale has no act without him.",
       "A goose bit them.",
+      "They slipped on an egg.",
+      "A bee stung them.",
       "What they asked for came late, or not at all.",
+      "Next door got a coffee, and nobody answered their call.",
       "They came for a coffee, and the machine was empty.",
+      "Nobody found them in time for their taxi.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
       "They expected more for what they paid.",
@@ -1163,6 +1236,8 @@ describe.each([
       "Their breakfast came late.",
       "Their breakfast was cold.",
       "Their breakfast never came.",
+      "They wouldn't leave, and you brought them what they love.",
+      "Their sheets and towels were carried off from under them.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -1189,8 +1264,12 @@ describe.each([
       "Le despertó el ruido en su habitación.",
       "Tenía resaca y quería tranquilidad.",
       "Alguien volvió cantando y le despertó.",
+      "Un coro ensayó en el vestíbulo y le despertó.",
       "El traqueteo de la lavadora le despertó.",
       "Alguien cantó en el karaoke del vestíbulo y le despertó.",
+      "El hipo de alguien le despertó.",
+      "Alguien le quitó el hipo de un susto.",
+      "Un despertador no paraba de sonar cerca.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1199,9 +1278,16 @@ describe.each([
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
+      "Vio un mapache en la basura.",
+      "Percy Vale recuperó a Trevor, y con él su número.",
+      "Trevor se fue. Sin él, Percy Vale no tiene número.",
       "Le mordió un ganso.",
+      "Resbaló con un huevo.",
+      "Le picó una abeja.",
       "Lo que pidió llegó tarde o no llegó.",
+      "La habitación de al lado tuvo café, y nadie cogió su llamada.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
+      "Nadie lo encontró a tiempo para su taxi.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
       "Esperaba más por lo que pagó.",
@@ -1215,6 +1301,8 @@ describe.each([
       "El desayuno llegó tarde.",
       "El desayuno estaba frío.",
       "El desayuno no llegó nunca.",
+      "No quería irse, y le trajeron lo que más le gusta.",
+      "Le quitaron las sábanas y las toallas antes de irse.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -1250,21 +1338,36 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
+          "heardChoir",
           "heardWasher",
           "heardKaraoke",
+          "heardHiccups",
+          "hiccupsCured",
+          "heardAlarm",
           "ignored",
           "sawLitter",
           "sawCobwebs",
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
-        ...["lateWish", "noCoffee"],
+        ...[
+          "mouse",
+          "mouseGoneAtOnce",
+          "sawMouse",
+          "sawRaccoon",
+          "trevorHome",
+          "trevorGone",
+          "gooseBit",
+          "slipped",
+          "stung",
+        ],
+        ...["lateWish", "leftOut", "noCoffee", "missedTaxi"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],
         ...["cookies", "bathrobes"],
         ...["goodBreakfast", "burntBreakfast", "lateBreakfast"],
         ...["coldBreakfast", "noBreakfast"],
+        ...["coaxed", "carriedOut"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

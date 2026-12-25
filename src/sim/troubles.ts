@@ -15,11 +15,23 @@ import type { World } from "./world"
 
 type Around = Pick<GameState, "step" | "playFrom" | "troubles">
 
+/** What of an earlier day goes on into this one: what a plumber has done, see plumber.ts. */
+const lastingOn = (
+  day: number,
+  { soundUntil, clogged }: Troubles,
+): Partial<Troubles> => ({
+  ...(soundUntil !== undefined && soundUntil > day && { soundUntil }),
+  ...(clogged && { clogged }),
+})
+
 /** What a day brings, given what those before it did. */
 const drawFor = (day: number, troubles: Troubles, config: Config): Troubles =>
   day < config.troubles.fromDay
     ? troubles
-    : { ...pickEvents(LATER_EVENTS, day, troubles, config), day }
+    : {
+        ...pickEvents(LATER_EVENTS, day, troubles, config),
+        ...{ ...lastingOn(day, troubles), day },
+      }
 
 /** What goes wrong by the end of a step, which is drawn anew as a day begins. */
 export const stepTroubles = (
@@ -61,8 +73,9 @@ export const withAsked = (
   const { fromDay } = config.troubles
   if (day < fromDay)
     throw new RangeError(`No event comes on day ${day}, before ${fromDay}`)
-  const drawn = pickAsked(LATER_EVENTS, id, day, state.troubles, config)
-  return { ...state, troubles: { ...drawn, day } }
+  const { troubles } = state
+  const drawn = pickAsked(LATER_EVENTS, id, day, troubles, config)
+  return { ...state, troubles: { ...drawn, ...lastingOn(day, troubles), day } }
 }
 
 /** The state at the end of a step, in which what is drawn for the day may begin. */

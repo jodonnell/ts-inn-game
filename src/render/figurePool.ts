@@ -5,7 +5,7 @@ import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
 import type { Who } from "./doing"
 import { createFigure, type Figure } from "./figures"
-import { placeLaptop, type Laptop } from "./laptop"
+import { placeLaptop, placeUnderArm, type Laptop } from "./laptop"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
 import { putInHand } from "./phone"
@@ -26,6 +26,8 @@ export type MakeProps = Readonly<{
   phone: () => Object3D
   /** A laptop for who works in the lobby, open and shut. */
   laptop: () => Laptop
+  /** The notebook of a secret reviewer, from its middle. */
+  notebook: () => Object3D
   /** A cup of coffee, from the middle of its underside. */
   cup: () => Object3D
   /** A cigarette and its smoke, for who smokes. */
@@ -41,6 +43,8 @@ export type Equipped = Figure &
     phone?: Object3D
     /** Their laptop, seen only while they are down for work. */
     laptop?: Laptop
+    /** Their notebook, seen only under the arm of a secret reviewer. */
+    notebook?: Object3D
     /** The cup of a guest or of the maid, seen only while there is coffee in it. */
     cup?: Object3D
     cigarette?: Cigarette
@@ -56,10 +60,17 @@ export const createFigurePool = (make: MakeProps) => {
   const visitorLook = maidLook + 1
   /** And that of the handyman. */
   const handymanLook = visitorLook + 1
+  /** And that of a plumber: see plumber.ts in src/sim. */
+  const plumberLook = visitorLook + 1
+  /** And that of the bank's valuer. */
+  const valuerLook = plumberLook + 1
+  /** And that of the health inspector. */
+  const inspectorLook = valuerLook + 1
   const figures: Figure[] = []
-  const unused: Equipped[][] = [...shapes.managers, null, null, null, null].map(
-    () => [],
-  )
+  const unused: Equipped[][] = [
+    ...shapes.managers,
+    ...[null, null, null, null, null, null, null],
+  ].map(() => [])
   const spares = new Group()
 
   const makeFigure = (shape: BufferGeometry) => {
@@ -80,9 +91,11 @@ export const createFigurePool = (make: MakeProps) => {
     putInHand(figure, phone)
     const laptop = make.laptop()
     placeLaptop(figure, laptop)
+    const notebook = make.notebook()
+    placeUnderArm(figure, notebook)
     const cup = make.cup()
     figure.mesh.add(cup)
-    return { ...figure, phone, laptop, cup }
+    return { ...figure, phone, laptop, notebook, cup }
   }
   const makeMaid = (): Equipped => {
     const figure = makeFigure(shapes.maid)
@@ -90,6 +103,12 @@ export const createFigurePool = (make: MakeProps) => {
     const cup = make.cup()
     figure.mesh.add(cigarette.group, cup)
     return { ...withTools(figure), cigarette, cup }
+  }
+  const makeInspector = (): Equipped => {
+    const figure = makeFigure(shapes.inspector)
+    const cup = make.cup()
+    figure.mesh.add(cup)
+    return { ...figure, cup }
   }
   const withTools = (figure: Figure): Equipped => {
     const tools = createTools(make.tools)
@@ -100,14 +119,20 @@ export const createFigurePool = (make: MakeProps) => {
   const makeFor = (look: number) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
     if (look === visitorLook) return makeFigure(shapes.visitor)
+    if (look === valuerLook) return makeFigure(shapes.valuer)
+    if (look === inspectorLook) return makeInspector()
     if (look === maidLook) return makeMaid()
     if (look === handymanLook) return withTools(makeFigure(shapes.handyman))
+    if (look === plumberLook) return withTools(makeFigure(shapes.plumber))
     return withTools(makeFigure(shapes.managers[look]))
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
   putAway(maidLook, makeFor(maidLook))
   putAway(visitorLook, makeFor(visitorLook))
   putAway(handymanLook, makeFor(handymanLook))
+  putAway(plumberLook, makeFor(plumberLook))
+  putAway(valuerLook, makeFor(valuerLook))
+  putAway(inspectorLook, makeFor(inspectorLook))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -124,12 +149,15 @@ export const createFigurePool = (make: MakeProps) => {
      * that nobody has, or the fewest do. What guests look like is in the state, so
      * that every window shows the same.
      */
-    lookFor({ kind, id }: Who, taken: readonly number[]) {
+    lookFor({ kind, id }: Who, taken: readonly number[], isPlumber: boolean) {
       // Also while they are in bed, as a guest is
       if (id === VISITOR) return visitorLook
+      if (isPlumber) return plumberLook
       if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
       if (kind === "handyman") return handymanLook
+      if (kind === "valuer") return valuerLook
+      if (kind === "inspector") return inspectorLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
       return shapes.managers
@@ -140,6 +168,7 @@ export const createFigurePool = (make: MakeProps) => {
     take(look: number, id: string): Equipped {
       const figure: Equipped = unused[look].pop() ?? makeFor(look)
       const { mesh, tools, phone, laptop, cup, cigarette } = figure
+      if (figure.notebook) figure.notebook.name = `${id}: notebook`
       mesh.name = id
       tools?.nameAfter(id)
       if (phone) phone.name = `${id}: phone`
@@ -156,6 +185,7 @@ export const createFigurePool = (make: MakeProps) => {
     /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
     clothesOf(guest: Guest) {
       const { look, wet: isWet } = guest
+      if (guest.plumber) return shapes.plumber
       if (look > 0)
         return (isInBed(guest) ? shapes.sleepers : shapes.dressed)[look - 1]
       return isInBed(guest) ? inBed : isWet ? wet : dry
@@ -166,6 +196,9 @@ export const createFigurePool = (make: MakeProps) => {
         shapes.maid,
         shapes.visitor,
         shapes.handyman,
+        shapes.plumber,
+        shapes.valuer,
+        shapes.inspector,
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

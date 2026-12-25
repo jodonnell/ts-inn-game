@@ -1,8 +1,10 @@
+import { clockSpots } from "@/src/sim/alarmClocks"
 import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
 import { MADE_ON, type KitchenPiece } from "@/src/sim/cooking"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { deskOf, eggArea } from "@/src/sim/eggs"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
@@ -16,17 +18,25 @@ import {
 } from "@/src/sim/litter"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
+import { hidingPlaces } from "@/src/sim/vanished"
 import { hasTheirKey } from "@/src/sim/visit"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
+import {
+  nameOf,
+  INSPECTOR_THERE,
+  SALLY_THERE,
+  VALUER_THERE,
+  VISITOR_THERE,
+  areaOf,
+} from "./places"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
-  | Readonly<{ kind: "guest" | "maid"; id: string }>
+  | Readonly<{ kind: "guest" | "maid" | "valuer" | "inspector"; id: string }>
   /** Who has reserved a room, and where they stand. */
   | Readonly<{ kind: "visitor"; id: string; at: Place }>
   | Readonly<{
@@ -35,14 +45,17 @@ export type Mark =
         | "hook"
         | "litter"
         | "bin"
+        | "desk"
         | "can"
         | "rail"
         | "phone"
         | "cart"
+        | "clock"
         | Shelf
         | Machine
         | KitchenPiece
         | TidiedInto
+        | "hideout"
         | Job["type"]
       id: string
       area: Rect
@@ -82,6 +95,14 @@ export const tapMarkOf = (
     case "basketFull":
     case "needsHands":
       return tapMarkOf(world, state, player, tap.of, config)
+    case "silence": {
+      const spots = clockSpots(world, state.clocks!.room, config)
+      return {
+        kind: "clock",
+        id: `${tap.clock}`,
+        area: areaOf(spots[tap.clock]),
+      }
+    }
     case "putDown":
     case "greet":
     case "calm":
@@ -130,12 +151,20 @@ export const tapMarkOf = (
     // The light would shine through what is said.
     case "chat":
       return canChat(state, player, config) ? SALLY_THERE : null
+    case "showRound":
+      return VALUER_THERE
+    case "stall":
+      return INSPECTOR_THERE
     case "talk": {
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return { kind: "guest", id: tap.guest }
     }
+    case "coax":
+      return { kind: "guest", id: tap.singer }
     case "hush":
+    case "scare":
+    case "water":
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":
@@ -175,6 +204,10 @@ export const tapMarkOf = (
       return pieceMark("trays")
     case "toWash":
       return pieceMark("sink")
+    case "search": {
+      const place = hidingPlaces(world, config).find(({ id }) => id === tap.at)!
+      return { kind: "hideout", id: tap.at, area: areaOf(place) }
+    }
     case "goToBed": {
       const bed = freeBedIn(world, state, room)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }
@@ -190,6 +223,12 @@ export const tapMarkOf = (
       const thing = lyingIn(world, state, room, tap.id)!
       return { kind: "litter", id: thing.id, area: thing }
     }
+    case "takeEgg": {
+      const egg = state.hen!.eggs.find(({ id }) => id === tap.id)!
+      return { kind: "litter", id: egg.id, area: eggArea(egg, config) }
+    }
+    case "leaveEggs":
+      return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
     default:
       return {
         kind: "hook",
@@ -217,6 +256,8 @@ export const hintFor = (
         ? { kind: "talk" }
         : { kind: "giveKey", ...nameOf(world, room) }
     }
+    case "stall":
+      return { kind: tap.by === "chat" ? "stallInspector" : "offerCoffee" }
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {

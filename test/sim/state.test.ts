@@ -15,6 +15,7 @@ describe("createGame", () => {
   it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, a guest at the desk with their mud on the floor, and no payments", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
+      inspections: [],
       playFrom: 0,
       // After all that is drawn for the guests and their mud
       random: openingOf(innWorld, seedRandom(7)).random,
@@ -29,6 +30,8 @@ describe("createGame", () => {
       },
       mice: { "room-3": "notYet" },
       goose: "notYet",
+      grudge: null,
+      gooseReturns: null,
       litter: Object.fromEntries(
         // Only room 1 is to be made up.
         Object.entries(innWorld.rooms).flatMap(([room, { litter }]) =>
@@ -61,6 +64,7 @@ describe("createGame", () => {
       power: null,
       wind: null,
       visit: null,
+      inspector: null,
       webs: {},
       boards: {},
       keys: {
@@ -117,6 +121,8 @@ describe("createGame", () => {
       bookings: { random: seedRandom(~7 - 2), day: -1 },
       maid: { random: seedRandom(~7 - 1), day: -1 },
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
+      clocks: null,
+      bell: null,
       payments: [],
       takenBefore: 0,
       spent: { mortgage: 0, shop: 0, wages: 0 },

@@ -1,6 +1,8 @@
 import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
+import alarm from "@/assets/sfx/alarm.wav"
 import bell from "@/assets/sfx/bell.mp3"
+import bees from "@/assets/sfx/bees.wav"
 import birds from "@/assets/sfx/birds.wav"
 import bus from "@/assets/sfx/bus.wav"
 import buzz from "@/assets/sfx/buzz.wav"
@@ -13,6 +15,7 @@ import goose from "@/assets/sfx/goose.wav"
 import drain from "@/assets/sfx/drain.wav"
 import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
+import horn from "@/assets/sfx/horn.wav"
 import hum from "@/assets/sfx/hum.wav"
 import lastLamp from "@/assets/sfx/last-lamp.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -35,6 +38,9 @@ import title from "@/assets/sfx/title.wav"
 import titleRise from "@/assets/sfx/title-rise.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
+import cackle from "@/assets/sfx/cackle.wav"
+import cluck from "@/assets/sfx/cluck.wav"
+import splat from "@/assets/sfx/splat.wav"
 import yelp from "@/assets/sfx/yelp.wav"
 import { CALLS } from "@/src/session/outdoors"
 import type { Loop, Sound } from "@/src/session/sounds"
@@ -82,6 +88,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   rumble: { src: rumble, volume: 0.45, patience: 500 },
   // A phone's, made by scripts/make-buzz.mjs
   buzz: { src: buzz, volume: 0.4, patience: 500 },
+  // A taxi in the street, made by scripts/make-horn.mjs
+  horn: { src: horn, volume: 0.5, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
   // A door that swings open and shut, made by scripts/make-door.mjs
@@ -103,6 +111,10 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
+  // The hen, and an egg that is stepped on, made by scripts/make-hen.mjs
+  cluck: { src: cluck, volume: 0.3, patience: 150 },
+  cackle: { src: cackle, volume: 0.45, patience: 250 },
+  splat: { src: splat, volume: 0.7, patience: 150 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -160,7 +172,13 @@ export type HowPlayed = Readonly<{
 }>
 
 /** Heard so often that they are played a little differently each time. */
-const VARIED: readonly Sound[] = ["unlatch", "latch", "squeak", "patter"]
+const VARIED: readonly Sound[] = [
+  "unlatch",
+  "latch",
+  "squeak",
+  "patter",
+  "cluck",
+]
 
 /**
  * How one of those is played as the `count`th of them: up to 4% higher or lower,
@@ -194,12 +212,16 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   rain: { src: rain, volume: 0.35, fadeMs: 800 },
   // The phone at the desk, made by scripts/make-ring.mjs: it is there or it isn't.
   ring: { src: ring, volume: 0.5, fadeMs: 0 },
+  // An alarm clock, made by scripts/make-alarm.mjs: softer than the phone, as it goes on for longer.
+  alarm: { src: alarm, volume: 0.3, fadeMs: 80 },
   // A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops.
   mop: { src: mopping, volume: 0.25, fadeMs: 100 },
   // The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it.
   spark: { src: sparks, volume: 0.2, fadeMs: 60 },
   // A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near.
   flood: { src: flood, volume: 0.25, fadeMs: 250 },
+  // Bees, made by scripts/make-bees.mjs: soft, as they may be about for hours.
+  bees: { src: bees, volume: 0.22, fadeMs: 250 },
   // Outdoors when it is dry: made by scripts/make-air.mjs, and always there,
   air: { src: air, volume: 0.25, fadeMs: 800 },
   // and by scripts/make-crickets.mjs, at night. They are high, so softer.

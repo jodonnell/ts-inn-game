@@ -1,3 +1,4 @@
+import { isPercy } from "./named"
 import { isNight } from "./bedtime"
 import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, todayOf } from "./clock"
@@ -11,12 +12,20 @@ import {
   isGoneAtOnce,
   isInScene,
   isLoose,
+  isToCome,
   isUpForMouse,
   MOUSE_SCREAMS,
   mostMouseSteps,
+  RUBBISH_SCREAMS,
 } from "./mice"
 import { isClosed } from "./openRooms"
 import { randomBelow } from "./random"
+import {
+  isLateForRubbish,
+  isUpForRubbish,
+  nestIn,
+  rubbishIn,
+} from "./rubbishMouse"
 import { stepMouse } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest, Mouse, MouseState } from "./state"
@@ -34,6 +43,10 @@ import { isSaidBy } from "./speech"
  * until everybody goes to bed.
  *
  * The mouse is gone for good once it is out in the street, or as the night ends.
+ *
+ * On later days one may have come at night for the rubbish in any guest's room: see
+ * rubbishMouse.ts. In the morning it goes the same way, but in the end they burst out
+ * even if nobody passes, and not at all if the rubbish is gone by then.
  */
 
 type Around = Pick<
@@ -44,10 +57,12 @@ type Around = Pick<
   | "guests"
   | "maid"
   | "handyman"
+  | "inspector"
   | "doors"
   | "mice"
   | "fixtures"
   | "litter"
+  | "bins"
   | "bags"
   | "towels"
   | "cups"
@@ -59,7 +74,7 @@ type Around = Pick<
 type Changed = Pick<GameState, "guests" | "doors" | "mice">
 
 /** A guest who gets up to go to their door, from whatever they do. */
-const called = ({ says: _, busyUntil: __, ...guest }: Guest): Guest => {
+export const called = ({ says: _, busyUntil: __, ...guest }: Guest): Guest => {
   void [_, __]
   const doing = beforeUpset(guest.doing)
   if (isRising(doing)) return { ...guest, doing: { ...doing, then: "toDoor" } }
@@ -80,7 +95,7 @@ const sentBack = (guest: Guest): Guest => {
 }
 
 /** Where they wait: nearly at their door, for them to be out of it in no time. */
-const behindDoor = (world: World, room: string): Place => {
+export const behindDoor = (world: World, room: string): Place => {
   const { interiorEntrance: inside, hallwayEntrance } = world.guestRooms[room]
   const doorway = doorOf(world, room)?.doorway
   if (!doorway) return inside
@@ -193,7 +208,7 @@ const awayFrom = (
 type Moved = Pick<Around, "doors"> & Readonly<{ guest: Guest }>
 
 /** Runs a step to somewhere in the hallway, round what stands there. */
-const runTo = (
+export const runTo = (
   world: World,
   { doors }: Around,
   guest: Guest,
@@ -231,21 +246,32 @@ const runThrough = (
 }
 
 /** What they scream next, by what they did last. */
-const nextScream = (last: LineId | undefined, step: number): LineId => {
-  const [first, ...others] = MOUSE_SCREAMS
+const nextScream = (
+  last: LineId | undefined,
+  step: number,
+  screams: readonly LineId[],
+): LineId => {
+  const [first, ...others] = screams
   return last === first ? others[step % others.length] : first
 }
 
 /** They scream, once the last scream is over and they have caught their breath. */
-const scream = (guest: Guest, step: number, config: Config): Guest => {
+const scream = (
+  guest: Guest,
+  mouse: Mouse | null,
+  step: number,
+  config: Config,
+): Guest => {
   const { says } = guest
   const { breathSteps } = config.panic
   if (says && !isSaidBy(says, step - breathSteps, config)) return guest
-  return { ...guest, says: { line: nextScream(says?.line, step), since: step } }
+  const screams = mouse?.nested ? RUBBISH_SCREAMS : MOUSE_SCREAMS
+  const line = nextScream(says?.line, step, screams)
+  return { ...guest, says: { line, since: step } }
 }
 
 /** One who is in the hallway, or out of their door in a moment, a step further. */
-const stepOut = (
+export const stepOut = (
   world: World,
   around: Around,
   guest: Guest,
@@ -270,7 +296,7 @@ const stepOut = (
 const fleesOf = ({ doing }: Guest) => (isFleeing(doing) ? doing.flees : 0)
 
 /** One who runs home from the mouse, a step further. */
-const stepHome = (
+export const stepHome = (
   world: World,
   around: Around,
   guest: Guest,
@@ -309,7 +335,7 @@ const stepHome = (
 }
 
 /** Whether it is the time of the evening at which they go to bed. */
-const isLate = (
+export const isLate = (
   { trait }: Guest,
   { step, playFrom }: Around,
   config: Config,
@@ -350,7 +376,13 @@ const stepScene = (
       doing: isSpent ? "trembles" : "panics",
     }
     return stepOut(
-      ...([world, around, scream(out, now, config), room, config] as const),
+      ...([
+        world,
+        around,
+        scream(out, mouse, now, config),
+        room,
+        config,
+      ] as const),
     )
   }
   const isFirst = typeof doing !== "object"
@@ -381,7 +413,7 @@ const stepScene = (
   const isMet = mouse !== null && isFirst && !isBedtime
   return isMet
     ? { guest: { ...moved, says: { line: "mouseComes", since: now } }, doors }
-    : { guest: scream(moved, now, config), doors }
+    : { guest: scream(moved, mouse, now, config), doors }
 }
 
 /** The hallway outside a room, and all that players come out of into it. */
@@ -422,7 +454,30 @@ const isPassed = (
 
 type Begun = Moved & Readonly<{ mouse: MouseState }>
 
-/** One room and its guest after a step in which the mouse isn't there yet. */
+/** Whether the guest is to be up behind their door by now, for somebody to pass it. */
+const isToBeUp = (
+  world: World,
+  around: Around,
+  room: string,
+  now: number,
+  config: Config,
+): boolean => {
+  if (around.mice[room] === "nesting")
+    return (
+      isLateForRubbish(now, config) ||
+      (isUpForRubbish(now, config) && isUpstairs(world, around, room))
+    )
+  const before = world.guestRooms[room].mouse?.before
+  return (
+    before !== undefined &&
+    isUpstairs(world, around, room) &&
+    // Nobody can make up a closed one, and the guest isn't to wait for ever.
+    (isClosed(world, around, before) ||
+      isLeftUndone(world, around, before, dayOf(now, config)))
+  )
+}
+
+/** One room and its guest after a step in which the mouse isn't there yet, or not seen. */
 const beforeMouse = (
   world: World,
   around: Around,
@@ -432,13 +487,12 @@ const beforeMouse = (
 ): Begun => {
   const { step, playFrom, doors } = around
   const now = timeAfter({ step, playFrom }, usual)
-  const { before } = world.guestRooms[room].mouse!
-  const isDue =
-    isUpstairs(world, around, room) &&
-    // Nobody can make up a closed one, and the guest isn't to wait for ever.
-    (isClosed(world, around, before) ||
-      isLeftUndone(world, around, before, dayOf(now, usual)))
-  const same = { guest, doors, mouse: "notYet" } as const
+  const isNesting = around.mice[room] === "nesting"
+  // With nothing left for it there, it has gone as it came.
+  const isGone = isNesting && rubbishIn(world, around, room, usual) === 0
+  const isDue = !isGone && isToBeUp(world, around, room, now, usual)
+  const mouseBefore = isGone ? "gone" : around.mice[room]
+  const same = { guest, doors, mouse: mouseBefore }
   if (!isUpForMouse(guest.doing))
     return isDue ? { ...same, guest: called(guest) } : same
   if (!isDue) return { ...same, guest: sentBack(guest) }
@@ -448,9 +502,12 @@ const beforeMouse = (
   const { x, y } = guest.place
   if (x !== spot.x || y !== spot.y)
     return { ...same, ...runTo(world, around, guest, spot, config) }
-  if (!isPassed(world, around, room, config)) return same
+  const isAlone = isNesting && isLateForRubbish(now, usual)
+  if (!isAlone && !isPassed(world, around, room, config)) return same
   const mouse: Mouse = {
-    place: world.guestRooms[room].guestDestination,
+    ...(isNesting
+      ? { place: nestIn(world, room, config), nested: true }
+      : { place: world.guestRooms[room].guestDestination }),
     // As good as by chance, as nobody passes at a set step
     random: randomBelow(step, 2 ** 31).random,
     sits: 1,
@@ -490,7 +547,8 @@ export const stepMice = (
 ): Changed =>
   Object.keys(around.mice).reduce<Around>((now, room) => {
     const guest = now.guests.find(
-      (each) => each.plan === "stay" && each.room === room,
+      // Percy is up for a mouse of his own: see trevor.ts.
+      (each) => each.plan === "stay" && each.room === room && !isPercy(each),
     )
     const withGuest = (changed: Guest) =>
       shared(
@@ -498,7 +556,9 @@ export const stepMice = (
         now.guests.map((each) => (each === guest ? changed : each)),
       )
     const state = now.mice[room]
-    if (state === "notYet") {
+    if (state === "nesting" && !guest)
+      return { ...now, mice: { ...now.mice, [room]: "gone" as const } }
+    if (isToCome(state)) {
       if (!guest) return now
       const begun = beforeMouse(world, now, room, guest, config)
       const { mouse, doors } = begun

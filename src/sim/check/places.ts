@@ -1,5 +1,5 @@
 import { DIALOGUE, type LineId } from "../dialogue"
-import type { Person, Guest, Shift, Want } from "../state"
+import type { Person, Guest, Maid, Shift, Want } from "../state"
 import { findRoom, type Place, type World } from "../world"
 import {
   recordOf,
@@ -12,6 +12,8 @@ import {
   isStep,
   isMinute,
 } from "./is"
+
+type Said = NonNullable<NonNullable<Maid["here"]>["says"]>
 
 /*
  * What is checked of more than one part of a state.
@@ -43,10 +45,9 @@ export const isShift = recordOf<Shift>({
   until: isMinute,
 })
 
-export const isSaid = recordOf<NonNullable<Guest["says"]>>({
-  line: keyOf<LineId>(DIALOGUE),
-  since: isStep,
-})
+/** A line, and since when it is said. */
+export const SAID = { line: keyOf<LineId>(DIALOGUE), since: isStep }
+export const isSaid = recordOf<Said>(SAID)
 
 /** Who has a key, or is after somebody. */
 export const isPerson = recordOf<Person>({

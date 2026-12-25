@@ -1,6 +1,14 @@
 import type { BufferGeometry } from "three"
-import { lump } from "./bodies"
-import { plainClothes, scratchyBrow, softBrow, spottedDress } from "./clothes"
+import { lump, withBody, withCoat } from "./bodies"
+import {
+  bowTie,
+  dressingGown,
+  plainClothes,
+  STAGE_RED,
+  scratchyBrow,
+  softBrow,
+  spottedDress,
+} from "./clothes"
 import { brows, strokes, wisps, type Head, type HeadLook } from "./heads"
 import { BRASS, polished, rod, spindle } from "./shapes"
 import { SIDES, signOf } from "./stance"
@@ -19,9 +27,11 @@ export type Lodger = Readonly<{
   day: (skin: number) => BufferGeometry[]
 }>
 
+const FELT = 0x26232c
+
 /**
  * Each guest but the walk-in from the storm: first those who sleep at the inn from the
- * start, and then who comes in later. The state says who has which: see `look` in
+ * start, then who comes in later, and last those with a name, in config/named.ts. The state says who has which: see `look` in
  * state.ts.
  */
 export const LODGERS: readonly Lodger[] = [
@@ -363,5 +373,133 @@ export const LODGERS: readonly Lodger[] = [
     },
     night: 0x9a6f8c,
     day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
+  },
+  {
+    // Percy Vale, the magician, in a tailcoat and a hat that somebody has sat on
+    head: {
+      ...{ skin: 0xd9b48a, size: [0.345, 0.306, 0.325], pear: 0.02 },
+      lumps: [
+        [1, -0.3, 0.2, 0.045, 0.06],
+        [-1, -0.2, 0.2, 0.045, 0.06],
+        [0, 0.1, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.164, pupil: 0.21 },
+      mouth: { wide: 0.14, open: 0.13, hang: 0.03 },
+      teeth: [[0.03, 0.054, 0.062, 0.04]],
+    },
+    top: (head) => {
+      const [x, y, z] = head.on([0.12, 1, -0.05])
+      const hat = [
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0, 0],
+            [0.225, 0],
+            [0.23, 0.014],
+            [0.135, 0.022],
+            [0.13, 0.07],
+            [0.142, 0.15],
+            [0.134, 0.158],
+            [0, 0.16],
+          ],
+          ...([FELT, 20] as const),
+        ),
+        // Its band, of the same red as the bow ties of the two
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0.133, 0.024],
+            [0.139, 0.028],
+            [0.137, 0.058],
+            [0.13, 0.062],
+          ],
+          ...([STAGE_RED, 20] as const),
+        ),
+      ]
+      return [
+        ...brows(head, softBrow(0.206, 0.024), ...([0.014, FELT] as const)),
+        ...hat.map((shape) => shape.rotateZ(-0.16).translate(x, y - 0.05, z)),
+        // A thin moustache, turned up at its ends
+        ...SIDES.map((side) =>
+          rod(
+            [
+              head.on([signOf(side) * 0.06, -0.12, 1], 0.012),
+              head.on([signOf(side) * 0.3, -0.16, 0.95], 0.014),
+              head.on([signOf(side) * 0.5, 0.02, 0.85], 0.02),
+            ],
+            ...([0.013, FELT, 6] as const),
+          ),
+        ),
+      ]
+    },
+    night: 0x5a4a86,
+    day: (skin) => [
+      ...plainClothes(0x33303c, 0x3a3740, 0xf4ead8)(skin),
+      ...withBody(bowTie(STAGE_RED)),
+      // Its tails, down behind the knees
+      ...withCoat(
+        SIDES.map((side) =>
+          lump(
+            [signOf(side) * 0.05, 0.27, -0.085],
+            [0.046, 0.14, 0.02],
+            0x33303c,
+            {
+              ...{ sides: 9, rings: 7 },
+            },
+          ),
+        ),
+      ),
+    ],
+  },
+  {
+    // Edgar, the night porter: bags under his eyes, hair parted with water, a neat moustache
+    head: {
+      ...{ skin: 0xc9b7a6, size: [0.36, 0.335, 0.33], pear: 0.09 },
+      lumps: [
+        [1, -0.55, 0.3, 0.05, 0.06],
+        [-1, -0.55, 0.3, 0.05, 0.06],
+        [0, 0.2, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.152, pupil: 0.21 },
+      mouth: { wide: 0.13, open: 0.12, hang: 0.03 },
+      teeth: [[0.0, 0.07, 0.055, 0.02]],
+    },
+    top: (head) => {
+      const [hair, bags] = [0x7d7f88, 0x96867a]
+      return [
+        ...brows(head, softBrow(0.204, 0.024), ...([0.0125, hair] as const)),
+        ...strokes(
+          head,
+          [
+            [
+              [0.075, -0.115],
+              [0.14, -0.14],
+              [0.205, -0.112],
+            ],
+          ],
+          ...([0.007, bags] as const),
+        ),
+        ...[-0.6, -0.3, 0, 0.3, 0.6].map((x) =>
+          rod(
+            [
+              head.on([0.5, 1, -0.15], 0),
+              head.on([0.5 + 0.5 * (x - 0.5), 1, 0.15], 0.008),
+              head.on([x, 0.88, 0.35], 0.003),
+            ],
+            ...([0.034, hair, 6] as const),
+          ),
+        ),
+        ...SIDES.map((side) => {
+          const sign = signOf(side)
+          return lump(
+            head.before(sign * 0.036, -0.128, 0.008),
+            ...([[0.044, 0.016, 0.02], hair] as const),
+            { tilt: sign * -0.15, sides: 9, rings: 6 },
+          )
+        }),
+      ]
+    },
+    night: 0xb9c4d6,
+    day: dressingGown(0x5a2f4e, 0xb9c4d6),
   },
 ]

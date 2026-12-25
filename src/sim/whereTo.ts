@@ -41,7 +41,7 @@ import { roomAt, type World } from "./world"
  */
 export type Goal = Readonly<{
   kind:
-    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "fuses")
+    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "fuses" | "desk")
     | Machine
     | Shelf
     | KitchenPiece
@@ -255,6 +255,16 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** Where the front desk is, for who has eggs to leave at it. */
+const toDesk = (world: World, state: GameState, here: string): WhereTo => {
+  const room = roomAt(world, world.desk)
+  const isInView = roomsInView(world, state.doors, here).includes(room)
+  return {
+    goals: isInView ? [{ kind: "desk", id: room }] : [],
+    door: here === room ? null : doorTowards(world, here, [room]),
+  }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -271,8 +281,10 @@ export const whereItGoes = (
   // Anywhere in there will do.
   if (homes.length > 0 || isPushing)
     return { goals: [], door: doorTowards(world, here, homes) }
-  if (all.length === 0)
-    return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+  if (all.length === 0) {
+    if (isToBeMended(state, config)) return toFuseBox(world, state, here)
+    return player.eggs ? toDesk(world, state, here) : NOWHERE
+  }
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Several things may go in one machine, or in one bin.

@@ -8,6 +8,7 @@ import {
   type SaidId,
 } from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
+import { envyOf } from "@/src/sim/envy"
 import { billOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { FIXED_OFFERS, OFFERS, toldTo, type Told } from "@/src/sim/talking"
@@ -26,8 +27,10 @@ import {
 import type { AboutGuest, OtherRoom } from "../words"
 import {
   LYLE_THERE,
+  INSPECTOR_THERE,
   PARROT_THERE,
   SALLY_THERE,
+  VALUER_THERE,
   VISITOR_THERE,
   areaOf,
   numberOf,
@@ -74,6 +77,20 @@ const aboutCaller = (
         room: numberOf(world, room),
       }
     : undefined
+}
+
+/** What the words of a guest who talks to a player say of them, also on the phone. */
+const aboutTalker = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  config: Config,
+): AboutGuest => {
+  const envied = envyOf(state, guest.room)
+  return {
+    ...aboutOf(world, guest, config),
+    ...(envied && { envied: numberOf(world, envied) }),
+  }
 }
 
 /** The phone at the front desk, if a line comes out of it. */
@@ -140,7 +157,7 @@ export const toldFor = (
   const about =
     viewer.talk?.guest === CALLER
       ? aboutCaller(world, state, config)
-      : guest && aboutOf(world, guest, config)
+      : guest && aboutTalker(world, state, guest, config)
   if (!told || !about) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
   const prices = told.choices.flatMap((id) => {
@@ -182,7 +199,7 @@ export const saidBy = (
     ? ABOUT_NOBODY
     : isCaller
       ? aboutCaller(world, state, config)
-      : guest && aboutOf(world, guest, config)
+      : guest && aboutTalker(world, state, guest, config)
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =
@@ -235,8 +252,11 @@ export const calledBy = (
   if (!says || isSaidBy(says, state.step, config)) return []
   const said: SaidHud = {
     by: { kind: "guest", id },
-    ...says,
-    about: aboutOf(world, guest, config),
+    ...{ line: says.line, since: says.since },
+    about: {
+      ...aboutOf(world, guest, config),
+      ...(says.room !== undefined && { room: numberOf(world, says.room) }),
+    },
   }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (isSeen(place)) return [said]
@@ -312,6 +332,41 @@ export const repeatedBy = (
   return isSeen(at)
     ? [{ by: PARROT_THERE, ...says, at, about: ABOUT_NOBODY }]
     : []
+}
+
+/**
+ * What the bank's valuer says, for whoever is in a room in view, or over the door towards
+ * him if he says it all over the inn.
+ */
+export const saidByValuer = (
+  world: World,
+  { valuer, step }: GameState,
+  viewer: Player,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] => {
+  const { place, says } = valuer?.here ?? {}
+  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+    return []
+  const said = { by: VALUER_THERE, ...says, about: ABOUT_NOBODY }
+  if (isSeen(place)) return [said]
+  if (DIALOGUE[says.line].isShouted !== "everywhere") return []
+  const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
+  const door = firstDoorTo(world, here, there)
+  return door ? [{ ...said, door: areaOf(door) }] : []
+}
+
+/** What the health inspector says, for the same. A fine is their bill. */
+export const inspectorSays = (
+  { inspector, inspections, step }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): SaidHud[] => {
+  const { place, says } = inspector ?? {}
+  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+    return []
+  const about = { ...ABOUT_NOBODY, bill: inspections.at(-1)?.fine ?? 0 }
+  return isSeen(place) ? [{ by: INSPECTOR_THERE, ...says, about }] : []
 }
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */

@@ -1,5 +1,6 @@
 import { isInBed } from "./beds"
 import { cartLeftBy } from "./cart"
+import { dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import { NO_INPUT } from "./input"
 import { withoutLitterOf } from "./litter"
@@ -31,10 +32,22 @@ import { isAtFrontDesk } from "./standing"
  * alone after it.
  */
 
-/** Whether the goose may go for a guest: one who is up and about in the inn. */
-export const isFairGame = (world: World, guest: Guest): boolean => {
+/**
+ * Whether the goose may go for a guest: one who is up and about in the inn, and whom it
+ * hasn't bitten yet, unless it has come back for them.
+ */
+export const isFairGame = (
+  world: World,
+  guest: Guest,
+  isGrudge = false,
+): boolean => {
   const { gooseBit, plan, doing, room, place } = guest
-  if (gooseBit || plan === "stay" || plan === "out" || plan === "inspect")
+  if (
+    (gooseBit && !isGrudge) ||
+    plan === "stay" ||
+    plan === "out" ||
+    plan === "inspect"
+  )
     return false
   if (isInBed(guest) || isUpForMouse(doing) || isInStreet(world, place))
     return false
@@ -137,6 +150,7 @@ export const stepYelp = (
   if (left <= 1) {
     const { bitten: _, ...over } = player
     void _
+    if (bitten.by === "egg") return over
     return { ...over, said: { choice: "itFollowsMe", since: step + 1 } }
   }
   const isPushed = yelpSteps - left < pushSteps
@@ -173,11 +187,13 @@ const goUp = (world: World, guest: Guest): Guest => {
     guest.plan === "goSit" ||
     guest.plan === "sit" ||
     guest.plan === "getCoffee" ||
-    guest.plan === "atMachine"
+    guest.plan === "atMachine" ||
+    guest.plan === "toPhone" ||
+    guest.plan === "onPhone"
   // Who is in a doorway gets through it first.
   if (!isDown || guest.through) return guest
-  const { seat, busyUntil: _, cup: __, ...up } = guest
-  void [_, __]
+  const { seat, busyUntil: _, cup: __, onCall: ___, ...up } = guest
+  void [_, __, ___]
   const place =
     guest.plan === "sit"
       ? (seatWith(world, seat)?.beside ?? guest.place)
@@ -193,14 +209,21 @@ export const biteGuest = (
   from: Place,
   config: Config,
 ): GameState => {
-  const { step, doors } = state
+  const { step, doors, playFrom } = state
   const floor = floorOf(world, config)
+  const dayAt = (step: number) =>
+    dayOf(timeOf({ step, playFrom }, config), config)
+  // It can come back on another day: see gooseReturns.ts.
   const isFirst =
     !state.guests.some(({ gooseBit }) => gooseBit) &&
-    !state.payments.some(({ reasons }) => reasons.includes("gooseBit"))
+    !state.payments.some(
+      ({ reasons, paidAt }) =>
+        reasons.includes("gooseBit") && dayAt(paidAt) === dayAt(step),
+    )
   const bite = (guest: Guest): Guest => ({
     ...goUp(world, guest),
-    gooseBit: isFirst ? "first" : "later",
+    // Who was bitten before doesn't mind it any more or less.
+    gooseBit: guest.gooseBit ?? (isFirst ? "first" : "later"),
     bitten: {
       steps: 0,
       ...(isAtFrontDesk(guest) && {

@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { isUsedCup } from "./cups"
+import { goodKindOf, isGood, type GoodKind } from "./goods"
 import {
   allHeldOf,
   hasBasket,
@@ -45,6 +46,7 @@ export type Carried =
   | Litter["kind"]
   | "bag"
   | "bigBag"
+  | GoodKind
   | "towel"
   | "usedTowels"
   | "wetTowels"
@@ -166,12 +168,15 @@ export const bigBagIdOf = (room: string, step: number) =>
   `big-bag-${room}-${step}`
 const isBigBag = (id: string) => id.startsWith("big-bag-")
 
-/** What a bag is, by its id. */
-export const bagKindOf = (id: string) => (isBigBag(id) ? "bigBag" : "bag")
+/** What a bag is, or a good thing that is kept among them, by its id. */
+export const bagKindOf = (id: string) =>
+  goodKindOf(id) ?? (isBigBag(id) ? "bigBag" : "bag")
 
 /** How wide and deep a bag is, by its id. */
-export const bagSizeOf = (id: string, { bagSize, bigBagSize }: Config) =>
-  isBigBag(id) ? bigBagSize : bagSize
+export const bagSizeOf = (
+  id: string,
+  { bagSize, bigBagSize, goodSize }: Config,
+) => (isGood(id) ? goodSize : isBigBag(id) ? bigBagSize : bagSize)
 
 /** What there is of each kind that comes and goes, by an id of it, and how big it is. */
 const LOOSE = {
@@ -407,6 +412,8 @@ export const placesFor = (
 ): (Rect & Readonly<{ tap: PlaceTap }>)[] => {
   const { bins, cans, bags } = state
   const { bin, dumpster, can, rail, fixtures, furniture } = world.rooms[room]
+  // Put down anywhere, and never thrown away
+  if (isGood(id)) return []
   if (Object.hasOwn(bags, id)) {
     const tap: PlaceTap =
       cans[room] < config.canHolds

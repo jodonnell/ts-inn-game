@@ -3,7 +3,7 @@ import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
-import { isBellRung } from "./session/bell"
+import { isBellRung, stuckRingOf } from "./session/bell"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
@@ -19,6 +19,7 @@ import { showPoses } from "./showPoses"
 import { CONFIG } from "./sim/config"
 import { laterDay } from "./sim/laterDay"
 import { LATER_EVENTS } from "./sim/laterEvents"
+import { namesOf } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -71,9 +72,11 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 const beginLater = () => {
   const event = searchParams().get("event")
   if (import.meta.env.MODE === "production" || !event) return undefined
-  const ids = LATER_EVENTS.map(({ id }) => id)
-  if (!ids.includes(event)) {
-    console.warn(`There is no event ${event}, but there are: ${ids.join(", ")}`)
+  const names = namesOf(LATER_EVENTS)
+  if (!names.includes(event)) {
+    console.warn(
+      `There is no event ${event}, but there are: ${names.join(", ")}`,
+    )
     return undefined
   }
   const asked = searchParams().get("day")
@@ -120,7 +123,8 @@ const showGame = ({
     getZoom: zoom.level,
     ...{ container, doorCards },
     onDraw: pictures.show,
-    isBellRung: (last, state) => isBellRung(last, state, CONFIG),
+    isBellRung: (last, state) =>
+      isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,
   })
   if (isBrowserTest()) {
     window.__newGameTestApi = {

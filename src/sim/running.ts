@@ -46,12 +46,16 @@ export const go = (
   player: Player,
   input: PlayerInput,
   config: Config,
+  /** What percent of their speed they have, as among bees. */
+  percent = 100,
 ): Player => {
   if (player.puffs !== undefined) return rest(player)
   const goAt = (speed: number) =>
     walk(world, doors, player, input, {
       ...config,
-      playerSpeed: speedInShoes(player, speed, config),
+      playerSpeed: Math.round(
+        (speedInShoes(player, speed, config) * percent) / 100,
+      ),
     })
   if (!input.runs) return rest(goAt(config.playerSpeed))
   const ran = goAt(config.running.speed)

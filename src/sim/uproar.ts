@@ -1,5 +1,6 @@
 import { isOffFeet } from "./beds"
 import { hallwayDoorOf, hallwayFlungAt, isFreeOf } from "./children"
+import { withChoir } from "./choir"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
@@ -194,7 +195,7 @@ const known = new WeakMap<GameState, GameState>()
 
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
- * and as it is at any other time.
+ * with the choir while there is one, and as it is at any other time.
  */
 export const asSeen = (
   world: World,
@@ -202,10 +203,13 @@ export const asSeen = (
   config: Config,
 ): GameState => {
   const now = endingAt(state, 0, config)
-  if (now?.part !== "children") return state
+  const isUproar = now?.part === "children"
+  if (!isUproar && !state.choir) return state
   const before = known.get(state)
   if (before) return before
-  const seen = seenIn(world, state, { state, seconds: now.seconds, config })
+  const seen = isUproar
+    ? seenIn(world, state, { state, seconds: now.seconds, config })
+    : withChoir(state, config)
   known.set(state, seen)
   return seen
 }

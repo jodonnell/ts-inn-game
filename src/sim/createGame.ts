@@ -66,6 +66,8 @@ export const createGame = (
       ),
     ),
     goose: "notYet",
+    grudge: null,
+    gooseReturns: null,
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
         room.litter.map(({ id, x, y, startsAway }) => [
@@ -96,6 +98,7 @@ export const createGame = (
     power: null,
     wind: null,
     visit: null,
+    inspector: null,
     webs: {},
     boards: {},
     keys: Object.fromEntries(
@@ -122,6 +125,9 @@ export const createGame = (
     maid: { random: seedRandom(~seed - 1), day: -1 },
     // And another for what goes wrong
     troubles: { random: seedRandom(~seed - 2), day: -1, due: [], seen: [] },
+    clocks: null,
+    bell: null,
+    inspections: [],
     payments: [],
     takenBefore: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },

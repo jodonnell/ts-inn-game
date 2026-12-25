@@ -1,6 +1,13 @@
+import { isHeardSinging } from "@/src/sim/choir"
 import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
-import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
+import type {
+  GameState,
+  Guest,
+  KeyHolder,
+  Player,
+  Person,
+} from "@/src/sim/state"
 import { isTray } from "@/src/sim/litter"
 import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
@@ -38,8 +45,10 @@ import { LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
+import { VALUER } from "@/src/sim/valuer"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
+import { INSPECTOR } from "@/src/sim/inspector"
 
 /*
  * Everyone in the inn, as they are drawn: where they are, which way they face,
@@ -111,7 +120,7 @@ export type Crowd = Readonly<{
   /** Where a tray is that a player holds who can be seen, and which way they face. */
   trayOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player who is on the phone has its handset, and which way they face. */
-  handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
+  handsetOf: (who: Person) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player is drawn who can be seen, and which way they face. */
   pusherOf: (
     id: string,
@@ -221,9 +230,14 @@ export const createCrowd = (
   const pool = createFigurePool(make)
   const members = new Map<string, Member>()
 
-  const join = (who: Who, seen: Moving["seen"]): Member => {
+  const join = (
+    who: Who,
+    person: Player | Guest | Readonly<{ place: Place }>,
+    seen: Moving["seen"],
+  ): Member => {
     const taken = [...members.values()].map(({ look }) => look)
-    const look = pool.lookFor(who, taken)
+    const isPlumber = "plumber" in person && person.plumber !== undefined
+    const look = pool.lookFor(who, taken, isPlumber)
     const figure = pool.take(look, who.id)
     group.add(figure.mesh)
     const member: Member = {
@@ -288,7 +302,7 @@ export const createCrowd = (
     const here = roomAt(world, place)
     const reached = { ...walks.current, room: here }
     const first = { ...walks.previous, room: roomAt(world, before ?? place) }
-    const member = members.get(nameOf(who)) ?? join(who, first)
+    const member = members.get(nameOf(who)) ?? join(who, person, first)
     const { moving: way, figure, offFeet } = member
     // Who has reserved a room lies in bed as a guest, and gets up as themselves.
     const isUp =
@@ -423,7 +437,10 @@ export const createCrowd = (
     const usual = lying?.stance ?? stance
     const held = withHabits(member, isPushing ? withCart(usual) : usual, {
       ...{ sway, seconds },
-      isSinging: guest !== null && isSinging(guest) && !isCalm,
+      isSinging:
+        guest !== null &&
+        !isCalm &&
+        (isSinging(guest) || isHeardSinging(current, guest.id, config)),
     })
     figure.hold(member.live(held, isAtRest, seconds, isCalm))
     placeCup(figure, member.carrying)
@@ -441,7 +458,7 @@ export const createCrowd = (
 
   /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
-    const { players, guests, maid, handyman } = state
+    const { players, guests, maid, handyman, valuer, inspector } = state
     const visitor = visitorAt(world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
@@ -458,6 +475,22 @@ export const createCrowd = (
             {
               kind: "handyman" as const,
               person: { id: LYLE, place: handyman.here.place },
+            },
+          ]
+        : []),
+      ...(valuer?.here
+        ? [
+            {
+              kind: "valuer" as const,
+              person: { id: VALUER, place: valuer.here.place },
+            },
+          ]
+        : []),
+      ...(inspector
+        ? [
+            {
+              kind: "inspector" as const,
+              person: { id: INSPECTOR, place: inspector.place },
             },
           ]
         : []),
@@ -567,8 +600,8 @@ export const createCrowd = (
         heading,
       }
     },
-    handsetOf(id) {
-      const member = members.get(nameOf({ kind: "player", id }))
+    handsetOf(who) {
+      const member = members.get(nameOf(who))
       if (!member?.figure.mesh.visible) return null
       const { figure, moving } = member
       figure.mesh.updateWorldMatrix(true, true)

@@ -101,6 +101,17 @@ describe("the mortgage over the game", () => {
     ).not.toBeNull()
   })
 
+  it("tells what the bank's valuer has added to it, on that evening alone", async () => {
+    const valued = { 2: ["good-vase", "good-bust"] }
+    const { perGood } = CONFIG.valuer
+    const { show } = await mount({ ...game(0, { day: 2 }), valued })
+    const row = `For what the valuer saw-$${2 * perGood}`
+    expect(dialog().textContent).toContain(row)
+    expect(dialog().textContent).toContain(`Mortgage-$${mortgageOn(2, CONFIG)}`)
+    await show({ ...game(0, { day: 3 }), valued })
+    expect(dialog().textContent).not.toContain("valuer")
+  })
+
   it("tells what a full day of hers costs, on the evening of each", async () => {
     const extras = { fullDays: [2, 3], coffeeBreaks: [] }
     const { show } = await mount({ ...game(0, { day: 2 }), extras })
@@ -199,6 +210,14 @@ describe("the mortgage over the game", () => {
       await show(game(0, { day: storm - 1 }))
       expect(said()).toBe("Mañana habrá tormenta.")
     })
+  })
+
+  it("tells what the health inspector has fined the inn", async () => {
+    const day = CONFIG.troubles.fromDay
+    const state = game(5000, { day })
+    const inspected = { day, at: 1, found: { mud: 4 }, fine: 40 }
+    await mount({ ...state, inspections: [inspected] })
+    expect(dialog().textContent).toContain("Health inspector-$40")
   })
 
   it("has who has nothing, or nothing to pay, just go on", async () => {

@@ -28,6 +28,7 @@ const placesOf = ({
   guests,
   maid,
   handyman,
+  inspector,
   goose,
 }: GameState): Place[] =>
   [
@@ -35,6 +36,7 @@ const placesOf = ({
     ...guests,
     ...(maid.here ? [maid.here] : []),
     ...(handyman?.here ? [handyman.here] : []),
+    ...(inspector ? [inspector] : []),
     ...(isLooseGoose(goose) ? [goose] : []),
   ].map(({ place }) => place)
 

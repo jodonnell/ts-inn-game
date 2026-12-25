@@ -18,6 +18,7 @@ import {
   keyOf,
   isId,
   isStep,
+  isTrue,
   isMinute,
   isRandom,
   isDay,
@@ -92,13 +93,16 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         stars: whole(config.stars.least, config.stars.most),
         reasons: setOf(isReason),
         paidAt: isStep,
+        review: maybe(isTrue),
       }),
     ),
     takenBefore: whole(0, MOST_MONEY),
+    eggMoney: maybe(whole(1, MOST_MONEY)),
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
+      fines: maybe(whole(1, MOST_MONEY)),
     }),
     earned: maybe(
       where(

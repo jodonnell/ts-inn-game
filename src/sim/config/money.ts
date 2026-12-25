@@ -107,6 +107,11 @@ const ROOM_PRICES: Readonly<Record<string, number>> = {
   ...{ "room-4": 80, "room-5": 80 },
 }
 
+/** The same for a secret reviewer, as others read what they write. */
+const REVIEW_PAYS_PERCENT: Readonly<Record<number, number>> = {
+  ...{ 1: 0, 2: 25, 3: 100, 4: 250, 5: 500 },
+}
+
 const PAYS_PERCENT: Readonly<Record<number, number>> = {
   ...{ 1: 40, 2: 60, 3: 80, 4: 100, 5: 120 },
 }
@@ -120,6 +125,7 @@ export const MONEY = {
   /** How much of that they pay for each number of stars that they give, in percent. */
   // Every stay starts at 4: see `stars` in happiness.ts
   paysPercent: PAYS_PERCENT,
+  reviewPaysPercent: REVIEW_PAYS_PERCENT,
   /**
    * For how many steps the report can't be closed at first, so that a press that
    * was meant for something else doesn't.

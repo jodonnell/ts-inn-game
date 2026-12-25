@@ -134,7 +134,7 @@ export const walkToGoal = (
   around: Pick<
     Around,
     | ("doors" | "players" | "guests" | "maid" | "handyman")
-    | ("closedRooms" | "kitchen" | "step" | "playFrom")
+    | ("inspector" | "closedRooms" | "kitchen" | "step" | "playFrom")
   >,
   { place: from, through }: Pick<Guest, "place" | "through">,
   goal: Place,

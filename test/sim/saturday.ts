@@ -1,6 +1,6 @@
 import { wayToBed } from "@/src/sim/beds"
-import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
+import { dayOf, minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
+import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -40,6 +40,18 @@ export const NOBODY_COMES = {
 export const NO_TROUBLE = {
   troubles: { random: 0, day: 1000, due: [], seen: [] },
 } as const satisfies Partial<GameState>
+
+/** The same as if that were drawn for its own day alone, for others to take the state. */
+export const drawnToday = (state: GameState): GameState => {
+  const day = dayOf(minutesOf(state), CONFIG)
+  return { ...state, troubles: { ...state.troubles, day } }
+}
+
+/** The rules by which only that goes wrong on a later day which a test asks for. */
+export const NOTHING_BY_CHANCE: Config = {
+  ...CONFIG,
+  troubles: { ...CONFIG.troubles, some: 0 },
+}
 
 /** All that goes wrong late on the first day is long over: see pileUp.ts. */
 export const PILE_UP_OVER = {
@@ -116,7 +128,7 @@ export const until = (
   const states = [start]
   for (let state = start; !isSo(state); states.push(state)) {
     if (minutesOf(state) >= latest) throw new Error("It never came to that")
-    state = tick(world, state, inputs(state))
+    state = tick(world, state, inputs(state), NOTHING_BY_CHANCE)
   }
   return states
 }

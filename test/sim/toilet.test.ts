@@ -11,7 +11,7 @@ import { createGame, type GameState, type Want } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt } from "./heard"
-import { at, DAY, HOUR, until } from "./saturday"
+import { at, DAY, HOUR, NO_TROUBLE, until } from "./saturday"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
 import { towelsOf } from "./towelsOf"
 import { dusted } from "../dusted"
@@ -115,16 +115,32 @@ describe("a call about a blocked toilet", () => {
 
 describe("what a guest calls about", () => {
   /** What the next call is about, which nobody has settled yet. */
-  const nextAfter = (last: Want, random: number) => {
+  const nextAfter = (
+    last: Want,
+    random: number,
+    change: Partial<GameState> = {},
+  ) => {
     const start = inn({ ann: hallwayEntrance })
     const phone = { ...start.phone, random, last, calls: [{ at: CALLS }] }
     const ringing = until(
       world,
-      { ...start, phone },
+      { ...start, phone, ...change },
       ({ phone: { rings } }) => rings !== undefined,
     ).at(-1)!
     return ringing.phone.calls[0].what
   }
+
+  it("is no toilet for as long as a plumber has made them sound", () => {
+    const seeds = Array.from({ length: 30 }, (_, i) => i)
+    const asked = (soundUntil: number) =>
+      seeds.map((random) =>
+        nextAfter("towel", random, {
+          troubles: { ...NO_TROUBLE.troubles, soundUntil },
+        }),
+      )
+    expect(asked(1000)).not.toContain("toilet")
+    expect(asked(0)).toContain("toilet")
+  })
 
   it("is never what the last one was about", () => {
     for (const last of ["towel", "toilet"] as const)

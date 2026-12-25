@@ -18,7 +18,14 @@ import { roomAt, type InnDoor, type World } from "./world"
 
 type Around = Pick<
   GameState,
-  "step" | "players" | "guests" | "maid" | "handyman" | "doors"
+  | "step"
+  | "players"
+  | "guests"
+  | "maid"
+  | "handyman"
+  | "valuer"
+  | "inspector"
+  | "doors"
 >
 
 /** Whether a player who was in a guest room has just gone out of it. */
@@ -43,15 +50,15 @@ const hasSomebodyLeft = (
  */
 const isSomebodyAt = (
   { rooms }: World,
-  { players, guests, maid, handyman }: Around,
+  around: Around,
   door: InnDoor,
   config: Config,
 ) => {
   const outside = rooms[door.to.room].doors.find(({ id }) => id === door.id)!
   return (
-    players.some(
+    around.players.some(
       ({ away, place }) => !away && isNear(place, outside, config.closeReach),
-    ) || isInDoorway(outside, { players, guests, maid, handyman }, config)
+    ) || isInDoorway(outside, around, config)
   )
 }
 

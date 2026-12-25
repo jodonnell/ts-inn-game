@@ -1,21 +1,40 @@
+import { clockSpots } from "../alarmClocks"
+import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
+import { inRowBy } from "../envy"
+import { stepsToFree } from "../stuckBell"
+import { GOODS } from "../goods"
 import type {
   Bookings,
+  Bees,
+  Choir,
+  Singer,
   Goose,
+  GooseReturns,
+  StuckBell,
   GooseState,
+  Egg,
+  Hen,
   Arrivals,
   Call,
   GameState,
   Mouse,
+  Raccoon,
   MouseState,
   Handyman,
   Maid,
   Power,
   Phone,
   Troubles,
+  AlarmClock,
+  Clocks,
+  Valuer,
+  Finding,
+  Inspection,
+  Inspector,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
@@ -27,7 +46,8 @@ import {
   MOST_STEPS,
   MOST_DAYS,
   recordOf,
-  perId,
+  areOf,
+  isWhole,
   listOf,
   setOf,
   maybe,
@@ -55,7 +75,11 @@ export const eventsIn = (
   Fields<GameState>,
   | (
       | "mice"
-      | "goose"
+      | ("goose" | "grudge" | "gooseReturns")
+      | "trevor"
+      | "hen"
+      | "bees"
+      | "raccoon"
       | "power"
       | "wind"
       | "visit"
@@ -64,6 +88,12 @@ export const eventsIn = (
       | "maid"
     )
   | ("handyman" | "troubles" | "bookings")
+  | "clocks"
+  | "bell"
+  | "choir"
+  | ("valuer" | "valued")
+  | "inspector"
+  | "inspections"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -72,10 +102,58 @@ export const eventsIn = (
     random: isRandom,
     way: maybe(isWay),
     flees: maybe(isTrue),
+    nested: maybe(isTrue),
     sits: whole(0, Math.max(sits.to, breath.to)),
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
-    data === "notYet" || data === "gone" || isMouse(data)
+    data === "notYet" || data === "nesting" || data === "gone" || isMouse(data)
+
+  const { sits: henSits, breath: henBreath } = config.hen.moves
+  const isHen = where(
+    recordOf<Hen>({
+      bird: maybe(
+        recordOf<NonNullable<Hen["bird"]>>({
+          place: isPlace,
+          random: isRandom,
+          way: maybe(isWay),
+          flees: maybe(isTrue),
+          sits: whole(0, Math.max(henSits.to, henBreath.to)),
+          lays: isMinute,
+          goesHome: maybe(isTrue),
+        }),
+      ),
+      laid: whole(0, MOST_IN_LIST),
+      eggs: listOf(recordOf<Egg>({ id: isId, place: isPlace })),
+    }),
+    ({ eggs }) => idsOf(eggs).size === eggs.length,
+  )
+  const isBees = recordOf<Bees>({
+    place: isPlace,
+    random: isRandom,
+    rests: whole(0, config.bees.rests.to),
+    way: maybe(isWay),
+    smells: maybe(isTrue),
+    leaves: maybe(isTrue),
+  })
+  const { moves, holds, digSteps, openSteps } = config.raccoon
+  const isRaccoon = recordOf<Raccoon>({
+    place: isPlace,
+    random: isRandom,
+    way: maybe(isWay),
+    flees: maybe(isTrue),
+    sits: whole(
+      0,
+      Math.max(moves.sits.to, moves.breath.to, digSteps, openSteps),
+    ),
+    loot: whole(0, holds),
+    does: maybe(keyOf({ digs: 0, opens: 0 })),
+    leaves: maybe(isTrue),
+  })
+
+  const isTrevor: Is<NonNullable<GameState["trevor"]>> = (
+    data,
+  ): data is NonNullable<GameState["trevor"]> =>
+    data === "home" || data === "gone" || isMouse(data)
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -90,6 +168,17 @@ export const eventsIn = (
     way: maybe(isWay),
     door: maybe(isId),
   })
+  const isBackSince = where(
+    recordOf<Exclude<GooseReturns, string>>({
+      openSince: maybe(isStep),
+      inSince: maybe(isStep),
+    }),
+    // One of the two, or else it only waits
+    ({ openSince, inSince }) =>
+      (openSince === undefined) !== (inSince === undefined),
+  )
+  const isGooseReturns: Is<GooseReturns> = (data): data is GooseReturns =>
+    data === "waits" || isBackSince(data)
   /** It comes by the front door, so not to an inn without one. */
   const isGoose: Is<GooseState> = (data): data is GooseState =>
     data === "notYet" ||
@@ -130,11 +219,12 @@ export const eventsIn = (
       by: maybe(isId),
       what: maybe(isWant),
       missed: maybe(whole(1, config.phone.tries - 1)),
+      envies: maybe(isGuestRoom),
     }),
-    ({ by, what, missed }) =>
+    ({ by, what, missed, envies }) =>
       by === undefined
-        ? what === undefined && missed === undefined
-        : what !== undefined,
+        ? [what, missed, envies].every((each) => each === undefined)
+        : what === "coffee" || (what !== undefined && envies === undefined),
   )
   const isPhone = where(
     recordOf<Phone>({
@@ -165,8 +255,46 @@ export const eventsIn = (
     )
   }
 
+  const isSinger = where(
+    recordOf<Singer>({
+      id: isId,
+      place: isPlace,
+      look: whole(0, config.arrivals.looks - 1),
+      way: maybe(isWay),
+      out: maybe(isTrue),
+      after: maybe(isId),
+      quiet: maybe(isStep),
+    }),
+    ({ id }) => isSingerId(id, config),
+  )
+  const isChoir = where(
+    recordOf<Choir>({
+      random: isRandom,
+      since: isStep,
+      singers: listOf(isSinger),
+      says: maybe(isSaid),
+      woke: whole(0, MOST_IN_LIST),
+      ends: maybe(isStep),
+    }),
+    ({ singers, says }) =>
+      frontDoorOf(world) !== undefined &&
+      singers.length > 0 &&
+      idsOf(singers).size === singers.length &&
+      (says === undefined || CHOIR_LINES.some((line) => line === says.line)),
+  )
+
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
+  )
+  /** Each in a row goes back to one with which it began, and none is too long. */
+  const isEnvy = where(
+    areOf(new Set(Object.keys(world.guestRooms)), orNull(isGuestRoom)),
+    (rooms) =>
+      Object.entries(rooms).every(
+        ([room, envied]) =>
+          (envied === null || Object.hasOwn(rooms, envied)) &&
+          inRowBy(rooms, room) <= config.troubles.envy.inRow,
+      ),
   )
   /** All that is drawn for a day is on it, and what comes in something else is after that. */
   const isTroubles = where(
@@ -175,8 +303,22 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       due: listOf(recordOf({ id: isEvent, at: isMinute })),
       seen: setOf(isEvent),
+      envy: maybe(isEnvy),
+      hiccupsAt: maybe(isMinute),
+      named: maybe(
+        where(setOf(keyOf(config.named)), ({ length }) => length > 0),
+      ),
+      wontLeave: maybe(isTrue),
+      taxiAt: maybe(isMinute),
+      soundUntil: maybe(isWhole),
+      clogged: maybe(
+        areOf(
+          new Set(Object.keys(world.guestRooms)),
+          whole(0, config.toilet.workSteps - 1),
+        ),
+      ),
     }),
-    ({ day, due }) => {
+    ({ day, due, hiccupsAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
       return (
         idsOf(due).size === due.length &&
@@ -184,7 +326,8 @@ export const eventsIn = (
           const { comes } = LATER_EVENTS.find((each) => each.id === id)!
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
-        due.every(({ at }) => dayOf(at, config) === day)
+        due.every(({ at }) => dayOf(at, config) === day) &&
+        (hiccupsAt === undefined || dayOf(hiccupsAt, config) === day)
       )
     },
   )
@@ -203,6 +346,64 @@ export const eventsIn = (
         guest: maybe(isId),
       }),
     ),
+  })
+
+  const { hours } = config.troubles.alarms
+  const isClocks = where(
+    recordOf<Clocks>({
+      by: isId,
+      room: keyOf(world.guestRooms),
+      day: whole(0, MOST_DAYS),
+      all: listOf(
+        where(
+          recordOf<AlarmClock>({
+            at: isMinute,
+            rings: maybe(isStep),
+            off: maybe(isTrue),
+          }),
+          ({ rings, off }) => rings === undefined || off === undefined,
+        ),
+      ),
+      hasLeft: maybe(isTrue),
+    }),
+    ({ all, room }) =>
+      all.length === hours.length &&
+      all.length === clockSpots(world, room, config).length,
+  )
+
+  const { fines, looksSteps, writesSteps, mostFine, stalls } = config.inspector
+  const isInspector = recordOf<Inspector>({
+    place: isPlace,
+    through: maybe(isThrough),
+    seen: setOf(keyOf(world.rooms)),
+    looks: maybe(whole(1, looksSteps - 1)),
+    noted: setOf(isId),
+    writes: maybe(whole(1, writesSteps)),
+    stalled: maybe(
+      where(
+        recordOf<NonNullable<Inspector["stalled"]>>({
+          by: keyOf(stalls),
+          left: whole(1, MOST_STEPS),
+        }),
+        ({ by, left }) => left <= stalls[by].steps,
+      ),
+    ),
+    stalls: maybe(
+      recordOf<NonNullable<Inspector["stalls"]>>({
+        chat: maybe(whole(1, stalls.chat.times)),
+        coffee: maybe(whole(1, stalls.coffee.times)),
+      }),
+    ),
+    says: maybe(isSaid),
+  })
+  const isInspection = recordOf<Inspection>({
+    day: whole(0, MOST_DAYS),
+    at: isStep,
+    found: areOf<number>(
+      new Set(Object.keys(fines) as Finding[]),
+      whole(1, MOST_IN_LIST),
+    ),
+    fine: whole(0, mostFine),
   })
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -250,13 +451,56 @@ export const eventsIn = (
     ),
   })
 
-  return {
-    mice: perId(
-      Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
-        mouse ? [[room, isMouseState]] : [],
-      ),
+  const isValuer = recordOf<Valuer>({
+    day: whole(0, MOST_DAYS),
+    left: maybe(isTrue),
+    here: maybe(
+      recordOf<NonNullable<Valuer["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        stop: whole(0, GOODS.length),
+        began: maybe(isStep),
+        looks: maybe(whole(1, config.valuer.stopSteps)),
+        shown: maybe(
+          recordOf({
+            by: isId,
+            left: whole(0, config.valuer.shownSteps),
+          }),
+        ),
+        toured: maybe(isTrue),
+        leaves: maybe(isTrue),
+        says: maybe(isSaid),
+      }),
     ),
+  })
+  /** By the day, each once. */
+  const isValued: Is<NonNullable<GameState["valued"]>> = (
+    data,
+  ): data is NonNullable<GameState["valued"]> =>
+    typeof data === "object" &&
+    data !== null &&
+    Object.entries(data).every(
+      ([day, ids]) =>
+        /^(0|[1-9]\d{0,8})$/.test(day) &&
+        setOf(keyOf(Object.fromEntries(GOODS.map(({ id }) => [id, 0]))))(ids),
+    )
+
+  return {
+    mice: where(
+      areOf(new Set(Object.keys(world.guestRooms)), isMouseState),
+      // One may have come for the rubbish in any other room: see rubbishMouse.ts.
+      (mice) =>
+        Object.entries(world.guestRooms).every(
+          ([room, { mouse }]) => !mouse || Object.hasOwn(mice, room),
+        ),
+    ),
+    trevor: maybe(isTrevor),
     goose: isGoose,
+    grudge: orNull(isPerson),
+    gooseReturns: orNull(isGooseReturns),
+    hen: maybe(isHen),
+    bees: maybe(isBees),
+    raccoon: maybe(isRaccoon),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),
@@ -265,10 +509,21 @@ export const eventsIn = (
         day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
+        reviewer: maybe(isTrue),
       }),
       isArrivals,
     ),
     troubles: isTroubles,
+    clocks: orNull(isClocks),
+    bell: orNull(
+      recordOf<StuckBell>({
+        since: isStep,
+        work: maybe(whole(1, stepsToFree(config) - 1)),
+      }),
+    ),
+    choir: maybe(isChoir),
+    valuer: maybe(isValuer),
+    valued: maybe(isValued),
     phone: isPhone,
     bookings: isBookings,
     maid: isMaid,
@@ -280,5 +535,7 @@ export const eventsIn = (
           (shift === undefined || turnsUp !== "never"),
       ),
     ),
+    inspector: orNull(isInspector),
+    inspections: listOf(isInspection),
   }
 }

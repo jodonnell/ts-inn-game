@@ -81,7 +81,13 @@ export const underJob =
  * a hook it is how far above the hook.
  */
 export const MARK_HEIGHTS: Readonly<
-  Record<Exclude<Mark["kind"], "guest" | "maid" | "visitor">, number>
+  Record<
+    Exclude<
+      Mark["kind"],
+      "guest" | "maid" | "valuer" | "inspector" | "visitor"
+    >,
+    number
+  >
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
   ...{ coffee: 1.15, mud: 0.1, phone: 1.25 },
@@ -94,11 +100,13 @@ export const MARK_HEIGHTS: Readonly<
     can: 1.3,
     web: 1.5,
     board: 0.1,
+    clock: 0.75,
+    bell: 1.3,
   },
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },
   ...{ trays: 1.35, toaster: 1.4, cooker: 1.25 },
   ...{ sink: 1.35, dishes: 1.35 },
-  ...{ wardrobe: 1.75, "writing-desk": 0.95 },
+  ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25, hideout: 1.2 },
 }
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */

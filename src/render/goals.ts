@@ -1,3 +1,4 @@
+import { goodShape } from "./goods"
 import {
   Color,
   DataTexture,
@@ -12,6 +13,7 @@ import {
   type Vector3Like,
 } from "three"
 import type { Config } from "@/src/sim/config"
+import { GOODS, type GoodKind } from "@/src/sim/goods"
 import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
 import type { LuggageKind } from "@/src/sim/luggage"
 import type { GameState } from "@/src/sim/state"
@@ -214,6 +216,7 @@ const SHAPES: Readonly<
   cooker: (area) => join(FURNITURE.cooker(area)),
   sink: (area) => join(FURNITURE.sink(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
+  desk: (area) => join(FURNITURE.desk(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
   // From the foot of the wall it hangs on
   fuses: ({ x, z, width, depth }) =>
@@ -229,8 +232,11 @@ const lyingShapes = (
   const ofGuests = Object.fromEntries(
     LITTER_KINDS.map((kind) => [kind, () => litterShape(kind, spot)]),
   ) as Record<Litter["kind"], () => BufferGeometry>
+  const ofInn = Object.fromEntries(
+    GOODS.map(({ kind }) => [kind, () => goodShape(kind)]),
+  ) as Record<GoodKind, () => BufferGeometry>
   return {
-    ...ofGuests,
+    ...{ ...ofGuests, ...ofInn },
     bag: () => bagShape(areaRound(config.bagSize, config)),
     bigBag: () => bigBagShape(areaRound(config.bigBagSize, config)),
     cup: () => cupInHand(),
@@ -257,6 +263,8 @@ const goalsIn = (world: World) =>
       ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
+      // For eggs, in the lobby
+      desk: pieceOf("desk"),
       "writing-desk": pieceOf("writing-desk"),
     }
     return [

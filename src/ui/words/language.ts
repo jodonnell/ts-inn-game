@@ -6,8 +6,15 @@ import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
 import type { ServeTap } from "@/src/sim/serving"
-import type { Cooked, Course, Dish, Wrong } from "@/src/sim/state"
 import type { ShelfId } from "@/src/sim/shop"
+import type {
+  Cooked,
+  Course,
+  Dish,
+  Finding,
+  Inspection,
+  Wrong,
+} from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type {
@@ -19,6 +26,7 @@ import type {
 } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
 import type { CupTap } from "@/src/sim/cups"
+import type { EggTap } from "@/src/sim/eggs"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
@@ -49,12 +57,21 @@ export type TapHint =
         | "greet"
         | "calm"
         | "chat"
+        | "showRound"
+        | "stallInspector"
+        | "offerCoffee"
         | "hush"
+        | "scare"
+        | "water"
+        | "silence"
+        | "coax"
+        | "search"
         | "goToBed"
         | "shoo"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
+        | EggTap["kind"]
         | StripTap["kind"]
         | SwapSheetsTap["kind"]
         | LaundryTap["kind"]
@@ -95,6 +112,8 @@ export type AboutGuest = Readonly<{
   wrong: Wrong | null
   /** The number of theirs, or nothing without one. */
   room: string
+  /** The number of the one whose coffee they envy, if they do. */
+  envied?: string
 }>
 
 /** A room that a guest is offered. */
@@ -113,6 +132,15 @@ export type CheckedOut = Readonly<{
   stars: number
 }>
 
+/** What the health inspector has found until now, and where they look next, if anywhere. */
+export type Inspecting = Readonly<{
+  next:
+    Readonly<{ room: string }> | Readonly<{ place: "lobby" | "closet" }> | null
+  found: Inspection["found"]
+}>
+/** What came of it. */
+export type Inspected = Pick<Inspection, "found" | "fine">
+
 /** What a guest room is called. */
 export type RoomName = Readonly<{
   /** Its number. */
@@ -129,7 +157,16 @@ export type ReportId =
 
 /** What is said of what a day costs besides numbers. */
 export type MortgageId =
-  "title" | "due" | "have" | "today" | "wages" | "lyle" | "before" | "paid"
+  | "title"
+  | "due"
+  | "have"
+  | "today"
+  | "valued"
+  | "wages"
+  | "fine"
+  | "lyle"
+  | "before"
+  | "paid"
 
 /** That the handyman is late on a day, or doesn't come, and on which day that is. */
 export type LyleNews = Readonly<{ turnsUp: "late" | "never"; day: number }>
@@ -337,12 +374,27 @@ export type Language = Readonly<{
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
   stars: string
+  /** Who turned out to be a secret reviewer, and what they wrote, by their stars. */
+  review: string
+  reviews: Readonly<Record<1 | 2 | 3 | 4 | 5, string>>
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
+  /** Its guest has vanished: see vanished.ts. */
+  taxiWaits: string
   newAtDesk: string
   checkedOut: string
   stormGotInto: string
+  /** The list of the health inspector, with nothing on it yet and with something. */
+  inspecting: Texts<
+    "title" | "nothing" | "next" | "nextRoom" | "leaving" | "lobby" | "closet"
+  >
+  /** One of each thing on it, and more. */
+  finding: Texts<Finding>
+  findings: Texts<Finding>
+  /** What came of it. */
+  inspectionPassed: string
+  inspectionFailed: string
   /** In the morning after it was paid for. */
   repaired: string
   /** On the morning on which it opens. */

@@ -14,7 +14,16 @@ import { toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
-import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
+import {
+  at,
+  DAY,
+  drawnToday,
+  fridayNight,
+  HOUR,
+  minutesOf,
+  NO_TROUBLE,
+  until,
+} from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
 import { heardAt } from "@/src/sim/hearing"
@@ -606,7 +615,8 @@ describe.each([
   ({ seed, takes }) => {
     const night = fridayNight(world, { seed, players: ["ann", "bob"] })
     const start: GameState = {
-      ...night,
+      // Nor does anything go wrong by chance, which may have guests want things.
+      ...{ ...night, ...NO_TROUBLE },
       // Those who would leave on Saturday stay a night more.
       guests: night.guests.map(stayingOver),
       players: [
@@ -684,7 +694,7 @@ describe.each([
           (rings(state) && (takes || i % 20 === 0)) ||
           (state.players[0].talk && i % 20 === 0),
       )
-      for (const state of some) {
+      for (const state of some.map(drawnToday)) {
         expect(stateOf(state, world)).toBe(state)
         const read = readSave(writeSave(state), { world })
         if (!read.ok) throw new Error("It can't be read")

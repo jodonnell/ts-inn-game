@@ -1,3 +1,4 @@
+import { silenceTapOf, type SilenceTap } from "./alarmClocks"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { luggageToTakeIn } from "./bringing"
 import {
@@ -11,8 +12,11 @@ import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasKey, kitchenTapsIn, trayOf, type KitchenTap } from "./cooking"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
+import { coaxTapOf, type CoaxTap } from "./choir"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
+import { deskForEggs, eggTapOf, type EggTap } from "./eggs"
 import { maidIn, type ChatTap } from "./grumbling"
+import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -67,11 +71,14 @@ import {
   type TakeUsedTap,
   type TowelTap,
 } from "./towels"
+import { stallTapOf, type StallTap } from "./stalling"
 import { VISITOR } from "./ending"
+import { toSearchIn, type SearchTap } from "./vanished"
+import { valuerIn, type ShowRoundTap } from "./valuer"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
 import { roomAt, type World } from "./world"
 import { keptRoomsOf } from "./freeRooms"
-import { isBehindCounter, isInTalkingReach } from "./standing"
+import { bodyOf, isBehindCounter, isInTalkingReach } from "./standing"
 
 /**
  * What a tap does beside something that would go in a basket if it weren't full: nothing, so
@@ -107,11 +114,18 @@ export type TapTarget =
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
+  | EggTap
   | PhoneTap
   | HushTap
+  | ScareTap
+  | SilenceTap
+  | CoaxTap
   | GreetTap
   | CalmTap
+  | SearchTap
   | ChatTap
+  | ShowRoundTap
+  | StallTap
   | BedtimeTap
   | CartTap
   | BasketFullTap
@@ -243,7 +257,10 @@ const keptBackTapOf = (
  * The phone goes ahead of all else while it rings, as that is soon over, and
  * also behind the counter. There a tap is otherwise only for guests, whether or
  * not there is one to talk to, so a press that comes too late never does
- * something else.
+ * something else. An alarm clock that rings is as urgent, also with hands full.
+ *
+ * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
+ * eggs can be left on it, which does no harm to who came too late for a guest.
  *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
@@ -257,10 +274,10 @@ const keptBackTapOf = (
  * nothing is put down beside them by
  * mistake.
  *
- * Then come the rack, guests, and one who sings, who has soon walked on, and so
+ * Then come the rack, guests, and one who sings or has the hiccups, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
- * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, and Sally with
- * empty hands: the nearest of them. What is in hand is put down when there is nothing else to tap, all of it
+ * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, and with empty
+ * hands Sally, the bank's valuer and where a missing guest may be, and the health inspector: the nearest of them. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
  *
@@ -277,10 +294,21 @@ const tapTarget = (
   const hasTray = trayOf(state, player.id) !== undefined
   const phone = hasTray ? null : phoneTapOf(world, state, place, config)
   if (phone) return phone
+  const clock = silenceTapOf(world, state, place, config)
+  if (clock) return clock
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
-  const hush = hushTapOf(world, state, place, config)
-  if (isBehindCounter(world, place)) return guest?.tap ?? hush
+  const hush =
+    hushTapOf(world, state, place, config) ??
+    scareTapOf(world, state, place, config) ??
+    coaxTapOf(world, state, player, config)
+  const forEggs = deskForEggs(world, player, room)
+  if (isBehindCounter(world, place))
+    return (
+      guest?.tap ?? hush ?? nearestInReach(place, forEggs, config)?.tap ?? null
+    )
+  const egg = eggTapOf(world, state, place, config)
+  if (egg) return egg
   const isPushing = hasCart(state, player.id)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
@@ -296,6 +324,8 @@ const tapTarget = (
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
+    const treat = stallTapOf(world, state, player, config)
+    if (treat) return treat
   }
   if (hasTowel(state, player.id)) {
     const bring = bringTapOf(world, state, place, config)
@@ -361,11 +391,23 @@ const tapTarget = (
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
-  const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
+  const hideouts = isEmpty && !player.talk ? toSearchIn(world, state, room) : []
+  // Nobody pushes the cart away before it is known who sleeps in it.
+  const isCartToSearch = hideouts.some(({ kind }) => kind === "cart")
+  const cart =
+    isEmpty && !isCartToSearch ? cartToTakeIn(world, state, room, config) : []
+  const valuer =
+    isEmpty && !player.talk ? valuerIn(world, state, room, config) : []
   const cats = catsIn(world, state, room)
+  const stall = stallTapOf(world, state, player, config)
+  const inspector =
+    stall && state.inspector
+      ? [{ ...bodyOf(state.inspector, config), tap: stall }]
+      : []
   const near = [
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
-    ...[...beds, ...sally, ...cart, ...cats],
+    ...[...beds, ...sally, ...cart, ...cats, ...forEggs],
+    ...[...hideouts, ...valuer, ...inspector],
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
@@ -410,6 +452,8 @@ const withBothHandsFull = (tap: TapTarget | null): Interactions => ({
  *
  * A tray takes both hands, so that its bearer takes no key or call, and works on nothing.
  *
+ * Nobody holds the bell still that sticks while they talk: see stuckBell.ts.
+ *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -430,7 +474,10 @@ export const interactionsOf = (
     : strippedIn(world, state, room).map(({ id }) => id)
   const jobs = jobsIn(world, state, room, config).filter(
     ({ id, type }) =>
-      !(isAtHook && type === "fire") && !lacksSheets.includes(id),
+      !(isAtHook && type === "fire") &&
+      // Their guest wants all of their attention.
+      !(player.talk && type === "bell") &&
+      !lacksSheets.includes(id),
   )
   const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>

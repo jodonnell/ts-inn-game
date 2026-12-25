@@ -14,7 +14,7 @@ import type { InnDoor, World } from "./world"
 
 type Around = Pick<
   GameState,
-  "step" | "players" | "guests" | "maid" | "handyman"
+  "step" | "players" | "guests" | "maid" | "handyman" | "valuer" | "inspector"
 >
 
 /** Each door as it is seen from either side, by its id. */
@@ -26,13 +26,17 @@ const sidesIn = ({ rooms }: World, door: string): readonly InnDoor[] =>
 /** Whether a player could shut it by hand, or somebody is in it or about to be. */
 const isSomebodyBy = (
   world: World,
-  { players, guests, maid, handyman }: Around,
+  around: Around,
   door: string,
   config: Config,
 ): boolean => {
+  const { players, guests, maid, handyman, valuer, inspector } = around
   const sides = sidesIn(world, door)
   const rooms = sides.map(({ to }) => to.room)
-  const walkers = [...guests, maid.here, handyman?.here]
+  const walkers = [
+    ...[...guests, maid.here, handyman?.here],
+    ...[valuer?.here, inspector],
+  ]
   return (
     walkers.some(
       (each) =>
@@ -44,7 +48,7 @@ const isSomebodyBy = (
       (side) =>
         players.some(
           ({ away, place }) => !away && isNear(place, side, config.closeReach),
-        ) || isInDoorway(side, { players, guests, maid, handyman }, config),
+        ) || isInDoorway(side, around, config),
     )
   )
 }

@@ -19,7 +19,7 @@ export type ReadCode =
   | Readonly<{ ok: false; problem: CodeProblem }>
 
 /** Which way to make a code this is. Raise it with any change of that. */
-const WAY = 2
+const WAY = 3
 /** What every code starts with. */
 const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */
@@ -27,11 +27,10 @@ const ANY_START = /^INN([1-9]\d*)-/
 
 /**
  * The names of fields that most lengthen a code, as measured in long games. A code has
- * one character for each: those that JSON never has as they are, of which there are 32.
- * Any other name is packed as it is, so a new field needn't be here. To change this list
- * is another way to make a code.
+ * one character for each: those that JSON never has as they are, of which there are 32,
+ * and take a byte.
  */
-const NAMES = [
+const SHORTEST = [
   "alarm",
   "arrivals",
   "back",
@@ -64,7 +63,89 @@ const NAMES = [
   "visit",
   "wages",
   "waited",
-].map((name, i) => ({ long: `"${name}":`, short: String.fromCharCode(i) }))
+]
+/**
+ * And those that do so next. Theirs take two bytes, from U+0080 on: these 64 begin with
+ * the same one, and no id or anything else in a save of ours has any of them.
+ */
+const SHORT = [
+  "awaitsLuggage",
+  "bitten",
+  "boards",
+  "busy",
+  "choice",
+  "cups",
+  "does",
+  "doing",
+  "doors",
+  "eggs",
+  "fire",
+  "goose",
+  "gooseReturns",
+  "grudge",
+  "guests",
+  "inSince",
+  "kept",
+  "kind",
+  "lasts",
+  "lateWish",
+  "laundry",
+  "left",
+  "line",
+  "linen",
+  "loot",
+  "luggageCame",
+  "madeUp",
+  "missed",
+  "moveX",
+  "moveY",
+  "named",
+  "nearBoards",
+  "notMadeUp",
+  "outing",
+  "power",
+  "reopensOn",
+  "rings",
+  "said",
+  "sawLitter",
+  "sawRaccoon",
+  "says",
+  "seat",
+  "seen",
+  "seesLitter",
+  "sheets",
+  "shift",
+  "shut",
+  "since",
+  "sits",
+  "smokes",
+  "step",
+  "steps",
+  "stormHit",
+  "stung",
+  "through",
+  "towels",
+  "troubles",
+  "until",
+  "wasHere",
+  "washer",
+  "what",
+  "wind",
+  "worksHere",
+  "wrong",
+]
+
+/**
+ * Any other name is packed as it is, so a new field needn't be here. To change these lists
+ * is another way to make a code.
+ */
+const NAMES = [
+  ...SHORTEST.map((name, i) => [name, i] as const),
+  ...SHORT.map((name, i) => [name, 0x80 + i] as const),
+].map(([name, at]) => ({
+  long: `"${name}":`,
+  short: String.fromCharCode(at),
+}))
 
 const shortened = (save: string) =>
   NAMES.reduce((text, { long, short }) => text.replaceAll(long, short), save)

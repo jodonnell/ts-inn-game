@@ -1287,6 +1287,94 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 95, no upgrade. Default: so.
 
+## The guest who won't leave
+
+- It is one of the events of later days, from Sunday on: the first who is to check out once it has begun, between 7 and
+  8 AM, if they are alone in their room. If nobody checks out that day, nothing comes of it. Default: so.
+- What they love is a coffee, or a fresh towel for who drinks none. The card on their door shows it, as if they had
+  called. Default: so.
+- Coaxed, they give a star more. Paid, they give what they would have, and 25 is off their bill. With sheets and towels
+  carried off, they give two stars less, but the room is half done by then. In the evening they go as they are. Default: so.
+- They give in at 6 PM, shortly before the last new guests can come in. Default: so.
+- Only sheets and towels can be carried out from under them, not the furniture. Should there be more? Default: no.
+- Nobody new is sent for the room: as many come as on any day, for all rooms that are to be free. Who finds the inn
+  full waits or leaves as ever. Default: so.
+- The report tells of who was coaxed, or lost their sheets, and not of who was paid or gave in. Default: so.
+- They sit and look as anybody who works at their desk. Should they look more settled in? Default: later.
+
+## The secret reviewer
+
+- One of the events of later days, from Sunday on: the first new guest after it has begun, between 8 and 10 AM, is a
+  secret reviewer, for one night. If nobody new comes that day, nor does the reviewer. Default: so.
+- They carry a red notebook, say one of two lines in passing, and "I'll write that down" as something bothers them. The
+  first two are clues like those to other secrets, so somebody unhappy gives none. Nobody announces that reviewers exist:
+  the first review does. Default: so.
+- They mind just what others do. For one to five stars they pay 0, 25, 100, 250 and 500% of the price, where others pay 25
+  to 120%. They say so as they check out, before the report does. Default: so.
+- Their review is in the report of the evening of the day they leave, as there is no report in the morning. Default: so.
+- A reviewer who leaves without ever having had a room writes nothing. Should they? Default: no.
+
+## The guest who has vanished
+
+- One of the events of later days, from Sunday on, but never with a guest who won't leave: a taxi comes between 7:30 and
+  8:30 AM for a guest who has vanished. If nobody checks out on that day, nothing happens. Default: so.
+- That taxi waits for two hours, which is 77 seconds. To be seen in play. Default: so.
+- It is only heard, and told of in the corner. It isn't drawn. Default: so.
+- Who has vanished isn't drawn either until they are found: only what they mumble is there to see, over where they are.
+  Default: so, until somebody draws feet that stick out.
+- They hide in wardrobes, baths, the luggage cart, the coat stand, behind the settee, or in the players' own bed. Never in
+  a room that another guest has, as nobody should have to walk in on others. Default: so.
+- A place that was searched in vain can't be searched again. Default: so.
+- Found in time, they just check out, with no tip. Missing it costs a star. Default: so.
+- The luggage cart is only a place to hide while it stands where it does at first. While somebody is missing, E looks into
+  it before anybody can push it. Default: so.
+
+## The plumber whom nobody has called
+
+- One of the events of later days, from Sunday on: between 10 AM and 3 PM a plumber whom nobody has called comes to the
+  desk. `?event=fake-plumber` and `?event=real-plumber` begin a game as he comes in. Default: so.
+- He is real 25 times of a hundred. A fake has a good answer to one of the three questions, so one alone doesn't
+  tell. Default: so.
+- If nobody answers him for as long as a guest would wait, he helps himself, real or not. Default: so.
+- He takes no money. Should a fake send a bill, or a real one cost something? Default: no.
+- A real one mends all blocked toilets among the three he goes to, and no guest calls about one for 7 days. To send him off
+  costs nothing but that. Default: so.
+- A toilet that a fake has blocked in an empty room stays so until a player sees to it, or a new guest wants it to work. No
+  card hangs on that door until then. Default: so.
+
+## The valuer whom the bank sends
+
+- One of the events of later days, from Sunday on, but never with the plumber: he comes between 10 AM and 3 PM. Default:
+  so.
+- Five good things stand in the lobby and the hallway from the morning of that day, and are gone the next. Nobody says
+  where they come from. Should they be there on all days, or be bought in the shop? Default: later.
+- Nothing warns of him the evening before, only the good things and what he says all over the inn as he comes. Default: so.
+- Each thing on his list adds 10 to the mortgage of that day alone, so 50 at most. Default: so.
+- He goes into no guest room, nor the closet or the manager's room, unless a player who shows him round does. Default: so.
+- He sees what is carried past him within three tiles. Default: so.
+- Guests don't mind a good thing on the floor near them, but a guest room with one in it isn't ready. Default: so.
+- Whoever shows him round has him for 20 seconds, and then he has to look at one more place by himself. Default: so.
+
+## The health inspector
+
+- One of the events of later days, from Sunday on, but never with the plumber or the valuer: they come between 10 AM and
+  2 PM. Default: so.
+- They look at the lobby, the supply closet and the two nearest guest rooms with nobody in them, and at all of the hallway
+  on the way. They leave out bathrooms, the manager's room and any room with a guest in it. Default: so.
+- The list is on everybody's screen all the while, with where they go next, so that players know where to clean. Default:
+  so.
+- Cobwebs count once for each room, and so do broken floorboards, as there are so many. All else counts by the piece. What
+  somebody has in hand doesn't count: so one can hide a thing by holding it. Default: so.
+- Laundry in the supply closet doesn't count, nor does a bed that isn't made. Default: so.
+- They can be talked to twice and given one coffee, for 12 and 18 seconds. After that they see through it, and go on. Both
+  work anywhere but in a doorway, and once for all players together. Default: so.
+- A mouse costs 25, a full bin 15, mud and what lies about 10 each, and cobwebs and floorboards 5 for each room. Up to 15
+  in all they let go, and it is never more than 150. Tuned on paper, and to be seen in play. Default: so.
+- The fine is on that evening's bill, before the mortgage, and what there isn't enough for is due the next day. Default: so.
+- An inn that passes gets a certificate in the lobby, and no money. It hangs until an inspection is failed. Should a
+  passed one bring more guests, or better ones? Default: later.
+- The inspector has nothing against guests, and guests take no notice of them. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
@@ -1500,7 +1588,7 @@ The plan is `docs/outer-loop-plan.md`.
   that is made in an inn with other cobwebs has them mixed up, unless SAVE_VERSION rises with those. Default: so, as a test
   asks for that whenever there are others, and it would do no harm.
 - Codes start with INN2 now, as they have one character in place of each of 32 names of fields. A code from before is
-  called older, and one of these is newer to a game from before. Default: so.
+  called older, and one of these is newer to a game from before. Default: so. **Since then with INN3: see below.**
 - Measured on days 1, 2, 3, 5 and 10, in four games in which players see to everything and three of a full inn that nobody
   cleans: the longest code went from 2525 characters to 1545 in the first, and from 2028 to 1856 in the others. Neither
   grows from day to day any more. More could still be saved in guests, who take some 100 characters each. Default: enough.
@@ -1864,3 +1952,201 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
   one has to stand beside it, as in front they are out of reach by a hair. The same for those? Default: left as it was.
 - (6.6) One test player who does one thing after another manages three breakfasts an hour or more apart, all good, but not
   four that are 45 minutes apart. To be counted in 6.6.
+
+## Animals of later days
+
+- (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day
+  at most. The numbers are `troubles.goose` in `src/sim/config/troubles.ts`. Default: so.
+- (goose) Guests always shut doors that they have opened, so the front door would never stand open. On a day on which it is out
+  there they leave that one open, until it has come in or it is evening. Sally still shuts it. Default: so.
+- (goose) The hour counts from when it is out there, and starts anew each time the door is shut. It is 38 seconds. Default: so.
+- (goose) Nobody sees it in the street before it comes in: it is heard, and a player says so. Default: so.
+- (goose) It wants only whom it bit last until its first bite of that day, whoever that gets, and then goes for all, as ever. A
+  guest whom it bit last can be bitten once more, and minds it no more for that. Default: so.
+- (goose) The first guest whom it bites on a day gives a star less, as on the first day. None does if somebody whom it bit on
+  an earlier day is still there. Default: so.
+- (goose) On a later day it struts out by itself after three hours, about 2 minutes, or at 7:15 PM. Default: so.
+- (goose) SAVE_VERSION 90 to 92, no upgrade. Default: so.
+
+## Hen (event 28)
+
+- She comes on some days for which no rain is planned, from noon on Saturday on, between 9 AM and 1 PM, and goes home at
+  6:30 PM. She lays about every 48 minutes, and stops while six eggs lie about. Default: so, to be judged in play.
+- There is no kitchen yet, so eggs are only taken at the front desk, for $3 each. Should a kitchen take them for more?
+  Default: the desk alone.
+- Eggs go in a pocket and need no free hand, so that they can be picked up in passing. Nothing on the player shows how many
+  they have, but the desk is marked while they do. Default: so.
+- Only players who run slip, and it costs them no stars: they are down for 1.2 seconds, drop what they carry, and their
+  eggs are gone. Every guest who walks over one slips, and minds it once a stay. Sally steps over them. Default: so.
+- She pushes open shut doors as she goes home, the front door too, and leaves them open, as the goose does. Default: so.
+- What is left of her eggs on the floor is cleared away overnight. Eggs in a pocket keep. Default: so.
+- What eggs bring in counts as money at once, but isn't in the evening's report, which is about guests. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+- (Bees) They come on some days, on none for which rain is planned, between 9 AM and 3 PM. Default: so.
+- (Bees) The sweet thing is a cup of coffee, which has far too much sugar in it, rather than something new to carry. A
+  player says so as they come in, and so does who is stung. Default: so.
+- (Bees) They don't fly out by themselves through an open front door before 6:30 PM: a guest who goes out would let them out by
+  chance. Default: so.
+- (Bees) Players are slowed to 55% among them and yelp, but drop nothing and lose nothing. A guest who is stung gives a star less,
+  once. Running from them costs nothing. Default: so.
+- (Bees) Who sleeps, has a hangover and drinks no coffee, waits for something they asked for, or checks out that day stays in
+  their room with them, and can be stung there if they are awake. So does who finds no free seat. Default: so.
+- (Bees) Sally and new guests at the desk take no notice, but for being stung. Sally isn't. Default: so.
+- (Bees) SAVE_VERSION 90, no upgrade. Default: so.
+
+## Raccoon
+
+- On some days for which no rain is planned a raccoon comes in between 9 AM and 3 PM, shut door or not, and
+  leaves by itself at 7 PM. Default: so.
+- It opens every door but the front door, those of rooms with guests in them too, and leaves them open. Nobody is blamed
+  for that. Should it stay out of rooms where somebody sleeps? Default: no.
+- Doors stay as they are left, so nobody has to hold the front door for it: one opens it, and drives it out alone or with
+  a second player. Default: so.
+- What it drops is rubbish of any open room of the inn, picked by chance. That room isn't ready until it is thrown away
+  again. Bags, the big can and rubbish on the floor don't interest it. Default: so.
+- What it carries isn't drawn, only what it has dropped. Default: so.
+- Measured with a bot that only drives it, with all doors open: out in 12 to 32 seconds. Default: to be seen in play.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
+## The mouse that comes for rubbish
+
+- It comes in the night after some days, whatever else was on them, between 2 and 3:30 AM. Default: so.
+- With a cat in the inn it stays away, as every mouse of later days does, and nothing rustles. Default: so.
+- Each thing in a bin or on a floor of the room and its bathroom counts the same, and a bag as much as a full bin. Default: so.
+- It only comes to a guest, so rubbish in a room without one brings none, however much. Default: so.
+- One thing is enough if nobody has more. Should it take more than that? Default: no.
+- That guest says from 7 PM on that something rustles, every 45 minutes (28 seconds) while they are up in their room. It
+  is heard near their door only. Nothing else tells of it: not the report either. Default: so.
+- They burst out from 6:30 AM on as a player passes, and at 8:30 by themselves. Default: so.
+- Rubbish taken out in the morning, before they burst out, still sends it away. Default: so.
+- Nobody has one in their room twice in a stay. The next guest with the most rubbish has it then. Default: so.
+- It costs and pays what the first mouse did, and the report has the same words for it. Default: so.
+- A mouse that comes in by day is there beside it. Players can't tell them apart. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
+## Trevor escapes
+
+- Percy Vale is to come on some day for which no rain is planned. He takes the place of the first new guest of that day,
+  and if nobody comes in on it, he doesn't either until his next turn. Default: so.
+- He may be there beside any other animal, and so may Trevor beside any other mouse. The one that comes for rubbish passes
+  by Percy's room, and a cat of the inn doesn't mind Trevor. Default: so.
+- He comes back on another day only if Trevor hasn't been out yet, as when he got no room. Default: once in a game.
+- Trevor follows whoever stands or walks near him, and runs from who runs. So he is led, and not driven, but driving him
+  into the room works too: Percy is only less gracious. Default: so.
+- His tell is a small red bow tie, as Percy has one. Percy cries that he wears one, and says to who presses at him that
+  they are to walk. Default: so.
+- Back with Percy: a star more. Out of the front door: three less. Nobody sees to him: nothing, and he is back by the next
+  day. Is that too kind? Default: so.
+- Other guests who see him lose a star as with any mouse, whoever's he is. Default: so.
+- Percy's name is in his first words and in the report's reasons, and nowhere else. Default: so.
+- His sleeve that moves, and his lines for a complaint and at night, but "Not the lady!", aren't in. Default: left out.
+- SAVE_VERSION 91, no upgrade. Default: so.
+
+## Save codes with animals in them
+
+- What animals leave in the state made codes of long games up to 2072 characters long, over the 2000 that a message
+  takes. So 64 more names of fields have a character of their own in a code, which now starts with INN3. Default: so.
+- What later days have brought is kept by the whole names of the events, some 12 characters of a code each. With a few
+  dozen events that alone may be too long. Should a save have a number or a short word for each? Default: later.
+
+## Events of later days
+
+### Envy of a coffee
+
+- (day 1) "Three in a row at most" is read as how far it goes: from the first room to those next door, to those next door to
+  them, and once more. All who are awake next door ring, not only one, so that one pot may not do. Or three calls in all?
+  Default: so, by `inRow` in `config/troubles.ts`.
+- (day 1) Next door is up to 18 tiles from door to door: the next one on either side of the hallway, or across it. So with
+  only Rooms 1 to 3 open, all three are. Default: so.
+- (day 1) Guests who never drink coffee envy one too, and so do those in the lobby or who wait for something else, once they
+  are up in their room and have it. Measured with only those who were free just then, it nearly always came to nothing.
+  Default: so.
+- (day 1) A day of envy never has planned rain or thunder. It begins between 2 and 5 PM, as most are out before that.
+  Measured over 12 days, somebody rang for the first between 3:20 and 5:45 PM, and one to four others after that. Default: so.
+- (day 1) Who envies a coffee costs a star if nobody takes the call the third time (`leftOut`), and as ever if it comes late.
+  A call that never got to ring until 9 PM costs nothing. Default: so.
+- (day 1) What is wrong is told only by the call, with the room it is about, and by the card with a coffee on the door. No
+  smell is drawn. Default: so.
+
+### Edgar, who answers the phone
+
+- (Edgar) On his day the first who comes in is Edgar Lumley, for two nights. On a day on which nobody comes in, or if he is
+  turned away, there is nothing of it. Default: so.
+- (Edgar) He sets off after 5 seconds of ringing, and is slower than a player who walks. From Room 2 he takes about 16
+  seconds to the phone, which rings for 28. From the furthest rooms he may be too late. Default: so.
+- (Edgar) He promises one thing besides, a coffee, a towel or clean sheets, but never what there is none of left. The guest
+  waits for it only once they have what they asked for, and then has as long for it as for any wish. Default: so.
+- (Edgar) If players bring too late what he promised, it costs the guest's stars as if they had asked for it. Default: so.
+- (Edgar) He never rings himself, and can't be talked out of it. Nor does a player on the phone hear him. Default: so.
+- (Edgar) He never envies anybody a coffee either, but takes the calls of those who do. Default: so.
+
+### Hiccups
+
+- On their day somebody gets the hiccups between 9:15 and 10 PM: the
+  first guest who is up in their room with nothing to do, or else who sits in the lobby. If nobody is up until 90 minutes
+  later, nobody does. Default: so.
+- They have them down in the lobby and not in their room, for players to have room to creep up on them. The hiccups are
+  heard all over the inn, through any door. Default: so.
+- The hiccups wake each guest once at most, for one star, whatever else wakes them. Default: so.
+- Only running is heard, and no doors. Light or dark makes no difference to what they see. Default: so.
+- Water comes from nowhere: it is no thing to fetch and carry. It can only be given while they are wary. Should it be
+  fetched from a tap? Default: later.
+- Scaring them away is worth a star. No other guest minds the shout. Default: so.
+- Nothing new is drawn or heard: it shows by what they say. A jolt and a sound for each hiccup? Default: later.
+- Edgar never has them, as he would leave his seat for the phone. Default: so.
+
+### Kevin Strand and his alarm clocks
+
+- (alarms) Kevin Strand can come again in a long game, once all else has been. Default: so.
+- (alarms) He is the first who comes in on that day, so on a day on which nobody comes there are no clocks, nor if he is
+  turned away. Default: so.
+- (alarms) Seven of the eleven clocks aren't in his room, as the draft has it, but in the hallway and one in the lobby:
+  so there is something to search, and players needn't go in and out of his room. Default: so.
+- (alarms) They go off from 5 PM to 11 PM and from 6 AM to 8 AM. Hours that are over as he settles in are left out. While
+  all players sleep none rings, so going to bed early spares one the evening's. Default: so, as nobody could do anything.
+- (alarms) An unanswered one costs each neighbor one star, once a stay. Default: so.
+- (alarms) The one that he leaves behind stands in the lobby and rings on the day after, between noon and 1 PM. Default: so.
+- (alarms) He looks like any guest, without the bright tie and the case. Default: left as it is.
+- (alarms) Nobody has heard the sound yet: `assets/sfx/alarm.wav`. Is it a nuisance, but not too shrill? Default: softer
+  than the phone.
+- (alarms) With earplugs from the shop only half of who sleeps near one wakes at night. Default: so.
+- (alarms) No other noise wakes him either, such as songs, karaoke or hiccups. Default: so.
+- (alarms) `?event=alarms` begins about half an hour before the first clock, with him in a room already. Default: so.
+
+### The bell that sticks
+
+- (stuck bell) It sticks between 10 AM and 5 PM. Default: so.
+- (stuck bell) Freeing it takes 15 seconds alone, in five goes of three, and half of that for two. It comes loose by itself
+  after three hours, nearly two minutes. Default: so, to be seen in play.
+- (stuck bell) It costs a guest a star after 25 seconds of hearing it and another after 75, held still or behind two shut
+  doors not counted. Who sleeps isn't woken by it. Default: so.
+- (stuck bell) It rings once every 3 seconds, at a third of its loudness after the first time, and not while it is held.
+  Default: so, not listened to yet.
+- (stuck bell) Few guests are in by day. In two of five games tried, nobody asked for anything in the first minute, and a
+  quick player isn't interrupted. Should it stick in the evening, or new guests come just then? Default: left as it is.
+- (stuck bell) Who has asked and got no answer for an hour goes back up, and minds only the wait. Default: so.
+- (stuck bell) Edgar never comes to ask for anything, as he never rings. Default: so.
+
+### The choir
+
+- (Choir) It comes between 6:15 and 6:50 AM, and never on a day with planned rain or thunder. Default: so.
+- (Choir) There are five singers, and they go by themselves about two hours of the clock later, which is 80 seconds. A
+  player alone who only walks has them all out in about 35. Default: so, to be seen in play.
+- (Choir) Up to one guest may wake for the choir to still leave its tip of $40. Default: so.
+- (Choir) The tip is in the money at once, and in "Taken in today" in the report of the evening, with no line of its own.
+  Default: so.
+- (Choir) Whom it wakes minds it as they do a guest who comes home singing, once a stay. The report says "A choir rehearsed
+  in the lobby, and woke them up." Default: so.
+- (Choir) With earplugs from the shop it wakes half as many, and it never wakes Kevin Strand. Default: so.
+- (Choir) A pause is only short: 12 seconds for who is asked, so one can also keep hushing them all. Default: so.
+- (Choir) The singers look like guests who come in later, and sing the tune of who comes home drunk. In a full inn some look like
+  a guest who stays there. Default: so.
+
+### Save codes with these events
+
+- Codes got too long with a choir in a full inn. So a save has the times of all cobwebs as texts of their digits, the choir as
+  rows, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
+  cobwebs. Default: so.
+- In some long games a code still gets to just over 2000 characters for a moment, up to 2056 of those tried, with a choir there
+  or on a day after all of these events. `test/save/longGames.test.ts` looks at fewer moments of two games, in which none
+  does. Default: left so. More could be saved in guests and their luggage.

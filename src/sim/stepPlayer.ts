@@ -1,10 +1,16 @@
+import { saysBoo, type ScareTap } from "./hiccups"
+import type { SilenceTap } from "./alarmClocks"
+import type { ShowRoundTap } from "./valuer"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
+import { isAmongBees } from "./bees"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
+import type { CoaxTap } from "./choir"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
+import type { EggTap } from "./eggs"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
@@ -20,6 +26,7 @@ import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
+import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
@@ -33,6 +40,8 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
+import { STUCK_BELL } from "./stuckBell"
+import { saysWhoIsThere, type SearchTap } from "./vanished"
 import type { World } from "./world"
 
 /*
@@ -79,12 +88,19 @@ export type Did =
   | BasketFullTap
   | NeedsHandsTap
   | DoorTap
+  | EggTap
   | PhoneTap
   | HushTap
+  | ScareTap
+  | SilenceTap
+  | CoaxTap
   | CalmTap
+  | SearchTap
   | ChatTap
   | CartTap
   | ShooTap
+  | ShowRoundTap
+  | StallTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -130,12 +146,16 @@ export const stepPlayer = (
     }
   }
   const playerSpeed = burdenedSpeed(state, player.id, config)
+  const percent = isAmongBees(world, state, player, config)
+    ? config.bees.slowPercent
+    : 100
   const walked =
     playerSpeed === null
-      ? go(world, state.doors, player, input, config)
-      : go(world, state.doors, player, withoutRunning(input), {
-          ...{ ...config, playerSpeed },
-        })
+      ? go(world, state.doors, player, input, config, percent)
+      : go(
+          ...([world, state.doors, player, withoutRunning(input)] as const),
+          ...([{ ...config, playerSpeed }, percent] as const),
+        )
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)
@@ -156,8 +176,10 @@ export const stepPlayer = (
   const press = stepPress(workIn, input, can, config)
   const pressed = withWorkIn(talked.player, press.workIn)
   const { hold } = can
+  const isStill =
+    walked.place.x === before.place.x && walked.place.y === before.place.y
   const worked =
-    press.action === "work" && hold
+    press.action === "work" && hold && (isStill || hold.id !== STUCK_BELL)
       ? { job: hold.id, work: workInStep(hold.type, walked, state, config) }
       : null
   const tap = press.action === "tap" ? can.tap : null
@@ -168,6 +190,10 @@ export const stepPlayer = (
   if (tap?.kind === "chat") {
     if (!canChat(state, pressed, config))
       return { player: pressed, worked: null, did: said }
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: [...said, tap] }
+  }
+  if (tap?.kind === "stall") {
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: [...said, tap] }
   }
@@ -187,6 +213,13 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const acts =
+    tap.kind === "hush" || tap.kind === "coax"
+      ? saysHush(pressed, state.step)
+      : tap.kind === "scare" || tap.kind === "water"
+        ? saysBoo(pressed, tap, state.step)
+        : tap.kind === "search"
+          ? saysWhoIsThere(pressed, state, tap)
+          : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

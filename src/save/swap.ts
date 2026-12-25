@@ -25,7 +25,7 @@ export const swapPlayers = (state: GameState): GameState => {
       : { ...holder, id: other(holder.id) }
   const swappedPerson = <T extends Person | undefined>(who: T): T =>
     who?.kind === "player" ? { ...who, id: other(who.id) } : who
-  const { goose } = state
+  const { goose, grudge, choir } = state
   return {
     ...state,
     goose: isLooseGoose(goose)
@@ -35,6 +35,32 @@ export const swapPlayers = (state: GameState): GameState => {
           ...(goose.last && { last: swappedPerson(goose.last) }),
         }
       : goose,
+    grudge: grudge && swappedPerson(grudge),
+    // Whom somebody with the hiccups has seen: see hiccups.ts
+    guests: state.guests.map((guest) =>
+      guest.hiccups
+        ? {
+            ...guest,
+            hiccups: {
+              ...guest.hiccups,
+              seen: guest.hiccups.seen.map((each) => ({
+                ...each,
+                player: other(each.player),
+              })),
+            },
+          }
+        : guest,
+    ),
+    ...(choir && {
+      choir: {
+        ...choir,
+        singers: choir.singers.map((each) =>
+          each.after === undefined
+            ? each
+            : { ...each, after: other(each.after) },
+        ),
+      },
+    }),
     keys: Object.fromEntries(
       Object.entries(state.keys).map(([room, holder]) => [
         room,
@@ -49,6 +75,18 @@ export const swapPlayers = (state: GameState): GameState => {
     linen: swappedAll(state.linen),
     luggage: swappedAll(state.luggage),
     cart: state.cart && carriedBy(state.cart),
+    ...(state.valuer?.here?.shown && {
+      valuer: {
+        ...state.valuer,
+        here: {
+          ...state.valuer.here,
+          shown: {
+            ...state.valuer.here.shown,
+            by: other(state.valuer.here.shown.by),
+          },
+        },
+      },
+    }),
     players: [
       { ...two, id: one.id },
       { ...one, id: two.id },

@@ -1,3 +1,4 @@
+import { isKevin } from "./alarmClocks"
 import { isAsleep } from "./beds"
 import { timeOf } from "./clock"
 import type { Config } from "./config"
@@ -223,24 +224,29 @@ export const isShoutedAtNoise = (line: LineId): boolean =>
 
 /**
  * Somebody who was asleep, and sits up and shouts: at whoever is there, if anybody
- * is, to get out.
+ * is, to get out. Kevin Strand sleeps on: see alarms.ts.
  */
 export const wokenBy = (
-  heard: "heardSinging" | "heardWasher" | "heardKaraoke",
+  heard:
+    | ("heardSinging" | "heardChoir" | "heardWasher" | "heardKaraoke")
+    | "heardHiccups",
   guest: Guest,
   isSomebodyThere: boolean,
   step: number,
-): Guest => ({
-  ...{ ...guest, doing: { upset: 0 }, [heard]: true },
-  ...(guest.hungover && { wantedQuiet: true }),
-  says: {
-    line: isSomebodyThere
-      ? toldToGetOut(guest)
-      : // As good as by chance, as nobody comes by at a set step
-        WOKEN_BY_NOISE[step % WOKEN_BY_NOISE.length],
-    since: step,
-  },
-})
+): Guest =>
+  isKevin(guest)
+    ? guest
+    : {
+        ...{ ...guest, doing: { upset: 0 }, [heard]: true },
+        ...(guest.hungover && { wantedQuiet: true }),
+        says: {
+          line: isSomebodyThere
+            ? toldToGetOut(guest)
+            : // As good as by chance, as nobody comes by at a set step
+              WOKEN_BY_NOISE[step % WOKEN_BY_NOISE.length],
+          since: step,
+        },
+      }
 
 /**
  * The guests at the end of a step, whoever is drunk among them a bit further, and

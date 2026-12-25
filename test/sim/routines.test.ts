@@ -15,8 +15,10 @@ import { roomAt } from "@/src/sim/world"
 import {
   at,
   DAY,
+  drawnToday,
   HOUR,
   minutesOf,
+  NO_TROUBLE,
   NOBODY_COMES,
   PILE_UP_OVER,
   until,
@@ -85,8 +87,8 @@ const timesOf = (
     .filter((state, i) => i > 0 && isSo(state) && !isSo(states[i - 1]))
     .map(minutesOf)
 
-// From Friday to Tuesday morning
-const start = longStay(2)
+// From Friday to Tuesday morning, with nothing that would keep somebody in
+const start: GameState = { ...longStay(2), ...NO_TROUBLE }
 const states = until(
   world,
   start,
@@ -259,7 +261,8 @@ describe("who is here to party", () => {
   })
 
   it("makes states that others take", () => {
-    for (const state of states.filter((_, i) => i % 200 === 0))
+    const some = states.filter((_, i) => i % 200 === 0)
+    for (const state of some.map(drawnToday))
       expect(stateOf(state, world)).toBe(state)
   })
 

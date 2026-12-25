@@ -126,4 +126,19 @@ export const WISHES = {
     trays: 3,
     traySize: { width: 3000, height: 2000 },
   },
+  /** The night porter who is a guest, and answers that phone too: see porter.ts. */
+  porter: {
+    /** After how many minutes of ringing he sets off for it. */
+    // Two rings: 5 seconds
+    setsOffAfter: 8,
+    /** How far he walks in a step on the way there, in place of `guestSpeed`. */
+    // Slower than players walk
+    speed: 520,
+    /** For how many minutes he waits at the desk for somebody to tell what he has promised. */
+    // 25 seconds
+    waits: 40,
+    /** How near a player has to be for that, in tiles, with no wall between. */
+    // From anywhere in the lobby
+    tellsWithin: 18,
+  },
 }

@@ -75,6 +75,7 @@ type Shop = Pick<
   | "takenBefore"
   | "earned"
   | "spent"
+  | "eggMoney"
   | "players"
   | "closedRooms"
   | "reopensOn"

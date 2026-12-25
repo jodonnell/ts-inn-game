@@ -1,5 +1,5 @@
 import type { Frame } from "@/src/render/frame"
-import { isBellRung } from "@/src/session/bell"
+import { isBellRung, stuckRingOf } from "@/src/session/bell"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -11,7 +11,13 @@ import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { CheckedOut, LyleNews, TapHint } from "./words"
+import type {
+  CheckedOut,
+  LyleNews,
+  Inspected,
+  Inspecting,
+  TapHint,
+} from "./words"
 import { areaOf, type Person } from "./hud/places"
 import {
   sceneFor,
@@ -28,8 +34,10 @@ import {
   calledBy,
   criedIn,
   grumbledBy,
+  saidByValuer,
   askedFor,
   repeatedBy,
+  inspectorSays,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
@@ -41,8 +49,11 @@ import {
   luggageDownFor,
   lyleNewsFor,
   isKitchenNew,
+  inspectedFor,
+  inspectingFor,
   repairedFor,
   stormGotIntoFor,
+  taxiWaitsFor,
 } from "./hud/news"
 import {
   reportFor,
@@ -97,12 +108,18 @@ export type Hud = Readonly<{
   checkingOut: readonly string[]
   /** The rooms of those who ask for their luggage to be brought down. */
   luggageDown: readonly string[]
+  /** The room whose guest nobody can find, while their taxi waits, for everybody. */
+  taxiWaits: string | null
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
   stormGotInto: readonly string[]
+  /** What the health inspector has written down until now, and where they look next. */
+  inspecting: Inspecting | null
+  /** And what came of it, once they have said so. */
+  inspected: Inspected | null
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The kitchen is, for as long too. */
@@ -197,6 +214,7 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
+    taxiWaits: taxiWaitsFor(world, current),
     checkingOut: checkingOutFor(world, current, isSeen),
     luggageDown: luggageDownFor(world, current),
     isNewAtDesk: current.guests.some(
@@ -205,6 +223,8 @@ export const hudOf = (
     ),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
+    inspecting: inspectingFor(world, current, config),
+    inspected: inspectedFor(current, config),
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),
@@ -243,6 +263,10 @@ export const hudOf = (
             calledBy(world, current, each, player, isSeen, config),
           ),
           ...grumbledBy(current, isSeen, config),
+          ...(isInBed
+            ? []
+            : saidByValuer(world, current, player, isSeen, config)),
+          ...(isInBed ? [] : inspectorSays(current, isSeen, config)),
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),
         ],
@@ -281,7 +305,12 @@ export const createHud = (
   return () => {
     const frame = pictures.latest()?.frame
     if (frame?.current === seen) return hud
-    if (seen && frame && isBellRung(seen, frame.current, CONFIG))
+    if (
+      seen &&
+      frame &&
+      (isBellRung(seen, frame.current, CONFIG) ||
+        stuckRingOf(seen, frame.current, CONFIG) > 0)
+    )
       rungAt = frame.current.step
     seen = frame?.current
     const now = frame && hudOf(world, frame, playerId, CONFIG)

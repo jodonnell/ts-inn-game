@@ -10,6 +10,7 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { createAlarmClockViews } from "./alarmClocks"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createCartView } from "./cartView"
@@ -20,6 +21,8 @@ import { createCrowd } from "./crowd"
 import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createBoughtMatView } from "./boughtMat"
+import { createStuckBellView } from "./stuckBell"
+import { createCertificateView } from "./certificate"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
@@ -54,7 +57,10 @@ import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { createGeese } from "./geese"
+import { createHenView } from "./henView"
 import { createMice } from "./mice"
+import { createRaccoons } from "./raccoons"
+import { createSwarmView } from "./swarm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
@@ -156,17 +162,20 @@ export const createInnScene = (
 
   const showDrips = createDripsView(stage, crowd.standingAt)
   const mice = createMice(world, config, personMaterial)
+  const raccoons = createRaccoons(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  inn.add(mice.group, raccoons.group, geese.group, flood.group)
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
+  const showStuckBell = createStuckBellView(stage)
   const showMachines = createMachineViews(stage)
   const showKitchen = createKitchenView(stage)
 
   const showTime = createClockViews(stage)
+  const showAlarmClocks = createAlarmClockViews(stage)
   const showBedding = createBeddingViews(stage)
 
   const hooks = hooksIn(stage, roomNames)
@@ -179,6 +188,7 @@ export const createInnScene = (
   const showDoorBoards = createDoorBoardViews(stage)
   const showBoughtMat = createBoughtMatView(stage)
   const showUpgrades = createUpgradeViews(stage)
+  const showCertificate = createCertificateView(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -201,6 +211,8 @@ export const createInnScene = (
       ...state.guests,
       ...(state.maid.here ? [state.maid.here] : []),
       ...(state.handyman?.here ? [state.handyman.here] : []),
+      ...(state.valuer?.here ? [state.valuer.here] : []),
+      ...(state.inspector ? [state.inspector] : []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,
@@ -213,10 +225,12 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const glint = createGlintView(stage)
+  const hen = createHenView(stage)
   const leaves = createLeavesView(stage)
+  const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
-  for (const shape of [mud.shape, ...looseThings.spares])
+  for (const shape of [...mud.shapes, ...hen.spares, ...looseThings.spares])
     crowd.spares.add(meshOf(shape, "spare"))
 
   const light = createInnLight(
@@ -294,6 +308,7 @@ export const createInnScene = (
       stirring.follow(frame, reducedMotion)
       showBell(frame, reducedMotion)
       showCoins?.(frame, reducedMotion)
+      showAlarmClocks(frame, shown, map, reducedMotion)
       showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
         withVisitorInBed(world, state, config),
@@ -308,11 +323,15 @@ export const createInnScene = (
       glint.show(frame, shown, reducedMotion)
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
+      raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      hen.show(frame, shown, seconds, reducedMotion)
+      swarm.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       showKitchen(current)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
+      showStuckBell?.(frame, reducedMotion)
       showKeys(frame, map)
       // Before what is on it
       cart.show(current, shown, map)
@@ -324,6 +343,7 @@ export const createInnScene = (
       showDoorBoards(current)
       showBoughtMat?.(current)
       showUpgrades(current)
+      showCertificate(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
@@ -353,7 +373,18 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
+        ...[
+          crowd,
+          children,
+          mice,
+          raccoons,
+          geese,
+          goalMarks,
+          leaves,
+          swarm,
+          flood,
+          glint,
+        ],
       ]
       for (const each of all) {
         each.dispose()

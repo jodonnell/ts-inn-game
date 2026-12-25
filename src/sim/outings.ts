@@ -286,6 +286,8 @@ export const stepOutings = (
   const now = minutesAt(step, config)
   let { random } = around
   const next = guests.map((guest) => {
+    // Who is asleep somewhere in the inn comes back from there: see vanished.ts.
+    if (guest.hides) return guest
     if (!isOut(guest))
       return guest.plan === "stay" ? setOut(guest, around, now, config) : guest
     const drawn = comeHome(around, guest, step, now, config, random)

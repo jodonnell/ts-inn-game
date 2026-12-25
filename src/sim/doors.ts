@@ -14,7 +14,8 @@ import {
 /** What tells whether a door can be used. */
 type Doors = Pick<
   GameState,
-  | ("doors" | "players" | "guests" | "maid" | "handyman")
+  | ("doors" | "players" | "guests" | "maid")
+  | ("handyman" | "valuer" | "inspector")
   | ("closedRooms" | "kitchen" | "step" | "playFrom")
 >
 
@@ -54,12 +55,18 @@ export const isInDoorway = (
     guests,
     maid,
     handyman,
-  }: Pick<GameState, "players" | "guests" | "maid" | "handyman">,
+    valuer,
+    inspector,
+  }: Pick<
+    GameState,
+    "players" | "guests" | "maid" | "handyman" | "valuer" | "inspector"
+  >,
   config: Config,
 ) =>
-  [...players, ...guests, maid.here, handyman?.here].some(
-    (each) => each && isTouching(door, each.place, config),
-  )
+  [
+    ...[...players, ...guests],
+    ...[maid.here, handyman?.here, valuer?.here, inspector],
+  ].some((each) => each && isTouching(door, each.place, config))
 
 /** Whether a door is boarded up, as it leads into a closed guest room or the shut kitchen. */
 export const isBoardedUp = (
@@ -108,7 +115,16 @@ export const farCloseTapOf = (
  */
 export const pressDoor = (
   world: World,
-  state: Pick<GameState, "doors" | "players" | "guests" | "maid" | "handyman">,
+  state: Pick<
+    GameState,
+    | "doors"
+    | "players"
+    | "guests"
+    | "maid"
+    | "handyman"
+    | "valuer"
+    | "inspector"
+  >,
   { door, opens }: DoorTap,
   config: Config,
 ): GameState["doors"] => {

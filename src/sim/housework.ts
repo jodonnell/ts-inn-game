@@ -1,3 +1,4 @@
+import { isGood } from "./goods"
 import { bedOf, offOf } from "./beds"
 import type { Config } from "./config"
 import { isFullyClean } from "./faults"
@@ -386,7 +387,10 @@ const nextIn = (
   const { bin } = world.rooms[own]
   const { bathroom } = world.guestRooms[own]
   const lying = [own, ...(bathroom ? [bathroom] : [])].flatMap((room) =>
-    litterIn(world, state, room, config).map((thing) => ({ thing, room })),
+    litterIn(world, state, room, config)
+      // Whoever has left a good thing there has a reason, and she won't ask.
+      .filter(({ id }) => !isGood(id))
+      .map((thing) => ({ thing, room })),
   )
   const emptyBin: Task | undefined =
     bin && state.bins[own] > 0

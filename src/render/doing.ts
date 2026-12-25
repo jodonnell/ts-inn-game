@@ -13,8 +13,10 @@ import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { SIGH, sighOf } from "@/src/sim/morningAfter"
 import { moodOf } from "@/src/sim/personalities"
+import { toiletWorkedOn } from "@/src/sim/plumbing"
 import { isOnPhone } from "@/src/sim/phone"
 import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
+import { isDown } from "@/src/sim/slipping"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
@@ -56,7 +58,14 @@ import { isSaidBy } from "@/src/sim/speech"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid" | "handyman" | "visitor"
+  kind:
+    | "player"
+    | "guest"
+    | "maid"
+    | "handyman"
+    | "valuer"
+    | "inspector"
+    | "visitor"
   id: string
 }>
 
@@ -149,7 +158,7 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  if (["coffee", "fuses", "dishes"].includes(job.type)) {
+  if (["coffee", "fuses", "dishes", "bell"].includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }
   if (job.type === "toilet") {
@@ -340,7 +349,8 @@ const doneByGuest = (
 ): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
-  if (guest.bitten) return { ...STANDING, pose: "yowch" }
+  if (guest.bitten || isDown(guest, state.step, config))
+    return { ...STANDING, pose: "yowch" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
@@ -356,6 +366,20 @@ const doneByGuest = (
     const scolds = isShouting ? "scold" : "cross"
     const pose = isStart && since < STARTLED_SECONDS ? "jolt" : scolds
     return { ...STANDING, pose, towards }
+  }
+  if (plan === "onPhone" && world.phone) {
+    // He tells whoever is there what he has promised.
+    if (says?.room !== undefined && !isSaidBy(says, state.step, config))
+      return { ...STANDING, pose: "talk", towards: nearestTo(place, players) }
+    const pose = guest.onCall ? "onPhone" : "stand"
+    return { ...STANDING, pose, towards: middleOf(world.phone) }
+  }
+  if (plan === "plumb") {
+    const toilet = toiletWorkedOn(world, guest)
+    if (!toilet) return STANDING
+    const at = middleOf(toilet)
+    const [stand] = standsRound(at, PLUNGES_FROM, PLUNGING, config)
+    return { pose: "plunge", towards: at, job: at, from: stand.from }
   }
   if (plan === "atMachine") {
     const machine = world.rooms[roomAt(world, place)].fixtures.find(
@@ -480,6 +504,32 @@ const doneByHandyman = (
   return { pose: "repair", towards: nail, job: nail, ...at }
 }
 
+/** The bank's valuer: who shows him round he looks at, and else what he may put on his list. */
+const doneByValuer = (
+  world: World,
+  { valuer, players, step }: GameState,
+  config: Config,
+): Doing => {
+  const { stop, looks, shown, says } = valuer?.here ?? {}
+  const guide = players.find(({ id }) => id === shown?.by)
+  const good =
+    looks === undefined || stop === undefined ? null : world.goods?.[stop]
+  const isTalking = says !== undefined && !isSaidBy(says, step, config)
+  return {
+    ...{ ...STANDING, pose: isTalking ? "talk" : "stand" },
+    towards: guide?.place ?? good ?? null,
+  }
+}
+
+/** The health inspector: writing, held up by somebody, or saying what they think. */
+const doneByInspector = (state: GameState, config: Config): Doing => {
+  const { stalled, writes, says } = state.inspector ?? {}
+  if (stalled?.by === "coffee") return { ...STANDING, cup: "sips" }
+  const isTalking = says !== undefined && !isSaidBy(says, state.step, config)
+  if (writes !== undefined) return { ...STANDING, pose: "scold" }
+  return stalled || isTalking ? { ...STANDING, pose: "talk" } : STANDING
+}
+
 /** Someone who stares at the nearest of the children, but not all as one. */
 const appalledBy = (
   world: World,
@@ -532,12 +582,16 @@ export const deedOf = (
   }
   const isInUproar = isAghast(world, state, { kind, id }, config)
   const holdsKey = holdsKeyOf(state, kind, id)
+  if (kind === "inspector")
+    return { ...doneByInspector(state, config), holdsKey: false, holds: null }
   if (kind === "maid") {
     const holds = heldBy(world, state, SALLY)
     return { ...doneByMaid(world, state, config), holdsKey, holds }
   }
   if (kind === "handyman")
     return { ...doneByHandyman(world, state, config), holdsKey, holds: null }
+  if (kind === "valuer")
+    return { ...doneByValuer(world, state, config), holdsKey, holds: null }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
     if (guest && isInUproar)

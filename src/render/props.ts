@@ -2,7 +2,7 @@ import type { Material } from "three"
 import { cigaretteShapes, CLOUDS, createCigarette } from "./cigarette"
 import { cupInHand } from "./coffee"
 import type { MakeProps } from "./figurePool"
-import { openLaptop, phoneInHand, shutLaptop } from "./ornaments"
+import { notebook, openLaptop, phoneInHand, shutLaptop } from "./ornaments"
 import { readyMesh } from "./readyMesh"
 import type { createShine } from "./shine"
 import type { Stage } from "./stage"
@@ -21,6 +21,7 @@ export const createProps = (
   const phoneShapes = phoneInHand()
   const laptopShapes = openLaptop()
   const shutShape = shutLaptop()
+  const notebookShape = notebook()
   const cupShape = cupInHand()
   const emptyShape = cupInHand(true)
   /** A laptop with its screen on. */
@@ -45,6 +46,7 @@ export const createProps = (
       open: makeLaptop("laptop, open"),
       shut: meshOf(shutShape, "laptop, shut"),
     }),
+    notebook: () => meshOf(notebookShape, "notebook"),
     cup: () => meshOf(cupShape, "cup"),
     cigarette: () =>
       createCigarette(

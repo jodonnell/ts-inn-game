@@ -14,13 +14,15 @@ type MortgageProps = Readonly<{
 
 /** What is due for the inn and its staff on an evening, on the same sign as the report. */
 export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
-  const { money, wages, lyle, before, due, pays, left, tomorrow } = mortgage
-  const { forecast, short, canClose } = mortgage
+  const { money, valued, wages, lyle, fine, before, due, pays } = mortgage
+  const { left, tomorrow, forecast, short, canClose } = mortgage
   const letter = short > 0 ? words.letter(short) : null
   const sums = [
     ["today", mortgage.mortgage],
+    ...(valued > 0 ? [["valued", valued] as const] : []),
     ...(wages > 0 ? [["wages", wages] as const] : []),
     ...(lyle > 0 ? [["lyle", lyle] as const] : []),
+    ...(fine > 0 ? [["fine", fine] as const] : []),
     ...(before > 0 ? [["before", before] as const] : []),
   ] as const
   const note =

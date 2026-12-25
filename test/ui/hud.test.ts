@@ -96,6 +96,10 @@ it("has the word for a bite by whom the goose has just bitten, in view", () => {
     annHas,
     { kind: "guest", id: guest.id },
   ])
+  // An egg doesn't bite.
+  const by = { ...bitten, by: "egg" } as const
+  const slips = gameWith({ ann: { place: BY_GUEST, bitten: by } }, {})
+  expect(hudFor(slips)?.chomped).toEqual([])
   // It is there only for a moment, and not through walls.
   const later = gameWith(
     { ann: { place: BY_GUEST, bitten: { ...bitten, left: 1 } } },
@@ -906,6 +910,18 @@ describe("a conversation", () => {
     expect(hudFor(later)?.saying).toEqual([])
   })
 
+  it("has what a guest says of another room name that one", () => {
+    const says = { line: "promisedCoffee", since: 5, room: "room-3" } as const
+    const telling = gameWith(
+      { ann: { place: IN_LOBBY } },
+      { guests: [{ ...guest, says }], step: 5 },
+    )
+    const by = { kind: "guest", id: guest.id }
+    expect(hudFor(telling)?.saying).toMatchObject([
+      { by, line: "promisedCoffee", since: 5, about: { room: "3" } },
+    ])
+  })
+
   it("has a shout heard through a shut door too, from the door", () => {
     const room = "room-3"
     const { hallwayEntrance, guestDestination } = innWorld.guestRooms[room]
@@ -1430,6 +1446,13 @@ describe("the bell of the plaque", () => {
     expect(isShaking(at(later, waits))).toBe(false)
     expect(isShaking(at(later + 1, isImpatient))).toBe(true)
     expect(isShaking(at(2 * later + 1, isImpatient))).toBe(false)
+    // Or it is stuck, and rings by itself.
+    const stuck = (step: number) => ({
+      ...gameWith({ ann }, { step, guests: [] }),
+      bell: { since: 5 * later },
+    })
+    expect(isShaking(stuck(5 * later - 1))).toBe(false)
+    expect(isShaking(stuck(5 * later + 1))).toBe(true)
     // It has rung before they came into the game.
     expect(bell()(at(2, waits))).toBe(false)
   })
@@ -1807,6 +1830,31 @@ describe("the news of a room that the storm has got into", () => {
   })
 })
 
+describe("the news of a taxi whose guest has vanished", () => {
+  const pat: Guest = {
+    ...{ ...guest, id: "pat", plan: "out", room: "room-3", waited: 0 },
+    hides: { at: "lobby/cart", until: 1000 },
+  }
+  const newsOf = (guests: Guest[]) =>
+    ["ann", "bob"].map(
+      (id) =>
+        hudFor(
+          gameWith(
+            { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+            { guests },
+          ),
+          id,
+        )?.taxiWaits,
+    )
+
+  it("tells everybody for which room it is, until they are found", () => {
+    expect(newsOf([pat])).toEqual(["3", "3"])
+    const { hides: _, ...found } = pat
+    void _
+    expect(newsOf([found])).toEqual([null, null])
+  })
+})
+
 describe("the news of who waits to check out", () => {
   const goer: Guest = {
     ...{ ...guest, id: "pat", plan: "checkOut", room: "room-1", waited: 0 },
@@ -1928,6 +1976,18 @@ describe("the phone at the front desk", () => {
     const begun = { ...asks, step: 6 }
     expect(hudFor(begun)?.saying).toMatchObject([{ ...said, phone: area }])
     expect(hudFor(begun, "bob")?.saying).toMatchObject([said])
+  })
+
+  it("names the room whose coffee who calls envies", () => {
+    const envies = { ...talk, line: "enviesCoffee" } as const
+    const players = { ann: { place: AT_PHONE, talk: envies }, ...others }
+    const called = gameWith(players, { guests: [caller], step: 6 })
+    const envy = { "room-1": null, [room]: "room-1" }
+    const troubles = { ...called.troubles, envy }
+    const about = { room: "3", envied: "1" }
+    const hud = hudFor({ ...called, troubles })
+    expect(hud?.told).toMatchObject({ line: "enviesCoffee", about })
+    expect(hud?.saying).toMatchObject([{ line: "enviesCoffee", about }])
   })
 })
 

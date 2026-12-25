@@ -74,7 +74,8 @@ export const createMoving = (world: World, config: Config) => {
         return came > (speed + quick) / 2 ? quick : speed
       }
       if (kind === "handyman") return config.handyman.speed
-      if (kind === "visitor") return came
+      if (kind === "inspector") return config.inspector.speed
+      if (kind === "visitor" || kind === "valuer") return came
       const { playerSpeed, running } = config
       if ("plan" in person) return paceOf(person, config)
       const [walks, runs] = [playerSpeed, running.speed].map((speed) =>
