@@ -9,7 +9,7 @@ import { neglectedGame } from "./neglected"
 import { wellPlayedGame } from "./wellPlayed"
 
 /** The days on which codes are made, counted from 0 as `todayOf` does. */
-const DAYS = [0, 1, 2, 4, 6, 9]
+const DAYS = [0, 1, 2, 4, 5, 6, 9]
 /** What some chat apps take in one message. */
 const MESSAGE = 2000
 
@@ -72,11 +72,12 @@ it(
   TIMEOUT,
 )
 
-it(
-  "has one for ten days of a full inn too, with mud that nobody mops up",
-  async () => {
-    // Of 30 such games, the one with the longest code
-    const most = await lookAt(neglectedGame(105))
+// Of 30 such games, the one with the longest code before two events came a day, and one that
+// has had a longer one since
+it.each([105, 7])(
+  "has one for ten days of a full inn too, with mud that nobody mops up: game %i",
+  async (seed) => {
+    const most = await lookAt(neglectedGame(seed))
     expect(most.guests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
     // More than two guests leave, though none lies over another
     expect(most.mud).toBeGreaterThan(2 * CONFIG.mudPatches)

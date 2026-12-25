@@ -1,3 +1,5 @@
+import { CONFIG } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import type { GameState } from "@/src/sim/state"
 import { LONGEST_SAVE, readSave, writeSave, type ReadSave } from "./format"
 
@@ -195,20 +197,51 @@ const WORDS = [
 ]
 
 /**
+ * And what guests say or mind, of which there is more with each event. They come last, so
+ * that a code tells its version whatever they are, and a new one takes a new version of
+ * saves anyway.
+ */
+const OF_GAME = [
+  ...Object.keys(CONFIG.stars).sort(),
+  ...Object.keys(DIALOGUE).sort(),
+]
+
+/**
  * Any other name or word is packed as it is, so a new one needn't be here. To change these
  * lists is another way to make a code.
  */
 const NAMES = [
   ...SHORTEST.map((name, i) => [`"${name}":`, i] as const),
   ...SHORT.map((name, i) => [`"${name}":`, 0x80 + i] as const),
-  ...WORDS.map((word, i) => [`"${word}"`, 0x80 + SHORT.length + i] as const),
+  ...[...new Set([...WORDS, ...OF_GAME])].map(
+    (word, i) => [`"${word}"`, 0x80 + SHORT.length + i] as const,
+  ),
 ].map(([long, at]) => ({ long, short: String.fromCharCode(at) }))
 
+/** What stands before a place that has its room and its numbers alone. JSON leaves it as it is. */
+const PLACE = "\x7f"
+
+/** The same JSON, with none of these characters in what players are called. */
+const escaped = (save: string) =>
+  save.replace(
+    /[\x7f-\uffff]/g,
+    (each) => `\\u${each.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  )
+
 const shortened = (save: string) =>
-  NAMES.reduce((text, { long, short }) => text.replaceAll(long, short), save)
+  NAMES.reduce(
+    (text, { long, short }) => text.replaceAll(long, short),
+    escaped(save).replace(
+      /\{"room":("[\w-]+"),"x":(-?\d+),"y":(-?\d+)\}/g,
+      `${PLACE}$1,$2,$3`,
+    ),
+  )
 
 const lengthened = (text: string) =>
-  NAMES.reduce((save, { long, short }) => save.replaceAll(short, long), text)
+  NAMES.reduce(
+    (save, { long, short }) => save.replaceAll(short, long),
+    text,
+  ).replace(/\x7f("[\w-]+"),(-?\d+),(-?\d+)/g, '{"room":$1,"x":$2,"y":$3}')
 
 /**
  * In characters, without spaces. A real code has less than two thousand. Browsers

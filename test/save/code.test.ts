@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -147,11 +148,23 @@ it("is shorter than the save alone would make it, and has the same in it", async
 })
 
 it("takes whatever a player is called, also what it has a short word for", async () => {
-  const ids = ['"alarm":', "\0\x01\x1f", "\n\t"]
+  const place = '{"room":"lobby","x":1,"y":2}'
+  const ids = ['"alarm":', "\0\x01\x1f", "\n\t", "\x7f\x80ñĀ€", place]
   const state = createGame(innWorld, { seed: 1, players: ids })
   expect(await readSaveCode(await writeCode(state))).toEqual({
     ...{ ok: true, state },
   })
+})
+
+it("has as few characters for a long line that is said as for a short one", async () => {
+  const [guest, ...others] = game.guests
+  const saying = async (line: LineId) => {
+    const says = { line, since: 1 }
+    const guests = [{ ...guest, says }, ...others]
+    return (await writeCode({ ...game, guests })).length
+  }
+  const short = await saying("isItMe")
+  expect(await saying("askWhereTheSpoonsAre")).toBeLessThan(short + 5)
 })
 
 it("starts as the menu says it does", async () => {
@@ -236,7 +249,7 @@ it("leaves out what only fills up the end, whatever its length", async () => {
   const codes = await Promise.all(
     history
       .slice(0, 600)
-      .filter((_, i) => i % 25 === 0)
+      .filter((_, i) => i % 5 === 0)
       .map((state) => writeCode(state)),
   )
   // Of bytes that don't come out even in threes, two lengths need filling up.
