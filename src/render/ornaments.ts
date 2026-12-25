@@ -165,44 +165,6 @@ const shade = () => {
   )
 }
 
-/** To ring for the manager with, and what guests should see first. */
-const bell = () =>
-  [
-    cover(
-      spindle(
-        ORIGIN,
-        [
-          [0, 0],
-          [0.1, 0],
-          [0.1, 0.018],
-          [0.085, 0.026],
-        ],
-        0x3a2018,
-        18,
-      ),
-      "plain",
-      0.6,
-    ),
-    polished(
-      spindle(
-        ORIGIN,
-        [
-          [0.092, 0.03],
-          [0.088, 0.055],
-          [0.066, 0.088],
-          [0.03, 0.104],
-          [0.014, 0.106],
-          [0.014, 0.125],
-          [0.026, 0.13],
-          [0.022, 0.145],
-          [0, 0.15],
-        ],
-        0xf6c95a,
-        18,
-      ),
-    ),
-  ].map((shape) => shape.scale(1.45, 1.45, 1.45))
-
 /** The guest book, open, with names in it and a pen beside it. */
 const register = () => {
   const turn = 0.12
@@ -424,8 +386,10 @@ const phone = () => {
 const MAKERS: Readonly<
   Record<OnTop["kind"], (seed: number) => BufferGeometry[]>
 > = {
-  ...{ books, case: luggage, lamp, bell, register, papers, mug, phone },
+  ...{ books, case: luggage, lamp, register, papers, mug, phone },
   ...{ post, newspapers },
+  // It shakes: see `deskBell.ts`.
+  bell: () => [],
   flowers: (seed) => flowers(ORIGIN, 0, 0.62, undefined, seed),
   fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, undefined, seed),
 }
@@ -454,6 +418,15 @@ export const glowingShapes = (room: RoomMap): BufferGeometry[] =>
   room.scenery.onTop
     .filter(({ kind }) => kind === "lamp")
     .map((piece) => put(shade(), room, piece))
+
+/** The middle of the underside of all of a kind that stand on furniture. */
+export const spotsOnTop = (
+  room: RoomMap,
+  wanted: OnTop["kind"],
+): SpacePoint[] =>
+  room.scenery.onTop
+    .filter(({ kind }) => kind === wanted)
+    .map((piece) => toSpace(piece, heightUnder(room, piece)))
 
 /** The middle of the light of each small lamp. */
 export const smallLampSpots = (room: RoomMap): SpacePoint[] =>

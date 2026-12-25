@@ -127,6 +127,25 @@ describe("the view of the game", () => {
     expect(signsWith({ "room-1": "Master bedroom" })).toBeGreaterThan(without)
   })
 
+  it("has the bell of the desk ring as it is told", () => {
+    const heard: number[][] = []
+    createGameView({
+      ...{ world: innWorld, playerId: "ann", container: document.body },
+      getFrame: () => frame,
+      isBellRung(last, now) {
+        heard.push([last.step, now.step])
+        return true
+      },
+    })
+    const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+    const bell = scene.getObjectByName("desk bell")!
+    const still = bell.rotation.z
+    frame = { previous: state, current: { ...state, step: 3 }, alpha: 0.5 }
+    drawFrame()
+    expect(heard).toEqual([[state.step, 3]])
+    expect(bell.rotation.z).not.toBe(still)
+  })
+
   it("asks not to disturb on doors in the player's words", () => {
     const cardWith = (doNotDisturb?: string) => {
       const doorCards = doNotDisturb

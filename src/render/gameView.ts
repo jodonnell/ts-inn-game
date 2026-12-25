@@ -5,6 +5,7 @@ import { isCutToBlack } from "@/src/sim/ending"
 import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
+import type { IsRung } from "./deskBell"
 import { createFinish, EXPOSURE } from "./finish"
 import type { Frame } from "./frame"
 import {
@@ -74,6 +75,8 @@ type Options = Readonly<{
   roomNames?: RoomNames
   /** What the cards on the doors of guest rooms say. */
   doorCards?: DoorCards
+  /** Whether the bell of the desk has rung, for it to shake. */
+  isBellRung?: IsRung
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -119,7 +122,11 @@ export const createGameView = ({
   quality,
   roomNames,
   doorCards,
-  createScene = (inn) => createInnScene(inn, CONFIG, roomNames, doorCards),
+  isBellRung,
+  createScene = (inn) =>
+    createInnScene(
+      ...([inn, CONFIG, roomNames, doorCards, undefined, isBellRung] as const),
+    ),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)

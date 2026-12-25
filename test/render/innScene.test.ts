@@ -123,7 +123,7 @@ describe("the inn's scene", () => {
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
-        ...["key rack", "lamps", "desk phone", "handset"],
+        ...["key rack", "lamps", "desk bell", "desk phone", "handset"],
         ...["leaf", "leaf", "leaf", "minute hand"],
         // The glass of the front door, in its leaf
         ...["ornaments", "panes", "panes", "rugs", "shades"],
