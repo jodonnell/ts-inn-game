@@ -19,7 +19,7 @@ import { tick } from "@/src/sim/tick"
 import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn, playUntil } from "./sallysDay"
-import { DAY, HOUR, minutesOf } from "./saturday"
+import { DAY, HOUR, minutesOf, NO_TROUBLE } from "./saturday"
 import { PRESS } from "./states"
 
 /*
@@ -395,9 +395,10 @@ describe("from the shop to the next guest", () => {
   )
 
   it("has Sally make them up and mop them, with all linen still there", () => {
-    const start = step(lastStep())
     // She is slow: it is one of them a day, and then the mud.
     const days = CLOSING.length + 1
+    const troubles = { ...NO_TROUBLE.troubles, day: DAY_CLOSED + days + 1 }
+    const start = { ...step(lastStep()), troubles }
     const last = playUntil(start, minutesOf(start) + days * DAY).at(-1)!
     expect(stateOf(last, world)).toBe(last)
     expect(last.closedRooms).toEqual([])

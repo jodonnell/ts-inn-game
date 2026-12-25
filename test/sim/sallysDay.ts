@@ -10,6 +10,7 @@ import {
   DAY,
   HOUR,
   minutesOf,
+  NO_TROUBLE,
   NOBODY_COMES,
 } from "./saturday"
 import { allDone } from "./allDone"
@@ -68,10 +69,14 @@ export const withAllLying = (state: GameState, rooms: readonly string[]) =>
     return withLinenUsed(world, { ...dirty, litter, bins }, room)
   }, state)
 
-/** Every state of a day on which these rooms are to be made up. */
-export const dayWith = (rooms: readonly string[], seed = 1, mess = withMess) =>
-  playUntil(
-    mess(emptyInn(firstDay, 9 * HOUR, seed), rooms),
-    // The day after begins later.
-    firstDay * DAY + 27 * HOUR,
-  )
+/** Every state of a day on which these rooms are to be made up, and nothing goes wrong. */
+export const dayWith = (
+  rooms: readonly string[],
+  seed = 1,
+  mess = withMess,
+) => {
+  const troubles = { ...NO_TROUBLE.troubles, day: firstDay }
+  const inn = { ...emptyInn(firstDay, 9 * HOUR, seed), troubles }
+  // The day after begins later.
+  return playUntil(mess(inn, rooms), firstDay * DAY + 27 * HOUR)
+}

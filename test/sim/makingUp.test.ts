@@ -25,6 +25,7 @@ import {
   minutesOf,
   NO_TROUBLE,
   NOBODY_COMES,
+  QUIET_DAYS,
   until,
 } from "./saturday"
 import { aTowel, towelsOf } from "./towelsOf"
@@ -938,7 +939,7 @@ describe.each([1, 2, 3])(
       alone,
       start,
       (state) => minutesOf(state) >= 3 * DAY + CONFIG.newDay,
-      { latest: 4 * DAY },
+      { latest: 4 * DAY, config: QUIET_DAYS },
     )
     const changesOf = (room: string) =>
       states.filter(
@@ -976,7 +977,7 @@ describe.each([1, 2, 3])(
     it("has all of them check out on their day, from rooms as they are", () => {
       const last = states.at(-1)!
       const gone = until(alone, last, ({ guests }) => guests.length === 0, {
-        latest: 4 * DAY,
+        ...{ latest: 4 * DAY, config: QUIET_DAYS },
       }).at(-1)!
       for (const { room } of start.guests) {
         expect(gone.keys[room!]).toBe("rack")
