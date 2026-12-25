@@ -17,6 +17,7 @@ import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { createPhoneView } from "./deskPhone"
 import { createDoorBoardViews } from "./doorBoards"
+import { createLockViews } from "./lockView"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
@@ -161,6 +162,7 @@ export const createInnScene = (
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
+  const showLocks = createLockViews(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -294,6 +296,7 @@ export const createInnScene = (
       keyRacks.showReserved(current)
       showCards(current)
       showDoorBoards(current)
+      showLocks(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
