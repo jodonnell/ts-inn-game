@@ -114,6 +114,12 @@ it("says that a code is damaged when some of it is missing or wrong", async () =
     })
 })
 
+it("opens a code of INN3 too, which had fewer short words, but the same ones", async () => {
+  // It has none of those that came since.
+  const packed = (await codeOf(writeSave(game))).replace("INN4-", "INN3-")
+  expect(await readSaveCode(packed)).toEqual({ ok: true, state: game })
+})
+
 it("tells a code that an older version of the game made in another way", async () => {
   for (const typed of ["INN1-abc", "INN2-abc"])
     expect(await readSaveCode(typed)).toEqual({

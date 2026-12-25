@@ -21,6 +21,11 @@ export type ReadCode =
 
 /** Which way to make a code this is. Raise it with any change of that. */
 const WAY = 4
+/**
+ * And the first way whose codes can still be read. In way 3 fewer pieces of a save had a
+ * character of their own, but those that had one have the same now: see pieces.ts.
+ */
+const FIRST_READ = 3
 /** What every code starts with. */
 const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */
@@ -97,13 +102,13 @@ export const readSaveCode = async (typed: string): Promise<ReadCode> => {
   const code = typed.replace(/[\s\p{Cf}]/gu, "")
   const [start, number] = ANY_START.exec(code) ?? []
   if (code.length > LONGEST_CODE || start === undefined) return notACode
-  if (start !== START)
-    return { ok: false, problem: Number(number) < WAY ? "older" : "newer" }
+  if (Number(number) < FIRST_READ) return { ok: false, problem: "older" }
+  if (Number(number) > WAY) return { ok: false, problem: "newer" }
   if (typeof DecompressionStream === "undefined")
     return { ok: false, problem: "unsupported" }
   const damaged = { ok: false, problem: "damaged" } as const
   try {
-    const packed = toBytes(code.slice(START.length))
+    const packed = toBytes(code.slice(start.length))
     const text = await readText(
       through(packed, new DecompressionStream(FORMAT)),
     )

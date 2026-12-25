@@ -3,7 +3,7 @@ import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { expect } from "@playwright/test"
-import { test } from "./helpers/fastGame"
+import { letRun, test } from "./helpers/fastGame"
 import { getState, roomOf, spotIn, startAt } from "./helpers/newGame"
 
 const edgarIn = ({ guests }: GameState) =>
@@ -21,8 +21,13 @@ test("the night porter takes a call, and tells who is in the lobby what he promi
     start = tick(innWorld, start, {})
   await startAt(page, place, start)
   const aloud = page.locator(".aloud")
-  const soon = { timeout: 30_000 }
-  await expect(aloud.getByText("Front desk, good evening!")).toBeVisible(soon)
-  await expect(aloud.getByText("Room 1 rang.")).toBeVisible(soon)
+  // Each is only there for some forty frames: the game stands still for every look at it.
+  const hears = (text: string) =>
+    expect(async () => {
+      await letRun([page], 5)
+      await expect(aloud.getByText(text)).toBeVisible({ timeout: 200 })
+    }).toPass({ timeout: 45_000, intervals: [0] })
+  await hears("Front desk, good evening!")
+  await hears("Room 1 rang.")
   expect(edgarIn(await getState(page))?.tells).toBeUndefined()
 })

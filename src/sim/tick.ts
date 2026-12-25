@@ -17,7 +17,7 @@ import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepBreakfast } from "./breakfast"
 import { stepChoir } from "./choir"
-import { stepBedWaits, stepBrokenBed } from "./brokenBed"
+import { sleepOn, stepBedWaits, stepBrokenBed } from "./brokenBed"
 import { haul } from "./spareBed"
 import { stepCoffee } from "./coffee"
 import { stepCold, stepFire } from "./cold"
@@ -310,6 +310,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (world, state, config, { before }) =>
     stepOstranders(world, before, state, config),
+  (_, { guests }) => ({ guests: sleepOn(guests) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   // After the meters, which tell who has just gone to sleep
   (_, state, config, { before }) => ({

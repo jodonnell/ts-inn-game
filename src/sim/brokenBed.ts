@@ -6,7 +6,7 @@ import type { LineId } from "./dialogue"
 import { turnMeters } from "./meters"
 import { randomBelow } from "./random"
 import { isNear } from "./reach"
-import { withChanged } from "./shared"
+import { shared, withChanged } from "./shared"
 import type { BrokenBed, GameState, Guest } from "./state"
 import { walkToGoal } from "./strolling"
 import { isTalkedTo } from "./standing"
@@ -230,6 +230,20 @@ const next = (world: World, state: Around, config: Config): Changed => {
     })),
   }
 }
+
+/**
+ * The guests once all that makes a noise in a step has woken them. Who lies in the manager's
+ * bed shouts at it as others do, but sleeps on: it is there that they are to get up from.
+ */
+export const sleepOn = (guests: GameState["guests"]): GameState["guests"] =>
+  shared(
+    guests,
+    guests.map((guest) =>
+      guest.plan === "takesBed" && isUpset(guest.doing)
+        ? { ...guest, doing: "sleeping" as const }
+        : guest,
+    ),
+  )
 
 /** The state after a step of a broken bed, if one is. */
 export const stepBrokenBed = (
