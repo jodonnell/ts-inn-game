@@ -728,6 +728,14 @@ describe("startGame", () => {
     wanted.dispose()
   })
 
+  it("starts with a raccoon about, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&raccoon")
+    await start()
+    expect(stateNow()?.raccoon).toBeDefined()
+    expect(stateNow()?.playFrom).not.toBeNull()
+    await stop()
+  })
+
   it("shows every pose instead of a game, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&poses")
     await start()

@@ -15,8 +15,10 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { CONFIG } from "./sim/config"
+import { bringRaccoon } from "./sim/raccoon"
 import { innWorld } from "./sim/rooms"
-import type { GameState } from "./sim/state"
+import { createGame, type GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -58,6 +60,19 @@ const seatOf = (text: string | null): Seat | null =>
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/**
+ * With `?raccoon`, a development build starts a game alone with a raccoon that has just
+ * come in, to try it out.
+ */
+const trial = () =>
+  import.meta.env.MODE !== "production" && searchParams().has("raccoon")
+    ? () => {
+        const players = [PLAYERS[1]]
+        const game = createGame(innWorld, { seed: newSeed(), players })
+        return bringRaccoon(innWorld, game, CONFIG)
+      }
+    : undefined
 
 type ShowGameOptions = Readonly<{
   game: Game
@@ -208,6 +223,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    trial: trial(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
