@@ -219,6 +219,13 @@ describe("a surprise party", () => {
     expect(stateOf(surprised, world)).toBe(surprised)
   })
 
+  it("has nobody take the light for the surprise", () => {
+    const { guest } = partyOf(surprised)
+    const later = steps(surprised, CONFIG.stepsPerSecond)
+    for (const { id, says } of later.guests)
+      expect(says?.line).toBe(id === guest ? "isSurprised" : undefined)
+  })
+
   it.each([
     ["nobody has done anything", came],
     ["it is dark, and they stand there", tapAt(came, byFuses)],
