@@ -1380,3 +1380,15 @@ The plan is `docs/outer-loop-plan.md`.
 - (7.1) Nobody can speak to him. Default: so.
 - (7.1) He makes no sound at work. Default: so, as Sally makes none.
 - (7.1) SAVE_VERSION 86, no upgrade. To be renumbered at the merge. Default: so.
+- (7.1) Out of 100 mornings he is late on 30, and then comes between 10:30 AM and 12:30 PM, and doesn't come on 20. The first
+  day he is hired for is no exception. Default: so.
+- (7.1) A note in the corner says so at 7 AM for 12 seconds, an hour before he is due, with one of three excuses by turns.
+  Who misses it isn't told again. The card in the shop warns of him too: "If he turns up." Default: so.
+- (7.1) Measured with three rooms open, nobody else sweeping, and hardly any guests in their rooms. On his first day he does
+  all there is, 40 cobwebs and 52 boards, by about 3 PM. On the next there is nothing at all, as boards never break again and
+  cobwebs take one or two days to come back. From then on it is about 37 cobwebs on every other day, done by noon, and none or
+  one or two on those between. So after one day he isn't worth 60 a day. What should give him more to do? Three ways: boards
+  that break again, a few a day where guests walk; or more kinds of work, such as toilets, fuses and the fire; or a price for
+  one visit in place of one by the day. Default: nothing yet, as asked.
+- (7.1) On a day with nothing to do he comes to the end of the street, and goes home at once. It looks as if he never came.
+  Default: left as it is, until that is decided.

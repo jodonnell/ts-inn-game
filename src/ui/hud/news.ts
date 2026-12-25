@@ -4,7 +4,7 @@ import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import type { Rect, World } from "@/src/sim/world"
-import type { CheckedOut } from "../words"
+import type { CheckedOut, LyleNews } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
 
 /** For how many steps the word for a bite is there. */
@@ -85,6 +85,21 @@ export const repairedFor = (
       return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
     })
     .map(([room]) => numberOf(world, room))
+}
+
+/** That the handyman is late or doesn't come, for as long after he has let everybody know. */
+export const lyleNewsFor = (
+  state: GameState,
+  config: Config,
+): LyleNews | null => {
+  const { day = 0, turnsUp } = state.handyman ?? {}
+  if (!turnsUp) return null
+  const told = day * MINUTES_PER_DAY + config.handyman.tellsAt
+  const now = timeOf(state, config)
+  const isNew =
+    now >= told &&
+    stepsIn(now - told, config) < ROOM_SECONDS * config.stepsPerSecond
+  return isNew ? { turnsUp, day } : null
 }
 
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */

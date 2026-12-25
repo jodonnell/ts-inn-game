@@ -189,6 +189,7 @@ export const eventsIn = (
     hired: listOf(isDay),
     random: isRandom,
     day: isDay,
+    turnsUp: maybe(keyOf({ late: 0, never: 0 })),
     shift: maybe(where(isShift, ({ from, until }) => from < until)),
     here: maybe(
       recordOf<NonNullable<Handyman["here"]>>({
@@ -222,7 +223,9 @@ export const eventsIn = (
     handyman: maybe(
       where(
         isHandyman,
-        ({ here, shift }) => here === undefined || shift !== undefined,
+        ({ here, shift, turnsUp }) =>
+          (here === undefined || shift !== undefined) &&
+          (shift === undefined || turnsUp !== "never"),
       ),
     ),
   }

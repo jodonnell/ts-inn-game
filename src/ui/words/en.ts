@@ -377,10 +377,23 @@ export const en: Language = {
   untilTakenBack: "{{amount}} a day, until you take it back.",
   lyle: {
     name: "Lyle, handyman",
-    about: "Sweeps cobwebs and repairs floorboards, twice as fast as you.",
+    about:
+      "Sweeps cobwebs and repairs floorboards, twice as fast as you. If he turns up.",
     letGo: "Let go",
   },
   untilLetGo: "Hired for {{amount}} a day, until you let him go.",
+  lyleExcuses: {
+    late: [
+      "Lyle will be late. He says he's nearly dressed.",
+      "Lyle will be late. He says he's stuck in traffic. There is one road here.",
+      "Lyle will be late. He didn't say why.",
+    ],
+    never: [
+      "Lyle isn't coming today. He says his truck won't start.",
+      "Lyle isn't coming today. He says his grandmother has died. Again.",
+      "Lyle isn't coming today. He says it's his other back.",
+    ],
+  },
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
   missing: "You need {{amount}} more.",

@@ -6,8 +6,16 @@ export const HANDYMAN = {
     /** What he is paid for each day, whether he turns up or not */
     // Twice what Sally is
     perDay: 60,
-    /** When he comes in, and when he goes, in minutes after midnight */
+    /** When he comes in if he is in time, and when he goes, in minutes after midnight */
     comes: { from: 8 * 60, to: 8 * 60 + 30 },
+    /** On so many mornings out of 100 he comes late, and then at one of these times, */
+    latePercent: 30,
+    late: { from: 10 * 60 + 30, to: 12 * 60 + 30 },
+    /** and on so many he doesn't come at all. */
+    absentPercent: 20,
+    /** When he lets players know of either */
+    // An hour before he is due
+    tellsAt: 7 * 60,
     goes: { from: 16 * 60 + 30, to: 17 * 60 + 30 },
     /** How far he walks in a step */
     // As far as a player

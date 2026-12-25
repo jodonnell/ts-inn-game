@@ -13,6 +13,12 @@ import { emptyInn } from "./sallysDay"
 /** The first day for which he can be hired. */
 export const LYLES_DAY = CONFIG.maid.firstDay + 1
 
+/** He comes every day, and in time: for tests of what he does then. */
+export const RELIABLE: Config = {
+  ...CONFIG,
+  handyman: { ...CONFIG.handyman, latePercent: 0, absentPercent: 0 },
+}
+
 /** The day before he gets up, with nobody staying at the inn, but for what is changed. */
 export const morning = (
   change: Partial<GameState> = {},
@@ -30,7 +36,7 @@ export const minuteOf = (state: GameState) => minutesOf(state) - LYLES_DAY * DAY
 export const playDay = (
   start: GameState,
   until = 19 * HOUR,
-  config: Config = CONFIG,
+  config: Config = RELIABLE,
 ) => {
   const states = [start]
   while (minuteOf(states.at(-1)!) < until)

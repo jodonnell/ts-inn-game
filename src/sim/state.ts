@@ -450,6 +450,8 @@ export type Handyman = Readonly<{
   random: number
   /** The last day for which it was drawn when he comes: at first that on which he was hired. */
   day: number
+  /** That he is late on that day, or doesn't come. It is missing if he is in time. */
+  turnsUp?: "late" | "never"
   /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */
   shift?: Shift
   /** Where he is, and what he does. It is missing while he isn't there. */

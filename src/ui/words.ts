@@ -27,6 +27,7 @@ import {
   type ReportId,
   type MortgageId,
   type LyleId,
+  type LyleNews,
   type ShopId,
   type TextId,
   type MenuId,
@@ -49,6 +50,7 @@ export type {
   AboutGuest,
   OtherRoom,
   CheckedOut,
+  LyleNews,
   RoomName,
   Undone,
   TextId,
@@ -123,6 +125,11 @@ export const createWords = (locale: Locale) => {
     lyle: (id: LyleId) => i18n.t(`lyle.${id}`),
     untilLetGo: (amount: number) =>
       i18n.t("untilLetGo", { amount: money(amount) }),
+    /** What he says of one day is the same for everybody, and mostly not that of the last. */
+    lyleExcuse: ({ turnsUp, day }: LyleNews) => {
+      const excuses = LANGUAGES[locale].lyleExcuses[turnsUp]
+      return excuses[day % excuses.length]
+    },
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
     aboutRepair: () => i18n.t("aboutRepair"),
     /** How much more money something in the shop takes. */

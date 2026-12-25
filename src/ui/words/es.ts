@@ -375,10 +375,22 @@ export const es: Language = {
   lyle: {
     name: "Lyle, manitas",
     about:
-      "Quita telarañas y arregla tablas del suelo, el doble de rápido que tú.",
+      "Quita telarañas y arregla tablas del suelo, el doble de rápido que tú. Si aparece.",
     letGo: "Despedir",
   },
   untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
+  lyleExcuses: {
+    late: [
+      "Lyle llegará tarde. Dice que ya casi está vestido.",
+      "Lyle llegará tarde. Dice que hay un atasco. Aquí hay una sola carretera.",
+      "Lyle llegará tarde. No ha dicho por qué.",
+    ],
+    never: [
+      "Lyle no viene hoy. Dice que no le arranca la camioneta.",
+      "Lyle no viene hoy. Dice que se ha muerto su abuela. Otra vez.",
+      "Lyle no viene hoy. Dice que le duele la otra espalda.",
+    ],
+  },
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",

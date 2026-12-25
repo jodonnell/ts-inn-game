@@ -105,6 +105,9 @@ export type ReportId =
 export type MortgageId =
   "title" | "due" | "have" | "today" | "wages" | "lyle" | "before" | "paid"
 
+/** That the handyman is late on a day, or doesn't come, and on which day that is. */
+export type LyleNews = Readonly<{ turnsUp: "late" | "never"; day: number }>
+
 /** What is said of the handyman where he is hired. */
 export type LyleId = "name" | "about" | "letGo"
 
@@ -283,6 +286,8 @@ export type Language = Readonly<{
   /** The handyman, who is for hire there, and what he costs once he is hired. */
   lyle: Texts<LyleId>
   untilLetGo: string
+  /** What he lets everybody know in the morning if he is late, or doesn't come. */
+  lyleExcuses: Readonly<Record<LyleNews["turnsUp"], readonly string[]>>
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string

@@ -9,6 +9,7 @@ import type { GameState, Player } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
+import { at as atMinute, DAY } from "../sim/saturday"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 const { firstDay, wage } = CONFIG.maid
@@ -102,6 +103,41 @@ describe("hiring Lyle beside the shop", () => {
     await show(shopping([firstDay + 1]))
     expect(button().textContent).toBe("Despedir")
   })
+})
+
+describe("word of Lyle in the morning", () => {
+  const day = firstDay + 1
+  const told = (turnsUp?: "late" | "never", on = day): GameState => {
+    const state = gameWith({ ann: { place: IN_HALLWAY } })
+    return {
+      ...atMinute(state, on * DAY + CONFIG.handyman.tellsAt + 1),
+      handyman: {
+        ...{ hired: [day], random: 1, day: on },
+        ...(turnsUp && { turnsUp }),
+      },
+    }
+  }
+  const news = () => document.querySelector(".news")!.textContent
+
+  it.each([
+    ["en", "late", "Lyle will be late."],
+    ["en", "never", "Lyle isn't coming today."],
+    ["es", "late", "Lyle llegará tarde."],
+    ["es", "never", "Lyle no viene hoy."],
+  ] as const)(
+    "is a note, with an excuse: %s, %s",
+    async (locale, how, text) => {
+      const { show } = await mount(told(how), locale)
+      const first = news()
+      expect(first).toContain(text)
+      expect(first.length).toBeGreaterThan(text.length + 5)
+      await show(told(how, day + 1))
+      expect(news()).toContain(text)
+      expect(news()).not.toBe(first)
+      await show(told())
+      expect(news()).not.toContain("Lyle")
+    },
+  )
 })
 
 describe("what Lyle costs, on the evening's bill", () => {

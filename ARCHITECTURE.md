@@ -320,6 +320,8 @@ each evening's bill besides her. There is nothing of him in the state (`handyman
 comes in the morning, and sweeps cobwebs and mends floorboards (`handyman.ts`), twice as fast as a player and nothing else: all
 in one room, and then in the nearest other. He goes into no closed room, nor into that of a guest who is in it. If only such
 work is left he waits out front, and with none he goes home. He has random numbers of his own.
+He can't be relied on: as players get up it is drawn whether he is late that day, or doesn't come (`turnsUp`). He is paid all
+the same. A note tells everybody before he is due, with an excuse that goes by the day.
 In the shop he is on a card beside the sign (`Hire.tsx`), as its page only knows what Sally can have.
 
 ### Happiness

@@ -1,6 +1,6 @@
 import type { FriendNews } from "@/src/session/room"
 import { Code, CopyLink } from "./Invite"
-import type { CheckedOut, Words } from "./words"
+import type { CheckedOut, LyleNews, Words } from "./words"
 
 type NewsProps = Readonly<{
   news: FriendNews | null
@@ -15,6 +15,8 @@ type NewsProps = Readonly<{
   stormGotInto: readonly string[]
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
+  /** The handyman is late today, or doesn't come. */
+  lyle?: LyleNews | null
   /** It is late enough to go to bed. */
   isLate: boolean
   words: Words
@@ -23,7 +25,7 @@ type NewsProps = Readonly<{
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, that the storm has got into a room or one is repaired, that somebody new is
+ * done so, that the storm has got into a room or one is repaired, what the handyman has to say, that somebody new is
  * at the desk, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
@@ -35,6 +37,7 @@ export const News = ({
   checkedOut,
   stormGotInto,
   repaired,
+  lyle,
   isLate,
   words,
 }: NewsProps) => (
@@ -64,6 +67,11 @@ export const News = ({
         <p>{words.repaired(room)}</p>
       </div>
     ))}
+    {lyle && (
+      <div className="note">
+        <p>{words.lyleExcuse(lyle)}</p>
+      </div>
+    )}
     {isLate && (
       <div className="note">
         <p>{words.bedtime()}</p>

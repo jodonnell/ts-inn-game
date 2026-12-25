@@ -330,6 +330,7 @@ const SHAPE = [
   "handyman.random: number",
   "handyman.shift.from: number",
   "handyman.shift.until: number",
+  "handyman.turnsUp: string",
   "innOwns[]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
@@ -887,6 +888,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...sally,
     handyman: {
       ...{ hired: [2], random: 1, day: 1, shift: sally.maid.shift! },
+      turnsUp: "late",
       here: { ...sally.maid.here!, through, busy: { id: "web", steps: 0 } },
     },
   }

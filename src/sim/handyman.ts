@@ -5,7 +5,7 @@ import { isAtTask, isGuestIn, spotFor, suiteOf } from "./housework"
 import { isHiredOn } from "./hiring"
 import { isChore, jobsIn } from "./jobs"
 import { canBeGiven } from "./openRooms"
-import { numberIn } from "./random"
+import { numberIn, randomBelow } from "./random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
 import { isStuck } from "./walking"
@@ -20,6 +20,9 @@ import { roomAt, type Place, type Rect, type World } from "./world"
  * on with what players leave him. He does all in one room before he goes on to the next.
  * He isn't in the room of a guest who is in it. If only such rooms are left he waits out
  * front, and with nothing left at all he goes home, however early it is.
+ *
+ * He can't be relied on: on some days he is late, and on some he doesn't come, but is paid
+ * all the same. It is drawn as players get up, and they hear of it before he is due.
  *
  * He has random numbers of his own, so that he changes nothing else that is drawn.
  */
@@ -256,13 +259,18 @@ const planDay = (
   const midnight = day * MINUTES_PER_DAY
   // Until players get up somebody can still hire him for it, or let him go.
   if (day <= him.day || now < midnight + config.bedtime.wakeAt) return him
-  const { shift: _, ...before } = him
-  void _
+  const { shift: _, turnsUp: __, ...before } = him
+  void [_, __]
   if (!isHiredOn(state, day)) return { ...before, day }
-  const from = numberIn(config.handyman.comes, him.random)
-  const until = numberIn(config.handyman.goes, from.random)
+  const { comes, late, goes, latePercent, absentPercent } = config.handyman
+  const { value, random } = randomBelow(him.random, 100)
+  if (value < absentPercent) return { ...before, day, random, turnsUp: "never" }
+  const isLate = value < absentPercent + latePercent
+  const from = numberIn(isLate ? late : comes, random)
+  const until = numberIn(goes, from.random)
   return {
     ...{ ...before, day, random: until.random },
+    ...(isLate && { turnsUp: "late" }),
     shift: { from: midnight + from.value, until: midnight + until.value },
   }
 }
