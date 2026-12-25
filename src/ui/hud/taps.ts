@@ -1,3 +1,4 @@
+import { clockSpots } from "@/src/sim/alarmClocks"
 import { freeBedIn } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
@@ -30,6 +31,7 @@ export type Mark =
         | "can"
         | "rail"
         | "phone"
+        | "clock"
         | Shelf
         | Machine
         | TidiedInto
@@ -56,6 +58,14 @@ export const tapMarkOf = (
     return { kind, id: room, area: areaOf(piece) }
   }
   switch (tap.kind) {
+    case "silence": {
+      const spots = clockSpots(world, state.clocks!.room, config)
+      return {
+        kind: "clock",
+        id: `${tap.clock}`,
+        area: areaOf(spots[tap.clock]),
+      }
+    }
     case "putDown":
     case "greet":
     case "calm":

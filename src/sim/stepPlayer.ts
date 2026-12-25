@@ -1,3 +1,4 @@
+import type { SilenceTap } from "./alarmClocks"
 import { comeBack, goAway } from "./away"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
@@ -53,6 +54,7 @@ export type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | SilenceTap
   | CalmTap
   | ChatTap
   | Outcome

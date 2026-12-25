@@ -1,3 +1,4 @@
+import { isRingingIn } from "./alarmClocks"
 import { isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
@@ -96,7 +97,7 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice"
+  "step" | "playFrom" | "players" | "guests" | "mice" | "clocks"
 >
 
 /**
@@ -124,7 +125,8 @@ const isHelped = (
 
 /**
  * Whether a guest minds nobody who comes into their room now: a player talks to
- * them there, so they aren't alone, or they were helped, or are about to be.
+ * them there, so they aren't alone, or they were helped, or are about to be, or an alarm
+ * clock rings there.
  */
 export const isAtEase = (
   world: World,
@@ -133,7 +135,9 @@ export const isAtEase = (
   config: Config,
 ): boolean =>
   isTalkedTo(after.players, id) ||
-  (room !== null && isHelped(world, after, room, config))
+  (room !== null &&
+    (isHelped(world, after, room, config) ||
+      isRingingIn(world, after, room, config)))
 
 /** Whether it is time for a guest to go out or down, so that they are off. */
 const isOff = (

@@ -377,6 +377,8 @@ export type Memories = Readonly<{
    * until then, and stays.
    */
   heardSinging?: true
+  /** The same for an alarm clock that nobody silenced: see alarms.ts. */
+  heardAlarm?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

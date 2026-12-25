@@ -1,3 +1,4 @@
+import { silence } from "./alarmClocks"
 import { payBill } from "./checkingOut"
 import type { Config } from "./config"
 import { pressDoor } from "./doors"
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "clocks"
 >
 
 /**
@@ -79,7 +81,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras } = state
+  const { extras, clocks } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -119,6 +121,8 @@ export const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
           }
+        case "silence":
+          return { ...current, clocks: silence(current.clocks, did) }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
         case "chat":
@@ -181,7 +185,7 @@ export const settle = (
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
-      ...{ closedRooms, reopensOn, innOwns, extras },
+      ...{ closedRooms, reopensOn, innOwns, extras, clocks },
       players: stepped.map(({ player }) => player),
     },
   )

@@ -1,3 +1,4 @@
+import { stepAlarms } from "./alarms"
 import { stepArrivals } from "./arrivals"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
@@ -151,6 +152,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
+  // Before their tiredness is turned, as whoever is woken isn't asleep any more
+  stepAlarms,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   (world, state, config, { before, pressed }) => ({

@@ -16,6 +16,7 @@ export type Reason =
   | "woken"
   | "hungover"
   | "heardSinging"
+  | "heardAlarm"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
@@ -40,7 +41,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
-  const { heardSinging, noCoffee, doorLeftOpen } = guest
+  const { heardSinging, heardAlarm, noCoffee, doorLeftOpen } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
   const { longWaitSteps, stars } = config
   const mouseCosts = mouseCostsOf(guest, config)
@@ -55,6 +56,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [woken > 0 && "woken", woken * stars.woken],
     [wantedQuiet === true && "hungover", stars.hungover],
     [heardSinging === true && "heardSinging", stars.heardSinging],
+    [heardAlarm === true && "heardAlarm", stars.heardAlarm],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],

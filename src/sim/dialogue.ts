@@ -57,6 +57,16 @@ export type LineId =
   /** Shouted from bed by one whom a singer has woken: see singing.ts. */
   | "triesToSleep"
   | "asksTheTime"
+  /** And by one whom an alarm clock has: see alarms.ts. */
+  | "stopThatClock"
+  | "howManyClocks"
+  /** Said by Kevin Strand, whose clocks those are, as one goes off, */
+  | "wasOnlyTheDemo"
+  | "isAFeature"
+  /** as he asks for a room, once he has it, and as he goes. */
+  | "needsRoomForClocks"
+  | "settledInWithClocks"
+  | "leavesOneClock"
   /** Shouted by one who is up at a player who comes in: see intruding.ts. */
   | "whatAreYouDoing"
   | "comeBackLater"
@@ -465,6 +475,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   stillThere: shouted(20),
   triesToSleep: shouted(33),
   asksTheTime: shouted(30),
+  stopThatClock: shouted(38),
+  howManyClocks: shouted(36),
+  wasOnlyTheDemo: shouted(30, 19),
+  isAFeature: shouted(19, 17),
+  needsRoomForClocks: { ...NEEDS_ROOM, sentences: [35, 21] },
+  settledInWithClocks: plain(30, 23),
+  leavesOneClock: plain(32, 21),
   whatAreYouDoing: shouted(29),
   comeBackLater: shouted(32),
   dontYouKnock: shouted(27),

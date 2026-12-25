@@ -1,3 +1,4 @@
+import { clockSpots } from "../alarmClocks"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
@@ -12,6 +13,8 @@ import type {
   Power,
   Phone,
   Troubles,
+  AlarmClock,
+  Clocks,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
@@ -59,6 +62,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "clocks"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -180,6 +184,29 @@ export const eventsIn = (
       ),
   )
 
+  const { hours } = config.troubles.alarms
+  const isClocks = where(
+    recordOf<Clocks>({
+      by: isId,
+      room: keyOf(world.guestRooms),
+      day: whole(0, MOST_DAYS),
+      all: listOf(
+        where(
+          recordOf<AlarmClock>({
+            at: isMinute,
+            rings: maybe(isStep),
+            off: maybe(isTrue),
+          }),
+          ({ rings, off }) => rings === undefined || off === undefined,
+        ),
+      ),
+      hasLeft: maybe(isTrue),
+    }),
+    ({ all, room }) =>
+      all.length === hours.length &&
+      all.length === clockSpots(world, room, config).length,
+  )
+
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -225,6 +252,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    clocks: orNull(isClocks),
     phone: isPhone,
     maid: isMaid,
   }

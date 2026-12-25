@@ -6,6 +6,7 @@ import { OUTBURSTS } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import type { Wrong } from "@/src/sim/state"
+import { WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
 import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
@@ -136,8 +137,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       expect(text).not.toMatch(/can wait|puede esperar|ready|lista/)
   })
 
-  it("have a guest who is walked in on, or woken by a song, shout with three marks", () => {
-    for (const line of [...OUTBURSTS, ...WOKEN_BY_SONG])
+  it("have a guest who is walked in on, or woken by a song or a clock, shout with three marks", () => {
+    for (const line of [...OUTBURSTS, ...WOKEN_BY_SONG, ...WOKEN_BY_CLOCK])
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )
@@ -1101,6 +1102,7 @@ describe.each([
       "Noise in their room woke them up.",
       "They were hungover, and wanted quiet.",
       "Somebody came home singing, and woke them up.",
+      "An alarm clock went on ringing near them.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1140,6 +1142,7 @@ describe.each([
       "Le despertó el ruido en su habitación.",
       "Tenía resaca y quería tranquilidad.",
       "Alguien volvió cantando y le despertó.",
+      "Un despertador no paraba de sonar cerca.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1188,6 +1191,7 @@ describe.each([
           "woken",
           "hungover",
           "heardSinging",
+          "heardAlarm",
           "ignored",
           "sawLitter",
           "sawCobwebs",
