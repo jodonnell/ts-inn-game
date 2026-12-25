@@ -25,6 +25,7 @@ import {
 } from "./talking"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { payOff } from "./wontLeave"
 import type { World } from "./world"
 
 /*
@@ -114,6 +115,8 @@ export const settle = (
           return letChoose(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
+        case "payOff":
+          return { ...current, guests: payOff(current.guests, did.guest) }
         case "hush":
           return {
             ...current,

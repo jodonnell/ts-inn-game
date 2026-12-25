@@ -36,5 +36,20 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The guest who won't leave: see wontLeave.ts. */
+    wontLeave: {
+      /** One doesn't on so many days of a hundred, on which nothing else goes wrong. */
+      percent: 15,
+    },
+  },
+  wontLeave: {
+    /** When they give in by themselves, in minutes after midnight. */
+    until: 18 * 60,
+    /** Every so many minutes they shout that they stay. */
+    // 38 seconds
+    shoutsEvery: 60,
+    /** What they are paid to go, off their bill. Players say it: see src/ui/words. */
+    // Half of what a night in most rooms costs
+    pays: 25,
   },
 }

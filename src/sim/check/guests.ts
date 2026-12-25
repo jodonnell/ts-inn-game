@@ -97,6 +97,8 @@ export const isReason = keyOf<Reason>({
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
+    coaxed: 0,
+    carriedOut: 0,
   },
 })
 
@@ -191,6 +193,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seat: maybe(isId),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
+    wontLeave: maybe(
+      keyOf<NonNullable<Guest["wontLeave"]>>({
+        ...{ digsIn: 0, holdsOut: 0 },
+        ...{ coaxed: 0, paid: 0, carriedOut: 0, gaveIn: 0 },
+      }),
+    ),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
     outing: maybe(
       recordOf<Outing>({

@@ -61,6 +61,10 @@ export const HAPPINESS = {
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,
+    /** They wouldn't leave, and went for what they love: see wontLeave.ts. */
+    coaxed: 1,
+    /** Or because their sheets and towels were carried off. */
+    carriedOut: -2,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

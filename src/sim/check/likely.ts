@@ -1,4 +1,5 @@
 import { beforeUpset, isInSeat, isRising as getsUp } from "../beds"
+import { isHoldingOut } from "../holdingOut"
 import { isInScene } from "../mice"
 import { isHereToParty } from "../purposes"
 import { isAtFrontDesk } from "../standing"
@@ -23,6 +24,7 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * Only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none, and only who waits for a first
  * room can have been let down.
+ * Only who has a room and is to check out won't leave it.
  * Who has asked for something has called, and stays on in their room.
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
@@ -40,6 +42,9 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
+  if (guest.wontLeave && (room === null || guest.checkOutAt === undefined))
+    return false
+  if (isHoldingOut(guest) && plan !== "stay") return false
   if (guest.bitten && !guest.gooseBit) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))

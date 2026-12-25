@@ -55,6 +55,9 @@ describe("the dialogue", () => {
       ...SURPRISES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
+      // By who won't leave: see wontLeave.test.ts
+      ...["wontLeave", "holdsOutForCoffee", "holdsOutForTowel"],
+      ...["goesHappily", "sheetsAreGone", "givesIn"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
       // Of who comes home from a party, and of whom they wake
